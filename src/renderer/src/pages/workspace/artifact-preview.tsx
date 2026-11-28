@@ -106,7 +106,13 @@ const getPreviewText = (content: string, maxLines: number): string =>
 const getCsvPreview = (
   artifact: MessageArtifact,
   preview: ArtifactPreviewResult
-): { columns: string[]; hiddenColumnCount: number; rowCountLabel: string } => {
+): {
+  columns: string[]
+  hiddenColumnCount: number
+  dataRows: number
+  columnCount: number
+  countIsFloor: boolean
+} => {
   const delimiter = getArtifactExtension(artifact) === 'tsv' ? '\t' : undefined
   const parsed = parse<string[]>(preview.content, {
     delimiter,
@@ -115,12 +121,15 @@ const getCsvPreview = (
   const rows = parsed.data.filter((row): row is string[] => Array.isArray(row))
   const columns = (rows[0] ?? []).map((column) => column.trim()).filter(Boolean)
   const visibleColumnCount = 5
-  const dataRows = Math.max(0, rows.length - 1)
 
+  // The count and the copy are built from the same numbers in one place (the component), so this
+  // helper only reports what it found — formatting lives where the interface language is known.
   return {
     columns: columns.slice(0, visibleColumnCount),
     hiddenColumnCount: Math.max(0, columns.length - visibleColumnCount),
-    rowCountLabel: `${dataRows}${preview.truncated ? '+' : ''} rows · ${columns.length} columns`
+    dataRows: Math.max(0, rows.length - 1),
+    columnCount: columns.length,
+    countIsFloor: preview.truncated
   }
 }
 
@@ -131,13 +140,16 @@ const CsvPreview = ({
   artifact: MessageArtifact
   preview: ArtifactPreviewResult
 }): React.JSX.Element => {
+  const { t } = useLanguage()
   const csvPreview = getCsvPreview(artifact, preview)
+  const rowCountLabel = t('preview.csvRowSummary', {
+    rows: `${csvPreview.dataRows}${csvPreview.countIsFloor ? '+' : ''}`,
+    columns: csvPreview.columnCount
+  })
 
   return (
     <div className="flex size-full flex-col overflow-hidden bg-bg-000 p-2 text-text-000">
-      <div className="shrink-0 pb-1 text-[10px] font-medium text-text-300">
-        {csvPreview.rowCountLabel}
-      </div>
+      <div className="shrink-0 pb-1 text-[10px] font-medium text-text-300">{rowCountLabel}</div>
       <div className="min-h-0 flex-1 space-y-0.5 overflow-hidden">
         {csvPreview.columns.map((column) => (
           <div key={column} className="flex items-center gap-1.5 text-[11px]">
@@ -147,7 +159,7 @@ const CsvPreview = ({
         ))}
         {csvPreview.hiddenColumnCount > 0 ? (
           <div className="pl-[30px] text-[10px] text-text-300">
-            +{csvPreview.hiddenColumnCount} more
+            {t('preview.csvMoreColumnsShort', { count: csvPreview.hiddenColumnCount })}
           </div>
         ) : null}
       </div>

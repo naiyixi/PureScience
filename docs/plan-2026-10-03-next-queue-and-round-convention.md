@@ -1,5 +1,75 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十二、本轮追加（执行器，2026-11-29 05:0x–）—— N3 的 e2e 基线取到（车道日志口径）；「大表打开」的口径定死，顺手修掉行数标签把预览规模说成文件规模
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = c88d9cf93`，`package.json` = **2.33.11**，Latest Release = **v2.33.11**（`gh release list` 现取）。
+  `2b2f9d11a` 的 `Nightly`（run `46172258617`）与 `Windows Full Test` 都 **success**；`Nightly` 建在 `c88d9cf93` 上
+  的判决不存在（纯 docs 提交不触发 run），按上一轮记账引 `2b2f9d11a` 的双绿作祖先证据。
+- 主检出仍在会话的旧分支 `probe/upgrade-instrument-and-sweep`、110 个未提交路径 ⇒ **一个字节没碰**；
+  本轮全部工作在 `/tmp/ps-r222`（`origin/main` + 软链 `node_modules`），收尾已删。
+- 防重做：N1（42 条 issue #25–#66）与 N2 的五个真读数在 `2b2f9d11a` 已交付 ⇒ 本轮**不重做**，只补它自己写下的
+  两个具名缺口（§四 口径、§五 e2e 通过率）。B 段仍耗尽（A7 / S3 完成，M2 卡产品决定），A 段无 ≥3 天未动项。
+
+### 一、交付甲：N3 的 e2e 基线取到了 —— 走「认证车道作业日志」这条上一轮自己写下的备用路径
+
+本机内存闸门**比上一轮更紧**（`vm_stat` 空闲页 3732 ≈ 58 MB，`vm.swapusage` used 9.2/10.2 GB），起 Electron
+会把整机拖进换页 ⇒ 按基线档 §五 自己写的备用路径，改取 CI 的 `macos-arm64` 作业日志（同一份
+`npx playwright test e2e/certification`、同一棵树）：
+
+| 项 | 读数 |
+| --- | --- |
+| 作业 | `Nightly` run `46172258617` · job `141067931284`（`build / Build macos-arm64`）@ `2b2f9d11a` |
+| 汇总行原文 | `Running 139 tests using 1 worker` / `12 skipped` / `127 passed (44.1m)` |
+| 通过率 | **127/127 执行支全绿，0 failed，0 flaky** |
+| 单支耗时 | 中位 **3.0 s**、最长 **41.0 s**、逐支合计 1096 s（墙钟 44.1 min，差额是 139 次 Electron 起停） |
+
+最慢 10 支与最慢 10 个 spec 文件已按逐支配对时间戳（139 支全部配上、无重号）落进基线档 §五。
+**12 支 skipped 的名单车道不打印**（line 报告只给数量）⇒ 只记数量，下一轮用 `--reporter=json` 点名。
+
+### 二、交付乙：「大表打开」口径定死，并就地更正上一版写错的那条「没有入口」
+
+- 上一版写「`src/renderer` 除测试外没有 CSV 预览入口」——**错的**：注册表 `preview-registry.tsx` 里
+  `format: 'csv'` → `renderers/CsvPreview.tsx`，会话里的产物小卡是 `artifact-preview.tsx` 自己的 `CsvPreview`。
+  上次用的 grep 形状漏了注册表（命中的是 i18n 与图标文件）。
+- 口径：点开 CSV/TSV 产物 → 预览工作台出现表头与首屏行，量「点击到表格可交互」+ 进程树峰值内存。
+  成本上界由代码决定（**推导，不是读数**）：读取 1 MiB（`PREVIEW_TEXT_MAX_BYTES`）、解析 102 行、渲染 100×24
+  ⇒ 1 GB 与 1 MB 的 CSV 在这条路径上同阶，「大表打开慢」在这个入口不是可复现的形状。真机两个数字仍要取。
+
+### 三、交付丙（同路径的真缺陷）：行数标签把「预览的规模」说成了「文件的规模」
+
+`CsvPreview` 的行数标签只在**字节截断**（`preview.truncated`）时打 `+`，而解析本身在 100 行处截断却不标记
+⇒ 一个 **500 行、小于 1 MiB** 的 CSV 会把标题写成「100 rows」。修法：多解析一行当**存在性探针**
+（`preview: VISIBLE_ROWS + 2`），`rows.length > VISIBLE_ROWS + 1` 或 `preview.truncated` 任一成立 ⇒ `100+ rows`；
+恰好 100 行如实写 `100 rows`。两处 CSV 面共用同一批 i18n 键（5 个键 × 9 语言，zh 值不等于 en 值），
+`artifact-preview.tsx` 那一份也一并走 `t()`（原先 4 句英文硬编码，中文界面下露英文）。
+
+### 四、门禁读数（隔离工作树 `/tmp/ps-r222`，`origin/main` + 本笔）
+
+| 项 | 读数 |
+| --- | --- |
+| 新增用例 `CsvPreview.test.tsx` | **6 passed**（500 行→`100+`、恰好 100 行→`100`、字节截断→`10+`、隐藏列、空表头列名、zh 界面语言） |
+| `npx vitest run src/renderer/src/i18n` | **62 passed**（九语覆盖 + zh≠en + 繁体残留门） |
+| 预览面定向簇（`previews/` + `PreviewFileSurface` + `PreviewPanel` + `artifact-preview` + `ProjectFilesView`） | **43 文件 / 393 passed** |
+| `npm run typecheck:web` | **EXIT=0** |
+| `npx eslint --no-cache`（12 个改动文件） | **EXIT=0**，0 problems |
+| 真机读数 | **本轮不取**：内存闸门未解封（读数见上），起实例会把整机拖进换页 |
+
+### 五、边界与具名未办
+
+1. 本轮**不发版**：W0 的验收物是基线档六项，其中 §四 的真机两个数字仍未取；2.33.12 仍留到两格齐。
+2. 12 支 skipped 的名单未点名；本机 e2e 通过率仍具名未测（解封条件与命令写在基线档 §五/§六）。
+3. `artifact-preview.tsx` 的 CSV 小卡仍**全量解析** 1 MiB 内容（无行数上界）——本轮只改了它的文案来源，
+   解析上界另立（是否给它加 `preview` 上界要先量，别按猜测改）。
+4. 会话在制的 110 个路径与 7 个旧隔离工作树仍不碰。
+
+### 六、下一轮第一步
+
+1. 内存解封（空闲页 ≥ 15% 且 swap used < 60%）后取 §四 的真机两个数字，绑提交 SHA 回填基线档。
+2. 同窗口跑本机认证面 e2e 通过率，与车道读数**并列**回填；`--reporter=json` 点名 12 支 skipped。
+3. 两格齐后进 N4：发 2.33.12（四文件 + 门禁 + tag + Release 核验）。
+
 ## 二百二十一、本轮追加（执行器，2026-11-29 01:3x–）—— W0 开工：参考产品报告转成 42 条 issue；启动/滚动/长会话内存第一次有可比数字
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
