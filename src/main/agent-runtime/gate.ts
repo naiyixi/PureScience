@@ -1,0 +1,162 @@
+import { isAbsolute, resolve, sep } from 'node:path'
+import type { GateDecision, ToolGate, ToolSpec } from './tool-registry'
+import type { ToolCall } from './types'
+
+// Authorization for the built-in runtime, expressed in the vocabulary the app already uses:
+// folder grants, three permission tiers, and one approval path. Nothing here invents a second approval
+// surface — an approval request is delegated to the caller, which in production is the same broker that
+// already puts the card on screen.
+
+export type ToolCapability = 'read' | 'write' | 'execute'
+
+// A tool with no mapping is not "assumed safe": it is refused by name, so a new tool cannot silently
+// inherit permission to run.
+export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
+  read: 'read',
+  list: 'read',
+  search: 'read',
+  write: 'write',
+  edit: 'write',
+  shell: 'execute'
+}
+
+// Mirrors the three tiers the app already exposes to users.
+export type PermissionTier = 'ask' | 'auto-edit' | 'full-access'
+
+export type GrantedRoot = { rootId: string; rootPath: string }
+
+export type ApprovalOutcome = {
+  decision: 'allow' | 'deny'
+  reason?: string
+}
+
+export interface ApprovalRequester {
+  request(input: {
+    tool: string
+    capability: ToolCapability
+    path?: string
+    arguments: Record<string, unknown>
+  }): Promise<ApprovalOutcome>
+}
+
+export type WorkspaceGateOptions = {
+  workspaceRoot: string
+  tier: PermissionTier
+  listGrants: () => Promise<GrantedRoot[]>
+  approvals: ApprovalRequester
+  // Called for every decision that reached the user or a grant, so an audit trail can be built without
+  // this module owning storage.
+  onDecision?: (record: {
+    tool: string
+    capability: ToolCapability
+    path?: string
+    decision: 'allow' | 'deny'
+    source: 'grant' | 'tier' | 'approval'
+    reason?: string
+  }) => void
+}
+
+const insideRoot = (rootPath: string, candidate: string): boolean => {
+  const root = resolve(rootPath)
+  return candidate === root || candidate.startsWith(root + sep)
+}
+
+const requestedPath = (call: ToolCall): string | undefined => {
+  const value = call.arguments.path
+  if (typeof value === 'string' && value.length > 0) return value
+  return undefined
+}
+
+// `shell` has no path, so it is never covered by a folder grant: a granted folder says which files may be
+// read, not which commands may run.
+const coveredByGrant = (capability: ToolCapability): boolean =>
+  capability === 'read' || capability === 'write'
+
+export const createWorkspaceGate = (options: WorkspaceGateOptions): ToolGate => {
+  const rootAbsolute = resolve(options.workspaceRoot)
+
+  return {
+    async authorize(call: ToolCall, _spec: ToolSpec): Promise<GateDecision> {
+      const capability = TOOL_CAPABILITIES[call.name]
+      if (!capability) {
+        return {
+          decision: 'deny',
+          reason: `tool "${call.name}" has no capability mapping, so it cannot be authorized`
+        }
+      }
+
+      const relativePath = requestedPath(call)
+      let absolutePath: string | undefined
+      if (relativePath !== undefined) {
+        if (isAbsolute(relativePath)) {
+          return {
+            decision: 'deny',
+            reason: `"${relativePath}" is absolute; tools work inside the workspace`
+          }
+        }
+        absolutePath = resolve(rootAbsolute, relativePath)
+        if (!insideRoot(rootAbsolute, absolutePath)) {
+          return {
+            decision: 'deny',
+            reason: `"${relativePath}" resolves outside the workspace (${rootAbsolute})`
+          }
+        }
+      }
+
+      // Tier rules, in the order a user would expect them: the tier widens what is allowed without asking;
+      // it never narrows what a grant already covers.
+      if (options.tier === 'full-access') {
+        options.onDecision?.({
+          tool: call.name,
+          capability,
+          ...(relativePath === undefined ? {} : { path: relativePath }),
+          decision: 'allow',
+          source: 'tier'
+        })
+        return { decision: 'allow' }
+      }
+
+      if (coveredByGrant(capability)) {
+        const grants = await options.listGrants()
+        const candidate = absolutePath ?? rootAbsolute
+        const grant = grants.find((entry) => insideRoot(entry.rootPath, candidate))
+        const allowedByGrant =
+          grant !== undefined && (capability === 'read' || options.tier === 'auto-edit')
+        if (allowedByGrant) {
+          options.onDecision?.({
+            tool: call.name,
+            capability,
+            ...(relativePath === undefined ? {} : { path: relativePath }),
+            decision: 'allow',
+            source: 'grant',
+            ...(grant === undefined
+              ? {}
+              : { reason: `covered by granted folder ${grant.rootPath}` })
+          })
+          return { decision: 'allow' }
+        }
+      }
+
+      const outcome = await options.approvals.request({
+        tool: call.name,
+        capability,
+        ...(relativePath === undefined ? {} : { path: relativePath }),
+        arguments: call.arguments
+      })
+      options.onDecision?.({
+        tool: call.name,
+        capability,
+        ...(relativePath === undefined ? {} : { path: relativePath }),
+        decision: outcome.decision,
+        source: 'approval',
+        ...(outcome.reason === undefined ? {} : { reason: outcome.reason })
+      })
+      return outcome.decision === 'allow'
+        ? { decision: 'allow' }
+        : {
+            decision: 'deny',
+            reason: outcome.reason ?? `"${call.name}" was not approved`
+          }
+    }
+  }
+}

@@ -43,3 +43,23 @@ export type {
   ToolResult,
   TurnEvent
 } from './types'
+
+export {
+  createWorkspaceGate,
+  TOOL_CAPABILITIES,
+  type ApprovalOutcome,
+  type ApprovalRequester,
+  type GrantedRoot,
+  type PermissionTier,
+  type ToolCapability,
+  type WorkspaceGateOptions
+} from './gate'
+export {
+  PlanReviewBoard,
+  type PlanActor,
+  type PlanAmendment,
+  type PlanReview,
+  type PlanReviewBoardOptions,
+  type PlanStatus,
+  type PlanStep
+} from './plan-review'
