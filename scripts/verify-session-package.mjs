@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * Offline verifier for a PureScience session package (.science).
+ *
+ * Deliberately dependency-free: this file must run on a reviewer's machine with nothing but Node —
+ * no node_modules, no PureScience install, no network. That is the whole point of it. If it needed our
+ * app to check our app's output, "verifiable" would be a slogan.
+ *
+ *   node verify-session-package.mjs <package.science> [--json]
+ *
+ * Exit codes:
+ *   0  manifest intact and, when signed, the signature is valid
+ *   1  the record does not match its bytes, or the signature does not hold
+ *   2  the file is not a readable package (not a zip, no manifest, unparsable)
+ *
+ * What it does NOT claim: that the results are correct or reproducible. It claims the bytes are the bytes
+ * the manifest describes, and — if signed — that the manifest is the one that author signed.
+ */
+
+import { createHash, createPublicKey, verify as verifySignature } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { inflateRawSync } from 'node:zlib'
+
+/* eslint-disable @typescript-eslint/explicit-function-return-type --
+   This file has to stay plain, un-annotated JavaScript: a reviewer runs it with nothing installed but Node,
+   so it cannot require our tsconfig or a build step. Return types are declared in JSDoc above each function. */
+
+const MANIFEST_PATH = 'manifest.json'
+const SIGNATURE_PATH = 'signature.json'
+const SIGNING_DOMAIN = 'purescience/session-package/v1'
+
+export class PackageUnreadable extends Error {}
+
+// ── a minimal ZIP reader ────────────────────────────────────────────────────────────────────────────────
+// Only what a package can contain: stored (0) and deflated (8) members, no zip64, no encryption. Anything
+// else is named as unsupported rather than guessed at.
+
+const EOCD_SIGNATURE = 0x06054b50
+const CENTRAL_SIGNATURE = 0x02014b50
+const LOCAL_SIGNATURE = 0x04034b50
+
+/** @param {Uint8Array} bytes @returns {Map<string, Uint8Array>} Every member, already decompressed. */
+const readZip = (bytes) => {
+  const buffer = Buffer.from(bytes)
+  let eocd = -1
+  for (let index = buffer.length - 22; index >= 0 && index >= buffer.length - 66_000; index -= 1) {
+    if (buffer.readUInt32LE(index) === EOCD_SIGNATURE) {
+      eocd = index
+      break
+    }
+  }
+  if (eocd < 0)
+    throw new PackageUnreadable('not a zip archive (no end-of-central-directory record)')
+
+  const count = buffer.readUInt16LE(eocd + 10)
+  const directoryOffset = buffer.readUInt32LE(eocd + 16)
+  const members = new Map()
+
+  let cursor = directoryOffset
+  for (let index = 0; index < count; index += 1) {
+    if (buffer.readUInt32LE(cursor) !== CENTRAL_SIGNATURE) {
+      throw new PackageUnreadable('central directory is malformed')
+    }
+    const method = buffer.readUInt16LE(cursor + 10)
+    const compressedSize = buffer.readUInt32LE(cursor + 20)
+    const nameLength = buffer.readUInt16LE(cursor + 28)
+    const extraLength = buffer.readUInt16LE(cursor + 30)
+    const commentLength = buffer.readUInt16LE(cursor + 32)
+    const localOffset = buffer.readUInt32LE(cursor + 42)
+    const name = buffer.toString('utf8', cursor + 46, cursor + 46 + nameLength)
+
+    if (buffer.readUInt32LE(localOffset) !== LOCAL_SIGNATURE) {
+      throw new PackageUnreadable(`member "${name}" has a broken local header`)
+    }
+    const localNameLength = buffer.readUInt16LE(localOffset + 26)
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28)
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength
+    const raw = buffer.subarray(dataStart, dataStart + compressedSize)
+
+    if (method === 0) members.set(name, new Uint8Array(raw))
+    else if (method === 8) members.set(name, new Uint8Array(inflateRawSync(raw)))
+    else
+      throw new PackageUnreadable(`member "${name}" uses unsupported compression method ${method}`)
+
+    cursor += 46 + nameLength + extraLength + commentLength
+  }
+
+  return members
+}
+
+// ── the signed payload ──────────────────────────────────────────────────────────────────────────────────
+// Must match src/main/session-package/signing.ts byte for byte. A test signs with the app's own code and
+// runs this file, so drift fails loudly instead of rejecting good packages in the field.
+
+/** @param {unknown} value @returns {string} Key-sorted JSON, so signer and verifier agree byte for byte. */
+const canonicalJson = (value) => {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(',')}]`
+  const entries = Object.entries(value)
+    .filter(([, item]) => item !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`
+}
+
+/** @param {any} manifest @param {any} signature @returns {Buffer} */
+const signaturePayload = (manifest, signature) =>
+  Buffer.from(
+    canonicalJson({
+      domain: SIGNING_DOMAIN,
+      formatVersion: manifest.formatVersion,
+      exportedAt: manifest.exportedAt,
+      app: { version: manifest.app?.version ?? '' },
+      entries: (manifest.entries ?? []).map((entry) => ({
+        path: entry.path,
+        sha256: entry.sha256,
+        bytes: entry.bytes,
+        omitted: entry.omitted === true
+      })),
+      signedAt: signature.signedAt,
+      signer: { name: signature.signer.name, identifier: signature.signer.identifier ?? null },
+      keyId: signature.keyId
+    }),
+    'utf8'
+  )
+
+/** @param {string} publicKey @returns {string} */
+const keyIdFor = (publicKey) =>
+  createHash('sha256').update(Buffer.from(publicKey, 'base64')).digest('hex').slice(0, 32)
+
+/** @param {Uint8Array} bytes @returns {string} */
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+// ── verification ───────────────────────────────────────────────────────────────────────────────────────
+
+/** @param {Uint8Array} bytes @returns {{ ok: boolean, manifest: any, checks: any[], failing: any[], unlisted: string[], signature: any }} */
+export const verifyPackage = (bytes) => {
+  const members = readZip(bytes)
+  const manifestBytes = members.get(MANIFEST_PATH)
+  if (!manifestBytes) throw new PackageUnreadable(`archive has no ${MANIFEST_PATH}`)
+
+  let manifest
+  try {
+    manifest = JSON.parse(Buffer.from(manifestBytes).toString('utf8'))
+  } catch (error) {
+    throw new PackageUnreadable(`${MANIFEST_PATH} is not JSON: ${error.message}`)
+  }
+
+  const declared = Array.isArray(manifest.entries) ? manifest.entries : []
+  const checks = declared.map((entry) => {
+    const carried = members.get(entry.path)
+    if (entry.omitted === true) {
+      // Declared absent on purpose. If it is here anyway, that is a contradiction, not a bonus.
+      return {
+        path: entry.path,
+        verdict: carried ? 'present-but-declared-omitted' : 'declared-omitted'
+      }
+    }
+    if (!carried) return { path: entry.path, verdict: 'missing' }
+    const digest = sha256(carried)
+    return {
+      path: entry.path,
+      verdict: digest === entry.sha256 ? 'intact' : 'changed',
+      recorded: entry.sha256,
+      actual: digest
+    }
+  })
+
+  const unlisted = [...members.keys()].filter(
+    (name) =>
+      name !== MANIFEST_PATH &&
+      name !== SIGNATURE_PATH &&
+      !declared.some((entry) => entry.path === name)
+  )
+
+  let signature = { status: 'unsigned' }
+  const signatureBytes = members.get(SIGNATURE_PATH)
+  if (signatureBytes) {
+    try {
+      const parsed = JSON.parse(Buffer.from(signatureBytes).toString('utf8'))
+      if (keyIdFor(parsed.publicKey) !== parsed.keyId) {
+        signature = {
+          status: 'invalid',
+          reason: 'key-mismatch',
+          detail: 'keyId does not match the public key'
+        }
+      } else {
+        const ok = verifySignature(
+          null,
+          signaturePayload(manifest, parsed),
+          createPublicKey({
+            key: Buffer.from(parsed.publicKey, 'base64'),
+            format: 'der',
+            type: 'spki'
+          }),
+          Buffer.from(parsed.signature, 'base64')
+        )
+        signature = ok
+          ? {
+              status: 'valid',
+              signer: parsed.signer,
+              signedAt: parsed.signedAt,
+              keyId: parsed.keyId
+            }
+          : {
+              status: 'invalid',
+              reason: 'payload-changed',
+              detail: 'the manifest is not the one that was signed'
+            }
+      }
+    } catch (error) {
+      signature = { status: 'invalid', reason: 'malformed', detail: error.message }
+    }
+  }
+
+  const failing = checks.filter((check) => !['intact', 'declared-omitted'].includes(check.verdict))
+  const ok = failing.length === 0 && unlisted.length === 0 && signature.status !== 'invalid'
+
+  return { ok, manifest, checks, failing, unlisted, signature }
+}
+
+/** @returns {void} */
+const main = () => {
+  const args = process.argv.slice(2)
+  const json = args.includes('--json')
+  const path = args.find((argument) => !argument.startsWith('--'))
+  if (!path) {
+    process.stderr.write('usage: node verify-session-package.mjs <package.science> [--json]\n')
+    process.exit(2)
+  }
+
+  let report
+  try {
+    report = verifyPackage(readFileSync(path))
+  } catch (error) {
+    const unreadable = error instanceof PackageUnreadable || error?.code === 'ENOENT'
+    process.stderr.write(`${unreadable ? 'unreadable' : 'error'}: ${error.message}\n`)
+    process.exit(2)
+  }
+
+  if (json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
+  } else {
+    const lines = []
+    lines.push(`package: ${path}`)
+    lines.push(
+      `app: ${report.manifest.app?.version ?? 'unknown'} · exported ${report.manifest.exportedAt ?? 'unknown'}`
+    )
+    lines.push(
+      `entries: ${report.checks.length} declared · ${report.failing.length} failing · ${report.unlisted.length} unlisted`
+    )
+    for (const check of report.failing) lines.push(`  FAIL ${check.path}: ${check.verdict}`)
+    for (const name of report.unlisted)
+      lines.push(`  NOTE ${name}: carried but not in the manifest`)
+    if (report.signature.status === 'unsigned') lines.push('signature: unsigned')
+    if (report.signature.status === 'valid') {
+      lines.push(
+        `signature: valid · ${report.signature.signer.name}${report.signature.signer.identifier ? ` <${report.signature.signer.identifier}>` : ''} · ${report.signature.signedAt}`
+      )
+    }
+    if (report.signature.status === 'invalid') {
+      lines.push(`signature: INVALID (${report.signature.reason}) — ${report.signature.detail}`)
+    }
+    lines.push(report.ok ? 'verdict: record-intact' : 'verdict: record-broken')
+    process.stdout.write(`${lines.join('\n')}\n`)
+  }
+
+  process.exit(report.ok ? 0 : 1)
+}
+
+// Importable as a module (the CLI does exactly that, so there is one implementation), runnable as a script.
+const invokedDirectly =
+  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+if (invokedDirectly) main()

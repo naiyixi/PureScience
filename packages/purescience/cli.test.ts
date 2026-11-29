@@ -3,7 +3,13 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
+
+import {
+  createPackageSigner,
+  signSessionPackageFiles
+} from '../../src/main/session-package/signing'
 
 import { PUBLIC_TERMINAL_FIXTURE } from '../../test/fixtures/renderer-contract-certification'
 import {
@@ -459,6 +465,32 @@ describe('task CLI', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
+  it('verifies a package offline without contacting the app', async () => {
+    const directory = await mkdtemp(join(scratchRoot(), 'purescience-cli-verify-'))
+    const packagePath = join(directory, 'signed.science')
+    await writeFile(packagePath, signedFixturePackage())
+
+    const connect = vi.fn()
+    const log = vi.fn()
+
+    await runTaskCommand(
+      {
+        command: 'package',
+        subcommand: 'verify',
+        positionals: [packagePath],
+        options: { json: true, jsonl: false }
+      },
+      { connect, log }
+    )
+
+    // The whole point: a reviewer with the file and the CLI needs no running app.
+    expect(connect).not.toHaveBeenCalled()
+    const report = JSON.parse(log.mock.calls[0][0])
+    expect(report).toMatchObject({ ok: true, signature: { status: 'valid' } })
+    expect(report.failing).toEqual([])
+    await rm(directory, { recursive: true, force: true })
+  })
+
   it('reads stdin, emits JSONL events, and sets a failed-run exit code', async () => {
     const client = {
       events: async function* () {
@@ -733,3 +765,35 @@ describe('task CLI', () => {
     }
   })
 })
+
+// A minimal but genuinely signed package, built with the same code the app uses.
+const signedFixturePackage = (): Uint8Array => {
+  const transcript = new TextEncoder().encode('{"role":"user","text":"hi"}\n')
+  const digest = createHash('sha256').update(transcript).digest('hex')
+  const manifest = {
+    formatVersion: 3,
+    mode: 'full',
+    exportedAt: '2026-11-29T10:00:00.000Z',
+    app: { version: '2.33.12' },
+    session: { id: 's1', title: 'fixture', projectId: 'p1' },
+    counts: {
+      messages: 1,
+      citations: 0,
+      reviewFindings: 0,
+      verificationRecords: 0,
+      files: 1,
+      referenceFiles: 0
+    },
+    entries: [{ path: 'transcript.jsonl', sha256: digest, bytes: transcript.length }],
+    assertion: 'record-integrity'
+  }
+  const files = new Map<string, Uint8Array>([
+    ['manifest.json', new TextEncoder().encode(JSON.stringify(manifest, null, 2))],
+    ['transcript.jsonl', transcript]
+  ])
+  const signed = signSessionPackageFiles(
+    files,
+    createPackageSigner({ signerName: 'CLI fixture' })
+  ).files
+  return zipSync(Object.fromEntries([...signed.entries()]))
+}

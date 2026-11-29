@@ -3,6 +3,8 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 
 import { createHash } from 'node:crypto'
+
+import { verifyPackage } from '../../scripts/verify-session-package.mjs'
 import { closeSync, openSync, realpathSync } from 'node:fs'
 import { createWriteStream } from 'node:fs'
 import { mkdir, readFile, rm } from 'node:fs/promises'
@@ -45,6 +47,9 @@ Commands:
                          Write the portable session package (.science) this app would hand you
   package import <path> [--project <id-or-name>]
                          Land a package as a new read-only session on this machine
+  package verify <path> [--json]
+                         Check a package against its own record without the app running.
+                         Exit codes: 0 record intact, 1 record broken, 2 not a readable package
   artifacts list <session-id>
   artifacts download <artifact-id> --output <path>
   ready                  Print the environment readiness judgement as it stands
@@ -757,6 +762,26 @@ const streamRunEvents = async (eventStream, sessionIdRef, options, deps, signal)
 export const runTaskCommand = async (parsed, dependencies = {}) => {
   const deps = { ...TASK_DEPS, ...dependencies }
   const { command, subcommand, positionals = [], options } = parsed
+
+  // Offline by design, so it runs before the connect below: a reviewer checking a package must not need the
+  // app running, and "could not verify because the app is closed" is the one failure this command cannot have.
+  if (command === 'package' && subcommand === 'verify') {
+    const packagePath = positionals[0]
+    if (!packagePath) throw new CliUsageError('Package path is required.')
+    const bytes = await readFile(packagePath)
+    let report
+    try {
+      report = verifyPackage(bytes)
+    } catch (error) {
+      // A file that is not a package is a usage problem, not a broken record: exit 2 either way, but the
+      // message has to say which of the two happened.
+      throw new CliUsageError(error instanceof Error ? error.message : 'package could not be read')
+    }
+    outputValue(report, options, deps)
+    if (!report.ok) process.exitCode = 1
+    return
+  }
+
   const client = await deps.connect({ configRoot: options.configRoot })
 
   if (command === 'project' && subcommand === 'list') {

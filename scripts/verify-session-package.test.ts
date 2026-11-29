@@ -1,0 +1,194 @@
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
+import { strToU8, zipSync } from 'fflate'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  createPackageSigner,
+  signSessionPackageFiles,
+  SIGNATURE_FILE_NAME
+} from '../src/main/session-package/signing'
+import {
+  SESSION_PACKAGE_MANIFEST_PATH,
+  type SessionPackageManifest
+} from '../src/shared/session-package'
+
+// The verifier is a standalone script on purpose. These tests run it as a reviewer would — a child process,
+// pointed at a file — so "works without the app" is checked rather than asserted. One test signs with the
+// app's own TypeScript, which is what keeps the script's copy of the payload in step with it.
+
+const run = promisify(execFile)
+const verifier = join(process.cwd(), 'scripts/verify-session-package.mjs')
+
+// The verifier signals failure with an exit code, so a failing run rejects. Typed once here rather than
+// hand-annotating a catch in every test.
+type RunFailure = { code?: number; stdout?: string; stderr?: string }
+const expectFailure = (path: string): Promise<RunFailure> =>
+  run('node', [verifier, path]).then(
+    (): never => {
+      throw new Error('verifier exited 0; the test expected a failure')
+    },
+    (error: RunFailure) => error
+  )
+
+let dir = ''
+
+const manifest = (): SessionPackageManifest =>
+  ({
+    formatVersion: 3,
+    mode: 'full',
+    exportedAt: '2026-11-29T10:00:00.000Z',
+    app: { version: '2.33.12' },
+    session: { id: 's1', title: 'EGFR dossier', projectId: 'p1' },
+    counts: {
+      messages: 1,
+      citations: 0,
+      reviewFindings: 0,
+      verificationRecords: 0,
+      files: 2,
+      referenceFiles: 0
+    },
+    entries: [
+      { path: 'transcript.jsonl', sha256: '', bytes: 0 },
+      { path: 'figures/t790m.png', sha256: '', bytes: 0 }
+    ],
+    assertion: 'record-integrity'
+  }) as unknown as SessionPackageManifest
+
+const buildPackage = (options: {
+  sign: boolean
+}): { bytes: Uint8Array; manifest: SessionPackageManifest } => {
+  const transcript = strToU8('{"role":"user","text":"hi"}\n')
+  const figure = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+
+  const base = manifest()
+  base.entries = [
+    {
+      path: 'transcript.jsonl',
+      sha256: createHash('sha256').update(transcript).digest('hex'),
+      bytes: transcript.length
+    },
+    {
+      path: 'figures/t790m.png',
+      sha256: createHash('sha256').update(figure).digest('hex'),
+      bytes: figure.length
+    }
+  ]
+
+  let files = new Map<string, Uint8Array>([
+    [SESSION_PACKAGE_MANIFEST_PATH, strToU8(`${JSON.stringify(base, null, 2)}\n`)],
+    ['transcript.jsonl', transcript],
+    ['figures/t790m.png', figure]
+  ])
+
+  if (options.sign) {
+    files = signSessionPackageFiles(
+      files,
+      createPackageSigner({ signerName: 'Able', identifier: 'able@lab' })
+    ).files
+  }
+
+  const archive = zipSync(Object.fromEntries([...files.entries()]))
+  return { bytes: archive, manifest: base }
+}
+
+const writePackage = async (bytes: Uint8Array, name = 'pkg.science'): Promise<string> => {
+  const path = join(dir, name)
+  await writeFile(path, bytes)
+  return path
+}
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'ps-verify-'))
+})
+
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true })
+})
+
+describe('standalone package verifier', () => {
+  it('verifies a package signed by the app, with no app present', async () => {
+    const { bytes } = buildPackage({ sign: true })
+    const path = await writePackage(bytes)
+
+    const { stdout } = await run('node', [verifier, path])
+
+    expect(stdout).toContain('verdict: record-intact')
+    expect(stdout).toContain('signature: valid · Able <able@lab>')
+    expect(stdout).toContain('0 failing')
+  })
+
+  it('reports an unsigned package as unsigned, not as broken', async () => {
+    const { bytes } = buildPackage({ sign: false })
+    const path = await writePackage(bytes)
+
+    const { stdout } = await run('node', [verifier, path])
+
+    expect(stdout).toContain('signature: unsigned')
+    expect(stdout).toContain('verdict: record-intact')
+  })
+
+  it('fails and names the file when a single byte is changed', async () => {
+    const { bytes } = buildPackage({ sign: true })
+    // Rebuild the archive with one byte of the transcript flipped.
+    const { unzipSync } = await import('fflate')
+    const members = unzipSync(bytes)
+    const tampered = new Uint8Array(members['transcript.jsonl'])
+    tampered[5] = tampered[5] ^ 0x01
+    members['transcript.jsonl'] = tampered
+    const path = await writePackage(zipSync(members), 'tampered.science')
+
+    const failure = await expectFailure(path)
+
+    expect(failure.code).toBe(1)
+    expect(failure.stdout).toContain('FAIL transcript.jsonl: changed')
+    expect(failure.stdout).toContain('verdict: record-broken')
+  })
+
+  it('fails when the manifest itself is edited to match a tampered file', async () => {
+    const { bytes } = buildPackage({ sign: true })
+    const { unzipSync, strFromU8 } = await import('fflate')
+    const members = unzipSync(bytes)
+    const edited = JSON.parse(strFromU8(members[SESSION_PACKAGE_MANIFEST_PATH]))
+    edited.entries[0].sha256 = 'f'.repeat(64)
+    members[SESSION_PACKAGE_MANIFEST_PATH] = strToU8(JSON.stringify(edited, null, 2))
+    const path = await writePackage(zipSync(members), 'resigned.science')
+
+    const failure = await expectFailure(path)
+
+    // Hashes now agree with each other, so only the signature can catch this — and it does.
+    expect(failure.code).toBe(1)
+    expect(failure.stdout).toContain('signature: INVALID (payload-changed)')
+  })
+
+  it('exits 2 on a file that is not a package', async () => {
+    const path = await writePackage(strToU8('definitely not a zip'), 'junk.science')
+
+    const failure = await expectFailure(path)
+
+    expect(failure.code).toBe(2)
+    expect(failure.stderr).toContain('not a zip archive')
+  })
+
+  it('notes a carried file the manifest never declared', async () => {
+    const { bytes } = buildPackage({ sign: true })
+    const { unzipSync } = await import('fflate')
+    const members = unzipSync(bytes)
+    members['extra.bin'] = new Uint8Array([1, 2, 3])
+    const path = await writePackage(zipSync(members), 'extra.science')
+
+    const failure = await expectFailure(path)
+
+    expect(failure.stdout).toContain('NOTE extra.bin: carried but not in the manifest')
+    expect(failure.code).toBe(1)
+  })
+
+  it('names the signature file it writes so the reader knows what to look for', () => {
+    expect(SIGNATURE_FILE_NAME).toBe('signature.json')
+  })
+})
