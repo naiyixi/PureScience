@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ToolRegistry, denyAllGate, type GateDecision, type ToolGate } from './tool-registry'
+import { CancellationToken } from './cancellation'
+import { AgentRuntimeError } from './errors'
+
+const allowGate: ToolGate = {
+  authorize: async (): Promise<GateDecision> => ({ decision: 'allow' })
+}
+
+const context = (): { token: CancellationToken; turn: number } => ({
+  token: new CancellationToken(),
+  turn: 1
+})
+
+describe('ToolRegistry', () => {
+  it('refuses two tools with the same name', () => {
+    const registry = new ToolRegistry(allowGate)
+    const spec = { name: 'dup', description: 'x', run: async (): Promise<string> => 'x' }
+    registry.register(spec)
+    expect(() => registry.register(spec)).toThrow(AgentRuntimeError)
+    try {
+      registry.register(spec)
+    } catch (error) {
+      expect(error).toMatchObject({ kind: 'internal' })
+      if (error instanceof AgentRuntimeError) {
+        expect(error.message).toContain('already registered')
+      }
+    }
+  })
+
+  it('denies by default when no gate is wired', async () => {
+    const registry = new ToolRegistry(denyAllGate)
+    registry.register({
+      name: 'shell',
+      description: 'runs a command',
+      run: async (): Promise<string> => 'ran'
+    })
+
+    const result = await registry.dispatch({ id: 'c1', name: 'shell', arguments: {} }, context())
+
+    expect(result.ok).toBe(false)
+    expect(result.failure?.kind).toBe('permission')
+    expect(result.text).toContain('no authorization source')
+  })
+
+  it('reports missing required arguments without running the tool', async () => {
+    const run = vi.fn(async (): Promise<string> => 'ran')
+    const registry = new ToolRegistry(allowGate)
+    registry.register({ name: 'write', description: 'writes', requiredArguments: ['path'], run })
+
+    const result = await registry.dispatch(
+      { id: 'c1', name: 'write', arguments: { body: 'x' } },
+      context()
+    )
+
+    expect(run).not.toHaveBeenCalled()
+    expect(result.ok).toBe(false)
+    expect(result.text).toContain('missing path')
+  })
+
+  it('turns a throwing tool into a failed result that names the tool', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'boom',
+      description: 'throws',
+      run: async () => {
+        throw new RangeError('index out of range')
+      }
+    })
+
+    const result = await registry.dispatch({ id: 'c1', name: 'boom', arguments: {} }, context())
+
+    expect(result.ok).toBe(false)
+    expect(result.failure?.kind).toBe('tool')
+    expect(result.failure?.name).toContain('RangeError')
+  })
+
+  it('times out a hung tool and says how long it waited', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'slow',
+      description: 'never finishes',
+      defaultTimeoutMs: 10,
+      run: () => new Promise<string>(() => undefined)
+    })
+
+    const result = await registry.dispatch({ id: 'c1', name: 'slow', arguments: {} }, context())
+
+    expect(result.ok).toBe(false)
+    expect(result.failure?.kind).toBe('timeout')
+    expect(result.text).toContain('10 ms')
+  })
+
+  it('surfaces a gate that cannot decide as a permission failure, not a crash', async () => {
+    const registry = new ToolRegistry({
+      authorize: async () => {
+        throw new Error('the approval broker is gone')
+      }
+    })
+    registry.register({ name: 'read', description: 'reads', run: async (): Promise<string> => 'x' })
+
+    const result = await registry.dispatch({ id: 'c1', name: 'read', arguments: {} }, context())
+
+    expect(result.ok).toBe(false)
+    expect(result.failure?.kind).toBe('permission')
+    expect(result.text).toContain('approval broker is gone')
+  })
+
+  it('passes structured output through, meta included', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'stat',
+      description: 'reports a size',
+      run: async () => ({ text: '42 bytes', meta: { bytes: 42 } })
+    })
+
+    const result = await registry.dispatch({ id: 'c1', name: 'stat', arguments: {} }, context())
+
+    expect(result).toMatchObject({ ok: true, text: '42 bytes', meta: { bytes: 42 } })
+  })
+})

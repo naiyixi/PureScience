@@ -1,0 +1,74 @@
+import type { CancellationToken } from './cancellation'
+import type { AgentFailureShape } from './errors'
+
+// The vocabulary the runtime speaks. Deliberately narrow: this is the part a provider adapter, a tool,
+// and the UI all have to agree on, so anything that only one of them needs stays out of it.
+
+export type AgentRole = 'system' | 'user' | 'assistant' | 'tool'
+
+export type ToolCall = {
+  id: string
+  name: string
+  arguments: Record<string, unknown>
+}
+
+export type AgentMessage = {
+  id: string
+  role: AgentRole
+  text: string
+  // Assistant messages may carry calls; tool messages must carry the id they answer.
+  toolCalls?: ToolCall[]
+  toolCallId?: string
+  createdAt: number
+}
+
+export type ToolResult = {
+  callId: string
+  name: string
+  ok: boolean
+  text: string
+  meta?: Record<string, unknown>
+  failure?: AgentFailureShape
+}
+
+export type ProviderStopReason = 'end' | 'tool-calls' | 'length' | 'unknown'
+
+export type ProviderDelta =
+  | { kind: 'text'; text: string }
+  | { kind: 'tool-call'; call: ToolCall }
+  | { kind: 'done'; stopReason: ProviderStopReason }
+
+export type ProviderRequest = {
+  messages: AgentMessage[]
+  tools: ReadonlyArray<{ name: string; description: string }>
+}
+
+// A provider is a stream, not a promise: text has to reach the transcript while it is being produced,
+// and a cancel has to be able to stop it mid-flight.
+export interface ProviderAdapter {
+  readonly name: string
+  stream(request: ProviderRequest, token: CancellationToken): AsyncIterable<ProviderDelta>
+}
+
+export type CompactionResult = {
+  messages: AgentMessage[]
+  compacted: boolean
+  // Why it compacted — surfaced so a user can see that context was shortened rather than silently lost.
+  reason?: string
+}
+
+export interface ContextCompactor {
+  compact(messages: AgentMessage[]): Promise<CompactionResult>
+}
+
+export type TurnEvent =
+  | { kind: 'run-started'; runId: string; at: number }
+  | { kind: 'turn-started'; turn: number; at: number }
+  | { kind: 'text-delta'; turn: number; text: string }
+  | { kind: 'tool-started'; turn: number; call: ToolCall }
+  | { kind: 'tool-finished'; turn: number; result: ToolResult }
+  | { kind: 'compacted'; at: number; reason: string }
+  | { kind: 'turn-finished'; turn: number; stopReason: ProviderStopReason; at: number }
+  | { kind: 'run-finished'; runId: string; turns: number; at: number }
+  | { kind: 'cancelled'; at: number; stage: string }
+  | { kind: 'failure'; at: number; failure: AgentFailureShape }

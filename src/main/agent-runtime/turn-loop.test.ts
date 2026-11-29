@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest'
+import { AgentRuntime } from './turn-loop'
+import { ToolRegistry, type GateDecision, type ToolGate } from './tool-registry'
+import { CancellationToken } from './cancellation'
+import type { ProviderAdapter, ProviderDelta, TurnEvent } from './types'
+
+const allowGate: ToolGate = {
+  authorize: async (): Promise<GateDecision> => ({ decision: 'allow' })
+}
+
+// A provider that replays a scripted list of deltas per call, so the loop is exercised without a model.
+const scriptedProvider = (
+  script: ProviderDelta[][],
+  onDelta?: (delta: ProviderDelta) => void
+): ProviderAdapter => {
+  let callIndex = 0
+  return {
+    name: 'scripted',
+    async *stream() {
+      const deltas = script[Math.min(callIndex, script.length - 1)]
+      callIndex += 1
+      for (const delta of deltas) {
+        onDelta?.(delta)
+        yield delta
+      }
+    }
+  }
+}
+
+const collect = async (events: AsyncGenerator<TurnEvent>): Promise<TurnEvent[]> => {
+  const collected: TurnEvent[] = []
+  for await (const event of events) collected.push(event)
+  return collected
+}
+
+const kinds = (events: TurnEvent[]): string[] => events.map((event) => event.kind)
+
+const echoTool = (registry: ToolRegistry): void => {
+  registry.register({
+    name: 'echo',
+    description: 'returns its input',
+    requiredArguments: ['value'],
+    run: async (arguments_) => `echo:${String(arguments_.value)}`
+  })
+}
+
+describe('AgentRuntime turn loop', () => {
+  it('answers in one turn and closes the run', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'text', text: 'hello' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('say hello'))
+
+    expect(kinds(events)).toEqual([
+      'run-started',
+      'turn-started',
+      'text-delta',
+      'turn-finished',
+      'run-finished'
+    ])
+    const finished = events.at(-1)
+    expect(finished).toMatchObject({ kind: 'run-finished', turns: 1 })
+  })
+
+  it('runs the tool the model asked for, then answers on the next turn', async () => {
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'text', text: 'done' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('echo x'))
+
+    const toolFinished = events.find((event) => event.kind === 'tool-finished')
+    expect(toolFinished).toMatchObject({
+      kind: 'tool-finished',
+      result: { ok: true, text: 'echo:x' }
+    })
+    expect(events.at(-1)).toMatchObject({ kind: 'run-finished', turns: 2 })
+  })
+
+  it('turns a denied tool into a result the model can read', async () => {
+    const registry = new ToolRegistry({
+      authorize: async () => ({ decision: 'deny', reason: 'the folder was never granted' })
+    })
+    echoTool(registry)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'text', text: 'understood' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('echo x'))
+
+    const toolFinished = events.find((event) => event.kind === 'tool-finished')
+    expect(toolFinished).toMatchObject({
+      kind: 'tool-finished',
+      result: { ok: false, failure: { kind: 'permission' } }
+    })
+    // The transcript still closes: a denied tool is not the end of the run.
+    expect(events.at(-1)).toMatchObject({ kind: 'run-finished', turns: 2 })
+  })
+
+  it('reports an unknown tool as a failed result instead of throwing', async () => {
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'nope', arguments: {} } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'text', text: 'ok' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry: new ToolRegistry(allowGate)
+    })
+
+    const events = await collect(runtime.run('call something unknown'))
+
+    const result = events.find((event) => event.kind === 'tool-finished')
+    expect(result).toMatchObject({ kind: 'tool-finished', result: { ok: false } })
+    if (result?.kind === 'tool-finished') expect(result.result.text).toContain('unknown tool')
+  })
+
+  it('stops before running tools when the run is cancelled mid-stream', async () => {
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const token = new CancellationToken()
+    // Cancel exactly where a user would: the model has finished proposing a tool and the tool has not run.
+    // The cancel lands after the last delta is consumed (the code after the final yield runs when the
+    // loop asks for the next value), which is the window between "model finished" and "tools start".
+    const provider: ProviderAdapter = {
+      name: 'cancelling',
+      async *stream() {
+        yield { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } }
+        yield { kind: 'done', stopReason: 'tool-calls' }
+        token.cancel('user pressed stop')
+      }
+    }
+    const runtime = new AgentRuntime({ provider, registry })
+
+    const events = await collect(runtime.run('echo x', { token }))
+
+    expect(kinds(events)).toContain('cancelled')
+    expect(kinds(events)).not.toContain('tool-started')
+    expect(events.find((event) => event.kind === 'cancelled')).toMatchObject({
+      kind: 'cancelled',
+      stage: 'tool start'
+    })
+  })
+
+  it('names the stream as the interrupted stage when cancelled while text is arriving', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const token = new CancellationToken()
+    const provider = scriptedProvider(
+      [
+        [
+          { kind: 'text', text: 'partial' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ],
+      (delta) => {
+        if (delta.kind === 'text') token.cancel('user pressed stop')
+      }
+    )
+    const runtime = new AgentRuntime({ provider, registry })
+
+    const events = await collect(runtime.run('hello', { token }))
+
+    expect(events.find((event) => event.kind === 'cancelled')).toMatchObject({
+      kind: 'cancelled',
+      stage: 'model stream (turn 1)'
+    })
+  })
+
+  it('reports a provider failure by its own name, with secrets redacted', async () => {
+    const provider: ProviderAdapter = {
+      name: 'broken',
+      // eslint-disable-next-line require-yield
+      async *stream() {
+        throw new TypeError('401 unauthorized for sk-abcdef1234567890')
+      }
+    }
+    const runtime = new AgentRuntime({ provider, registry: new ToolRegistry(allowGate) })
+
+    const events = await collect(runtime.run('hello'))
+
+    const failure = events.find((event) => event.kind === 'failure')
+    expect(failure).toBeDefined()
+    if (failure?.kind === 'failure') {
+      expect(failure.failure.name).toContain('TypeError')
+      expect(JSON.stringify(failure.failure)).not.toContain('sk-abcdef1234567890')
+    }
+  })
+
+  it('names the turn limit instead of looping forever', async () => {
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ]
+      ]),
+      registry,
+      maxTurns: 2
+    })
+
+    const events = await collect(runtime.run('loop'))
+
+    const failure = events.find((event) => event.kind === 'failure')
+    expect(failure).toMatchObject({ kind: 'failure', failure: { kind: 'protocol' } })
+    if (failure?.kind === 'failure') expect(failure.failure.message).toContain('turn limit')
+  })
+
+  it('compacts before asking the model again, and says so', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'text', text: 'ok' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry,
+      contextLimitMessages: 2,
+      compactor: {
+        compact: async (messages) => ({
+          messages: messages.slice(-1),
+          compacted: true,
+          reason: 'older turns summarized'
+        })
+      }
+    })
+
+    const events = await collect(
+      runtime.run('continue', {
+        history: [
+          { id: 'h1', role: 'user', text: 'a', createdAt: 0 },
+          { id: 'h2', role: 'assistant', text: 'b', createdAt: 0 }
+        ]
+      })
+    )
+
+    expect(events.find((event) => event.kind === 'compacted')).toMatchObject({
+      kind: 'compacted',
+      reason: 'older turns summarized'
+    })
+  })
+})

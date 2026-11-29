@@ -1,0 +1,191 @@
+import type { CancellationToken } from './cancellation'
+import { asRuntimeError, AgentRuntimeError, describeFailure } from './errors'
+import type { ToolCall, ToolResult } from './types'
+
+// Tool dispatch, with the two things the external adapters left to chance:
+//
+//  1. An authorization decision is part of dispatch, not a caller's responsibility. A tool that can run
+//     without passing the gate is a tool that will eventually run without it.
+//  2. A tool failure is data, not an exception. The loop must keep going and the model must see why the
+//     call failed — otherwise the transcript shows a tool call with no result and the next turn is built
+//     on a hole.
+
+export type ToolOutput = {
+  text: string
+  meta?: Record<string, unknown>
+}
+
+export type ToolContext = {
+  token: CancellationToken
+  // Bumped by the runtime so a tool knows which turn it belongs to in its own logs.
+  turn: number
+}
+
+export type ToolSpec = {
+  name: string
+  description: string
+  // Only presence is enforced here. Type/range checking belongs to the tool, which knows its own grammar;
+  // inventing a second schema language in the transport would only drift from it.
+  requiredArguments?: string[]
+  defaultTimeoutMs?: number
+  run(arguments_: Record<string, unknown>, context: ToolContext): Promise<ToolOutput | string>
+}
+
+export type GateDecision = { decision: 'allow' } | { decision: 'deny'; reason: string }
+
+export interface ToolGate {
+  authorize(call: ToolCall, spec: ToolSpec): Promise<GateDecision>
+}
+
+// Deny-by-default gate. Wiring a runtime without a gate must not silently grant full access, so the
+// default answers "no" with a reason a user can act on rather than throwing at construction time.
+export const denyAllGate: ToolGate = {
+  authorize: async () => ({
+    decision: 'deny',
+    reason: 'no authorization source is wired for this run'
+  })
+}
+
+const DEFAULT_TOOL_TIMEOUT_MS = 120_000
+
+const visibleArguments = (call: ToolCall): string => {
+  const keys = Object.keys(call.arguments)
+  if (keys.length === 0) return '{}'
+  return `{${keys.join(', ')}}`
+}
+
+export class ToolRegistry {
+  private readonly specs = new Map<string, ToolSpec>()
+
+  constructor(private readonly gate: ToolGate = denyAllGate) {}
+
+  register(spec: ToolSpec): void {
+    if (this.specs.has(spec.name)) {
+      throw new AgentRuntimeError('internal', `tool "${spec.name}" is already registered`, {
+        detail: 'two tools with the same name would make dispatch silent about which one ran'
+      })
+    }
+    this.specs.set(spec.name, spec)
+  }
+
+  has(name: string): boolean {
+    return this.specs.has(name)
+  }
+
+  list(): ReadonlyArray<{ name: string; description: string }> {
+    return [...this.specs.values()].map((spec) => ({
+      name: spec.name,
+      description: spec.description
+    }))
+  }
+
+  async dispatch(call: ToolCall, context: ToolContext): Promise<ToolResult> {
+    const spec = this.specs.get(call.name)
+    if (!spec) {
+      return this.failure(call, 'tool', `unknown tool "${call.name}"`, {
+        detail: `registered tools: ${[...this.specs.keys()].sort().join(', ') || '(none)'}`
+      })
+    }
+
+    const missing = (spec.requiredArguments ?? []).filter(
+      (key) => call.arguments[key] === undefined || call.arguments[key] === null
+    )
+    if (missing.length > 0) {
+      return this.failure(call, 'tool', `tool "${call.name}" is missing required arguments`, {
+        detail: `missing ${missing.join(', ')}; received ${visibleArguments(call)}`
+      })
+    }
+
+    let decision: GateDecision
+    try {
+      decision = await this.gate.authorize(call, spec)
+    } catch (error) {
+      const shape = describeFailure(error)
+      return this.failure(
+        call,
+        'permission',
+        `authorization for "${call.name}" could not be decided`,
+        {
+          detail: `${shape.name}: ${shape.message}`
+        }
+      )
+    }
+    if (decision.decision === 'deny') {
+      return this.failure(call, 'permission', `"${call.name}" was not authorized`, {
+        detail: decision.reason
+      })
+    }
+
+    const timeoutMs = spec.defaultTimeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS
+    try {
+      const output = await context.token.guard(
+        `tool ${call.name}`,
+        withTimeout(
+          Promise.resolve(spec.run(call.arguments, context)),
+          timeoutMs,
+          () =>
+            new AgentRuntimeError('timeout', `tool "${call.name}" exceeded ${timeoutMs} ms`, {
+              detail: `arguments ${visibleArguments(call)}`,
+              retryable: true
+            })
+        )
+      )
+      const normalized = typeof output === 'string' ? { text: output } : output
+      return {
+        callId: call.id,
+        name: call.name,
+        ok: true,
+        text: normalized.text,
+        ...(normalized.meta === undefined ? {} : { meta: normalized.meta })
+      }
+    } catch (error) {
+      // An AgentRuntimeError already carries the right kind (a timeout stays a timeout); only foreign
+      // throws need to be wrapped into this vocabulary.
+      const runtimeError =
+        error instanceof AgentRuntimeError
+          ? error
+          : asRuntimeError('tool', error, `tool "${call.name}"`)
+      return this.failure(call, runtimeError.kind, runtimeError.message, {
+        detail: runtimeError.detail ?? runtimeError.causeName,
+        cause: error
+      })
+    }
+  }
+
+  private failure(
+    call: ToolCall,
+    kind: Parameters<typeof asRuntimeError>[0],
+    message: string,
+    options: { detail?: string; cause?: unknown } = {}
+  ): ToolResult {
+    const error = new AgentRuntimeError(kind, message, options)
+    // A failed call still returns text: the model reads it as the tool's answer and can correct course,
+    // which is the whole point of keeping failures as data.
+    return {
+      callId: call.id,
+      name: call.name,
+      ok: false,
+      text: `[${kind}] ${error.message}${error.detail ? ` — ${error.detail}` : ''}`,
+      failure: error.toShape()
+    }
+  }
+}
+
+const withTimeout = async <T>(
+  work: Promise<T>,
+  timeoutMs: number,
+  onTimeout: () => AgentRuntimeError
+): Promise<T> => {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return work
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(onTimeout()), timeoutMs)
+      })
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
