@@ -1,6 +1,7 @@
 import { CancellationToken, isCancellation } from './cancellation'
 import { AgentRuntimeError, describeFailure } from './errors'
 import type { ToolRegistry } from './tool-registry'
+import type { UsageLedger } from './usage'
 import type {
   AgentMessage,
   ContextCompactor,
@@ -30,6 +31,11 @@ export type AgentRuntimeOptions = {
   // Messages above this count get compacted before the next model turn. Only consulted when a compactor
   // is wired; the default is deliberately absent rather than silently truncating context.
   contextLimitMessages?: number
+  // When wired, every provider-reported usage sample lands here and is echoed on the event stream, so the
+  // panel and the transcript show the same numbers.
+  ledger?: UsageLedger
+  // Recorded with each usage sample; without it a multi-model session cannot be told apart in the ledger.
+  model?: string
   now?: () => number
   idFactory?: () => string
 }
@@ -48,6 +54,8 @@ export class AgentRuntime {
   private readonly maxTurns: number
   private readonly compactor: ContextCompactor | undefined
   private readonly contextLimitMessages: number
+  private readonly ledger: UsageLedger | undefined
+  private readonly model: string
   private readonly now: () => number
   private readonly idFactory: () => string
   private sequence = 0
@@ -58,6 +66,8 @@ export class AgentRuntime {
     this.maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS
     this.compactor = options.compactor
     this.contextLimitMessages = options.contextLimitMessages ?? 80
+    this.ledger = options.ledger
+    this.model = options.model ?? 'unspecified'
     this.now = options.now ?? (() => Date.now())
     this.idFactory = options.idFactory ?? (() => `rt-${(this.sequence += 1)}`)
   }
@@ -105,6 +115,16 @@ export class AgentRuntime {
           token.throwIfCancelled(stage)
           this.collect(delta, text, calls)
           if (delta.kind === 'text') yield { kind: 'text-delta', turn, text: delta.text }
+          if (delta.kind === 'usage') {
+            this.ledger?.record({
+              provider: this.provider.name,
+              model: this.model,
+              turn,
+              at: this.now(),
+              ...delta.usage
+            })
+            yield { kind: 'usage', turn, usage: delta.usage }
+          }
           if (delta.kind === 'done') stopReason = delta.stopReason
         }
 

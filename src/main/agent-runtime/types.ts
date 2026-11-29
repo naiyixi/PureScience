@@ -33,9 +33,17 @@ export type ToolResult = {
 
 export type ProviderStopReason = 'end' | 'tool-calls' | 'length' | 'unknown'
 
+export type ProviderUsage = {
+  inputTokens?: number
+  outputTokens?: number
+  cachedInputTokens?: number
+}
+
 export type ProviderDelta =
   | { kind: 'text'; text: string }
   | { kind: 'tool-call'; call: ToolCall }
+  // Reported usage, when the provider sends it. A provider that never reports is not reported as zero.
+  | { kind: 'usage'; usage: ProviderUsage }
   | { kind: 'done'; stopReason: ProviderStopReason }
 
 export type ProviderRequest = {
@@ -68,6 +76,7 @@ export type TurnEvent =
   | { kind: 'tool-started'; turn: number; call: ToolCall }
   | { kind: 'tool-finished'; turn: number; result: ToolResult }
   | { kind: 'compacted'; at: number; reason: string }
+  | { kind: 'usage'; turn: number; usage: ProviderUsage }
   | { kind: 'turn-finished'; turn: number; stopReason: ProviderStopReason; at: number }
   | { kind: 'run-finished'; runId: string; turns: number; at: number }
   | { kind: 'cancelled'; at: number; stage: string }

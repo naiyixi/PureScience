@@ -39,6 +39,7 @@ export type {
   ProviderDelta,
   ProviderRequest,
   ProviderStopReason,
+  ProviderUsage,
   ToolCall,
   ToolResult,
   TurnEvent
@@ -63,3 +64,23 @@ export {
   type PlanStatus,
   type PlanStep
 } from './plan-review'
+
+export {
+  compactTranscript,
+  createTranscriptCompactor,
+  estimateCharacters,
+  type CompactionPolicy,
+  type FoldedTurn,
+  type TranscriptCompactionResult,
+  type TranscriptEntry,
+  type TranscriptRole
+} from './compaction'
+export {
+  UsageLedger,
+  formatTokens,
+  usageFromReport,
+  type UsageReport,
+  type UsageSample,
+  type UsageSlice,
+  type UsageSnapshot
+} from './usage'

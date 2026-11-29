@@ -1,0 +1,245 @@
+import { AgentRuntimeError } from './errors'
+import type { AgentMessage, AgentRole, CompactionResult, ContextCompactor } from './types'
+
+// Compaction, with a receipt.
+//
+// Long sessions are not a memory problem first, they are a trust problem: once a transcript is folded, the
+// user can no longer see what the model was told. So every fold records which turns went away, how many
+// messages each carried, and what the model was given in their place. Nothing is dropped silently.
+
+export type TranscriptRole = 'user' | 'assistant' | 'tool'
+
+export type TranscriptEntry = {
+  role: TranscriptRole
+  turn: number
+  text: string
+  // An entry the user pinned — an instruction, a constraint — is never folded away, whatever the budget.
+  pinned?: boolean
+  toolName?: string
+}
+
+export type CompactionPolicy = {
+  // Characters, not tokens: the estimate is deterministic and the failure mode (nobody can reproduce why a
+  // transcript was folded at 3,999 vs 4,001) disappears.
+  maxCharacters: number
+  // The most recent turns stay verbatim regardless of size — recency is where the model's working state lives.
+  keepTailTurns: number
+}
+
+export type FoldedTurn = {
+  turn: number
+  roles: TranscriptRole[]
+  characters: number
+  pinned: boolean
+}
+
+// Distinct from `CompactionResult` in types.ts, which is the shape `ContextCompactor` returns to the turn
+// loop. This one carries the receipt (what was folded, what it cost) that the loop cannot reconstruct.
+export type TranscriptCompactionResult = {
+  status: 'within-budget' | 'compacted'
+  entries: TranscriptEntry[]
+  folded: FoldedTurn[]
+  summary?: string
+  charactersBefore: number
+  charactersAfter: number
+  // Set when folding everything foldable was still not enough — the caller (and the UI) must know.
+  overBudgetAfterCompaction?: boolean
+}
+
+const DEFAULT_POLICY: CompactionPolicy = { maxCharacters: 48_000, keepTailTurns: 4 }
+
+const charactersOf = (entries: TranscriptEntry[]): number =>
+  entries.reduce((total, entry) => total + entry.text.length, 0)
+
+const groupByTurn = (entries: TranscriptEntry[]): Map<number, TranscriptEntry[]> => {
+  const turns = new Map<number, TranscriptEntry[]>()
+  for (const entry of entries) {
+    const bucket = turns.get(entry.turn)
+    if (bucket) bucket.push(entry)
+    else turns.set(entry.turn, [entry])
+  }
+  return turns
+}
+
+const describeFolded = (folded: FoldedTurn[]): string => {
+  if (folded.length === 0) return ''
+  const turns = folded.map((entry) => entry.turn).sort((a, b) => a - b)
+  const toolCalls = folded.reduce(
+    (total, entry) => total + entry.roles.filter((role) => role === 'tool').length,
+    0
+  )
+  const messages = folded.reduce((total, entry) => total + entry.roles.length, 0)
+  return (
+    `[folded ${folded.length} earlier turn(s): #${turns[0]}–#${turns[turns.length - 1]}, ` +
+    `${messages} message(s)` +
+    (toolCalls > 0 ? `, ${toolCalls} tool result(s)` : '') +
+    '; kept pinned instructions and the last turns verbatim]'
+  )
+}
+
+// Folding whole turns rather than individual messages is deliberate: a tool call whose result was removed is
+// worse than no call at all, because the model will confidently reason from a result it never saw.
+export const compactTranscript = (
+  entries: TranscriptEntry[],
+  policy: Partial<CompactionPolicy> = {}
+): TranscriptCompactionResult => {
+  const resolved: CompactionPolicy = { ...DEFAULT_POLICY, ...policy }
+  const charactersBefore = charactersOf(entries)
+
+  if (charactersBefore <= resolved.maxCharacters) {
+    return {
+      status: 'within-budget',
+      entries: [...entries],
+      folded: [],
+      charactersBefore,
+      charactersAfter: charactersBefore
+    }
+  }
+
+  const turns = groupByTurn(entries)
+  const orderedTurns = [...turns.keys()].sort((a, b) => a - b)
+  const tail = new Set(
+    orderedTurns.slice(Math.max(orderedTurns.length - resolved.keepTailTurns, 0))
+  )
+
+  const droppable = orderedTurns.filter((turn) => {
+    if (tail.has(turn)) return false
+    return !(turns.get(turn) ?? []).some((entry) => entry.pinned === true)
+  })
+  if (droppable.length === 0) {
+    throw new AgentRuntimeError(
+      'protocol',
+      'transcript exceeds the budget but nothing can be folded',
+      {
+        detail: `pinned instructions and the last ${resolved.keepTailTurns} turn(s) alone hold ${charactersBefore} characters; raise the budget or unpin`
+      }
+    )
+  }
+
+  // Fold oldest first, and stop as soon as the remaining transcript fits: folding more than necessary would
+  // throw away context the user could have kept. The summary line counts against the budget too — an
+  // explanation that overflows the budget is not an explanation.
+  const foldedTurns: number[] = []
+  let kept = entries
+  let summary = ''
+  for (const turn of droppable) {
+    foldedTurns.push(turn)
+    const dropped = new Set(foldedTurns)
+    kept = entries.filter((entry) => !dropped.has(entry.turn))
+    summary = describeFolded(
+      foldedTurns.map((folded) => {
+        const bucket = turns.get(folded) ?? []
+        return {
+          turn: folded,
+          roles: bucket.map((entry) => entry.role),
+          characters: charactersOf(bucket),
+          pinned: false
+        }
+      })
+    )
+    if (charactersOf(kept) + summary.length <= resolved.maxCharacters) break
+  }
+
+  const folded: FoldedTurn[] = foldedTurns.map((turn) => {
+    const bucket = turns.get(turn) ?? []
+    return {
+      turn,
+      roles: bucket.map((entry) => entry.role),
+      characters: charactersOf(bucket),
+      pinned: false
+    }
+  })
+
+  const summaryEntry: TranscriptEntry = {
+    role: 'user',
+    turn: Math.min(...foldedTurns),
+    text: summary,
+    pinned: true
+  }
+
+  const compacted = [summaryEntry, ...kept]
+  const charactersAfter = charactersOf(compacted)
+  return {
+    status: 'compacted',
+    entries: compacted,
+    folded,
+    summary,
+    charactersBefore,
+    charactersAfter,
+    // Folding everything that may be folded can still not be enough (one huge recent turn). Say so instead of
+    // returning an over-budget transcript as if compaction had succeeded.
+    ...(charactersAfter > resolved.maxCharacters ? { overBudgetAfterCompaction: true } : {})
+  }
+}
+
+// Same heuristic the usage ledger uses, exported once so the two cannot drift apart.
+export const estimateCharacters = (text: string): number => text.length
+
+// Adapter that lets the turn loop use this module through the interface it already speaks.
+//
+// Turn numbers are derived by counting assistant messages, which is what a turn is in a transcript: one model
+// reply and the tool results that answer it. The summary comes back as a `system` message so the model can tell
+// an explanation of earlier context from something the user actually said.
+export const createTranscriptCompactor = (
+  policy: Partial<CompactionPolicy> = {}
+): ContextCompactor => ({
+  async compact(messages: AgentMessage[]): Promise<CompactionResult> {
+    let turn = 0
+    // Each entry keeps the message it came from: rebuilding by position was how the first version of this
+    // adapter handed back the wrong ids and timestamps once something before them was folded.
+    const pairs = messages.map((message) => {
+      if (message.role === 'assistant') turn += 1
+      const role: TranscriptRole = message.role === 'system' ? 'user' : message.role
+      const entry: TranscriptEntry = {
+        role,
+        // Standing instructions sit before turn 1 on purpose: sharing turn 1 with the first request would make
+        // that whole exchange unfoldable just because one line in it is pinned.
+        turn: message.role === 'system' ? 0 : Math.max(turn, 1),
+        text: message.text,
+        ...(message.role === 'system' ? { pinned: true } : {}),
+        ...(message.role === 'tool' ? { toolName: message.toolCallId ?? 'tool' } : {})
+      }
+      return { entry, message }
+    })
+
+    const result = compactTranscript(
+      pairs.map((pair) => pair.entry),
+      policy
+    )
+    if (result.status === 'within-budget') {
+      return { messages: [...messages], compacted: false }
+    }
+
+    const foldedTurns = new Set(result.folded.map((folded) => folded.turn))
+    // Pinned entries survive even when their turn number was folded (a system message shares turn 1 with the
+    // user request), so decisions are made per entry, not per turn.
+    const kept = pairs.filter(
+      (pair) => !foldedTurns.has(pair.entry.turn) || pair.entry.pinned === true
+    )
+
+    const rebuilt: AgentMessage[] = kept.map((pair) => {
+      const role: AgentRole =
+        pair.entry.pinned === true && pair.message.role === 'system'
+          ? 'system'
+          : pair.entry.role === 'user'
+            ? 'user'
+            : pair.entry.role === 'tool'
+              ? 'tool'
+              : 'assistant'
+      return { ...pair.message, role, text: pair.entry.text }
+    })
+
+    const summaryMessage: AgentMessage = {
+      id: `${rebuilt[0]?.id ?? 'compacted'}-summary`,
+      role: 'system',
+      text: result.summary ?? '',
+      createdAt: rebuilt[0]?.createdAt ?? 0
+    }
+
+    return {
+      messages: [summaryMessage, ...rebuilt],
+      compacted: true,
+      reason: result.summary ?? `folded ${result.folded.length} turn(s)`
+    }
+  }
+})

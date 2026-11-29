@@ -1,4 +1,4 @@
-import type { ProviderDelta, ProviderStopReason, ToolCall } from './types'
+import type { ProviderDelta, ProviderStopReason, ProviderUsage, ToolCall } from './types'
 import { AgentRuntimeError } from './errors'
 
 // Server-sent events, as an OpenAI-compatible endpoint actually emits them.
@@ -37,6 +37,27 @@ export type ChunkTranslation = {
   // Counted rather than thrown: one unparsable frame in a long answer must not destroy the answer, but a
   // stream that yields nothing but unparsable frames must not look like an empty answer either.
   malformed?: { payload: string; reason: string }
+}
+
+const parseUsage = (parsed: unknown): ProviderUsage | undefined => {
+  if (typeof parsed !== 'object' || parsed === null) return undefined
+  const raw = (parsed as { usage?: unknown }).usage
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const record = raw as Record<string, unknown>
+  const prompt = record.prompt_tokens
+  const completion = record.completion_tokens
+  const details = record.prompt_tokens_details
+  const cached =
+    typeof details === 'object' && details !== null
+      ? (details as Record<string, unknown>).cached_tokens
+      : undefined
+
+  const usage: ProviderUsage = {
+    ...(typeof prompt === 'number' ? { inputTokens: prompt } : {}),
+    ...(typeof completion === 'number' ? { outputTokens: completion } : {}),
+    ...(typeof cached === 'number' ? { cachedInputTokens: cached } : {})
+  }
+  return Object.keys(usage).length === 0 ? undefined : usage
 }
 
 type ToolCallAccumulator = {
@@ -82,6 +103,11 @@ export class OpenAiStreamAssembler {
     }
 
     const deltas: ProviderDelta[] = []
+    // Usage arrives on the final chunk, tags as `usage` at the top level (not inside `choices`), so it must be
+    // read before the "no choice" early return — the last frame of a stream often carries no choice at all.
+    const usage = parseUsage(parsed)
+    if (usage) deltas.push({ kind: 'usage', usage })
+
     const choice = firstChoice(parsed)
     if (!choice) return { deltas }
 
