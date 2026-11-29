@@ -14,6 +14,7 @@ import {
   type SessionPackageNoteCode
 } from '../../shared/session-package'
 import { deriveSessionPackageUsage } from '../../shared/session-package-usage'
+import { SIGNATURE_FILE_NAME, signSessionManifest, type PackageSigner } from './signing'
 import {
   TOOL_CALL_READINGS_RECIPE,
   type SessionPackageToolReadings
@@ -50,6 +51,14 @@ export type SessionPackageInput = {
   // them and must still tell its reader they are there.
   referenceFilesNotRequested?: number
   unreadableReferenceFiles?: readonly string[]
+  /**
+   * 本机签名身份。给了就签，没给就不签 —— 导出不替调用方决定要不要暴露作者身份。
+   *
+   * 签名时间默认取 `exportedAt`，不取"现在"：整份归档刻意做到只取决于会话内容，
+   * 同一个会话导两次必须字节相同，否则"我发给你的那份"就无法用摘要比对。
+   */
+  signer?: PackageSigner
+  signedAt?: string
   // How many files the session had that this mode deliberately leaves behind. Named by the CALLER,
   // because an essential package never reads the files and must still tell its reader they exist.
   filesNotRequested?: number
@@ -255,6 +264,15 @@ export const createSessionPackage = (
   // The manifest is written last so it can describe every other entry, then re-added with itself.
   const manifestEntry = strToU8(`${JSON.stringify(manifest, null, 2)}\n`)
   write[SESSION_PACKAGE_MANIFEST_PATH] = manifestEntry
+
+  // 签名作为包里的又一个文件，不写进 entries：它证明的是 manifest 本身，把签名列进 manifest 会
+  // 变成"清单为一串覆盖自己的字节背书"这种循环。
+  if (input.signer) {
+    const signature = signSessionManifest(manifest, input.signer, {
+      signedAt: new Date(input.signedAt ?? manifest.exportedAt)
+    })
+    write[SIGNATURE_FILE_NAME] = strToU8(`${JSON.stringify(signature, null, 2)}\n`)
+  }
 
   // A fixed entry timestamp, so the archive is a function of the SESSION and not of the instant it was
   // written. fflate stamps "now" into every local header and central-directory record, which made two
