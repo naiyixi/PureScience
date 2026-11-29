@@ -1,5 +1,11 @@
 export { AgentRuntime, type AgentRuntimeOptions, type RunOptions } from './turn-loop'
 export {
+  OpenAiCompatibleProvider,
+  toOpenAiMessages,
+  type OpenAiCompatibleProviderOptions
+} from './openai-provider'
+export { OpenAiStreamAssembler, SseDecoder, type ChunkTranslation } from './openai-sse'
+export {
   ToolRegistry,
   denyAllGate,
   type GateDecision,

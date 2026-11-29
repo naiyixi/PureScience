@@ -1,0 +1,202 @@
+import { AgentRuntimeError } from './errors'
+import { OpenAiStreamAssembler, SseDecoder } from './openai-sse'
+import type { CancellationToken } from './cancellation'
+import type {
+  AgentMessage,
+  ProviderAdapter,
+  ProviderDelta,
+  ProviderRequest,
+  ProviderStopReason
+} from './types'
+
+// The first real provider: anything that speaks OpenAI-compatible `chat/completions` with streaming.
+// That covers the vendors we already hold keys for, so it is the adapter that turns the runtime from a
+// test fixture into something a session can use.
+//
+// Two rules inherited from the shipped defects this runtime exists to fix:
+//  * A non-2xx answer must say the status, the vendor and a bounded slice of the body — never just "the
+//    request failed". A provider that rejects a key usually says which key in that body.
+//  * An aborted request is a cancel, not a network error.
+
+export type OpenAiCompatibleProviderOptions = {
+  name: string
+  // Base URL including the version segment, e.g. `https://api.deepseek.com/v1`.
+  baseUrl: string
+  model: string
+  apiKey: string
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  extraHeaders?: Record<string, string>
+}
+
+const DEFAULT_TIMEOUT_MS = 300_000
+const ERROR_BODY_LIMIT = 400
+
+type OpenAiToolCall = {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
+
+type OpenAiMessage =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string; tool_calls?: OpenAiToolCall[] }
+  | { role: 'tool'; content: string; tool_call_id: string }
+
+export const toOpenAiMessages = (messages: AgentMessage[]): OpenAiMessage[] =>
+  messages.map((message): OpenAiMessage => {
+    if (message.role === 'tool') {
+      return { role: 'tool', content: message.text, tool_call_id: message.toolCallId ?? '' }
+    }
+    if (message.role === 'assistant') {
+      const calls = (message.toolCalls ?? []).map((call): OpenAiToolCall => ({
+        id: call.id,
+        type: 'function',
+        function: { name: call.name, arguments: JSON.stringify(call.arguments) }
+      }))
+      return calls.length > 0
+        ? { role: 'assistant', content: message.text, tool_calls: calls }
+        : { role: 'assistant', content: message.text }
+    }
+    return { role: message.role, content: message.text }
+  })
+
+export class OpenAiCompatibleProvider implements ProviderAdapter {
+  readonly name: string
+  private readonly options: OpenAiCompatibleProviderOptions
+
+  constructor(options: OpenAiCompatibleProviderOptions) {
+    this.options = options
+    this.name = options.name
+  }
+
+  async *stream(request: ProviderRequest, token: CancellationToken): AsyncIterable<ProviderDelta> {
+    const fetchImpl = this.options.fetchImpl ?? fetch
+    const timeoutMs = this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    const controller = new AbortController()
+    const onCancel = (): void => controller.abort()
+    token.signal.addEventListener('abort', onCancel, { once: true })
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+    try {
+      const response = await fetchImpl(
+        `${this.options.baseUrl.replace(/\/$/, '')}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${this.options.apiKey}`,
+            ...this.options.extraHeaders
+          },
+          body: JSON.stringify({
+            model: this.options.model,
+            stream: true,
+            messages: toOpenAiMessages(request.messages),
+            ...(request.tools.length === 0
+              ? {}
+              : {
+                  tools: request.tools.map((tool) => ({
+                    type: 'function',
+                    function: { name: tool.name, description: tool.description }
+                  })),
+                  tool_choice: 'auto'
+                })
+          }),
+          signal: controller.signal
+        }
+      )
+
+      if (!response.ok) {
+        const body = await readLimited(response)
+        throw new AgentRuntimeError(
+          'provider',
+          `${this.options.name} answered HTTP ${response.status}`,
+          {
+            detail: body || '(empty body)',
+            retryable: response.status === 408 || response.status === 429 || response.status >= 500
+          }
+        )
+      }
+
+      const stream = response.body
+      if (!stream) {
+        throw new AgentRuntimeError('protocol', `${this.options.name} returned no stream body`, {
+          detail: 'streaming was requested but the response carried no readable body'
+        })
+      }
+
+      const decoder = new SseDecoder()
+      const assembler = new OpenAiStreamAssembler()
+      const reader = stream.getReader()
+      const textDecoder = new TextDecoder()
+      let stopReason: ProviderStopReason | undefined
+      let emitted = 0
+
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const frames = decoder.push(textDecoder.decode(value, { stream: true }))
+          for (const frame of frames) {
+            const translation = assembler.accept(frame)
+            for (const delta of translation.deltas) {
+              emitted += 1
+              if (delta.kind === 'done') stopReason = delta.stopReason
+              yield delta
+            }
+          }
+          token.throwIfCancelled(`model stream (${this.options.name})`)
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined)
+      }
+
+      if (emitted === 0) {
+        throw new AgentRuntimeError('protocol', `${this.options.name} streamed nothing usable`, {
+          detail:
+            assembler.malformed > 0
+              ? `${assembler.malformed} frame(s) were not JSON — the vendor may have answered with an error page`
+              : 'the stream closed before any content or tool call arrived'
+        })
+      }
+      if (stopReason === undefined) {
+        // A stream that ends without `finish_reason` or `[DONE]` is truncated, not finished. Saying so is
+        // the difference between "the answer is short" and "the answer was cut off".
+        throw new AgentRuntimeError(
+          'transport',
+          `${this.options.name} stream ended without a finish reason`,
+          {
+            detail: 'the last frame carried neither finish_reason nor [DONE]',
+            retryable: true
+          }
+        )
+      }
+    } catch (error) {
+      if (isAbort(error) || token.cancelled) {
+        throw new AgentRuntimeError(
+          'cancel',
+          `cancelled while streaming from ${this.options.name}`,
+          {
+            detail: token.cancelled ? 'cancelled by caller' : `no response within ${timeoutMs} ms`
+          }
+        )
+      }
+      throw error
+    } finally {
+      clearTimeout(timer)
+      token.signal.removeEventListener('abort', onCancel)
+    }
+  }
+}
+
+const isAbort = (error: unknown): boolean =>
+  error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')
+
+const readLimited = async (response: Response): Promise<string> => {
+  try {
+    const text = await response.text()
+    return text.slice(0, ERROR_BODY_LIMIT)
+  } catch {
+    return ''
+  }
+}
