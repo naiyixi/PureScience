@@ -18,8 +18,26 @@ import type { Page } from 'playwright'
 //   npm run build:e2e && npx playwright test e2e/perf/ipc-traffic.spec.ts
 //
 // Not part of the certification matrix: numbers on a shared runner cannot gate a release.
+//
+// The chunk count is a spawn-time env knob read by `e2e/fixtures/fake-opencode.mjs`. Setting it at module
+// scope leaked into every later spec in the same worker (`workers: 1` runs files sequentially in one
+// process), so `render-count` — which assumes one chunk per turn — measured 30 renders/turn instead of 3
+// and the directory run failed while the single-spec run passed. Scope it to this file and put it back.
 
-process.env.PURESCIENCE_E2E_STREAM_CHUNKS ??= '40'
+const IPC_STREAM_CHUNKS = '40'
+let inheritedStreamChunks: string | undefined
+
+test.beforeAll(() => {
+  inheritedStreamChunks = process.env.PURESCIENCE_E2E_STREAM_CHUNKS
+  process.env.PURESCIENCE_E2E_STREAM_CHUNKS ??= IPC_STREAM_CHUNKS
+})
+
+test.afterAll(() => {
+  // Hand the next spec file the environment it would have seen without this one, so file order cannot
+  // decide whether the perf directory is green.
+  if (inheritedStreamChunks === undefined) delete process.env.PURESCIENCE_E2E_STREAM_CHUNKS
+  else process.env.PURESCIENCE_E2E_STREAM_CHUNKS = inheritedStreamChunks
+})
 
 type ChannelTraffic = { channels: Record<string, number>; bytes: Record<string, number> }
 

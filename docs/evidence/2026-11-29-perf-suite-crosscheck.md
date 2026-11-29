@@ -47,3 +47,15 @@
 1. 修 harness：chunk 数改为**按 spawn 注入**（不进 `process.env`），或在 spec 的 `afterAll` 还原；随后加一条「目录级跑必须全绿」的自检，防止顺序决定红绿。
 2. e2e 全量基线（#26）仍归执行器，不在并发环境下抢跑。
 3. 本文件不是基线文件；基线仍以 `docs/evidence/2026-12-04-baseline.md` 为准。
+
+## 6. 修复与复核（2026-11-29）
+
+改法：chunk 数从模块级写入改为 `beforeAll` 注入、`afterAll` 还原（`e2e/perf/ipc-traffic.spec.ts`）。ipc-traffic 自身仍按 40 分片跑，强度不变；后续 spec 拿回它们本该看到的空值。
+
+| 跑法                                 | 结果                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 配对跑（ipc-traffic → render-count） | **2 passed**，43.8 s；ipc 仍 `chunks=40`；render-count `rowRendersPerTurn=3.00/5.00`、`maxRendersPerRow=2.00/10.00` |
+| 整目录 run 1                         | **7 passed**，3.1 min；`commitsPerTurn=10.00/20.00`                                                                 |
+| 整目录 run 2                         | **7 passed**，3.5 min；`commitsPerTurn=9.40/20.00`                                                                  |
+
+结论：文件顺序不再决定红绿；三次跑的 render 读数同量级（3.00/3.00/3.00 每回合），原先 31.00 的读数由 env 泄漏造成，已不重现。
