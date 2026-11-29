@@ -27,6 +27,8 @@ const PDF_ROTATED_TABLE_PROMPT = 'Create a rotated table PDF fixture.'
 const PDF_REGION_PROMPT = 'Create a region drawing PDF.'
 const PDF_ANNOTATED_PROMPT = 'Create an annotated PDF fixture.'
 const DOCX_TABLE_PROMPT = 'Create a table DOCX fixture.'
+const CSV_SMALL_PROMPT = 'Create a small CSV fixture.'
+const CSV_LARGE_PROMPT = 'Create a large CSV fixture.'
 const INTERRUPTED_TURN_PROMPT = 'Continue the interrupted turn fixture.'
 // Literature screening: the app asks this agent to screen ONE record per session. The fixture answers in
 // the shape the app's guardrails demand (a citation of an inclusion criterion, or an explicit
@@ -581,6 +583,48 @@ const createPdfTableArtifact = async (sessionId) =>
     return `Table PDF ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}.`
   })
 
+// CSV fixtures for the preview cost bound. The workbench parses only the first 102 lines of a 1 MiB
+// window, so a 120,000-row file is supposed to cost the same as a 5-row one — a paired reading needs both
+// ends of that claim, hence two prompts. Rows are wide enough that the byte cap is reached long before the
+// row cap, so the label a reader sees has to be a floor ("100+"), not the file's real size.
+const CSV_COLUMNS = ['gene', 'log2FC', 'p_value', 'adj_p', 'group', 'sample']
+const SMALL_CSV_ROWS = 5
+const LARGE_CSV_ROWS = 120_000
+
+const csvFixture = (dataRows) => {
+  const rows = [CSV_COLUMNS.join(',')]
+  for (let index = 0; index < dataRows; index += 1) {
+    rows.push(
+      [
+        `gene${String(index).padStart(6, '0')}`,
+        (Math.round((index % 700) - 350) / 100).toFixed(2),
+        ((index % 97) / 10000 + 0.0001).toFixed(4),
+        ((index % 89) / 10000 + 0.0002).toFixed(4),
+        index % 2 === 0 ? 'control' : 'treated',
+        `sample-${index % 12}-replicate-${index % 3}`
+      ].join(',')
+    )
+  }
+  return rows.join('\n')
+}
+
+const createCsvArtifact = async (sessionId, filename, dataRows, label) =>
+  withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
+    const content = csvFixture(dataRows)
+    const stored = toolResult(
+      'write_artifact_file',
+      await client.callTool({
+        name: 'write_artifact_file',
+        arguments: { filename, mimeType: 'text/csv', encoding: 'utf8', content }
+      })
+    )
+    if (!stored.artifact?.artifact_id || !stored.artifact.version_id) {
+      throw new Error(`The ${label} CSV artifact was not stored with a Version.`)
+    }
+    const bytes = Buffer.byteLength(content, 'utf8')
+    return `${label} CSV ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${bytes} bytes.`
+  })
+
 // Stores one hand-built PDF for the session and returns the receipt line the spec waits for.
 const writePdfArtifact = async (sessionId, filename, content, label) =>
   withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
@@ -912,6 +956,20 @@ if (process.argv.includes('--version')) {
           reply = await createPdfAnnotatedArtifact(context.params.sessionId)
         } else if (prompt.includes(DOCX_TABLE_PROMPT)) {
           reply = await createDocxTableArtifact(context.params.sessionId)
+        } else if (prompt.includes(CSV_LARGE_PROMPT)) {
+          reply = await createCsvArtifact(
+            context.params.sessionId,
+            'large-cohort.csv',
+            LARGE_CSV_ROWS,
+            'Large'
+          )
+        } else if (prompt.includes(CSV_SMALL_PROMPT)) {
+          reply = await createCsvArtifact(
+            context.params.sessionId,
+            'small-cohort.csv',
+            SMALL_CSV_ROWS,
+            'Small'
+          )
         } else if (prompt.includes(PERMISSION_PROMPT)) {
           const permission = await context.client.request(
             acp.methods.client.session.requestPermission,

@@ -23713,3 +23713,66 @@ stdout 镜像，卡住时同样不会落下 ⇒ 它无法区分「叫过托盘�
   p95 2.3 s、最大 9.4 s，89 次；`artifacts:read-preview` 中位 339 ms）——先按既有仪器（`heldMs`/`ownMs`）判
   它是在等引擎还是在做自己的活，再决定接不接分段，别先写第二套。
 - ③ 共享树那批在制品落定后再动同批文件。
+
+## 三百七十、本轮追加（执行器，2026-11-29 10:2x–）—— W0 第 4 项的真机读数：6.8 MiB 的表和 5 行的表开起来是同一档
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮共享树仍停在 `probe/upgrade-instrument-and-sweep`（`HEAD f38e26f2`，比 origin/main 落后的旧线），
+  工作树 100+ 路径是会话在制 ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-w0c`（`origin/main` = `bbce70750` 的隔离工作树，
+  `node_modules` 软链主树）里做。
+- `bbce70750` 的三条车道现取：`Nightly` **success**、`Windows Full Test` **success**（均 2026-11-28T23:58Z 起跑，
+  凌晨 08:22 时 Nightly 还在跑，本轮开头复查已落定）⇒ 上一笔结案，本轮不重做。
+- `gh release list` 的 Latest 仍是 **v2.33.11**、`package.json` 2.33.11 ⇒ 没有别人抢发。
+- 计划档 `docs/plan-2026-11-28-three-axis-release-train.md` 的 W0：N1 ✅、N2 五项 ✅、**N3 认证面用车道读数 ✅（本机连跑仍不跑）**、
+  N2 第 4 项（超大 CSV）**待真机读数** ⇒ 本轮取这一格。它不是重做：`docs/evidence/2026-12-04-baseline.md` §四 上一版
+  明写「真机读数待解封」。
+- 内存现取：空闲页 4,146（≈65 MB）、swap used 9.1/10.2 GB。解封条件（空闲 ≥15% 且 swap <60%）**仍未满足**，
+  所以本轮只做**单窗 15 秒**的测量，不跑 139 支连跑。
+
+### 一 交付（四文件）
+
+| 文件 | 内容 |
+| --- | --- |
+| `e2e/certification/csv-preview-large-file.spec.ts` | 新认证 spec，2 支用例 = 两个**冷**窗口：5 行 / 120,000 行各开一次，量「点击 → 表格首屏行可见」并断言行数标签 |
+| `e2e/fixtures/fake-opencode.mjs` | 新夹具分支 `Create a small/large CSV fixture.`，经应用自己的 `write_artifact_file`（utf8 inline）写入 338 B 与 7,160,188 B 两份真产物 |
+| `scripts/perf/e2e-tree-memory-sampler.py` | 进程树峰值采样器：按夹具自己的 `--user-data-dir=purescience-electron-e2e-*` 认树，逐样本写进度文件（不必等窗口结束） |
+| `docs/evidence/2026-12-04-baseline.md` | §四 标题改为「真机读数已取」+ 新增 §四·甲（读数表、四条读法、边界），§五/§六 同步（spec 计数 145→146、认证面 120→121/139→141） |
+
+### 二 读数（本机，3 次一组，冷窗）
+
+| 产物 | 字节 | 数据行 | 点击 → 表格可交互 | 中位 | 进程树峰值 |
+| --- | --- | --- | --- | --- | --- |
+| `small-cohort.csv` | 338 B | 5 | 115 / 108 / 142 ms | **115 ms** | 611 / 559 MB |
+| `large-cohort.csv` | 6.8 MiB | 120,000 | 192 / 238 / 196 ms | **196 ms** | 653 / 594 MB |
+
+- 数据行多 24,000 倍，中位只 +81 ms；这 +81 ms 的来源是代码常量（先读 1 MiB 窗口、只解析 102 行），不是文件规模。
+- 峰值 +35…42 MB（≈+6%），与 §三 首页 666 MB 同量级。
+- **标签**：大文件 `100+ rows · 6 columns`、小文件 `5 rows · 6 columns`（不带 `+`）—— 这是 `f78f44d2a`
+  那处修复第一次在真窗口上被断言（此前只有渲染层单测）。
+- 两次都必须冷窗：同一会话连开两个文件时第二次命中已加载渲染块，首轮实测 160 ms → 51 ms，量到的是顺序不是文件。
+
+### 三 门禁
+
+| 项 | 读数 |
+| --- | --- |
+| `npx playwright test e2e/certification/csv-preview-large-file.spec.ts --workers=1` | **2 passed (32.2s)** |
+| `npm run typecheck:node`（8192 堆，`--composite false`） | **EXIT=0** |
+| `npx eslint --no-cache`（改动文件 + 全仓） | 0 problem（全仓读数见汇报） |
+| `bash scripts/pre-push-checks.sh` | EXIT=0 |
+
+### 四 边界与具名未办
+
+1. **第三点（360,000 行 / 24 MB）没取到**：假 agent 把整份内容作 inline `content` 送进 MCP 通道时连接被关闭
+   （`MCP error -32000: Connection closed`）—— 这是夹具的通道载荷上限，不是应用读大表的行为，已具名写进 §四·甲。
+   要拿第三点得先让夹具把文件写到盘上再以 `source: {kind:'localPath'}` 附上，属另一笔。
+2. 本机 139 支连跑仍未跑（内存闸门未满足），`§五` 的车道读数继续作为替代口径；这格**不挡发版**。
+3. 只覆盖 macOS 未打包产物；Windows/Linux 车道不跑这组读数。
+4. M2（本地解析模型资产）与「空闲 python 内核回收」仍卡产品决定，本轮不动。
+
+### 五 下一轮第一步
+
+- ① 读本笔的 `Nightly` 与 `Windows Full Test`（完整 40 位 SHA）；本笔只动 `e2e/**`、`scripts/perf/**`、`docs/**`。
+- ② W0 收口：N4（发 2.33.12）—— 四文件 + 隔离树全量门禁（`scripts/release-gate.sh <sha>`）+ tag 与 main 同推 + Release 页核验。
+  发版窗口前先 `hermes cron pause` 挡并发，并确认没有在飞车道。
+- ③ 若发版窗口里发现新红：按「失败文件是否本笔碰过」定性，别把夹具的载荷上限当产品缺陷。
