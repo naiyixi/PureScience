@@ -123,6 +123,15 @@ export const importSessionPackage = async (
   }
 
   const described = preview.described
+  // 作者侧门在这里，不在预览里：预览只报告，导入才承担后果。
+  //
+  // 一个签名坏的包，它的哈希往往**自洽**（改的人会顺手把清单里的哈希一起改掉），所以 integrity 说得过去。
+  // 这种情况只有签名抓得住；放进来就等于让一份伪造记录以「原作者的记录」落地，而这台机器此后无从分辨。
+  // 未签名（unsigned）不拦：老包没走这一步是事实，记录里会原样写下来。
+  const signature = described.signature
+  if (signature.status === 'invalid') {
+    return { ok: false, reason: 'manifest-invalid' }
+  }
   // The archive was inspected above (safe paths, bounded sizes, required evidence present). Only the
   // members that are needed are expanded, under the same ceilings — never the whole package at once.
   const read = readZipEntries(bytes, SESSION_PACKAGE_LIMITS, {
@@ -164,7 +173,9 @@ export const importSessionPackage = async (
     notes: described.notes,
     // What the importer recomputed from the bytes it just read. Persisted with the record so the answer
     // outlives the process that computed it.
-    readings: described.readings
+    readings: described.readings,
+    // 作者是谁，随记录一起存：这份会话被引用时，「谁签的」不该重新算一遍，也不该无从查起。
+    signature
   }
 
   try {
@@ -213,6 +224,7 @@ export const importSessionPackage = async (
     posture: SESSION_PACKAGE_IMPORT_POSTURE,
     notes: described.notes,
     readings: described.readings,
+    signature,
     landed
   }
 }

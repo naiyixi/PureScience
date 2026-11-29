@@ -12,6 +12,7 @@ import { createSessionPackage, type SessionPackageInput } from './export'
 import { REQUIRED_PACKAGE_EVIDENCE } from './import'
 import type { ImportedEvidenceInput } from './import-evidence'
 import { importSessionPackage, type ImportedSessionDraft } from './import-session'
+import { createPackageSigner, signSessionPackageFiles } from './signing'
 
 const source = (conversation?: Record<string, unknown>): SessionPackageInput => ({
   session: { id: 'source-session', title: 'Mpro 模拟', projectId: 'source-project' },
@@ -30,6 +31,40 @@ const source = (conversation?: Record<string, unknown>): SessionPackageInput => 
 
 const packageBytes = (conversation?: Record<string, unknown>): Uint8Array =>
   createSessionPackage(source(conversation), 'essential').archive
+
+/** Sign the exported archive the way the app does, so the import path sees a real signature. */
+const signPackage = (bytes: Uint8Array): Uint8Array => {
+  const files = new Map(Object.entries(unzipSync(bytes)) as [string, Uint8Array][])
+  const signed = signSessionPackageFiles(
+    files,
+    createPackageSigner({ signerName: 'Able', identifier: 'able@lab.example' }),
+    { signedAt: new Date('2026-09-15T00:01:00.000Z') }
+  )
+  return zipSync(Object.fromEntries([...signed.files.entries()]))
+}
+
+/**
+ * Edit a carried file and update its declared hash to match — a self-consistent forgery. The signature is
+ * left untouched, which is exactly the case only the signature can catch.
+ */
+const repackageWithEditedConversation = (bytes: Uint8Array): Uint8Array => {
+  const members: Record<string, Uint8Array> = unzipSync(bytes)
+  const edited = strToU8(`${Buffer.from(members['conversation.json']).toString('utf8')}\n`)
+  members['conversation.json'] = edited
+  const manifest = JSON.parse(Buffer.from(members['manifest.json']).toString('utf8'))
+  manifest.entries = manifest.entries.map(
+    (entry: { path: string; sha256: string; bytes: number }) =>
+      entry.path === 'conversation.json'
+        ? {
+            ...entry,
+            sha256: createHash('sha256').update(edited).digest('hex'),
+            bytes: edited.length
+          }
+        : entry
+  )
+  members['manifest.json'] = strToU8(JSON.stringify(manifest))
+  return zipSync(members)
+}
 
 const NO_LANDING: SessionPackageEvidenceLanding = {
   citations: 0,
@@ -83,6 +118,8 @@ describe('session package import', () => {
       sessionId: 'imported-session-id',
       posture: SESSION_PACKAGE_IMPORT_POSTURE,
       notes: [],
+      // 默认的导出不带签名，所以这一条是 unsigned —— 独立状态，不是"验签失败"。
+      signature: { status: 'unsigned' },
       landed: NO_LANDING,
       // D2: what the importer recomputed from the package's own bytes, field by field. The tool-call half
       // says `match` (the declaration and the bytes agree) AND that the declaration was
@@ -120,6 +157,42 @@ describe('session package import', () => {
       verificationLabel: 'source-party'
     })
     expect(record.assertion).toEqual({ origin: 'source-party', locallyVerified: false })
+    expect(record.signature).toEqual({ status: 'unsigned' })
+  })
+
+  it('keeps who signed the package on the imported record', async () => {
+    const signed = signPackage(packageBytes())
+    const harness = deps(signed)
+
+    const result = await importSessionPackage(harness.deps, {
+      packagePath: '/tmp/p.science',
+      confirm: { targetProjectId: 'target-project' }
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.signature).toMatchObject({
+      status: 'valid',
+      signerName: 'Able',
+      signerIdentifier: 'able@lab.example'
+    })
+    const record: SessionPackageImportRecord = harness.drafts[0].record
+    expect(record.signature).toMatchObject({ status: 'valid', signerName: 'Able' })
+  })
+
+  it('refuses a package whose hashes agree with each other but whose signature does not', async () => {
+    // 这就是只做哈希校验抓不住的那种包：改的人顺手把清单里的哈希一起改了，integrity 说得过去。
+    const rewritten = repackageWithEditedConversation(signPackage(packageBytes()))
+    const harness = deps(rewritten)
+
+    const result = await importSessionPackage(harness.deps, {
+      packagePath: '/tmp/p.science',
+      confirm: { targetProjectId: 'target-project' }
+    })
+
+    expect(result).toEqual({ ok: false, reason: 'manifest-invalid' })
+    // 拒绝之后磁盘上什么都没有 —— 不是"导入了但标了红"。
+    expect(harness.drafts).toHaveLength(0)
+    expect(harness.landed).toHaveLength(0)
   })
 
   it('writes nothing at all until the caller confirms', async () => {

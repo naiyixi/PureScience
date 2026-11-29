@@ -69,6 +69,24 @@ export type SessionPackageRejectionReason =
   | 'entry-too-large'
   | 'package-too-large'
 
+/**
+ * 作者侧结论：这个包的清单是不是由它自称的那个作者签的，签完之后有没有被改过。
+ *
+ * 与 `integrity` 分开：那是「字节对得上清单」，这是「清单对得上作者」。两件事会各自失败 —
+ * 一个哈希自洽的包完全可以是别人伪造的，而一个签名有效的包里的文件也可能被换掉（那就该 integrity 报）。
+ * `unsigned` 是独立状态，不是 `invalid` 的近义词：没签名说明它没走这一步，不等于签坏了。
+ */
+export type SessionPackageSignatureSummary = {
+  status: 'unsigned' | 'valid' | 'invalid'
+  signerName?: string
+  signerIdentifier?: string
+  signedAt?: string
+  keyId?: string
+  /** Only for `invalid`: which check failed, in the verifier's own vocabulary. */
+  reason?: string
+  detail?: string
+}
+
 export type SessionPackageImportPreview = {
   accepted: boolean
   /**
@@ -77,6 +95,8 @@ export type SessionPackageImportPreview = {
    * re-run, it was read back, and the two must not be reported as the same thing.
    */
   integrity?: ReplayReport
+  /** 作者侧结论。缺席 = 这次没查（老版本写的预览对象），不等于未签名。 */
+  signature?: SessionPackageSignatureSummary
   /**
    * The file this preview described, when one was resolved. The confirm step names the same file, so the
    * reader cannot preview one package and import another by accident.
@@ -100,6 +120,8 @@ export type SessionPackageImportPreview = {
     toolReadings?: SessionPackageToolReadings
     /** 逐字段复算的结论：成本摘要 + 工具调用读数，都是对着包内字节算的。 */
     readings: SessionPackageImportReadings
+    /** 作者侧结论，随包一起被读出来，导入时原样写进记录。 */
+    signature: SessionPackageSignatureSummary
   }
   /** Named when the package is refused; never a prose apology. */
   reason?: SessionPackageRejectionReason
@@ -161,6 +183,11 @@ export type SessionPackageImportResult =
       /** Always read-only, always source-party: a caller cannot ask for anything else. */
       posture: typeof SESSION_PACKAGE_IMPORT_POSTURE
       notes: readonly SessionPackageNoteCode[]
+      /**
+       * 署名结论，与预览里那份一致。导入成功的包这里永远不会是 `invalid`（那种包在导入前就被拒了），
+       * 但仍可以是 `unsigned` —— 调用方要能把它讲出来，而不是默认「验过了」。
+       */
+      signature?: SessionPackageSignatureSummary
       /** What the package's evidence became on this machine. */
       landed: SessionPackageEvidenceLanding
       /**
@@ -197,6 +224,10 @@ export type SessionPackageImportRecord = {
    * 这次导入复算过的结论。可选：本字段之前的记录没有它，缺它就是「没复算过」，绝不能读成一致。
    */
   readings?: SessionPackageImportReadings
+  /**
+   * 署名结论。可选：本字段之前的记录没有它，缺它就是「当时没查」，不能读成「已验签」。
+   */
+  signature?: SessionPackageSignatureSummary
 }
 
 /** Suffix for the sidecar file that carries the record above next to an imported session. */

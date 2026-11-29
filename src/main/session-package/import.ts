@@ -18,8 +18,10 @@ import { verifySessionPackageIntegrity } from './integrity'
 import {
   SESSION_PACKAGE_LIMITS,
   type SessionPackageImportPreview,
-  type SessionPackageRejectionReason
+  type SessionPackageRejectionReason,
+  type SessionPackageSignatureSummary
 } from '../../shared/session-package-import'
+import { verifySessionPackageFiles, type PackageSignatureVerdict } from './signing'
 
 // Evidence a package cannot be imported without. The exporter writes all four in every mode, so a
 // package missing one is either hand-made or damaged — both are refused rather than half-imported.
@@ -34,6 +36,30 @@ const refusal = (reason: SessionPackageRejectionReason): SessionPackageImportPre
   accepted: false,
   reason
 })
+
+/**
+ * 把校验器的判定翻成导入侧的说法，一处翻完。
+ *
+ * `invalid` 会带着原因原样传出去：读者需要知道是「载荷被改」还是「公钥与 keyId 不符」，
+ * 因为前者是包坏了、后者是包在冒充作者。合成一句「签名无效」就把这两种处分方式抹平了。
+ */
+const summarizeSignature = (verdict: PackageSignatureVerdict): SessionPackageSignatureSummary => {
+  if (verdict.status === 'valid') {
+    return {
+      status: 'valid',
+      signerName: verdict.signer.name,
+      ...(verdict.signer.identifier === undefined
+        ? {}
+        : { signerIdentifier: verdict.signer.identifier }),
+      signedAt: verdict.signedAt,
+      keyId: verdict.keyId
+    }
+  }
+  if (verdict.status === 'invalid') {
+    return { status: 'invalid', reason: verdict.reason, detail: verdict.detail }
+  }
+  return { status: 'unsigned' }
+}
 
 const isSafeEntryPath = (name: string): boolean =>
   name.length > 0 &&
@@ -142,11 +168,15 @@ export const inspectSessionPackage = (archiveBytes: Uint8Array): SessionPackageI
     return refusal('manifest-invalid')
   }
 
+  // 作者侧：单独算、单独报。包里的 signature.json 缺席就是 unsigned，不当作失败。
+  const signature = summarizeSignature(verifySessionPackageFiles(entries))
+
   return {
     accepted: true,
     // The record is checked against the bytes here, where both are in hand: an accepted package is one
     // an importer has looked at, not one it has taken on faith.
     integrity: verifySessionPackageIntegrity(manifest, entries),
+    signature,
     described: {
       formatVersion: manifest.formatVersion,
       mode: manifest.mode,
@@ -170,7 +200,9 @@ export const inspectSessionPackage = (archiveBytes: Uint8Array): SessionPackageI
         usage,
         toolCalls: toolReadings,
         ...(manifest.toolReadings ? { toolCallsDeclared: manifest.toolReadings } : {})
-      }
+      },
+      // 随描述一起走，导入时原样写进记录：作者是谁这个问题不该在导入这一步再算一遍。
+      signature
     }
   }
 }
