@@ -65,4 +65,50 @@ npx vitest run scripts/verify/windows-install-drill.test.ts
 
 ### 4.3 真机车道：默认路径（修复后）
 
-<!-- LANE_READINGS -->
+修复落在 `c88895091`（选择逻辑 + ps1 跳过）与 `3c55017b1`（把 resolve 挪到 checkout 之后）。
+第一次派发（`46269110361`，`c88895091`）在 11 秒内 `MODULE_NOT_FOUND` 退出 —— 那个步骤原本排在
+checkout 之前、只需要 `gh`，改成跑仓里的脚本后必须先 checkout；第二笔把它挪到 checkout + setup-node 之后。
+
+**默认路径（无输入，两端由仓库解析）—— run `46269262472`：success**
+
+```
+[windows-install-drill] repository: v2.33.11 -> v2.33.12 (eligible: v2.33.12, v2.33.11, …；无 nightly)
+old  = D:\a\_temp\setups\zerolink-purescience-2.33.11-win-x64-setup.exe
+new  = D:\a\_temp\setups\zerolink-purescience-2.33.12-win-x64-setup.exe
+== 5/8 升级到 …\zerolink-purescience-2.33.12-win-x64-setup.exe
+✓ upgrade-changes-version
+✓ upgrade-keeps-runtimes
+✓ upgrade-names-a-deleted-runtime
+✓ rollback-restores-the-previous-install
+✓ healthy-update-is-left-alone
+```
+
+**只给同一版本（`v2.33.12 → v2.33.12`）—— run `46269276674`：success（具名跳过，不判红）**
+
+```
+[windows-install-drill] input: v2.33.12 -> v2.33.12
+old  = …\zerolink-purescience-2.33.12-win-x64-setup.exe
+new  = …\zerolink-purescience-2.33.12-win-x64-setup.exe
+SKIPPED: 新旧两个安装包是同一份字节 (sha256 48759360CDD44CA6741E47A33A457491F91AC7C49CB85900B6F3507FB32DEA39) —— 没有可升级的旧版，升级段的版本断言按跳过记录
+  ↳ D:\a\_temp\ps-winverify\evidence\upgrade-skipped.json
+== 5/8 升级到 …
+✓ upgrade-changes-version-skipped
+```
+
+那个 sha256 与 `RELEASE-CERTIFICATION.json` 里 `windows-x64` 的 `zerolink-purescience-2.33.12-win-x64-setup.exe`
+逐字相同（`48759360…2dea39`）—— 车道拿到的确实是被认证的那一份产物。
+
+### 4.4 连续三次默认路径（验收判据：不再出现「同版本对比」）
+
+同一提交 `3c55017b1` 上，连续三次**无输入**派发，两端的解析与第 5 步结论完全一致：
+
+| run | 解析 | 第 5 步 | 整条 |
+| --- | --- | --- | --- |
+| `46269262472` | `v2.33.11 -> v2.33.12`（无 nightly） | `✓ upgrade-changes-version` / `✓ upgrade-keeps-runtimes` | success |
+| `46270126313` | `v2.33.11 -> v2.33.12` | `✓ upgrade-changes-version` / `✓ upgrade-keeps-runtimes` | success |
+| `46270139349` | `v2.33.11 -> v2.33.12` | `✓ upgrade-changes-version` / `✓ upgrade-keeps-runtimes` / `✓ rollback-restores-the-previous-install` | success |
+
+加上 4.3 的「同一份字节 ⇒ 具名跳过」（`46269276674`，success）与 4.2 的显式两端（`46266616922`，success），
+issue #72 的三条验收各有一条真机读数。
+
+
