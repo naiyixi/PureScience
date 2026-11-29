@@ -55,10 +55,14 @@ const run = async (
   name: string,
   arguments_: Record<string, unknown>,
   overrides: Partial<Parameters<typeof createWorkspaceTools>[0]> = {}
-): Promise<{ text: string; meta?: Record<string, unknown> }> =>
-  tools(overrides)
+): Promise<{ text: string; meta?: Record<string, unknown> }> => {
+  const output = await tools(overrides)
     .get(name)!
     .run(arguments_, { token: { cancelled: false } as never, turn: 1 })
+  // A spec may answer with a bare string; dispatch normalizes that to `{ text }` before the model sees it,
+  // so this helper mirrors the same step instead of letting the test disagree with the real path.
+  return typeof output === 'string' ? { text: output } : output
+}
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'ps-tools-'))
