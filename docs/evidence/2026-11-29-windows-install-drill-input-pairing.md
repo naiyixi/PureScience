@@ -98,6 +98,23 @@ SKIPPED: 新旧两个安装包是同一份字节 (sha256 48759360CDD44CA6741E47A
 那个 sha256 与 `RELEASE-CERTIFICATION.json` 里 `windows-x64` 的 `zerolink-purescience-2.33.12-win-x64-setup.exe`
 逐字相同（`48759360…2dea39`）—— 车道拿到的确实是被认证的那一份产物。
 
+该 run 上传的 `windows-install-evidence` 附件（现取，非转述）：
+
+```
+upgrade-skipped: {"reason": "新旧两个安装包是同一份字节，无旧版可升",
+                  "sha256": "48759360CDD44CA6741E47A33A457491F91AC7C49CB85900B6F3507FB32DEA39",
+                  "note": "未做升级步骤，未声明通过"}
+report.installerPair.identical: True
+steps: OK installed-launcher-exists / reads-readiness-and-runtimes / broken-runtime-is-detected /
+       repair-restores-runtimes
+       SKIP upgrade-changes-version-skipped / upgrade-keeps-runtimes-skipped
+       OK upgrade-names-a-deleted-runtime / rollback-restores-the-previous-install /
+          healthy-update-is-left-alone
+report.failure: None
+```
+
+即：断言数量没有变少 —— 两条 delta 判据被显式标成跳过，其余六条照旧真跑。
+
 ### 4.4 连续三次默认路径（验收判据：不再出现「同版本对比」）
 
 同一提交 `3c55017b1` 上，连续三次**无输入**派发，两端的解析与第 5 步结论完全一致：
