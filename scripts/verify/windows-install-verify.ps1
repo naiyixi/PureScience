@@ -28,6 +28,23 @@ $report = [ordered]@{
   steps     = @()
 }
 
+# 两端是不是同一份字节。同一份安装包不可能「升级」出另一个版本 —— 那不是产品结果，是输入问题。
+# 这里只做**具名跳过**，不判红：判红的永远是「两份不同的字节却报同一个版本」（真正的回归）。
+# 2026-11-29 的车道红就长这样：滚动预发布的 nightly 被当成新版，两条下载路径又都拿到同一个文件。
+$oldSetupHash = (Get-FileHash -LiteralPath $OldSetup -Algorithm SHA256).Hash
+$newSetupHash = (Get-FileHash -LiteralPath $NewSetup -Algorithm SHA256).Hash
+$sameSetupBytes = ($oldSetupHash -eq $newSetupHash)
+$script:report.installerPair = [ordered]@{
+  oldSetup = $OldSetup
+  newSetup = $NewSetup
+  oldSha256 = $oldSetupHash
+  newSha256 = $newSetupHash
+  identical = $sameSetupBytes
+}
+if ($sameSetupBytes) {
+  Write-Host "SKIPPED: 新旧两个安装包是同一份字节 (sha256 $oldSetupHash) —— 没有可升级的旧版，升级段的版本断言按跳过记录"
+}
+
 function Save-Json([string]$name, $value) {
   $path = Join-Path $evidenceDir $name
   $value | ConvertTo-Json -Depth 12 | Set-Content -Path $path -Encoding utf8
@@ -225,22 +242,39 @@ try {
   }
 
   Write-Host "== 5/8 升级到 $NewSetup"
-  Stop-App
-  Install-Setup $NewSetup
-  $exe = Get-AppExe
-  $newVersion = (Get-Item $exe).VersionInfo.ProductVersion
-  Start-App | Out-Null
-  $token = Get-Token
-  $afterUpgrade = Get-Api '/api/v1/runtimes' $token
-  Save-Json 'runtimes-after-upgrade.json' $afterUpgrade
-  $readinessAfter = Get-Api '/api/v1/readiness' $token
-  Save-Json 'readiness-after-upgrade.json' $readinessAfter
-  $snapUpgraded = Get-RuntimeSnapshot $afterUpgrade
-  $checksUpgraded = Get-CheckStatuses $readinessAfter
-  Add-Step 'upgrade-changes-version' ($newVersion -ne $oldVersion) @{ from = $oldVersion; to = $newVersion }
-  Add-Step 'upgrade-keeps-runtimes' ($snapUpgraded.runnable -ge $snapBefore.runnable) @{
-    runnableBefore = $snapBefore.runnable; runnableAfterUpgrade = $snapUpgraded.runnable
-    readinessAfterUpgrade = $checksUpgraded.byId
+  if ($sameSetupBytes) {
+    # 同一份安装包：不重装、也不称它「升级」。版本变化与「运行时保留」这两条 delta 断言没有对象，
+    # 按跳过具名落档（不声明通过）；下面的第 6 步仍在新版本二进制上跑，它测的是二进制行为、不是 delta。
+    Save-Json 'upgrade-skipped.json' ([ordered]@{
+      reason = '新旧两个安装包是同一份字节，无旧版可升'
+      sha256 = $oldSetupHash
+      note   = '未做升级步骤，未声明通过'
+    })
+    Add-Step 'upgrade-changes-version-skipped' $true @{ skipped = $true; reason = '无旧版可升（同一份安装包）'; sha256 = $oldSetupHash }
+    Add-Step 'upgrade-keeps-runtimes-skipped' $true @{ skipped = $true; reason = '无旧版可升（同一份安装包）' }
+    $snapUpgraded = $snapRepair
+    $checksUpgraded = $checksRepair
+  } else {
+    Stop-App
+    Install-Setup $NewSetup
+    $exe = Get-AppExe
+    $newVersion = (Get-Item $exe).VersionInfo.ProductVersion
+    Start-App | Out-Null
+    $token = Get-Token
+    $afterUpgrade = Get-Api '/api/v1/runtimes' $token
+    Save-Json 'runtimes-after-upgrade.json' $afterUpgrade
+    $readinessAfter = Get-Api '/api/v1/readiness' $token
+    Save-Json 'readiness-after-upgrade.json' $readinessAfter
+    $snapUpgraded = Get-RuntimeSnapshot $afterUpgrade
+    $checksUpgraded = Get-CheckStatuses $readinessAfter
+    # 两份不同的字节却报同一个版本 = 真正的回归，这里必须判红。
+    Add-Step 'upgrade-changes-version' ($newVersion -ne $oldVersion) @{
+      from = $oldVersion; to = $newVersion; oldSha256 = $oldSetupHash; newSha256 = $newSetupHash
+    }
+    Add-Step 'upgrade-keeps-runtimes' ($snapUpgraded.runnable -ge $snapBefore.runnable) @{
+      runnableBefore = $snapBefore.runnable; runnableAfterUpgrade = $snapUpgraded.runnable
+      readinessAfterUpgrade = $checksUpgraded.byId
+    }
   }
 
   Write-Host "== 6/8 在新版本上再装坏一次，这次要求它点名"

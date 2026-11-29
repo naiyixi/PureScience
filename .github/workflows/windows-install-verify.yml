@@ -62,20 +62,16 @@ jobs:
       - name: Resolve the two versions to drill
         shell: pwsh
         run: |
-          if ($env:OLD_VERSION -and $env:NEW_VERSION) {
-            Write-Host "pinned by input: $env:OLD_VERSION -> $env:NEW_VERSION"
-            exit 0
-          }
-          $tags = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=10" |
-            ConvertFrom-Json |
-            Where-Object { -not $_.draft } |
-            ForEach-Object { $_.tag_name }
-          if ($tags.Count -lt 2) { throw "need two published releases to drill an upgrade, found $($tags.Count)" }
-          $new = if ($env:NEW_VERSION) { $env:NEW_VERSION } else { $tags[0] }
-          $old = if ($env:OLD_VERSION) { $env:OLD_VERSION } else { $tags[1] }
-          Write-Host "resolved from the repository: $old -> $new"
-          "OLD_VERSION=$old" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "NEW_VERSION=$new" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # 选择逻辑在 scripts/verify/windows-install-drill.mjs 里（本机可跑单测）：
+          # 只认已发布、非草稿、非预发布的 tag —— 滚动发布的 nightly 每次都指向最近一次主干构建，
+          # 不是一个可升级的版本。2026-11-29 的红就是它被当成「新版」、而旧版产物又用子串匹配
+          # 命中了它的同基础版本包（同一个文件装两次，版本当然不变）。
+          $releasesFile = Join-Path $env:RUNNER_TEMP 'releases.json'
+          gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=20" | Set-Content -Path $releasesFile -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'could not list releases' }
+          node scripts/verify/windows-install-drill.mjs resolve --releases $releasesFile --old $env:OLD_VERSION --new $env:NEW_VERSION |
+            Tee-Object -FilePath $env:GITHUB_ENV -Append
+          if ($LASTEXITCODE -ne 0) { throw 'could not resolve two published releases to drill an upgrade' }
 
       - uses: actions/checkout@v4
 
@@ -101,10 +97,13 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP 'setups'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           gh release download $env:OLD_VERSION --repo $env:GITHUB_REPOSITORY --pattern '*-win-x64-setup.exe' --dir $dir --clobber
-          Get-ChildItem $dir | ForEach-Object { Write-Host "$($_.Name)  $($_.Length) bytes" }
-          $old = Get-ChildItem $dir -Filter "*$($env:OLD_VERSION.TrimStart('v'))*-win-x64-setup.exe" | Select-Object -First 1
-          if (-not $old) { throw "no installer for $env:OLD_VERSION" }
-          "OLD_SETUP=$($old.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "could not download $env:OLD_VERSION" }
+          # 按版本段逐字锚定（`pick` 认结尾 `-<version>-win-x64-setup.exe`）：
+          # 子串匹配会把 `...-2.33.12-nightly.g4533bd4-...` 当成 2.33.12 的包。
+          $old = node scripts/verify/windows-install-drill.mjs pick --dir $dir --version $env:OLD_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "no installer for $env:OLD_VERSION" }
+          Write-Host "old  = $old"
+          "OLD_SETUP=$old" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
           # build_from_source 时「新版本」就是刚才现打的那个包；否则才去拿发布产物。
           if ($env:BUILD_FROM_SOURCE -eq 'true') {
@@ -113,9 +112,11 @@ jobs:
             "NEW_SETUP=$env:BUILT_SETUP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           } else {
             gh release download $env:NEW_VERSION --repo $env:GITHUB_REPOSITORY --pattern '*-win-x64-setup.exe' --dir $dir --clobber
-            $new = Get-ChildItem $dir -Filter "*$($env:NEW_VERSION.TrimStart('v'))*-win-x64-setup.exe" | Select-Object -First 1
-            if (-not $new) { throw "no installer for $env:NEW_VERSION" }
-            "NEW_SETUP=$($new.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            if ($LASTEXITCODE -ne 0) { throw "could not download $env:NEW_VERSION" }
+            $new = node scripts/verify/windows-install-drill.mjs pick --dir $dir --version $env:NEW_VERSION
+            if ($LASTEXITCODE -ne 0) { throw "no installer for $env:NEW_VERSION" }
+            Write-Host "new  = $new"
+            "NEW_SETUP=$new" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           }
 
       - name: Run the install verification
