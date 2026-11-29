@@ -188,6 +188,21 @@ describe('standalone package verifier', () => {
     expect(failure.code).toBe(1)
   })
 
+  it('writes an audit page that ends by naming what it does not claim', async () => {
+    const { bytes } = buildPackage({ sign: true })
+    const path = await writePackage(bytes)
+
+    const { stdout } = await run('node', [verifier, path, '--markdown'])
+
+    expect(stdout).toContain('# Record audit')
+    expect(stdout).toContain('Record vs bytes: **intact**')
+    expect(stdout).toContain('Authorship: **valid** — Able <able@lab>')
+    // 报告最容易犯的错是让人以为"验过了 = 结果对"。这一页必须自己说清边界。
+    expect(stdout).toContain('That the run would **reproduce**')
+    expect(stdout).toContain('not a second execution')
+    expect(stdout).toContain('That the analysis, figures or conclusions are **correct**')
+  })
+
   it('names the signature file it writes so the reader knows what to look for', () => {
     expect(SIGNATURE_FILE_NAME).toBe('signature.json')
   })

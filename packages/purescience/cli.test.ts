@@ -491,6 +491,29 @@ describe('task CLI', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
+  it('prints an audit page for a package, from the same verdict as --json', async () => {
+    const directory = await mkdtemp(join(scratchRoot(), 'purescience-cli-audit-'))
+    const packagePath = join(directory, 'signed.science')
+    await writeFile(packagePath, signedFixturePackage())
+    const log = vi.fn()
+
+    await runTaskCommand(
+      {
+        command: 'package',
+        subcommand: 'verify',
+        positionals: [packagePath],
+        options: { markdown: true, json: false, jsonl: false }
+      },
+      { connect: vi.fn(), log }
+    )
+
+    const page = log.mock.calls[0][0]
+    expect(page).toContain('# Record audit')
+    expect(page).toContain('Authorship: **valid**')
+    expect(page).toContain('not a second execution')
+    await rm(directory, { recursive: true, force: true })
+  })
+
   it('reads stdin, emits JSONL events, and sets a failed-run exit code', async () => {
     const client = {
       events: async function* () {

@@ -221,12 +221,80 @@ export const verifyPackage = (bytes) => {
 }
 
 /** @returns {void} */
+
+/**
+ * One page a reviewer can keep next to a citation.
+ *
+ * The last section matters more than the first two: a report that only lists what passed invites the reader to
+ * conclude more than was checked. So the page ends by naming what it does not establish — the analysis was not
+ * re-run, and a valid signature is not a claim that the work is right.
+ *
+ * @param {any} report @param {{ path: string, now?: Date }} context @returns {string}
+ */
+export const renderAudit = (report, context) => {
+  const now = (context.now ?? new Date()).toISOString()
+  const manifest = report.manifest
+  const signed =
+    report.signature.status === 'valid'
+      ? `${report.signature.signer.name}${report.signature.signer.identifier ? ` <${report.signature.signer.identifier}>` : ''}`
+      : report.signature.status === 'invalid'
+        ? 'signature does not hold'
+        : 'not signed'
+
+  const lines = []
+  lines.push(`# Record audit — ${manifest.session?.title ?? 'untitled session'}`)
+  lines.push('')
+  lines.push(`Package: \`${context.path}\``)
+  lines.push(
+    `Exported by PureScience ${manifest.app?.version ?? 'unknown'} at ${manifest.exportedAt ?? 'unknown'}.`
+  )
+  lines.push(`Audited ${now}.`)
+  lines.push('')
+  lines.push('## Verdict')
+  lines.push('')
+  lines.push(
+    `- Record vs bytes: **${report.failing.length === 0 ? 'intact' : 'broken'}** — ${report.checks.length} files declared, ${report.failing.length} changed, ${report.unlisted.length} unlisted.`
+  )
+  lines.push(
+    `- Authorship: **${report.signature.status}** — ${signed}${report.signature.status === 'valid' ? `, signed ${report.signature.signedAt} (key ${report.signature.keyId})` : ''}.`
+  )
+  lines.push('')
+  lines.push('## What was checked')
+  lines.push('')
+  lines.push('| File | Bytes as declared | Result |')
+  lines.push('| --- | --- | --- |')
+  for (const check of report.checks) {
+    lines.push(
+      `| \`${check.path}\` | ${check.recorded ? `\`${check.recorded.slice(0, 12)}…\`` : '—'} | ${check.verdict} |`
+    )
+  }
+  lines.push('')
+  lines.push('## What this page does not claim')
+  lines.push('')
+  lines.push('- That the analysis, figures or conclusions are **correct**.')
+  lines.push(
+    '- That the run would **reproduce**. This is a record-integrity check: the files are the ones the'
+  )
+  lines.push('  manifest describes, not a second execution of the work.')
+  lines.push(
+    report.signature.status === 'unsigned'
+      ? '- Who wrote it. The package carries no signature, so authorship is unverified rather than wrong.'
+      : '- That the signer is trustworthy, only that the record is the one they signed.'
+  )
+  lines.push('')
+  return `${lines.join('\n')}\n`
+}
+
+/** @returns {void} */
 const main = () => {
   const args = process.argv.slice(2)
   const json = args.includes('--json')
+  const markdown = args.includes('--markdown')
   const path = args.find((argument) => !argument.startsWith('--'))
   if (!path) {
-    process.stderr.write('usage: node verify-session-package.mjs <package.science> [--json]\n')
+    process.stderr.write(
+      'usage: node verify-session-package.mjs <package.science> [--json | --markdown]\n'
+    )
     process.exit(2)
   }
 
@@ -241,6 +309,8 @@ const main = () => {
 
   if (json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
+  } else if (markdown) {
+    process.stdout.write(renderAudit(report, { path }))
   } else {
     const lines = []
     lines.push(`package: ${path}`)

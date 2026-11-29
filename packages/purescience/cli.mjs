@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto'
 
-import { verifyPackage } from '../../scripts/verify-session-package.mjs'
+import { renderAudit, verifyPackage } from '../../scripts/verify-session-package.mjs'
 import { closeSync, openSync, realpathSync } from 'node:fs'
 import { createWriteStream } from 'node:fs'
 import { mkdir, readFile, rm } from 'node:fs/promises'
@@ -47,7 +47,7 @@ Commands:
                          Write the portable session package (.science) this app would hand you
   package import <path> [--project <id-or-name>]
                          Land a package as a new read-only session on this machine
-  package verify <path> [--json]
+  package verify <path> [--json | --markdown]
                          Check a package against its own record without the app running.
                          Exit codes: 0 record intact, 1 record broken, 2 not a readable package
   artifacts list <session-id>
@@ -171,6 +171,7 @@ export const parseCliArgs = (argv) => {
     if (arg === '--no-open') options.open = false
     else if (arg === '--no-sandbox') options.noSandbox = true
     else if (arg === '--json') options.json = true
+    else if (arg === '--markdown') options.markdown = true
     else if (arg === '--yes') options.yes = true
     else if (arg === '--jsonl') options.jsonl = true
     else if (arg === '--wait') options.wait = true
@@ -777,7 +778,10 @@ export const runTaskCommand = async (parsed, dependencies = {}) => {
       // message has to say which of the two happened.
       throw new CliUsageError(error instanceof Error ? error.message : 'package could not be read')
     }
-    outputValue(report, options, deps)
+    // 一份可以贴在引用旁边的审计页。判定与 --json 完全同源，只是排版不同 —— 两套输出两套判断
+    // 就会长出"页面说没问题、机器说有问题"这种最坏的差异。
+    if (options.markdown) deps.log(renderAudit(report, { path: packagePath }))
+    else outputValue(report, options, deps)
     if (!report.ok) process.exitCode = 1
     return
   }
