@@ -70,23 +70,19 @@ export const canonicalJson = (value: unknown): string => {
 export const keyIdFor = (publicKeyBase64: string): string =>
   createHash('sha256').update(Buffer.from(publicKeyBase64, 'base64')).digest('hex').slice(0, 32)
 
-// What the signature covers. Per-file hashes are included so that re-ordering or dropping an entry is a
-// signature failure rather than something the reader has to notice.
+// What the signature covers: the ENTIRE manifest, not a chosen subset of it.
+//
+// An earlier version signed {formatVersion, exportedAt, app, entries}. A test then showed that two exports of
+// different sessions could carry the same signature — the session title was outside the signed payload, so a
+// package could be retitled, re-counted or re-summarised after signing and still verify. Anything the reader
+// is asked to believe belongs inside the signature, so the whole object goes in.
 export const signaturePayload = (
-  manifest: Pick<SessionPackageManifest, 'formatVersion' | 'exportedAt' | 'app' | 'entries'>,
+  manifest: SessionPackageManifest,
   signature: Pick<SessionPackageSignature, 'keyId' | 'signedAt' | 'signer'>
 ): Buffer => {
   const body = canonicalJson({
     domain: SIGNING_DOMAIN,
-    formatVersion: manifest.formatVersion,
-    exportedAt: manifest.exportedAt,
-    app: { version: manifest.app?.version ?? '' },
-    entries: (manifest.entries ?? []).map((entry) => ({
-      path: entry.path,
-      sha256: entry.sha256,
-      bytes: entry.bytes,
-      omitted: entry.omitted === true
-    })),
+    manifest,
     signedAt: signature.signedAt,
     signer: { name: signature.signer.name, identifier: signature.signer.identifier ?? null },
     keyId: signature.keyId
@@ -117,7 +113,7 @@ export const createPackageSigner = (options: {
 }
 
 export const signSessionManifest = (
-  manifest: Pick<SessionPackageManifest, 'formatVersion' | 'exportedAt' | 'app' | 'entries'>,
+  manifest: SessionPackageManifest,
   signer: PackageSigner,
   options: { signedAt?: Date } = {}
 ): SessionPackageSignature => {
@@ -158,7 +154,7 @@ export type SignatureVerdict =
     }
 
 export const verifySessionManifestSignature = (
-  manifest: Pick<SessionPackageManifest, 'formatVersion' | 'exportedAt' | 'app' | 'entries'>,
+  manifest: SessionPackageManifest,
   raw: unknown
 ): SignatureVerdict => {
   const parsed = signatureSchema.safeParse(raw)

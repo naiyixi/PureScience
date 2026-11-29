@@ -73,6 +73,24 @@ describe('session package signing', () => {
     expect(verifySessionManifestSignature(tampered, signature).valid).toBe(false)
   })
 
+  it('fails when the session title is changed — anything a reader is asked to believe is signed', () => {
+    // 这条是回归用例：早期版本只签 {formatVersion, exportedAt, app, entries}，于是两个不同会话可以
+    // 带着同一个签名（标题、计数、读数都在签名之外），签完还能被改名、改统计而依然"有效"。
+    const signature = signSessionManifest(manifest(), signer())
+    const retitled = manifest()
+    retitled.session = { ...retitled.session, title: 'a different study' }
+
+    expect(verifySessionManifestSignature(retitled, signature).valid).toBe(false)
+  })
+
+  it('fails when the counts or readings are edited after signing', () => {
+    const signature = signSessionManifest(manifest(), signer())
+    const recounted = manifest()
+    recounted.counts = { ...recounted.counts, files: 99 }
+
+    expect(verifySessionManifestSignature(recounted, signature).valid).toBe(false)
+  })
+
   it('fails when the claimed author is changed', () => {
     const signature = signSessionManifest(manifest(), signer())
     const forged = { ...signature, signer: { name: 'Someone else' } }

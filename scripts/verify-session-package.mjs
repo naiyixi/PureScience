@@ -109,15 +109,9 @@ const signaturePayload = (manifest, signature) =>
   Buffer.from(
     canonicalJson({
       domain: SIGNING_DOMAIN,
-      formatVersion: manifest.formatVersion,
-      exportedAt: manifest.exportedAt,
-      app: { version: manifest.app?.version ?? '' },
-      entries: (manifest.entries ?? []).map((entry) => ({
-        path: entry.path,
-        sha256: entry.sha256,
-        bytes: entry.bytes,
-        omitted: entry.omitted === true
-      })),
+      // The whole manifest: title, counts, usage, readings and notes are things a reader is asked to
+      // believe, so they are inside the signature rather than beside it.
+      manifest,
       signedAt: signature.signedAt,
       signer: { name: signature.signer.name, identifier: signature.signer.identifier ?? null },
       keyId: signature.keyId
