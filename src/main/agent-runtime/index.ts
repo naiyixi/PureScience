@@ -6,6 +6,13 @@ export {
 } from './openai-provider'
 export { OpenAiStreamAssembler, SseDecoder, type ChunkTranslation } from './openai-sse'
 export {
+  createWorkspaceTools,
+  workspaceJoin,
+  type FsLike,
+  type ShellRunResult,
+  type WorkspaceToolOptions
+} from './tools'
+export {
   ToolRegistry,
   denyAllGate,
   type GateDecision,

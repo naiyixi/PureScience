@@ -1,0 +1,166 @@
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  writeFile
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createWorkspaceTools, type FsLike } from './tools'
+import type { ToolSpec } from './tool-registry'
+
+const nodeFs: FsLike = {
+  readFile: (path) => readFile(path, 'utf8'),
+  writeFile: async (path, contents) => {
+    await writeFile(path, contents, 'utf8')
+  },
+  readdir: async (path) => {
+    const entries = await readdir(path, { withFileTypes: true })
+    const withSizes = await Promise.all(
+      entries.map(async (entry) => {
+        const info = entry.isDirectory()
+          ? undefined
+          : await stat(join(path, entry.name)).catch(() => undefined)
+        return { name: entry.name, isDirectory: entry.isDirectory(), size: info?.size ?? 0 }
+      })
+    )
+    return withSizes
+  },
+  stat: async (path) => {
+    const info = await stat(path)
+    return { isDirectory: info.isDirectory(), size: info.size }
+  },
+  mkdir: async (path) => {
+    await mkdir(path, { recursive: true })
+  },
+  realpath
+}
+
+let root = ''
+
+const tools = (
+  overrides: Partial<Parameters<typeof createWorkspaceTools>[0]> = {}
+): Map<string, ToolSpec> => {
+  const specs = createWorkspaceTools({ root, fs: nodeFs, ...overrides })
+  return new Map(specs.map((spec) => [spec.name, spec]))
+}
+
+const run = async (
+  name: string,
+  arguments_: Record<string, unknown>,
+  overrides: Partial<Parameters<typeof createWorkspaceTools>[0]> = {}
+): Promise<{ text: string; meta?: Record<string, unknown> }> =>
+  tools(overrides)
+    .get(name)!
+    .run(arguments_, { token: { cancelled: false } as never, turn: 1 })
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'ps-tools-'))
+  await writeFile(join(root, 'notes.csv'), 'a,b\n1,2\n', 'utf8')
+})
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true })
+})
+
+describe('workspace tools', () => {
+  it('reads a file and reports its size', async () => {
+    const result = await run('read', { path: 'notes.csv' })
+    expect(result.text).toBe('a,b\n1,2\n')
+    expect(result.meta).toMatchObject({ path: 'notes.csv', truncated: false })
+  })
+
+  it('says when it truncated instead of ending the file early', async () => {
+    const result = await run('read', { path: 'notes.csv' }, { maxOutputBytes: 3 })
+    expect(result.text).toContain('truncated: showing 3 of')
+    expect(result.meta?.truncated).toBe(true)
+  })
+
+  it('points a directory read at the list tool', async () => {
+    await mkdir(join(root, 'nested'))
+    const failure = await run('read', { path: 'nested' }).catch((error: unknown) => error)
+    expect(failure).toMatchObject({ kind: 'tool' })
+    if (failure instanceof Error)
+      expect(String((failure as { detail?: string }).detail)).toContain('use the list tool')
+  })
+
+  it('refuses an absolute path', async () => {
+    await expect(run('read', { path: '/etc/hosts' })).rejects.toMatchObject({ kind: 'tool' })
+  })
+
+  it('refuses a path that climbs out of the workspace', async () => {
+    await expect(run('read', { path: '../elsewhere.txt' })).rejects.toThrow(/leaves the workspace/)
+  })
+
+  it('refuses a symlink that points outside the workspace', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'ps-outside-'))
+    await writeFile(join(outside, 'secret.txt'), 'not yours', 'utf8')
+    await symlink(join(outside, 'secret.txt'), join(root, 'link.txt'))
+
+    await expect(run('read', { path: 'link.txt' })).rejects.toThrow(/link out of the workspace/)
+    await rm(outside, { recursive: true, force: true })
+  })
+
+  it('creates parent directories when writing', async () => {
+    await run('write', { path: 'deep/nested/out.txt', content: 'hello' })
+    expect(await readFile(join(root, 'deep/nested/out.txt'), 'utf8')).toBe('hello')
+  })
+
+  it('refuses an edit whose target text is missing', async () => {
+    await expect(run('edit', { path: 'notes.csv', oldText: 'zzz', newText: 'y' })).rejects.toThrow(
+      /does not contain the text/
+    )
+  })
+
+  it('refuses an ambiguous edit rather than guessing which occurrence', async () => {
+    await writeFile(join(root, 'twice.txt'), 'x x', 'utf8')
+    await expect(run('edit', { path: 'twice.txt', oldText: 'x', newText: 'y' })).rejects.toThrow(
+      /appears more than once/
+    )
+  })
+
+  it('edits exactly the one occurrence', async () => {
+    await run('edit', { path: 'notes.csv', oldText: '1,2', newText: '3,4' })
+    expect(await readFile(join(root, 'notes.csv'), 'utf8')).toBe('a,b\n3,4\n')
+  })
+
+  it('lists directories before files', async () => {
+    await mkdir(join(root, 'adir'))
+    await writeFile(join(root, 'zfile.txt'), 'z', 'utf8')
+
+    const result = await run('list', {})
+
+    expect(result.text.split('\n')[0]).toBe('adir/')
+  })
+
+  it('names a missing search backend instead of pretending there were no matches', async () => {
+    await expect(run('search', { pattern: 'a' })).rejects.toThrow(/search is not available/)
+  })
+
+  it('returns a passing search result through the injected backend', async () => {
+    const result = await run('search', { pattern: 'a' }, { search: async () => 'notes.csv:1:a,b' })
+    expect(result.text).toContain('notes.csv:1:a,b')
+  })
+
+  it('reports a non-zero exit as a result, not an exception', async () => {
+    const result = await run(
+      'shell',
+      { command: 'exit 2' },
+      { runShell: async () => ({ exitCode: 2, stdout: '', stderr: 'boom', timedOut: false }) }
+    )
+
+    expect(result.text).toContain('exit 2')
+    expect(result.text).toContain('boom')
+    expect(result.meta).toMatchObject({ exitCode: 2 })
+  })
+
+  it('names a missing shell backend instead of failing obscurely', async () => {
+    await expect(run('shell', { command: 'ls' })).rejects.toThrow(/shell is not available/)
+  })
+})
