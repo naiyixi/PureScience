@@ -57,8 +57,16 @@ jobs:
       OLD_VERSION: ${{ inputs.old_version }}
       NEW_VERSION: ${{ inputs.new_version }}
     steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       # 版本对必须来自仓库状态，不是来自写死的默认值：写死的两个版本在不远的将来会变成
       # 「装 2.29 → 升 2.30」，而产品早就不在那儿了，跑绿也只能证明历史。
+      # 这一步放在 checkout 之后（选择脚本在仓里），但不需要 npm ci —— 它只用 node 内建模块。
       - name: Resolve the two versions to drill
         shell: pwsh
         run: |
@@ -73,12 +81,6 @@ jobs:
             Tee-Object -FilePath $env:GITHUB_ENV -Append
           if ($LASTEXITCODE -ne 0) { throw 'could not resolve two published releases to drill an upgrade' }
 
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
 
       - name: Build the installer from this commit
         if: ${{ inputs.build_from_source }}
