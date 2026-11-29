@@ -84,3 +84,13 @@ export {
   type UsageSlice,
   type UsageSnapshot
 } from './usage'
+
+export {
+  BUILTIN_ELIGIBLE_BACKENDS,
+  RuntimeRollout,
+  stableBucket,
+  type BackendId,
+  type RolloutDecision,
+  type RolloutOptions,
+  type RuntimeTarget
+} from './rollout'
