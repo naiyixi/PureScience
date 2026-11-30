@@ -16,6 +16,12 @@ export const REPRODUCIBILITY_SCHEMA_VERSION = 1
 // A comparison that cannot be performed inside these limits must report `not-compared` — never
 // `identical` — so a bound can never silently turn into a pass.
 export const REPRODUCIBILITY_MAX_COMPARE_BYTES = 64 * 1024 * 1024
+
+/**
+ * 带内容比对（数值/文本）时读回文本的上限。比逐字节比对的上限小得多：这里要把内容整个放进内存，
+ * 而 64 MB 的 `--max-chars` 级文本没有比对价值 —— 超出就明说 `too-large`，不当成"内容一样"。
+ */
+export const REPRODUCIBILITY_MAX_TEXT_BYTES = 2 * 1024 * 1024
 export const REPRODUCIBILITY_MAX_COMPARED_FILES = 200
 
 export type ReproducibilityGapReason =
@@ -102,6 +108,13 @@ export type ReproducedFileObservation =
       filename: string
       sizeBytes: number
       sha256: string
+      /**
+       * 文件内容（仅在调用方要求做内容比对时才有）。缺席不是「内容为空」，而是「这次没读内容」——
+       * 数值/文本比对没有内容就不能下结论，接口留空串会把两种情况混成一种。
+       */
+      text?:
+        | { state: 'read'; content: string }
+        | { state: 'skipped'; reason: 'too-large' | 'not-text' | 'read-failed' }
     }
   | {
       state: 'unreadable'
