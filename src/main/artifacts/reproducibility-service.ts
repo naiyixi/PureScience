@@ -19,6 +19,8 @@ import {
   summarizeReexecutionPlan,
   type ReproducibilityReexecutionPlan
 } from '../../shared/reproducibility-reexecution'
+import { gradeFactsFromReport, gradeReproduction } from '../../shared/reproduction-grade'
+
 import type { ReplayInputSource, ReplayRunResult } from './reproducibility-replay-runner'
 
 // Reproduction verification service (main process).
@@ -220,6 +222,25 @@ export const createArtifactReproducibilityService = (
         comparisons
       })
 
+      // 分级用的是刚刚算出来的那份报告的同一批事实；第三方证词通道还没接，所以 R3 现在不可达 ——
+      // 这一点由缺口 `no-third-party-attestation` 自己说出来，不靠注释提醒读者。
+      const grade = gradeReproduction(
+        gradeFactsFromReport(
+          {
+            checkedAt: now().toISOString(),
+            recipe,
+            comparisons,
+            verdict: evaluation.verdict,
+            evidenceKind: evaluation.evidenceKind,
+            counts: evaluation.counts,
+            reasons: evaluation.reasons,
+            requiredLabels: evaluation.requiredLabels,
+            replay
+          },
+          { localMachineId: '', localKeyId: '', attestations: [] }
+        )
+      )
+
       return {
         checkedAt: now().toISOString(),
         recipe,
@@ -229,6 +250,7 @@ export const createArtifactReproducibilityService = (
         counts: evaluation.counts,
         reasons: evaluation.reasons,
         requiredLabels: evaluation.requiredLabels,
+        grade,
         replay
       }
     }

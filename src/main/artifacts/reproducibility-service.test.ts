@@ -257,6 +257,19 @@ describe('createArtifactReproducibilityService', () => {
     expect(report.replay?.execution).toBeUndefined()
   })
 
+  it('grades matching bytes as R1 and names the missing re-run as the gap', async () => {
+    const { service } = harness()
+
+    const report = await service.check(request())
+
+    // 字节对得上只到 R1：没人重跑过，就不该有任何更高级别的样子。
+    expect(report.grade.grade).toBe('R1')
+    expect(report.grade.reached).toEqual(['R0', 'R1'])
+    expect(report.grade.gaps).toEqual(['never-re-executed'])
+    expect(report.grade.labels).toContain('reproduction-grade:R1')
+    expect(report.grade.labels).toContain('not-reached:never-re-executed')
+  })
+
   it('reports whether the app could replay the recipe, without ever claiming it did', async () => {
     const { service } = harness()
     const report = await service.check(request())

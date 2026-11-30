@@ -187,6 +187,11 @@ export type ArtifactReproducibilityReport = {
   counts: ReproducibilityEvaluation['counts']
   reasons: ReproducibilityGapReason[]
   requiredLabels: string[]
+  /**
+   * 复现分级与它的缺口。级别是从上面这些事实推出来的，不额外声称任何东西：
+   * 一份没重跑过的结果就是 R1，哪怕它的字节全都对得上。
+   */
+  grade: ReproductionGradeReport
   // Whether the app could replay this recipe, and what is missing when it could not. Producing a plan
   // is not executing it: a runnable plan still yields no `reproduced` verdict until the isolated
   // re-execution runner is wired, and the summary says so.

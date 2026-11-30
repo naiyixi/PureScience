@@ -1,0 +1,200 @@
+import type { ArtifactReproducibilityReport, ReproducibilityVerdict } from './reproducibility'
+
+// 复现分级：给「这份结果能被复现到什么程度」一个固定词汇，而不是让每块界面自己形容。
+//
+// 四级的分界不是「做得多仔细」，而是「谁做了什么、还差什么」：
+//
+//   R0 别人能读到这份记录：它说的是哪个工件、当初的摘要是什么
+//   R1 换一台机器能按记录把环境重建出来（还没人重跑）
+//   R2 本机重跑过，输出一致
+//   R3 别人的机器上重跑也一致
+//
+// 每一级都从**已经发生的事实**推出来，不从声称推出来。达不到就报「未达」并列出缺哪一项 ——
+// 这一层存在的意义是把「我们认为它能复现」换成「它被复现到了哪一步」。
+export type ReproductionGrade = 'R0' | 'R1' | 'R2' | 'R3'
+
+export type ReproductionGradeLevel = {
+  grade: ReproductionGrade
+  /** 这一级到底证明了什么，一句话。 */
+  claim: string
+}
+
+export const REPRODUCTION_GRADE_LEVELS: readonly ReproductionGradeLevel[] = [
+  { grade: 'R0', claim: '这份记录能被读到：它说的是哪个工件、当初的摘要是什么。' },
+  { grade: 'R1', claim: '按记录能重建环境：配方封住、环境清单完整、输入还在。还没人重跑。' },
+  { grade: 'R2', claim: '本机按配方重跑过一遍，输出与当初一致。' },
+  { grade: 'R3', claim: '另一台机器上重跑过，输出也一致。' }
+]
+
+/** 某一级没达到时，具体缺的是什么。代码而不是句子，界面再翻成人话。 */
+export type ReproductionGradeGap =
+  | 'record-not-readable'
+  | 'recipe-not-sealed'
+  | 'environment-capture-incomplete'
+  | 'input-content-unavailable'
+  | 'never-re-executed'
+  | 're-execution-failed'
+  | 're-execution-timed-out'
+  | 're-execution-refused'
+  | 'bytes-match-is-not-a-re-run'
+  | 'no-third-party-attestation'
+  | 'third-party-attestation-not-reproduced'
+
+/** 别处对这一份结果的重跑证词。机器标识与签名身份都用来判断「是不是同一台机器自己说的」。 */
+export type ReproductionAttestation = {
+  machineId: string
+  keyId: string
+  verdict: ReproducibilityVerdict
+  attestedAt: string
+}
+
+export type ReproductionGradeFacts = {
+  /**
+   * 这份记录本身能不能被读到：认得出工件、拿得到当初的摘要。
+   *
+   * 注意它**不是**「字节与摘要一致」—— 那是记录完整性的判定（会话包签名与 record-integrity 那条线），
+   * 两个问题必须分开问：一条记录可以完整却指向一个已经变了的文件，也可以字节一致却读不出它说的是谁。
+   */
+  recordPresent: boolean
+  /** 配方是否封住（没有 unsealedReasons）。 */
+  recipeSealed: boolean
+  /** 环境捕获的完整度，来自环境证据自己的 captureStatus。 */
+  environmentCapture: 'complete' | 'partial' | 'missing'
+  /** 配方里所有输入的内容是否都还在。 */
+  inputsAvailable: boolean
+  /** 本应用的隔离重跑结果。`not-attempted` 与各种失败分开记，因为处置不同。 */
+  reexecution: 'not-attempted' | 'completed' | 'failed' | 'timed-out' | 'refused'
+  /** 重跑（或外部字节比对）给出的判定。 */
+  verdict: ReproducibilityVerdict
+  /** 本机的机器标识与签名身份：用来把自己发的证词排除在「第三方」之外。 */
+  localMachineId: string
+  localKeyId: string
+  attestations?: readonly ReproductionAttestation[]
+}
+
+export type ReproductionGradeReport = {
+  grade: ReproductionGrade
+  /** 达到了这一级所满足的每一级（按顺序）。 */
+  reached: ReproductionGrade[]
+  /** 阻挡更高级别的缺口。空数组即已到 R3（也就是说，没有更高的级别可声称）。 */
+  gaps: ReproductionGradeGap[]
+  /** 每块界面都必须照抄的标签：级别 + 它证明了什么 + 它没证明什么。 */
+  labels: string[]
+}
+
+const claimOf = (grade: ReproductionGrade): string =>
+  REPRODUCTION_GRADE_LEVELS.find((level) => level.grade === grade)?.claim ?? ''
+
+/**
+ * 每块界面必须原样显示的标签。级别名单独看着像奖章，所以它永远和「证明了什么 / 未达的缺口」
+ * 一起出现；缺口只给代码，句子由界面翻译，免得两处各写一句。
+ */
+export const gradeLabels = (grade: ReproductionGrade, gaps: readonly string[]): string[] => [
+  `reproduction-grade:${grade}`,
+  `claim:${claimOf(grade)}`,
+  ...gaps.map((gap) => `not-reached:${gap}`)
+]
+
+const r1Gaps = (facts: ReproductionGradeFacts): ReproductionGradeGap[] => {
+  const gaps: ReproductionGradeGap[] = []
+  if (!facts.recipeSealed) gaps.push('recipe-not-sealed')
+  if (facts.environmentCapture !== 'complete') gaps.push('environment-capture-incomplete')
+  if (!facts.inputsAvailable) gaps.push('input-content-unavailable')
+  return gaps
+}
+
+const r2Gaps = (facts: ReproductionGradeFacts): ReproductionGradeGap[] => {
+  if (facts.reexecution === 'not-attempted') return ['never-re-executed']
+  if (facts.reexecution === 'failed') return ['re-execution-failed']
+  if (facts.reexecution === 'timed-out') return ['re-execution-timed-out']
+  if (facts.reexecution === 'refused') return ['re-execution-refused']
+  // 重跑跑完了但判定不是 reproduced：字节对得上不构成「重跑过一致」。这条就是 R2 的门槛。
+  return facts.verdict === 'reproduced' ? [] : ['bytes-match-is-not-a-re-run']
+}
+
+const thirdParty = (facts: ReproductionGradeFacts): ReproductionAttestation | undefined =>
+  (facts.attestations ?? []).find(
+    (attestation) =>
+      // 同一台机器、同一把钥匙发的证词不算第三方 —— 否则 R3 可以用自己的话满足自己。
+      attestation.machineId !== facts.localMachineId && attestation.keyId !== facts.localKeyId
+  )
+
+const r3Gaps = (facts: ReproductionGradeFacts): ReproductionGradeGap[] => {
+  const attestation = thirdParty(facts)
+  if (!attestation) return ['no-third-party-attestation']
+  return attestation.verdict === 'reproduced' ? [] : ['third-party-attestation-not-reproduced']
+}
+
+/**
+ * 从事实推出级别。**只升不猜**：任何一级只要有一个缺口，就停在前一级，并把缺口原样交出去。
+ */
+export const gradeReproduction = (facts: ReproductionGradeFacts): ReproductionGradeReport => {
+  const reached: ReproductionGrade[] = []
+
+  if (!facts.recordPresent) {
+    const gaps: ReproductionGradeGap[] = ['record-not-readable', ...r1Gaps(facts)]
+    return { grade: 'R0', reached, gaps, labels: gradeLabels('R0', gaps) }
+  }
+  reached.push('R0')
+
+  const level1 = r1Gaps(facts)
+  if (level1.length > 0) {
+    return { grade: 'R0', reached, gaps: level1, labels: gradeLabels('R0', level1) }
+  }
+  reached.push('R1')
+
+  const level2 = r2Gaps(facts)
+  if (level2.length > 0) {
+    return { grade: 'R1', reached, gaps: level2, labels: gradeLabels('R1', level2) }
+  }
+  reached.push('R2')
+
+  const level3 = r3Gaps(facts)
+  if (level3.length > 0) {
+    return { grade: 'R2', reached, gaps: level3, labels: gradeLabels('R2', level3) }
+  }
+  reached.push('R3')
+
+  return { grade: 'R3', reached, gaps: [], labels: gradeLabels('R3', []) }
+}
+
+const captureStatusOf = (status: string): ReproductionGradeFacts['environmentCapture'] => {
+  if (status === 'complete') return 'complete'
+  if (status === 'partial') return 'partial'
+  // 未知状态一律按缺失处理：认不出来的东西不能当成齐全。
+  return 'missing'
+}
+
+const reexecutionOf = (
+  replay: ArtifactReproducibilityReport['replay']
+): ReproductionGradeFacts['reexecution'] => {
+  const state = replay?.execution?.state
+  if (state === 'completed') return 'completed'
+  if (state === 'failed') return 'failed'
+  if (state === 'timed-out') return 'timed-out'
+  if (state === 'refused') return 'refused'
+  return 'not-attempted'
+}
+
+/**
+ * 把一份复现报告折成分级事实。只搬运报告里已经记下的东西：报告没记的（第三方证词、本机身份）
+ * 由调用方给，缺席就是没有 —— 不替它补一个看起来合理的值。
+ */
+export const gradeFactsFromReport = (
+  report: ArtifactReproducibilityReport,
+  identity: {
+    localMachineId: string
+    localKeyId: string
+    attestations?: readonly ReproductionAttestation[]
+  }
+): ReproductionGradeFacts => ({
+  recordPresent: Boolean(report.recipe?.identity?.artifactId),
+  recipeSealed: (report.recipe?.unsealedReasons ?? []).length === 0,
+  environmentCapture: captureStatusOf(report.recipe?.environment?.captureStatus ?? 'missing'),
+  inputsAvailable: (report.recipe?.inputs ?? []).every((input) => input.contentAvailable),
+  reexecution: reexecutionOf(report.replay),
+  verdict: report.verdict,
+  localMachineId: identity.localMachineId,
+  localKeyId: identity.localKeyId,
+  attestations: identity.attestations ?? []
+})
