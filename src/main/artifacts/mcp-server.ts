@@ -858,7 +858,7 @@ const verifyArtifactReproductionBatchForCurrentRun = async (
         versionId: version.version_id,
         verdict: 'not-checkable',
         evidenceKind: 'none',
-        counts: { compared: 0, identical: 0, mismatched: 0, notCompared: 0 },
+        counts: { compared: 0, identical: 0, withinTolerance: 0, mismatched: 0, notCompared: 0 },
         requiredLabels: ['check-failed'],
         detail: error instanceof Error ? error.message : String(error)
       })

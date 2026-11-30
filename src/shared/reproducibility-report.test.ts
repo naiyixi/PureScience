@@ -13,7 +13,7 @@ const entry = (overrides: Partial<ReproducibilityBatchEntry> = {}): Reproducibil
   versionId: 'version-1',
   verdict: 'reproduced',
   evidenceKind: 'app-reexecution',
-  counts: { compared: 1, identical: 1, mismatched: 0, notCompared: 0 },
+  counts: { compared: 1, identical: 1, withinTolerance: 0, mismatched: 0, notCompared: 0 },
   requiredLabels: ['per-file-outcomes'],
   ...overrides
 })
@@ -105,7 +105,7 @@ describe('toReproducibilityBatchEntry', () => {
         comparisons: [],
         verdict: 'bytes-match',
         evidenceKind: 'external-bytes',
-        counts: { compared: 1, identical: 1, mismatched: 0, notCompared: 0 },
+        counts: { compared: 1, identical: 1, withinTolerance: 0, mismatched: 0, notCompared: 0 },
         reasons: ['no-re-execution-evidence'],
         requiredLabels: ['external-bytes-no-reexecution'],
         environmentLock: {
@@ -154,7 +154,7 @@ describe('formatReproducibilityScorecard', () => {
           label: 'groups.csv v1',
           verdict: 'not-reproduced',
           evidenceKind: 'app-reexecution',
-          counts: { compared: 1, identical: 0, mismatched: 1, notCompared: 0 },
+          counts: { compared: 1, identical: 0, withinTolerance: 0, mismatched: 1, notCompared: 0 },
           replayState: 'completed'
         })
       ],

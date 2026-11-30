@@ -424,7 +424,41 @@ describe('evaluateArtifactReproduction', () => {
 
     expect(evaluation.verdict).toBe('reproduced')
     expect(evaluation.evidenceKind).toBe('app-reexecution')
-    expect(evaluation.counts).toEqual({ compared: 2, identical: 2, mismatched: 0, notCompared: 0 })
+    expect(evaluation.counts).toEqual({
+      compared: 2,
+      identical: 2,
+      withinTolerance: 0,
+      mismatched: 0,
+      notCompared: 0
+    })
+  })
+
+  // 内容比对给了「差一点」一个名字，但**没有**给判定放水：字节不同就不是 reproduced。
+  // 这一步只让报告能分清「差在声明容差内」与「差得离谱」，那个区分此前不存在。
+  it('names a within-tolerance difference as its own outcome without calling it a reproduction', () => {
+    const evaluation = evaluateArtifactReproduction({
+      recipe: sealedRecipe(),
+      reexecuted: true,
+      comparisons: [
+        identicalComparison(),
+        identicalComparison({
+          filename: 'stats.csv',
+          outcome: 'within-tolerance',
+          comparison: {
+            mode: 'numeric',
+            outcome: 'within-tolerance',
+            reason: 'within-declared-tolerance',
+            maxDeviation: { index: 0, expected: 0.3, observed: 0.30000000000000004, delta: 5.5e-17 }
+          }
+        })
+      ]
+    })
+
+    expect(evaluation.counts.withinTolerance).toBe(1)
+    expect(evaluation.counts.identical).toBe(1)
+    expect(evaluation.counts.mismatched).toBe(0)
+    // 判定不放水：容差内的差别仍不是「复现成功」。
+    expect(evaluation.verdict).toBe('not-reproduced')
   })
 
   it('fails the check on a single mismatch', () => {

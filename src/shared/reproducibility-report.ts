@@ -21,6 +21,8 @@ export type ReproducibilityBatchEntry = {
   counts: {
     compared: number
     identical: number
+    /** 字节不同、但差在声明容差内。批量汇总里同样单列：它不是「一致」。 */
+    withinTolerance: number
     mismatched: number
     notCompared: number
   }
@@ -177,7 +179,7 @@ export const formatReproducibilityScorecard = (
   )
   lines.push('## 逐产物结果', '')
   lines.push(
-    '| 产物 | 判定 | 证据 | 比对（一致/不一致/未比） | 重放 | 标签 |',
+    '| 产物 | 判定 | 证据 | 比对（一致/容差内/不一致/未比） | 重放 | 标签 |',
     '| --- | --- | --- | --- | --- | --- |'
   )
   for (const entry of entries) {
@@ -188,7 +190,7 @@ export const formatReproducibilityScorecard = (
           : entry.evidenceKind === 'external-bytes'
             ? '外部字节'
             : '无'
-      } | ${entry.counts.identical}/${entry.counts.mismatched}/${entry.counts.notCompared} | ${
+      } | ${entry.counts.identical}/${entry.counts.withinTolerance}/${entry.counts.mismatched}/${entry.counts.notCompared} | ${
         entry.replayState ?? '—'
       } | ${entry.requiredLabels.length === 0 ? '—' : entry.requiredLabels.join('<br>')} |`
     )

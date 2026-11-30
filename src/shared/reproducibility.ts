@@ -1,5 +1,6 @@
 import type { ArtifactVersionProvenance } from './artifact-provenance'
 import type { EnvironmentLock } from './environment-lock'
+import type { OutputComparison } from './reproduction-comparator'
 import type { ReproductionGradeReport } from './reproduction-grade'
 
 // Reproduction verification contract.
@@ -124,7 +125,18 @@ export type ReproducedFileObservation =
     }
 
 export type ReproducibilityFileOutcome =
-  'identical' | 'content-mismatch' | 'size-mismatch' | 'not-compared'
+  | 'identical'
+  /**
+   * 内容不同，但差别落在**事先声明**的容差里（数值序列的浮点表示、文本的换行风格）。
+   *
+   * 它刻意不是 `identical`：前者说「差别小到我们事先同意它不重要」，后者说「没有差别」。
+   * 判定口径下一步才会用上它；在那之前它只让报告能区分「差一点」与「差很多」——
+   * 而这一点现在做不到，两个都只显示成 content-mismatch。
+   */
+  | 'within-tolerance'
+  | 'content-mismatch'
+  | 'size-mismatch'
+  | 'not-compared'
 
 export type ReproducibilityFileComparison = {
   path: string
@@ -136,6 +148,8 @@ export type ReproducibilityFileComparison = {
   reproducedSha256?: string
   expectedSizeBytes?: number
   reproducedSizeBytes?: number
+  /** 声明了内容比对时的结果：模式、结论、最大偏差。逐字节比对不用它。 */
+  comparison?: OutputComparison
 }
 
 export type ReproducibilityVerdict =
@@ -160,6 +174,8 @@ export type ReproducibilityEvaluation = {
   counts: {
     compared: number
     identical: number
+    /** 字节不同、但差别落在事先声明的容差内。单独计数，因为它在判定上仍不算复现成功。 */
+    withinTolerance: number
     mismatched: number
     notCompared: number
   }
@@ -386,11 +402,18 @@ const unreadableReason = (
 export const compareReproducedFile = ({
   observed,
   counterpart,
-  alreadyCompared
+  alreadyCompared,
+  comparison
 }: {
   observed: ReproducedFileObservation
   counterpart?: ReproducibilityRecipeFile
   alreadyCompared: number
+  /**
+   * 声明了内容比对时由调用方算好传进来（它需要记录侧的内容，那不在这一层手里）。
+   * 只影响「字节不同」时的说法：`within-tolerance` 不会被说成 `content-mismatch`，
+   * 但它也**不会**被说成 `identical` —— 字节不同就是不同。
+   */
+  comparison?: OutputComparison
 }): ReproducibilityFileComparison => {
   const base = { path: observed.path, filename: observed.filename }
 
@@ -440,9 +463,17 @@ export const compareReproducedFile = ({
     return { ...withCounterpart, outcome: 'size-mismatch' }
   }
 
+  if (observed.sha256 === counterpart.sha256) {
+    // 字节一样就是一样，容差插不上话 —— 声明了容差也不会把 identical 降级。
+    return { ...withCounterpart, outcome: 'identical', ...(comparison ? { comparison } : {}) }
+  }
+  if (comparison?.outcome === 'within-tolerance') {
+    return { ...withCounterpart, outcome: 'within-tolerance', comparison }
+  }
   return {
     ...withCounterpart,
-    outcome: observed.sha256 === counterpart.sha256 ? 'identical' : 'content-mismatch'
+    outcome: 'content-mismatch',
+    ...(comparison ? { comparison } : {})
   }
 }
 
@@ -463,6 +494,11 @@ export const evaluateArtifactReproduction = ({
   const counts = {
     compared: comparisons.length - counted('not-compared'),
     identical: counted('identical'),
+    /**
+     * 只在声明容差时才会出现的中间态：字节不同、差别在容差内。它**不计入** `identical`，
+     * 也**不计入** `mismatched` 之外的成功 —— 判定口径在下一步决定，这里只如实分开计数。
+     */
+    withinTolerance: counted('within-tolerance'),
     mismatched: counted('content-mismatch') + counted('size-mismatch'),
     notCompared: counted('not-compared')
   }
@@ -520,6 +556,19 @@ export const evaluateArtifactReproduction = ({
       evidenceKind,
       counts,
       reasons: uniqueReasons(['no-re-execution-evidence', ...reasons]),
+      requiredLabels
+    }
+  }
+
+  if (counts.withinTolerance > 0) {
+    // 容差内的差别**不是**「没有差别」。判定不放水：仍是不复现，但把「差在声明容差内」单独说清，
+    // 否则读者只能从 content-mismatch 里猜这次到底是差 1e-17 还是差一个数量级。
+    requiredLabels.push('within-declared-tolerance')
+    return {
+      verdict: 'not-reproduced',
+      evidenceKind,
+      counts,
+      reasons: uniqueReasons(reasons),
       requiredLabels
     }
   }

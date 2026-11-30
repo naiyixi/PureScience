@@ -252,7 +252,13 @@ describe('createArtifactReproducibilityService', () => {
     expect(report.verdict).toBe('bytes-match')
     expect(report.evidenceKind).toBe('external-bytes')
     expect(report.requiredLabels).toContain('external-bytes-no-reexecution')
-    expect(report.counts).toEqual({ compared: 1, identical: 1, mismatched: 0, notCompared: 0 })
+    expect(report.counts).toEqual({
+      compared: 1,
+      identical: 1,
+      withinTolerance: 0,
+      mismatched: 0,
+      notCompared: 0
+    })
     expect(report.checkedAt).toBe('2026-09-13T00:00:00.000Z')
     expect(report.replay?.execution).toBeUndefined()
   })
