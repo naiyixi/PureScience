@@ -1,5 +1,92 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十六、本轮追加（执行器，2026-12-01 03:2x–05:0x）—— v3.0.0 发布核验逐项对上；深色态那笔进主干（Windows 全绿、Nightly 未抢到机器）；顺手揪出「内置 Agent 是孤岛」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = c1dade302`，`tag v3.0.0` 指向它；上一轮（§二百二十五）的提交 `6d3e48561`
+  停在 `/tmp/ps-r226`（分支 `probe/regression-unmeasured`）**未推送**，因为发版窗口不许并发推送。
+  主检出仍在 `probe/upgrade-instrument-and-sweep`，138 个未提交路径是会话在制 ⇒ **本轮全部工作在
+  `/tmp/ps-r226` 里做，主树一个字节没动**。
+- 本档 B 段（A7 ✅ / S3 ✅ / M2 ⛔）仍耗尽；本轮先收发布与上一轮的落地，再从「实机三段式」找出下一个大件（§四）。
+
+### 一 发布核验：v3.0.0（全部现取，逐项对上）
+
+| 判据 | 读数 |
+| --- | --- |
+| `Release` run `46464090289` | **completed / success**；12 个作业全 success（四平台 build + 两个 notarize + `publish` + `windows-upgrade-smoke`），唯 `refresh-checksums` 按设计 `skipped` |
+| 页状态 | `PureScience v3.0.0` = **Latest**（`draft=false`、`isPrerelease=false`、created 2026-11-30T16:37:30Z） |
+| 资产 | **17 件**（四平台安装包 8 件 + `SHA256SUMS.txt` / `RELEASE-CERTIFICATION.json` / `version.json` / 三份 `latest*.yml` / `arm64-mac.yml` + `x64-mac.yml` / win blockmap） |
+| 与提交绑死 | `RELEASE-CERTIFICATION.json` 的 `sourceSha` = `c1dade3029dcfe5addf8458c3658923c592eefa9`，与 `git rev-parse 'v3.0.0^{commit}'` 逐字符相同 |
+| 校验和 | `SHA256SUMS.txt` 的 **8 条**逐条等于 GitHub 自己算的 asset `digest`（0 处不一致） |
+| 下载页数据 | `version.json` 的 **5 条**下载 `sha256`/`size` 逐条等于 asset `digest`/`size` |
+| 镜像 feed | `https://purescience.work/download/feed/latest-mac.yml` 现取 `version: 3.0.0`，两个 mac zip 都在（296,135,271 / 312,636,921），`releaseDate 2026-11-30T18:11:02Z` |
+| `Nightly` 上的 3.0.0 | run `46458453904` **failure** —— 唯一红是 `Build macos-arm64` **cancelled、runner 为空、steps=0**（没抢到机器）；其余五作业 success。`Windows Full Test` 同提交 `46458453846` **success** |
+
+⇒ 发布本身没有缺口；缺的是「3.0.0 的 arm64 Nightly 读数」，那条被 runner 抢占取消，**不能当绿**。
+
+### 二 深色态那笔进主干（`6d3e48561`）
+
+- 推送前复验：`theme-contrast.test.ts` **8 passed**；`typecheck:node` / `:web` **0 / 0**（`NODE_OPTIONS=8192`）。
+- 推送 `c1dade302..6d3e48561`（推前 Release 已落定，无并发发版窗口）。
+- **`Windows Full Test` run `46494662588`：success，8/8 分片全绿。**
+- **`Nightly` `46494662272`：排队 1 小时没抢到 macOS runner（`Verify` 一直 `queued`）⇒ 没有 arm64 读数**；
+  随后被本轮的下一笔推送取消（它从未开跑，没有读数可丢）。
+
+### 三 顺手收掉一处基准陈旧（#78，`f25cf4db6`）
+
+- `e2e/visual-regression.spec.ts` 的**本机档**（`-local`）在 `settings-general` 一面红：**4359 px（ratio 0.01）**。
+- 两棵树读数逐字相同：`6d3e48561` 与**未改动的 `c1dade302`**（`/tmp/ps-base`）⇒ 不是深色 token 引入的。
+- 定因：`-ci` 档在 `ec48a47e4`（11-22，「设置页的 CI 基准跟上报署名字段」）已跟进；`-local` 档停在 `5e6d5402b`（11-20）。
+  差异区就是 Export attribution 段（单栏 Author or institution → Author / Institution / Author type），
+  与 `ec48a47e4` 跟的是同一处产品改动。
+- 修法：在**本机**`--update-snapshots` 只重生成 `settings-general-local-darwin.png`；随后
+  `npx playwright test e2e/visual-regression.spec.ts` **1 passed (7.0s)**；`-ci` 档 **一个字节没动**（`git status` 只列一个 PNG）。
+- 立案 #78，**保持开着**：基准图重生成属可复核资产，留给人看一眼再关（见 §六 第 3 条）。
+
+### 四 新发现：内置 Agent 运行时是一个孤岛（#28 实机三段式的缺口已具名）
+
+- `src/main/agent-runtime/`：**13 个模块 / 3,994 行 / 13 个测试文件 112 例全绿**（本机 434 ms）。
+- 但全仓**零生产引用**（现取，两条都 0 行）：
+
+  ```bash
+  $ grep -rn "agent-runtime/\(rollout\|turn-loop\|tool-registry\|gate\|tools\)" src --include=*.ts --include=*.tsx | grep -v '^src/main/agent-runtime/'
+  0 行
+  $ grep -rn "RuntimeRollout\|createWorkspaceTools\|new AgentRuntime(" src --include=*.ts --include=*.tsx | grep -v '^src/main/agent-runtime/'
+  0 行
+  ```
+
+- 会话在制的工作树里同样 0 行（不是「下一笔就接上」）。
+- ⇒ #28–#33 在「单测绿」这层完成，在「真入口 → 真执行 → 真数据」这层是空的：无 IPC 通道、无 preload 桥、
+  无设置开关、`OpenAiCompatibleProvider` 没接 provider 注册表/凭据库。
+- 已把这条读数与接线顺序贴到 #28（comment `7289414015`）。
+
+### 五 #77 的第二趟：仍是 runner 抢占，不是测试不稳
+
+- `Scheduled regression` run `46432986879` attempt=2 终态 **failure**：
+  `Playwright journey stability` **cancelled、runner 为空、steps=0**（第二次）；其余三作业
+  （Transcript render budget / Vitest stability / Per-turn IPC growth）**success**。
+- ⇒ 这条 lane 的「unhealthy」读数仍然由「抢不到 macOS runner」造成；把测试不稳当原因会修错地方。
+
+### 六 边界与具名未办
+
+1. **#76 的 CI 侧视觉读数仍没有**：`Nightly` 没抢到 runner（cancelled），`Windows Full Test` 不跑视觉回归。
+   本机侧有两个读数：`-local` 重生成后 **1 passed**；`-ci` 档未动。
+2. **深色仍只量了六个面**（首页/新建项目/工作区/设置/权限请求/文件预览）；Notebook / 图表 / PDF 预览无读数。
+3. **#78 没有关**：基准图重生成属可复核资产，留给用户/会话看一眼再关；本轮只把读数与判据写进去。
+4. `#75`（同一运行时三张卡）、`#74`（`settings:detect-codex`）**本轮不动**：`src/main/settings/**` 与
+   `src/main/ipc.ts` 都在会话在制里；且 #74 的通道在 `settings/ipc.ts:154` 与 `application-commands.ts:641`
+   两处都已注册，11-29 那次报错需要用会话落定后的树复跑才算复核。
+
+### 七 下一轮第一步
+
+- ① 读 `f25cf4db6` 的 `Nightly`（若这趟抢到 macOS runner）与 `Windows Full Test` 终态；`Nightly` 再被取消就
+  按「rerun 整条 run」处置（**别重跑单个 job**），或者接受「arm64 读数由下一次 Release 车道提供」并具名。
+- ② #76 结案评论（引证据档 §二/§三 + 本轮 §二/§六 的读数），把「其余深色界面无读数」另立。
+- ③ 下一个大件 = **内置 Agent 接线**（§四）：先等 `src/main/settings/**`、`src/main/ipc.ts` 落定，
+  再在隔离工作树起 `BuiltinAgentService` + 一条 IPC/preload 通道 + `RuntimeRollout` 默认 `flag-off`；
+  判据是本机真 provider 跑一次 `read → shell` 回合（断网读数另记）。
+
 ## 二百二十五、本轮追加（执行器，2026-12-01 00:5x–）—— 深色态的灰阶落到 AA：axe 在深色里一条都不报，所以补了逐块正文的实测采样
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
