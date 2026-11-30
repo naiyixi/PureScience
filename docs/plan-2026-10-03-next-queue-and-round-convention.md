@@ -1,5 +1,63 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十四、本轮追加（执行器，2026-11-30 19:3x–）—— #73 的色值收口并进主干：灰阶三级与主色落到 AA，四界面 axe 阻塞级清零
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = d5d3f8e40`（会话 18:41 的 repro 观测器）。主检出仍在 `probe/upgrade-instrument-and-sweep`
+  （旧线，别在那里提交），106 个未提交路径仍是会话在制 ⇒ **本轮全部工作在隔离工作树 `/tmp/ps-a11y`
+  （`fix/a11y-contrast`）里做，主树一个字节没动**。
+- 队列现状：本档 B 段（A7 ✅ / S3 ✅ 含 S4 / M2 ⛔ 卡产品决定）自 10-03 起耗尽；11-28 起新队列是
+  `docs/plan-2026-11-28-three-axis-release-train.md`（W0 的 N1–N3 已落、2.33.12 已发、会话正在 W2/W3 的
+  repro 线上）。本单元**不在任何「已完成」清单里**，也不与在制的 repro 文件相交（`src/main/artifacts/reproduction-*`、
+  `src/shared/reproducibility.ts`）：它是 W0 之后唯一还红的**用户可见**缺陷 —— #73 的四个界面 axe 阻塞级违规。
+
+### 一 读数：修复早就做完了，缺的是「并进主干」这一步
+
+`fix/a11y-contrast` 的 4 笔（`de60ed082` → `874e85efb`）已在 origin，`merge-base = fd7dfc71d`。
+分支证据档 §六写着「下载 `visual-baselines-darwin` → 8 张 PNG 随色值一起提交」，**但分支上从来没有这 8 张图** ——
+上一轮停在这一步。本轮把它补成一个**读数**而不是一次提交（见下）。
+
+### 二 交付：rebase → 同一棵树复验 → 并入 main（`ad9abc313`）
+
+复验全部在**要并入的那棵树**上现取（`/tmp/ps-a11y`，rebase 到 `d5d3f8e40` 之后）：
+
+| 门 | 命令 | 读数 |
+| --- | --- | --- |
+| 类型 | `NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck` | **退出 0**（node + web；不带该选项时 `typecheck:node` 在 V8 堆上 `Abort trap: 6` —— 本机内存，不是类型错，别再当成红） |
+| lint | `npx eslint --no-cache` 两个 spec | **0 error** |
+| 打包 | `npm run build:e2e` | **✓ 26.88s**，退出 0 |
+| 真机 | `playwright test accessibility.spec.ts journal-metrics-panel.spec.ts` | **9 passed / 2 failed（2.9m）**；两红各自单跑转绿（焦点抖动 → 1 passed 21.4s；应用没开窗的启动挂起 → 整支 4 passed 43.4s） |
+| 视觉基准 | 下载 `visual-baselines-darwin`（run `46389395001`）逐字节比对 | **8 张全 SAME**（`cmp -s` + sha256）⇒ 这批色值没落在四张空态图的可见像素上，**不需要提交基准图**，也没有基准过期的债 |
+
+推送：`d5d3f8e40..ad9abc313`（4 笔 a11y + 1 笔把上面这组读数写回证据档）。
+
+### 三 CI（`head_sha=ad9abc3134c65d037295bede1b2161185d84591c`）
+
+| 车道 | 读数 |
+| --- | --- |
+| Windows Full Test `46411998205` | **success** |
+| Nightly `46411998325` | `build / Verify`（lint+typecheck+test+package）**success**；`macos-x64` / `linux-x64` **success**；`macos-arm64` / `windows-x64`（含 P0 认证）在本轮汇报时**仍在跑** ⇒ **终态未判，下一轮第一步先读它** |
+
+### 四 边界与具名未办
+
+1. **深色态没改也没测**（`--text-300` 深色块对 `bg-300` 3.01、对 `bg-400` 2.36，axe 只在浅色窗口跑）⇒ 已另立
+   **#76**，别把今天这半读成「无障碍全清」。
+2. **品牌主色从 `#4D6BFE`（`oklch(.5915 …)`）改为 `oklch(.56 …)` = `rgb(69,97,243)`**：这是清单档列的**拍板项**，
+   本轮按文档推荐项 A 落地（整类按钮一次达标，4.144 → 4.744/4.953）。产品侧若要保留原色，回退 `--primary` 一行即可，
+   灰阶三行与它互不依赖 —— 但那样 `accessibility.spec.ts` 三条 axe 断言会重新变红，等于把 #73 退回去。
+3. `alert dialogs hand focus back to their opener as well` 的**既有抖动**没修（只具名，§4/§八）；
+   `Allow once` 的 Tab 深度 22 仍属可用性观察项（不算违规）。
+4. 分支 `fix/a11y-contrast` 在 origin 上仍是 rebase 前的 4 笔（`--force-with-lease` 因 stale info 被拒，无关紧要；
+   main 已含等价内容）⇒ 下次动它先 `git fetch` 再推。
+
+### 五 下一轮第一步
+
+- ① `gh api …/runs?head_sha=ad9abc313…` 读 Nightly `macos-arm64` / `windows-x64` 终态（P0 认证）；红了当场修。
+- ② 绿了之后在 #73 上补一条结案评论（引用 `docs/evidence/2026-11-30-a11y-contrast-fix.md` §八），再关闭；#76 保持开着。
+- ③ 之后按三轴排期进 W1（N5 自研 Agent 骨架）：动手前先 `gh issue view 28` 核一遍会话已落的部分，别重做。
+
+
 ## 二百二十三、本轮追加（执行器，2026-11-29 07:5x–）—— 小卡的解析上界用一条读数结案（不加）；两格真机读数仍被内存闸门挡着
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
