@@ -19,6 +19,7 @@ import {
   summarizeReexecutionPlan,
   type ReproducibilityReexecutionPlan
 } from '../../shared/reproducibility-reexecution'
+import { buildEnvironmentLock } from '../../shared/environment-lock'
 import { gradeFactsFromReport, gradeReproduction } from '../../shared/reproduction-grade'
 
 import type { ReplayInputSource, ReplayRunResult } from './reproducibility-replay-runner'
@@ -241,6 +242,10 @@ export const createArtifactReproducibilityService = (
         reasons: evaluation.reasons,
         requiredLabels: evaluation.requiredLabels,
         grade,
+        environmentLock: buildEnvironmentLock(
+          { environment: recipe.environment },
+          now().toISOString()
+        ),
         replay
       }
     }

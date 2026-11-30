@@ -1,4 +1,5 @@
 import type { ArtifactVersionProvenance } from './artifact-provenance'
+import type { EnvironmentLock } from './environment-lock'
 import type { ReproductionGradeReport } from './reproduction-grade'
 
 // Reproduction verification contract.
@@ -212,6 +213,11 @@ export type ArtifactReproducibilityReport = {
    * 一份没重跑过的结果就是 R1，哪怕它的字节全都对得上。
    */
   grade: ReproductionGradeReport
+  /**
+   * 这份结果所属环境的 lock：换一台机器重建环境所需的那一份事实。永远有内容 —— 环境没被捕获时
+   * 导出的是一份"什么都没记下"的 lock，而不是没有 lock。
+   */
+  environmentLock: EnvironmentLock
   // Whether the app could replay this recipe, and what is missing when it could not. Producing a plan
   // is not executing it: a runnable plan still yields no `reproduced` verdict until the isolated
   // re-execution runner is wired, and the summary says so.

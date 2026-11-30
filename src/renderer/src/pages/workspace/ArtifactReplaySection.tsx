@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useLanguage } from '@/i18n'
 import type { ReplayVersionResult } from '../../../../shared/artifact-replay'
-import type { ReproductionGradeReport } from '../../../../shared/reproduction-grade'
+import {
+  environmentLockFilename,
+  serializeEnvironmentLock
+} from '../../../../shared/environment-lock'
+import type { ArtifactReproducibilityReport } from '../../../../shared/reproducibility'
 import type {
   FileVerdict,
   NotComparableReason,
@@ -108,7 +112,7 @@ const ArtifactReplaySection = ({
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<ReplayVersionResult | undefined>(undefined)
   const [failure, setFailure] = useState<string | undefined>(undefined)
-  const [grade, setGrade] = useState<ReproductionGradeReport | undefined>(undefined)
+  const [report, setReport] = useState<ArtifactReproducibilityReport | undefined>(undefined)
   const [grading, setGrading] = useState(false)
 
   const runReplay = async (): Promise<void> => {
@@ -135,18 +139,39 @@ const ArtifactReplaySection = ({
     setGrading(true)
     setFailure(undefined)
     try {
-      const report = await window.api.artifacts.checkReproduction({
+      const next = await window.api.artifacts.checkReproduction({
         projectId,
         appSessionId,
         artifactId,
         versionId,
         reexecute: true
       })
-      setGrade(report.grade)
+      setReport(next)
     } catch (cause) {
       setFailure(cause instanceof Error ? cause.message : t('ws.grade.failed'))
     } finally {
       setGrading(false)
+    }
+  }
+
+  // 保存 lock：内容就是检查返回的那一份，字节由 serializeEnvironmentLock 固定下来 ——
+  // 窗口不参与「哪些字段算数」的决定，否则同一份记录在两台机器上会导出两种 lock。
+  const saveLock = async (): Promise<void> => {
+    if (!report) return
+    setFailure(undefined)
+    try {
+      const bytes = new TextEncoder().encode(serializeEnvironmentLock(report.environmentLock))
+      const outcome = await window.api.saveBlobFile({
+        suggestedName: environmentLockFilename(
+          report.recipe.identity.filename,
+          report.environmentLock.environment.name
+        ),
+        mimeType: 'application/json',
+        data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+      })
+      if (!outcome.saved) setFailure(t('ws.grade.lock.notSaved'))
+    } catch (cause) {
+      setFailure(cause instanceof Error ? cause.message : t('ws.grade.lock.notSaved'))
     }
   }
 
@@ -178,25 +203,44 @@ const ArtifactReplaySection = ({
         >
           {grading ? t('ws.grade.checking') : t('ws.grade.check')}
         </Button>
-        {grade !== undefined ? (
+        {report !== undefined ? (
           <>
             <Badge
-              variant={grade.grade === 'R2' || grade.grade === 'R3' ? 'default' : 'secondary'}
+              variant={
+                report.grade.grade === 'R2' || report.grade.grade === 'R3' ? 'default' : 'secondary'
+              }
               data-testid="artifact-grade-badge"
             >
-              {t(`ws.grade.level.${grade.grade}` as Parameters<Translate>[0])}
+              {t(`ws.grade.level.${report.grade.grade}` as Parameters<Translate>[0])}
             </Badge>
             {/* 缺口只照抄检查给出的代码，界面不自己编句子：级别与它没证明的部分必须一起出现。 */}
-            {grade.gaps.length > 0 ? (
+            {report.grade.gaps.length > 0 ? (
               <ul
                 data-testid="artifact-grade-gaps"
                 className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
               >
-                {grade.gaps.map((gap) => (
+                {report.grade.gaps.map((gap) => (
                   <li key={gap}>{t(`ws.grade.gap.${gap}` as Parameters<Translate>[0])}</li>
                 ))}
               </ul>
             ) : null}
+            {/* 环境 lock 与级别并列出现：级别说"能不能重建"，lock 是重建所需的那份事实。 */}
+            <span data-testid="artifact-grade-lock" className="text-xs text-muted-foreground">
+              {report.environmentLock.gaps.length === 0
+                ? t('ws.grade.lock.complete')
+                : t('ws.grade.lock.gaps', {
+                    count: report.environmentLock.gaps.length
+                  })}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              data-testid="artifact-grade-lock-save"
+              onClick={() => void saveLock()}
+            >
+              {t('ws.grade.lock.save')}
+            </Button>
           </>
         ) : null}
       </div>

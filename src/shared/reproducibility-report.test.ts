@@ -108,6 +108,18 @@ describe('toReproducibilityBatchEntry', () => {
         counts: { compared: 1, identical: 1, mismatched: 0, notCompared: 0 },
         reasons: ['no-re-execution-evidence'],
         requiredLabels: ['external-bytes-no-reexecution'],
+        environmentLock: {
+          schemaVersion: 1,
+          createdAt: '2026-09-13T00:00:00.000Z',
+          environment: {
+            name: 'conda: default-python',
+            kernelKind: 'python',
+            runtimeSource: 'managed'
+          },
+          packages: [],
+          capture: { status: 'complete', warnings: [] },
+          gaps: []
+        },
         grade: {
           grade: 'R1',
           reached: ['R0', 'R1'],

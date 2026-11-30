@@ -10,6 +10,7 @@ let container: HTMLDivElement
 let root: Root
 const replayVersion = vi.fn()
 const checkReproduction = vi.fn()
+const saveBlobFile = vi.fn()
 
 const render = async (): Promise<void> => {
   await act(async () => {
@@ -62,7 +63,8 @@ beforeEach(() => {
   document.body.append(container)
   root = createRoot(container)
   ;(window as unknown as { api: unknown }).api = {
-    artifacts: { replayVersion, checkReproduction }
+    artifacts: { replayVersion, checkReproduction },
+    saveBlobFile
   }
 })
 
@@ -176,6 +178,20 @@ describe('ArtifactReplaySection', () => {
   it('shows the grade the check produced, with the gaps it names — and never a level alone', async () => {
     checkReproduction.mockResolvedValue({
       verdict: 'bytes-match',
+      recipe: { identity: { filename: 'cos.png' } },
+      environmentLock: {
+        schemaVersion: 1,
+        createdAt: '2026-11-30T00:00:00.000Z',
+        environment: {
+          name: 'conda: default-python',
+          kernelKind: 'python',
+          runtimeSource: 'managed',
+          runtimeVersion: '3.12.4'
+        },
+        packages: [{ name: 'numpy', version: '2.1.0' }],
+        capture: { status: 'complete', warnings: [] },
+        gaps: []
+      },
       grade: {
         grade: 'R1',
         reached: ['R0', 'R1'],
@@ -221,5 +237,63 @@ describe('ArtifactReplaySection', () => {
       'No provenance for this version.'
     )
     expect(container.querySelector('[data-testid="artifact-grade-badge"]')).toBeNull()
+  })
+
+  it('shows whether the environment lock is complete, and saves exactly the bytes the check produced', async () => {
+    saveBlobFile.mockResolvedValue({ saved: true })
+    checkReproduction.mockResolvedValue({
+      verdict: 'reproduced',
+      recipe: { identity: { filename: 'cos.png' } },
+      environmentLock: {
+        schemaVersion: 1,
+        createdAt: '2026-11-30T00:00:00.000Z',
+        environment: {
+          name: 'conda: default-python',
+          kernelKind: 'python',
+          runtimeSource: 'managed'
+        },
+        packages: [],
+        capture: { status: 'partial', warnings: [] },
+        gaps: ['capture-incomplete', 'no-packages-recorded']
+      },
+      grade: { grade: 'R2', reached: ['R0', 'R1', 'R2'], gaps: [], labels: [] }
+    })
+    await render()
+
+    await act(async () => {
+      container
+        .querySelector('[data-testid="artifact-grade-run"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    // 不完整的 lock 必须自己说出来，不能因为级别是 R2 就当作完整。
+    expect(container.querySelector('[data-testid="artifact-grade-lock"]')?.textContent).toBe(
+      'Environment lock: 2 gaps'
+    )
+
+    await act(async () => {
+      container
+        .querySelector('[data-testid="artifact-grade-lock-save"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(saveBlobFile).toHaveBeenCalledTimes(1)
+    const request = saveBlobFile.mock.calls[0]?.[0] as {
+      suggestedName: string
+      mimeType: string
+      data: ArrayBuffer
+    }
+    expect(request.suggestedName).toBe('cos-conda-default-python.lock.json')
+    expect(request.mimeType).toBe('application/json')
+    const written = JSON.parse(new TextDecoder().decode(request.data)) as {
+      gaps: string[]
+      environment: { name: string }
+    }
+    expect(written.gaps).toEqual(['capture-incomplete', 'no-packages-recorded'])
+    expect(written.environment.name).toBe('conda: default-python')
   })
 })
