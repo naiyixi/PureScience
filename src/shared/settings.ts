@@ -325,12 +325,7 @@ export const providerValidationFailed = (provider: {
 // 'hermes' drives Hermes Agent through its own `hermes acp` server — no community adapter, and a Python
 // package (pipx/pip) rather than an npm CLI, so detection, install locations and version parsing differ.
 export type AgentFrameworkId =
-  | 'claude-code'
-  | 'opencode'
-  | 'codex'
-  | 'codebuddy'
-  | 'hermes'
-  | 'deepseek-harness'
+  'claude-code' | 'opencode' | 'codex' | 'codebuddy' | 'hermes' | 'deepseek-harness'
 
 // The union above is the source of truth; this list is derived from it at the type level, so adding a
 // framework without listing it here fails to compile instead of silently dropping the id on read.

@@ -33,10 +33,7 @@ const exportText = JSON.stringify([
     id: 'ABCD1234',
     type: 'article-journal',
     title: 'Biased agonism at the GPCR interface',
-    author: [
-      { family: 'Chen', given: 'Wei' },
-      { literal: 'The Consortium' }
-    ],
+    author: [{ family: 'Chen', given: 'Wei' }, { literal: 'The Consortium' }],
     'container-title': 'Nature',
     issued: { 'date-parts': [[2023, 4, 2]] },
     volume: '615',
@@ -108,9 +105,7 @@ describe('planZoteroImport', () => {
   })
 
   it('treats a DOI the project already holds as a duplicate, whatever the URL prefix or case', () => {
-    const plan = planZoteroImport(exportText, [
-      existing({ doi: '10.1038/s41586-023-0001-2' })
-    ])
+    const plan = planZoteroImport(exportText, [existing({ doi: '10.1038/s41586-023-0001-2' })])
     if ('error' in plan) throw new Error(plan.error)
 
     expect(plan.records.map((record) => record.input.title)).toEqual([
