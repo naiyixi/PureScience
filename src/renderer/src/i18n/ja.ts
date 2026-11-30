@@ -1698,6 +1698,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'パッケージが書き出し時の記録と一致しません：{reasons}',
   'sessions.packageImport.integrityUnchecked':
     'このパッケージの一部は確認できませんでした：{reasons}',
+  'sessions.packageImport.signatureValid': '{signer} による署名 · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    '署名なし — 作成者は未確認です（署名が無効という意味ではありません）',
+  'sessions.packageImport.signatureInvalid':
+    '署名が成立しません（{reason}）：署名後にこの記録は変更されています',
   'sessions.packageImport.contains':
     'メッセージ {messages} 件 · 引用 {citations} · レビュー指摘 {findings} · 検証記録 {verifications} · ファイル {files}',
   'sessions.packageImport.sourceParty':

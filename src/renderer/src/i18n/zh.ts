@@ -1960,6 +1960,9 @@ export const zh = {
   'sessions.packageImport.integrityIntact': '包内 {files} 个文件与导出记录一致',
   'sessions.packageImport.integrityChanged': '包内文件与导出记录不符：{reasons}',
   'sessions.packageImport.integrityUnchecked': '包内部分内容无法核对：{reasons}',
+  'sessions.packageImport.signatureValid': '由 {signer} 签发 · {signedAt}',
+  'sessions.packageImport.signatureUnsigned': '未签名 —— 作者未经核对，但这不等于签名不成立',
+  'sessions.packageImport.signatureInvalid': '签名不成立（{reason}）：这份记录在签出之后被改过',
   'sessions.packageImport.contains':
     '消息 {messages} 条 · 引文 {citations} · 审查发现 {findings} · 核验记录 {verifications} · 文件 {files}',
   'sessions.packageImport.sourceParty': '包内结论都是发送方的断言，本机没有核验过。',

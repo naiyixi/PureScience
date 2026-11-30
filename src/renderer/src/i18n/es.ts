@@ -1738,6 +1738,11 @@ export const es: Partial<Record<ZhKey, string>> = {
     'El paquete no coincide con su registro de exportación: {reasons}',
   'sessions.packageImport.integrityUnchecked':
     'Parte de este paquete no se pudo comprobar: {reasons}',
+  'sessions.packageImport.signatureValid': 'Firmado por {signer} · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    'Sin firma: la autoría no está verificada, no desmentida',
+  'sessions.packageImport.signatureInvalid':
+    'La firma no se sostiene ({reason}): este registro se modificó después de firmarse',
   'sessions.packageImport.contains':
     'Mensajes {messages} · citas {citations} · hallazgos de revisión {findings} · registros de verificación {verifications} · archivos {files}',
   'sessions.packageImport.sourceParty':

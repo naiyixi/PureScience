@@ -1705,6 +1705,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Все файлы пакета ({files}) совпадают с записью экспорта',
   'sessions.packageImport.integrityChanged': 'Пакет не соответствует записи экспорта: {reasons}',
   'sessions.packageImport.integrityUnchecked': 'Часть этого пакета проверить не удалось: {reasons}',
+  'sessions.packageImport.signatureValid': 'Подписано: {signer} · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    'Подписи нет — авторство не проверено, но и не опровергнуто',
+  'sessions.packageImport.signatureInvalid':
+    'Подпись не подтверждается ({reason}): запись изменена после подписания',
   'sessions.packageImport.contains':
     'Сообщения {messages} · цитаты {citations} · замечания ревью {findings} · записи проверок {verifications} · файлы {files}',
   'sessions.packageImport.sourceParty':

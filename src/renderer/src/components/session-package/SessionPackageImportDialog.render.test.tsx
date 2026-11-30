@@ -119,6 +119,63 @@ describe('session package import dialog', () => {
     expect(container.textContent).toContain('imported-session')
   })
 
+  it('names who signed the package, next to the bytes check', async () => {
+    previewPackage.mockResolvedValue({
+      ...acceptedPreview,
+      integrity: {
+        mode: 'record-integrity',
+        verdict: 'intact',
+        origin: 'source-party',
+        files: [],
+        reasons: []
+      },
+      signature: {
+        status: 'valid',
+        signerName: 'Able',
+        signerIdentifier: 'able@lab.example',
+        signedAt: '2026-09-15T00:01:00.000Z',
+        keyId: 'a'.repeat(32)
+      }
+    })
+    render()
+
+    await click('Choose a package')
+
+    const row = container.querySelector('[data-testid="package-signature"]')
+    expect(row?.textContent).toContain('Able')
+    expect(row?.textContent).toContain('able@lab.example')
+    // 字节侧与作者侧是两行：一份包可以字节完好却出自他人之手。
+    expect(container.querySelector('[data-testid="package-integrity"]')).not.toBeNull()
+  })
+
+  it('says an unsigned package is unsigned rather than passing it off as verified', async () => {
+    previewPackage.mockResolvedValue({ ...acceptedPreview, signature: { status: 'unsigned' } })
+    render()
+
+    await click('Choose a package')
+
+    const row = container.querySelector('[data-testid="package-signature"]')
+    expect(row?.textContent ?? '').toMatch(/No signature|未签名|未簽名/)
+  })
+
+  it('shows a broken signature as broken, with the reason the verifier gave', async () => {
+    previewPackage.mockResolvedValue({
+      ...acceptedPreview,
+      signature: {
+        status: 'invalid',
+        reason: 'payload-changed',
+        detail: 'the manifest is not the one signed'
+      }
+    })
+    render()
+
+    await click('Choose a package')
+
+    const row = container.querySelector('[data-testid="package-signature"]')
+    expect(row?.textContent).toContain('payload-changed')
+    expect(row?.className).toContain('text-destructive')
+  })
+
   it('shows what the package’s evidence became here, and names the rows that did not land', async () => {
     previewPackage.mockResolvedValue(acceptedPreview)
     importPackage.mockResolvedValue({

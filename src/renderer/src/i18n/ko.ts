@@ -1676,6 +1676,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.integrityChanged':
     '패키지가 내보내기 기록과 일치하지 않습니다: {reasons}',
   'sessions.packageImport.integrityUnchecked': '이 패키지의 일부는 확인할 수 없습니다: {reasons}',
+  'sessions.packageImport.signatureValid': '{signer} 서명 · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    '서명 없음 — 작성자는 확인되지 않았으며, 서명이 틀렸다는 뜻은 아닙니다',
+  'sessions.packageImport.signatureInvalid':
+    '서명이 성립하지 않습니다({reason}): 서명된 후 이 기록이 변경되었습니다',
   'sessions.packageImport.contains':
     '메시지 {messages}개 · 인용 {citations} · 검토 지적 {findings} · 검증 기록 {verifications} · 파일 {files}',
   'sessions.packageImport.sourceParty':

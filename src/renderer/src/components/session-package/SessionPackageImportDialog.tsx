@@ -45,6 +45,29 @@ type SessionPackageImportDialogProps = {
  */
 type Translate = ReturnType<typeof useLanguage>['t']
 
+/**
+ * 作者侧那一行。三态各自成句，不合并成「已验证/未验证」两句：
+ * 未签名说明没走这一步（处分：照常读，但作者未知），签名不成立说明被改过（处分：不引用）。
+ * 把两者说成同一句，读者就无从判断该怀疑谁。
+ */
+const signatureLabel = (
+  signature: NonNullable<SessionPackageImportPreview['signature']>,
+  t: Translate
+): string => {
+  if (signature.status === 'valid') {
+    const signer = signature.signerIdentifier
+      ? `${signature.signerName} <${signature.signerIdentifier}>`
+      : (signature.signerName ?? '')
+    return t('sessions.packageImport.signatureValid')
+      .replace('{signer}', signer)
+      .replace('{signedAt}', signature.signedAt ?? '')
+  }
+  if (signature.status === 'invalid') {
+    return t('sessions.packageImport.signatureInvalid').replace('{reason}', signature.reason ?? '')
+  }
+  return t('sessions.packageImport.signatureUnsigned')
+}
+
 const integrityLabel = (report: SessionPackageImportPreview['integrity'], t: Translate): string => {
   const files = String(report?.files.length ?? 0)
   const reasons = (report?.reasons ?? []).join('; ')
@@ -166,6 +189,24 @@ const SessionPackageImportDialog = ({
 
             {/* The package's own record, checked against the bytes it arrived with. Shown because an
                 import that quietly took a patched package would be worse than one that refused it. */}
+            {/* 作者侧，与字节侧并列：一份包可以字节完好却出自他人之手，也可以签名有效而文件被换。
+                两个结论分别给出，读者才不会把其中一个当成另一个。 */}
+            {preview?.signature ? (
+              <p
+                role="status"
+                data-testid="package-signature"
+                className={
+                  preview.signature.status === 'valid'
+                    ? 'mt-2 text-xs text-muted-foreground'
+                    : preview.signature.status === 'invalid'
+                      ? 'mt-2 text-xs font-medium text-destructive'
+                      : 'mt-2 text-xs text-muted-foreground'
+                }
+              >
+                {signatureLabel(preview.signature, t)}
+              </p>
+            ) : null}
+
             {preview?.integrity ? (
               <p
                 role="status"

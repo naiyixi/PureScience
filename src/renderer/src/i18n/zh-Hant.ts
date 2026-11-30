@@ -1579,6 +1579,9 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.integrityIntact': '包內 {files} 個檔案與匯出紀錄一致',
   'sessions.packageImport.integrityChanged': '包內檔案與匯出紀錄不符：{reasons}',
   'sessions.packageImport.integrityUnchecked': '包內部分內容無法核對：{reasons}',
+  'sessions.packageImport.signatureValid': '由 {signer} 簽發 · {signedAt}',
+  'sessions.packageImport.signatureUnsigned': '未簽名 —— 作者未經核對，但這不等於簽名不成立',
+  'sessions.packageImport.signatureInvalid': '簽名不成立（{reason}）：這份記錄在簽出之後被改過',
   'sessions.packageImport.contains':
     '訊息 {messages} 則 · 引文 {citations} · 審查發現 {findings} · 核驗記錄 {verifications} · 檔案 {files}',
   'sessions.packageImport.sourceParty': '包內結論都是傳送方的斷言，本機沒有核驗過。',

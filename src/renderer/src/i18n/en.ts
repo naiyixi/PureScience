@@ -2103,6 +2103,11 @@ export const en: Record<ZhKey, string> = {
     'The package does not match its export record: {reasons}',
   'sessions.packageImport.integrityUnchecked':
     'Part of this package could not be checked: {reasons}',
+  'sessions.packageImport.signatureValid': 'Signed by {signer} · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    'No signature — authorship is unverified, not disproved',
+  'sessions.packageImport.signatureInvalid':
+    'The signature does not hold ({reason}): this record was changed after it was signed',
   'sessions.packageImport.contains':
     'Messages {messages} · citations {citations} · review findings {findings} · verification records {verifications} · files {files}',
   'sessions.packageImport.sourceParty':

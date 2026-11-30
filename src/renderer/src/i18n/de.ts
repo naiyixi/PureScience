@@ -1751,6 +1751,11 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Das Paket stimmt nicht mit seinem Exportprotokoll überein: {reasons}',
   'sessions.packageImport.integrityUnchecked':
     'Ein Teil dieses Pakets konnte nicht geprüft werden: {reasons}',
+  'sessions.packageImport.signatureValid': 'Signiert von {signer} · {signedAt}',
+  'sessions.packageImport.signatureUnsigned':
+    'Keine Signatur — die Urheberschaft ist ungeprüft, nicht widerlegt',
+  'sessions.packageImport.signatureInvalid':
+    'Die Signatur hält nicht ({reason}): dieser Datensatz wurde nach dem Signieren verändert',
   'sessions.packageImport.contains':
     'Nachrichten {messages} · Zitate {citations} · Review-Befunde {findings} · Prüfprotokolle {verifications} · Dateien {files}',
   'sessions.packageImport.sourceParty':
