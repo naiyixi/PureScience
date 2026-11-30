@@ -1,5 +1,5 @@
 import { basename, dirname, join } from 'node:path'
-import { homedir } from 'node:os'
+import { homedir, userInfo } from 'node:os'
 import { unresolvedExecutionProtectionSnapshot } from '../shared/execution-protection'
 
 import { randomUUID } from 'node:crypto'
@@ -444,6 +444,7 @@ import {
   readSessionPackageImportRecord
 } from './session-package/import-owner'
 import { createSessionPackageOwner } from './session-package/owner'
+import { loadOrCreateSigningIdentity, signerFor } from './session-package/identity'
 import { importSessionPackage } from './session-package/import-session'
 import { readPackageFile } from './session-package/package-bytes'
 import { landImportedEvidence } from './session-package/import-evidence'
@@ -3992,7 +3993,16 @@ const createApplicationModules = async (
         listReferenceFiles: lister.listReferenceFiles
       }
     })(),
-    appVersion: app.getVersion()
+    appVersion: app.getVersion(),
+    // 本机签名身份：首次导出时生成，之后一直用同一把。用操作系统账户名而不是邮箱之类的东西 ——
+    // 这个身份要随包发给别人，能少带一点可识别信息就少带一点。
+    loadSigner: async () => {
+      const { identity } = await loadOrCreateSigningIdentity({
+        dataRoot: join(resolveDataRoot(), 'identity'),
+        signerName: userInfo().username
+      })
+      return signerFor(identity)
+    }
   }
   const sessionPackageExportOwner = createSessionPackageOwner(sessionPackageOwnerDeps)
   const sessionPackageImportOwner = createSessionPackageImportOwner({

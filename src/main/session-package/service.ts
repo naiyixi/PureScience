@@ -3,12 +3,18 @@ import { dirname } from 'node:path'
 
 import type { PersistedChatSession } from '../../shared/session-persistence'
 import type { SessionPackageManifest, SessionPackageMode } from '../../shared/session-package'
+import type { PackageSigner } from './signing'
 import { createSessionPackage, type SessionPackageFile } from './export'
 import { buildToolCallReadings } from './tool-readings'
 
 // Everything the exporter needs from the rest of the app. Ports rather than direct imports so the
 // wiring step can point them at the real stores and the tests can drive real files without a database.
 export type SessionPackagePorts = {
+  /**
+   * 本机签名身份。缺席就导出未签名包 —— 导出不替调用方决定要不要暴露作者身份，
+   * 但给了就必须签，否则「能签」和「导出会签」之间还隔着一个手工步骤。
+   */
+  signer?: PackageSigner
   loadSession: (
     projectId: string,
     sessionId: string
@@ -119,6 +125,7 @@ export const exportSessionPackage = async (
       },
       appVersion: ports.appVersion,
       exportedAt: (ports.now?.() ?? new Date()).toISOString(),
+      ...(ports.signer ? { signer: ports.signer } : {}),
       conversation: {
         messages: loaded.session.messages,
         artifacts: loaded.session.artifacts ?? [],

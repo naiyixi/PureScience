@@ -1,10 +1,12 @@
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { unzipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PersistedChatSession } from '../../shared/session-persistence'
+import { createPackageSigner, verifySessionPackageFiles } from './signing'
 import { createSessionPackageOwner, type SessionPackageOwnerDeps } from './owner'
 
 let work: string
@@ -64,6 +66,34 @@ describe('session package owner', () => {
     // The suggested name must be safe to write even when the title is not.
     expect(showSaveDialog.mock.calls[0][0]).toMatch(/\.science$/)
     expect(showSaveDialog.mock.calls[0][0]).not.toMatch(/[\n\\/:*?"<>|]/)
+  })
+
+  it('signs the export when this machine has an identity', async () => {
+    const showSaveDialog = vi.fn(async (suggested: string) => {
+      const target = join(work, suggested)
+      return target
+    })
+    const loadSigner = vi.fn(async () => createPackageSigner({ signerName: 'Able' }))
+    const owner = createSessionPackageOwner(deps({ showSaveDialog, loadSigner }))
+
+    const result = await owner.exportPackage({
+      projectId: 'project-1',
+      sessionId: 'session-1',
+      mode: 'essential'
+    })
+
+    expect(result.ok).toBe(true)
+    expect(loadSigner).toHaveBeenCalledTimes(1)
+    const written = new Map(
+      Object.entries(unzipSync(new Uint8Array(await readFile(result.ok ? result.path : '')))) as [
+        string,
+        Uint8Array
+      ][]
+    )
+    expect(verifySessionPackageFiles(written)).toMatchObject({
+      status: 'valid',
+      signer: { name: 'Able' }
+    })
   })
 
   it('refuses without a dialog when no destination was given', async () => {

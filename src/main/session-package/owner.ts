@@ -6,6 +6,7 @@ import {
 } from '../../shared/session-package'
 import { DEFAULT_SESSION_PACKAGE_MAX_FILE_BYTES, type SessionPackageFile } from './export'
 import { exportSessionPackage, type SessionPackagePorts } from './service'
+import type { PackageSigner } from './signing'
 
 // Everything the exporter needs from the rest of the app, injected so the wiring stays testable and the
 // native dialog stays at the edge.
@@ -46,6 +47,11 @@ export type SessionPackageOwnerDeps = {
     }) => Promise<{ files: readonly SessionPackageFile[]; unreadable: readonly string[] }>
   }
   appVersion: string
+  /**
+   * 本机签名身份，惰性取。缺席 = 这台机器没有身份可用，此时导出未签名包而不是失败：
+   * 一份未签名的记录仍然有用，一次失败的导出没有。
+   */
+  loadSigner?: () => Promise<PackageSigner | undefined>
   /** Native save dialog (desktop only). Absent where no dialog can exist, which refuses the export. */
   showSaveDialog?: (suggestedFileName: string) => Promise<string | null>
   now?: () => Date
@@ -97,6 +103,9 @@ export const createSessionPackageOwner = (
       if (!destination) return { ok: false, error: 'cancelled' }
     }
 
+    // 身份取在这里而不是调用方：Web/CLI 与桌面走的是同一个 owner，两边不该各自决定要不要签。
+    const signer = await deps.loadSigner?.()
+
     const fileRequest = { projectId: request.projectId, sessionId: request.sessionId }
     const ports: SessionPackagePorts = {
       loadSession: deps.loadSession,
@@ -118,7 +127,8 @@ export const createSessionPackageOwner = (
           }
         : {}),
       appVersion: deps.appVersion,
-      now: deps.now
+      now: deps.now,
+      ...(signer ? { signer } : {})
     }
 
     const result = await exportSessionPackage(ports, {

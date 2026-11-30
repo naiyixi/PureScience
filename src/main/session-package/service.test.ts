@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PersistedChatSession } from '../../shared/session-persistence'
 import type { SessionPackageManifest } from '../../shared/session-package'
+import { createPackageSigner, verifySessionPackageFiles } from './signing'
 import { exportSessionPackage, type SessionPackagePorts } from './service'
 
 let work: string
@@ -55,6 +56,46 @@ afterEach(async () => {
 })
 
 describe('exportSessionPackage', () => {
+  it('signs the package when the caller supplies an identity, and leaves it unsigned otherwise', async () => {
+    const signer = createPackageSigner({ signerName: 'Able' })
+
+    const signed = await exportSessionPackage(ports({ signer }), {
+      projectId: 'project-1',
+      sessionId: 'session-1',
+      mode: 'essential',
+      destinationPath: destination
+    })
+    expect(signed.ok).toBe(true)
+
+    const signedFiles = new Map(
+      Object.entries(unzipSync(new Uint8Array(await readFile(destination)))) as [
+        string,
+        Uint8Array
+      ][]
+    )
+    expect(verifySessionPackageFiles(signedFiles)).toMatchObject({
+      status: 'valid',
+      signer: { name: 'Able' }
+    })
+
+    // 另一个目的地，同一份会话，没有身份 —— 明确是未签名，不是"签失败了"。
+    const unsignedDestination = `${destination}.unsigned`
+    const unsigned = await exportSessionPackage(ports(), {
+      projectId: 'project-1',
+      sessionId: 'session-1',
+      mode: 'essential',
+      destinationPath: unsignedDestination
+    })
+    expect(unsigned.ok).toBe(true)
+    const unsignedFiles = new Map(
+      Object.entries(unzipSync(new Uint8Array(await readFile(unsignedDestination)))) as [
+        string,
+        Uint8Array
+      ][]
+    )
+    expect(verifySessionPackageFiles(unsignedFiles)).toEqual({ status: 'unsigned' })
+  })
+
   it('writes a package a reader can open, carrying the session and its evidence', async () => {
     const result = await exportSessionPackage(ports(), {
       projectId: 'project-1',
