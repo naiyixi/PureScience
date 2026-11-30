@@ -130,7 +130,8 @@ test('the metrics panel names year and source, and says Unknown where a metric i
   const [r, g, b] = (palette.primary.painted.match(/\d+/g) ?? []).map(Number)
   // Brand blue, deepened one step so white body text on a primary button clears WCAG AA (issue #73):
   // oklch(0.5915 0.2202 269.6) = rgb(77, 107, 254) → oklch(0.56 0.2202 269.6) = rgb(69, 97, 243).
-  // Painted-contrast ceiling for the old value was 4.33 with pure white; the deepened token measures 4.95.
+  // Painted-contrast ceiling for the old value was 4.33 with pure white; the deepened token measures 4.72
+  // against the real `--primary-foreground` (4.95 with pure white).
   expect(Math.abs(r - 69)).toBeLessThanOrEqual(2)
   expect(Math.abs(g - 97)).toBeLessThanOrEqual(2)
   expect(Math.abs(b - 243)).toBeLessThanOrEqual(2)
