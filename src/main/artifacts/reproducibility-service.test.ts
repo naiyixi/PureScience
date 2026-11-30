@@ -246,6 +246,39 @@ const harness = (
 
 describe('createArtifactReproducibilityService', () => {
   // 端到端的那一格：记录侧内容 + 声明容差 → 差别被命名，但判定不放水。
+  // 重跑那条路同样要能用容差：产出的内容是 runner 在删除工作目录之前交回来的。
+  it('applies a declared tolerance to what the replay itself produced', async () => {
+    const { service } = harness({
+      runReplay: async () => ({
+        state: 'completed' as const,
+        detail: 'The replay exited with code 0.',
+        outputs: [
+          {
+            filename: 'cos.png',
+            sizeBytes: 8,
+            sha256: 'f'.repeat(64),
+            text: { state: 'read' as const, content: '0.30000000000000004 1' }
+          }
+        ],
+        missingOutputs: [],
+        stdoutTail: '',
+        stderrTail: ''
+      }),
+      readRecordedContent: async () => ({ state: 'read' as const, content: '0.3 1' })
+    })
+
+    const report = await service.check(
+      request({
+        reexecute: true,
+        declaredComparison: { mode: 'numeric', tolerance: { relative: 1e-9, absolute: 0 } }
+      })
+    )
+
+    expect(report.comparisons[0]).toMatchObject({ outcome: 'within-tolerance' })
+    expect(report.counts.withinTolerance).toBe(1)
+    expect(report.verdict).toBe('not-reproduced')
+  })
+
   it('names a difference inside a declared tolerance without calling the check a reproduction', async () => {
     const { service } = harness({
       observeFile: async (path) => ({

@@ -100,6 +100,8 @@ export type RunnableRecipeReexecutionPlan = Extract<
 export type RecipeReplayRequest = {
   plan: RunnableRecipeReexecutionPlan
   inputs: ReplayInputSource[]
+  /** 声明了内容比对才要产出内容：工作目录跑完即删，事后读不到。 */
+  captureContent?: boolean
 }
 
 export type RecipeReplayPort = (request: RecipeReplayRequest) => Promise<ReplayRunResult>
@@ -185,6 +187,7 @@ export const createArtifactReproducibilityService = (
         const run: ReplayRunResult = options.runReplay
           ? await options.runReplay({
               plan: replayPlan,
+              captureContent: request.declaredComparison !== undefined,
               inputs: provenance.evidence.inputs.map((input) => ({
                 filename: input.filename,
                 sha256: input.checksum,
@@ -214,26 +217,44 @@ export const createArtifactReproducibilityService = (
 
         if (run.state !== 'refused') {
           reexecuted = true
+          // 内容比对（声明了才做）：记录侧由 repository 给，产出侧就是刚跑出来的文件内容。
+          const recordedForReplay = request.declaredComparison
+            ? ((await options.readRecordedContent?.(
+                { projectId: request.projectId, versionId: request.versionId },
+                REPRODUCIBILITY_MAX_TEXT_BYTES
+              )) ?? { state: 'skipped' as const, reason: 'unavailable' as const })
+            : undefined
           for (const expected of replayPlan.expectedOutputs) {
             const produced = run.outputs.find((output) => output.filename === expected.filename)
+            const producedObservation = produced
+              ? {
+                  state: 'observed' as const,
+                  path: produced.filename,
+                  filename: produced.filename,
+                  sizeBytes: produced.sizeBytes,
+                  sha256: produced.sha256,
+                  ...(produced.text ? { text: produced.text } : {})
+                }
+              : undefined
             comparisons.push(
               compareReproducedFile({
-                observed: produced
-                  ? {
-                      state: 'observed',
-                      path: produced.filename,
-                      filename: produced.filename,
-                      sizeBytes: produced.sizeBytes,
-                      sha256: produced.sha256
-                    }
-                  : {
-                      state: 'unreadable',
-                      path: expected.filename,
-                      filename: expected.filename,
-                      reason: 'not-found'
-                    },
+                observed: producedObservation ?? {
+                  state: 'unreadable',
+                  path: expected.filename,
+                  filename: expected.filename,
+                  reason: 'not-found'
+                },
                 counterpart: expected,
-                alreadyCompared: comparisons.length
+                alreadyCompared: comparisons.length,
+                ...(request.declaredComparison && recordedForReplay && producedObservation?.text
+                  ? {
+                      comparison: contentComparison(
+                        recordedForReplay,
+                        producedObservation,
+                        request.declaredComparison
+                      )
+                    }
+                  : {})
               })
             )
           }

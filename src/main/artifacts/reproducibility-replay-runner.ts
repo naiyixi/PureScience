@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { copyFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -37,6 +38,13 @@ export type ReplayObservedOutput = {
   filename: string
   sizeBytes: number
   sha256: string
+  /**
+   * 产出的内容，**只在调用方要求做内容比对时**才有（工作目录跑完就删，事后读不到）。
+   * 缺席不是「内容为空」：数值/文本比对没有内容就只能说不可比。
+   */
+  text?:
+    | { state: 'read'; content: string }
+    | { state: 'skipped'; reason: 'too-large' | 'not-text' | 'read-failed' }
 }
 
 export type ReplayProcessResult = {
@@ -63,6 +71,8 @@ export type ReplayRunOptions = {
   spawnProcess?: (request: ReplaySpawnRequest) => Promise<ReplayProcessResult>
   timeoutMs?: number
   keepWorkDir?: boolean
+  /** 声明了内容比对才读产出内容：逐字节比对只要摘要，读了只是多一遍 I/O。 */
+  captureContent?: boolean
 }
 
 export type ReplayRunResult = {
@@ -153,16 +163,40 @@ export const replayEnvironment = (
   return env
 }
 
+const OUTPUT_TEXT_LIMIT_BYTES = 2 * 1024 * 1024
+
+const readOutputText = async (
+  path: string,
+  sizeBytes: number
+): Promise<NonNullable<ReplayObservedOutput['text']>> => {
+  if (sizeBytes > OUTPUT_TEXT_LIMIT_BYTES) return { state: 'skipped', reason: 'too-large' }
+  try {
+    const bytes = await readFile(path)
+    // 一段 NUL 就够判定二进制了，不必把 2 MB 当 UTF-8 解一遍。
+    if (bytes.subarray(0, 8192).includes(0)) return { state: 'skipped', reason: 'not-text' }
+    return { state: 'read', content: bytes.toString('utf8') }
+  } catch {
+    return { state: 'skipped', reason: 'read-failed' }
+  }
+}
+
 const observeOutput = async (
   workDir: string,
-  filename: string
+  filename: string,
+  captureContent: boolean
 ): Promise<ReplayObservedOutput | undefined> => {
   const path = join(workDir, filename)
   try {
     const info = await stat(path)
     if (!info.isFile()) return undefined
 
-    return { filename, sizeBytes: info.size, sha256: await sha256File(path) }
+    const observed: ReplayObservedOutput = {
+      filename,
+      sizeBytes: info.size,
+      sha256: await sha256File(path)
+    }
+    if (captureContent) observed.text = await readOutputText(path, info.size)
+    return observed
   } catch {
     return undefined
   }
@@ -176,7 +210,8 @@ export const runSealedRecipeReplay = async ({
   inputs,
   spawnProcess = defaultSpawnProcess,
   timeoutMs = REPLAY_DEFAULT_TIMEOUT_MS,
-  keepWorkDir = false
+  keepWorkDir = false,
+  captureContent = false
 }: ReplayRunOptions): Promise<ReplayRunResult> => {
   const refuse = (refusal: ReplayStageRefusal, detail: string): ReplayRunResult => ({
     state: 'refused',
@@ -250,7 +285,7 @@ export const runSealedRecipeReplay = async ({
     const outputs: ReplayObservedOutput[] = []
     const missingOutputs: string[] = []
     for (const filename of expectedOutputFilenames) {
-      const observed = await observeOutput(workDir, filename)
+      const observed = await observeOutput(workDir, filename, captureContent)
       if (observed) outputs.push(observed)
       else missingOutputs.push(filename)
     }

@@ -2426,7 +2426,7 @@ const createApplicationModules = async (
       }),
       readRecordedContent: (query, limitBytes) =>
         artifactProvenanceRepository.readVersionContent(query, limitBytes),
-      runReplay: async ({ plan, inputs }) => {
+      runReplay: async ({ plan, inputs, captureContent }) => {
         const envName = replayEnvironmentName({
           kernelKind: plan.kernelKind,
           environmentName: plan.environmentName
@@ -2457,6 +2457,8 @@ const createApplicationModules = async (
           scripts: plan.scripts,
           interpreterPath: interpreter,
           expectedOutputFilenames: plan.expectedOutputs.map((output) => output.filename),
+          // 工作目录跑完就删：要内容比对就必须在跑的时候把产出内容读出来。
+          ...(captureContent ? { captureContent: true } : {}),
           inputs: inputs.map((input) => ({
             ...input,
             path: resolveStoredInputPath({ dataRoot, storageKey: input.path })
