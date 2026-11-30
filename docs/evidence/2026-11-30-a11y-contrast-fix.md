@@ -86,7 +86,12 @@ npx playwright test e2e/accessibility.spec.ts -g 'has no blocking accessibility 
 灰字出现在四张 darwin 基准图里（home-empty / project-create-dialog / settings-general / workspace-empty，
 每张有 `-ci` 与 `-local` 两份）。基准只能在认证 runner 的同一镜像上重生成（本机生成的差 4%/1% 两次，见
 `visual-baseline.yml` 头注释），所以顺序是：改 token → 在分支上 dispatch `Visual baseline (macOS)`
-（run `46389395001`，`fix/a11y-contrast`）→ 下载 `visual-baselines-darwin` → 8 张 PNG 随色值一起提交。
+（run `46389395001`，`fix/a11y-contrast`，`success`）→ 下载 `visual-baselines-darwin` → 8 张 PNG 随色值一起提交。
+
+**读数（2026-11-30 19:4x，下载后逐字节比对）**：8 张 PNG 与仓里已提交的基准**逐字节相同**（`cmp -s` 全 SAME，
+两两 sha256 一致）⇒ 这批灰阶改动**没有落在这四张图的可见像素上**（四张都是空态/对话框骨架，未渲染正文灰字），
+因此**不需要提交任何基准图**，也没有「基准过期」的债。重生成那趟的价值是**证伪**：它证明色值改动不会让视觉门变红。
+
 
 ## 七 仍然没做
 
@@ -94,3 +99,25 @@ npx playwright test e2e/accessibility.spec.ts -g 'has no blocking accessibility 
    `accessibility.spec.ts` 只在浅色窗口跑 axe ⇒ 这一半今天没有读数，别把它算成已修。
 2. **`Allow once` 的 Tab 深度 22**：见 §5，属可用性观察项。
 3. **抖动那条**（§4）没有修，只在证据档里点名；修它要先拿到能稳定复现形状（负载？动画？），当前读数不足以定因。
+
+## 八 并入主干前的复验（2026-11-30 19:3x–20:0x，隔离工作树 `/tmp/ps-a11y`）
+
+分支 rebase 到 `origin/main` = `d5d3f8e40`（repro 观测器那一笔，与色值零交集）后，在**同一棵要并入的树**上现取：
+
+| 门 | 命令 | 读数 |
+| --- | --- | --- |
+| 类型 | `NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck`（node + web） | 退出码 **0**（不带该选项时 `typecheck:node` 在 V8 堆上 `Abort trap: 6`，是本机内存而非类型错） |
+| lint | `npx eslint --no-cache e2e/accessibility.spec.ts e2e/certification/journal-metrics-panel.spec.ts` | **0 error**，退出码 0 |
+| 打包 | `npm run build:e2e` | **✓ built in 26.88s**，退出码 0 |
+| 真机 | `npx playwright test e2e/accessibility.spec.ts e2e/certification/journal-metrics-panel.spec.ts` | **9 passed / 2 failed (2.9m)** |
+
+两处红**都在复跑后转绿**，且都不是色值引起的：
+
+1. `accessibility.spec.ts:274 › alert dialogs hand focus back to their opener as well` —— §4 已定的既有抖动；
+   单跑 `-g "alert dialogs hand focus back"` **1 passed (21.4s)**。
+2. `journal-metrics-panel.spec.ts:54` —— 红在**应用没开窗**（`electronApplication.firstWindow: Timeout 30000ms`，
+   启动步骤停在 `tray-call-start`，而主进程日志里 `main window created` 已打），是启动期挂起；
+   整支单跑 **4 passed (43.4s)**。
+
+⇒ 并入主干时**没有把任何红带进去**；两条抖动各自具名留在这里，不当成通过。
+
