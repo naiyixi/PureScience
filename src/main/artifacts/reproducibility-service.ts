@@ -226,17 +226,7 @@ export const createArtifactReproducibilityService = (
       // 这一点由缺口 `no-third-party-attestation` 自己说出来，不靠注释提醒读者。
       const grade = gradeReproduction(
         gradeFactsFromReport(
-          {
-            checkedAt: now().toISOString(),
-            recipe,
-            comparisons,
-            verdict: evaluation.verdict,
-            evidenceKind: evaluation.evidenceKind,
-            counts: evaluation.counts,
-            reasons: evaluation.reasons,
-            requiredLabels: evaluation.requiredLabels,
-            replay
-          },
+          { recipe, verdict: evaluation.verdict, replay },
           { localMachineId: '', localKeyId: '', attestations: [] }
         )
       )

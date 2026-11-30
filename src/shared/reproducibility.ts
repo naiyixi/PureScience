@@ -1,4 +1,5 @@
 import type { ArtifactVersionProvenance } from './artifact-provenance'
+import type { ReproductionGradeReport } from './reproduction-grade'
 
 // Reproduction verification contract.
 //

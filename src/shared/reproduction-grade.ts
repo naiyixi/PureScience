@@ -181,7 +181,9 @@ const reexecutionOf = (
  * 由调用方给，缺席就是没有 —— 不替它补一个看起来合理的值。
  */
 export const gradeFactsFromReport = (
-  report: ArtifactReproducibilityReport,
+  // 只取分级真正用到的三段。要整份报告会把「报告里已有 grade」这件事变成循环 —— 分级不该依赖自己
+  // 已经写进去的字段。
+  report: Pick<ArtifactReproducibilityReport, 'recipe' | 'verdict' | 'replay'>,
   identity: {
     localMachineId: string
     localKeyId: string
