@@ -108,6 +108,12 @@ describe('toReproducibilityBatchEntry', () => {
         counts: { compared: 1, identical: 1, mismatched: 0, notCompared: 0 },
         reasons: ['no-re-execution-evidence'],
         requiredLabels: ['external-bytes-no-reexecution'],
+        grade: {
+          grade: 'R1',
+          reached: ['R0', 'R1'],
+          gaps: ['never-re-executed'],
+          labels: ['reproduction-grade:R1', 'not-reached:never-re-executed']
+        },
         replay: {
           runnable: false,
           refusals: ['execution-evidence-missing'],

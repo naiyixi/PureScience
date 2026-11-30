@@ -179,6 +179,25 @@ export type ArtifactReproducibilityCheckRequest = {
   relativeBaseDirs?: string[]
 }
 
+/**
+ * The same check, asked from the window rather than from an agent turn.
+ *
+ * The envelope fields above exist so the agent's per-turn capability handoff can authorize a call. A
+ * person looking at their own project is authorized by the project and session they are looking at, and
+ * the provenance read is scoped by those four ids anyway — so those two fields are filled by the app.
+ */
+export type RendererReproductionCheckRequest = Pick<
+  ArtifactReproducibilityCheckRequest,
+  'projectId' | 'appSessionId' | 'artifactId' | 'versionId'
+> & {
+  /** Ask the app to re-run the sealed recipe and grade that run's own output. */
+  reexecute?: boolean
+  /** Only used when the app did not re-run: compares files the caller produced. */
+  reproducedFiles?: string[]
+  allowedImportRoots?: string[]
+  relativeBaseDirs?: string[]
+}
+
 export type ArtifactReproducibilityReport = {
   checkedAt: string
   recipe: SealedReproducibilityRecipe
