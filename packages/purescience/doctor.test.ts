@@ -26,7 +26,11 @@ afterEach(async () => {
 describe('purescience doctor', () => {
   it('reports a missing config root as a warning, with the path it looked at', async () => {
     const root = join(await makeRoot(), 'not-created-yet')
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
 
     const rootCheck = report.checks.find((entry) => entry.check === 'config_root')
     expect(rootCheck?.status).toBe('warn')
@@ -36,7 +40,11 @@ describe('purescience doctor', () => {
 
   it('measures the root it is given: directory, mode, and that it can actually be written', async () => {
     const root = await makeRoot()
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
     const rootCheck = report.checks.find((entry) => entry.check === 'config_root')
 
     expect(rootCheck?.status).toBe('ok')
@@ -53,7 +61,11 @@ describe('purescience doctor', () => {
       JSON.stringify({ pid: 2_147_483_647, port: 44100, startedAt: new Date().toISOString() }),
       'utf8'
     )
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
     const stateCheck = report.checks.find((entry) => entry.check === 'service_state')
 
     expect(stateCheck?.status).toBe('warn')
@@ -65,7 +77,11 @@ describe('purescience doctor', () => {
   it('fails a state file that cannot be parsed rather than calling it absent', async () => {
     const root = await makeRoot()
     await writeFile(join(root, 'web-service.json'), '{"pid":"not-a-number"}', 'utf8')
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
     const stateCheck = report.checks.find((entry) => entry.check === 'service_state')
 
     expect(stateCheck?.status).toBe('fail')
@@ -78,7 +94,11 @@ describe('purescience doctor', () => {
     const token = 'sup3r-s3cret-token-value'
     await writeFile(join(root, 'web-token'), `${token}\n`, 'utf8')
 
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
     const tokenCheck = report.checks.find((entry) => entry.check === 'web_token')
 
     expect(tokenCheck?.status).toBe('ok')
@@ -91,7 +111,11 @@ describe('purescience doctor', () => {
   // The point of the command: it counts what it measured and says where the verdict comes from.
   it('summarizes measured checks and points the readiness verdict at the ready command', async () => {
     const root = await makeRoot()
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
 
     expect(report.summary.ok + report.summary.warn + report.summary.fail).toBe(report.checks.length)
     expect(report.readiness.decidedBy).toBe('purescience ready')
@@ -105,7 +129,11 @@ describe('purescience doctor', () => {
 
   it('checks the runtime against the requirement the package itself declares', async () => {
     const root = await makeRoot()
-    const report = await runDoctor({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
+    const report = await runDoctor({
+      configRoot: root,
+      appPath: '/nonexistent/purescience',
+      env: {}
+    })
     const nodeCheck = report.checks.find((entry) => entry.check === 'node')
     expect(nodeCheck?.evidence.version).toBe(process.versions.node)
     // The requirement comes from the package's own engines field, so the check cannot drift from it.
@@ -139,7 +167,11 @@ describe('purescience init', () => {
   it('leaves an existing root and its files alone', async () => {
     const root = await makeRoot()
     const statePath = join(root, 'web-service.json')
-    const original = JSON.stringify({ pid: 4242, port: 44100, startedAt: '2026-09-20T00:00:00.000Z' })
+    const original = JSON.stringify({
+      pid: 4242,
+      port: 44100,
+      startedAt: '2026-09-20T00:00:00.000Z'
+    })
     await writeFile(statePath, original, 'utf8')
 
     const result = await runInit({ configRoot: root, appPath: '/nonexistent/purescience', env: {} })
