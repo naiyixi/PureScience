@@ -48,6 +48,15 @@ type SessionsApi = {
             assertion: { origin: string; locallyVerified: boolean }
             mode: string
           }
+          signature?: {
+            status: 'unsigned' | 'valid' | 'invalid'
+            signerName?: string
+            signerIdentifier?: string
+            signedAt?: string
+            keyId?: string
+            reason?: string
+            detail?: string
+          }
         }
     >
     importPackage: (request: {
