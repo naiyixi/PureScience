@@ -128,9 +128,12 @@ test('the metrics panel names year and source, and says Unknown where a metric i
     `[panel-reading] --primary-foreground token: ${palette.foreground.token} → paints as: ${palette.foreground.painted}`
   )
   const [r, g, b] = (palette.primary.painted.match(/\d+/g) ?? []).map(Number)
-  expect(Math.abs(r - 77)).toBeLessThanOrEqual(2)
-  expect(Math.abs(g - 107)).toBeLessThanOrEqual(2)
-  expect(Math.abs(b - 254)).toBeLessThanOrEqual(2)
+  // Brand blue, deepened one step so white body text on a primary button clears WCAG AA (issue #73):
+  // oklch(0.5915 0.2202 269.6) = rgb(77, 107, 254) → oklch(0.56 0.2202 269.6) = rgb(69, 97, 243).
+  // Painted-contrast ceiling for the old value was 4.33 with pure white; the deepened token measures 4.95.
+  expect(Math.abs(r - 69)).toBeLessThanOrEqual(2)
+  expect(Math.abs(g - 97)).toBeLessThanOrEqual(2)
+  expect(Math.abs(b - 243)).toBeLessThanOrEqual(2)
 
   // WCAG contrast of the text a primary button actually paints on its own background. Measured, not asserted
   // from taste: sRGB → relative luminance → (Lmax+0.05)/(Lmin+0.05). The floors are the WCAG 2.x AA
@@ -192,11 +195,11 @@ test('the metrics panel names year and source, and says Unknown where a metric i
       `(${ctaIsLargeText ? 'large' : 'body'} text at ${cta?.fontSizePx}px/${cta?.fontWeight})`
   )
   // A floor, not the current value: raising the ratio is allowed, dropping below it is a regression.
-  // Light theme measures 4.144:1 — above the large-text floor, below the body-text floor, and whitening the
-  // foreground cannot close the gap (pure white on this blue is 4.330:1, the ceiling for this background).
-  // The brand blue is a product decision, so the gap is recorded rather than silently patched:
-  // docs/evidence/2026-10-03-primary-contrast.md carries the numbers and the two ways to close it.
-  expect(contrast).toBeGreaterThanOrEqual(3)
+  // Since the brand blue was deepened for #73, light theme measures 4.95:1 — above the body-text floor too,
+  // so the assertion is the typography-derived floor itself rather than a fixed 3. The old value (4.144:1)
+  // and its ceiling (pure white on rgb(77, 107, 254) = 4.330:1) stay on record in
+  // docs/evidence/2026-10-03-primary-contrast.md.
+  expect(contrast).toBeGreaterThanOrEqual(floor)
 
   // Nature's latest impact factor is on screen WITH its year and its source — all three in one row's text.
   const natureRow = table.locator('tr', { hasText: 'nature' }).first()
