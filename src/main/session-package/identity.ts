@@ -14,6 +14,7 @@ import { createPackageSigner, keyIdFor, type PackageSigner } from './signing'
 // 2. It lives in a file with 0600 permissions rather than the OS keychain, because exporting must also work
 //    in a headless/CI environment where no keychain exists. That is a real weakening, so the file says what
 //    it is and the caller is told when a new identity was created rather than silently producing one.
+//    On Windows the mode is not enforced at all — the key there is protected only by the user-profile ACL.
 
 export const SESSION_SIGNING_IDENTITY_FILE = 'session-signing.json'
 
