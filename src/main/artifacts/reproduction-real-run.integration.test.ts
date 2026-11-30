@@ -240,4 +240,71 @@ describe.skipIf(!pythonAvailable)('reproduction end to end with a real interpret
       expect(report.environmentLock.gaps).toEqual([])
     }
   )
+
+  // 「差一点」的实机读数：字节不同、数值相同。这条样例存在的唯一理由是让容差在真跑路径上被
+  // 真的走到一次 —— 前面三条全是逐字节一致，容差根本没上场。
+  //
+  // 两侧刻意**等长**：大小不同会在内容比对之前就判 size-mismatch，那样测的是大小闸门而不是容差。
+  // 数值差一丁点（1.000000 与 1.000001，相对 1e-6），声明相对容差 1e-5 —— 这才落进「差在容差内」。
+  // （我先前用 1e0 与 1.0，那是数值**完全相等**，比较器正确地说 identical，轮不到容差。）
+  //
+  // 内容里**没有表头**是刻意的：数值模式遇到非数字 token 会拒绝整个文件（`expected-not-numeric:group`），
+  // 宁可说「这里比不了」也不把表头当 0 吞下去 —— 第一版我写了带表头的 CSV，读数就是这么被拒的。
+  it('names a difference inside a declared tolerance on the real replay path', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ps-repro-tolerance-'))
+    const recordedPath = join(dir, 'stats.csv')
+    const recordedText = '1.000000\n2.000000\n'
+    await writeFile(recordedPath, recordedText, 'utf8')
+    const recordedBytes = await readFile(recordedPath)
+
+    const replayScript =
+      'open("stats.csv", "w", encoding="utf-8", newline="").write("1.000001\\n2.000000\\n")\n'
+
+    const service = createArtifactReproducibilityService({
+      getVersionProvenance: async () =>
+        provenanceOf({
+          filename: 'stats.csv',
+          checksum: sha256(recordedBytes),
+          sizeBytes: recordedBytes.byteLength,
+          script: replayScript
+        }),
+      observeFile: async (path) => ({
+        state: 'observed',
+        path,
+        filename: path.split('/').at(-1) ?? path,
+        sizeBytes: (await readFile(path)).byteLength,
+        sha256: sha256(await readFile(path))
+      }),
+      runReplay: async ({ plan, captureContent }) =>
+        runSealedRecipeReplay({
+          kernelKind: plan.kernelKind,
+          scripts: plan.scripts,
+          interpreterPath: PYTHON,
+          expectedOutputFilenames: plan.expectedOutputs.map((output) => output.filename),
+          inputs: [],
+          captureContent: captureContent === true
+        }),
+      readRecordedContent: async () => ({ state: 'read', content: recordedText }),
+      now: () => new Date('2026-09-13T00:00:00.000Z')
+    })
+
+    const report = await service.check({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactId: 'artifact-1',
+      versionId: 'version-1',
+      artifactStorageSessionId: 'session-1',
+      artifactRunId: 'artifact-run-1',
+      reexecute: true,
+      reproducedFiles: [],
+      allowedImportRoots: [dir],
+      declaredComparison: { mode: 'numeric', tolerance: { relative: 1e-5, absolute: 0 } }
+    })
+
+    // 真跑出来的字节与记录不同，但差在声明容差内：名字要说清，判定不放水。
+    expect(report.comparisons[0]).toMatchObject({ outcome: 'within-tolerance' })
+    expect(report.counts).toMatchObject({ withinTolerance: 1, identical: 0, mismatched: 0 })
+    expect(report.requiredLabels).toContain('within-declared-tolerance')
+    expect(report.verdict).toBe('not-reproduced')
+  })
 })
