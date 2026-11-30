@@ -137,9 +137,24 @@ const SessionPackageImportDialog = ({
   const described = preview?.accepted ? preview.described : undefined
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div
+      // 这个面板一直是个裸 div：读屏软件拿不到「对话框」这个语义，焦点也不会被关在里面。
+      // 导出面板是 Radix Dialog，导入面板不是 —— 两个同类面板不该有两种无障碍契约。
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="session-package-import-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && busy === 'idle') {
+          event.stopPropagation()
+          onClose()
+        }
+      }}
+    >
       <div className="w-full max-w-lg rounded-lg border border-border bg-card p-4 shadow-lg">
-        <h2 className="text-sm font-semibold">{t('sessions.packageImport.title')}</h2>
+        <h2 id="session-package-import-title" className="text-sm font-semibold">
+          {t('sessions.packageImport.title')}
+        </h2>
         <p className="mt-1.5 text-xs text-muted-foreground">
           {t('sessions.packageImport.readOnly')}
         </p>
