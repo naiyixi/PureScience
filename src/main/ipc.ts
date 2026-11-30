@@ -81,6 +81,11 @@ import {
   registerArtifactIpcHandlers
 } from './artifacts/ipc'
 import { ArtifactProvenanceRepository } from './artifacts/provenance-repository'
+import type {
+  ArtifactReproducibilityCheckRequest,
+  ArtifactReproducibilityReport,
+  RendererReproductionCheckRequest
+} from '../shared/reproducibility'
 import { createArtifactReproducibilityService } from './artifacts/reproducibility-service'
 import { createReproductionFileObserver } from './artifacts/reproduction-file-observer'
 import { runSealedRecipeReplay } from './artifacts/reproducibility-replay-runner'
@@ -2404,6 +2409,60 @@ const createApplicationModules = async (
     }
   }
 
+  // 复现检查的装配只有一份：agent/notebook 的 RPC 与窗口里的按钮走的必须是同一段代码 ——
+  // 否则「窗口说 R1、agent 说 R2」这类分歧会以两份实现的形式长期存在。
+  const checkArtifactReproduction = (
+    request: ArtifactReproducibilityCheckRequest
+  ): Promise<ArtifactReproducibilityReport> => {
+    const dataRoot = resolveDataRoot()
+
+    return createArtifactReproducibilityService({
+      getVersionProvenance: (query, sections) =>
+        artifactProvenanceRepository.getVersionProvenance(query, sections),
+      observeFile: createReproductionFileObserver({
+        allowedImportRoots: request.allowedImportRoots,
+        relativeBaseDirs: request.relativeBaseDirs ?? []
+      }),
+      runReplay: async ({ plan, inputs }) => {
+        const envName = replayEnvironmentName({
+          kernelKind: plan.kernelKind,
+          environmentName: plan.environmentName
+        })
+        const interpreter = resolveReplayInterpreter({
+          dataRoot,
+          kernelKind: plan.kernelKind,
+          environmentName: plan.environmentName
+        })
+        try {
+          if (!(await stat(interpreter)).isFile()) throw new Error('not a file')
+        } catch {
+          return {
+            state: 'refused' as const,
+            refusal: 'interpreter-missing' as const,
+            detail:
+              `The recorded environment "${envName}" is not installed in this app, so the ` +
+              'recipe was not re-executed. Install or enable that runtime, then check again.',
+            outputs: [],
+            missingOutputs: [],
+            stdoutTail: '',
+            stderrTail: ''
+          }
+        }
+
+        return runSealedRecipeReplay({
+          kernelKind: plan.kernelKind,
+          scripts: plan.scripts,
+          interpreterPath: interpreter,
+          expectedOutputFilenames: plan.expectedOutputs.map((output) => output.filename),
+          inputs: inputs.map((input) => ({
+            ...input,
+            path: resolveStoredInputPath({ dataRoot, storageKey: input.path })
+          }))
+        })
+      }
+    }).check(request)
+  }
+
   const notebookRpcServer = await modules.add(
     new NotebookLocalRpcServer(notebookLocalRpc, {
       onSessionReleased: (sessionId) => completionGateCoordinator.releaseSession(sessionId),
@@ -2567,55 +2626,7 @@ const createApplicationModules = async (
             () => artifactProvenanceRepository.replayVersion(request),
             'artifact-provenance-replay'
           ),
-        checkReproduction: (request) => {
-          const dataRoot = resolveDataRoot()
-
-          return createArtifactReproducibilityService({
-            getVersionProvenance: (query, sections) =>
-              artifactProvenanceRepository.getVersionProvenance(query, sections),
-            observeFile: createReproductionFileObserver({
-              allowedImportRoots: request.allowedImportRoots,
-              relativeBaseDirs: request.relativeBaseDirs ?? []
-            }),
-            runReplay: async ({ plan, inputs }) => {
-              const envName = replayEnvironmentName({
-                kernelKind: plan.kernelKind,
-                environmentName: plan.environmentName
-              })
-              const interpreter = resolveReplayInterpreter({
-                dataRoot,
-                kernelKind: plan.kernelKind,
-                environmentName: plan.environmentName
-              })
-              try {
-                if (!(await stat(interpreter)).isFile()) throw new Error('not a file')
-              } catch {
-                return {
-                  state: 'refused' as const,
-                  refusal: 'interpreter-missing' as const,
-                  detail:
-                    `The recorded environment "${envName}" is not installed in this app, so the ` +
-                    'recipe was not re-executed. Install or enable that runtime, then check again.',
-                  outputs: [],
-                  missingOutputs: [],
-                  stdoutTail: '',
-                  stderrTail: ''
-                }
-              }
-
-              return runSealedRecipeReplay({
-                kernelKind: plan.kernelKind,
-                scripts: plan.scripts,
-                interpreterPath: interpreter,
-                expectedOutputFilenames: plan.expectedOutputs.map((output) => output.filename),
-                inputs: inputs.map((input) => ({
-                  ...input,
-                  path: resolveStoredInputPath({ dataRoot, storageKey: input.path })
-                }))
-              })
-            }
-          }).check(request)
-        }
+        checkReproduction: checkArtifactReproduction
       },
       inputRegistry: notebookInputRegistry,
       agentsService
@@ -2636,6 +2647,25 @@ const createApplicationModules = async (
   // a read the user asked for by name — the same URL, the same Accept, no credentials — and the reading
   // has to be one this process recorded (looked up by digest in the session's own journal), so the
   // channel cannot be used to fetch an arbitrary URL.
+  // 窗口里的「复现级别」按钮与 agent 的工具调用走同一段装配（checkArtifactReproduction）：
+  // 两条入口各写一份，迟早会一个说 R1、另一个说 R2。
+  declareElectronAdapter('artifact-reproduction-check', () => {
+    ipcMainHandle(
+      'artifacts:check-reproduction',
+      (_event, request: RendererReproductionCheckRequest) =>
+        // 能力信封是给 agent 每轮用的；窗口里的调用由「看着哪个项目的哪个人」授权，而那四个 id
+        // 本来就是 provenance 读取的范围。这里把信封字段填成这次读取自己的值，不额外放大范围。
+        checkArtifactReproduction({
+          ...request,
+          artifactStorageSessionId: request.appSessionId,
+          artifactRunId: '',
+          reproducedFiles: request.reproducedFiles ?? [],
+          allowedImportRoots: request.allowedImportRoots ?? [],
+          relativeBaseDirs: request.relativeBaseDirs ?? []
+        })
+    )
+  })
+
   declareElectronAdapter('connector-reading-verification', () => {
     ipcMainHandle('artifacts:verify-reading', (_event, request: VerifyReadingRequest) =>
       artifactHandlers.verifyReading(request)

@@ -181,6 +181,7 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['readPreview', 'artifacts:read-preview'], ['probeAvailability', 'artifacts:probe-availability'], ['reconcilePendingArtifacts', 'artifacts:reconcile-pending'],
     ['resolveVersionDescriptors', 'artifacts:resolve-version-descriptors'],
     ['replayVersion', 'artifacts:replay-version'],
+    ['checkReproduction', 'artifacts:check-reproduction'],
     ['writeUserEditedVersion', 'artifacts:write-user-edited-version', LOCAL],
   ]),
   group('cli', 'cli', [

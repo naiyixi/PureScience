@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useLanguage } from '@/i18n'
 import type { ReplayVersionResult } from '../../../../shared/artifact-replay'
+import type { ReproductionGradeReport } from '../../../../shared/reproduction-grade'
 import type {
   FileVerdict,
   NotComparableReason,
@@ -107,6 +108,8 @@ const ArtifactReplaySection = ({
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<ReplayVersionResult | undefined>(undefined)
   const [failure, setFailure] = useState<string | undefined>(undefined)
+  const [grade, setGrade] = useState<ReproductionGradeReport | undefined>(undefined)
+  const [grading, setGrading] = useState(false)
 
   const runReplay = async (): Promise<void> => {
     setRunning(true)
@@ -126,6 +129,27 @@ const ArtifactReplaySection = ({
     }
   }
 
+  // 定级要走产品自己的检查（含隔离重跑），不是从这里根据「我们看到的结果」猜一个级别：
+  // 级别由 checkReproduction 从事实推出来，窗口只负责把级别与缺口原样显示出来。
+  const runGrade = async (): Promise<void> => {
+    setGrading(true)
+    setFailure(undefined)
+    try {
+      const report = await window.api.artifacts.checkReproduction({
+        projectId,
+        appSessionId,
+        artifactId,
+        versionId,
+        reexecute: true
+      })
+      setGrade(report.grade)
+    } catch (cause) {
+      setFailure(cause instanceof Error ? cause.message : t('ws.grade.failed'))
+    } finally {
+      setGrading(false)
+    }
+  }
+
   return (
     <div className="space-y-3" data-testid="artifact-replay">
       <div className="flex flex-wrap items-center gap-3">
@@ -141,6 +165,40 @@ const ArtifactReplaySection = ({
           {running ? t('ws.replay.running') : t('ws.replay.run')}
         </Button>
         <span className="text-xs text-muted-foreground">{t('ws.replay.hint')}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" data-testid="artifact-grade">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-testid="artifact-grade-run"
+          disabled={grading}
+          onClick={() => void runGrade()}
+        >
+          {grading ? t('ws.grade.checking') : t('ws.grade.check')}
+        </Button>
+        {grade !== undefined ? (
+          <>
+            <Badge
+              variant={grade.grade === 'R2' || grade.grade === 'R3' ? 'default' : 'secondary'}
+              data-testid="artifact-grade-badge"
+            >
+              {t(`ws.grade.level.${grade.grade}` as Parameters<Translate>[0])}
+            </Badge>
+            {/* 缺口只照抄检查给出的代码，界面不自己编句子：级别与它没证明的部分必须一起出现。 */}
+            {grade.gaps.length > 0 ? (
+              <ul
+                data-testid="artifact-grade-gaps"
+                className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+              >
+                {grade.gaps.map((gap) => (
+                  <li key={gap}>{t(`ws.grade.gap.${gap}` as Parameters<Translate>[0])}</li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
       </div>
 
       {failure !== undefined ? (

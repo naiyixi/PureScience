@@ -908,7 +908,12 @@ const api: PureScienceAPI = {
       electronRendererContracts.invoke('artifacts.generateCodeReconstruction', request),
     resolveVersionDescriptors: (request) =>
       electronRendererContracts.invoke('artifacts.resolveVersionDescriptors', request),
-    replayVersion: (request) => electronRendererContracts.invoke('artifacts.replayVersion', request)
+    replayVersion: (request) =>
+      electronRendererContracts.invoke('artifacts.replayVersion', request),
+    // The same check the agent's tool calls: one assembly for both, so the window and the agent cannot
+    // disagree about what grade an artifact earned.
+    checkReproduction: (request) =>
+      electronRendererContracts.invoke('artifacts.checkReproduction', request)
   },
   uploads: {
     // Upload IPC remains behind the preload bridge so renderer code never receives raw fs access.

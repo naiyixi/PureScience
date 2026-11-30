@@ -9,6 +9,7 @@ import type { ReplayVersionResult } from '../../../../shared/artifact-replay'
 let container: HTMLDivElement
 let root: Root
 const replayVersion = vi.fn()
+const checkReproduction = vi.fn()
 
 const render = async (): Promise<void> => {
   await act(async () => {
@@ -60,7 +61,9 @@ beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  ;(window as unknown as { api: unknown }).api = { artifacts: { replayVersion } }
+  ;(window as unknown as { api: unknown }).api = {
+    artifacts: { replayVersion, checkReproduction }
+  }
 })
 
 afterEach(() => {
@@ -168,5 +171,55 @@ describe('ArtifactReplaySection', () => {
       'Artifact replay is not configured.'
     )
     expect(container.querySelector('[data-testid="artifact-replay-verdict"]')).toBeNull()
+  })
+
+  it('shows the grade the check produced, with the gaps it names — and never a level alone', async () => {
+    checkReproduction.mockResolvedValue({
+      verdict: 'bytes-match',
+      grade: {
+        grade: 'R1',
+        reached: ['R0', 'R1'],
+        gaps: ['never-re-executed', 'input-content-unavailable'],
+        labels: ['reproduction-grade:R1', 'not-reached:never-re-executed']
+      }
+    })
+    await render()
+
+    await act(async () => {
+      container
+        .querySelector('[data-testid="artifact-grade-run"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector('[data-testid="artifact-grade-badge"]')?.textContent).toBe(
+      'R1 — the environment can be rebuilt'
+    )
+    // 缺口必须跟着级别一起出现：只有级别名会读成奖章。
+    const gaps = container.querySelector('[data-testid="artifact-grade-gaps"]')
+    expect(gaps?.textContent).toContain('nobody has re-run it')
+    expect(gaps?.textContent).toContain('some inputs are gone')
+    expect(checkReproduction).toHaveBeenCalledWith(
+      expect.objectContaining({ reexecute: true, versionId: 'version-2', artifactId: 'artifact-1' })
+    )
+  })
+
+  it('says grading failed instead of leaving the last badge standing', async () => {
+    checkReproduction.mockRejectedValue(new Error('No provenance for this version.'))
+    await render()
+
+    await act(async () => {
+      container
+        .querySelector('[data-testid="artifact-grade-run"]')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector('[data-testid="artifact-replay-failure"]')?.textContent).toBe(
+      'No provenance for this version.'
+    )
+    expect(container.querySelector('[data-testid="artifact-grade-badge"]')).toBeNull()
   })
 })

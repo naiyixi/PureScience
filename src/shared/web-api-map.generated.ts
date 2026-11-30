@@ -20,6 +20,7 @@ export const WEB_INVOKE_CHANNELS = {
   'annotation.list': 'annotation:list',
   'annotation.remove': 'annotation:remove',
   'annotation.set': 'annotation:set',
+  'artifacts.checkReproduction': 'artifacts:check-reproduction',
   'artifacts.finalizeRunArtifacts': 'artifacts:finalize-run',
   'artifacts.generateCodeReconstruction': 'artifacts:generate-code-reconstruction',
   'artifacts.getCodeReconstruction': 'artifacts:get-code-reconstruction',

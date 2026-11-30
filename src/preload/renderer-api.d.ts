@@ -49,6 +49,10 @@ import type {
   LocalParsingModelsView
 } from '../main/engines/local-parsing-models'
 import type { ReplayVersionRequest, ReplayVersionResult } from '../shared/artifact-replay'
+import type {
+  ArtifactReproducibilityReport,
+  RendererReproductionCheckRequest
+} from '../shared/reproducibility'
 import type { ReadingVerification, VerifyReadingRequest } from '../shared/reading-fingerprint'
 import type {
   FolderGrant,
@@ -1276,6 +1280,13 @@ export interface PureScienceAPI {
     ): Promise<ArtifactVersionDescriptor[]>
     /** Re-runs a recorded version and reports whether the result came back the same. */
     replayVersion(request: ReplayVersionRequest): Promise<ReplayVersionResult>
+    /**
+     * Grades a version's reproducibility (R0–R3) and reports what is missing for the next level.
+     * `reexecute: true` lets the app re-run the sealed recipe; without it the grade stops at R1.
+     */
+    checkReproduction(
+      request: RendererReproductionCheckRequest
+    ): Promise<ArtifactReproducibilityReport>
     writeUserEditedVersion(request: WriteUserEditedVersionRequest): Promise<ArtifactFile>
   }
   uploads: {
