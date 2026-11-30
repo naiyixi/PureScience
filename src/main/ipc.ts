@@ -2420,8 +2420,12 @@ const createApplicationModules = async (
         artifactProvenanceRepository.getVersionProvenance(query, sections),
       observeFile: createReproductionFileObserver({
         allowedImportRoots: request.allowedImportRoots,
-        relativeBaseDirs: request.relativeBaseDirs ?? []
+        relativeBaseDirs: request.relativeBaseDirs ?? [],
+        // 声明了内容比对才需要内容；观测器按需读，逐字节比对不会多读一遍。
+        readContent: request.declaredComparison !== undefined
       }),
+      readRecordedContent: (query, limitBytes) =>
+        artifactProvenanceRepository.readVersionContent(query, limitBytes),
       runReplay: async ({ plan, inputs }) => {
         const envName = replayEnvironmentName({
           kernelKind: plan.kernelKind,

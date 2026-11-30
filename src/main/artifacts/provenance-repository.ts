@@ -64,6 +64,7 @@ import {
 } from '../structure/structure-observation-journal'
 import { figureDerivationStatuses } from '../../shared/figure-observation'
 import { dirSize } from '../storage/usage'
+import type { RecordedContent } from '../../shared/reproducibility'
 import type { RecordedConnectorReading } from '../../shared/reading-fingerprint'
 import type {
   NotebookEnvironmentManifest,
@@ -1435,6 +1436,36 @@ class ArtifactProvenanceRepository {
     this.createId = options.createId ?? randomUUID
     this.now = options.now ?? (() => new Date())
     this.durability = options.durability ?? defaultArtifactDurability
+  }
+
+  /**
+   * 读回某个 Version 记录时的内容。**只给内容比对用**：逐字节比对拿摘要就够了，不需要把文件读进来。
+   *
+   * 越权与缺失都变成 `skipped`，不抛错 —— 一次检查不该因为读不到内容而失败，它该如实说「没法比」。
+   */
+  async readVersionContent(
+    request: { projectId: string; versionId: string },
+    limitBytes: number
+  ): Promise<RecordedContent> {
+    const client = await this.options.getClient()
+    const version = await client.artifactVersion.findUnique({
+      where: { id: request.versionId },
+      include: { artifact: true }
+    })
+    if (!version || version.artifact.projectId !== request.projectId) {
+      return { state: 'skipped', reason: 'unavailable' }
+    }
+    if (Number(version.sizeBytes) > limitBytes) return { state: 'skipped', reason: 'too-large' }
+    try {
+      const bytes = await readFile(
+        resolveStorageKey(this.options.storageRoot, version.contentStorageKey)
+      )
+      // 一段 NUL 就够判定二进制了：不解 2 MB 的 UTF-8。
+      if (bytes.subarray(0, 8192).includes(0)) return { state: 'skipped', reason: 'not-text' }
+      return { state: 'read', content: bytes.toString('utf8') }
+    } catch {
+      return { state: 'skipped', reason: 'read-failed' }
+    }
   }
 
   private async syncAndVerifyFile(

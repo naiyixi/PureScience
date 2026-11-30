@@ -1,6 +1,9 @@
 import type { ArtifactVersionProvenance } from './artifact-provenance'
 import type { EnvironmentLock } from './environment-lock'
 import type { OutputComparison } from './reproduction-comparator'
+
+// 这个类型在别处（服务、报告）都要用；从这一层再导一次，免得各处去猜它住在哪。
+export type { OutputComparison }
 import type { ReproductionGradeReport } from './reproduction-grade'
 
 // Reproduction verification contract.
@@ -207,6 +210,25 @@ export type ArtifactReproducibilityCheckRequest = {
   // `not-compared` outcome instead of a silent read.
   allowedImportRoots: string[]
   relativeBaseDirs?: string[]
+  /**
+   * 声明后才做内容比对。字节相同永远优先；字节不同时按这里的模式与容忍度再看一次，
+   * 结果落成 `within-tolerance`（不是 `identical`），判定仍不复现。
+   */
+  declaredComparison?: DeclaredOutputComparison
+}
+
+/**
+ * 记录侧的内容，按 versionId 从仓库读回。做数值/文本比对时才需要 —— 逐字节比对只要摘要。
+ * 四种 `skipped` 分开命名：没读到、太大、不是文本、读失败，处理方式各不相同。
+ */
+export type RecordedContent =
+  | { state: 'read'; content: string }
+  | { state: 'skipped'; reason: 'unavailable' | 'too-large' | 'not-text' | 'read-failed' }
+
+export type DeclaredOutputComparison = {
+  mode: 'text' | 'numeric'
+  /** 数值模式必须给；文本模式忽略。没给就不是「默认宽容」，是「没声明」。 */
+  tolerance?: { relative: number; absolute: number }
 }
 
 /**

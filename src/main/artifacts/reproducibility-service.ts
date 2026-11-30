@@ -7,8 +7,12 @@ import {
   compareReproducedFile,
   evaluateArtifactReproduction,
   REPRODUCIBILITY_MAX_COMPARED_FILES,
+  REPRODUCIBILITY_MAX_TEXT_BYTES,
   type ArtifactReproducibilityCheckRequest,
   type ArtifactReproducibilityReport,
+  type DeclaredOutputComparison,
+  type OutputComparison,
+  type RecordedContent,
   type ReproducedFileObservation,
   type ReproducibilityFileComparison,
   type ReproducibilityRecipeFile,
@@ -20,6 +24,7 @@ import {
   type ReproducibilityReexecutionPlan
 } from '../../shared/reproducibility-reexecution'
 import { buildEnvironmentLock } from '../../shared/environment-lock'
+import { compareNumericOutput, compareTextOutput } from '../../shared/reproduction-comparator'
 import { gradeFactsFromReport, gradeReproduction } from '../../shared/reproduction-grade'
 
 import type { ReplayInputSource, ReplayRunResult } from './reproducibility-replay-runner'
@@ -33,6 +38,28 @@ import type { ReplayInputSource, ReplayRunResult } from './reproducibility-repla
 //
 // The app does not re-execute the recipe yet, so `reexecuted` is carried through from the caller and
 // an all-identical run without it is reported as `bytes-match`, never `reproduced`.
+
+/**
+ * 把记录侧内容、观测到的内容与声明折成一次比对。任一侧拿不到内容就 `not-comparable` ——
+ * 「没读到」与「内容相同」是两件事，不能因为读不到就默认通过。
+ */
+const contentComparison = (
+  recorded: RecordedContent,
+  observed: ReproducedFileObservation,
+  declared: DeclaredOutputComparison
+): OutputComparison => {
+  if (recorded.state !== 'read') {
+    return { mode: declared.mode, outcome: 'not-comparable', reason: `recorded-${recorded.reason}` }
+  }
+  const observedText = observed.state === 'observed' ? observed.text : undefined
+  if (!observedText || observedText.state !== 'read') {
+    const reason = observedText?.state === 'skipped' ? observedText.reason : 'observed-not-read'
+    return { mode: declared.mode, outcome: 'not-comparable', reason: `observed-${reason}` }
+  }
+  return declared.mode === 'numeric'
+    ? compareNumericOutput(recorded.content, observedText.content, declared.tolerance)
+    : compareTextOutput(recorded.content, observedText.content)
+}
 
 export type ArtifactReproducibilityServiceOptions = {
   getVersionProvenance: (
@@ -53,6 +80,14 @@ export type ArtifactReproducibilityServiceOptions = {
   observeFile: (path: string) => Promise<ReproducedFileObservation>
   // Runs a sealed recipe in isolation. Absent in contexts that may not spawn processes (the check
   // then reports that re-execution is unavailable instead of pretending it happened).
+  /**
+   * 读回**记录侧**的内容（记录时的那个文件），只用于声明了内容比对的那次检查。
+   * 配方里没有它：`ArtifactVersionDescriptor` 刻意不含 path，内容必须由 repository 按 versionId 给。
+   */
+  readRecordedContent?: (
+    request: { projectId: string; versionId: string },
+    limitBytes: number
+  ) => Promise<RecordedContent>
   runReplay?: RecipeReplayPort
   now?: () => Date
 }
@@ -204,6 +239,14 @@ export const createArtifactReproducibilityService = (
           }
         }
       } else if (request.reexecute !== true) {
+        // 内容比对（声明了才做）：记录侧的内容由 repository 按 versionId 给，配方里没有它。
+        const recorded = request.declaredComparison
+          ? ((await options.readRecordedContent?.(
+              { projectId: request.projectId, versionId: request.versionId },
+              REPRODUCIBILITY_MAX_TEXT_BYTES
+            )) ?? { state: 'skipped' as const, reason: 'unavailable' as const })
+          : undefined
+
         for (const path of request.reproducedFiles) {
           const observed = await options.observeFile(path)
           const filename = observed.filename || baseName(path)
@@ -211,7 +254,10 @@ export const createArtifactReproducibilityService = (
             compareReproducedFile({
               observed: { ...observed, filename },
               counterpart: findCounterpart(recipe, filename),
-              alreadyCompared: comparisons.length
+              alreadyCompared: comparisons.length,
+              ...(request.declaredComparison && recorded
+                ? { comparison: contentComparison(recorded, observed, request.declaredComparison) }
+                : {})
             })
           )
         }

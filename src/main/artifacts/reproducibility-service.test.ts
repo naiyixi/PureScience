@@ -245,6 +245,36 @@ const harness = (
 }
 
 describe('createArtifactReproducibilityService', () => {
+  // 端到端的那一格：记录侧内容 + 声明容差 → 差别被命名，但判定不放水。
+  it('names a difference inside a declared tolerance without calling the check a reproduction', async () => {
+    const { service } = harness({
+      observeFile: async (path) => ({
+        state: 'observed' as const,
+        path,
+        filename: path.split('/').at(-1) ?? path,
+        // 大小与记录一致（8）：大小不同会在内容比对之前就判 size-mismatch，那是另一回事。
+        sizeBytes: 8,
+        // 字节与记录不同 —— 这正是容差要处理的情形。
+        sha256: 'f'.repeat(64),
+        text: { state: 'read' as const, content: '0.30000000000000004 1' }
+      }),
+      readRecordedContent: async () => ({ state: 'read' as const, content: '0.3 1' })
+    })
+
+    const report = await service.check(
+      request({
+        declaredComparison: { mode: 'numeric', tolerance: { relative: 1e-9, absolute: 0 } }
+      })
+    )
+
+    expect(report.comparisons[0]).toMatchObject({ outcome: 'within-tolerance' })
+    expect(report.comparisons[0]?.comparison?.maxDeviation?.index).toBe(0)
+    expect(report.counts).toMatchObject({ withinTolerance: 1, mismatched: 0, identical: 0 })
+    expect(report.requiredLabels).toContain('within-declared-tolerance')
+    // 容差内的差别仍不是复现成功。
+    expect(report.verdict).toBe('not-reproduced')
+  })
+
   it('reports a byte match without re-execution as bytes-match, never reproduced', async () => {
     const { service } = harness()
     const report = await service.check(request())
