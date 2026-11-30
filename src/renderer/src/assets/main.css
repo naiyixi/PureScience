@@ -166,9 +166,12 @@
   --bg-400: hsl(46 3% 28%);
   --border-ink-channel: 48 8% 82%;
   --text-000: hsl(48 12% 92%);
-  --text-100: hsl(45 5% 62%);
-  --text-200: hsl(45 5% 56%);
-  --text-300: hsl(45 4% 50%);
+  /* Dark gray ramp: the same three levels as light, chosen so every level clears AA body (4.5) on
+     bg-300 — the lightest surface small text actually sits on. Measured on the real window:
+     text-100 6.07, text-200 5.29, text-300 4.69 against bg-300; text-300 was 3.01 before (#76). */
+  --text-100: hsl(45 5% 73%);
+  --text-200: hsl(45 5% 68%);
+  --text-300: hsl(45 4% 64%);
   --rail-card-bg: 48 4% 15%;
   --danger-000: hsl(0 70% 72%);
   --danger-900: hsl(0 35% 20%);

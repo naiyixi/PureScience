@@ -39,6 +39,113 @@ const expectNoBlockingViolations = async (page: Page, surface: string): Promise<
   expect(blocking, `${surface} has blocking axe violations`).toEqual([])
 }
 
+// axe's colour-contrast rule answers "no violations" for text whose background it cannot resolve (a
+// translucent layer, a gradient, a composited overlay) — which is the shape of this app's surfaces. On
+// the dark theme it reported nothing while `text-300` sat at 3.01 against `bg-300`, so the rule alone
+// cannot be the evidence for #76. This walks the painted text instead: computed colour, the first opaque
+// ancestor background, the real ratio — the reading the issue asks for, and the one that fails when the
+// tokens regress.
+type LowContrastText = {
+  selector: string
+  text: string
+  color: string
+  background: string
+  ratio: number
+  fontSize: number
+  fontWeight: number
+}
+
+const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
+  page.evaluate(() => {
+    const parse = (value: string): [number, number, number, number] | null => {
+      const match = /rgba?\(([^)]+)\)/.exec(value)
+      if (!match) return null
+      const parts = match[1]
+        .split(/[,\s/]+/)
+        .filter((part) => part.length > 0)
+        .map((part) => Number.parseFloat(part))
+      if (parts.length < 3 || parts.some(Number.isNaN)) return null
+      return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
+    }
+    const channel = (value: number): number => {
+      const v = value / 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    }
+    const luminance = ([r, g, b]: [number, number, number, number]): number =>
+      0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    const contrast = (
+      a: [number, number, number, number],
+      b: [number, number, number, number]
+    ): number => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (high + 0.05) / (low + 0.05)
+    }
+    const describe = (node: Element): string => {
+      const cls = node.getAttribute('class')
+      return `${node.tagName.toLowerCase()}${cls ? '.' + cls.trim().split(/\s+/).slice(0, 3).join('.') : ''}`
+    }
+
+    const found: LowContrastText[] = []
+    for (const node of Array.from(document.querySelectorAll('body *'))) {
+      // Only elements painting their own text: wrappers inherit a colour and would double-count.
+      const ownText = Array.from(node.childNodes)
+        .filter((child) => child.nodeType === Node.TEXT_NODE)
+        .map((child) => child.textContent?.trim() ?? '')
+        .join(' ')
+        .trim()
+      if (!ownText) continue
+      const rect = node.getBoundingClientRect()
+      if (rect.width < 1 || rect.height < 1) continue
+      const style = window.getComputedStyle(node)
+      if (style.visibility === 'hidden' || Number(style.opacity) < 0.35) continue
+
+      const color = parse(style.color)
+      if (!color) continue
+
+      let background: [number, number, number, number] | null = null
+      let cursor: Element | null = node
+      while (cursor && !background) {
+        const cursorStyle = window.getComputedStyle(cursor)
+        if (cursorStyle.backgroundImage !== 'none') break
+        const parsed = parse(cursorStyle.backgroundColor)
+        if (parsed && parsed[3] >= 0.999) background = parsed
+        cursor = cursor.parentElement
+      }
+      if (!background) continue
+
+      const fontSize = Number.parseFloat(style.fontSize)
+      const fontWeight = Number.parseInt(style.fontWeight, 10)
+      const minimum = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700) ? 3 : 4.5
+      const ratio = contrast(color, background)
+      if (ratio + 0.001 < minimum) {
+        found.push({
+          selector: describe(node),
+          text: ownText.slice(0, 40),
+          color: style.color,
+          background: `rgb(${background
+            .slice(0, 3)
+            .map((value) => Math.round(value))
+            .join(' ')})`,
+          ratio: Math.round(ratio * 100) / 100,
+          fontSize,
+          fontWeight
+        })
+      }
+    }
+    return found
+  })
+
+const expectNoLowContrastText = async (page: Page, surface: string): Promise<void> => {
+  const offenders = await lowContrastText(page)
+  console.log(`[a11y-contrast] ${surface}: ${offenders.length} text node(s) below AA`)
+  for (const entry of offenders.slice(0, 12)) {
+    console.log(
+      `[a11y-contrast]   ${entry.ratio} (${entry.fontSize}px/${entry.fontWeight}) ${entry.selector} "${entry.text}"`
+    )
+  }
+  expect(offenders, `${surface} has text below AA contrast`).toEqual([])
+}
+
 const waitForFiniteAnimations = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     const animations = document
@@ -123,6 +230,85 @@ test('has no blocking accessibility violations in permission and file preview st
   await expect(preview).toBeVisible()
   await waitForFiniteAnimations(page)
   await expectNoBlockingViolations(page, 'File preview dialog')
+})
+
+// #76: the dark theme is a setting a reader can actually choose, so the same blocking bar has to hold in
+// it. The light-only flows never touched these tokens — a green light window said nothing about the dark
+// one, which is why this runs as its own test rather than one more assertion inside the light flows.
+test('has no blocking accessibility violations in the dark theme', async ({ app }) => {
+  let page = await app.completeOnboarding()
+  await expect(page.getByRole('region', { name: 'Projects' })).toBeVisible()
+
+  // Through the real control a reader uses, not by writing localStorage: the assertion is about the
+  // window this app paints, so the switch has to be the app's own.
+  await page.getByRole('button', { name: /^Theme:/ }).click()
+  await page.getByRole('menuitem', { name: /Dark/ }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.getByRole('button', { name: /^Theme: Dark/ })).toBeVisible()
+
+  await expectNoBlockingViolations(page, 'Home (dark)')
+  await expectNoLowContrastText(page, 'Home (dark)')
+
+  // The reload this helper performs is the closest thing to a restart the app allows here: if the theme
+  // did not survive it, every surface below would be measured in light and the reading would be a lie.
+  page = await app.configureFakeAgent()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+
+  await page.getByRole('button', { name: 'New project' }).click()
+  const projectDialog = page.getByRole('dialog', { name: 'New project' })
+  await expect(projectDialog).toBeVisible()
+  await expectNoBlockingViolations(page, 'New project dialog (dark)')
+  await expectNoLowContrastText(page, 'New project dialog (dark)')
+  await projectDialog.getByLabel('Name').fill('Dark accessible project')
+  await projectDialog.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByRole('heading', { name: 'New conversation' })).toBeVisible()
+  await expectNoBlockingViolations(page, 'Workspace (dark)')
+  await expectNoLowContrastText(page, 'Workspace (dark)')
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('button', { name: 'General', exact: true })
+    .click()
+  await expect(settings.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+  await expectNoBlockingViolations(page, 'Settings (dark)')
+  await expectNoLowContrastText(page, 'Settings (dark)')
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
+
+  // The two dynamic surfaces #76 names: a permission request and a file preview, both dark.
+  const composer = page.getByRole('textbox', { name: 'Ask anything' })
+  await composer.fill('Request fixture permission.')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText('Write fixture output', { exact: true })).toBeVisible()
+  await waitForFiniteAnimations(page)
+  try {
+    await expectNoBlockingViolations(page, 'Permission request (dark)')
+    await expectNoLowContrastText(page, 'Permission request (dark)')
+  } finally {
+    await page.getByRole('button', { name: 'Deny', exact: true }).click()
+  }
+  await expect(page.getByText('Fixture permission denied.', { exact: true })).toBeVisible()
+
+  await page.locator('input[type="file"][multiple]').setInputFiles({
+    name: 'dark-accessible-preview.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# Dark preview\n\nRendered in the file dialog, dark theme.')
+  })
+  await composer.fill('Preview the attached file.')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText('Deterministic reply:', { exact: false })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Files', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Preview uploaded file dark-accessible-preview.md' })
+    .click()
+  const preview = page.getByRole('dialog', { name: 'Preview dark-accessible-preview.md' })
+  await expect(preview).toBeVisible()
+  await waitForFiniteAnimations(page)
+  await expectNoBlockingViolations(page, 'File preview dialog (dark)')
+  await expectNoLowContrastText(page, 'File preview dialog (dark)')
 })
 
 // #73 的第三条验收：权限请求卡能用键盘完成一次真实审批。

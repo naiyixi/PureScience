@@ -1,5 +1,61 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十五、本轮追加（执行器，2026-12-01 00:5x–）—— 深色态的灰阶落到 AA：axe 在深色里一条都不报，所以补了逐块正文的实测采样
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = c1dade302`（会话 00:37 的 3.0.0 发版提交，`package.json` = 3.0.0，`tag v3.0.0` 已指向它，
+  **Release 页尚未出现**：`Release` run `46464090289` 的四个平台 build 仍在跑）。主检出仍在
+  `probe/upgrade-instrument-and-sweep`（旧线，138 个未提交路径是会话在制）⇒ **本轮全部工作在
+  `/tmp/ps-r226` 隔离工作树（分支 `probe/regression-unmeasured`，`origin/main` 起）里做，主树一个字节没动**。
+- 队列：本档 B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）自 10-03 起耗尽；11-28 起新队列是
+  `docs/plan-2026-11-28-three-axis-release-train.md`（W0 已落、2.33.12 已发，3.0.0 已由会话推出）。本轮取
+  **#76**（我上一轮自己立的案：深色态的灰阶与 axe 都没读数）——它不在任何「已完成」清单里，也不与在制的
+  repro 文件相交（`src/main/artifacts/reproduction-*`、`src/shared/reproducibility.ts`、`prisma/schema.prisma`）。
+
+### 一 读数：深色态此前根本没有读数，且 axe 在深色里也证明不了 AA
+
+- `text-300` 对 `bg-300` = **3.01**、对 `bg-400` = **2.36**、对 `bg-000` = **3.88**（改前 token，真机现值）。
+- 第一版用例只做「真 UI 切深色 → 六面跑 axe」：**在改前 token 上也是 0 violations**。axe 的 `color-contrast`
+  对背景解析不出来的节点（半透明层/渐变/合成浮层）不报 —— 这条绿不能当证据。
+
+### 二 交付（`main.css` 三级灰阶 + 两条用例）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/renderer/src/assets/main.css` | `.dark` 的 `text-100/200/300`：62/56/50% → **73/68/64%**；对 `bg-300` 变成 6.07/5.29/**4.69**。`bg` 系列、`text-000`、主色都不动；浅色态零改动 |
+| `src/renderer/src/assets/theme-contrast.test.ts`（新） | 直接读 `main.css` 的 `:root` / `.dark` 块，两套主题各断言三级灰阶在 `bg-10/000/200/300` 上 ≥4.5，且层级顺序与 `text-000` 最亮都保住 |
+| `e2e/accessibility.spec.ts` | 新增「深色主题」用例：真 UI 切 `Dark` → 六个面（首页/新建项目/工作区/设置/权限请求/文件预览）各跑 axe + **逐块正文采样**（computed color × 第一个不透明祖先背景，按字号判 4.5/3.0；背景是渐变、`opacity<0.35`、非 rgb 的具名跳过） |
+
+### 三 判据（本机现取，全在同一棵树上）
+
+- 深色用例 **1 passed (15.5s)**，六面 `[a11y-contrast] … 0 text node(s) below AA`。
+- **变异验证**：只把三级灰阶换回改前值、重新构建再跑 ⇒ `File preview dialog (dark): 7 text node(s) below AA`
+  （`text-200` 4.3 "Reviewer"、`text-300` 3.5 "Review error · no verdict"、10px 元信息 3.89）⇒ 采样器真的会红。
+- token 契约 **8 passed**；把 `.dark text-300` 改回 50% ⇒ **1 failed**（`on bg-000: 3.88 < 4.5`）。
+- `typecheck:node` / `:web` 退出 **0 / 0**；`eslint --no-cache` 两个文件 **0 error / 0 warning**。
+- 视觉基准：`e2e/visual-regression.spec.ts:17` 断言 `html` 不带 `.dark`，基准全是浅色 ⇒ 无 PNG 需要重生成。
+- 证据档：`docs/evidence/2026-12-01-dark-theme-aa.md`（改前/改后 token 表 + 变异读数 + 边界）。
+
+### 四 边界与具名未办
+
+1. `alert dialogs hand focus back to their opener as well` 在本机单跑红（`:309 settings toBeVisible`），
+   **在未改动的 `origin/main`（`/tmp/ps-base`）上单跑同样红** ⇒ 既有 flake，不是本单元引入；归 #77 那类。
+2. 采样器跳过渐变/图片背景、`opacity<0.35`、非 rgb computed 颜色的节点；不做半透明合成；axe 的 incomplete 项未逐条复核。
+3. 只量了六个面；Notebook / 图表面板 / PDF 预览等深色界面**仍无读数**，别读成「深色全清」。
+4. **本轮尚未推送**：3.0.0 的 `Release` 车道在跑，发版窗口不许并发推送；提交先在隔离工作树里就位，
+   推送时机见 §五②。
+
+### 五 下一轮第一步
+
+- ① 读 `46464090289` 的终态与 `publish`：页出来了按「发布核验」逐项数资产（四平台 + `SHA256SUMS.txt` +
+  `RELEASE-CERTIFICATION.json` + `version.json` + `latest*.yml` + 每架构 `*-mac.yml`），并比对 `sourceSha`
+  与 `v3.0.0^{commit}`；`Nightly` `46458453904` 的 **macos-arm64 是 `cancelled`（steps=0，没抢到机器）**，
+  这条「3.0.0 的 arm64 Nightly 读数」缺失要具名，不能当绿。
+- ② Release 结束后推送本单元（`main.css` + 两个用例 + 证据档 + 本档），跑 Nightly / Windows Full Test；
+  同时 `gh run rerun 46432986879` 已发起（#77 的 4 个作业是被 runner 抢占取消、不是测试不稳），等它出读数。
+- ③ #76 收口：推送后补结案评论（引证据档 §二/§三），保持开着的是「其余深色界面无读数」这件事，另立或并入 #77。
+
 ## 二百二十四、本轮追加（执行器，2026-11-30 19:3x–）—— #73 的色值收口并进主干：灰阶三级与主色落到 AA，四界面 axe 阻塞级清零
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
