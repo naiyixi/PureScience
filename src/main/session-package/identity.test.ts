@@ -40,14 +40,18 @@ describe('signing identity', () => {
     expect(second.identity.privateKeyPem).toBe(first.identity.privateKeyPem)
   })
 
-  it('writes the private key readable only by its owner', async () => {
-    await loadOrCreateSigningIdentity({ dataRoot: root, signerName: 'Able' })
+  // Windows 没有 POSIX 权限位（stat 报的是 0o666 之类的掩码），这条只能在 POSIX 上判。
+  it.skipIf(process.platform === 'win32')(
+    'writes the private key readable only by its owner',
+    async () => {
+      await loadOrCreateSigningIdentity({ dataRoot: root, signerName: 'Able' })
 
-    const mode = (await stat(join(root, SESSION_SIGNING_IDENTITY_FILE))).mode & 0o777
+      const mode = (await stat(join(root, SESSION_SIGNING_IDENTITY_FILE))).mode & 0o777
 
-    // 600, not 644: a signing key that any local account can read is not an identity.
-    expect(mode).toBe(0o600)
-  })
+      // 600, not 644: a signing key that any local account can read is not an identity.
+      expect(mode).toBe(0o600)
+    }
+  )
 
   it('refuses an identity file that was edited to claim another fingerprint', async () => {
     const { identity } = await loadOrCreateSigningIdentity({ dataRoot: root, signerName: 'Able' })
