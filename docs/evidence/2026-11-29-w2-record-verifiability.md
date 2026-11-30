@@ -82,12 +82,27 @@ typecheck 双绿。
 
 ## 仍然没有做到的（写在明处）
 
-1. **界面还没把署名讲出来**：数据层已经带 `signature`，导出也已经能签，但导入对话框还没显示署名行，
-   「未验证姿态」的显式确认也没有做。它需要 9 种语言的 i18n，属于工作台波次。
+1. ~~界面还没把署名讲出来~~ —— 已补：导入面板显示署名行（三态各自成句，9 种语言）。仍做的是
+   「设置面板里我自己的 keyId」那一处，以及换钥/撤销的界面。
 2. **撤销/换钥没有方案**：keyId 换了就是换了，没有公告渠道。当前口径是"换钥不该在你不知情时发生"，
    但没有机制强制。
 3. ~~签名还没接到导出流程~~ —— 已补：`createSessionPackage({ signer })` 导出即签，本机身份由
-   `identity.ts` 首次使用时生成（0600）。仍缺的是设置面板里「我的身份 keyId 是什么」这一处展示。
+   `identity.ts` 首次使用时生成（0600）。仍缺的是设置面板里「我的身份 keyId 是什么」这一处展示（归工作台波次）。
+
+## N16 导出即签 + 署名进界面（实机三段式）
+
+| 层 | 证据 | 读数 |
+| --- | --- | --- |
+| 契约 | `session-package` 全目录 + 导入对话框 + i18n | 27 files / 246 tests passed |
+| 界面（真实窗口） | `session-package-round-trip.spec.ts`（build:e2e 后真跑） | **1 passed (49.7s)** |
+| 三条路一致 | `session-package-three-surfaces.spec.ts` | **1 passed (1.6m)** |
+
+三条路那支用例现在是更强的断言：桌面 / Web RPC / CLI 三份包的 `keyId` 与署名者**相同**，且每一份都能
+拿自己的清单验过 —— 同一台机器一把身份，不是各端各自发明一把。`signature.json` 从「三份必须逐字节相同」
+里移出：签名覆盖整份清单（含 `exportedAt`）—— 三次导出就是三个时刻、三份各自成立的签名。
+
+round-trip 用例把界面那半也钉住了：`app.restart()` 之后从项目菜单打开导入面板、点「Choose a package…」，
+`[data-testid="package-signature"]` 必须出现、带署名者名字、且不是 destructive 样式。
 
 ## 附：这一波自己抓到的漏洞
 
@@ -96,3 +111,11 @@ typecheck 双绿。
 签名里 —— 一份签好的包可以被改名、改统计、改读数而依然「有效」。
 
 处置是签整份 manifest，不做字段挑选：读者被要求相信的每一项都必须在签名里。回归用例钉住改标题与改计数。
+
+**第二个（Windows lane 抓到的）**：`identity.test.ts` 断言身份文件是 `0600`，Windows 上 `stat` 报 `0o666`
+（438 ≠ 384），整条 lane 红。Windows 没有 POSIX 权限位 ⇒ `it.skipIf(process.platform === 'win32')`，
+并把「Windows 上 0600 不生效、私钥只靠用户目录 ACL」写进 `identity.ts` 的注释：藏起来等于让人以为它被保护了。
+
+**第三个（e2e 抓到的）**：导入面板一直是个裸 `div`，无障碍树里只有 heading 与一组按钮 —— 没有
+`role="dialog"`、没有 `aria-modal`、没有标题关联。导出面板是 Radix Dialog，导入面板不是。已补
+role / aria-modal / aria-labelledby / Escape 关闭（空闲时才关）。发现方式就是 e2e 的 `getByRole('dialog')` 找不到它。
