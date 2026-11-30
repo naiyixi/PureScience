@@ -63,7 +63,7 @@ const settle = async (): Promise<void> => {
 }
 
 const button = (label: string): HTMLButtonElement => {
-  const found = [...container.querySelectorAll('button')].find((element) =>
+  const found = [...document.body.querySelectorAll('button')].find((element) =>
     element.textContent?.includes(label)
   )
   if (!found) throw new Error(`no button matching ${label}`)
@@ -78,9 +78,26 @@ const click = async (label: string): Promise<void> => {
 }
 
 describe('session package import dialog', () => {
+  it('is a modal dialog to assistive tech, labelled by its own title, and Escape closes it', async () => {
+    previewPackage.mockResolvedValue(acceptedPreview)
+    render()
+
+    // 共享外壳负责这些语义；这里断言它们真的到了 DOM 上，而不是假设 Radix 一定帮我们做了。
+    const panel = document.body.querySelector('[role="dialog"]')
+    expect(panel?.getAttribute('aria-modal')).toBe('true')
+    const labelledBy = panel?.getAttribute('aria-labelledby')
+    expect(labelledBy).toBeTruthy()
+    expect(document.getElementById(labelledBy ?? '')?.textContent).toBeTruthy()
+
+    await act(async () => {
+      panel?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('states the read-only posture before anything is imported', () => {
     render()
-    const text = container.textContent ?? ''
+    const text = document.body.textContent ?? ''
     expect(text).toMatch(/read-only|只读/)
     // Nothing was imported by simply opening the dialog.
     expect(importPackage).not.toHaveBeenCalled()
@@ -104,7 +121,7 @@ describe('session package import dialog', () => {
 
     await click('Choose a package')
     expect(previewPackage).toHaveBeenCalledTimes(1)
-    const previewed = container.textContent ?? ''
+    const previewed = document.body.textContent ?? ''
     expect(previewed).toContain('Mpro 模拟')
     expect(previewed).toContain('47')
     expect(previewed).toMatch(/source party|来源方|sender/)
@@ -116,7 +133,7 @@ describe('session package import dialog', () => {
       confirm: { targetProjectId: 'target-project' }
     })
     expect(onImported).toHaveBeenCalledWith('imported-session')
-    expect(container.textContent).toContain('imported-session')
+    expect(document.body.textContent).toContain('imported-session')
   })
 
   it('names who signed the package, next to the bytes check', async () => {
@@ -141,11 +158,11 @@ describe('session package import dialog', () => {
 
     await click('Choose a package')
 
-    const row = container.querySelector('[data-testid="package-signature"]')
+    const row = document.body.querySelector('[data-testid="package-signature"]')
     expect(row?.textContent).toContain('Able')
     expect(row?.textContent).toContain('able@lab.example')
     // 字节侧与作者侧是两行：一份包可以字节完好却出自他人之手。
-    expect(container.querySelector('[data-testid="package-integrity"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-testid="package-integrity"]')).not.toBeNull()
   })
 
   it('says an unsigned package is unsigned rather than passing it off as verified', async () => {
@@ -154,7 +171,7 @@ describe('session package import dialog', () => {
 
     await click('Choose a package')
 
-    const row = container.querySelector('[data-testid="package-signature"]')
+    const row = document.body.querySelector('[data-testid="package-signature"]')
     expect(row?.textContent ?? '').toMatch(/No signature|未签名|未簽名/)
   })
 
@@ -171,7 +188,7 @@ describe('session package import dialog', () => {
 
     await click('Choose a package')
 
-    const row = container.querySelector('[data-testid="package-signature"]')
+    const row = document.body.querySelector('[data-testid="package-signature"]')
     expect(row?.textContent).toContain('payload-changed')
     expect(row?.className).toContain('text-destructive')
   })
@@ -201,7 +218,7 @@ describe('session package import dialog', () => {
     await click('Choose a package')
     await click('Import')
 
-    const landed = container.querySelector('[data-testid="package-landed"]')?.textContent ?? ''
+    const landed = document.body.querySelector('[data-testid="package-landed"]')?.textContent ?? ''
     // The counts that landed are on screen (2 citations, 6 findings) rather than the package's own claim.
     expect(landed).toContain('2')
     expect(landed).toContain('6')
@@ -215,7 +232,7 @@ describe('session package import dialog', () => {
     render()
 
     await click('Choose a package')
-    const alertText = container.querySelector('[role="alert"]')?.textContent ?? ''
+    const alertText = document.body.querySelector('[role="alert"]')?.textContent ?? ''
     expect(alertText).toMatch(/missing evidence|必需证据/)
     expect(button('Import').disabled).toBe(true)
     await click('Import')
@@ -227,7 +244,7 @@ describe('session package import dialog', () => {
     render()
 
     await click('Choose a package')
-    const text = container.textContent ?? ''
+    const text = document.body.textContent ?? ''
     expect(text).not.toMatch(/cannot be imported|不能导入/)
     expect(button('Import').disabled).toBe(true)
   })
@@ -239,7 +256,7 @@ describe('session package import dialog', () => {
 
     await click('Choose a package')
     await click('Import')
-    const alertText = container.querySelector('[role="alert"]')?.textContent ?? ''
+    const alertText = document.body.querySelector('[role="alert"]')?.textContent ?? ''
     expect(alertText).toMatch(/Writing failed|写入失败|write-failed/)
     expect(onImported).not.toHaveBeenCalled()
   })
