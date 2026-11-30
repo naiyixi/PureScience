@@ -9,7 +9,10 @@ import {
   environmentLockFilename,
   serializeEnvironmentLock
 } from '../../../../shared/environment-lock'
-import type { ArtifactReproducibilityReport } from '../../../../shared/reproducibility'
+import type {
+  ArtifactReproducibilityReport,
+  ReproducibilityFileOutcome
+} from '../../../../shared/reproducibility'
 import type {
   FileVerdict,
   NotComparableReason,
@@ -94,6 +97,26 @@ const fileLabel = (file: FileVerdict, t: Translate): string => {
       return t(NOT_COMPARABLE_KEYS[file.reason] as Parameters<Translate>[0])
   }
 }
+
+// 结局词在 i18n 里按「结局代码」命名，界面不翻译第二遍。
+const outcomeKey = (outcome: ReproducibilityFileOutcome): string =>
+  outcome === 'within-tolerance'
+    ? 'within'
+    : outcome === 'content-mismatch'
+      ? 'content'
+      : outcome === 'size-mismatch'
+        ? 'size'
+        : outcome === 'not-compared'
+          ? 'notCompared'
+          : 'identical'
+
+// 只有「一致」是静默的；其它三种都带颜色 —— 容差内是提醒，不是通过。
+const outcomeTone = (outcome: ReproducibilityFileOutcome): string =>
+  outcome === 'identical'
+    ? 'text-muted-foreground'
+    : outcome === 'within-tolerance'
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-destructive'
 
 type ArtifactReplaySectionProps = {
   projectId: string
@@ -241,6 +264,39 @@ const ArtifactReplaySection = ({
             >
               {t('ws.grade.lock.save')}
             </Button>
+            {/* 逐文件比对：这是用户唯一能看到「差在容差内」与偏差大小的地方。
+                结局词照抄检查给的代码，界面不自己编级别，也不把容差内说成一致。 */}
+            {report.comparisons.length > 0 ? (
+              <div data-testid="artifact-grade-files" className="flex w-full flex-col gap-1">
+                <span className="text-xs text-muted-foreground">{t('ws.grade.files.files')}</span>
+                <ul className="flex flex-col gap-1 text-xs">
+                  {report.comparisons.map((comparison) => (
+                    <li
+                      key={`${comparison.filename}:${comparison.outcome}`}
+                      data-testid="artifact-grade-file"
+                      data-outcome={comparison.outcome}
+                      className="flex flex-wrap items-baseline gap-x-2"
+                    >
+                      <span className="font-mono">{comparison.filename}</span>
+                      <span className={outcomeTone(comparison.outcome)}>
+                        {t(
+                          `ws.grade.files.${outcomeKey(comparison.outcome)}` as Parameters<Translate>[0]
+                        )}
+                      </span>
+                      {comparison.comparison?.maxDeviation !== undefined ? (
+                        <span className="text-muted-foreground">
+                          {t('ws.grade.files.deviation', {
+                            index: comparison.comparison.maxDeviation.index,
+                            expected: comparison.comparison.maxDeviation.expected,
+                            observed: comparison.comparison.maxDeviation.observed
+                          })}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>

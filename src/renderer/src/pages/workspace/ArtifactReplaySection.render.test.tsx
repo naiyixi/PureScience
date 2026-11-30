@@ -35,6 +35,16 @@ const run = async (): Promise<void> => {
   })
 }
 
+const clickGrade = async (): Promise<void> => {
+  await act(async () => {
+    container
+      .querySelector('[data-testid="artifact-grade-run"]')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+}
+
 const result: ReplayVersionResult = {
   report: {
     mode: 're-run',
@@ -192,6 +202,19 @@ describe('ArtifactReplaySection', () => {
         capture: { status: 'complete', warnings: [] },
         gaps: []
       },
+      comparisons: [
+        { filename: 'cos.png', outcome: 'identical' },
+        {
+          filename: 'stats.csv',
+          outcome: 'within-tolerance',
+          comparison: {
+            mode: 'numeric',
+            outcome: 'within-tolerance',
+            reason: 'within-declared-tolerance',
+            maxDeviation: { index: 0, expected: 0.3, observed: 0.30000000000000004, delta: 5.5e-17 }
+          }
+        }
+      ],
       grade: {
         grade: 'R1',
         reached: ['R0', 'R1'],
@@ -239,6 +262,51 @@ describe('ArtifactReplaySection', () => {
     expect(container.querySelector('[data-testid="artifact-grade-badge"]')).toBeNull()
   })
 
+  // 逐文件比对是用户唯一能看见「差在容差内」的地方：容差内既不能写成一致，也不能省掉偏差数字。
+  it('lays out each compared file with its own outcome and the largest deviation', async () => {
+    checkReproduction.mockResolvedValue({
+      grade: { grade: 'R1', reached: ['R0', 'R1'], gaps: [], labels: [] },
+      environmentLock: {
+        schemaVersion: 1,
+        createdAt: '2026-11-30T00:00:00.000Z',
+        environment: {
+          name: 'conda: default-python',
+          kernelKind: 'python',
+          runtimeSource: 'managed'
+        },
+        packages: [],
+        capture: { status: 'complete', warnings: [] },
+        gaps: []
+      },
+      comparisons: [
+        { filename: 'cos.png', outcome: 'identical' },
+        {
+          filename: 'stats.csv',
+          outcome: 'within-tolerance',
+          comparison: {
+            mode: 'numeric',
+            outcome: 'within-tolerance',
+            reason: 'within-declared-tolerance',
+            maxDeviation: { index: 0, expected: 0.3, observed: 0.30000000000000004, delta: 5.5e-17 }
+          }
+        }
+      ]
+    })
+
+    await render()
+    await clickGrade()
+
+    const rows = Array.from(container.querySelectorAll('[data-testid="artifact-grade-file"]'))
+    expect(rows.map((row) => row.getAttribute('data-outcome'))).toEqual([
+      'identical',
+      'within-tolerance'
+    ])
+    // 容差内的那一行必须把偏差说出来，不是只说「还行」。
+    expect(rows[1]?.textContent).toContain('0.3')
+    expect(rows[1]?.textContent).toContain('0.30000000000000004')
+    expect(rows[1]?.textContent).not.toBe(rows[0]?.textContent)
+  })
+
   it('shows whether the environment lock is complete, and saves exactly the bytes the check produced', async () => {
     saveBlobFile.mockResolvedValue({ saved: true })
     checkReproduction.mockResolvedValue({
@@ -256,6 +324,7 @@ describe('ArtifactReplaySection', () => {
         capture: { status: 'partial', warnings: [] },
         gaps: ['capture-incomplete', 'no-packages-recorded']
       },
+      comparisons: [{ filename: 'cos.png', outcome: 'content-mismatch' }],
       grade: { grade: 'R2', reached: ['R0', 'R1', 'R2'], gaps: [], labels: [] }
     })
     await render()
