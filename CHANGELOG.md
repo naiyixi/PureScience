@@ -1,5 +1,60 @@
 # PureScience 更新日记
 
+## v3.0.0 — 2026-11-30
+
+> 90 天计划的第一个大版本：自研 Agent、可验证的记录、复现分级，三轴同时落地。这一版的口径是
+> 「说了就得能查」——每个能力后面跟着它自己的读数，做不到的部分写在最后，不藏在句子里。
+
+### 一、自研 Agent
+
+- **OpenAI 兼容的流式 provider**：半帧、分片参数、截断流都当正常输入处理，不是错误路径。
+- **最小工具集** read / write / edit / list / search / shell：路径不许越出会话目录。
+- **授权接现有目录授权与三档权限**：计划可见、可改、可追溯；权限卡走同一套 owner。
+- **压缩带收据**：上下文压缩留下它压了什么，用量进账本并接进循环。
+- **灰度开关收在一处**：关着就等于没做，不会出现「开关关了但某个入口还在跑」。
+
+### 二、记录可验证
+
+- **会话包签名**：只 claim 作者与未被篡改，**不** claim 结果正确；`unsigned` 不并入 `invalid`。
+- **签名范围覆盖整份清单**：改标题、改计数也必须让签名失效。
+- **脱机校验器只需 Node**：不装我们的应用也能验。
+- **导入侧认作者**：哈希自洽的伪造，只有签名抓得住。
+- **审计一页纸**：报告最后一段写它不声称什么。
+- **导出即签**：本机签名身份惰性生成，窗口 / Web / CLI 三端走同一个 owner。
+
+### 三、复现分级
+
+- **R0–R3 从事实推出**：不达就写未达，级别永远带着限定它的缺口；窗口显示级别与它没证明的部分。
+- **环境 lock**：换台机器重建环境所需的事实能导出，缺项自己说——空包清单会让 lock 报
+  `no-packages-recorded` 并挡住 R1，这道闸是真在拦。
+- **输出比较器**：`identical` / `within-tolerance` / `different` / `not-comparable` 四词分立，
+  容差必须先声明；缺容差不给「宽厚的默认值」。
+- **容差有名字但不放水**：`within-tolerance` 绝不升格成 `identical`，判定仍 `not-reproduced`
+  并带标签 `within-declared-tolerance`。
+- **内容读取按需开启**：逐字节比对只算摘要；声明容差才读内容（上限 2 MiB，首段含 NUL 判非文本）。
+  记录侧内容按 `versionId` 从仓库读回，越权返回 `unavailable` 而不是抛错。
+- **重跑路径也能用容差**：产出内容在删除工作目录**之前**取回，否则应用自己重跑的结果永远无法比对。
+
+### 四、实测（本机真实执行，不是模拟）
+
+- 真 python 跑真脚本，三类产出各一条：`stats.csv`（含 `repr(0.1+0.2)`）、`plot.png`（二进制）、
+  `report.txt`（多行中文）——**三条全部 `grade = R2`**、`verdict = reproduced`、
+  `counts = { compared: 1, identical: 1, mismatched: 0 }`、`environmentLock.gaps = []`。
+- 容差样例：真跑 `1.000001` 对记录 `1.000000`（相对容差 `1e-5`）⇒ `within-tolerance`、
+  `withinTolerance = 1`、`verdict = not-reproduced`。
+- 定级链路第一次被 e2e 走通：真起窗口、真调 `checkReproduction`，`1 passed (17.1s)`。
+- `src/shared` + `src/main/artifacts` **2139 tests 全绿**；node / web typecheck 0 error。
+
+### 五、这一版没做到的
+
+- **带表头的 CSV 走数值容差会被拒**（`expected-not-numeric:group`）。它宁可说「比不了」也不把
+  表头当 0 —— 这个语义我们保留，表头感知留到下一版。
+- **窗口没有「声明容差」的入口**：面板固定 `reexecute: true`，容差目前只能由 agent RPC 或测试声明。
+- **R3 不可达**：第三方证词通道未接，缺口 `no-third-party-attestation` 自述。
+- **R1 在 fake-agent 路径上不可达**：没有执行证据的产物配方封不住（`recipe-not-sealed`），
+  这是判定在诚实工作，不是缺陷。
+
+
 ## v2.33.12 — 2026-11-29
 
 > W0（基线冻结与度量）的认证版：只含本轮修复与基线仪器，不做新面。
