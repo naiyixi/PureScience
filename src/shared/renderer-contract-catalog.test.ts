@@ -165,7 +165,7 @@ describe('renderer contract catalog', () => {
     // 144 with settings.installHermes (LOCAL): it runs pipx on this machine.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
-    ).toHaveLength(145)
+    ).toHaveLength(146)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

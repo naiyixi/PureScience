@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Dialog } from 'radix-ui'
 
 import { Button } from '@/components/ui/button'
+import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
 import {
   dialogDescriptionClassName,
   dialogOverlayClassName,
@@ -143,6 +144,7 @@ const SessionPackageImportDialog = ({
   }
 
   const described = preview?.accepted ? preview.described : undefined
+  const focusRestore = useDialogFocusRestore(true)
 
   return (
     // 这个面板一直是手写的浮层：读屏软件拿不到「对话框」这个语义，焦点也不会被关在里面，Escape 也不关。
@@ -161,6 +163,9 @@ const SessionPackageImportDialog = ({
           // 所以显式声明：外壳负责陷阱与归位，语义由这里补上。
           aria-modal="true"
           className={dialogPanelClassName('w-full max-w-lg')}
+          // 这个面板没有 Trigger（由菜单命令打开），关闭后焦点得靠这个钩子回到打开它的控件。
+          onOpenAutoFocus={focusRestore.onOpenAutoFocus}
+          onCloseAutoFocus={focusRestore.onCloseAutoFocus}
           onInteractOutside={(event) => event.preventDefault()}
         >
           <Dialog.Title className={dialogTitleClassName}>

@@ -164,7 +164,14 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
   // A case bundle reads and writes this machine's disk in both directions, so a paired browser is refused.
   // The route prefix is `cases` although the capability is `caseBundles`; this map is expanded into channels.
   cases: ['export-bundle', 'import-bundle', 'install', 'marketplace', 'publish'],
-  artifacts: ['open-file', 'reveal-file', 'verify-reading', 'write-user-edited-version'],
+  // check-reproduction 在 reexecute 时会让这台机器执行代码，所以配对浏览器只能被拒。
+  artifacts: [
+    'check-reproduction',
+    'open-file',
+    'reveal-file',
+    'verify-reading',
+    'write-user-edited-version'
+  ],
   cli: ['install', 'uninstall'],
   // 'jobs:cancel' keeps its own colon: this group's prefix is the capability, so the expanded channel
   // is compute:jobs:cancel (not compute:jobs-cancel).
@@ -361,7 +368,9 @@ describe('renderer surface inventory', () => {
     // 506 with the case bundle pair (cases.export-bundle / cases.import-bundle, LOCAL): two preload methods
     // for two contracts, so the inventory and the catalog move together.
     // 512: 511 for settings.detectHermes, plus settings.installHermes (its own installer, pipx — no npm).
-    expect(electronPaths).toHaveLength(514)
+    // 515 with the window's reproducibility grade (artifacts.checkReproduction): one preload method for the
+    // one contract, so the inventory and the catalog move together.
+    expect(electronPaths).toHaveLength(515)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -382,7 +391,7 @@ describe('renderer surface inventory', () => {
     // directions a package travels in are local Web invoke channels now, so the generated map carries them.
     // 383 with reading text out of an image (pdf.ocr, LOCAL): one more invoke entry in the generated map.
     // 391 with settings.installHermes — the fifth framework also installs, through pipx rather than npm.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(393)
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(394)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -432,7 +441,9 @@ describe('renderer surface inventory', () => {
     // paired remote browser is refused before dispatch.
     // 138 with the case bundle pair: both read and write this machine's disk, so a paired browser is refused.
     // 144 with settings:install-hermes: it runs pipx on this machine, so a paired browser is refused.
-    expect(expectedRemoteLocalOnly).toHaveLength(145)
+    // 146 with the window's reproducibility grade (artifacts:check-reproduction, LOCAL): it re-executes the
+    // sealed recipe on this machine, so a paired browser is refused before dispatch.
+    expect(expectedRemoteLocalOnly).toHaveLength(146)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

@@ -81,6 +81,7 @@ const createDependencies = () => {
     getVersionMessages: vi.fn(),
     getVersionReview: vi.fn(),
     verifyReading: vi.fn(),
+    checkReproduction: vi.fn(async () => ({})),
     getCodeReconstruction: vi.fn(),
     generateCodeReconstruction: vi.fn(),
     resolveVersionDescriptors: vi.fn(async () => []),
@@ -260,7 +261,7 @@ const dispatchCommand = (
 }
 
 describe('Data and content application commands', () => {
-  it('owns exactly the 61 current data and content invoke channels', () => {
+  it('owns exactly the 62 current data and content invoke channels', () => {
     expect(registeredCommands()).toEqual(
       [
         'artifacts:finalize-run',
@@ -279,6 +280,7 @@ describe('Data and content application commands', () => {
         'artifacts:read-preview',
         'artifacts:reconcile-pending',
         'artifacts:replay-version',
+        'artifacts:check-reproduction',
         'artifacts:resolve-version-descriptors',
         'artifacts:write-user-edited-version',
         'lifecycle:client-id',
@@ -413,6 +415,11 @@ describe('Data and content application commands', () => {
         key: 'artifactReconcilePending',
         args: [request('artifact-reconcile')],
         owner: deps.artifacts.reconcilePendingArtifacts
+      },
+      {
+        key: 'artifactCheckReproduction',
+        args: [request('artifact-reproduction')],
+        owner: deps.artifacts.checkReproduction
       },
       {
         key: 'artifactResolveVersionDescriptors',

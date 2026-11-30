@@ -181,7 +181,9 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['readPreview', 'artifacts:read-preview'], ['probeAvailability', 'artifacts:probe-availability'], ['reconcilePendingArtifacts', 'artifacts:reconcile-pending'],
     ['resolveVersionDescriptors', 'artifacts:resolve-version-descriptors'],
     ['replayVersion', 'artifacts:replay-version'],
-    ['checkReproduction', 'artifacts:check-reproduction'],
+    // 复现定级会（在 reexecute 时）在这台机器上执行代码，所以它像 verifyReading 一样只装到本机窗口：
+    // 配对的浏览器可以让它读，但不能让这台机器跑东西。
+    ['checkReproduction', 'artifacts:check-reproduction', LOCAL],
     ['writeUserEditedVersion', 'artifacts:write-user-edited-version', LOCAL],
   ]),
   group('cli', 'cli', [

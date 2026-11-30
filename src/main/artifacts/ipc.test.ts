@@ -1081,6 +1081,7 @@ describe('artifact IPC handler registration', () => {
     // Every command and Provenance query must be registered. Anything missing here is invisible to
     // the renderer — a regression we want to catch.
     expect([...ipcHandlers.keys()].sort()).toEqual([
+      'artifacts:check-reproduction',
       'artifacts:finalize-run',
       'artifacts:generate-code-reconstruction',
       'artifacts:get-code-reconstruction',
@@ -1140,6 +1141,7 @@ describe('artifact IPC handler registration', () => {
     const failure = new Error('registration failed')
     const injected: ArtifactHandlers = {
       replayVersion: vi.fn(),
+      checkReproduction: vi.fn(),
       finalizeRunArtifacts: vi.fn(),
       listProjectFiles: vi.fn().mockResolvedValue([]),
       reconcilePendingArtifacts: vi.fn(),

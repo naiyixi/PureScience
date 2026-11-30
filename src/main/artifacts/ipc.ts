@@ -29,6 +29,10 @@ import type {
   GetArtifactCodeReconstructionRequest
 } from '../../shared/artifact-code-reconstruction'
 import { parseArtifactVersionLocator } from '../../shared/artifact-provenance'
+import type {
+  ArtifactReproducibilityReport,
+  RendererReproductionCheckRequest
+} from '../../shared/reproducibility'
 import type { ReplayVersionRequest, ReplayVersionResult } from '../../shared/artifact-replay'
 import type { ReadingVerification, VerifyReadingRequest } from '../../shared/reading-fingerprint'
 import type {
@@ -56,6 +60,10 @@ const log = createLogger('artifacts:finalization')
 type ArtifactHandlers = {
   /** Re-runs a recorded version and compares the result with what it recorded producing. */
   replayVersion: (request: ReplayVersionRequest) => Promise<ReplayVersionResult>
+  /** Grades a version's reproducibility (R0–R3). Wired from the composition root, same assembly as the agent's. */
+  checkReproduction: (
+    request: RendererReproductionCheckRequest
+  ) => Promise<ArtifactReproducibilityReport>
   finalizeRunArtifacts: (request: FinalizeRunArtifactsRequest) => Promise<ArtifactFile[]>
   listProjectFiles: (request: ListProjectArtifactsRequest) => Promise<ArtifactFile[]>
   reconcilePendingArtifacts: (request: ReconcilePendingArtifactsRequest) => Promise<ArtifactFile[]>
@@ -106,6 +114,10 @@ type ArtifactHandlerDependencies = {
   // Run ids of turns in flight right now (live runtime state). Their pending files are still being
   // written, so the orphan scan excludes them; a crashed run is absent here and correctly surfaces.
   getActiveArtifactRunIds?: () => string[]
+  /** 复现检查的装配在 composition root 里（要用 data root、解释器解析、隔离重跑），这里只转发。 */
+  reproduction?: (
+    request: RendererReproductionCheckRequest
+  ) => Promise<ArtifactReproducibilityReport>
   withSessionMutation?: <Result>(
     projectId: string,
     sessionId: string,
@@ -419,6 +431,15 @@ const createArtifactHandlers = (
     resolveVersionDescriptors: (request) => {
       if (!dependencies.provenance) throw new Error('Artifact Provenance is not configured.')
       return dependencies.provenance.resolveVersionDescriptors(request)
+    },
+    checkReproduction: (request) => {
+      const run = dependencies.reproduction
+      if (!run) {
+        return Promise.reject(
+          new Error('Reproducibility grading is not configured in this build of the app.')
+        )
+      }
+      return run(request)
     },
     replayVersion: (request) => {
       if (!dependencies.replay) throw new Error('Artifact replay is not configured.')
@@ -740,6 +761,10 @@ const registerArtifactIpcHandlers = (
   )
   ipcMainHandle('artifacts:replay-version', (_event, request: ReplayVersionRequest) =>
     handlers.replayVersion(request)
+  )
+  ipcMainHandle(
+    'artifacts:check-reproduction',
+    (_event, request: RendererReproductionCheckRequest) => handlers.checkReproduction(request)
   )
 }
 

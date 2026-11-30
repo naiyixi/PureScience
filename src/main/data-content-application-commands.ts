@@ -204,6 +204,8 @@ const dataContentApplicationCommands = Object.freeze({
   ),
   // Re-runs a recorded version and compares the result with what it recorded producing.
   artifactReplayVersion: artifactCommand('artifacts:replay-version', 'replayVersion'),
+  // Grades a version's reproducibility (R0–R3) from the same facts the agent's tool reads.
+  artifactCheckReproduction: artifactCommand('artifacts:check-reproduction', 'checkReproduction'),
   lifecycleClientId: defineApplicationCommand<'lifecycle:client-id', readonly [], string>(
     'lifecycle:client-id'
   ),
@@ -315,6 +317,7 @@ const dataContentApplicationCommandGroups = Object.freeze([
     dataContentApplicationCommands.artifactReadPreview,
     dataContentApplicationCommands.artifactReconcilePending,
     dataContentApplicationCommands.artifactReplayVersion,
+    dataContentApplicationCommands.artifactCheckReproduction,
     dataContentApplicationCommands.artifactResolveVersionDescriptors,
     dataContentApplicationCommands.artifactWriteUserEditedVersion
   ] as const),
@@ -464,6 +467,8 @@ const registerDataContentApplicationCommands = (
       'artifacts:reconcile-pending': ({ args }) =>
         dependencies.artifacts.reconcilePendingArtifacts(args[0]),
       'artifacts:replay-version': ({ args }) => dependencies.artifacts.replayVersion(args[0]),
+      'artifacts:check-reproduction': ({ args }) =>
+        dependencies.artifacts.checkReproduction(args[0]),
       'artifacts:resolve-version-descriptors': ({ args }) =>
         dependencies.artifacts.resolveVersionDescriptors(args[0]),
       'artifacts:write-user-edited-version': ({ args }) =>

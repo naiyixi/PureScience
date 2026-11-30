@@ -83,8 +83,7 @@ import {
 import { ArtifactProvenanceRepository } from './artifacts/provenance-repository'
 import type {
   ArtifactReproducibilityCheckRequest,
-  ArtifactReproducibilityReport,
-  RendererReproductionCheckRequest
+  ArtifactReproducibilityReport
 } from '../shared/reproducibility'
 import { createArtifactReproducibilityService } from './artifacts/reproducibility-service'
 import { createReproductionFileObserver } from './artifacts/reproduction-file-observer'
@@ -2647,25 +2646,6 @@ const createApplicationModules = async (
   // a read the user asked for by name — the same URL, the same Accept, no credentials — and the reading
   // has to be one this process recorded (looked up by digest in the session's own journal), so the
   // channel cannot be used to fetch an arbitrary URL.
-  // 窗口里的「复现级别」按钮与 agent 的工具调用走同一段装配（checkArtifactReproduction）：
-  // 两条入口各写一份，迟早会一个说 R1、另一个说 R2。
-  declareElectronAdapter('artifact-reproduction-check', () => {
-    ipcMainHandle(
-      'artifacts:check-reproduction',
-      (_event, request: RendererReproductionCheckRequest) =>
-        // 能力信封是给 agent 每轮用的；窗口里的调用由「看着哪个项目的哪个人」授权，而那四个 id
-        // 本来就是 provenance 读取的范围。这里把信封字段填成这次读取自己的值，不额外放大范围。
-        checkArtifactReproduction({
-          ...request,
-          artifactStorageSessionId: request.appSessionId,
-          artifactRunId: '',
-          reproducedFiles: request.reproducedFiles ?? [],
-          allowedImportRoots: request.allowedImportRoots ?? [],
-          relativeBaseDirs: request.relativeBaseDirs ?? []
-        })
-    )
-  })
-
   declareElectronAdapter('connector-reading-verification', () => {
     ipcMainHandle('artifacts:verify-reading', (_event, request: VerifyReadingRequest) =>
       artifactHandlers.verifyReading(request)
@@ -3734,6 +3714,18 @@ const createApplicationModules = async (
       bindNotebookRuntime: (request) => notebookService.bindRuntime(request),
       shutdownNotebookSession: (request) => notebookCommands.shutdown(request)
     }),
+    // 复现定级与 agent 的工具调用走同一段装配（checkArtifactReproduction）。能力信封是给 agent 每轮用
+    // 的；窗口里的调用由「看着哪个项目的哪个人」授权，而 provenance 读取本来就按那四个 id 划范围，
+    // 这里把信封字段填成这次读取自己的值，不放大范围。
+    reproduction: (request) =>
+      checkArtifactReproduction({
+        ...request,
+        artifactStorageSessionId: request.appSessionId,
+        artifactRunId: '',
+        reproducedFiles: request.reproducedFiles ?? [],
+        allowedImportRoots: request.allowedImportRoots ?? [],
+        relativeBaseDirs: request.relativeBaseDirs ?? []
+      }),
     // Re-issuing a recorded reading needs the journal, which lives beside the data root: the lookup is
     // here, where that root is known, and the reading must be one THIS process recorded — never one the
     // caller described. That is what keeps the channel from being an outbound fetcher for a URL.
