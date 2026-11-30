@@ -9,6 +9,7 @@ import { expect } from '@playwright/test'
 import { unzipSync, strFromU8 } from 'fflate'
 import type { Page } from 'playwright'
 
+import { verifySessionPackageFiles } from '../../src/main/session-package/signing'
 import { test } from '../fixtures/electron-app'
 
 // Acceptance for D1: the portable-session package leaves the app by THREE roads — the window's own IPC
@@ -49,6 +50,11 @@ const entryDigests = (archive: Uint8Array): Record<string, string> => {
   for (const [path, contents] of Object.entries(entries)) digests[path] = sha256(contents)
   return digests
 }
+
+// 签名是一个新的载荷条目，而它必然逐条不同：签名覆盖整份清单（含 exportedAt），三次导出就是三个时刻，
+// 也就是三份各自成立、但内容不相同的签名。所以它从「三条路必须逐字节相同」的比较里移出，
+// 另立一条更强的断言：三条路都用同一把身份签，且每一份都能拿自己的清单验过。
+const SIGNATURE_ENTRY = 'signature.json'
 
 // The manifest with its provenance stamp removed: everything else in it is a fact about the package and
 // must agree across the three roads.
@@ -236,7 +242,7 @@ test('one session, three roads, the same package', async ({ app }) => {
         JSON.stringify(
           Object.fromEntries(
             Object.entries(entries)
-              .filter(([path]) => path !== 'manifest.json')
+              .filter(([path]) => path !== 'manifest.json' && path !== SIGNATURE_ENTRY)
               .sort(([left], [right]) => left.localeCompare(right))
           )
         )
@@ -248,7 +254,9 @@ test('one session, three roads, the same package', async ({ app }) => {
   expect(payloadDigest(webEntries)).toBe(payloadDigest(desktopEntries))
   expect(payloadDigest(cliEntries)).toBe(payloadDigest(desktopEntries))
   // Every payload entry is byte-identical on all three roads.
-  for (const path of Object.keys(desktopEntries).filter((entry) => entry !== 'manifest.json')) {
+  for (const path of Object.keys(desktopEntries).filter(
+    (entry) => entry !== 'manifest.json' && entry !== SIGNATURE_ENTRY
+  )) {
     expect(webEntries[path], `web entry ${path}`).toBe(desktopEntries[path])
     expect(cliEntries[path], `cli entry ${path}`).toBe(desktopEntries[path])
   }
@@ -263,6 +271,29 @@ test('one session, three roads, the same package', async ({ app }) => {
   expect(cliManifest.manifest).toBe(desktopManifest.manifest)
   expect(webManifest.exportedAt).toBeTruthy()
   expect(cliManifest.exportedAt).toBeTruthy()
+
+  // ---- the signature: same identity on all three roads, each package verifiable on its own ---------
+  const signatures = [desktopBytes, webBytes, cliBytes].map((archive) => {
+    const files = unzipSync(archive)
+    const raw = files[SIGNATURE_ENTRY]
+    expect(raw, 'every road signs the package it writes').toBeTruthy()
+    const parsed = JSON.parse(strFromU8(raw!)) as {
+      keyId: string
+      signer: { name: string }
+      signedAt: string
+      manifestSha256?: string
+    }
+    return { keyId: parsed.keyId, signer: parsed.signer.name, signedAt: parsed.signedAt }
+  })
+  // One machine, one identity: the three roads must not each invent their own key.
+  expect(new Set(signatures.map((entry) => entry.keyId)).size).toBe(1)
+  expect(new Set(signatures.map((entry) => entry.signer)).size).toBe(1)
+  for (const archive of [desktopBytes, webBytes, cliBytes]) {
+    const verdict = verifySessionPackageFiles(
+      new Map(Object.entries(unzipSync(archive)) as [string, Uint8Array][])
+    )
+    expect(verdict.status, JSON.stringify(verdict)).toBe('valid')
+  }
 
   const manifestCounts = (
     JSON.parse(strFromU8(unzipSync(desktopBytes)['manifest.json']!)) as {

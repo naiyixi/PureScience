@@ -140,6 +140,29 @@ test('a session package can be produced from the UI and read back', async ({ app
   expect(preview.described.counts.messages).toBeGreaterThanOrEqual(2)
   expect(preview.described.mode).toBe('full')
   expect(preview.described.assertion).toEqual({ origin: 'source-party', locallyVerified: false })
+  // 导出侧真的签了：这条路不是「能签」，是「导出会签」。署名身份随包走，读者不必相信我们。
+  expect(preview.signature?.status).toBe('valid')
+  if (preview.signature?.status !== 'valid') return
+  expect(preview.signature.signerName).toBeTruthy()
+  expect(preview.signature.keyId).toBeTruthy()
+
+  // 3b. 真实窗口里把这份包「选进来」，署名那一行必须自己出现。
+  //     原生文件选择器无法无头驱动，所以给主进程一条确定的路径（PURESCIENCE_E2E_PACKAGE_PATH）：
+  //     只跳过「选哪个文件」，读包、验签、渲染都走产品自己的路径。
+  process.env.PURESCIENCE_E2E_PACKAGE_PATH = destination
+  page = await app.restart()
+  await page.getByRole('button', { name: `Open actions for ${PROJECT_NAME}` }).click()
+  await page.getByRole('menuitem', { name: 'Import session package' }).click()
+  const importDialog = page.getByRole('dialog', { name: 'Import session package' })
+  await expect(importDialog).toBeVisible()
+  await importDialog.getByRole('button', { name: /Choose a package/ }).click()
+  const signatureRow = importDialog.locator('[data-testid="package-signature"]')
+  await expect(signatureRow).toBeVisible()
+  await expect(signatureRow).toContainText(preview.signature.signerName ?? '')
+  await expect(signatureRow).not.toHaveClass(/text-destructive/)
+  await importDialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(importDialog).toBeHidden()
+  delete process.env.PURESCIENCE_E2E_PACKAGE_PATH
 
   // 4. And importing it lands a session of its own — the round trip is closed.
   const imported = await page.evaluate(
