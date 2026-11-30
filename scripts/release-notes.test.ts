@@ -80,7 +80,9 @@ describe('release notes composition', () => {
   // 亮点 block; the engineering record stays collapsed; the generated PR list is dropped, because a list of
   // pull-request titles is exactly the work log the page is trying not to be.
   it('leads with the reader-facing block, keeps the record collapsed, and drops the PR list', () => {
-    const changelog = ['### 亮点', '', '- 首启不再等十几分钟', '', '### 工程记录', '', '细节'].join('\n')
+    const changelog = ['### 亮点', '', '- 首启不再等十几分钟', '', '### 工程记录', '', '细节'].join(
+      '\n'
+    )
     const body = composeReleaseBody({ maturity: 'M', changelog, generated: 'G' })
 
     expect(body.startsWith('M')).toBe(true)
@@ -92,7 +94,9 @@ describe('release notes composition', () => {
 
     // No 亮点 block: everything the entry carries is the record, so it goes into the collapsed part.
     const withoutHighlights = composeReleaseBody({ maturity: 'M', changelog: 'C' })
-    expect(withoutHighlights.trim()).toBe('M\n\n---\n\n<details>\n<summary>技术记录</summary>\n\nC\n\n</details>')
+    expect(withoutHighlights.trim()).toBe(
+      'M\n\n---\n\n<details>\n<summary>技术记录</summary>\n\nC\n\n</details>'
+    )
   })
 
   it('puts the macOS signing disclosure directly under the maturity block', () => {

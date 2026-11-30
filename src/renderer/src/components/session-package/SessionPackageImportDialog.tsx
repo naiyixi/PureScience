@@ -102,6 +102,9 @@ const SessionPackageImportDialog = ({
   const [importedSessionId, setImportedSessionId] = useState<string | undefined>(undefined)
   const [landed, setLanded] = useState<SessionPackageEvidenceLanding | undefined>(undefined)
 
+  // 钩子必须在任何提前返回之前调用：面板只在打开时挂载，但 React 的规则不看这一点。
+  const focusRestore = useDialogFocusRestore(true)
+
   if (!open) return null
 
   const handlePick = async (): Promise<void> => {
@@ -144,7 +147,6 @@ const SessionPackageImportDialog = ({
   }
 
   const described = preview?.accepted ? preview.described : undefined
-  const focusRestore = useDialogFocusRestore(true)
 
   return (
     // 这个面板一直是手写的浮层：读屏软件拿不到「对话框」这个语义，焦点也不会被关在里面，Escape 也不关。
