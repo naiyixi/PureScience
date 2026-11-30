@@ -125,6 +125,40 @@ test('has no blocking accessibility violations in permission and file preview st
   await expectNoBlockingViolations(page, 'File preview dialog')
 })
 
+// #73 的第三条验收：权限请求卡能用键盘完成一次真实审批。
+// 两件事一起证：① 同意按钮**自身可聚焦**（Tab 能到达它——不可聚焦等于键盘与读屏用户都点不到）；
+// ② Enter 走的是产品真审批路径（假 agent 收得到答复并继续），不是测试直接改状态。
+test('permission request can be approved with Tab and Enter', async ({ app }) => {
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+
+  await page.getByRole('button', { name: 'New project' }).click()
+  const projectDialog = page.getByRole('dialog', { name: 'New project' })
+  await projectDialog.getByLabel('Name').fill('Keyboard approval')
+  await projectDialog.getByRole('button', { name: 'Create project' }).click()
+
+  await page.getByRole('textbox', { name: 'Ask anything' }).fill('Request fixture permission.')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText('Write fixture output', { exact: true })).toBeVisible()
+
+  const allow = page.getByRole('button', { name: 'Allow once', exact: true })
+  await expect(allow).toBeVisible()
+
+  // Bounded Tab walk: "unreachable" fails the assertion below instead of hanging the spec.
+  let presses = 0
+  let reached = false
+  while (presses < 40 && !reached) {
+    await page.keyboard.press('Tab')
+    presses += 1
+    reached = await allow.evaluate((node) => node === document.activeElement)
+  }
+  expect(reached, `Allow once was not reachable by Tab within 40 presses`).toBe(true)
+  console.log(`[a11y-keyboard] reached Allow once after ${presses} Tab presses`)
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Fixture permission allowed.', { exact: true })).toBeVisible()
+})
+
 // The keyboard-closure contract: every surface a keyboard opens takes focus when it opens, closes on
 // Escape, and hands focus back to where it came from instead of dropping it on the body.
 test('keyboard-opened surfaces close on Escape and hand focus back', async ({ app }) => {
