@@ -58,7 +58,13 @@ export type ReproductionGradeFacts = {
   recordPresent: boolean
   /** 配方是否封住（没有 unsealedReasons）。 */
   recipeSealed: boolean
-  /** 环境捕获的完整度，来自环境证据自己的 captureStatus。 */
+  /**
+   * 环境能不能照着重建，**由导出的那份环境 lock 决定**，不由配方里的一句 `captureStatus` 决定。
+   *
+   * 这两者可以不一致：配方说「捕获完成」，而 lock 里可能仍有版本未知的包、缺平台、或压根没记下环境名。
+   * R1 声称的是「换台机器能重建环境」，能证成它的是 lock 自己有没有缺口 —— 所以这里读 lock。
+   * 报告没带 lock（旧记录、外部传入的报告）时按 `missing` 处理：没有 lock 就是没有证据。
+   */
   environmentCapture: 'complete' | 'partial' | 'missing'
   /** 配方里所有输入的内容是否都还在。 */
   inputsAvailable: boolean
@@ -158,13 +164,6 @@ export const gradeReproduction = (facts: ReproductionGradeFacts): ReproductionGr
   return { grade: 'R3', reached, gaps: [], labels: gradeLabels('R3', []) }
 }
 
-const captureStatusOf = (status: string): ReproductionGradeFacts['environmentCapture'] => {
-  if (status === 'complete') return 'complete'
-  if (status === 'partial') return 'partial'
-  // 未知状态一律按缺失处理：认不出来的东西不能当成齐全。
-  return 'missing'
-}
-
 const reexecutionOf = (
   replay: ArtifactReproducibilityReport['replay']
 ): ReproductionGradeFacts['reexecution'] => {
@@ -176,14 +175,26 @@ const reexecutionOf = (
   return 'not-attempted'
 }
 
+export const environmentCaptureFromLock = (
+  lock: ArtifactReproducibilityReport['environmentLock'] | undefined
+): ReproductionGradeFacts['environmentCapture'] => {
+  if (!lock) return 'missing'
+  // `environment-missing` 是最彻底的一种缺口：连环境名都没记下，等于没捕获。
+  if (lock.gaps.includes('environment-missing')) return 'missing'
+  return lock.gaps.length === 0 ? 'complete' : 'partial'
+}
+
 /**
  * 把一份复现报告折成分级事实。只搬运报告里已经记下的东西：报告没记的（第三方证词、本机身份）
  * 由调用方给，缺席就是没有 —— 不替它补一个看起来合理的值。
+ *
+ * 环境那一格读的是 **lock**，不是配方的 `captureStatus`。理由：R1 说的是「照这份记录能重建环境」，
+ * 能证成它的是 lock 里有没有欠账；只要 lock 自己列了缺口，就不宣布 R1。
  */
 export const gradeFactsFromReport = (
-  // 只取分级真正用到的三段。要整份报告会把「报告里已有 grade」这件事变成循环 —— 分级不该依赖自己
+  // 只取分级真正用到的四段。要整份报告会把「报告里已有 grade」这件事变成循环 —— 分级不该依赖自己
   // 已经写进去的字段。
-  report: Pick<ArtifactReproducibilityReport, 'recipe' | 'verdict' | 'replay'>,
+  report: Pick<ArtifactReproducibilityReport, 'recipe' | 'verdict' | 'replay' | 'environmentLock'>,
   identity: {
     localMachineId: string
     localKeyId: string
@@ -192,7 +203,7 @@ export const gradeFactsFromReport = (
 ): ReproductionGradeFacts => ({
   recordPresent: Boolean(report.recipe?.identity?.artifactId),
   recipeSealed: (report.recipe?.unsealedReasons ?? []).length === 0,
-  environmentCapture: captureStatusOf(report.recipe?.environment?.captureStatus ?? 'missing'),
+  environmentCapture: environmentCaptureFromLock(report.environmentLock),
   inputsAvailable: (report.recipe?.inputs ?? []).every((input) => input.contentAvailable),
   reexecution: reexecutionOf(report.replay),
   verdict: report.verdict,

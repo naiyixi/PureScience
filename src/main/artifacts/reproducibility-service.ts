@@ -223,11 +223,17 @@ export const createArtifactReproducibilityService = (
         comparisons
       })
 
+      // 先建 lock 再定级：R1 由 lock 的缺口决定，所以顺序不能反 —— 反过来只能拿配方的一句话凑数。
+      const environmentLock = buildEnvironmentLock(
+        { environment: recipe.environment },
+        now().toISOString()
+      )
+
       // 分级用的是刚刚算出来的那份报告的同一批事实；第三方证词通道还没接，所以 R3 现在不可达 ——
       // 这一点由缺口 `no-third-party-attestation` 自己说出来，不靠注释提醒读者。
       const grade = gradeReproduction(
         gradeFactsFromReport(
-          { recipe, verdict: evaluation.verdict, replay },
+          { recipe, verdict: evaluation.verdict, replay, environmentLock },
           { localMachineId: '', localKeyId: '', attestations: [] }
         )
       )
@@ -242,10 +248,7 @@ export const createArtifactReproducibilityService = (
         reasons: evaluation.reasons,
         requiredLabels: evaluation.requiredLabels,
         grade,
-        environmentLock: buildEnvironmentLock(
-          { environment: recipe.environment },
-          now().toISOString()
-        ),
+        environmentLock,
         replay
       }
     }

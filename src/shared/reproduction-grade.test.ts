@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  environmentCaptureFromLock,
   gradeReproduction,
   gradeLabels,
   REPRODUCTION_GRADE_LEVELS,
@@ -168,5 +169,60 @@ describe('reproduction grade', () => {
     const labels = gradeLabels('R3', [])
 
     expect(labels).toEqual(['reproduction-grade:R3', `claim:${REPRODUCTION_GRADE_LEVELS[3].claim}`])
+  })
+
+  // N18：R1 的证据是导出的那份 lock，不是配方里的一句 captureStatus。两者可以不一致，
+  // 不一致时以 lock 为准 —— 否则「捕获完成」这句自述就能换来一个 R1。
+  describe('the environment claim comes from the lock, not from the recipe', () => {
+    it('calls a lock with no gaps complete', () => {
+      expect(
+        environmentCaptureFromLock({
+          schemaVersion: 1,
+          createdAt: '2026-11-30T00:00:00.000Z',
+          environment: {
+            name: 'conda: default-python',
+            kernelKind: 'python',
+            runtimeSource: 'managed'
+          },
+          packages: [],
+          capture: { status: 'complete', warnings: [] },
+          gaps: []
+        })
+      ).toBe('complete')
+    })
+
+    it('downgrades any listed gap to partial, whatever the capture status says', () => {
+      expect(
+        environmentCaptureFromLock({
+          schemaVersion: 1,
+          createdAt: '2026-11-30T00:00:00.000Z',
+          environment: {
+            name: 'conda: default-python',
+            kernelKind: 'python',
+            runtimeSource: 'managed'
+          },
+          packages: [],
+          // 捕获器自称完成，但 lock 里记着一个版本未知的包 —— 它照样还原不了。
+          capture: { status: 'complete', warnings: [] },
+          gaps: ['package-version-missing']
+        })
+      ).toBe('partial')
+    })
+
+    it('treats a missing environment as no environment at all, and a missing lock likewise', () => {
+      expect(
+        environmentCaptureFromLock({
+          schemaVersion: 1,
+          createdAt: '2026-11-30T00:00:00.000Z',
+          // 环境没被捕获时，这几格就是空的 —— 不是 null：lock 里没有「可能是字符串」这回事。
+          environment: { name: '', kernelKind: '', runtimeSource: '' },
+          packages: [],
+          capture: { status: 'missing', warnings: [] },
+          gaps: ['environment-missing']
+        })
+      ).toBe('missing')
+      // 没有 lock 就是没有证据；「报告里没说」不能读成「环境没问题」。
+      expect(environmentCaptureFromLock(undefined)).toBe('missing')
+    })
   })
 })
