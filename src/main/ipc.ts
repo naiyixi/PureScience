@@ -4046,6 +4046,10 @@ const createApplicationModules = async (
         readSessionPackageImportRecord(resolveConfigRoot(), projectId, sessionId),
       // The picker lives at the edge, like the export's save dialog: only the adapter knows the window.
       showOpenDialog: async (window?: BrowserWindow) => {
+        // 原生文件选择器无法在无头 e2e 里驱动，所以留一条确定的通道：给了环境变量就用它，
+        // 只跳过「选哪个文件」这一步，读包、验签名、渲染预览走的仍是产品自己的路径。
+        const pinned = process.env.PURESCIENCE_E2E_PACKAGE_PATH
+        if (pinned) return pinned
         const options = sessionPackageOpenPanelOptions()
         const result = window
           ? await dialog.showOpenDialog(window, options)
