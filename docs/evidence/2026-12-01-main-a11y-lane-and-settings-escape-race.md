@@ -104,6 +104,9 @@ evidence」会按参数重写同一份记录；为一个只在 macos-arm64 出�
    `data-state`/`isTrusted`/`requestAnimationFrame` 三件事，都已写进注释）。
 5. 本机 `scripts/windows-release-workflows.test.ts` 的 prettier 告警（`:196`）在 HEAD 上同样存在，
    不是本轮引入，未顺手改。
+6. **CI 里 `retries: 1`（`playwright.config.ts:12`），这条车道也不例外**：重试通过的轮次仍然算绿。
+   本档量到的是一分钟 3/5 失败的那种竞态，它在 CI 上的形状是「间歇红」而不是「稳定红」。把这条车道
+   收紧成 `--retries=0` 是下一件可做的事，但应先拿到首份打包态读数再定，不在落地这一笔里同时改两件。
 
 ## 六 复跑命令
 

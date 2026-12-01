@@ -1,5 +1,64 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十九、本轮追加（执行器，2026-12-01 16:2x–）—— 上一轮那一笔先落地；排期车道不再把「没抢到机器」报成测试不稳定
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 99c9073ec`；主检出仍在 `probe/upgrade-instrument-and-sweep`、**138 个在制路径**一个字节没碰。
+  `/tmp/ps-r229`（detached，`99c9073ec`）里留着上一轮**未提交**的四文件 + 一份证据档 ⇒ 本轮第一件事是送它落地。
+- 队列 B 段仍只剩 M2（⛔ 拍板）；`git log --since=3 days` 与本档「已完成」清单核对：a11y 车道、排期车道分类都不在其中。
+
+### 一 交付甲：上一轮的 Escape 修复 + a11y 车道落地（`cddbb928d`，已推）
+
+门禁按「改动前干净 → 定向全绿 → typecheck → 契约 → pre-push」逐项现取，然后才提交：
+
+| 项 | 读数 |
+| --- | --- |
+| `typecheck:node` / `:web` | **0 / 0** |
+| `vitest run SettingsPage.render StoragePanel.render` | **2 files / 98 passed** |
+| `vitest run scripts/windows-release-workflows.test.ts scripts/ci` | **23 files / 281 passed** |
+| `eslint --no-cache`（两文件） | **0 error**（`windows-release-workflows.test.ts:196` 的 prettier 告警在 HEAD 上同样存在） |
+| `scripts/pre-push-checks.sh` | 全过（敏感词零命中、README/CHANGELOG v3.0.0、脚本入口 83 个） |
+
+推送 `99c9073ec..cddbb928d`，`Windows Full Test` `46606710705` **success**（单元分片全过），
+`Nightly` `46606710763` 见 §二。
+
+### 二 交付乙：排期车道的「没抢到机器」不再说成测试不稳定（issue #77）
+
+issue #77 的正文逐字：`e2e`: **abandoned**、`perf_leak`: **abandoned**。同一 run 的作业读数
+（`gh api …/runs/46432986879/jobs`）是 `conclusion=cancelled`、**`steps=0`**、入队到被撤整 15 分钟 ——
+这个作业一次都没跑过，没有产出任何关于测试的证据，而文案把它说成稳定性问题。
+
+改法（两个文件 + 两个测试 + 一份证据档）：`classifyScheduledLanes` 把 `abandoned`/`cancelled`/`skipped`/
+`neutral`/`stale` 归到「没有读数」，与 `failure`/`timed_out` 在正文里分开说；复现命令块只在真有 `failure`
+时出现；主路径把 `redispatch=<bool>` 写进 `$GITHUB_OUTPUT`（false 也写）。`scheduled-regression.yml` 的
+track 作业补 `--lane transcript=…`（这个作业此前红了也不进 issue）与 `--event`，并新增「Ask once more when
+the lane never got a runner」：**只在 `schedule` 事件**上重派一次，重派出来的是 `workflow_dispatch` run，
+它自己不会再派 ⇒ 每个排期日至多两趟；真有 `failure` 时**不**重派（要人看，不是要更多 runner 时间）。
+
+读数：`vitest run scripts/ci scripts/windows-release-workflows.test.ts` → **24 files / 292 passed**（改前 23 / 281）；
+新增的 workflow 契约测试钉住四 lane 全报、`--event` 透传、`redispatch` 输出的步骤顺序与 `actions: write`。
+主路径用假 `gh` 实跑三例（`/tmp/ps77-harness`，未提交）：`schedule` + 全无读数 ⇒ `redispatch=true`；
+`workflow_dispatch` ⇒ `false`；`failure` + 无读数 ⇒ `false`。`typecheck:node` **0**，`eslint` 三文件 **0 error**。
+
+证据档：`docs/evidence/2026-12-01-scheduled-lane-preemption-misreport.md`。
+
+### 三 边界与具名未办
+
+1. a11y 车道在 CI 里走 `retries: 1`（`playwright.config.ts:12`），重试通过仍算绿 ⇒ 上一轮量到的 3/5 竞态在
+   CI 上呈「间歇红」而非「稳定红」。收紧成 `--retries=0` 是下一件可做的事，先拿首份打包态读数再定。
+2. 「被抢占 → 自动重派」这条链本机造不出来（无法制造 runner 抢占），首份真读数在下一个排期日或一次人为
+   `workflow_dispatch`；判据是日志里 `redispatch=` 那一行。
+3. issue #77 的状态不由本改动直接改：下一趟 track 作业会按新文案刷新或关闭它。
+
+### 四 下一轮第一步
+
+- ① 读本笔（`cddbb928d` 之后的推送）的 `Windows Full Test` + `Nightly` 终态（40 位 SHA），重点看新增
+  `Run desktop accessibility checks` 在 `macos-26` 打包态的首份读数；红当场修，不许放宽成只看样式。
+- ② 有了首份打包态读数之后，再决定 a11y 是否收紧成 `--retries=0`（先写判据再改）。
+- ③ 队列：B 段只剩 M2（拍板）；候选=空闲内核的观测/回收（拍板）、内置 Agent 接线（须等会话的
+  `src/main/ipc.ts` 与 `src/main/settings/**` 落定）、#80 图表面板 AA 的判据。
+
 ## 二百二十八、本轮追加（执行器，2026-12-01 13:5x–）—— a11y 车道接进 main；挡着它的那条 flake 是设置面的 Escape 竞态，已定因修掉
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
