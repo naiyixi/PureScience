@@ -83,3 +83,24 @@ test('a 120k-row CSV opens in the same shape, and its row label is a floor', asy
       `label "${ROWS_VISIBLE}+ rows"`
   )
 })
+
+// The third point exists to catch the failure mode the first two cannot: a cost that starts following the file
+// once the file is much larger than the parse window. It is attached as `source: {kind:'localPath'}` because a
+// ~24 MB inline payload is refused by the MCP transport before the app sees it (`MCP error -32000`), which
+// measures the fixture, not the preview. Same cold-window rule as the other two.
+test('a 360k-row CSV attached from disk opens in the same shape', async ({ app }) => {
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+  await createProject(page, 'CSV preview huge')
+
+  await sendPrompt(page, 'Create a huge CSV fixture.', 'Huge CSV ready for session', 300_000)
+  const huge = await openPreview(page, 'huge-cohort.csv')
+  const previewCard = page.getByTestId('preview-card')
+  await expect(previewCard.locator('table tbody tr')).toHaveCount(ROWS_VISIBLE)
+  await expect(previewCard).toContainText(`${ROWS_VISIBLE}+ rows`)
+  await expect(previewCard).toContainText(`${COLUMNS} columns`)
+  console.log(
+    `[csv] huge file (cold, localPath source): ${huge.elapsedMs} ms click→table, ` +
+      `${huge.rows} rows on screen, label "${ROWS_VISIBLE}+ rows"`
+  )
+})

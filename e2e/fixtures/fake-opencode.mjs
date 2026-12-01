@@ -29,6 +29,11 @@ const PDF_ANNOTATED_PROMPT = 'Create an annotated PDF fixture.'
 const DOCX_TABLE_PROMPT = 'Create a table DOCX fixture.'
 const CSV_SMALL_PROMPT = 'Create a small CSV fixture.'
 const CSV_LARGE_PROMPT = 'Create a large CSV fixture.'
+// The third size point: the first two go in through the MCP channel as inline content, and a 20.5 MiB inline
+// `content` is refused by the transport (`MCP error -32000: Connection closed`) before the app ever sees it.
+// This one is written to disk first and attached as `source: {kind:'localPath'}` — the same shape a notebook
+// kernel produces — so the measurement is about the preview, not about the test fixture's channel.
+const CSV_HUGE_PROMPT = 'Create a huge CSV fixture.'
 const INTERRUPTED_TURN_PROMPT = 'Continue the interrupted turn fixture.'
 // Literature screening: the app asks this agent to screen ONE record per session. The fixture answers in
 // the shape the app's guardrails demand (a citation of an inclusion criterion, or an explicit
@@ -590,6 +595,9 @@ const createPdfTableArtifact = async (sessionId) =>
 const CSV_COLUMNS = ['gene', 'log2FC', 'p_value', 'adj_p', 'group', 'sample']
 const SMALL_CSV_ROWS = 5
 const LARGE_CSV_ROWS = 120_000
+// 20.5 MiB at the same row width (the large point is 6.8 MiB / 120,000 rows) — ~3× the largest inline
+// payload the transport carries, and ~20× the 1 MiB window the preview reads.
+const HUGE_CSV_ROWS = 360_000
 
 const csvFixture = (dataRows) => {
   const rows = [CSV_COLUMNS.join(',')]
@@ -624,6 +632,64 @@ const createCsvArtifact = async (sessionId, filename, dataRows, label) =>
     const bytes = Buffer.byteLength(content, 'utf8')
     return `${label} CSV ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${bytes} bytes.`
   })
+
+// The app only imports localPath sources from the roots it advertises to its own artifact server
+// (`PURESCIENCE_ARTIFACT_ALLOWED_IMPORT_ROOTS`, the session workspace and the notebook data dir). Reading that
+// list from the routing table is the honest way for a fixture to place a file: guessing a path outside them
+// gets `outside allowed artifact import roots` back, which measures the guard, not the preview.
+const artifactImportRoots = (sessionId) => {
+  const route = sessionRoutes.get(sessionId)
+  const server = route?.mcpServers?.find((candidate) =>
+    /^purescience[-_]artifacts$/.test(candidate.name)
+  )
+  const entry = (server?.env ?? []).find(
+    (candidate) => candidate.name === 'PURESCIENCE_ARTIFACT_ALLOWED_IMPORT_ROOTS'
+  )
+  try {
+    const parsed = JSON.parse(entry?.value ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((root) => typeof root === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+// The third size point's source is a real file on disk: ~21 MB of inline `content` closes the MCP channel
+// before the app can copy anything, which is a fact about this transport's payload ceiling, not about the
+// preview. The app copies the file into the artifact store, so removing the source afterwards is the same
+// shape a notebook kernel leaves behind (and keeps the fixture from filling the temp dir across runs).
+const createHugeCsvArtifact = async (sessionId, filename, dataRows, label) => {
+  const roots = artifactImportRoots(sessionId)
+  if (roots.length === 0) {
+    throw new Error(
+      'The app advertised no allowed artifact import root for this session, so a localPath fixture cannot be placed.'
+    )
+  }
+  const sourcePath = join(roots[0], filename)
+  const content = csvFixture(dataRows)
+  writeFileSync(sourcePath, content, 'utf8')
+  try {
+    return await withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
+      const stored = toolResult(
+        'write_artifact_file',
+        await client.callTool({
+          name: 'write_artifact_file',
+          arguments: {
+            filename,
+            mimeType: 'text/csv',
+            source: { kind: 'localPath', path: sourcePath }
+          }
+        })
+      )
+      if (!stored.artifact?.artifact_id || !stored.artifact.version_id) {
+        throw new Error(`The ${label} CSV artifact was not stored with a Version.`)
+      }
+      const bytes = Buffer.byteLength(content, 'utf8')
+      return `${label} CSV ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${bytes} bytes (localPath source).`
+    })
+  } finally {
+    rmSync(sourcePath, { force: true })
+  }
+}
 
 // Stores one hand-built PDF for the session and returns the receipt line the spec waits for.
 const writePdfArtifact = async (sessionId, filename, content, label) =>
@@ -956,6 +1022,13 @@ if (process.argv.includes('--version')) {
           reply = await createPdfAnnotatedArtifact(context.params.sessionId)
         } else if (prompt.includes(DOCX_TABLE_PROMPT)) {
           reply = await createDocxTableArtifact(context.params.sessionId)
+        } else if (prompt.includes(CSV_HUGE_PROMPT)) {
+          reply = await createHugeCsvArtifact(
+            context.params.sessionId,
+            'huge-cohort.csv',
+            HUGE_CSV_ROWS,
+            'Huge'
+          )
         } else if (prompt.includes(CSV_LARGE_PROMPT)) {
           reply = await createCsvArtifact(
             context.params.sessionId,
