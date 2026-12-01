@@ -1,5 +1,76 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百三十三、本轮追加（执行器，2026-12-02 07:0x–）—— #80 判据定为「判样式」并落地：中文标签从豆腐块回到字形（26 条缺字警告 → 0），AA 17.4:1
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 277dd2c82`，主检出仍在 `probe/upgrade-instrument-and-sweep`、100+ 路径是会话在制
+  ⇒ 一个字节没碰；本轮全部工作在 `/tmp/ps-r235`（隔离树）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；W0 的 N2/N3 已在
+  `docs/evidence/2026-12-04-baseline.md` 六项齐；W1 的 N5/N6 要动 `src/main/ipc.ts` 与 `src/main/settings/**`
+  （会话在制）⇒ 按 §二百三十二 §五③ 的指引，取**取证侧**唯一还开着的 p1：issue #80。
+- 缺陷队列现取：#74 / #75 在 `settings/**` 与 `ipc.ts`（会话在制），#77 是 macOS runner 抢占（基础设施），
+  #78 待用户复核；#80 无人占、且不碰会话的在制文件（`kernel-executor.ts` 不在其脏路径里）。
+
+### 一 交付甲：上一轮遗留的三份先落地（`38056a6cc`，已推 main）
+
+`277dd2c82` 之后还有一笔本地 `648e419a8` 与三份未提交改动；本轮原样提交并推：
+
+- `e2e/accessibility.spec.ts`：只给深色那条 `test.setTimeout(240_000)`（依据：130 s 撞 120 s 测试级上限，断言一条没改）；
+- `docs/evidence/2026-12-01-dark-theme-remaining-surfaces.md`：§九 第二份打包态读数（八面 0 低于 AA）；
+- 计划档本条的前身文字（CI 读数回填）。
+
+CI（`38056a6ccd26af4fb52e57dcec9aa587f2c1fdc0`）：`Windows Full Test` `46766887327` **success（8/8 分片）**；
+`Nightly` `46766887198` 起跑（读数见 §四）。
+
+### 二 交付乙：#80 判据落定 + 捕获侧契约（代码 + 读数）
+
+判据：**判样式**（#80 二选一里低风险那条），像素侧明确不做（理由写进证据档 §〇）。
+落地：`src/main/notebook/figure-style-contract.ts` 生成一份 `matplotlibrc`，执行器写进本次内核的
+figures 目录（已是内核可写根）并以 `MATPLOTLIBRC` 下发；用户显式 `MATPLOTLIBRC` 优先。
+
+本机现取（应用自己的受管环境，Python 3.12.13 / matplotlib 3.11.0）：
+
+| 读数 | before | after |
+| --- | --- | --- |
+| `missing from font` 警告 | **26** | **0** |
+| 缺字形码点 | **12** | **0** |
+| 图/表/时/间/值 的 glyph index | 0 / 0 / 0 / 0 / 0 | 2230 / 34093 / 3576 / 7413 / 43466 |
+| 解析字体 | DejaVuSans.ttf | PingFang.ttc |
+| 文字/背景对比度 | — | **17.4:1**（`#1a1a1a` on `#ffffff`，实算） |
+
+两个坑已写进代码与测试：① matplotlibrc 里 `#` 是注释，`text.color: #1a1a1a` 会被静默丢弃
+（matplotlib 报 `Bad value in file` 然后保留默认）⇒ 改用灰度/名字写法 + 一条测试断言值行不含 `#`；
+② 图形捕获在每请求 stderr 重定向之外，缺字警告落在内核进程 stderr ⇒ 集成测试收集子进程 stderr，
+否则「只看响应 stderr」会得到假干净。
+
+判据（本机现取）：`figure-style-contract.test.ts` **16 passed**；
+`figure-style-contract.integration.test.ts`（`RUN_KERNEL=1` + 真 `python_loop.py`）**3 passed**
+（含阴性对照：不给 rc 时确实报警；含变异：`#777777` = 4.48:1 转红）；`kernel-executor.test.ts` **56 passed / 6 skipped**；
+`typecheck:node` **0**、`typecheck:web` **0**（必须 `NODE_OPTIONS=--max-old-space-size=8192`）；
+`eslint --no-cache` 新增文件 0 problem（`kernel-executor.ts` 两处 prettier warning 是既有的、行不是我改的）。
+
+### 三 边界（具名未办）
+
+- **深色主题的窗口级读数本轮没取**：#80 验收里「真窗口 + 深色 + 图与相邻面板的关系」这一条仍空。
+  已取的是「图里的字」（真内核、真 matplotlib、真 PNG），不是真窗口截图。下一轮第一步就是那条 e2e。
+- 用户显式颜色/字号、Markdown 贴图不在契约内（用户内容口径）；R 内核不涉及 matplotlib。
+
+### 四 现取读数：`Scheduled Regression` 连红两次，都是 macOS runner 抢占
+
+`46748043216`（schedule）与 `46752289818`（由前者的「再问一次」重派）：`Playwright journey stability`
+两次都 `cancelled`、`steps=0`、`runner_name` 为空，作业注释逐字
+`The job was not acquired by Runner of type hosted even after multiple attempts`，排队恰 15 分钟。
+同 run 里其余泳道都拿到了 runner（transcript / perf / vitest 有 steps 与读数）。
+⇒ 不是测试红；「没抢到机器」已由 `report-scheduled-failure.mjs` 与一次性重派区分对待，本轮不重复造。
+
+### 五 下一轮第一步
+
+1. 取 `38056a6cc` 之后那笔（#80 契约）的 `Nightly` / `Windows Full Test` 终态（40 位 SHA 对齐），红了当场修。
+2. #80 收尾：写并跑「深色主题 → 出图 cell → 采样位图边缘与相邻面板对比度」的 e2e，读数回填证据档 §四，
+   再关 issue（关之前确认 §四 那条不再是「未测量」）。
+3. 队列：B 段仍只剩 M2（拍板）；W1 接线继续等 `src/main/ipc.ts` 与 `src/main/settings/**` 落定。
+
 ## 二百三十二、本轮追加（执行器，2026-12-02 03:1x–）—— 上一轮没提交的那三份先落地；`34a04b5b8` 的两条红都不是代码；镜像工作流在本仓根本没配
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

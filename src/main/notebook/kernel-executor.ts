@@ -31,6 +31,7 @@ import {
 } from './kernel-idle-spin'
 import type { Logger } from '../logger'
 import { confineKernelWrites, protectManagedRuntimeWrites } from './managed-runtime-guard'
+import { FIGURE_STYLE_RC_FILENAME, ensureFigureStyleRc } from './figure-style-contract'
 import {
   capturedReadEvidence,
   classifyReadFiles,
@@ -814,6 +815,17 @@ class NotebookKernelExecutor implements NotebookExecutor {
       // Force a non-interactive matplotlib backend so plt.show() never opens a GUI window in this
       // headless runtime; respect an explicitly configured backend if present.
       MPLBACKEND: process.env.MPLBACKEND || 'Agg',
+      // Capture-side figure style contract (#80): every python figure is generated with a
+      // CJK-capable font stack and AA-safe colours (see figure-style-contract.ts). The rc file is
+      // written by ensureFiguresDir; the env var only points at it, so matplotlib's own config
+      // lookup is untouched and a user's explicit MATPLOTLIBRC still wins. Guarded by existsSync so
+      // a caller that passes a figures dir without the rc (unit tests) does not hand matplotlib a
+      // dangling path it would warn about on every import.
+      ...(kind === 'python' &&
+      !process.env.MATPLOTLIBRC &&
+      existsSync(join(figuresDir, FIGURE_STYLE_RC_FILENAME))
+        ? { MATPLOTLIBRC: join(figuresDir, FIGURE_STYLE_RC_FILENAME) }
+        : {}),
       PURESCIENCE_NOTEBOOK_DIR: request.notebookSessionRoot,
       PURESCIENCE_NOTEBOOK_DATA_DIR: request.dataRoot,
       PURESCIENCE_RUNTIME_DIR: request.runtimeRoot,
@@ -1059,10 +1071,14 @@ class NotebookKernelExecutor implements NotebookExecutor {
     return result
   }
 
-  // Creates the per-executor figures dir on first use and reuses it thereafter.
+  // Creates the per-executor figures dir on first use and reuses it thereafter. The figure style
+  // contract (a generated matplotlibrc) lives in here too: the dir is already one of the kernel's
+  // writable roots, so pointing MATPLOTLIBRC at it needs no extra permission, and it is removed with
+  // the dir on shutdown.
   private ensureFiguresDir(): string {
     if (!this.figuresDir) {
       this.figuresDir = mkdtempSync(join(tmpdir(), 'purescience-kernel-figs-'))
+      ensureFigureStyleRc(this.figuresDir)
     }
     return this.figuresDir
   }
