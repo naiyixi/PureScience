@@ -120,3 +120,36 @@ issue #79（#76 结案时具名留下的那一半）。工作树 `/tmp/ps-r227`�
 - ② #79 已关闭；图表面板的位图判据立成 **#80**（「判像素还是判样式」待拍板，写清了两种判据的代价与边界）。
 - ③ 下一步候选：把 `e2e_accessibility_macos` 这条 lane 接进 main 推送（现在只有 PR Gate 跑它），或者回到队列的
   「空闲内核观测/回收」与 M2（后两者都卡拍板）。
+
+## 九 打包态第二份读数（2026-12-02，`Nightly` · `build / Build macos-arm64`）
+
+上一份打包态读数是 v3.1.1 那次 Release（`46672503061`，9 passed / 2.2m）。本条是普通 main 推送的
+Nightly 读数，按「连续两跑」的口径取第二份（`277dd2c82` 那笔，作业 `142933835407`，第 22 步）：
+
+| 面（dark） | judged | 低于 AA | 跳过（逐条列名） |
+| --- | --- | --- | --- |
+| Home | 48 | **0** | 0 |
+| New project | 56 | **0** | 0 |
+| Workspace | 17 | **0** | 0 |
+| Settings | 110 | **0** | 0 |
+| Permission request | 25 | **0** | 0 |
+| File preview | 56 | **0** | 1：`visibility: hidden`（`dark-accessible-preview.md` 文件名胶囊） |
+| PDF preview | 35 | **0** | 3：`visibility: hidden` × 1（`region-evidence.pdf` 胶囊）；`fully transparent text` × 2（pdf.js 选区层） |
+| Notebook pane | 74 | **0** | 2：`visibility: hidden` × 2（`region-evidence.pdf` / `provenance-evidence.txt`） |
+
+键盘：`reached Allow once after 22 Tab presses`。
+
+**这一跑不是干净的绿**：汇总行是 `1 flaky` + `8 passed (6.1m)`，flaky 就是
+`e2e/accessibility.spec.ts:314 › has no blocking accessibility violations in the dark theme` ——
+首次尝试 20:57:46Z 起、20:59:56Z 就切到 `(retry #1)`，中间 **130 s 没有任何失败行**，
+而 `playwright.config.ts` 的 `timeout` 是 **120 s** ⇒ 是**测试级超时**，不是对比度断言红。
+retry 里同一批面全部 0 below AA（上表）。原因很直白：这条用例走八个面、中间还整窗 reload 一次
+（`app.configureFakeAgent()`），是这一份里最长的用例，在共享 runner 高峰上贴到了 120 s 上限。
+
+处置（本笔）：只给这一条 `test.setTimeout(240_000)`，附注写明依据与日期；**不改任何断言**，
+`retries` 仍为 `CI ? 1 : 0`。⇒ `retries: 0` 的收紧判据**还没满足**：两跑里有一跑靠 retry 才过，
+先把这个超时上限修掉，再取两跑干净的读数才谈收紧。
+
+边界：失败原因的正文没有进作业日志（line reporter 只在硬失败时打），`Upload accessibility failure
+artifacts` 这一步在 flaky 情形下是 `skipped`；上面「是 120 s 超时」的判据来自时间戳差与配置值，
+不是从错误文本读来的。

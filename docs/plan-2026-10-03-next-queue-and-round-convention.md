@@ -55,16 +55,22 @@ secrets 里也没有 `S3_*` ⇒ **这条工作流在本仓是一条未配置的�
 ### 四 本轮这笔的 CI（`277dd2c82206b7ddfc5d0e5069ef1d429090c2f8`）
 
 - `Windows Full Test` `46724778562`：**success**（8/8 分片）。
-- `Nightly` `46724778455`：`Verify` **success**（19:39Z）；四平台 build 起跑中，`Build macos-arm64` 排队
-  （打包态 a11y 在它第 22 步；成即算「连续两跑」的第二份读数，`retries: 1` 的收紧判据就看这一跑）。
+- `Nightly` `46724778455`：**success**（`Verify` success、四平台 build 全 success、`publish` success）。
+  `Build macos-arm64` 第 22 步打包态 a11y：**`1 flaky` + `8 passed (6.1m)`** —— 八个面 judged
+  48/56/17/110/25/56/35/74、**0 低于 AA**，但深色那条首次尝试 20:57:46Z→20:59:56Z（130 s、无失败行）
+  撞上 `playwright.config.ts` 的 `timeout: 120_000`，retry 才过。⇒ 是**测试级超时**，不是对比度红；
+  `retries: 0` 的收紧判据**没满足**。本笔只给这一条 `test.setTimeout(240_000)`（附注写明依据），断言一条没改。
+- 同一跑 P0 也有 1 flaky（`notification-session-clear.spec.ts`，retry #1 后过），总读数 `143` 支
+  （`[141/143]` … `[10/9]` 之后汇总），`electron P0 reading: passed`。
 
 ### 五 下一轮第一步
 
-1. 读 `46724778455` 的 `Build macos-arm64` 终态：绿 ⇒ 把 a11y 第二份读数（9 passed 那条）与本次跑次写进
-   `docs/evidence/2026-12-01-dark-theme-remaining-surfaces.md`，再据此判 `playwright.config.ts` 的 `retries: 1`
-   要不要收紧；`cancelled` ⇒ 按「抢不到机器」rerun 整条 run，别重跑单个 job。
+1. 读本笔（a11y 超时上限 + 证据档）推送后的 `Nightly` / `Windows Full Test`：a11y 那一步要是
+   `9 passed`（无 flaky）就算「第一跑干净」，再取一跑齐两跑后可谈 `retries: 0`；再 flaky 就把
+   时间戳与步骤贴进证据档，别按对比度回归处理。
 2. 图表面板那一格（#80）已有 issue 与判据二选一，**需要拍板**：判位图像素（新仪器 + 误报口径）还是判
-   捕获侧样式（matplotlib rcParams 契约）。默认按低风险走「判样式」，但先要把内核侧有没有样式下发读清。
+   捕获侧样式（matplotlib rcParams 契约）。已核：`kernel-executor.ts` 只下发 `MPLBACKEND=Agg`，
+   没有任何 rcParams/主题下发 ⇒ 走「判样式」得先加一条样式契约，属产品改动。
 3. 队列：B 段只剩 M2（拍板）；W1 的自研 Agent 接线要动 `src/main/ipc.ts` 与 `src/main/settings/**`，
    两处仍在会话手上 ⇒ 等它们落定再接；期间只做取证/文档/CI 侧单元。
 

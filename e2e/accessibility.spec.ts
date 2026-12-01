@@ -312,6 +312,11 @@ test('has no blocking accessibility violations in permission and file preview st
 // it. The light-only flows never touched these tokens — a green light window said nothing about the dark
 // one, which is why this runs as its own test rather than one more assertion inside the light flows.
 test('has no blocking accessibility violations in the dark theme', async ({ app }) => {
+  // This one walks eight surfaces and performs a reload in the middle, so it is four times longer than any
+  // other test here. On 2026-12-02 (job 142933835407) its first attempt hit the suite's 120 s cap on a busy
+  // runner and only the retry finished — which reads as "flaky" while nothing was actually wrong. The cap
+  // is raised for this test alone so a slow machine cannot be mistaken for a contrast regression.
+  test.setTimeout(240_000)
   let page = await app.completeOnboarding()
   await expect(page.getByRole('region', { name: 'Projects' })).toBeVisible()
 
