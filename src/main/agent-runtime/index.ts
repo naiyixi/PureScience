@@ -7,6 +7,14 @@ export {
 export { OpenAiStreamAssembler, SseDecoder, type ChunkTranslation } from './openai-sse'
 export { CheckpointStore, type CheckpointEntry } from './checkpoints'
 export {
+  buildSeatbeltProfile,
+  createSandboxedShellRunner,
+  planSandbox,
+  type SandboxKind,
+  type SandboxOptions,
+  type SandboxPlan
+} from './sandbox'
+export {
   createWorkspaceTools,
   workspaceJoin,
   type FsLike,
