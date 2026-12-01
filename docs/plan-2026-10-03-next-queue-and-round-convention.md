@@ -1,5 +1,86 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百三十、本轮追加（执行器，2026-12-01 19:2x–）—— 打包态第一条 a11y 读数就是红的：代码块的滚动容器只有滚轮能到
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 6ee206ae1`（会话的 3.1.0 发版线）；主检出仍在 `probe/upgrade-instrument-and-sweep`
+  且**一大片在制路径**，本轮一个字节没碰，全部工作在新隔离树 `/tmp/ps-r230`（detached，从 `origin/main` 起）。
+- 队列：本档 B 段仍耗尽（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）；W0 的 N1（issue 台账）与 #80（图表面板判据）
+  都已在会话侧落地 ⇒ **本轮取红，不新造大件**。挡在最前面的是三条：上一轮 a11y 首份读数、
+  上一轮两笔从未进主干的提交、以及 `6ee206ae1` 上两处只有 Windows 才暴露的断言。
+- 并发纪律：本轮碰上 `Release` `46635692792`（v3.1.0）在飞，推送窗口因此顺延到它的 Verify 走完再开（见 §五）。
+
+### 一 上一轮那两笔：`3857e8427` / `3bec19e4a` 其实从未进主干
+
+上一轮的汇报说「本地已提交、未推」。本轮先核对，`git branch -r --contains` 对两笔都是**空**，
+`git log origin/main --grep='排期车道'` 也查不到 —— 它们停在 `/tmp/ps-r229` 的 detached HEAD 上，
+连分支都没有，所以不是「等一次推送」，是**确实没进主干**。两笔都干净地 rebase 到当前 main
+（`2fee0d848`）后落地：工作流 + `scripts/ci` 四个文件、`docs/evidence/2026-12-01-scheduled-lane-preemption-misreport.md`、
+本档 §二百二十九。
+
+### 二 打包态 a11y 的首份读数：9/10 过，红的那条是真缺口
+
+`Nightly` `46606710763`（`cddbb928d`，job `142515050755`）里第 22 步
+`Run desktop accessibility checks` 第一次在**打包态**跑完（此前这一格只有「未取到」）：
+
+| 用例 | 结果 |
+| --- | --- |
+| 启动/首页、核心对话框与工作台、权限与文件预览、深色主题、深色数据面、键盘审批、Escape 回焦、两处 opener 回焦 | **9 passed** |
+| `has no blocking accessibility violations in the dark data surfaces` | **failed** |
+
+失败原因不是竞态，重试两次报同一节点：
+
+- 规则 `scrollable-region-focusable`（impact **serious**，"Scrollable region must have keyboard access"）
+- 节点 `.bg-bg-200.group.w-full > .overflow-auto` ⇒ `notebook-code.tsx` 的代码块外层滚动器
+- 那个 `div` 只对滚轮有反应：键盘/读屏用户到不了折行以下的代码。
+
+同一次采样里深色态的正文对比度是干净的（`Home 49/0 低于 AA`、`Settings 108/0`、`PDF 35/0`，
+skipped 的都是 `visibility: hidden` 或全透明文字），所以这是**结构**缺口，不是色值回退。
+
+### 三 修法与读数
+
+照 `PdfPreview` 内层滚动器已经用熟的那一套：`tabIndex={0}` + `role="region"` + `aria-label`，
+补 `focus-visible` 环。i18n 新键 `a11y.scrollableCode`：en/zh/zh-Hant 真译（`可滚动代码块` / `可捲動程式碼區塊`），
+de/es/fr/ja/ko/ru 登记进 `pending-translations`。
+
+| 门 | 读数 |
+| --- | --- |
+| 新增 `notebook-code.a11y.render.test.tsx` | 3 passed（tabindex+role+命名三件一起断言；`<pre>` 在 region 内；焦点环在） |
+| `vitest src/renderer/src/i18n src/renderer/src/pages/workspace/` | **186 files / 1996 passed** |
+| `vitest scripts/ci`（rebase 后复跑） | **23 files / 279 passed** |
+| `typecheck:node` / `:web` | **exit 0 / exit 0**（node 那条须 `NODE_OPTIONS=--max-old-space-size=8192`，否则 abort 134） |
+| scoped eslint | 0 error |
+| `bash scripts/pre-push-checks.sh` | 全过（8 个新文件 0 problems） |
+
+### 四 顺带核对：`6ee206ae1` 的两条 Windows 红，会话已经自己修了（不重复做）
+
+读 `Windows Full Test` `46636018332` 与 `Nightly` `46635303190`，红的是两处**断言**不是产品：
+
+1. `renderer-argument-shape-characterization` 的 Web 可调用面钉住 424，实际 425（`settings.setBuiltinAgent` 是 LOCAL，可调用）
+2. `src/main/acp/runtime.test.ts` 断言 `cwdSeen === '/workspace'`，Windows 上 runtime 归一到 `D:\workspace`
+
+我按同样两条在本地改了（计数改 425；cwd 改用 `mkdtemp` 真目录，比 `resolve('/workspace')` 更不依赖 runner 的盘符），
+**但在推送前发现会话 19:47 已推 `2fee0d848` 修了同一处** ⇒ 我那两处改动整份丢弃，没有进本轮提交。
+记在这里是为了下一次别再撞：这类「只有 Windows 才红」的断言，会话修得比我快。
+
+### 五 边界（具名）
+
+- a11y 的最终复核仍是**下一次打包态读数**：本笔只锁「契约没被改回去」。推送后 `build.yml`
+  第 22 步在 `macos-arm64` 上转绿才算真过。
+- 车道里 a11y 仍走 `retries: 1`（`playwright.config.ts:12`），重试通过算绿；本轮这条红两次都复现，
+  所以与重试无关。要不要收紧成 `--retries=0` 仍是待办（收紧后间歇红会变成稳定红）。
+- 本轮没有新增 e2e 第三点（24 MB / 360,000 行）：仍卡夹具的 inline 载荷上限，须另写 `localPath` 附件的夹具。
+- `Release` `46635692792` 在飞 ⇒ 本轮推送顺延，避免与它的 runner 争抢。
+
+### 六 下一轮第一步
+
+1. 读本轮推送后的 `build.yml`（macos-arm64 第 22 步 `Run desktop accessibility checks`）+ `Windows Full Test` 终态；
+   红当场修，绿则把这条读数回填进 §二 的表（把「failed」换成「passed」并注明提交）。
+2. 若 a11y 转绿：把 `retries` 收紧这条单独立项（先量连续两跑的稳定性，再决定是否 `--retries=0`）。
+3. 回到 W0 收口：补第三点 CSV 读数（`localPath` 夹具）或 N4 收尾；M2 与空闲内核回收仍等拍板。
+
+
 ## 二百二十九、本轮追加（执行器，2026-12-01 16:2x–）—— 上一轮那一笔先落地；排期车道不再把「没抢到机器」报成测试不稳定
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
