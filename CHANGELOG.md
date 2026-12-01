@@ -2,14 +2,31 @@
 
 ## v3.1.1 — 2026-12-01
 
-> 补丁版：`v3.1.0` 的 tag 上 `Verify` 跑不过 —— 不是产品坏，是我改漏了两处断言。tag 不动，另起一个。
+> 补丁版：`v3.1.0` 的 tag 上 `Verify` 跑不过 —— 不是产品坏，是我改漏了两处断言。tag 不动，
+> 另起一个；这一版把两处补掉，并把「为什么会漏」写下来。
 
-- **Web 可调用面的钉住计数** 424 → 425：新增的 `settings.setBuiltinAgent`（LOCAL）确实出现在这一面，
-  我上一轮改了七处清单，漏了第八处。
+### 修的是什么
+
+- **Web 可调用面的钉住计数 424 → 425**：新增的 `settings.setBuiltinAgent`（LOCAL）确实出现在这一面，
+  我上一轮改了七处清单，漏了第八处 `renderer-argument-shape-characterization.test.ts`。这类清单不是
+  一份，是一组联动常量，改一处必须把所有引用它的钉住点一起跑一遍再提交。
 - **开关用例里的 POSIX 路径字面量**：断言 `cwd === '/workspace'`，而 Windows 会把根绝对路径解析到
-  当前盘（`D:\workspace`）。改成与 runtime 同一套归一化（`resolve('/workspace')`）。
+  当前盘（`D:\workspace`）。改成与 runtime 同一套归一化（`resolve('/workspace')`），并留一行注释说明
+  为什么不能写字面量。
 
-本地复核：288 文件 / 3604 用例全绿（`global-search-cjk-bench` 并行下超时、单跑通过，与本次无关）。
+### 为什么这两处本地没抓到
+
+第一处是纯计数：本地只在跑 `renderer/web` 那一组时才会撞上，而上一轮我把验证范围切成了
+settings / preload / stores / agent-runtime，跳过了它。第二处只有 Windows 会暴露 —— 本地 macOS 上
+`resolve('/workspace')` 与 `'/workspace'` 恰好相等，断言永远为真。
+
+结论写进技能里的那条：**判定范围要按「被改动的常量被谁引用」来切，不是按「我改了哪个目录」来切**。
+
+### 读数
+
+- 本地：`renderer/web` + `web-service` + `shared` + `preload` + `settings` 共 **288 文件 / 3604 用例**，
+  除 `global-search-cjk-bench` 在并行下超时（单跑 5/5 通过，与本版无关）外全绿。
+- `v3.1.0` 的 Verify 失败读数：`expected [ 'acp.cancel', …(424) ] to have a length of 424 but got 425`。
 
 ## v3.1.0 — 2026-12-01
 
