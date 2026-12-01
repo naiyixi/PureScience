@@ -1,5 +1,51 @@
 # PureScience 更新日记
 
+## v3.1.0 — 2026-12-01
+
+> 把自研 Agent 从「一个库」搬到「会话里跑」：PureBio-agent 有自己的名字、自己的工具、自己的沙箱，
+> 以及一个默认关闭、打开就真的换运行时路由的开关。
+
+### 一、PureBio-agent 可运行
+
+- **一处装配**：`createPureBioAgent` 是唯一的组合点 —— provider、工具集、沙箱、检查点、压缩策略都在
+  这里定，不再靠调用点各自拼。缺 `gate` 或 `approvals` 直接抛，不给「放行一切」的默认值；没有
+  `verifyCommand` 就报「未配置」，不猜检查命令再报「一切正常」。
+- **工具集 9 个**：read / write / edit / undo / list / repo_map / search / shell / verify。
+  - `edit` 容忍缩进漂移，匹配不唯一时明说匹配到哪几行；
+  - `repo_map` 是词法大纲（无 tree-sitter、无 pagerank），每条带 `path:line`，省略了什么都写出来；
+  - `undo` 只回退**这次运行**写过的那一份，不依赖 git；多步要么全退要么完全不动；
+  - `verify` 只报 `path:line message`，去重、有上限；
+  - `search` 默认真 fs 遍历 + 正则（跳过 node_modules/.git/dist），非法正则明确报错。
+- **压缩按价值裁剪**：先清可重取的工具输出（read/repo_map/search/list），只在尾轮之外；不够才折叠整轮。
+  `shell` 与 `verify` 不当作可重取 —— 一条命令可能已经改了文件。
+- **沙箱**：macOS `sandbox-exec`（默认拒绝、写只允许工作区、网络默认关闭、要网必须显式申请）、
+  Linux `bwrap`、其它平台**明说没有围栏**。`sandbox-exec` 已被 Apple 标为弃用，这一点写在代码里。
+
+### 二、开关与路由
+
+- **默认关闭**，存进 `settings.json`，走 LOCAL 通道（配对的远端浏览器要求改「这台机器上新会话由谁
+  执行」，在派发前就被拒）。
+- 开启后按 `sessionKey` 稳定哈希分桶（不按到达顺序）；后端不在可服务集合内永远不选；
+  `claude-code` → `claude` 的框架/后端映射只在一处。
+- 命中后 `sendPrompt` 不进 ACP 回合工作流，由 PureBio-agent 跑完这一轮，事件按 `AcpRuntimeEvent`
+  发出 —— 渲染层不需要知道这一轮是谁跑的。
+- 权限面是**收窄的门**：只能碰这个会话打开的目录，绝对路径越界与 `../` 一律拒绝。
+
+### 三、这一版的读数
+
+- 真 DeepSeek 跑一轮：`{"tool":2,"message":90}`，`read:in_progress → read:completed`，
+  `stopReason: end_turn`。
+- 真 `sandbox-exec`：写工作区内 `exit 0`；写 `$HOME` 得 `Operation not permitted`；网络默认
+  `Could not resolve host`，显式放行后 `200`。
+- 门禁：node / web typecheck **0 error**；`src/main/acp` **97 files / 1527 passed**；
+  settings + renderer 相关 **5011 passed**。
+
+### 四、没做的，写在这里
+
+- 内置运行时**没有逐命令审批流程**：它靠收窄的工作区门，而不是「问用户」。
+- **Windows 没有进程围栏**，只有权限门。
+- 会话视图目前用现有工具卡呈现工具回执，没有为 `undo` / `verify` 单独做卡片。
+
 ## v3.0.0 — 2026-11-30
 
 > 90 天计划的第一个大版本：自研 Agent、可验证的记录、复现分级，三轴同时落地。这一版的口径是
