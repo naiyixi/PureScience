@@ -19,6 +19,8 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   repo_map: 'read',
   write: 'write',
   edit: 'write',
+  // Undo writes to the same files the write/edit tools write to, so it needs the same permission.
+  undo: 'write',
   shell: 'execute'
 }
 

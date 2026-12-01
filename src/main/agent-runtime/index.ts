@@ -5,6 +5,7 @@ export {
   type OpenAiCompatibleProviderOptions
 } from './openai-provider'
 export { OpenAiStreamAssembler, SseDecoder, type ChunkTranslation } from './openai-sse'
+export { CheckpointStore, type CheckpointEntry } from './checkpoints'
 export {
   createWorkspaceTools,
   workspaceJoin,

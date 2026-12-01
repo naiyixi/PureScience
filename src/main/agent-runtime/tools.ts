@@ -1,4 +1,5 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import type { CheckpointEntry, CheckpointStore } from './checkpoints'
 import { AgentRuntimeError } from './errors'
 import type { ToolOutput, ToolSpec } from './tool-registry'
 
@@ -17,6 +18,9 @@ export type FsLike = {
   stat(path: string): Promise<{ isDirectory: boolean; size: number }>
   mkdir(path: string): Promise<void>
   realpath(path: string): Promise<string>
+  // Optional: an undo that has to restore "this file did not exist" needs a delete. Without it the undo
+  // refuses and says so rather than writing an empty file over a name.
+  rm?(path: string): Promise<void>
 }
 
 export type ShellRunResult = {
@@ -34,6 +38,8 @@ export type WorkspaceToolOptions = {
   runShell?: (command: string, context: { cwd: string }) => Promise<ShellRunResult>
   search?: (query: { pattern: string; path: string }) => Promise<string>
   maxOutputBytes?: number
+  // When wired, every write and edit records what the file was before it changed, so `undo` can put it back.
+  checkpoints?: CheckpointStore
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000
@@ -335,7 +341,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'write',
     description: 'Write a UTF-8 text file inside the workspace, creating parent directories',
     requiredArguments: ['path', 'content'],
-    run: async (arguments_): Promise<ToolOutput> => {
+    run: async (arguments_, context): Promise<ToolOutput> => {
       const requested = requireString(arguments_, 'path')
       const content = typeof arguments_.content === 'string' ? arguments_.content : undefined
       if (content === undefined) {
@@ -350,16 +356,25 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
       )
       const parent = absolute.slice(0, Math.max(absolute.lastIndexOf(sep), 1))
       await options.fs.mkdir(parent)
+      const before = await options.fs.readFile(absolute).catch(() => null)
       await options.fs.writeFile(absolute, content)
+      options.checkpoints?.record({
+        tool: 'write',
+        path: relativePath,
+        before,
+        after: content,
+        turn: context.turn
+      })
       return { text: `wrote ${Buffer.byteLength(content)} bytes to ${relativePath}` }
     }
   }
 
   const edit: ToolSpec = {
     name: 'edit',
-    description: 'Replace one exact occurrence of a string in a workspace file',
+    description:
+      'Replace one occurrence of a string in a workspace file (exact first, then indentation-insensitive)',
     requiredArguments: ['path', 'oldText', 'newText'],
-    run: async (arguments_): Promise<ToolOutput> => {
+    run: async (arguments_, context): Promise<ToolOutput> => {
       const requested = requireString(arguments_, 'path')
       const oldText = requireString(arguments_, 'oldText')
       const newText = typeof arguments_.newText === 'string' ? arguments_.newText : undefined
@@ -384,6 +399,13 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
             reindent(newText, match.indent, match.step) +
             before.slice(match.end)
           await options.fs.writeFile(absolute, after)
+          options.checkpoints?.record({
+            tool: 'edit (whitespace-insensitive)',
+            path: relativePath,
+            before,
+            after,
+            turn: context.turn
+          })
           return {
             // Said out loud, with the lines it landed on: the caller can see that the match was tolerant
             // and go read those lines if the indentation was not what it meant.
@@ -431,6 +453,13 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
       }
       const after = before.slice(0, first) + newText + before.slice(first + oldText.length)
       await options.fs.writeFile(absolute, after)
+      options.checkpoints?.record({
+        tool: 'edit',
+        path: relativePath,
+        before,
+        after,
+        turn: context.turn
+      })
       return { text: `edited ${relativePath}` }
     }
   }
@@ -539,6 +568,68 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
+  // Undo is a tool, not a UI affordance, because the model is what breaks the file: it needs the same
+  // interface for repair that it has for damage.
+  const undo: ToolSpec = {
+    name: 'undo',
+    description:
+      'Restore files to how they were before the last write/edit in this run (refuses if a file changed since)',
+    run: async (arguments_): Promise<ToolOutput> => {
+      const store = options.checkpoints
+      if (!store) {
+        throw new AgentRuntimeError('tool', 'undo is not available in this run', {
+          detail: 'no checkpoint store was wired'
+        })
+      }
+      const requested =
+        typeof arguments_.steps === 'number' && Number.isFinite(arguments_.steps)
+          ? Math.round(arguments_.steps)
+          : 1
+      const steps = Math.min(Math.max(1, requested), 20)
+      const entries = store.peek(steps)
+      if (entries.length === 0) return { text: 'nothing to undo' }
+
+      // Validate every step before touching anything: a half-applied multi-step undo is a state nobody
+      // asked for, and the caller cannot tell which half landed.
+      const plan: Array<{ entry: CheckpointEntry; absolute: string }> = []
+      for (const entry of entries) {
+        const { absolute } = await resolveInsideRoot(options.fs, rootAbsolute, entry.path)
+        const current = await options.fs.readFile(absolute).catch(() => null)
+        if (current !== entry.after) {
+          throw new AgentRuntimeError(
+            'tool',
+            `cannot undo ${entry.path}: it changed after this run wrote it`,
+            { detail: 'restoring would overwrite a change this run did not make' }
+          )
+        }
+        if (entry.before === null && !options.fs.rm) {
+          throw new AgentRuntimeError(
+            'tool',
+            `cannot undo ${entry.path}: it did not exist before this run`,
+            { detail: 'the file system handed to this run cannot delete files' }
+          )
+        }
+        plan.push({ entry, absolute })
+      }
+
+      const restored: string[] = []
+      for (const { entry, absolute } of plan) {
+        if (entry.before === null) await options.fs.rm!(absolute)
+        else await options.fs.writeFile(absolute, entry.before)
+        restored.push(
+          entry.before === null
+            ? `${entry.path} — removed (it did not exist before turn ${entry.turn})`
+            : `${entry.path} — restored ${Buffer.byteLength(entry.before)} bytes (change from turn ${entry.turn})`
+        )
+      }
+      store.consume(plan.length)
+      return {
+        text: `undid ${plan.length} change(s):\n${restored.join('\n')}`,
+        meta: { undone: plan.length, paths: plan.map((item) => item.entry.path) }
+      }
+    }
+  }
+
   const list: ToolSpec = {
     name: 'list',
     description: 'List a directory in the workspace',
@@ -615,7 +706,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
-  return [read, write, edit, list, repoMap, search, shell]
+  return [read, write, edit, undo, list, repoMap, search, shell]
 }
 
 export const workspaceJoin = (root: string, relativePath: string): string =>
