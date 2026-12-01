@@ -15,6 +15,8 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   read: 'read',
   list: 'read',
   search: 'read',
+  // The outline only reads: it walks directories and reads files to find declarations.
+  repo_map: 'read',
   write: 'write',
   edit: 'write',
   shell: 'execute'

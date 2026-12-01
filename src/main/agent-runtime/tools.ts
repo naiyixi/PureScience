@@ -95,6 +95,213 @@ const requireString = (arguments_: Record<string, unknown>, key: string): string
   return value
 }
 
+// Whitespace drift is the commonest reason a model-supplied edit does not apply: the words are right, the
+// indentation or the trailing spaces are not. Exact match is tried first and wins. Only when it finds
+// nothing do we compare line by line with leading indentation flattened, require exactly one candidate,
+// re-indent the replacement to the block we matched, and say so in the result. A tolerant edit that reports
+// itself as exact is how a file quietly loses its formatting.
+const commonIndent = (lines: string[]): string => {
+  const indents = lines
+    .filter((line) => line.trim() !== '')
+    .map((line) => /^[ \t]*/.exec(line)?.[0] ?? '')
+  if (indents.length === 0) return ''
+  return indents.reduce((shared, next) => {
+    let index = 0
+    while (index < shared.length && index < next.length && shared[index] === next[index]) index += 1
+    return shared.slice(0, index)
+  })
+}
+
+type NormalizedMatch = {
+  start: number
+  end: number
+  firstLine: number
+  lastLine: number
+  indent: string
+  step: number
+}
+
+const findNormalizedMatch = (source: string, needle: string): NormalizedMatch[] => {
+  const sourceLines = source.split('\n')
+  const needleLines = needle.split('\n')
+  while (needleLines.length > 0 && needleLines[0].trim() === '') needleLines.shift()
+  while (needleLines.length > 0 && needleLines[needleLines.length - 1].trim() === '')
+    needleLines.pop()
+  if (!needleLines.some((line) => line.trim() !== '')) return []
+
+  // Indentation is compared as a shape, not as a width: models write two spaces where the file uses four,
+  // and a uniform-width assumption still fails there. Blank lines must answer blank lines.
+  const needleCore = needleLines.map((line) => line.trim())
+  const offsets: number[] = []
+  let offset = 0
+  for (const line of sourceLines) {
+    offsets.push(offset)
+    offset += line.length + 1
+  }
+
+  const matches: NormalizedMatch[] = []
+  for (let index = 0; index + needleLines.length <= sourceLines.length; index += 1) {
+    const window = sourceLines.slice(index, index + needleLines.length)
+    const indent = commonIndent(window)
+    const same = window.every((line, position) => {
+      const flattened = line.trim()
+      const expected = needleCore[position]
+      return expected === '' ? flattened === '' : flattened === expected
+    })
+    if (!same) continue
+    matches.push({
+      start: offsets[index],
+      end: offsets[index + needleLines.length - 1] + window[window.length - 1].length,
+      firstLine: index + 1,
+      lastLine: index + needleLines.length,
+      indent,
+      step: indentStep(window, indent, 2)
+    })
+  }
+  return matches
+}
+
+const indentWidth = (line: string): number => /^[ \t]*/.exec(line)?.[0].length ?? 0
+
+// The smallest positive indentation step in a block: 4 for a file indented in fours, 2 for one in twos.
+// `fallback` is used when the block has no nesting at all (every line at the same depth).
+const indentStep = (lines: string[], base: string, fallback: number): number => {
+  const steps = lines
+    .filter((line) => line.trim() !== '')
+    .map((line) => indentWidth(line) - base.length)
+    .filter((width) => width > 0)
+  return steps.length === 0 ? fallback : Math.min(...steps)
+}
+
+const reindent = (text: string, indent: string, step: number): string => {
+  const lines = text.split('\n')
+  const own = commonIndent(lines)
+  const ownStep = indentStep(lines, own, step)
+  return lines
+    .map((line) => {
+      if (line.trim() === '') return line
+      // Levels, not spaces: the model's two spaces and the file's four are the same level of nesting, and
+      // pasting the model's width into a four-wide file is how a block comes back visually misaligned.
+      const level = Math.round((indentWidth(line) - own.length) / ownStep)
+      return indent + ' '.repeat(Math.max(0, level) * step) + line.trim()
+    })
+    .join('\n')
+}
+
+// Declarations per language, matched line by line. Deliberately crude: a real parser per language is a
+// dependency, a build and a lockfile away, and the model only needs somewhere to start reading.
+const MAP_SKIP_DIRECTORIES = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'out',
+  'build',
+  'coverage',
+  '.next',
+  '.turbo',
+  '.cache',
+  'target',
+  '__pycache__',
+  '.venv',
+  'venv',
+  'vendor'
+])
+// Candidates are collected first and read second, because the read budget has to be spent on the files a
+// model is most likely to need. A plain alphabetical walk of this repository spends all 400 reads on docs/
+// and cli/ before it ever reaches src/ — the map said "no match" for a directory that was right there.
+const MAP_MAX_CANDIDATES = 2_000
+const MAP_MAX_FILES = 400
+const MAP_PRIORITY_DIRECTORIES = ['src', 'app', 'lib', 'packages', 'cli', 'scripts']
+const MAP_TEST_FILE = /(\.test\.|\.spec\.|(^|\/)__tests__(\/|$)|(^|\/)(test|tests)\/)/
+const MAP_MAX_FILE_BYTES = 200_000
+const MAP_DEFAULT_BUDGET = 4_000
+const MAP_MAX_BUDGET = 12_000
+
+const SYMBOL_PATTERNS: Array<{ extensions: string[]; pattern: RegExp }> = [
+  {
+    extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'],
+    pattern:
+      /^[ \t]*export[ \t]+(?:default[ \t]+)?(?:async[ \t]+)?(?:function\*?|class|const|let|var|interface|type|enum)[ \t]+([A-Za-z_$][\w$]*)/gm
+  },
+  { extensions: ['.py'], pattern: /^[ \t]*(?:async[ \t]+)?(?:def|class)[ \t]+([A-Za-z_]\w*)/gm },
+  { extensions: ['.go'], pattern: /^(?:func|type)[ \t]+(?:\([^)]*\)[ \t]*)?([A-Za-z_]\w*)/gm },
+  { extensions: ['.rs'], pattern: /^(?:pub[ \t]+)?(?:fn|struct|enum|trait)[ \t]+([A-Za-z_]\w*)/gm },
+  {
+    extensions: ['.java', '.kt', '.kts'],
+    pattern:
+      /^[ \t]*(?:public[ \t]+|private[ \t]+|protected[ \t]+)?(?:static[ \t]+)?(?:final[ \t]+)?(?:class|interface|object|fun|record)[ \t]+([A-Za-z_]\w*)/gm
+  }
+]
+
+type OutlineEntry = { line: number; name: string }
+type OutlineFile = { path: string; entries: OutlineEntry[] }
+
+const outlineOf = (contents: string): OutlineEntry[] => {
+  const entries: OutlineEntry[] = []
+  const seen = new Set<string>()
+  const lines = contents.split('\n')
+  for (const { pattern } of SYMBOL_PATTERNS) {
+    pattern.lastIndex = 0
+    let match = pattern.exec(contents)
+    while (match !== null) {
+      const name = match[1]
+      const line = contents.slice(0, match.index).split('\n').length
+      if (!seen.has(`${line}:${name}`)) {
+        seen.add(`${line}:${name}`)
+        entries.push({ line, name })
+      }
+      match = pattern.exec(contents)
+    }
+  }
+  // One line per file position, whatever language matched first; `lines` is only used to keep the order stable.
+  return entries
+    .sort((a, b) => a.line - b.line || a.name.localeCompare(b.name))
+    .filter((entry) => entry.line >= 1 && entry.line <= lines.length)
+}
+
+const mapPathRank = (path: string): number => {
+  const first = path.split('/')[0]
+  const priority = MAP_PRIORITY_DIRECTORIES.indexOf(first)
+  const depth = path.split('/').length
+  const isTest = MAP_TEST_FILE.test(path)
+  // Source trees first, then shallow files, then tests last: a declaration in src/ explains far more than
+  // the same declaration in a fixture.
+  return (
+    (priority < 0 ? MAP_PRIORITY_DIRECTORIES.length : priority) * 100 + (isTest ? 50 : 0) + depth
+  )
+}
+
+const walkWorkspace = async (
+  readdir: (
+    directory: string
+  ) => Promise<Array<{ name: string; isDirectory: boolean; size: number }>>,
+  directory: string,
+  prefix: string,
+  into: Array<{ path: string }>
+): Promise<void> => {
+  let entries: Array<{ name: string; isDirectory: boolean; size: number }>
+  try {
+    entries = await readdir(directory)
+  } catch {
+    return
+  }
+  for (const entry of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
+    if (into.length >= MAP_MAX_CANDIDATES) return
+    const relativePath = prefix === '' ? entry.name : `${prefix}/${entry.name}`
+    if (entry.isDirectory) {
+      if (MAP_SKIP_DIRECTORIES.has(entry.name) || entry.name.startsWith('.')) continue
+      await walkWorkspace(readdir, join(directory, entry.name), relativePath, into)
+      continue
+    }
+    const extension = entry.name.includes('.')
+      ? entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase()
+      : ''
+    if (!SYMBOL_PATTERNS.some((candidate) => candidate.extensions.includes(extension))) continue
+    if (entry.size > MAP_MAX_FILE_BYTES) continue
+    into.push({ path: relativePath })
+  }
+}
+
 export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] => {
   const limit = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES
   const rootAbsolute = resolve(options.root)
@@ -169,11 +376,46 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
       const before = await options.fs.readFile(absolute)
       const first = before.indexOf(oldText)
       if (first < 0) {
+        const candidates = findNormalizedMatch(before, oldText)
+        if (candidates.length === 1) {
+          const match = candidates[0]
+          const after =
+            before.slice(0, match.start) +
+            reindent(newText, match.indent, match.step) +
+            before.slice(match.end)
+          await options.fs.writeFile(absolute, after)
+          return {
+            // Said out loud, with the lines it landed on: the caller can see that the match was tolerant
+            // and go read those lines if the indentation was not what it meant.
+            text:
+              `edited ${relativePath} (exact match found nothing; whitespace-insensitive match at ` +
+              `line ${match.firstLine}${match.lastLine === match.firstLine ? '' : `–${match.lastLine}`})`,
+            meta: {
+              path: relativePath,
+              match: 'normalized',
+              firstLine: match.firstLine,
+              lastLine: match.lastLine
+            }
+          }
+        }
+        if (candidates.length > 1) {
+          // Tolerant matching must not become ambiguous matching: name the candidates, refuse the edit.
+          const lines = candidates.slice(0, 3).map((candidate) => candidate.firstLine)
+          throw new AgentRuntimeError(
+            'tool',
+            `whitespace-insensitive match for the text to replace is not unique in "${relativePath}"`,
+            {
+              detail:
+                `${candidates.length} candidates at lines ${lines.join(', ')}` +
+                `${candidates.length > 3 ? ', …' : ''}; include more surrounding context so the edit is unambiguous`
+            }
+          )
+        }
         throw new AgentRuntimeError(
           'tool',
           `"${relativePath}" does not contain the text to replace`,
           {
-            detail: `${oldText.slice(0, 80)} was not found`
+            detail: `${oldText.slice(0, 80)} was not found (neither exactly nor with indentation flattened)`
           }
         )
       }
@@ -190,6 +432,110 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
       const after = before.slice(0, first) + newText + before.slice(first + oldText.length)
       await options.fs.writeFile(absolute, after)
       return { text: `edited ${relativePath}` }
+    }
+  }
+
+  // A map is only useful if the model can trust its addresses: every entry is `path:line`, and the result
+  // says how many files did not fit the budget. It is a lexical outline (regex declarations), not a
+  // dependency graph — aider ranks its map with tree-sitter + pagerank; this one trades that for having no
+  // parser to install, and pays for it by being explicit about what it skipped.
+  const repoMap: ToolSpec = {
+    name: 'repo_map',
+    description:
+      'Outline workspace code declarations as `path:line name` (lexical outline, not a semantic index)',
+    run: async (arguments_): Promise<ToolOutput> => {
+      const query = typeof arguments_.query === 'string' ? arguments_.query.trim() : ''
+      const requestedBudget =
+        typeof arguments_.budget === 'number' && Number.isFinite(arguments_.budget)
+          ? Math.round(arguments_.budget)
+          : MAP_DEFAULT_BUDGET
+      const budget = Math.min(Math.max(200, requestedBudget), MAP_MAX_BUDGET)
+
+      const files: Array<{ path: string }> = []
+      await walkWorkspace((directory) => options.fs.readdir(directory), rootAbsolute, '', files)
+
+      const selected = [...files]
+        .sort((a, b) => mapPathRank(a.path) - mapPathRank(b.path))
+        .slice(0, MAP_MAX_FILES)
+      const outlines: OutlineFile[] = []
+      for (const file of selected) {
+        const contents = await options.fs.readFile(join(rootAbsolute, file.path)).catch(() => '')
+        const entries = outlineOf(contents)
+        if (entries.length > 0) outlines.push({ path: file.path, entries })
+      }
+
+      const needle = query.toLowerCase()
+      const ranked = outlines
+        .map((file) => {
+          const pathHit = needle !== '' && file.path.toLowerCase().includes(needle)
+          const symbolHit =
+            needle !== '' && file.entries.some((entry) => entry.name.toLowerCase().includes(needle))
+          return { ...file, score: pathHit ? 2 : symbolHit ? 1 : 0 }
+        })
+        .sort(
+          (a, b) =>
+            b.score - a.score || b.entries.length - a.entries.length || a.path.localeCompare(b.path)
+        )
+      const matched = ranked.filter((file) => file.score > 0)
+      // A query that matches nothing is answered with the whole outline plus a note, never with silence:
+      // an empty map reads as "this repo has no symbols", which is a different and wrong statement.
+      const pool = matched.length > 0 ? matched : ranked
+
+      const lines: string[] = []
+      let used = 0
+      let symbolsShown = 0
+      let filesShown = 0
+      let didNotFit = 0
+      for (const file of pool) {
+        const block = file.entries.map((entry) => `${file.path}:${entry.line} ${entry.name}`)
+        const size = block.join('\n').length + 1
+        if (used + size > budget) {
+          didNotFit += 1
+          continue
+        }
+        lines.push(...block)
+        used += size
+        filesShown += 1
+        symbolsShown += block.length
+      }
+
+      const scope =
+        `repo_map: ${filesShown} of ${pool.length} files with declarations, ${symbolsShown} symbols ` +
+        `(${selected.length} of ${files.length} files read, budget ${budget} characters)`
+      if (lines.length === 0) {
+        return {
+          text:
+            `${scope}\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and ` +
+            'Java/Kotlin declarations)',
+          meta: {
+            filesScanned: files.length,
+            filesShown: 0,
+            symbols: 0,
+            truncated: false,
+            budget,
+            query
+          }
+        }
+      }
+      const noteQuery =
+        matched.length === 0 && needle !== ''
+          ? `\n[no file or symbol matched "${query}"; showing the outline instead]`
+          : ''
+      const noteBudget =
+        didNotFit > 0
+          ? `\n[repo_map truncated: ${didNotFit} file(s) did not fit the budget — raise \`budget\` or pass \`query\`]`
+          : ''
+      return {
+        text: `${scope}\n${lines.join('\n')}${noteQuery}${noteBudget}`,
+        meta: {
+          filesScanned: files.length,
+          filesShown,
+          symbols: symbolsShown,
+          truncated: didNotFit > 0,
+          budget,
+          query
+        }
+      }
     }
   }
 
@@ -269,7 +615,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
-  return [read, write, edit, list, search, shell]
+  return [read, write, edit, list, repoMap, search, shell]
 }
 
 export const workspaceJoin = (root: string, relativePath: string): string =>
