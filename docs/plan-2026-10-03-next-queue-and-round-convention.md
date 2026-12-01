@@ -1,5 +1,73 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百三十二、本轮追加（执行器，2026-12-02 03:1x–）—— 上一轮没提交的那三份先落地；`34a04b5b8` 的两条红都不是代码；镜像工作流在本仓根本没配
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 02b47ca91`（v3.1.1 页与资产上一轮已逐项核过），主检出仍停在
+  `probe/upgrade-instrument-and-sweep`、106 个路径是会话在制 ⇒ **一个字节没碰**；本轮全部工作在
+  `/tmp/ps-r235`（`HEAD = 02b47ca91` 的隔离树）。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）没有新增可取单元；W0 的 N1 / N2 / N3 已齐（N2 的第三点本轮收口），
+  N4 的号位已被实际发版序列（2.33.12 → … → 3.1.1）越过，不再单独发一个「2.33.12」。
+
+### 一 交付：上一轮遗留的 CSV 第三个尺寸点（`277dd2c82`，已推 main）
+
+上一轮把代码与读数都跑完了，但三份改动只在 `/tmp/ps-r235` 未提交。本轮原样重放并落库：
+
+| 文件 | 内容 |
+| --- | --- |
+| `e2e/fixtures/fake-opencode.mjs` | `CSV_HUGE_PROMPT` / `HUGE_CSV_ROWS = 360_000`；`createHugeCsvArtifact` 先从路由表读 `PURESCIENCE_ARTIFACT_ALLOWED_IMPORT_ROOTS`，把文件写到该根，再以 `source: {kind:'localPath'}` 附上（写系统 temp 会被 `outside allowed artifact import roots` 拒） |
+| `e2e/certification/csv-preview-large-file.spec.ts` | 第三支：360k 行 / 20.5 MiB，冷窗口断言 `102 rows` + `100+ rows`，打印点击→可交互耗时 |
+| `docs/evidence/2026-12-04-baseline.md` | §四·甲 补第三点（五次 388/179/186/172/299 ms，中位 **186 ms**；进程树峰值 625/628 MB）；边界里那条「没有第三点」改成实测与写盘根的依据；§六 第 1 格收口 |
+
+判据（本机现取）：`eslint --no-cache` 两文件 **0 problem**；`typecheck:node` **0**
+（**必须** `NODE_OPTIONS=--max-old-space-size=8192`——默认堆下 tsc 被 V8 打死，栈里是
+`node::StartExecution` 那一串，退出码会被管道吃掉，别当成「绿」）；`scripts/pre-push-checks.sh` 全过
+（敏感词零命中、README/CHANGELOG 版本核对、双语同步、脚本入口 83 个可解析、新增文件 lint 2 个 0 problem）。
+
+边界：**e2e 那条 spec 本轮没有重跑** —— 空闲页 ≈ 61 MB、`swap used 8.0/9.2 GB`，139 支连跑照旧不解封；
+上一轮同一份代码（同一棵 `02b47ca91` + 这三份改动）整份 spec **3 passed (1.4m)**。CI 会按同一条命令再跑一次。
+
+### 二 现取读数：`34a04b5b8` 的两条红都是基础设施，不是代码
+
+| 车道 | 读数 |
+| --- | --- |
+| `Nightly` `46698263397` | `Verify` **success**；三平台 build **success**；`Build macos-arm64` **cancelled**（17:23:44Z→17:38:57Z，`steps` 为空 ⇒ 抢不到 runner）；`publish` **skipped** |
+| `Windows Full Test` `46698263521` | 分片 **5/8 失败在 `Install dependencies`**，日志逐字 `npm error code: 'ECONNRESET'`, `attemptNumber: 1`, `retriesLeft: 2`；其余 7 个分片 **success** |
+
+两条都按「没抢到机器 / 装依赖时网络抖」定性，不按测试红处理；本轮这笔推送后 Windows 全量重跑已全绿（见下）。
+
+### 三 具名发现：`Mirror to website` 那条红是「仓库里没配」，不是流程坏了
+
+`46700458032`（`02b47ca91` 上的 dispatch）红在 `Generate version.json`，日志逐字
+`mirror not enabled: CDN_BASE_URL is unset …`。现取仓库变量只有 `PURESCIENCE_MAC_TEAM_ID`，
+secrets 里也没有 `S3_*` ⇒ **这条工作流在本仓是一条未配置的遗留路径**；线上自更新 feed 由服务端的
+同步 cron 提供，不走它。现取（03:19 CST）：
+
+| feed / 资产 | 读数 |
+| --- | --- |
+| `latest-mac.yml` / `latest.yml` / `latest-linux.yml` | 均 HTTP **200**，`version: 3.1.1` |
+| mac arm64 安装包 | HTTP **200**，`content-length: 296191599` —— 与 feed 里的 `size` 逐字节相同 |
+
+需拍板（本轮不动，动了就是发布侧风险）：给这条工作流补 `CDN_BASE_URL`/`S3_*`，或直接删掉它，
+别让它每次 dispatch 都留一个红。
+
+### 四 本轮这笔的 CI（`277dd2c82206b7ddfc5d0e5069ef1d429090c2f8`）
+
+- `Windows Full Test` `46724778562`：**success**（8/8 分片）。
+- `Nightly` `46724778455`：`Verify` **success**（19:39Z）；四平台 build 起跑中，`Build macos-arm64` 排队
+  （打包态 a11y 在它第 22 步；成即算「连续两跑」的第二份读数，`retries: 1` 的收紧判据就看这一跑）。
+
+### 五 下一轮第一步
+
+1. 读 `46724778455` 的 `Build macos-arm64` 终态：绿 ⇒ 把 a11y 第二份读数（9 passed 那条）与本次跑次写进
+   `docs/evidence/2026-12-01-dark-theme-remaining-surfaces.md`，再据此判 `playwright.config.ts` 的 `retries: 1`
+   要不要收紧；`cancelled` ⇒ 按「抢不到机器」rerun 整条 run，别重跑单个 job。
+2. 图表面板那一格（#80）已有 issue 与判据二选一，**需要拍板**：判位图像素（新仪器 + 误报口径）还是判
+   捕获侧样式（matplotlib rcParams 契约）。默认按低风险走「判样式」，但先要把内核侧有没有样式下发读清。
+3. 队列：B 段只剩 M2（拍板）；W1 的自研 Agent 接线要动 `src/main/ipc.ts` 与 `src/main/settings/**`，
+   两处仍在会话手上 ⇒ 等它们落定再接；期间只做取证/文档/CI 侧单元。
+
 ## 二百三十一、本轮追加（执行器，2026-12-02 00:5x–）—— v3.1.1 页落、打包态 a11y 首份全绿；闸门不再把一个 502 当成「车道没证明自己」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
