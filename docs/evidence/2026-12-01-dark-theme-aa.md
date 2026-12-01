@@ -66,10 +66,13 @@
 1. **`alert dialogs hand focus back to their opener as well` 在本机红**，但它是**既有 flake 不是本单元引入**：
    在**未改动的 `origin/main`（`/tmp/ps-base`，同一份构建）上单跑同样红**（`:309 settings toBeVisible` 超时，
    Escape 把两层一起关掉）。它在整份跑的第一趟里是绿的。⇒ 归到 #77 那类不稳定，不含在本单元读数里。
-2. **采样器不是全量审计**：背景是渐变/图片、`opacity<0.35`、或 computed 颜色非 rgb（`oklch` 等）的节点被跳过；
-   比值取「第一个不透明祖先」，不做半透明合成（`rgba` 的 `a` 只用来判是否不透明）。axe 的 incomplete 项也没逐条人工复核。
-3. **只量了六个面**：首页 / 新建项目 / 工作区 / 设置 / 权限请求 / 文件预览。其余深色界面（Notebook、图表面板、
-   PDF 预览 …）没有读数，别把本文档读成「深色全清」。
+2. **采样器不是全量审计**：背景是渐变/图片、`opacity<0.35` 的节点被跳过；比值取「第一个不透明祖先」。
+   `oklch/oklab` 读不出与半透明字被跳过这两条**已在 `2026-12-01-dark-theme-remaining-surfaces.md` §二 补掉**
+   （canvas 转色、单层 alpha 合成、跳过逐条列名、`judged` 计数）。axe 的 incomplete 项仍未逐条人工复核。
+3. **只量了六个面**：首页 / 新建项目 / 工作区 / 设置 / 权限请求 / 文件预览。**PDF 预览与 Notebook 的深色读数
+   已补**（见 `2026-12-01-dark-theme-remaining-surfaces.md` §四，axe 0 blocking、37 / 74 个节点判过、0 低于 AA）。
+   **图表面板仍是未测量**：产品里没有 DOM 图表组件，图形是内核捕获的位图，DOM 采样器判不到（同档 §六 第 1 条）⇒
+   别把本文档读成「深色全清」。
 4. **没提视觉基准 PNG**：`e2e/visual-regression.spec.ts:17` 断言 `html` **不带** `.dark`，基准图全是浅色 ⇒ 深色
    token 变化不撞视觉门，本轮没有重生成、也没有需要逐字节比对的图。
 5. **`--text-100/200/300` 的抬升是可见的观感变化**（深色下二级/三级灰字明显更亮）。这是为 AA 付的代价，不是

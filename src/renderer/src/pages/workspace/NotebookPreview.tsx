@@ -436,11 +436,22 @@ const TerminalInput = ({
           autoComplete="off"
           className="min-h-0 flex-1 resize-none bg-transparent font-mono text-xs text-text-000 outline-none placeholder:text-text-300 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="kernel-terminal-input"
+          // The listbox below is this field's autocomplete, so the field carries the combobox role; without
+          // it `aria-expanded`/`aria-controls` are unsupported attributes on a plain textarea (axe:
+          // aria-allowed-attr, critical) and a screen reader gets no signal that suggestions are open.
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={() => setShowSuggestions(false)}
           aria-expanded={showSuggestions ? 'true' : 'false'}
           aria-controls={showSuggestions ? 'kernel-variable-suggestions' : undefined}
+          aria-activedescendant={
+            showSuggestions && suggestions.length > 0
+              ? `kernel-variable-suggestion-${suggestionIndex}`
+              : undefined
+          }
         />
       </div>
       {showSuggestions && suggestions.length > 0 ? (
@@ -456,6 +467,7 @@ const TerminalInput = ({
               key={name}
               type="button"
               role="option"
+              id={`kernel-variable-suggestion-${index}`}
               aria-selected={index === suggestionIndex}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {

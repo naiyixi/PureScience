@@ -440,6 +440,12 @@ const PreviewTab = ({
       <button
         type="button"
         tabIndex={-1}
+        // The tab list may expose only `role="tab"` children (axe: aria-required-children), and this
+        // wrapper is `role="presentation"`, so its children are hoisted into the list. The X is a pointer
+        // affordance only — it is out of the tab order by design — and the keyboard/AT path to the same
+        // command is the tab's own context menu (Shift+F10 / menu key), so it stays hidden from the
+        // accessibility tree rather than masquerading as a second tab.
+        aria-hidden="true"
         className={cn(
           'shrink-0 rounded-sm p-0.5 outline-none hover:bg-bg-000/60 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50',
           isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'

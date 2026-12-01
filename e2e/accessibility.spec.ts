@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Page } from 'playwright'
 import { test } from './fixtures/electron-app'
+import { createProject, sendPrompt } from './certification/helpers'
 
 const AXE_PATH = resolve(process.cwd(), 'node_modules/axe-core/axe.min.js')
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -55,7 +56,13 @@ type LowContrastText = {
   fontWeight: number
 }
 
-const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
+type SkippedText = { selector: string; text: string; reason: string }
+
+// #79: a skip is "not judged", so the instrument now says which nodes it did not judge and why,
+// instead of dropping them silently and letting a green line mean "clean" when it meant "unmeasured".
+const lowContrastText = async (
+  page: Page
+): Promise<{ offenders: LowContrastText[]; skipped: SkippedText[]; judged: number }> =>
   page.evaluate(() => {
     const parse = (value: string): [number, number, number, number] | null => {
       const match = /rgba?\(([^)]+)\)/.exec(value)
@@ -66,6 +73,25 @@ const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
         .map((part) => Number.parseFloat(part))
       if (parts.length < 3 || parts.some(Number.isNaN)) return null
       return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
+    }
+    // Tailwind v4 writes colours as `oklab(…)`/`oklch(…)` in computed styles, which the rgb pattern
+    // cannot read — every such node used to be dropped before it was judged, which is how "0 offenders"
+    // could coexist with "most of the text never measured". Paint it on a 1×1 canvas instead: the
+    // browser does the conversion, and `CSS.supports` guards the fallback so an unparseable value
+    // cannot silently read as black.
+    const probe = document.createElement('canvas')
+    probe.width = 1
+    probe.height = 1
+    const probeContext = probe.getContext('2d', { willReadFrequently: true })
+    const parseColor = (value: string): [number, number, number, number] | null => {
+      const direct = parse(value)
+      if (direct) return direct
+      if (!probeContext || !globalThis.CSS?.supports?.('color', value)) return null
+      probeContext.clearRect(0, 0, 1, 1)
+      probeContext.fillStyle = value
+      probeContext.fillRect(0, 0, 1, 1)
+      const data = probeContext.getImageData(0, 0, 1, 1).data
+      return [data[0], data[1], data[2], data[3] / 255]
     }
     const channel = (value: number): number => {
       const v = value / 255
@@ -86,6 +112,10 @@ const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
     }
 
     const found: LowContrastText[] = []
+    const skipped: Array<{ selector: string; text: string; reason: string }> = []
+    // Which nodes actually reached a ratio. Without it "0 below AA, 0 skipped" is also what a surface
+    // with no text at all prints, so a green line could not be told apart from an empty one.
+    let judged = 0
     for (const node of Array.from(document.querySelectorAll('body *'))) {
       // Only elements painting their own text: wrappers inherit a colour and would double-count.
       const ownText = Array.from(node.childNodes)
@@ -97,26 +127,65 @@ const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
       const rect = node.getBoundingClientRect()
       if (rect.width < 1 || rect.height < 1) continue
       const style = window.getComputedStyle(node)
-      if (style.visibility === 'hidden' || Number(style.opacity) < 0.35) continue
+      const note = (reason: string): void => {
+        skipped.push({ selector: describe(node), text: ownText.slice(0, 40), reason })
+      }
+      if (style.visibility === 'hidden') {
+        note('visibility: hidden')
+        continue
+      }
+      if (Number(style.opacity) < 0.35) {
+        note(`opacity ${style.opacity} < 0.35`)
+        continue
+      }
 
-      const color = parse(style.color)
-      if (!color) continue
+      const color = parseColor(style.color)
+      if (!color) {
+        note(`colour not in rgb form: ${style.color}`)
+        continue
+      }
+      // A fully transparent span paints nothing: pdf.js keeps its selectable text layer that way on
+      // top of the canvas glyphs. Judging its colour would judge a ghost, so it is named, not scored.
+      if (color[3] === 0) {
+        note('fully transparent text (paints nothing)')
+        continue
+      }
 
       let background: [number, number, number, number] | null = null
+      let gradient = false
       let cursor: Element | null = node
       while (cursor && !background) {
         const cursorStyle = window.getComputedStyle(cursor)
-        if (cursorStyle.backgroundImage !== 'none') break
-        const parsed = parse(cursorStyle.backgroundColor)
+        if (cursorStyle.backgroundImage !== 'none') {
+          gradient = true
+          break
+        }
+        const parsed = parseColor(cursorStyle.backgroundColor)
         if (parsed && parsed[3] >= 0.999) background = parsed
         cursor = cursor.parentElement
       }
-      if (!background) continue
+      if (!background) {
+        note(gradient ? 'gradient/image background' : 'no opaque ancestor background')
+        continue
+      }
 
       const fontSize = Number.parseFloat(style.fontSize)
       const fontWeight = Number.parseInt(style.fontWeight, 10)
       const minimum = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700) ? 3 : 4.5
-      const ratio = contrast(color, background)
+      // Text is often written with an alpha (`text-muted-foreground/70`), which used to be dropped as
+      // "not judged". Compositing it over the background is what the reader actually sees, so it is
+      // judged on that value instead — one layer only; ancestor `opacity` is not composited here.
+      const effective: [number, number, number, number] =
+        color[3] >= 1
+          ? color
+          : [
+              color[0] * color[3] + background[0] * (1 - color[3]),
+              color[1] * color[3] + background[1] * (1 - color[3]),
+              color[2] * color[3] + background[2] * (1 - color[3]),
+              1
+            ]
+      const ratio = contrast(effective, background)
+      judged += 1
       if (ratio + 0.001 < minimum) {
         found.push({
           selector: describe(node),
@@ -132,12 +201,19 @@ const lowContrastText = async (page: Page): Promise<LowContrastText[]> =>
         })
       }
     }
-    return found
+    return { offenders: found, skipped, judged }
   })
 
 const expectNoLowContrastText = async (page: Page, surface: string): Promise<void> => {
-  const offenders = await lowContrastText(page)
-  console.log(`[a11y-contrast] ${surface}: ${offenders.length} text node(s) below AA`)
+  const { offenders, skipped, judged } = await lowContrastText(page)
+  console.log(
+    `[a11y-contrast] ${surface}: ${judged} text node(s) judged, ${offenders.length} below AA, ${skipped.length} skipped (not judged)`
+  )
+  if (judged === 0)
+    console.log(`[a11y-contrast]   nothing judged on this surface — the green proves no text`)
+  for (const entry of skipped.slice(0, 12)) {
+    console.log(`[a11y-contrast]   skipped: ${entry.reason} ${entry.selector} "${entry.text}"`)
+  }
   for (const entry of offenders.slice(0, 12)) {
     console.log(
       `[a11y-contrast]   ${entry.ratio} (${entry.fontSize}px/${entry.fontWeight}) ${entry.selector} "${entry.text}"`
@@ -309,6 +385,48 @@ test('has no blocking accessibility violations in the dark theme', async ({ app 
   await waitForFiniteAnimations(page)
   await expectNoBlockingViolations(page, 'File preview dialog (dark)')
   await expectNoLowContrastText(page, 'File preview dialog (dark)')
+})
+
+// #79: the surfaces #76 left without a reading, measured in the dark theme with the same instrument.
+// Both are reached through the product's own write path — the fixture agent writes a real PDF through the
+// artifact tool, and the provenance fixture runs a real Bash cell through the notebook MCP and promotes
+// the notebook pane on its own — so the text sampled here is the product's output, not the test's.
+test('has no blocking accessibility violations in the dark data surfaces', async ({ app }) => {
+  let page = await app.completeOnboarding()
+  await expect(page.getByRole('region', { name: 'Projects' })).toBeVisible()
+  await page.getByRole('button', { name: /^Theme:/ }).click()
+  await page.getByRole('menuitem', { name: /Dark/ }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  page = await app.configureFakeAgent()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await createProject(page, 'Dark data surfaces')
+
+  // PDF preview: opened the way a reader opens it, from the generated-file card in the transcript.
+  await sendPrompt(page, 'Create a region drawing PDF.', 'Region PDF ready for session', 90_000)
+  await page.getByRole('button', { name: 'Preview generated file region-evidence.pdf' }).click()
+  await expect(page.locator('[data-slot="pdf-region-toggle"]')).toBeVisible({ timeout: 60_000 })
+  await waitForFiniteAnimations(page)
+  await expectNoBlockingViolations(page, 'PDF preview (dark)')
+  await expectNoLowContrastText(page, 'PDF preview (dark)')
+
+  // The preview stage keeps one tab per surface, so the notebook is activated the way a reader does it.
+  // Notebook: a real run leaves a recorded cell with its output and receipt, and the pane promotes itself.
+  await sendPrompt(
+    page,
+    'Create a provenance artifact.',
+    'Artifact provenance verified for session',
+    120_000
+  )
+  const pane = page.getByTestId('kernel-notebook-pane')
+  await expect(pane).toBeAttached({ timeout: 60_000 })
+  const notebookTab = page.getByRole('tab', { name: 'Notebook', exact: true })
+  await expect(notebookTab).toBeVisible({ timeout: 60_000 })
+  if (!(await pane.isVisible())) await notebookTab.click()
+  await expect(pane).toBeVisible({ timeout: 30_000 })
+  await expect(pane.getByTestId('notebook-cell').first()).toBeVisible()
+  await waitForFiniteAnimations(page)
+  await expectNoBlockingViolations(page, 'Notebook pane (dark)')
+  await expectNoLowContrastText(page, 'Notebook pane (dark)')
 })
 
 // #73 的第三条验收：权限请求卡能用键盘完成一次真实审批。

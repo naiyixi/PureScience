@@ -1,5 +1,58 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十七、同一轮续做（执行器，2026-12-01 07:5x–）—— #79 的两个面取到读数、各揪一条 critical；图表面板仍是未测量
+
+### 〇 开工核对（防重做 + 并发）
+
+- 进轮共享树仍停在 `probe/upgrade-instrument-and-sweep`（`HEAD f38e26f2`），138 个在制路径**一个字节没碰**；
+  本轮全部工作在上一轮留下的 `/tmp/ps-r227`（`probe/dark-remaining-surfaces`，基线 `origin/main = b5afaa07a`）里。
+- `git log --since=3 days` 与本档「已完成」清单核对：#79 不在任何已完成清单里；上一轮只差「读复测 → 门禁 → 变异 → 落档 → 推送」。
+- 队列仍 B 段耗尽（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）；C 段外部阻塞 ⇒ 继续把 #79 收口。
+
+### 一 交付（五个文件，相对 `b5afaa07a`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `e2e/accessibility.spec.ts` | 新用例 `dark data surfaces`（PDF + Notebook，走产品自己的写入路径）+ 采样器四处补洞：`oklab/oklch` 经 canvas 转色（`CSS.supports` 守卫）、半透明字按单层 alpha 合成判、跳过项逐条列名、新增 `judged` 计数（`judged===0` 额外打一行） |
+| `src/renderer/src/pages/workspace/PreviewPanel.tsx` | 预览 tab 的关闭 X 加 `aria-hidden="true"`（presentation 包装层把它提升成 tablist 直接子节点 ⇒ axe `aria-required-children` critical） |
+| `src/renderer/src/pages/workspace/NotebookPreview.tsx` | 终端输入框补 combobox 角色族 + `aria-activedescendant`，option 补 `id`（`aria-expanded`/`aria-controls` 挂在 `textarea` 上 ⇒ axe `aria-allowed-attr` critical） |
+| `docs/evidence/2026-12-01-dark-theme-remaining-surfaces.md` | 新证据档：仪器三处补洞、两条缺陷、逐面读数、变异、边界 |
+| `docs/evidence/2026-12-01-dark-theme-aa.md` | §五 第 2/3 条回写：仪器限制已补；「其余深色界面没读数」→ 指向新档，图表面板具名仍未测量 |
+
+### 二 读数
+
+| 面（深色，真窗口） | axe blocking | judged | 低于 AA | 跳过 |
+| --- | --- | --- | --- | --- |
+| PDF preview | 0（改前 `aria-required-children` critical） | 37 | 0 | 3 条具名（1 隐藏 + 2 全透明 pdf.js 选区层） |
+| Notebook pane | 0（改前 `aria-allowed-attr` critical） | 74 | 0 | 2 条具名（隐藏文件名胶囊） |
+| 六面回归 | 0 | 43/50/17/109/25/53 | 0 | 仅文件预览 1 条隐藏 |
+
+- **变异**：`.dark` 灰阶换回 `62/56/50%` → 重建 → 新用例 **1 failed**（`color-contrast` serious，样本 `text-text-300 "834 B"` / `text-text-200 "Reviewer"` / `text-text-300 "Review error · no verdict"`）；恢复 → **2 passed (19.4s)**。
+- **旧仪器的洞（本轮实测）**：`text-muted-foreground/70` 这类半透明字、`oklab()` 颜色此前**从未被判**，绿行不区分「判过且干净」与「没判」——现已逐条可查。
+
+### 三 门禁
+
+| 项 | 读数 |
+| --- | --- |
+| `npx playwright test e2e/accessibility.spec.ts -g dark` | **2 passed (19.4s)** |
+| 整份 a11y 规格 | **8 passed / 1 failed**（仅 `alert dialogs hand focus back…`，#76 档 §五 1 已用未改动 main 复现的既有 flake；本轮三个文件不走那条焦点路径） |
+| 定向 vitest（PreviewPanel ×2 + NotebookPreview ×3） | **5 files / 73 passed** |
+| `typecheck:node` / `:web`（8192 堆） | **0 / 0** |
+| eslint（三个改动文件） | **0 error**（NotebookPreview 的 1 条 hooks warning 在 HEAD 上同样存在） |
+
+### 四 边界与具名未办
+
+1. **图表面板仍未测量**：依赖里没有图表库（只有 `@streamdown/mermaid`），Notebook 图形是 `<img src="data:image/…">` 位图，刻度/图例/hover 读数都在像素里 ⇒ 同一套 DOM 仪器判不到，判它需位图像素级分析＝新仪器（#79 明写「别新造」）。下一轮单独立案，不混进 #79。
+2. PDF 页面正文是 canvas 光栅，能判的只有 DOM 层（工具条/页码/缩放/标签栏/审阅面板）。
+3. 祖先 `opacity` 未合成；渐变/图片背景仍只跳过不判（本轮读数未命中）。
+4. 只取 macOS 未打包产物读数。
+
+### 五 下一轮第一步
+
+- ① 读本笔推送后的 `Windows Full Test` + `Nightly`（完整 40 位 SHA）；红当场修。
+- ② #79 评论贴着本档 §二 读数；图表面板的位图判据另开一条 issue（写清判像素还是判样式）。
+- ③ 之后回到队列：B 段只剩 M2（⛔ 拍板），可取 `round-candidates` 里的「空闲内核观测/回收」或排期档下一格。
+
 ## 二百二十六、本轮追加（执行器，2026-12-01 03:2x–05:0x）—— v3.0.0 发布核验逐项对上；深色态那笔进主干（Windows 全绿、Nightly 未抢到机器）；顺手揪出「内置 Agent 是孤岛」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
