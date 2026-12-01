@@ -214,8 +214,13 @@ describe('a closed console reader on a real pipe', () => {
     const unguarded = await runArm(false)
     const guarded = await runArm(true)
 
-    expect(unguarded).toContain('UNCAUGHT EPIPE')
-    expect(guarded).toContain('PIPE-ERROR EPIPE')
+    // Which errno surfaces depends on how far the write got before the reader vanished: a write that never
+    // reached the socket reads ENOTCONN, one that did reads EPIPE (and a reset reads ECONNRESET). Pinning
+    // EPIPE alone made this pass on a laptop and fail on a CI runner that closes the descriptor sooner; the
+    // property under test is "the guard caught it", not which code the kernel chose.
+    const pipeCode = /(EPIPE|ENOTCONN|ECONNRESET)/
+    expect(unguarded).toMatch(new RegExp(`UNCAUGHT ${pipeCode.source}`))
+    expect(guarded).toMatch(new RegExp(`PIPE-ERROR ${pipeCode.source}`))
     expect(guarded).not.toContain('UNCAUGHT')
   }, 30_000)
 })
