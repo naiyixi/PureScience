@@ -1,5 +1,91 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百三十一、本轮追加（执行器，2026-12-02 00:5x–）—— v3.1.1 页落、打包态 a11y 首份全绿；闸门不再把一个 502 当成「车道没证明自己」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 0f77bf704`（= `v3.1.1^{commit}`，上一轮按「该 tag 无页」改指到它）；
+  主检出仍在 `probe/upgrade-instrument-and-sweep`（落后 main 154 笔）且有 **138 个在制路径** ⇒ 一个字节没碰，
+  本轮全部工作在隔离树 `/tmp/ps-r235`（detached，从 `origin/main` 起，`node_modules` 软链主树）。
+- 在飞只有 `Release` `46672503061`（tag ref，attempt 3）—— 推送 main 不会取消它。
+- 队列核对：W0（N1 ✅ issue 台账 / N2 度量基线进行中 / N3 ✅ e2e 基线 / N4 ✅ 2.33.12 已发）见
+  `docs/plan-2026-11-28-three-axis-release-train.md`；§二百三十 自己写下的下一步第一条正是本轮的两件事。
+
+### 一 v3.1.1 发布核验（全部现取；`46672503061` attempt 3）
+
+`preflight` / `Verify` / 四平台 `Build` / 两架构 `Notarize + staple` / `publish` 全 **success**；
+`windows-upgrade-smoke` 落笔时仍 `in_progress`（它 depends on publish，不影响页与资产）。
+
+| 判据 | 读数 |
+| --- | --- |
+| 页状态 | `gh release list` ⇒ `PureScience v3.1.1  Latest  v3.1.1`，非 draft、非 prerelease |
+| 资产 | **17 件**（四平台安装包 + `SHA256SUMS.txt` / `RELEASE-CERTIFICATION.json` / `version.json` / 4 份 feed YAML / `*-mac.yml` 两档 / win blockmap） |
+| 与提交绑死 | `RELEASE-CERTIFICATION.json.sourceSha = 0f77bf704e4ac091508258d431ad9a9d88f8b575` = `git rev-parse 'v3.1.1^{commit}'` 逐字符相同 |
+| 校验和 | `SHA256SUMS.txt` **8 条逐条**等于 GitHub 自己算的 asset `digest`（0 处不一致） |
+| 下载页数据 | `version.json.downloads` **5 条**的 `sha256`/`size` 逐条等于 asset `digest`/`size` |
+| 正文 | **82,765 字节**；`release-notes:` 噪声行 **0**；v3.1.1 头条（fifth agent backend / 7.2 s initialize）出现 **1** 次 |
+
+### 二 打包态 a11y 的首份绿读数（§二百三十 §二 那条红的复核）
+
+`build / Build macos-arm64`（job `142813794423`）第 22 步 `Run desktop accessibility checks`
+**completed / success**，套件自己汇总 **9 passed (2.2m)**（上一份同一步是 `9 passed / 1 failed`，
+红在 `scrollable-region-focusable`；`c97ad57a5` 给代码块滚动器补的键盘入口就在这一版里）。
+
+| 面（深色） | judged | 低于 AA | 跳过（未判） |
+| --- | --- | --- | --- |
+| Home | 48 | 0 | 0 |
+| New project dialog | 56 | 0 | 0 |
+| Workspace | 17 | 0 | 0 |
+| Settings | 110 | 0 | 0 |
+| Permission request | 25 | 0 | 0 |
+| File preview dialog | 56 | 0 | 1（`visibility: hidden`） |
+| PDF preview | 35 | 0 | 3（hidden ×1、全透明 ×2） |
+| Notebook pane | 74 | 0 | 2（hidden） |
+| 键盘 | `[a11y-keyboard] reached Allow once after 22 Tab presses` | | |
+
+⇒ §二百三十 §二 那张表里红的第三行在**这一版**上转绿；回填见 §二百三十 表下新加的注。
+
+### 三 交付：闸门读 502 不再冒充「连续数不够」（`34a04b5b8`，已推）
+
+`Release` `46672503061` 的 **attempt 2** 死在 preflight，逐字：
+
+```
+windows gate streak: GitHub answered 502 for /actions/runs/…/jobs?per_page=30
+```
+
+退出码 2 与「连续数不够」共用同一个出口 ⇒ 一次 API 抖动被下游读成车道的否判决。修法在请求层：
+
+| 文件 | 内容 |
+| --- | --- |
+| `scripts/windows-gate-streak.mjs` | `api`/`jobLog` 拆成 `*Once`（单发）+ `withRetry`（408/425/429/5xx 与无状态网络错重试 3 次，退避 1s/2s；其余 4xx 首次即抛）；`GitHubRequestError` 带 `status`，判据不再靠字符串；导出 `withRetry` / `isRetryableRequestFailure` 供用例钉住 |
+| `scripts/windows-gate-streak.test.ts` | 新增 4 例：502 第 3 次成功且退避为 `[1000,2000]`、403 只调 1 次（错误文案仍点名缺 token）、503 用尽后原样抛且 `status=503`、无状态失败可重试而 404/401 不可 |
+
+| 门 | 读数 |
+| --- | --- |
+| 该文件 | **13 passed** |
+| `vitest scripts/windows-gate-streak.test.ts scripts/ci` | **24 files / 292 passed** |
+| `typecheck:node` / `:web`（隔离树，`NODE_OPTIONS=8192`） | **0 / 0** |
+| `eslint --no-cache` 两文件 | **0 problem** |
+| 变异（`attempts` 改 1） | 恰 **2 例**转红；还原后 13 passed |
+| `scripts/pre-push-checks.sh` | 全过 |
+
+### 四 边界（具名）
+
+1. **没有在真 502 上再跑一次**：这条修法的判据是单测 + 变异；下一次真遇到 5xx 时，日志应出现重试后
+   的成功读数（或三次后仍抛出，但那时是「GitHub 真的挂了 3 次」，不是「车道的否判决」）。
+2. `62d9ddaa9` 的 `Nightly` `46664686295` 整趟 **failure**，但七个作业里唯一非 success 的是
+   `Build macos-arm64` **cancelled**（runner 没抢到，与 issue #77 同族）；`Build windows-x64` 与 `Verify` 都 success
+   ⇒ **不是代码红**，本轮不修、只点名。
+3. a11y 车道仍是 `retries: 1`（`playwright.config.ts:12`）：本轮绿是首跑过，但「收紧成 `--retries=0`」仍
+   需要连续两跑读数，未做。
+4. 第三点 CSV（24 MB / 360k 行）仍卡夹具 inline 载荷上限，需 `localPath` 夹具 —— 本轮未做。
+
+### 五 下一轮第一步
+
+1. 读 `34a04b5b8` 的 `Windows Full Test` + `Nightly` 终态（40 位 SHA；mac runner 抢不到就 rerun 整条 run）。
+2. 补 W0 N2 的第三点 CSV（`localPath` 夹具），或把 a11y `retries` 的连续两跑读数取了。
+3. 队列：W1（自研 Agent MVP，12-05 起）开工前把 M2（本地解析模型资产）与空闲内核回收两条拍板项摆上桌面。
+
 ## 二百三十、本轮追加（执行器，2026-12-01 19:2x–）—— 打包态第一条 a11y 读数就是红的：代码块的滚动容器只有滚轮能到
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
@@ -28,6 +114,10 @@
 | --- | --- |
 | 启动/首页、核心对话框与工作台、权限与文件预览、深色主题、深色数据面、键盘审批、Escape 回焦、两处 opener 回焦 | **9 passed** |
 | `has no blocking accessibility violations in the dark data surfaces` | **failed** |
+
+> **复核（2026-12-02，§二百三十一 §二）**：同一步在 `v3.1.1`（`0f77bf704`）的 `Build macos-arm64`
+> 第 22 步上 **9 passed (2.2m)**，`scrollable-region-focusable` 不再出现；八个深色面的 judged/低于 AA
+> 逐面记在 §二百三十一。上面这张表说的是 `cddbb928d` 那一趟，不改写。
 
 失败原因不是竞态，重试两次报同一节点：
 
