@@ -5024,6 +5024,7 @@ export const zh = {
   'a11y.removeFailedAttachment': '移除失败的附件 {name}',
   'a11y.parentDirectory': '{action}上级目录',
   'a11y.scrollablePreview': '{name} 可滚动预览',
+  'a11y.scrollableCode': '可滚动代码块',
   'a11y.stepStatus': '{step} 状态：{status}',
   'connectorImport.diag.required': '缺少 {path}。',
   'connectorImport.diag.typeString': '{path} 必须是字符串。',

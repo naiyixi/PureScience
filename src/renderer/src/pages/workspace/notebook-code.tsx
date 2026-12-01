@@ -41,7 +41,16 @@ const NotebookCodeBlock = ({
           <Copy className="size-3.5" aria-hidden="true" />
         )}
       </button>
-      <div className="overflow-auto">
+      {/* A scroll container that only answers the wheel/trackpad leaves keyboard and screen-reader users
+          unable to reach code past the fold; axe flags exactly that as `scrollable-region-focusable`.
+          Making it a focusable, named region fixes it, and the ring shows a sighted keyboard user where
+          focus went. */}
+      <div
+        className="overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+        tabIndex={0}
+        role="region"
+        aria-label={t('a11y.scrollableCode')}
+      >
         <pre className="m-0 w-max min-w-full p-4 font-mono text-[13px] leading-[1.5]">
           <code>
             <HighlightedCodeLines

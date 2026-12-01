@@ -4965,6 +4965,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'a11y.removeFailedAttachment': '移除失敗的附件 {name}',
   'a11y.parentDirectory': '{action}上層目錄',
   'a11y.scrollablePreview': '{name} 可捲動預覽',
+  'a11y.scrollableCode': '可捲動程式碼區塊',
   'a11y.stepStatus': '{step} 狀態：{status}',
   'connectorImport.diag.required': '缺少 {path}。',
   'connectorImport.diag.typeString': '{path} 必須是字串。',

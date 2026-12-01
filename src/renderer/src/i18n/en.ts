@@ -5417,6 +5417,7 @@ export const en: Record<ZhKey, string> = {
   'a11y.removeFailedAttachment': 'Remove failed attachment {name}',
   'a11y.parentDirectory': '{action} parent directory',
   'a11y.scrollablePreview': '{name} scrollable preview',
+  'a11y.scrollableCode': 'Scrollable code block',
   'a11y.stepStatus': '{step} status: {status}',
   'connectorImport.diag.required': 'Missing {path}.',
   'connectorImport.diag.typeString': '{path} must be a string.',
