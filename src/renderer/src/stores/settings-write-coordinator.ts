@@ -5,6 +5,7 @@ export type SettingsWriteKey =
   | 'scenarioModels'
   | 'reasoningEffort'
   | 'notifications'
+  | 'builtinAgent'
   | 'conversationSkillImport'
   | 'closePreference'
   | 'useIntent'
@@ -18,6 +19,7 @@ export type SettingsWriteKey =
 export type OptimisticSettingsWriteKey =
   | 'reasoningEffort'
   | 'notifications'
+  | 'builtinAgent'
   | 'conversationSkillImport'
   | 'closePreference'
   | 'useIntent'

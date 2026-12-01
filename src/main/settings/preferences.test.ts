@@ -33,6 +33,7 @@ describe('SettingsPreferencesModule', () => {
     await expect(preferences.getSnapshot()).resolves.toEqual({
       reasoningEffort: 'default',
       notificationsEnabled: true,
+      builtinAgent: { enabled: false, percent: 100 },
       conversationSkillImportEnabled: true,
       appIconVariant: 'light',
       defaultPermissionProfile: 'ask'
@@ -61,6 +62,7 @@ describe('SettingsPreferencesModule', () => {
       dataRoot,
       reasoningEffort: 'high',
       notificationsEnabled: false,
+      builtinAgent: { enabled: false, percent: 100 },
       conversationSkillImportEnabled: false,
       closePreference: 'quit',
       appIconVariant: 'dark',

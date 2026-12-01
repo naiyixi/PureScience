@@ -49,6 +49,8 @@ const GeneralPanel = (): React.JSX.Element => {
   const [cliError, setCliError] = useState<string | undefined>(undefined)
   const notificationsEnabled = useSettingsStore((state) => state.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((state) => state.setNotificationsEnabled)
+  const builtinAgent = useSettingsStore((state) => state.builtinAgent)
+  const setBuiltinAgent = useSettingsStore((state) => state.setBuiltinAgent)
   const useIntent = useSettingsStore((state) => state.useIntent)
   const setUseIntent = useSettingsStore((state) => state.setUseIntent)
   const closePreference = useSettingsStore((state) => state.closePreference)
@@ -347,6 +349,24 @@ const GeneralPanel = (): React.JSX.Element => {
         </SettingsRow>
 
         <p className="mt-1 text-xs text-muted-foreground">{t('settings.taskNotificationsHint2')}</p>
+
+        <SettingsRow
+          label={t('settings.builtinAgent')}
+          description={t('settings.builtinAgentHint')}
+        >
+          <div className="flex justify-end">
+            <SettingsToggle
+              enabled={builtinAgent.enabled}
+              aria-label={t('settings.toggleBuiltinAgent')}
+              onToggle={() =>
+                void setBuiltinAgent({
+                  enabled: !builtinAgent.enabled,
+                  percent: builtinAgent.percent
+                })
+              }
+            />
+          </div>
+        </SettingsRow>
       </SettingsSection>
 
       {/* macOS uses the adaptive build/icon.icon for the installed app and binds its live Dock icon

@@ -112,6 +112,11 @@ import type {
 } from '../../shared/compute'
 import { externalComputeProviderId } from '../../shared/compute'
 import { MEMORY_DISABLED_REASON, type MemoryNoteSaveResult } from '../../shared/memory-mcp'
+import {
+  DEFAULT_BUILTIN_AGENT,
+  type BuiltinAgentPreference,
+  type SetBuiltinAgentRequest
+} from '../../shared/builtin-agent'
 import type { PackageMirror } from '../../shared/mirror'
 import type { NotebookLanguage } from '../../shared/notebook'
 import type { RuntimeEnablement, RuntimeSelection } from '../../shared/notebook-runtime'
@@ -473,6 +478,7 @@ class SettingsService {
       memory: settings.memory,
       reasoningEffort: preferences.reasoningEffort,
       notificationsEnabled: preferences.notificationsEnabled,
+      builtinAgent: settings.builtinAgent ?? DEFAULT_BUILTIN_AGENT,
       conversationSkillImportEnabled: preferences.conversationSkillImportEnabled,
       closePreference: preferences.closePreference,
       appIconVariant: preferences.appIconVariant,
@@ -1311,6 +1317,17 @@ class SettingsService {
   }
 
   // Sets the desktop-notification preference and returns the refreshed snapshot for the renderer.
+  async setBuiltinAgent(request: SetBuiltinAgentRequest): Promise<SettingsSnapshot> {
+    const current = await this.preferences.getSnapshot()
+    const next: BuiltinAgentPreference = {
+      enabled: request.enabled,
+      percent: request.percent ?? current.builtinAgent.percent
+    }
+    await this.repository.setBuiltinAgent(next)
+
+    return this.getSettingsView()
+  }
+
   async setNotificationsEnabled(enabled: boolean): Promise<SettingsSnapshot> {
     await this.preferences.setNotificationsEnabled(enabled)
 

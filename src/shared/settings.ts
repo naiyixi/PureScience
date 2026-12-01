@@ -11,6 +11,7 @@ import type {
   ReasoningEffortPresetSetting
 } from './reasoning-effort'
 import type { PackageMirror } from './mirror'
+import type { BuiltinAgentPreference } from './builtin-agent'
 import type { CloseActionPreference } from './window-controls'
 import type { SkillProvenance } from './skill-provenance'
 import type { FunctionModels } from './function-models'
@@ -505,6 +506,8 @@ export type MemorySettings = {
 
 // Full renderer snapshot of settings state.
 export type SettingsSnapshot = {
+  // Built-in runtime (PureBio-agent) switch. Absent means off, so an older backend keeps every session on ACP.
+  builtinAgent?: BuiltinAgentPreference
   claude: ClaudeInfo
   // Detected opencode executable, for the framework-aware detection card.
   opencode: OpencodeInfo

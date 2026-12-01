@@ -65,10 +65,12 @@ import {
   readDefaultPermissionProfile,
   readNotificationsEnabled
 } from './transport-validation'
+import { readBuiltinAgentRequest, type SetBuiltinAgentRequest } from '../../shared/builtin-agent'
 import type { AppearanceSettingsWorkflows } from './workflows/appearance'
 
 type CoreSettingsCommandStore = Pick<
   SettingsService,
+  | 'setBuiltinAgent'
   | 'cancelClaudeLogin'
   | 'cancelCodexLogin'
   | 'cancelClaudeIsolatedLogin'
@@ -462,6 +464,11 @@ const settingsCoreApplicationCommands = Object.freeze({
     readonly [request: SetNotificationsEnabledRequest],
     StoreResult<'setNotificationsEnabled'>
   >('settings:set-notifications-enabled'),
+  setBuiltinAgent: defineApplicationCommand<
+    'settings:set-builtin-agent',
+    readonly [request: SetBuiltinAgentRequest],
+    StoreResult<'setBuiltinAgent'>
+  >('settings:set-builtin-agent'),
   setPackageMirror: defineApplicationCommand<
     'settings:set-package-mirror',
     readonly [request: SetPackageMirrorRequest],
@@ -587,6 +594,7 @@ const settingsCoreApplicationCommandGroup = defineApplicationCommandGroup('setti
   settingsCoreApplicationCommands.respondApproval,
   settingsCoreApplicationCommands.setExternalComputeEndpoint,
   settingsCoreApplicationCommands.deleteExternalComputeEndpoint,
+  settingsCoreApplicationCommands.setBuiltinAgent,
   settingsCoreApplicationCommands.setNotificationsEnabled,
   settingsCoreApplicationCommands.setPackageMirror,
   settingsCoreApplicationCommands.setProxy,
@@ -814,6 +822,10 @@ const registerCoreSettingsApplicationCommands = (
       'settings:set-notifications-enabled': ({ args, callerContext }) => {
         requireLocalCaller(callerContext, 'settings:set-notifications-enabled')
         return dependencies.service.setNotificationsEnabled(readNotificationsEnabled(args[0]))
+      },
+      'settings:set-builtin-agent': ({ args, callerContext }) => {
+        requireLocalCaller(callerContext, 'settings:set-builtin-agent')
+        return dependencies.service.setBuiltinAgent(readBuiltinAgentRequest(args[0]))
       },
       'settings:get-memory': ({ callerContext }) => {
         requireLocalCaller(callerContext, 'settings:get-memory')

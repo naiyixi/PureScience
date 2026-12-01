@@ -1,3 +1,4 @@
+import type { BuiltinAgentPreference } from '../../shared/builtin-agent'
 import type {
   AppIconVariant,
   ChatApiEndpoint,
@@ -167,6 +168,8 @@ export type StoredCodexInfo = CodexInfo & {
 
 // The whole settings.json document.
 export type StoredSettings = {
+  /** Built-in runtime switch (PureBio-agent). Absent means off. */
+  builtinAgent?: BuiltinAgentPreference
   version: typeof SETTINGS_FILE_VERSION
   claude?: ClaudeInfo
   // Selected agent backend. Absent means the default (Claude Code). Switching needs a reconnect.

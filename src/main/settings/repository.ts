@@ -19,6 +19,7 @@ import type {
   StoredCredential,
   ValidationCategory
 } from '../../shared/settings'
+import { normalizeBuiltinAgent, type BuiltinAgentPreference } from '../../shared/builtin-agent'
 import type { EgressSettings } from '../../shared/egress'
 import type { ManualProxyConfig, ProxySettings } from '../../shared/proxy'
 import {
@@ -610,9 +611,7 @@ const keepAgentPaths = (value: Record<string, unknown>, settings: StoredSettings
   }
 }
 
-export const sanitizeVisionModel = (
-  value: unknown
-): VisionModelConfiguration | undefined => {
+export const sanitizeVisionModel = (value: unknown): VisionModelConfiguration | undefined => {
   if (!isRecord(value)) return undefined
 
   const providerId = asString(value.providerId)?.trim()
@@ -964,6 +963,11 @@ const sanitizeSettings = (value: unknown): StoredSettings => {
 
   if (isReasoningEffort(reasoningEffort)) {
     settings.reasoningEffort = reasoningEffort
+  }
+
+  // Built-in runtime preference; a bad shape falls back to the default rather than half-applying.
+  if (value.builtinAgent !== undefined) {
+    settings.builtinAgent = normalizeBuiltinAgent(value.builtinAgent)
   }
 
   // Desktop-notification preference; only a real boolean survives.
@@ -1555,6 +1559,13 @@ class SettingsRepository {
 
   // Persists the desktop-notification preference; read fresh at notification time so it applies
   // immediately, without a restart.
+  async setBuiltinAgent(preference: BuiltinAgentPreference): Promise<StoredSettings> {
+    return this.mutate((settings) => ({
+      ...settings,
+      builtinAgent: normalizeBuiltinAgent(preference)
+    }))
+  }
+
   async setNotificationsEnabled(enabled: boolean): Promise<StoredSettings> {
     return this.mutate((settings) => ({ ...settings, notificationsEnabled: enabled }))
   }

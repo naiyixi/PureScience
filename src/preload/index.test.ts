@@ -77,6 +77,7 @@ type PreloadApi = {
     setAgentFramework: (request: unknown) => unknown
     setVisionModel: (request: unknown) => unknown
     setNotificationsEnabled: (request: unknown) => unknown
+    setBuiltinAgent: (request: unknown) => unknown
     setConversationSkillImportEnabled: (request: unknown) => unknown
     setClosePreference: (request: unknown) => unknown
     setDefaultPermissionProfile: (request: unknown) => unknown
@@ -626,6 +627,7 @@ describe('preload bridge — public surface inventory', () => {
       'settings.setAgentFramework',
       'settings.setAppIconVariant',
       'settings.setAutoApply',
+      'settings.setBuiltinAgent',
       'settings.setClosePreference',
       'settings.setConnectorAutoAllow',
       'settings.setConnectorEnabled',
@@ -774,7 +776,7 @@ describe('preload bridge — runtime renderer contract catalog', () => {
 
     // 243 with the deployed-plugin catalogue (specialist.pluginCatalog): one method, one contract.
     // 4.3 追加两条导出署名/许可通道 → 247。
-    expect(runtimeContracts).toHaveLength(251)
+    expect(runtimeContracts).toHaveLength(252)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()
@@ -1378,6 +1380,12 @@ const cases: ForwardingCase[] = [
     invoke: (a) => a.settings.setVisionModel({ configuration: undefined }),
     channel: 'settings:set-vision-model',
     args: [{ configuration: undefined }]
+  },
+  {
+    name: 'settings.setBuiltinAgent → settings:set-builtin-agent',
+    invoke: (a) => a.settings.setBuiltinAgent({ enabled: true }),
+    channel: 'settings:set-builtin-agent',
+    args: [{ enabled: true }]
   },
   {
     name: 'settings.setNotificationsEnabled → settings:set-notifications-enabled',

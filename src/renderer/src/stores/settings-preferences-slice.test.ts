@@ -14,12 +14,14 @@ import {
   createSettingsPreferencesSlice,
   type SettingsPreferencesActions
 } from './settings-preferences-slice'
+import type { BuiltinAgentPreference } from '../../../shared/builtin-agent'
 import { createSettingsWriteCoordinator } from './settings-write-coordinator'
 
 type PreferencesCommands = Pick<
   Window['api']['settings'],
   | 'setReasoningEffort'
   | 'setNotificationsEnabled'
+  | 'setBuiltinAgent'
   | 'setConversationSkillImportEnabled'
   | 'setClosePreference'
   | 'setUseIntent'
@@ -38,6 +40,7 @@ type TestStore = SettingsPreferencesActions & {
   packageMirror?: PackageMirror
   reasoningEffort: ReasoningEffort
   notificationsEnabled: boolean
+  builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
   closePreference: CloseActionPreference | undefined
   useIntent: 'commercial' | 'non-commercial' | undefined
@@ -67,6 +70,7 @@ const snapshot = (patch: Partial<SettingsSnapshot> = {}): SettingsSnapshot => ({
   codexManaged: false,
   reasoningEffort: 'default',
   notificationsEnabled: true,
+  builtinAgent: { enabled: false, percent: 100 },
   conversationSkillImportEnabled: true,
   appIconVariant: 'light',
   defaultPermissionProfile: 'ask',
@@ -91,6 +95,9 @@ const createCommands = (): CommandMocks => ({
   setReasoningEffort: vi.fn(({ effort }) => Promise.resolve(snapshot({ reasoningEffort: effort }))),
   setNotificationsEnabled: vi.fn(({ enabled }) =>
     Promise.resolve(snapshot({ notificationsEnabled: enabled }))
+  ),
+  setBuiltinAgent: vi.fn(({ enabled, percent }) =>
+    Promise.resolve(snapshot({ builtinAgent: { enabled, percent: percent ?? 100 } }))
   ),
   setConversationSkillImportEnabled: vi.fn(({ enabled }) =>
     Promise.resolve(snapshot({ conversationSkillImportEnabled: enabled }))
@@ -129,6 +136,7 @@ const createHarness = (): {
       packageMirror: next.packageMirror,
       reasoningEffort: next.reasoningEffort,
       notificationsEnabled: next.notificationsEnabled,
+      builtinAgent: next.builtinAgent ?? { enabled: false, percent: 100 },
       conversationSkillImportEnabled: next.conversationSkillImportEnabled,
       closePreference: next.closePreference,
       useIntent: next.useIntent,
@@ -143,6 +151,7 @@ const createHarness = (): {
   const store = createStore<TestStore>((set, get) => ({
     reasoningEffort: 'default',
     notificationsEnabled: true,
+    builtinAgent: { enabled: false, percent: 100 },
     conversationSkillImportEnabled: true,
     closePreference: undefined,
     useIntent: undefined,

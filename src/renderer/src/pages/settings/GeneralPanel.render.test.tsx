@@ -31,6 +31,7 @@ let cliApi: {
 }
 let settingsApi: {
   setNotificationsEnabled: ReturnType<typeof vi.fn>
+  setBuiltinAgent: ReturnType<typeof vi.fn>
   setClosePreference: ReturnType<typeof vi.fn>
   setAppIconVariant: ReturnType<typeof vi.fn>
   listAppIcons: ReturnType<typeof vi.fn>
@@ -82,6 +83,11 @@ beforeEach(() => {
       .mockImplementation((request: { enabled: boolean }) =>
         Promise.resolve({ notificationsEnabled: request.enabled })
       ),
+    setBuiltinAgent: vi.fn().mockImplementation((request: { enabled: boolean; percent?: number }) =>
+      Promise.resolve({
+        builtinAgent: { enabled: request.enabled, percent: request.percent ?? 100 }
+      })
+    ),
     setClosePreference: vi
       .fn()
       .mockImplementation((request: { preference?: 'minimize' | 'quit' }) =>
@@ -104,6 +110,7 @@ beforeEach(() => {
   }
   useSettingsStore.setState({
     notificationsEnabled: true,
+    builtinAgent: { enabled: false, percent: 100 },
     closePreference: undefined,
     appIconVariant: 'light'
   })
@@ -199,6 +206,28 @@ describe('GeneralPanel notifications', () => {
 
     expect(settingsApi.setNotificationsEnabled).toHaveBeenCalledWith({ enabled: false })
     expect(useSettingsStore.getState().notificationsEnabled).toBe(false)
+  })
+
+  it('flips the built-in runtime switch and sends the new value to main', async () => {
+    await act(async () => {
+      root.render(<GeneralPanel />)
+    })
+    await flush()
+
+    const toggle = container.querySelector(
+      '[aria-label="Toggle the built-in runtime"]'
+    ) as HTMLButtonElement | null
+    expect(toggle).not.toBeNull()
+    // Off by default: a fresh install must not reroute sessions on its own.
+    expect(toggle?.getAttribute('data-state')).toBe('unchecked')
+
+    await act(async () => {
+      toggle?.click()
+    })
+    await flush()
+
+    expect(settingsApi.setBuiltinAgent).toHaveBeenCalledWith({ enabled: true, percent: 100 })
+    expect(useSettingsStore.getState().builtinAgent.enabled).toBe(true)
   })
 })
 

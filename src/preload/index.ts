@@ -296,6 +296,8 @@ const api: PureScienceAPI = {
       electronRendererContracts.invoke('settings.setReasoningEffort', request),
     setNotificationsEnabled: (request) =>
       electronRendererContracts.invoke('settings.setNotificationsEnabled', request),
+    setBuiltinAgent: (request) =>
+      electronRendererContracts.invoke('settings.setBuiltinAgent', request),
     setConversationSkillImportEnabled: (request) =>
       electronRendererContracts.invoke('settings.setConversationSkillImportEnabled', request),
     setClosePreference: (request) =>

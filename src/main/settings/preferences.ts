@@ -15,6 +15,7 @@ import {
 import type { SettingsPreferences, SettingsPreferencesSnapshot } from './capabilities'
 import type { SettingsRepository } from './repository'
 import type { StoredSettings } from './types'
+import { DEFAULT_BUILTIN_AGENT, type BuiltinAgentPreference } from '../../shared/builtin-agent'
 
 // Project only the values owned by this module. Keeping the projection here lets the compatibility
 // facade combine one repository read with its provider/runtime views without exposing StoredSettings
@@ -32,6 +33,7 @@ const toSettingsPreferencesSnapshot = (settings: StoredSettings): SettingsPrefer
   ...(settings.dataRoot === undefined ? {} : { dataRoot: settings.dataRoot }),
   reasoningEffort: settings.reasoningEffort ?? DEFAULT_REASONING_EFFORT,
   notificationsEnabled: settings.notificationsEnabled ?? DEFAULT_NOTIFICATIONS_ENABLED,
+  builtinAgent: settings.builtinAgent ?? DEFAULT_BUILTIN_AGENT,
   conversationSkillImportEnabled:
     settings.conversationSkillImportEnabled ?? DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
   ...(settings.closePreference === undefined ? {} : { closePreference: settings.closePreference }),
@@ -78,6 +80,10 @@ class SettingsPreferencesModule implements SettingsPreferences {
 
   async setReasoningEffort(effort: ReasoningEffort): Promise<SettingsPreferencesSnapshot> {
     return toSettingsPreferencesSnapshot(await this.repository.setReasoningEffort(effort))
+  }
+
+  async setBuiltinAgent(preference: BuiltinAgentPreference): Promise<SettingsPreferencesSnapshot> {
+    return toSettingsPreferencesSnapshot(await this.repository.setBuiltinAgent(preference))
   }
 
   async setNotificationsEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot> {

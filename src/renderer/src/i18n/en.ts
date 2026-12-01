@@ -1204,6 +1204,11 @@ export const en: Record<ZhKey, string> = {
     'Storage fills up as you download models, run compute jobs, and save artifacts — each shows its own share here.',
   'settings.saveFailedReasoningEffort': 'Could not save reasoning effort. Try again.',
   'settings.saveFailedNotifications': 'Could not save notification preference. Try again.',
+  'settings.builtinAgent': 'Built-in runtime (experimental)',
+  'settings.builtinAgentHint':
+    "New conversations run on PureBio-agent, the app's own agent loop, instead of the selected agent backend. Off by default.",
+  'settings.toggleBuiltinAgent': 'Toggle the built-in runtime',
+  'settings.saveFailedBuiltinAgent': 'Could not save the built-in runtime setting. Try again.',
   'settings.saveFailedConversationSkillImport':
     'Could not save conversation Skill import preference. Try again.',
   'settings.saveFailedClosePreference': 'Could not save window close preference. Try again.',

@@ -1,1 +1,6 @@
-[]
+[
+  "settings.builtinAgent",
+  "settings.builtinAgentHint",
+  "settings.toggleBuiltinAgent",
+  "settings.saveFailedBuiltinAgent"
+]

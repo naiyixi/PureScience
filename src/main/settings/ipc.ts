@@ -97,6 +97,7 @@ import {
   readReasoningEffort,
   readUiLanguage
 } from './transport-validation'
+import { readBuiltinAgentRequest } from '../../shared/builtin-agent'
 
 const log = createLogger('settings-ipc')
 
@@ -253,6 +254,11 @@ const registerSettingsIpcHandlers = ({
       return workflows.runtime.setReasoningEffort({ effort })
     }
   )
+  ipcMainHandle('settings:set-builtin-agent', async (_event, request: unknown) => {
+    const parsed = readBuiltinAgentRequest(request)
+    log.info('set builtin agent requested', { enabled: parsed.enabled })
+    return service.setBuiltinAgent(parsed)
+  })
   ipcMainHandle(
     'settings:set-notifications-enabled',
     async (_event, request: SetNotificationsEnabledRequest) => {

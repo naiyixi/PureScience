@@ -242,6 +242,8 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
     'logout-isolated-codex',
     'logout-shared-claude',
     'set-app-icon-variant',
+    // 内置运行时开关：改的是这台机器上新会话由谁执行，配对的浏览器被拒。
+    'set-builtin-agent',
     'set-close-preference',
     // 4.3 导出署名/许可：本机设置写入，配对的浏览器被拒（窗口之外没人该改这个人的署名）。
     'set-export-author',
@@ -370,7 +372,9 @@ describe('renderer surface inventory', () => {
     // 512: 511 for settings.detectHermes, plus settings.installHermes (its own installer, pipx — no npm).
     // 515 with the window's reproducibility grade (artifacts.checkReproduction): one preload method for the
     // one contract, so the inventory and the catalog move together.
-    expect(electronPaths).toHaveLength(515)
+    // 516 with the built-in runtime switch (settings.setBuiltinAgent, LOCAL): one preload method for the one
+    // contract, so the inventory and the catalog move together.
+    expect(electronPaths).toHaveLength(516)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -391,7 +395,7 @@ describe('renderer surface inventory', () => {
     // directions a package travels in are local Web invoke channels now, so the generated map carries them.
     // 383 with reading text out of an image (pdf.ocr, LOCAL): one more invoke entry in the generated map.
     // 391 with settings.installHermes — the fifth framework also installs, through pipx rather than npm.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(394)
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(395)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -443,7 +447,9 @@ describe('renderer surface inventory', () => {
     // 144 with settings:install-hermes: it runs pipx on this machine, so a paired browser is refused.
     // 146 with the window's reproducibility grade (artifacts:check-reproduction, LOCAL): it re-executes the
     // sealed recipe on this machine, so a paired browser is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(146)
+    // 147 with settings:set-builtin-agent (LOCAL): a remote browser asking to change which runtime serves
+    // sessions on this machine is refused before dispatch.
+    expect(expectedRemoteLocalOnly).toHaveLength(147)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

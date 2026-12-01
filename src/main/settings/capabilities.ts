@@ -1,3 +1,4 @@
+import type { BuiltinAgentPreference } from '../../shared/builtin-agent'
 import type { PackageMirror } from '../../shared/mirror'
 import type { NotebookLanguage } from '../../shared/notebook'
 import type { RuntimeEnablement, RuntimeSelection } from '../../shared/notebook-runtime'
@@ -19,6 +20,8 @@ export type SettingsPreferencesSnapshot = {
   dataRoot?: string
   reasoningEffort: ReasoningEffort
   notificationsEnabled: boolean
+  // Built-in runtime (PureBio-agent) preference; resolved against the default.
+  builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
   closePreference?: CloseActionPreference
   appIconVariant: AppIconVariant
@@ -41,6 +44,7 @@ export interface SettingsPreferences {
   dismissLegacyDataMovePrompt(): Promise<SettingsPreferencesSnapshot>
   setReasoningEffort(effort: ReasoningEffort): Promise<SettingsPreferencesSnapshot>
   setNotificationsEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot>
+  setBuiltinAgent(preference: BuiltinAgentPreference): Promise<SettingsPreferencesSnapshot>
   setConversationSkillImportEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot>
   setClosePreference(
     preference: CloseActionPreference | undefined

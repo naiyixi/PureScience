@@ -78,6 +78,7 @@ const expectedChannels = [
   'egress:respond-approval',
   'settings:set-external-compute-endpoint',
   'settings:delete-external-compute-endpoint',
+  'settings:set-builtin-agent',
   'settings:set-notifications-enabled',
   'settings:set-package-mirror',
   'settings:set-proxy',
@@ -151,7 +152,7 @@ const createDependencies = (): Readonly<{
 }
 
 describe('Settings core application commands', () => {
-  it('installs the exact 72-command inventory and dispatches a remote-safe preflight query', async () => {
+  it('installs the exact 73-command inventory and dispatches a remote-safe preflight query', async () => {
     const { dependencies, serviceMethod } = createDependencies()
     const preflight = { agentReady: true }
     serviceMethod('getPreflight').mockResolvedValue(preflight)

@@ -4,6 +4,7 @@
 export const SETTINGS_WRITE_ERROR_KEYS = {
   reasoningEffort: 'settings.saveFailedReasoningEffort',
   notifications: 'settings.saveFailedNotifications',
+  builtinAgent: 'settings.saveFailedBuiltinAgent',
   conversationSkillImport: 'settings.saveFailedConversationSkillImport',
   closePreference: 'settings.saveFailedClosePreference',
   useIntent: 'settings.saveFailedUseIntent',

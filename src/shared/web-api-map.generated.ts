@@ -322,6 +322,7 @@ export const WEB_INVOKE_CHANNELS = {
   'settings.setAgentFramework': 'settings:set-agent-framework',
   'settings.setAppIconVariant': 'settings:set-app-icon-variant',
   'settings.setAutoApply': 'settings:set-auto-apply',
+  'settings.setBuiltinAgent': 'settings:set-builtin-agent',
   'settings.setClosePreference': 'settings:set-close-preference',
   'settings.setConnectorAutoAllow': 'settings:set-connector-auto-allow',
   'settings.setConnectorEnabled': 'settings:set-connector-enabled',

@@ -1,3 +1,4 @@
+import type { SetBuiltinAgentRequest } from '../shared/builtin-agent'
 import type {
   KnowledgeCopySweep,
   KnowledgeOverview,
@@ -301,6 +302,7 @@ import type {
   SetAgentFrameworkRequest,
   SetConversationSkillImportEnabledRequest,
   SetNotificationsEnabledRequest,
+  SetBuiltinAgentRequest,
   SetClosePreferenceRequest,
   SetDefaultPermissionProfileRequest,
   SetAppIconVariantRequest,
@@ -663,6 +665,8 @@ export interface PureScienceAPI {
     setScenarioModel(request: SetScenarioModelRequest): Promise<SettingsSnapshot>
     setReasoningEffort(request: SetReasoningEffortRequest): Promise<SettingsSnapshot>
     setNotificationsEnabled(request: SetNotificationsEnabledRequest): Promise<SettingsSnapshot>
+    /** Built-in runtime switch (PureBio-agent). */
+    setBuiltinAgent(request: SetBuiltinAgentRequest): Promise<SettingsSnapshot>
     setConversationSkillImportEnabled(
       request: SetConversationSkillImportEnabledRequest
     ): Promise<SettingsSnapshot>

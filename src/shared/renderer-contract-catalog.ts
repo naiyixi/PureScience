@@ -468,7 +468,7 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['signOutCustomServer', 'settings:sign-out-custom-server'],
     ['testCustomServer', 'settings:test-custom-server'],
     ['setConversationSkillImportEnabled', 'settings:set-conversation-skill-import-enabled'], ['setCustomServerEnabled', 'settings:set-custom-server-enabled'],
-    ['setNcbiCredentials', 'settings:set-ncbi-credentials'], ['setNotificationsEnabled', 'settings:set-notifications-enabled', LOCAL],
+    ['setBuiltinAgent', 'settings:set-builtin-agent', LOCAL], ['setNcbiCredentials', 'settings:set-ncbi-credentials'], ['setNotificationsEnabled', 'settings:set-notifications-enabled', LOCAL],
     ['setMemory', 'settings:set-memory', LOCAL], ['setUseIntent', 'settings:set-use-intent', LOCAL], ['setPackageMirror', 'settings:set-package-mirror', LOCAL], ['setProxy', 'settings:set-proxy', LOCAL], ['setReasoningEffort', 'settings:set-reasoning-effort'],
     ['setCredential', 'settings:set-credential', LOCAL], ['setSkillEnabled', 'settings:set-skill-enabled'], ['setToolPermission', 'settings:set-tool-permission'],
     ['setEgress', 'settings:set-egress', LOCAL],

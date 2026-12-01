@@ -10,6 +10,11 @@ import {
   providerValidationFailed,
   selectClaudeSubscriptionProvider
 } from '../../../shared/settings'
+import {
+  DEFAULT_BUILTIN_AGENT,
+  normalizeBuiltinAgent,
+  type BuiltinAgentPreference
+} from '../../../shared/builtin-agent'
 import type { PackageMirror } from '../../../shared/mirror'
 import type { ExportAuthorKind } from '../../../shared/settings'
 import type { CloseActionPreference } from '../../../shared/window-controls'
@@ -118,6 +123,8 @@ type SettingsStoreData = RuntimeSetupState &
     reasoningEffort: ReasoningEffort
     // Whether the app posts an OS notification when an agent task finishes or fails while unfocused.
     notificationsEnabled: boolean
+    // Built-in runtime switch (PureBio-agent): whether new sessions may run on it instead of the ACP backend.
+    builtinAgent: BuiltinAgentPreference
     // Whether conversations receive the app-owned Skill package import tool and instructions.
     conversationSkillImportEnabled: boolean
     // Saved Windows titlebar-close behavior. Undefined means ask every time.
@@ -185,6 +192,7 @@ export const createInitialSettingsState = (): SettingsStoreData => ({
   packageMirror: undefined,
   reasoningEffort: DEFAULT_REASONING_EFFORT,
   notificationsEnabled: DEFAULT_NOTIFICATIONS_ENABLED,
+  builtinAgent: DEFAULT_BUILTIN_AGENT,
   conversationSkillImportEnabled: DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
   closePreference: undefined,
   useIntent: undefined,
@@ -211,6 +219,7 @@ const applySnapshot = (snapshot: SettingsSnapshot): Partial<SettingsStoreData> =
   // Defensive: main always fills this, but an untyped snapshot (tests, older backends) must not
   // write undefined into the boolean preference.
   notificationsEnabled: snapshot.notificationsEnabled ?? DEFAULT_NOTIFICATIONS_ENABLED,
+  builtinAgent: normalizeBuiltinAgent(snapshot.builtinAgent),
   conversationSkillImportEnabled:
     snapshot.conversationSkillImportEnabled ?? DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
   closePreference: snapshot.closePreference,

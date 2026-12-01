@@ -1138,6 +1138,11 @@ export const zh = {
   'settings.noDataYetHint': '下载模型、跑计算任务、保存产物之后，各自会在这里显示占用份额。',
   'settings.saveFailedReasoningEffort': '保存推理强度失败，请重试。',
   'settings.saveFailedNotifications': '保存通知偏好失败，请重试。',
+  'settings.builtinAgent': '内置运行时（实验）',
+  'settings.builtinAgentHint':
+    '新会话改由 PureBio-agent（应用自带的 agent 循环）执行，而不是所选 agent 后端。默认关闭。',
+  'settings.toggleBuiltinAgent': '切换内置运行时',
+  'settings.saveFailedBuiltinAgent': '内置运行时设置没保存成功，请再试一次。',
   'settings.saveFailedConversationSkillImport': '保存对话技能导入偏好失败，请重试。',
   'settings.saveFailedClosePreference': '保存窗口关闭偏好失败，请重试。',
   'settings.saveFailedUseIntent': '保存授权技能使用意向失败，请重试。',

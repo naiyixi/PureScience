@@ -1,3 +1,4 @@
+import type { BuiltinAgentPreference } from '../../../shared/builtin-agent'
 import type { PackageMirror } from '../../../shared/mirror'
 import type {
   AppIconVariant,
@@ -19,6 +20,8 @@ type SettingsPreferencesState = {
   packageMirror?: PackageMirror
   reasoningEffort: ReasoningEffort
   notificationsEnabled: boolean
+  // Built-in runtime switch (PureBio-agent).
+  builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
   closePreference: CloseActionPreference | undefined
   useIntent: 'commercial' | 'non-commercial' | undefined
@@ -36,6 +39,7 @@ type SettingsPreferencesState = {
 type OptimisticPreferenceField =
   | 'reasoningEffort'
   | 'notificationsEnabled'
+  | 'builtinAgent'
   | 'conversationSkillImportEnabled'
   | 'closePreference'
   | 'useIntent'
@@ -49,6 +53,7 @@ type OptimisticPreferenceField =
 export type SettingsPreferencesActions = {
   setReasoningEffort: (effort: ReasoningEffort) => Promise<void>
   setNotificationsEnabled: (enabled: boolean) => Promise<void>
+  setBuiltinAgent: (preference: BuiltinAgentPreference) => Promise<void>
   setConversationSkillImportEnabled: (enabled: boolean) => Promise<void>
   setClosePreference: (preference: CloseActionPreference | undefined) => Promise<void>
   setUseIntent: (intent: 'commercial' | 'non-commercial') => Promise<void>
@@ -66,6 +71,7 @@ type SettingsPreferencesCommands = Pick<
   Window['api']['settings'],
   | 'setReasoningEffort'
   | 'setNotificationsEnabled'
+  | 'setBuiltinAgent'
   | 'setConversationSkillImportEnabled'
   | 'setClosePreference'
   | 'setUseIntent'
@@ -88,6 +94,7 @@ type SettingsPreferencesSliceOptions = {
 const SETTINGS_WRITE_ERRORS: Record<OptimisticSettingsWriteKey, SettingsWriteErrorKey> = {
   reasoningEffort: SETTINGS_WRITE_ERROR_KEYS.reasoningEffort,
   notifications: SETTINGS_WRITE_ERROR_KEYS.notifications,
+  builtinAgent: SETTINGS_WRITE_ERROR_KEYS.builtinAgent,
   conversationSkillImport: SETTINGS_WRITE_ERROR_KEYS.conversationSkillImport,
   closePreference: SETTINGS_WRITE_ERROR_KEYS.closePreference,
   useIntent: SETTINGS_WRITE_ERROR_KEYS.useIntent,
@@ -152,6 +159,15 @@ export const createSettingsPreferencesSlice = ({
         enabled,
         () => getCommands().setNotificationsEnabled({ enabled }),
         'Failed to set notifications enabled'
+      ),
+
+    setBuiltinAgent: (preference) =>
+      runOptimisticWrite(
+        'builtinAgent',
+        'builtinAgent',
+        preference,
+        () => getCommands().setBuiltinAgent(preference),
+        'Failed to set the built-in runtime'
       ),
 
     setConversationSkillImportEnabled: (enabled) =>
