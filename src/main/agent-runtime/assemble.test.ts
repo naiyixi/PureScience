@@ -158,7 +158,12 @@ describe('createPureBioAgent', () => {
       provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' },
       gate: allowAll
     })
-    expect(fenced.sandbox.kind).toBe(process.platform === 'darwin' ? 'seatbelt' : 'bubblewrap')
+    // Platform-blind on purpose is what broke this on Windows CI: the third case is real (no fence there),
+    // and a test that assumed "not macOS means bubblewrap" reported a failure the product did not have.
+    expect(['seatbelt', 'bubblewrap', 'none']).toContain(fenced.sandbox.kind)
+    if (process.platform === 'darwin') expect(fenced.sandbox.kind).toBe('seatbelt')
+    else if (process.platform === 'linux') expect(fenced.sandbox.kind).toBe('bubblewrap')
+    else expect(fenced.sandbox.description).toContain('no process sandbox')
     expect(fenced.sandbox.description.length).toBeGreaterThan(10)
   })
 })
