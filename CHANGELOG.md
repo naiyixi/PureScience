@@ -28,6 +28,16 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
   除 `global-search-cjk-bench` 在并行下超时（单跑 5/5 通过，与本版无关）外全绿。
 - `v3.1.0` 的 Verify 失败读数：`expected [ 'acp.cancel', …(424) ] to have a length of 424 but got 425`。
 
+### 同一棵树上一起发的两处（都是门禁自己揪出来的）
+
+- **代码块的键盘可达**：打包态 a11y 车道第一次真跑，10 条用例过 9 条，红的那条是
+  `scrollable-region-focusable`（serious），命中 Notebook 代码块的滚动容器 —— 它只对滚轮有反应，
+  键盘和读屏用户到不了折行以下的代码。改成可聚焦、有名字的滚动区（`tabIndex=0` + `role="region"` +
+  焦点环），并把「为什么只能这样修」写进用例。
+- **发版步骤不再被一次 CDN 抖动掀翻**：`Prewarm the managed runtime pack` 取 manifest 原本是单发请求，
+  arm64 收到一次 `HTTP 618` 就整条发版线失败（同一趟的 Windows 取同一份资产是成功的）。现在 5xx/6xx
+  重试 3 次，4xx 仍然第一次就红 —— 真没发布的包不该被三次等待说成「偶发」。
+
 ## v3.1.0 — 2026-12-01
 
 > 把自研 Agent 从「一个库」搬到「会话里跑」：PureBio-agent 有自己的名字、自己的工具、自己的沙箱，
