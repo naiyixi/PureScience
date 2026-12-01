@@ -1,0 +1,301 @@
+// PureBio-agent: the built-in runtime, assembled.
+//
+// The pieces in this directory each know one thing (a turn loop, a tool set, a fence, a compaction policy).
+// This file is the only place that decides how they are put together, so "what the agent can do" is one
+// readable answer instead of an accident of call sites.
+//
+// Two deliberate refusals:
+//  * no approval requester and no gate means no agent — a default of "allow everything" is how a research
+//    agent ends up writing outside the folder the user granted;
+//  * no default check command for `verify` — a project that has not said how it wants to be checked gets
+//    "not configured", not a guess that reports success.
+
+// `import { promises } from 'node:fs/promises'` compiles to `require('node:fs/promises').promises`, which is
+// undefined — the module itself is the promises API. Namespace import works under both CJS and ESM.
+import * as nodeFs from 'node:fs/promises'
+import { CheckpointStore } from './checkpoints'
+import { createTranscriptCompactor, type CompactionPolicy } from './compaction'
+import { AgentRuntimeError } from './errors'
+import {
+  createWorkspaceGate,
+  type ApprovalRequester,
+  type PermissionTier,
+  type ToolGate
+} from './gate'
+import { OpenAiCompatibleProvider } from './openai-provider'
+import { createSandboxedShellRunner, planSandbox, type SandboxPlan } from './sandbox'
+import { createWorkspaceTools, type FsLike } from './tools'
+import { ToolRegistry, type ToolSpec } from './tool-registry'
+import { AgentRuntime } from './turn-loop'
+import type { AgentMessage, TurnEvent } from './types'
+import { UsageLedger } from './usage'
+
+export const PUREBIO_AGENT_NAME = 'PureBio-agent'
+
+export type PureBioProviderOptions = {
+  baseUrl: string
+  apiKey: string
+  model: string
+  name?: string
+  timeoutMs?: number
+  extraHeaders?: Record<string, string>
+  fetchImpl?: typeof fetch
+}
+
+export type PureBioAgentOptions = {
+  // The folder the agent may work in. Everything else is a refusal, not a warning.
+  root: string
+  provider: PureBioProviderOptions
+  fs?: FsLike
+  // Explicitly the project's own check command; see the module comment.
+  verifyCommand?: string
+  sandbox?: {
+    disabled?: boolean
+    allowNetwork?: boolean
+    writablePaths?: string[]
+  }
+  // Either a gate, or enough to build one. Both missing is an error.
+  gate?: ToolGate
+  tier?: PermissionTier
+  approvals?: ApprovalRequester
+  // Defaults to a plain regex walk over the workspace; a ripgrep backend can be passed when one exists.
+  search?: (query: { pattern: string; path: string }) => Promise<string>
+  policy?: Partial<CompactionPolicy>
+  maxTurns?: number
+  contextLimitMessages?: number
+  systemPrompt?: string
+  ledger?: UsageLedger
+  now?: () => number
+}
+
+export type PureBioAgent = {
+  readonly name: typeof PUREBIO_AGENT_NAME
+  readonly runtime: AgentRuntime
+  readonly registry: ToolRegistry
+  readonly tools: ToolSpec[]
+  readonly checkpoints: CheckpointStore
+  readonly sandbox: SandboxPlan
+  run(input: string, options?: { history?: AgentMessage[] }): AsyncGenerator<TurnEvent>
+}
+
+// A tool that always fails is worse than a missing tool: the model spends turns discovering the wall. Until a
+// ripgrep backend is wired, assembly supplies a plain walk-and-match search so `search` means something.
+const SEARCH_SKIP_DIRECTORIES = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'out',
+  'build',
+  'coverage',
+  '.next',
+  '.turbo',
+  '.cache',
+  'target',
+  '__pycache__',
+  '.venv',
+  'venv',
+  'vendor'
+])
+
+const SEARCH_MAX_FILES = 5_000
+const SEARCH_MAX_FILE_BYTES = 200_000
+const SEARCH_MAX_MATCHES = 200
+
+export const createRegexSearch =
+  (fs: FsLike, root: string) =>
+  async (query: { pattern: string; path: string }): Promise<string> => {
+    let regex: RegExp
+    try {
+      regex = new RegExp(query.pattern)
+    } catch (error) {
+      throw new AgentRuntimeError('tool', `"${query.pattern}" is not a valid regular expression`, {
+        detail: (error as Error).message
+      })
+    }
+
+    const matches: string[] = []
+    let files = 0
+    const queue = [query.path]
+    while (queue.length > 0 && files < SEARCH_MAX_FILES && matches.length < SEARCH_MAX_MATCHES) {
+      const directory = queue.shift() as string
+      let entries: Array<{ name: string; isDirectory: boolean; size: number }>
+      try {
+        entries = await fs.readdir(directory)
+      } catch {
+        continue
+      }
+      for (const entry of entries) {
+        const absolute = `${directory}/${entry.name}`
+        if (entry.isDirectory) {
+          if (!SEARCH_SKIP_DIRECTORIES.has(entry.name)) queue.push(absolute)
+          continue
+        }
+        files += 1
+        if (entry.size > SEARCH_MAX_FILE_BYTES) continue
+        let contents: string
+        try {
+          contents = await fs.readFile(absolute)
+        } catch {
+          continue
+        }
+        const lines = contents.split('\n')
+        for (let index = 0; index < lines.length; index += 1) {
+          if (!regex.test(lines[index])) continue
+          const relative = absolute.startsWith(root + '/')
+            ? absolute.slice(root.length + 1)
+            : absolute
+          matches.push(`${relative}:${index + 1}: ${lines[index].trim().slice(0, 200)}`)
+          if (matches.length >= SEARCH_MAX_MATCHES) break
+        }
+      }
+    }
+
+    return matches.length === 0 ? '' : matches.join('\n')
+  }
+
+export const DEFAULT_PUREBIO_SYSTEM_PROMPT = [
+  '你是 PureBio-agent，PureScience 内置的代码研究 agent。',
+  '',
+  '工作方式：',
+  '- 先 `repo_map` 建立地址感，再 `read`。不要凭记忆猜文件内容或行号。',
+  '- 改文件用 `edit`，它容忍缩进漂移；只有确实要整份替换时才用 `write`。',
+  '- 改完用 `verify` 自检。失败就读诊断、修，修不动用 `undo` 退回——不要留一个改了一半的文件。',
+  '- `repo_map`、`read`、`search` 的结果可以再取；`shell` 与 `verify` 跑过就是跑过了，别假设能重放。',
+  '- 不确定就说不确定；不要用「应该」「可能」把没验证的事说成结论。'
+].join('\n')
+
+const createNodeFileSystem = (): FsLike => ({
+  readFile: (path) => nodeFs.readFile(path, 'utf8'),
+  writeFile: async (path, contents) => {
+    await nodeFs.writeFile(path, contents, 'utf8')
+  },
+  readdir: async (path) =>
+    (await nodeFs.readdir(path, { withFileTypes: true })).map((entry) => ({
+      name: entry.name,
+      isDirectory: entry.isDirectory(),
+      size: 0
+    })),
+  stat: async (path) => {
+    const stats = await nodeFs.stat(path)
+    return { isDirectory: stats.isDirectory(), size: stats.size }
+  },
+  mkdir: async (path) => {
+    await nodeFs.mkdir(path, { recursive: true })
+  },
+  realpath: (path) => nodeFs.realpath(path),
+  rm: async (path) => {
+    await nodeFs.rm(path, { force: true })
+  }
+})
+
+export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent => {
+  const gate =
+    options.gate ??
+    (options.approvals
+      ? createWorkspaceGate({
+          workspaceRoot: options.root,
+          tier: options.tier ?? 'ask',
+          // No grants: a built-in agent starts with the folder it was given and nothing else. Grants are the
+          // settings layer's business, and it passes them in through `gate` when it has them.
+          listGrants: async () => [],
+          approvals: options.approvals
+        })
+      : undefined)
+
+  if (!gate) {
+    throw new AgentRuntimeError('protocol', `${PUREBIO_AGENT_NAME} was not given a gate`, {
+      detail:
+        'pass `gate`, or `approvals` (plus an optional tier) so the workspace gate can be built; ' +
+        'a runtime with no gate would allow every tool call'
+    })
+  }
+
+  const fs = options.fs ?? createNodeFileSystem()
+  const checkpoints = new CheckpointStore()
+  const sandbox: SandboxPlan =
+    options.sandbox?.disabled === true
+      ? {
+          kind: 'none',
+          description: 'sandbox disabled by configuration: the permission gate is the only fence'
+        }
+      : planSandbox({
+          workdir: options.root,
+          ...(options.sandbox?.allowNetwork === undefined
+            ? {}
+            : { allowNetwork: options.sandbox.allowNetwork }),
+          ...(options.sandbox?.writablePaths === undefined
+            ? {}
+            : { writablePaths: options.sandbox.writablePaths })
+        })
+
+  const runShell = createSandboxedShellRunner({
+    workdir: options.root,
+    ...(options.sandbox?.disabled === true ? { disabled: true } : {}),
+    ...(options.sandbox?.allowNetwork === undefined
+      ? {}
+      : { allowNetwork: options.sandbox.allowNetwork }),
+    ...(options.sandbox?.writablePaths === undefined
+      ? {}
+      : { writablePaths: options.sandbox.writablePaths })
+  })
+
+  const tools = createWorkspaceTools({
+    root: options.root,
+    fs,
+    runShell,
+    checkpoints,
+    search: options.search ?? createRegexSearch(fs, options.root),
+    ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand })
+  })
+
+  const registry = new ToolRegistry(gate)
+  for (const spec of tools) registry.register(spec)
+
+  const provider = new OpenAiCompatibleProvider({
+    name: options.provider.name ?? PUREBIO_AGENT_NAME,
+    baseUrl: options.provider.baseUrl,
+    apiKey: options.provider.apiKey,
+    model: options.provider.model,
+    ...(options.provider.timeoutMs === undefined ? {} : { timeoutMs: options.provider.timeoutMs }),
+    ...(options.provider.extraHeaders === undefined
+      ? {}
+      : { extraHeaders: options.provider.extraHeaders }),
+    ...(options.provider.fetchImpl === undefined ? {} : { fetchImpl: options.provider.fetchImpl })
+  })
+
+  const ledger = options.ledger ?? new UsageLedger()
+  const runtime = new AgentRuntime({
+    provider,
+    registry,
+    ledger,
+    model: options.provider.model,
+    ...(options.maxTurns === undefined ? {} : { maxTurns: options.maxTurns }),
+    ...(options.contextLimitMessages === undefined
+      ? {}
+      : { contextLimitMessages: options.contextLimitMessages }),
+    compactor: createTranscriptCompactor({
+      ...(options.policy === undefined ? {} : { policy: options.policy })
+    }),
+    ...(options.now === undefined ? {} : { now: options.now })
+  })
+
+  const systemPrompt = options.systemPrompt ?? DEFAULT_PUREBIO_SYSTEM_PROMPT
+
+  return {
+    name: PUREBIO_AGENT_NAME,
+    runtime,
+    registry,
+    tools,
+    checkpoints,
+    sandbox,
+    run(input, runOptions = {}) {
+      // The system prompt is prepended here rather than inside the loop: the loop is about turns, and a
+      // prompt is about identity.
+      const history: AgentMessage[] = [
+        { id: 'system', role: 'system', text: systemPrompt, createdAt: 0 },
+        ...(runOptions.history ?? [])
+      ]
+      return runtime.run(input, { history })
+    }
+  }
+}

@@ -1,0 +1,163 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
+
+// What assembly owes the caller:
+//  * one named agent (`PureBio-agent`) whose tool list is not an accident of a call site;
+//  * a refusal when no gate is available, because the alternative is an agent that allows everything;
+//  * a working real-filesystem adapter — the kind of bug that only shows up when the tools actually run
+//    (`import { promises } from 'node:fs/promises'` is undefined under CJS, and a fake fs never notices);
+//  * the system prompt reaching the provider, not just living in this file.
+
+const sse = (delta: unknown, extra: Record<string, unknown> = {}): string =>
+  `data: ${JSON.stringify({ choices: [{ delta, ...extra }] })}\n\n`
+
+const streamOf = (chunks: string[]): ReadableStream<Uint8Array> => {
+  const encoder = new TextEncoder()
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    }
+  })
+}
+
+const allowAll = { authorize: async () => ({ decision: 'allow' as const }) }
+
+describe('createPureBioAgent', () => {
+  let root = ''
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'ps-purebio-'))
+    await writeFile(
+      join(root, 'sample.ts'),
+      [
+        'export const answer = 42',
+        'export function twice(value: number): number {',
+        '  return value * 2',
+        '}',
+        ''
+      ].join('\n'),
+      'utf8'
+    )
+    await writeFile(join(root, 'notes.md'), '# notes\n', 'utf8')
+  })
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true })
+  })
+
+  const build = (overrides: Record<string, unknown> = {}): ReturnType<typeof createPureBioAgent> =>
+    createPureBioAgent({
+      root,
+      provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' },
+      gate: allowAll,
+      sandbox: { disabled: true },
+      ...overrides
+    })
+
+  it('is named PureBio-agent and exposes the whole tool set', () => {
+    const agent = build()
+    expect(agent.name).toBe(PUREBIO_AGENT_NAME)
+    expect(
+      agent.registry
+        .list()
+        .map((tool) => tool.name)
+        .sort()
+    ).toEqual(
+      ['edit', 'list', 'read', 'repo_map', 'search', 'shell', 'undo', 'verify', 'write'].sort()
+    )
+  })
+
+  it('refuses to build without a gate or an approval requester', () => {
+    expect(() =>
+      createPureBioAgent({
+        root,
+        provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' }
+      })
+    ).toThrow(/was not given a gate/i)
+  })
+
+  it('reads the real filesystem through its default adapter', async () => {
+    const agent = build()
+    const context = { token: { cancelled: false } as never, turn: 1 }
+
+    const listed = await agent.tools.find((tool) => tool.name === 'list')!.run({}, context)
+    const listText = typeof listed === 'string' ? listed : listed.text
+    expect(listText).toContain('sample.ts')
+
+    const mapped = await agent.tools
+      .find((tool) => tool.name === 'repo_map')!
+      .run({ query: 'twice' }, context)
+    const mapText = typeof mapped === 'string' ? mapped : mapped.text
+    expect(mapText).toContain('sample.ts')
+    expect(mapText).toContain('twice')
+
+    const read = await agent.tools
+      .find((tool) => tool.name === 'read')!
+      .run({ path: 'sample.ts' }, context)
+    const readText = typeof read === 'string' ? read : read.text
+    expect(readText).toContain('export const answer = 42')
+  })
+
+  it('sends the system prompt and the tool list to the provider', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(
+        streamOf([sse({ content: 'ok' }), sse({}, { finish_reason: 'stop' }), 'data: [DONE]\n\n']),
+        { status: 200 }
+      )
+    })
+
+    const agent = build({
+      provider: {
+        baseUrl: 'https://vendor.example/v1',
+        apiKey: 'test',
+        model: 'test-model',
+        fetchImpl: fetchImpl as unknown as typeof fetch
+      }
+    })
+
+    const events = []
+    for await (const event of agent.run('打个招呼')) events.push(event)
+
+    expect(events.some((event) => event.kind === 'run-finished')).toBe(true)
+    const sent = bodies[0]!
+    const messages = sent.messages as Array<{ role: string; content: string }>
+    expect(messages[0]!.role).toBe('system')
+    expect(messages[0]!.content).toContain('PureBio-agent')
+    // The wire format nests the name; asserting on the serialized payload keeps this test honest about what
+    // actually left the process.
+    expect(JSON.stringify(sent.tools)).toContain('"verify"')
+  })
+
+  it('gives search a working default backend instead of a tool that always fails', async () => {
+    const agent = build()
+    const context = { token: { cancelled: false } as never, turn: 1 }
+
+    const found = await agent.tools
+      .find((tool) => tool.name === 'search')!
+      .run({ pattern: 'twice' }, context)
+    const text = typeof found === 'string' ? found : found.text
+    expect(text).toContain('sample.ts')
+    expect(text).toContain('twice')
+
+    await expect(
+      agent.tools.find((tool) => tool.name === 'search')!.run({ pattern: '(' }, context)
+    ).rejects.toThrow(/not a valid regular expression/i)
+  })
+
+  it('says which fence is in place, including when there is none', () => {
+    expect(build().sandbox.kind).toBe('none')
+    const fenced = createPureBioAgent({
+      root,
+      provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' },
+      gate: allowAll
+    })
+    expect(fenced.sandbox.kind).toBe(process.platform === 'darwin' ? 'seatbelt' : 'bubblewrap')
+    expect(fenced.sandbox.description.length).toBeGreaterThan(10)
+  })
+})

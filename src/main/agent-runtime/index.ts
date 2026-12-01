@@ -1,5 +1,13 @@
 export { AgentRuntime, type AgentRuntimeOptions, type RunOptions } from './turn-loop'
 export {
+  createPureBioAgent,
+  DEFAULT_PUREBIO_SYSTEM_PROMPT,
+  PUREBIO_AGENT_NAME,
+  type PureBioAgent,
+  type PureBioAgentOptions,
+  type PureBioProviderOptions
+} from './assemble'
+export {
   OpenAiCompatibleProvider,
   toOpenAiMessages,
   type OpenAiCompatibleProviderOptions

@@ -34,6 +34,8 @@ export type SandboxOptions = {
   // Extra read-only roots. Reading is allowed broadly by default; this exists for a future tighter profile.
   readablePaths?: string[]
   platform?: NodeJS.Platform
+  // Explicitly off. Distinct from "this platform has no fence": the caller chose not to have one.
+  disabled?: boolean
 }
 
 const quote = (value: string): string => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
@@ -70,6 +72,12 @@ export const buildSeatbeltProfile = (options: SandboxOptions): string => {
 }
 
 export const planSandbox = (options: SandboxOptions): SandboxPlan => {
+  if (options.disabled === true) {
+    return {
+      kind: 'none',
+      description: 'sandbox disabled by configuration: the permission gate is the only fence'
+    }
+  }
   const platform = options.platform ?? process.platform
   if (platform === 'darwin') {
     const profile = buildSeatbeltProfile(options)
