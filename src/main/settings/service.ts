@@ -1035,6 +1035,11 @@ class SettingsService {
    * the key. Undefined — never a guessed default — when no provider or model is configured, so the caller
    * reports a named failure instead of calling a made-up endpoint.
    */
+  // Read fresh per turn so a toggle takes effect on the next prompt, not after a restart.
+  async getBuiltinAgentPreference(): Promise<BuiltinAgentPreference> {
+    return (await this.preferences.getSnapshot()).builtinAgent
+  }
+
   async resolveAuxiliaryChatTarget(): Promise<
     { url: string; model: string; key?: string } | undefined
   > {

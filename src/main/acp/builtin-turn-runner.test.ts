@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import type { AcpRuntimeEvent } from '../../shared/acp'
+import type { TurnEvent } from '../agent-runtime/types'
+import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
+
+// The built-in runtime has to appear in the conversation as an ordinary turn, so these assertions are about
+// the event contract the renderer already consumes — not about PureBio-agent's internals.
+
+type Published = Omit<AcpRuntimeEvent, 'id' | 'timestamp'>
+
+const scripted = (events: TurnEvent[]): BuiltinTurnAgent => ({
+  async *run() {
+    for (const event of events) yield event
+  }
+})
+
+const collect = async (
+  events: TurnEvent[],
+  promptText = 'go'
+): Promise<{ published: Published[]; result: Awaited<ReturnType<typeof runBuiltinTurn>> }> => {
+  const published: Published[] = []
+  const result = await runBuiltinTurn({
+    sessionId: 'session-1',
+    promptText,
+    agent: scripted(events),
+    publish: (event) => published.push(event)
+  })
+  return { published, result }
+}
+
+describe('runBuiltinTurn', () => {
+  it('publishes assistant text as message events and returns the whole text', async () => {
+    const { published, result } = await collect([
+      { kind: 'text-delta', turn: 1, text: '前半' },
+      { kind: 'text-delta', turn: 1, text: '后半' },
+      { kind: 'run-finished', runId: 'r1', turns: 1, at: 0 }
+    ])
+
+    expect(published.map((event) => event.kind)).toEqual(['message', 'message'])
+    expect(published[0]).toMatchObject({ role: 'assistant', text: '前半', sessionId: 'session-1' })
+    expect(result).toMatchObject({ text: '前半后半', stopReason: 'end_turn', toolCalls: 0 })
+  })
+
+  it('publishes a tool call twice: started, then finished with a bounded output', async () => {
+    const { published, result } = await collect([
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-1', name: 'read', arguments: { path: 'a.ts' } }
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-1', name: 'read', ok: true, text: 'x'.repeat(9_000) }
+      }
+    ])
+
+    expect(published).toHaveLength(2)
+    expect(published[0]).toMatchObject({ kind: 'tool', title: 'read', status: 'in_progress' })
+    expect(published[1]).toMatchObject({ kind: 'tool', title: 'read', status: 'completed' })
+    // The transcript keeps an excerpt, not a 9 KB file.
+    expect(String(published[1]!.rawOutput)).toHaveLength(4_000)
+    expect(result.toolCalls).toBe(1)
+  })
+
+  it('marks a failed tool as failed rather than hiding it', async () => {
+    const { published } = await collect([
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-2', name: 'verify', arguments: {} }
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-2', name: 'verify', ok: false, text: 'eslint: 2 errors' }
+      }
+    ])
+
+    expect(published[1]).toMatchObject({ status: 'failed', level: 'warning' })
+  })
+
+  it('surfaces a failure as a prompt-failed error event and keeps the text', async () => {
+    const { published, result } = await collect([
+      { kind: 'text-delta', turn: 1, text: '部分回答' },
+      {
+        kind: 'failure',
+        at: 0,
+        failure: {
+          kind: 'provider',
+          name: 'ProviderError',
+          message: 'rate limited',
+          retryable: true
+        }
+      }
+    ])
+
+    expect(published.at(-1)).toMatchObject({
+      kind: 'error',
+      level: 'error',
+      title: 'Prompt failed',
+      text: 'rate limited',
+      providerError: true
+    })
+    expect(result.failure).toBe('rate limited')
+    expect(result.text).toBe('部分回答')
+  })
+
+  it('reports cancellation as cancelled, not as a completed turn', async () => {
+    const { result } = await collect([{ kind: 'cancelled', at: 0, stage: 'model stream' }])
+
+    expect(result.stopReason).toBe('cancelled')
+  })
+
+  it('publishes compaction so the reader sees why context changed', async () => {
+    const { published } = await collect([{ kind: 'compacted', at: 0, reason: 'budget' }])
+
+    expect(published[0]).toMatchObject({ kind: 'compaction', text: 'budget' })
+  })
+})

@@ -142,11 +142,21 @@ export type AcpRuntimeCallbacks = {
 }
 
 import type { StructureMeasurement } from '../../shared/structure-measurement'
+import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
 import type { StructureSelection } from '../../shared/structure-selection'
 import type { NotebookRunRiskReceipt } from '../../shared/notebook'
 
 type AcpRuntimeOptions = {
   appVersion: string
+  // Built-in runtime (PureBio-agent) seam. Returning an agent runs the turn on it and publishes its events
+  // through the same channel an ACP turn uses; returning undefined keeps the ACP path byte for byte, which
+  // is what "the switch is off" has to mean. The factory receives the session's cwd so it can bind tools to
+  // the folder the user actually opened.
+  builtinTurn?: (input: {
+    sessionId: string
+    text: string
+    cwd: string
+  }) => Promise<BuiltinTurnAgent | undefined>
   // Function-level model slots: what a narrow call will use, and where its outcome is recorded. Optional so
   // runners built without settings keep the built-in path unchanged instead of inventing a resolution.
   functionModels?: Pick<
@@ -1085,6 +1095,29 @@ class AcpRuntime {
 
   // Sends one prompt turn to the targeted session and streams updates until stop.
   async sendPrompt(request: AcpPromptRequest, promptAttemptId?: string): Promise<PromptResponse> {
+    // The hook is consulted only when one was wired: an `await` before the turn lease would make the lock
+    // claim asynchronous, and the app relies on it being taken before `sendPrompt` returns its promise.
+    const builtin = this.options.builtinTurn
+      ? await this.options.builtinTurn({
+          sessionId: request.sessionId,
+          text: request.text,
+          cwd:
+            this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
+            this.options.defaultCwd
+        })
+      : undefined
+    if (builtin) {
+      // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
+      // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
+      const result = await runBuiltinTurn({
+        sessionId: request.sessionId,
+        promptText: request.text,
+        agent: builtin,
+        publish: (event) => this.pushEvent(event)
+      })
+      this.emitState()
+      return { stopReason: result.stopReason } as PromptResponse
+    }
     return this.withOperationLease(() =>
       withDataRootWrite(() =>
         this.promptTurnWorkflow.run(request, {

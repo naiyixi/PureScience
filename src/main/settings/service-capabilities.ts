@@ -21,6 +21,9 @@ export type AcpSettingsCapabilities = Pick<
   // The answer language derives from the reported interface language, so the ACP turn path reads it
   // here rather than keeping a second copy that can drift from what the renderer shows.
   | 'getUiLanguage'
+  // Built-in runtime: the switch, and the OpenAI-compatible target a PureBio-agent turn talks to.
+  | 'getBuiltinAgentPreference'
+  | 'resolveAuxiliaryChatTarget'
   | 'listSpecialistSkillCatalog'
   | 'provisionedConnectorSkillNames'
 >

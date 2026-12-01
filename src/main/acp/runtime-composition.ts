@@ -24,6 +24,8 @@ import type { FolderGrantsService } from '../folder-grants'
 import type { PermissionGrantRegistry } from '../permission-grants/registry'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
+import { createPureBioAgent } from '../agent-runtime/assemble'
+import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
 import {
   buildSpecialistIdentityAppend,
   buildSpecialistIdentityPrefix
@@ -278,6 +280,34 @@ const createAcpRuntime = ({
       })
       const runtimeOptions: AcpRuntimeOptions = {
         appVersion: app.getVersion(),
+        // The switch decides per session; this factory is the only place that reads it. Everything it
+        // needs comes from settings, so an off switch costs one preferences read and changes nothing.
+        builtinTurn: async ({ sessionId, cwd }) => {
+          const preference = await settingsService.getBuiltinAgentPreference()
+          const selectionSnapshot = await settingsService.captureActiveAgentBackendSelection()
+          if (
+            !shouldUseBuiltinRuntime({
+              preference,
+              frameworkId: selectionSnapshot.frameworkId,
+              sessionKey: sessionId
+            })
+          ) {
+            return undefined
+          }
+          const target = await settingsService.resolveAuxiliaryChatTarget()
+          if (!target) return undefined
+
+          const agent = createPureBioAgent({
+            root: cwd,
+            provider: {
+              baseUrl: target.url.replace(/\/chat\/completions$/, ''),
+              apiKey: target.key ?? '',
+              model: target.model
+            },
+            gate: createScopedWorkspaceGate(cwd)
+          })
+          return agent
+        },
         ...(capabilityGaps ? { capabilityGaps } : {}),
         ...(answerLanguage ? { answerLanguage } : {}),
         ...(capabilityGate ? { capabilityGate } : {}),
