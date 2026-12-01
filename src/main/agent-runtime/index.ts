@@ -73,6 +73,7 @@ export {
   type CompactionPolicy,
   type FoldedTurn,
   type TranscriptCompactionResult,
+  type ElidedToolOutput,
   type TranscriptEntry,
   type TranscriptRole
 } from './compaction'

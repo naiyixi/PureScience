@@ -24,6 +24,9 @@ export type CompactionPolicy = {
   maxCharacters: number
   // The most recent turns stay verbatim regardless of size — recency is where the model's working state lives.
   keepTailTurns: number
+  // Tool results that can be obtained again by calling the tool again are elided before any turn is folded:
+  // losing the file listing is cheap, losing the reason the model chose a design is not. 0 disables eliding.
+  elideToolOutputCharacters: number
 }
 
 export type FoldedTurn = {
@@ -35,10 +38,18 @@ export type FoldedTurn = {
 
 // Distinct from `CompactionResult` in types.ts, which is the shape `ContextCompactor` returns to the turn
 // loop. This one carries the receipt (what was folded, what it cost) that the loop cannot reconstruct.
+export type ElidedToolOutput = {
+  turn: number
+  toolName: string
+  characters: number
+}
+
 export type TranscriptCompactionResult = {
   status: 'within-budget' | 'compacted'
   entries: TranscriptEntry[]
   folded: FoldedTurn[]
+  // Large tool outputs replaced by a marker before any turn was folded, oldest first.
+  elided: ElidedToolOutput[]
   summary?: string
   charactersBefore: number
   charactersAfter: number
@@ -46,7 +57,16 @@ export type TranscriptCompactionResult = {
   overBudgetAfterCompaction?: boolean
 }
 
-const DEFAULT_POLICY: CompactionPolicy = { maxCharacters: 48_000, keepTailTurns: 4 }
+const DEFAULT_POLICY: CompactionPolicy = {
+  maxCharacters: 48_000,
+  keepTailTurns: 4,
+  elideToolOutputCharacters: 1_200
+}
+
+// Tools whose output a model can ask for again. Deliberately not "everything": a shell run may have written
+// files or hit a flaky network, and `verify` output is evidence of a check that already happened — replaying
+// either of those is not the same as replaying a `read`.
+const RE_OBTAINABLE_TOOLS = new Set(['read', 'repo_map', 'search', 'list'])
 
 const charactersOf = (entries: TranscriptEntry[]): number =>
   entries.reduce((total, entry) => total + entry.text.length, 0)
@@ -91,6 +111,7 @@ export const compactTranscript = (
       status: 'within-budget',
       entries: [...entries],
       folded: [],
+      elided: [],
       charactersBefore,
       charactersAfter: charactersBefore
     }
@@ -102,6 +123,67 @@ export const compactTranscript = (
     orderedTurns.slice(Math.max(orderedTurns.length - resolved.keepTailTurns, 0))
   )
 
+  // First sacrifice: bytes a model can get back by calling the tool again, oldest first, and only outside the
+  // verbatim tail — the last turns are where the working state is. Losing a file listing is cheap; losing the
+  // reason a design was chosen is not, and folding a turn loses both at once.
+  const working = [...entries]
+  const elided: ElidedToolOutput[] = []
+  if (resolved.elideToolOutputCharacters > 0) {
+    const candidates = working
+      .map((entry, index) => ({ entry, index }))
+      .filter(
+        ({ entry }) =>
+          entry.pinned !== true &&
+          !tail.has(entry.turn) &&
+          entry.role === 'tool' &&
+          entry.toolName !== undefined &&
+          RE_OBTAINABLE_TOOLS.has(entry.toolName) &&
+          entry.text.length > resolved.elideToolOutputCharacters
+      )
+    for (const { index } of candidates) {
+      if (charactersOf(working) <= resolved.maxCharacters) break
+      const entry = working[index]
+      const marker =
+        `[elided ${entry.toolName} output: ${entry.text.length} characters removed to stay within budget; ` +
+        `call ${entry.toolName} again to see it]`
+      if (marker.length >= entry.text.length) continue
+      elided.push({
+        turn: entry.turn,
+        toolName: entry.toolName as string,
+        characters: entry.text.length
+      })
+      working[index] = { ...entry, text: marker }
+    }
+  }
+
+  const describeElided = (): string => {
+    if (elided.length === 0) return ''
+    const characters = elided.reduce((total, item) => total + item.characters, 0)
+    const tools = [...new Set(elided.map((item) => item.toolName))].join(', ')
+    return (
+      `[elided ${elided.length} large tool output(s) (${tools}), ${characters} characters; ` +
+      'each can be fetched again by calling the tool]'
+    )
+  }
+
+  // Eliding alone is often enough, and it is the better outcome: the conversation keeps its shape and the
+  // model keeps every decision it made. Only fold turns when the cheap thing was not enough.
+  if (
+    elided.length > 0 &&
+    charactersOf(working) + describeElided().length <= resolved.maxCharacters
+  ) {
+    const summary = describeElided()
+    return {
+      status: 'compacted',
+      entries: working,
+      folded: [],
+      elided,
+      summary,
+      charactersBefore,
+      charactersAfter: charactersOf(working) + summary.length
+    }
+  }
+
   const droppable = orderedTurns.filter((turn) => {
     if (tail.has(turn)) return false
     return !(turns.get(turn) ?? []).some((entry) => entry.pinned === true)
@@ -111,7 +193,7 @@ export const compactTranscript = (
       'protocol',
       'transcript exceeds the budget but nothing can be folded',
       {
-        detail: `pinned instructions and the last ${resolved.keepTailTurns} turn(s) alone hold ${charactersBefore} characters; raise the budget or unpin`
+        detail: `pinned instructions and the last ${resolved.keepTailTurns} turn(s) alone hold ${charactersOf(working)} characters; raise the budget or unpin`
       }
     )
   }
@@ -120,23 +202,28 @@ export const compactTranscript = (
   // throw away context the user could have kept. The summary line counts against the budget too — an
   // explanation that overflows the budget is not an explanation.
   const foldedTurns: number[] = []
-  let kept = entries
+  let kept = working
   let summary = ''
   for (const turn of droppable) {
     foldedTurns.push(turn)
     const dropped = new Set(foldedTurns)
-    kept = entries.filter((entry) => !dropped.has(entry.turn))
-    summary = describeFolded(
-      foldedTurns.map((folded) => {
-        const bucket = turns.get(folded) ?? []
-        return {
-          turn: folded,
-          roles: bucket.map((entry) => entry.role),
-          characters: charactersOf(bucket),
-          pinned: false
-        }
-      })
-    )
+    kept = working.filter((entry) => !dropped.has(entry.turn))
+    summary = [
+      describeElided(),
+      describeFolded(
+        foldedTurns.map((folded) => {
+          const bucket = turns.get(folded) ?? []
+          return {
+            turn: folded,
+            roles: bucket.map((entry) => entry.role),
+            characters: charactersOf(bucket),
+            pinned: false
+          }
+        })
+      )
+    ]
+      .filter((part) => part !== '')
+      .join('\n')
     if (charactersOf(kept) + summary.length <= resolved.maxCharacters) break
   }
 
@@ -163,6 +250,7 @@ export const compactTranscript = (
     status: 'compacted',
     entries: compacted,
     folded,
+    elided,
     summary,
     charactersBefore,
     charactersAfter,
