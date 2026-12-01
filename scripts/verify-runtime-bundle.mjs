@@ -65,12 +65,49 @@ export const validatePublishedManifest = (manifest, envVersion, subdir) => {
   }
 }
 
-export const verifyRuntimeBundle = async (cdnBase, envVersion, subdirs, fetchImpl = fetch) => {
+// A release asset is served through a CDN that occasionally answers a transient 5xx/6xx: GitHub returned
+// HTTP 618 for the osx-arm64 manifest on 2026-12-01 and the v3.1.1 release build died on that single line,
+// before a single archive was requested, while the win-64 job of the same run fetched the same tag fine.
+// Retry those. A 4xx still fails on the first answer: a manifest that is really not published has to stay
+// a named, immediate red instead of three timed retries.
+const MANIFEST_ATTEMPTS = 3
+const MANIFEST_RETRY_DELAY_MS = 1000
+
+const fetchManifestJson = async ({ url, fetchImpl, attempts, delayMs, log }) => {
+  let lastError
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let status
+    try {
+      const response = await fetchImpl(url, { cache: 'no-store' })
+      status = response.status
+      if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`)
+      return await response.json()
+    } catch (error) {
+      lastError = error
+      // `status === undefined` is a network-level rejection (DNS, reset, timeout) — retryable like a 5xx.
+      const retryable = status === undefined || status >= 500
+      if (!retryable || attempt === attempts) break
+      log(
+        `manifest attempt ${attempt}/${attempts} failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+      await new Promise((resolve) => setTimeout(resolve, delayMs * attempt))
+    }
+  }
+  throw lastError
+}
+
+export const verifyRuntimeBundle = async (
+  cdnBase,
+  envVersion,
+  subdirs,
+  fetchImpl = fetch,
+  { attempts = MANIFEST_ATTEMPTS, delayMs = MANIFEST_RETRY_DELAY_MS, log = console.log } = {}
+) => {
   for (const subdir of subdirs) {
     const url = runtimeManifestUrl(cdnBase, envVersion, subdir)
-    const response = await fetchImpl(url, { cache: 'no-store' })
-    if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`)
-    const manifest = await response.json()
+    const manifest = await fetchManifestJson({ url, fetchImpl, attempts, delayMs, log })
     validatePublishedManifest(manifest, envVersion, subdir)
     console.log(`[runtime-bundle] verified ${url}`)
   }
@@ -117,19 +154,20 @@ export const prewarmRuntimePack = async ({
   fetchImpl = fetch,
   sha256 = sha256File,
   log = (line) => console.log(line),
-  maxAttempts = 3
+  maxAttempts = 3,
+  manifestAttempts = MANIFEST_ATTEMPTS,
+  manifestRetryDelayMs = MANIFEST_RETRY_DELAY_MS
 }) => {
   if (!cacheDir) throw new Error('prewarmRuntimePack needs a cacheDir')
   if (!subdir) throw new Error('prewarmRuntimePack needs a subdir (e.g. win-64)')
-  const manifestResponse = await fetchImpl(runtimeManifestUrl(cdnBase, envVersion, subdir), {
-    cache: 'no-store'
+  const manifestUrl = runtimeManifestUrl(cdnBase, envVersion, subdir)
+  const manifest = await fetchManifestJson({
+    url: manifestUrl,
+    fetchImpl,
+    attempts: manifestAttempts,
+    delayMs: manifestRetryDelayMs,
+    log
   })
-  if (!manifestResponse.ok) {
-    throw new Error(
-      `${runtimeManifestUrl(cdnBase, envVersion, subdir)} returned HTTP ${manifestResponse.status}`
-    )
-  }
-  const manifest = await manifestResponse.json()
   validatePublishedManifest(manifest, envVersion, subdir)
 
   const wanted = languages.flatMap((language) =>

@@ -65,6 +65,23 @@ describe('runtime bundle release preflight', () => {
     await expect(
       verifyRuntimeBundle('https://cdn.example', 1, ['linux-64'], fetchImpl)
     ).rejects.toThrow(/HTTP 404/)
+    // A 404 is not a blip: the preflight must not spend three timed attempts on a pack that is not there.
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries the preflight manifest through a transient CDN status', async () => {
+    const m = manifest('osx-arm64')
+    let calls = 0
+    const fetchImpl = vi.fn(async () => {
+      calls += 1
+      return calls === 1
+        ? { ok: false, status: 618 }
+        : { ok: true, status: 200, json: async () => m }
+    })
+    await expect(
+      verifyRuntimeBundle('https://cdn.example', 1, ['osx-arm64'], fetchImpl, { delayMs: 1 })
+    ).resolves.toBeUndefined()
+    expect(calls).toBe(2)
   })
 })
 
@@ -146,6 +163,56 @@ describe('runtime pack prewarm', () => {
     expect(second.every(({ action }) => action === 'have')).toBe(true)
     // A warm cache costs one manifest request, not one transfer per pack.
     expect(seen.filter((url) => !url.endsWith('-manifest.json')).length).toBe(packsBefore)
+  })
+
+  // The prewarm step died on the manifest line once already (HTTP 618 on 2026-12-01, arm64, v3.1.1): the
+  // archives were retried, the manifest was not, and the whole release build went with it.
+  it('retries the manifest through a transient CDN status instead of failing the build', async () => {
+    const m = manifest('osx-arm64')
+    const cacheDir = makeCache()
+    let manifestCalls = 0
+    const fetchImpl = async (url: string): Promise<Response> => {
+      if (url.endsWith('-manifest.json')) {
+        manifestCalls += 1
+        return manifestCalls < 3
+          ? new Response('gateway hiccup', { status: 618 })
+          : new Response(JSON.stringify(m), { status: 200 })
+      }
+      return new Response(Buffer.alloc(42), { status: 200 })
+    }
+    const results = await prewarmRuntimePack({
+      cacheDir,
+      cdnBase: 'https://github.com/o/r/releases/download/rt-v1',
+      envVersion: 1,
+      subdir: 'osx-arm64',
+      fetchImpl,
+      sha256: shaFor(m),
+      log: () => undefined,
+      manifestRetryDelayMs: 1
+    })
+    expect(manifestCalls).toBe(3)
+    expect(results.every(({ action }) => action === 'fetched')).toBe(true)
+  })
+
+  it('does not retry a manifest that is really not published', async () => {
+    let calls = 0
+    const fetchImpl = async (): Promise<Response> => {
+      calls += 1
+      return new Response('not found', { status: 404 })
+    }
+    await expect(
+      prewarmRuntimePack({
+        cacheDir: makeCache(),
+        cdnBase: 'https://github.com/o/r/releases/download/rt-v1',
+        envVersion: 1,
+        subdir: 'osx-arm64',
+        fetchImpl,
+        sha256: async () => 'f'.repeat(64),
+        log: () => undefined,
+        manifestRetryDelayMs: 1
+      })
+    ).rejects.toThrow(/HTTP 404/)
+    expect(calls).toBe(1)
   })
 
   it('refuses a transfer whose digest disagrees, leaving no half-written archive behind', async () => {
