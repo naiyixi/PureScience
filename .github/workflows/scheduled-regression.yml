@@ -189,6 +189,9 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # Needed for the one-shot re-dispatch below (`gh workflow run`): a day whose jobs never received a
+      # runner produced no measurement at all, and asking once more is the only way this lane gets one.
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -201,6 +204,7 @@ jobs:
           --description "Opened by the scheduled regression lane" --force
 
       - name: Open, refresh or close the tracking issue
+        id: track
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
@@ -208,7 +212,23 @@ jobs:
           --lane vitest=${{ needs.vitest_stability.result }}
           --lane e2e=${{ needs.e2e_stability.result }}
           --lane perf_leak=${{ needs.perf_leak_check.result }}
+          --lane transcript=${{ needs.transcript_render_budget.result }}
+          --event "${{ github.event_name }}"
           --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      # One retry, and only from the schedule. Two shapes have been observed on this lane: a job gets a
+      # runner and fails (a reading about the suite), and a job sits in the queue and is reported
+      # `abandoned` with `steps=0` (no reading at all — issue #77). The second shape used to be filed as
+      # a stability finding, which is a statement the run cannot support. It is now reported as what it
+      # is, and the lane asks for one more run so the day is not silently unmeasured. The retry is a
+      # `workflow_dispatch` run, so it cannot re-dispatch itself: at most two runs per scheduled day.
+      - name: Ask once more when the lane never got a runner
+        if: steps.track.outputs.redispatch == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "no lane produced a reading (abandoned/cancelled/skipped) — re-dispatching once"
+          gh workflow run scheduled-regression.yml --ref "$GITHUB_REF_NAME"
 
   transcript_render_budget:
     name: Transcript render budget (deterministic counters)

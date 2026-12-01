@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { decideScheduledFailureAction, parseLaneArguments } from './report-scheduled-failure.mjs'
+import {
+  classifyScheduledLanes,
+  decideScheduledFailureAction,
+  parseLaneArguments,
+  shouldRedispatch
+} from './report-scheduled-failure.mjs'
 
 describe('scheduled regression tracking issue', () => {
   it('opens exactly one issue when the lane fails and none is open', () => {
@@ -39,6 +44,39 @@ describe('scheduled regression tracking issue', () => {
     }
   })
 
+  it('separates "no reading" from "the suite failed" in the body', () => {
+    // Issue #77: a job that never received a runner is reported as `abandoned` with `steps=0`. Filing
+    // that as a stability finding states something the run cannot support — the two have to be named
+    // apart in the same issue.
+    const decision = decideScheduledFailureAction({
+      lanes: { vitest: 'failure', e2e: 'abandoned', perf_leak: 'abandoned' },
+      openIssues: [],
+      runUrl: 'https://example.test/runs/3'
+    })
+
+    expect(decision.action).toBe('create')
+    expect(decision.body).toContain('- `vitest`: **failure**')
+    expect(decision.body).toContain('- `e2e`: **abandoned**')
+    expect(decision.body).toContain('Read the outcomes separately')
+    expect(decision.body).toContain('`e2e`, `perf_leak` produced no reading at all')
+    expect(decision.body).toContain('infrastructure outcome,')
+    expect(decision.body).toContain('not a stability finding')
+    // The reproduction block belongs to the lane that actually failed, and only to it.
+    expect(decision.body).toContain('check-flaky-tests.mjs')
+  })
+
+  it('does not print the reproduction block when nothing actually failed', () => {
+    const decision = decideScheduledFailureAction({
+      lanes: { e2e: 'abandoned' },
+      openIssues: [],
+      runUrl: 'https://example.test/runs/4'
+    })
+
+    expect(decision.action).toBe('create')
+    expect(decision.body).not.toContain('check-flaky-tests.mjs')
+    expect(decision.body).toContain('produced no reading at all')
+  })
+
   it('closes the tracking issue once every lane is green', () => {
     const decision = decideScheduledFailureAction({
       lanes: { vitest: 'success', e2e: 'success' },
@@ -66,5 +104,51 @@ describe('scheduled regression tracking issue', () => {
     })
     expect(parseLaneArguments(['--lane', 'broken'])).toEqual({})
     expect(parseLaneArguments([])).toEqual({})
+  })
+})
+
+describe('scheduled regression lane classification and retry', () => {
+  it('splits outcomes that are readings from outcomes that are not', () => {
+    expect(
+      classifyScheduledLanes({
+        vitest: 'success',
+        e2e: 'failure',
+        perf_leak: 'timed_out',
+        transcript: 'abandoned'
+      })
+    ).toEqual({
+      failed: [
+        ['e2e', 'failure'],
+        ['perf_leak', 'timed_out']
+      ],
+      unmeasured: [['transcript', 'abandoned']]
+    })
+  })
+
+  it('asks for one more run when the schedule produced no reading at all', () => {
+    expect(
+      shouldRedispatch({
+        lanes: { e2e: 'abandoned', perf_leak: 'abandoned', vitest: 'success' },
+        eventName: 'schedule'
+      })
+    ).toBe(true)
+  })
+
+  it('never re-dispatches from a run it dispatched itself', () => {
+    // The retry is bounded by the event, not by a counter: a workflow_dispatch run cannot dispatch.
+    expect(shouldRedispatch({ lanes: { e2e: 'abandoned' }, eventName: 'workflow_dispatch' })).toBe(
+      false
+    )
+  })
+
+  it('never re-dispatches over a real failure', () => {
+    // A failing suite needs a person; spending another 90-minute runner slot would hide it.
+    expect(
+      shouldRedispatch({ lanes: { e2e: 'failure', perf_leak: 'abandoned' }, eventName: 'schedule' })
+    ).toBe(false)
+  })
+
+  it('does not re-dispatch a green run', () => {
+    expect(shouldRedispatch({ lanes: { e2e: 'success' }, eventName: 'schedule' })).toBe(false)
   })
 })
