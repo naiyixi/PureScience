@@ -21,7 +21,9 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   edit: 'write',
   // Undo writes to the same files the write/edit tools write to, so it needs the same permission.
   undo: 'write',
-  shell: 'execute'
+  shell: 'execute',
+  // `verify` runs the workspace's own check command, so it is an execution capability, not a read one.
+  verify: 'execute'
 }
 
 // Mirrors the three tiers the app already exposes to users.

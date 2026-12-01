@@ -1,5 +1,6 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { CheckpointEntry, CheckpointStore } from './checkpoints'
+import { formatDiagnostics, parseDiagnostics } from './diagnostics'
 import { AgentRuntimeError } from './errors'
 import type { ToolOutput, ToolSpec } from './tool-registry'
 
@@ -40,6 +41,9 @@ export type WorkspaceToolOptions = {
   maxOutputBytes?: number
   // When wired, every write and edit records what the file was before it changed, so `undo` can put it back.
   checkpoints?: CheckpointStore
+  // The workspace's own check command (typecheck, lint, tests). Deliberately not defaulted: a tool that
+  // guesses how to check a project is a tool that reports "all clear" for a project it never ran.
+  verifyCommand?: string
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000
@@ -630,6 +634,51 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
+  // The point of `verify` over `shell` is the shape of the answer: a checker's raw output is hundreds of
+  // lines, and the model then spends context parsing what a parser could have done once.
+  const verify: ToolSpec = {
+    name: 'verify',
+    description:
+      'Run the workspace check command and report one line per problem as `path:line message`',
+    run: async (): Promise<ToolOutput> => {
+      const command = options.verifyCommand
+      if (!command || command.trim() === '') {
+        throw new AgentRuntimeError('tool', 'verify is not configured for this workspace', {
+          detail: 'no check command was wired; run the check through `shell` instead'
+        })
+      }
+      if (!options.runShell) {
+        throw new AgentRuntimeError('tool', 'verify is not available in this run', {
+          detail: 'no shell backend was wired'
+        })
+      }
+      const result = await options.runShell(command, { cwd: rootAbsolute })
+      const combined = [result.stdout, result.stderr]
+        .filter((part) => part.trim() !== '')
+        .join('\n')
+      const header = `verify: ${command} — exit ${result.exitCode}${result.timedOut ? ' [timed out]' : ''}`
+      const report = parseDiagnostics(combined)
+      if (report.total === 0) {
+        return {
+          text: `${header}\n${combined.trim() === '' ? '(no output)' : truncate(combined.trim(), 800)}`,
+          meta: { exitCode: result.exitCode, timedOut: result.timedOut, diagnostics: 0 }
+        }
+      }
+      const notShown = report.total - report.diagnostics.length
+      return {
+        text:
+          `${header}\n${formatDiagnostics(report)}` +
+          (notShown > 0 ? `\n…[${notShown} more problem(s) not shown]` : ''),
+        meta: {
+          exitCode: result.exitCode,
+          timedOut: result.timedOut,
+          diagnostics: report.total,
+          shown: report.diagnostics.length
+        }
+      }
+    }
+  }
+
   const list: ToolSpec = {
     name: 'list',
     description: 'List a directory in the workspace',
@@ -706,7 +755,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
-  return [read, write, edit, undo, list, repoMap, search, shell]
+  return [read, write, edit, undo, list, repoMap, search, shell, verify]
 }
 
 export const workspaceJoin = (root: string, relativePath: string): string =>
