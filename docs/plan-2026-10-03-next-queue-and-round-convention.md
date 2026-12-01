@@ -39,6 +39,11 @@
 | 定向 vitest（PreviewPanel ×2 + NotebookPreview ×3） | **5 files / 73 passed** |
 | `typecheck:node` / `:web`（8192 堆） | **0 / 0** |
 | eslint（三个改动文件） | **0 error**（NotebookPreview 的 1 条 hooks warning 在 HEAD 上同样存在） |
+| CI（`630c37a7a`） | `Windows Full Test` `46542102242` **success**（8/8 分片）；`Nightly` `46542101838` **success**（Verify + 四平台 build 全绿，macos-arm64 的 P0 认证约 70 min，本笔没有抢不到 runner 的事） |
+
+- 注意：`e2e/accessibility.spec.ts` 这条 lane 只在 PR Gate（`pull_request` / `merge_group`）里跑，main 直推的两条车道**读不到它**；
+  本笔的读数因此是本机真窗口 + 门禁，不是 CI 读数。已写进证据档 §六。
+- #79 已按「两面已测、图表面板转 #80」关闭；`#80` 是图表面板的新立案（判像素还是判样式的判据待拍板）。
 
 ### 四 边界与具名未办
 

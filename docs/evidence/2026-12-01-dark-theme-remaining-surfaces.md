@@ -88,13 +88,17 @@ issue #79（#76 结案时具名留下的那一半）。工作树 `/tmp/ps-r227`�
    （只有 `@streamdown/mermaid`，那是流程图/关系图），Notebook 的图形输出是内核捕获的
    `<img src="data:image/png;base64,…">`（`notebook-run-figures.ts` 只收 `image/*`）。坐标轴刻度、图例、
    hover 读数**都在位图里**，DOM 采样器结构上判不到；要判得做位图像素级对比度分析，那是**另一件仪器**，
-   #79 明写「别新造」。⇒ 这一格保持未测量，单独立案。
+   #79 明写「别新造」。⇒ 这一格保持未测量，已立成 **#80**（「判像素还是判样式」待拍板）。
 2. **PDF 页面正文的字形是 canvas 光栅**：能判的只有 DOM 里那层（工具条、页码、缩放提示、标签栏、审阅面板）；
    页面上的字由 pdf.js 画进位图，同 §六 第 1 条同一类限制。
 3. **祖先 `opacity` 未合成**：只做了一层「文字 alpha 合成到不透明背景」，元素自身或祖先的 `opacity`
    不参与计算（既有跳过规则 `opacity < 0.35` 保留）。本轮读数里没有命中这条的节点。
 4. **只取 macOS 未打包产物的读数**；Windows/Linux 车道不跑这组采样。六面那支是**回归**，不是新读数。
-5. **`alert dialogs hand focus back to their opener as well` 在本机整份跑里红**（`:613` 等 Settings dialog 可见，
+5. **这条 lane 在 main 直推时不会被跑**：`.github/workflows/pr-gate.yml` 的 `e2e_accessibility_macos` 只在
+   `pull_request` / `merge_group` / 手动 `workflow_dispatch` 上触发；main 推送跑的是 `Windows Full Test`（vitest 分片）
+   与 `Nightly`（lint+typecheck+test+package+四平台 P0 认证）。⇒ 本档读数是**本机真窗口**，不是 CI 读数；
+   要把这组采样纳入日常门禁需另立一笔（改车道或加 main 触发），不在本单元范围。
+6. **`alert dialogs hand focus back to their opener as well` 在本机整份跑里红**（`:613` 等 Settings dialog 可见，
    Escape 把两层一起关掉）。这是 **#76 证据档 §五 第 1 条已用未改动的 `origin/main` 复现过的既有 flake**，
    不是本单元引入；本单元三个文件（`PreviewPanel.tsx` / `NotebookPreview.tsx` / 本 spec）都不走那条焦点路径。
    归 #77 那类不稳定。
@@ -112,6 +116,7 @@ issue #79（#76 结案时具名留下的那一半）。工作树 `/tmp/ps-r227`�
 
 ## 八 下一轮第一步
 
-- ① 把这一笔推上 main，读 `Windows Full Test` + `Nightly`（完整 40 位 SHA）；红就当场修，不累积。
-- ② 回写 #76 证据档 §五 第 3 条（「其余深色界面没有读数」→ 指向本文档与路径）。
-- ③ 图表面板的位图对比度：另行立案（新仪器，需先说清“判据是像素还是样式”），不混进 #79。
+- ① 本笔已推上 main（`630c37a7a`）：`Windows Full Test` `46542102242` success（8/8）、`Nightly` `46542101838` success。
+- ② #79 已关闭；图表面板的位图判据立成 **#80**（「判像素还是判样式」待拍板，写清了两种判据的代价与边界）。
+- ③ 下一步候选：把 `e2e_accessibility_macos` 这条 lane 接进 main 推送（现在只有 PR Gate 跑它），或者回到队列的
+  「空闲内核观测/回收」与 M2（后两者都卡拍板）。
