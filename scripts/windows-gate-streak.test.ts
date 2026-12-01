@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeWindowsStreak, httpFailureMessage, readingOf } from './windows-gate-streak.mjs'
+import {
+  computeWindowsStreak,
+  GitHubRequestError,
+  httpFailureMessage,
+  isRetryableRequestFailure,
+  readingOf,
+  withRetry
+} from './windows-gate-streak.mjs'
 
 // The gate's counting rule, pinned. Every case below is one of the shapes this repository actually produced
 // on 2026-11-22, because the rule exists to survive them: runs cancelled by the next push, runs where the
@@ -118,5 +125,76 @@ describe('the windows lane streak', () => {
     expect(httpFailureMessage(404, 'job 138070446404 logs', false)).toBe(
       'GitHub answered 404 for job 138070446404 logs'
     )
+  })
+})
+
+// Measured 2026-12-01: `Release preflight` for v3.1.1 exited 2 on
+// `windows gate streak: GitHub answered 502 for /actions/runs/…/jobs?per_page=30`. Nothing had been read, so the
+// gate had no evidence either way — but a 2 exit reads exactly like "the lane has not proved itself", and the
+// release lane stops. These three cases pin the difference between an outage and an answer.
+describe('retrying the read an outage broke', () => {
+  const noSleep = (): { delays: number[]; sleep: (ms: number) => Promise<void> } => {
+    const delays: number[] = []
+    return { delays, sleep: async (ms: number): Promise<void> => void delays.push(ms) }
+  }
+
+  it('retries a 502 and returns the answer once GitHub does', async () => {
+    const { delays, sleep } = noSleep()
+    let calls = 0
+    const value = await withRetry(
+      async () => {
+        calls += 1
+        if (calls < 3) throw new GitHubRequestError(502, '/actions/runs/1/jobs?per_page=30', true)
+        return { runs: 1 }
+      },
+      { sleep }
+    )
+    expect(value).toEqual({ runs: 1 })
+    expect(calls).toBe(3)
+    // Backoff is spent between attempts, never after the answer arrives.
+    expect(delays).toEqual([1000, 2000])
+  })
+
+  it('does not retry a 403 — that is an answer about the token, not about the network', async () => {
+    const { delays, sleep } = noSleep()
+    let calls = 0
+    await expect(
+      withRetry(
+        async () => {
+          calls += 1
+          throw new GitHubRequestError(403, 'job 1 logs', false)
+        },
+        { sleep }
+      )
+    ).rejects.toThrow('no GITHUB_TOKEN/--token was supplied')
+    expect(calls).toBe(1)
+    expect(delays).toEqual([])
+  })
+
+  it('gives up after three attempts and rethrows the status it last saw', async () => {
+    const { delays, sleep } = noSleep()
+    let calls = 0
+    const failure = await withRetry(
+      async () => {
+        calls += 1
+        throw new GitHubRequestError(503, '/actions/workflows/nightly.yml/runs', true)
+      },
+      { sleep }
+    ).catch((error: unknown) => error)
+    expect(calls).toBe(3)
+    expect(delays).toEqual([1000, 2000])
+    expect(failure).toBeInstanceOf(GitHubRequestError)
+    expect((failure as GitHubRequestError).status).toBe(503)
+    expect(String(failure)).toContain('GitHub answered 503')
+  })
+
+  // A dropped connection has no status at all; refusing to retry it would make the gate depend on the runner's
+  // network. A 4xx that is not 408/425/429 does have one, and is the only class that fails on the first try.
+  it('treats a statusless failure as retryable and a plain 4xx as final', () => {
+    expect(isRetryableRequestFailure(new Error('fetch failed'))).toBe(true)
+    expect(isRetryableRequestFailure(new GitHubRequestError(502, 'x', true))).toBe(true)
+    expect(isRetryableRequestFailure(new GitHubRequestError(429, 'x', true))).toBe(true)
+    expect(isRetryableRequestFailure(new GitHubRequestError(404, 'x', true))).toBe(false)
+    expect(isRetryableRequestFailure(new GitHubRequestError(401, 'x', true))).toBe(false)
   })
 })

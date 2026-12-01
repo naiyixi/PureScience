@@ -34,14 +34,51 @@ const token = option('token', env.GITHUB_TOKEN ?? '')
 const need = Number(option('need', '3'))
 const limit = Number(option('limit', '12'))
 
-const api = async (path) => {
+// A 5xx from the API is not a verdict about the lane. Measured 2026-12-01: `Release preflight` for v3.1.1
+// died on `windows gate streak: GitHub answered 502 for /actions/runs/…/jobs?per_page=30` — the gate failed
+// closed on an outage, which reads exactly like "the lane has not proved itself". The failing read is about
+// GitHub's afternoon; retrying it is the difference between an instrument and a coin toss.
+export class GitHubRequestError extends Error {
+  constructor(status, what, hasToken) {
+    super(httpFailureMessage(status, what, hasToken))
+    this.name = 'GitHubRequestError'
+    this.status = status
+  }
+}
+
+const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504])
+
+// Network-level rejections (no response at all) arrive as plain Errors and are retried too; a 4xx that is
+// not 408/425/429 is an answer — the request is wrong or the token is — and is thrown on the first try.
+export const isRetryableRequestFailure = (error) =>
+  error instanceof GitHubRequestError ? RETRYABLE_STATUSES.has(error.status) : true
+
+export const withRetry = async (operation, options = {}) => {
+  const attempts = options.attempts ?? 3
+  const delaysMs = options.delaysMs ?? [1000, 2000]
+  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  let lastError
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await operation()
+    } catch (error) {
+      lastError = error
+      if (!isRetryableRequestFailure(error) || attempt === attempts) throw error
+      const delay = delaysMs[Math.min(attempt - 1, delaysMs.length - 1)] ?? 0
+      await sleep(delay)
+    }
+  }
+  throw lastError
+}
+
+const apiOnce = async (path) => {
   const response = await fetch(`https://api.github.com/repos/${repo}${path}`, {
     headers: {
       accept: 'application/vnd.github+json',
       ...(token ? { authorization: `Bearer ${token}` } : {})
     }
   })
-  if (!response.ok) throw new Error(httpFailureMessage(response.status, path, token !== ''))
+  if (!response.ok) throw new GitHubRequestError(response.status, path, token !== '')
   return response.json()
 }
 
@@ -54,7 +91,7 @@ export const httpFailureMessage = (status, what, hasToken) =>
     ? `GitHub answered 403 for ${what} — no GITHUB_TOKEN/--token was supplied, and anonymous job-log reads are refused`
     : `GitHub answered ${status} for ${what}`
 
-const jobLog = async (jobId) => {
+const jobLogOnce = async (jobId) => {
   const response = await fetch(`https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`, {
     headers: {
       accept: 'application/vnd.github+json',
@@ -62,10 +99,15 @@ const jobLog = async (jobId) => {
     },
     redirect: 'follow'
   })
-  if (!response.ok)
-    throw new Error(httpFailureMessage(response.status, `job ${jobId} logs`, token !== ''))
+  if (!response.ok) throw new GitHubRequestError(response.status, `job ${jobId} logs`, token !== '')
   return response.text()
 }
+
+// Both readers go through the same retry: a streak is evidence about the lane, and a 5xx is evidence about
+// GitHub's afternoon. Retried at the request level, not around the whole count — a retry of the count would
+// re-read runs that already answered.
+const api = (path) => withRetry(() => apiOnce(path))
+const jobLog = (jobId) => withRetry(() => jobLogOnce(jobId))
 
 // 读数是 job 自己打印的那一行：`electron P0 reading: passed`。它比 job 的 conclusion 更具体 ——
 // 一个 success 的 job 也可能在 P0 之前的步骤被跳过，而这个文件要的是「P0 真的跑过并被读过」。
