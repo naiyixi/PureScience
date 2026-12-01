@@ -20384,3 +20384,61 @@ describe('Specialist Skill scoping', () => {
     }
   })
 })
+
+// The switch has to be observable from the outside: a routed turn runs on the injected agent, its events
+// reach the same callback an ACP turn uses, and the session is not left believing a prompt is in flight.
+describe('built-in runtime routing (PureBio-agent)', () => {
+  it('runs the turn on the injected agent and publishes its events', async () => {
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-session'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    let prompted = 0
+    let cwdSeen: string | undefined
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async (input) => {
+        prompted += 1
+        cwdSeen = input.cwd
+        return {
+          async *run() {
+            yield { kind: 'text-delta', turn: 1, text: '来自内置运行时' }
+            yield {
+              kind: 'tool-started',
+              turn: 1,
+              call: { id: 'c1', name: 'read', arguments: { path: 'a.ts' } }
+            }
+            yield {
+              kind: 'tool-finished',
+              turn: 1,
+              result: { callId: 'c1', name: 'read', ok: true, text: 'ok' }
+            }
+          }
+        }
+      }
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    const response = await runtime.sendPrompt({ sessionId: session.sessionId, text: 'go' })
+
+    expect(prompted).toBe(1)
+    expect(cwdSeen).toBe('/workspace')
+    expect(response.stopReason).toBe('end_turn')
+    expect(events.find((event) => event.kind === 'message')?.text).toBe('来自内置运行时')
+    expect(events.filter((event) => event.kind === 'tool').map((event) => event.status)).toEqual([
+      'in_progress',
+      'completed'
+    ])
+    expect(runtime.getSnapshot().promptInFlightSessionIds).toEqual([])
+  })
+})
