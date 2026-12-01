@@ -1,5 +1,66 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百二十八、本轮追加（执行器，2026-12-01 13:5x–）—— a11y 车道接进 main；挡着它的那条 flake 是设置面的 Escape 竞态，已定因修掉
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 99c9073ec`（会话 12:0x–13:0x 的五笔 agent 工具提交）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`HEAD 5eefd84eb`），**138 个在制路径**（`src/renderer/src` 32、
+  `src/main/settings` 23、`session-package` 12 …）一个字节没碰；本轮全部工作在 `/tmp/ps-r229`（detached，
+  `99c9073ec`）里做。
+- 上一轮 §二百二十七 §五 的 ① 已取：`630c37a7a` 的 `Windows Full Test` `46542102242` **success**、
+  `Nightly` `46542101838` **success** —— 不用再读。
+- `git log --since=3 days` 与本档「已完成」清单核对：a11y 车道接入不在任何已完成清单里；#79 已关、#80 已立。
+  队列 B 段仍只剩 M2（⛔ 拍板）⇒ 取 §二百二十七 §五 ③ / §六 5 具名的那条候选：**把 `e2e/accessibility.spec.ts`
+  接进 main 推送**（现在只有 PR Gate 跑它）。
+
+### 一 先量再改：那条 flake 不是测试问题
+
+- 未改动的 `origin/main` 上：整份 a11y **8 passed / 1 failed (2.1m)**；单跑那条 `--repeat-each=5`
+  **3 failed / 2 passed**。失败点 `:613`：`getByRole('dialog', {name:'Settings'})` 找不到了 ⇒ 确认框关掉的
+  同时设置面也关掉了。
+- 仪器化（临时日志，未提交）：红轮次里 `settings escape trusted=true target=BUTTON layers=2`，
+  紧接着 `layers = ["closed","open"]` —— 设置面被自己的 Radix Escape 监听器关掉，确认框还开着。
+- 定因：Radix 的 Escape 监听器按 `isHighestLayer` 在 **effect** 里挂/摘，层的 DOM 在 **commit** 时已可见；
+  设置面打开时要跑环境检查（应用日志同一时刻 `detect-claude` **313 ms**）⇒ 窗口是几百毫秒。
+  原处理器「焦点在上层里就 return」的写法在这种窗口里既不拦默认，也没人关上层。
+
+### 二 交付（四个文件）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/renderer/src/pages/settings/SettingsPage.tsx` | Escape：有层在上时**无条件** `preventDefault`；`isTrusted===false` 的转发事件丢弃；转发改**跨帧重试**（≤30 帧）；popper（listbox/menu）打开时不插手 |
+| `.github/workflows/build.yml` | 新增 `Run desktop accessibility checks`（`id: a11y`，macos-arm64 + 打包产物，写 `$RUNNER_TEMP/accessibility-exit-code`）与失败取证上传；`Enforce platform certification` 加 `check a11y "$A11Y_OUTCOME"`（硬门） |
+| `scripts/windows-release-workflows.test.ts` | 三处断言钉住新步骤（存在/读打包产物/写退出码）与 `Enforce` 里的 `check a11y` |
+| `docs/evidence/2026-12-01-main-a11y-lane-and-settings-escape-race.md` | 新证据档：失败率、DOM 读数、定因、修法、前后读数、为什么不进 certification schema、边界 |
+
+### 三 读数
+
+| 项 | 修前 | 修后 |
+| --- | --- | --- |
+| `-g "alert dialogs hand focus"` 连跑 | `--repeat-each=5`: 3 failed / 2 passed | `--repeat-each=8`: **8 passed (1.0m)** |
+| 整份 `e2e/accessibility.spec.ts` | 8 passed / 1 failed (2.1m) | **9 passed (1.5m)** |
+| 诊断 harness（3 轮/次 ×2） | 第 1 或第 3 轮 `settings=false` | **6/6 轮** `settings=true warn=false focus="Change location"` |
+| 定向 vitest（SettingsPage/StoragePanel 渲染） | — | **2 files / 98 passed** |
+| `scripts/windows-release-workflows.test.ts` + `scripts/ci` | — | **23 files / 281 passed** |
+| `typecheck:node` / `:web` | — | **0 / 0**（`NODE_OPTIONS=8192`） |
+| eslint（两个改动文件） | — | **0 error**（`windows-release-workflows.test.ts:196` 的 prettier 告警在 HEAD 上同样存在） |
+
+### 四 边界与具名未办
+
+1. 读数是**未打包**产物；CI 是 `macos-26` 打包态，第一次真读数要读本笔推送后的 Nightly，本档不预设绿。
+2. 兜住的只有「设置面 + 其上的确认框」这一对；别的对话框再叠一层仍走 Radix 默认，同样的窗口里可能两层一起关
+   ⇒ 要一次解决得做应用级层栈（架构分叉），本轮不做。
+3. a11y 只判 DOM；图表面板仍是位图未测量（#80）。
+4. 不进 `RELEASE-CERTIFICATION.json`（闭集 schema + notarize 会重写同一份记录），门在 `Enforce` 那一步。
+
+### 五 下一轮第一步
+
+- ① 读本笔推送后的 `Windows Full Test` + `Nightly`（完整 40 位 SHA），特别看新增的 `Run desktop accessibility
+  checks` 在 macos-26 打包态的首份读数；红当场修（若是 runner 差异，先把判据写清再改，不许放宽成只看样式）。
+- ② 回到队列：B 段只剩 M2（拍板）；候选=空闲内核观测/回收、内置 Agent 接线（须等 `src/main/ipc.ts` 与
+  `src/main/settings/**` 落定）、#77 Scheduled regression 的 runner 抢占（属基础设施）。
+
 ## 二百二十七、同一轮续做（执行器，2026-12-01 07:5x–）—— #79 的两个面取到读数、各揪一条 critical；图表面板仍是未测量
 
 ### 〇 开工核对（防重做 + 并发）

@@ -986,9 +986,6 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
   // Opened from page state rather than a Dialog.Trigger, so the restore has to be explicit:
   // without it closing this dialog drops a keyboard user onto <body>.
   const focusRestore = useDialogFocusRestore(open)
-  // Set while this surface hands an Escape up to the layer above, so the event that bounces back to
-  // this same listener is recognised and left alone.
-  const forwardingEscapeRef = useRef(false)
 
   return (
     <Dialog.Root
@@ -1008,12 +1005,10 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
           // Escape belongs to the layer on top. Radix listens for the key on the document, so with a confirm
           // dialog open above this surface both layers dismissed and closing the confirm tore the whole settings
           // surface down with it (measured in the packaged app). When something is open above, keep this layer
-          // and forward the key to the topmost one — the technique `closeActivePane` already uses. The forwarded
-          // event is untrusted and comes back here, which is what the isTrusted check filters out.
+          // and hand the key to the topmost one — the technique `closeActivePane` already uses.
           onEscapeKeyDown={(event) => {
             // Radix hands this callback the native event, so `currentTarget` is the document rather than this
-            // surface; the forwarding flag below is what stops a forwarded Escape from looping.
-            if (forwardingEscapeRef.current) return
+            // surface; `event.isTrusted` is what distinguishes a real keypress from the forwarded one below.
             const topmost = Array.from(
               document.querySelectorAll<HTMLElement>(
                 '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
@@ -1021,17 +1016,39 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
             )
               .filter((layer) => layer.dataset.slot !== 'settings-surface')
               .at(-1)
-            // An Escape that came from the layer above belongs to that layer, not here.
-            if (!topmost || (event.target instanceof Node && topmost.contains(event.target))) return
+            if (!topmost) return
+            // A popper (a Select's listbox, a menu) above this surface owns Escape while it is open; Radix
+            // handles those on the popper's own content, so stepping in here would close the wrong thing.
+            if (
+              document.querySelector(
+                '[role="listbox"][data-state="open"], [role="menu"][data-state="open"]'
+              )
+            ) {
+              return
+            }
+            // A layer opened above this surface, so the key belongs to it and NOT to this one. Dismissing
+            // here is what tore the whole settings surface down together with the confirm: Radix learns
+            // "the layer above is on top" from an effect, and on a busy renderer the gap between the
+            // confirm being on screen and that effect running is long enough to catch a keypress — measured
+            // 2026-12-01, 3 of 5 runs failed this way (e2e/accessibility.spec.ts:578). Keeping this layer
+            // open is unconditional; the key is handed over below.
             event.preventDefault()
-            forwardingEscapeRef.current = true
-            try {
+            // Our own forwarded event (untrusted): it reached this listener because the bookkeeping is
+            // still behind, so it is dropped here and the retry below tries again.
+            if (!event.isTrusted) return
+            // Retry across frames instead of forwarding once: the first frames are exactly the window in
+            // which the layer above has not attached its own Escape listener yet, and once it has, the
+            // forwarded event reaches it normally and closes it.
+            let frames = 0
+            const forward = (): void => {
+              if (!topmost.isConnected || topmost.dataset.state !== 'open') return
               topmost.dispatchEvent(
                 new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
               )
-            } finally {
-              forwardingEscapeRef.current = false
+              frames += 1
+              if (frames < 30) requestAnimationFrame(forward)
             }
+            requestAnimationFrame(forward)
           }}
           // Don't let a click/focus outside the dialog dismiss it. A Radix Select inside the panel
           // (provider type, active model, install source) portals its listbox outside the dialog's

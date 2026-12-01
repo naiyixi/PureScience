@@ -152,6 +152,7 @@ describe('post-merge Windows validation', () => {
     const packaged = findStep(job, 'Resolve packaged Electron executable')
     const p0 = findStep(job, 'Run P0 Electron certification')
     const visual = findStep(job, 'Run desktop visual regression')
+    const a11y = findStep(job, 'Run desktop accessibility checks')
     const macos = findStep(job, 'Smoke test macOS packages')
     const linux = findStep(job, 'Smoke test Linux packages')
     const evidence = findStep(job, 'Record platform certification evidence')
@@ -202,6 +203,16 @@ describe('post-merge Windows validation', () => {
     expect(visual.run).toContain('npm run test:e2e:visual')
     expect(visual.run).toContain('$RUNNER_TEMP/visual-regression-exit-code')
     expect(visual.run).toContain('exit "$rc"')
+    // The accessibility gate exists on main as well as on pull requests: it reads the same packaged
+    // app, and its exit code is what the enforcement step below decides on.
+    expect(a11y.id).toBe('a11y')
+    expect(a11y.env?.PURESCIENCE_E2E_EXECUTABLE).toBe(
+      '${{ steps.packaged_app.outputs.executable }}'
+    )
+    expect(a11y.if).toContain("matrix.name == 'macos-arm64'")
+    expect(a11y.run).toContain('npm run test:e2e:accessibility')
+    expect(a11y.run).toContain('$RUNNER_TEMP/accessibility-exit-code')
+    expect(a11y.run).toContain('exit "$rc"')
     // The certification step must read that exit code through the tested mapping, not by re-deriving a
     // status from `steps.visual.outcome` — under `continue-on-error` that outcome cannot tell a disagreement
     // from a pass.
@@ -312,6 +323,7 @@ describe('post-merge Windows validation', () => {
     const packaged = findStep(job, 'Build & package')
     const p0 = findStep(job, 'Run P0 Electron certification')
     const visual = findStep(job, 'Run desktop visual regression')
+    const a11y = findStep(job, 'Run desktop accessibility checks')
     const macos = findStep(job, 'Smoke test macOS packages')
     const windows = findStep(job, 'Smoke test Windows installer')
     const linux = findStep(job, 'Smoke test Linux packages')
@@ -320,7 +332,7 @@ describe('post-merge Windows validation', () => {
     const enforce = findStep(job, 'Enforce platform certification')
 
     expect(packaged.id).toBe('package')
-    for (const step of [p0, visual, macos, windows, linux]) {
+    for (const step of [p0, visual, a11y, macos, windows, linux]) {
       expect(step.id).toBeDefined()
       expect(step['continue-on-error']).toBe(true)
     }
@@ -335,9 +347,11 @@ describe('post-merge Windows validation', () => {
     expect(enforce.env).toMatchObject({
       MATRIX_NAME: '${{ matrix.name }}',
       P0_OUTCOME: '${{ steps.p0.outcome }}',
-      VISUAL_OUTCOME: '${{ steps.visual.outcome }}'
+      VISUAL_OUTCOME: '${{ steps.visual.outcome }}',
+      A11Y_OUTCOME: '${{ steps.a11y.outcome }}'
     })
     expect(enforce.run).toContain('if [[ "$MATRIX_NAME" == "macos-arm64" ]]')
+    expect(enforce.run).toContain('check a11y "$A11Y_OUTCOME"')
     expect(enforce.run).toContain('exit "$failed"')
     expect(names.indexOf('Upload build artifacts')).toBeLessThan(
       names.indexOf('Enforce platform certification')

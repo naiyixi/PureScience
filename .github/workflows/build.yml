@@ -547,6 +547,40 @@ jobs:
             playwright-report/
           if-no-files-found: warn
 
+      # Accessibility used to be a pull-request-only lane (`pr-gate.yml`), so a renderer change that landed
+      # straight on main had no axe reading anywhere: Nightly built four platforms and read none of them for
+      # it. Same canonical package as P0 and the visual comparison — one renderer bundle, one gate. Kept soft
+      # in this step and gated in `Enforce platform certification` below, because `continue-on-error`
+      # flattens the step outcome: the exit code is the only honest reading (the same trap P0 documents).
+      - name: Run desktop accessibility checks
+        id: a11y
+        if: >-
+          ${{ !inputs.skip_verify &&
+              matrix.name == 'macos-arm64' &&
+              steps.packaged_app.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        env:
+          PURESCIENCE_E2E_EXECUTABLE: ${{ steps.packaged_app.outputs.executable }}
+        run: |
+          set +e
+          npm run test:e2e:accessibility
+          rc=$?
+          echo "$rc" > "$RUNNER_TEMP/accessibility-exit-code"
+          exit "$rc"
+
+      - name: Upload accessibility failure artifacts
+        if: ${{ steps.a11y.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: accessibility-failure-${{ matrix.name }}
+          retention-days: 7
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+
       # Exercise both macOS distributables rather than treating the unpacked app launch above as
       # package coverage: mount the DMG, extract the ZIP, verify each bundle, and launch each app. The
       # smoke also reads the shipped ZIP bundle's own signature into --signature-reading, so the mac
@@ -707,6 +741,7 @@ jobs:
           PACKAGED_APP_OUTCOME: ${{ steps.packaged_app.outcome }}
           PLATFORM: ${{ matrix.platform }}
           VISUAL_OUTCOME: ${{ steps.visual.outcome }}
+          A11Y_OUTCOME: ${{ steps.a11y.outcome }}
           WINDOWS_SMOKE_OUTCOME: ${{ steps.windows_smoke.outcome }}
         run: |
           set -euo pipefail
@@ -720,6 +755,10 @@ jobs:
           check packaged_app "$PACKAGED_APP_OUTCOME"
           if [[ "$MATRIX_NAME" == "macos-arm64" ]]; then
             check p0 "$P0_OUTCOME"
+            # Accessibility is a hard gate: axe violations are deterministic product defects, not runner
+            # variance. It is checked here (not inside the step) for the same reason P0 is — the step is
+            # `continue-on-error`, so its outcome alone cannot tell a pass from a failure.
+            check a11y "$A11Y_OUTCOME"
             # Visual regression is environment-sensitive (font/antialiasing variance across macOS
             # runner images); baselines are refreshed locally. Keep it informational, not a gate.
           fi
