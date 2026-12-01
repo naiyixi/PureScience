@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
+import type { TurnEvent } from './types'
 
 // What assembly owes the caller:
 //  * one named agent (`PureBio-agent`) whose tool list is not an accident of a call site;
@@ -121,7 +122,7 @@ describe('createPureBioAgent', () => {
       }
     })
 
-    const events = []
+    const events: TurnEvent[] = []
     for await (const event of agent.run('打个招呼')) events.push(event)
 
     expect(events.some((event) => event.kind === 'run-finished')).toBe(true)

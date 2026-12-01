@@ -16,16 +16,11 @@ import * as nodeFs from 'node:fs/promises'
 import { CheckpointStore } from './checkpoints'
 import { createTranscriptCompactor, type CompactionPolicy } from './compaction'
 import { AgentRuntimeError } from './errors'
-import {
-  createWorkspaceGate,
-  type ApprovalRequester,
-  type PermissionTier,
-  type ToolGate
-} from './gate'
+import { createWorkspaceGate, type ApprovalRequester, type PermissionTier } from './gate'
 import { OpenAiCompatibleProvider } from './openai-provider'
 import { createSandboxedShellRunner, planSandbox, type SandboxPlan } from './sandbox'
 import { createWorkspaceTools, type FsLike } from './tools'
-import { ToolRegistry, type ToolSpec } from './tool-registry'
+import { ToolRegistry, type ToolGate, type ToolSpec } from './tool-registry'
 import { AgentRuntime } from './turn-loop'
 import type { AgentMessage, TurnEvent } from './types'
 import { UsageLedger } from './usage'
@@ -273,9 +268,7 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     ...(options.contextLimitMessages === undefined
       ? {}
       : { contextLimitMessages: options.contextLimitMessages }),
-    compactor: createTranscriptCompactor({
-      ...(options.policy === undefined ? {} : { policy: options.policy })
-    }),
+    compactor: createTranscriptCompactor(options.policy ?? {}),
     ...(options.now === undefined ? {} : { now: options.now })
   })
 
