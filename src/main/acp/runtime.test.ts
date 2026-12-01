@@ -20432,7 +20432,9 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     const response = await runtime.sendPrompt({ sessionId: session.sessionId, text: 'go' })
 
     expect(prompted).toBe(1)
-    expect(cwdSeen).toBe('/workspace')
+    // Windows resolves a root-absolute cwd onto the current drive (D:\\workspace); compare against the
+    // same normalisation the runtime uses instead of the POSIX literal.
+    expect(cwdSeen).toBe(resolve('/workspace'))
     expect(response.stopReason).toBe('end_turn')
     expect(events.find((event) => event.kind === 'message')?.text).toBe('来自内置运行时')
     expect(events.filter((event) => event.kind === 'tool').map((event) => event.status)).toEqual([
