@@ -1,5 +1,16 @@
 # PureScience 更新日记
 
+## v3.1.1 — 2026-12-01
+
+> 补丁版：`v3.1.0` 的 tag 上 `Verify` 跑不过 —— 不是产品坏，是我改漏了两处断言。tag 不动，另起一个。
+
+- **Web 可调用面的钉住计数** 424 → 425：新增的 `settings.setBuiltinAgent`（LOCAL）确实出现在这一面，
+  我上一轮改了七处清单，漏了第八处。
+- **开关用例里的 POSIX 路径字面量**：断言 `cwd === '/workspace'`，而 Windows 会把根绝对路径解析到
+  当前盘（`D:\workspace`）。改成与 runtime 同一套归一化（`resolve('/workspace')`）。
+
+本地复核：288 文件 / 3604 用例全绿（`global-search-cjk-bench` 并行下超时、单跑通过，与本次无关）。
+
 ## v3.1.0 — 2026-12-01
 
 > 把自研 Agent 从「一个库」搬到「会话里跑」：PureBio-agent 有自己的名字、自己的工具、自己的沙箱，
