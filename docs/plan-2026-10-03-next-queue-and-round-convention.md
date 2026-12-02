@@ -1,5 +1,81 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百七十一、本轮追加（执行器，2026-12-03 00:2x–）—— 排期车道一次要四台 macOS runner，池子只给一台；改串行并拿到 11-29 以来第一份全量读数
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 84e92facc`（会话「新建会话时说清运行时」那笔），主检出仍停在
+  `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制**（`src/main/settings` 23 / `src/shared` 13 /
+  `session-package` 12 / `renderer/i18n` 10 / `pages/settings` 9 …）⇒ **一个字节没碰**；本轮全部工作在
+  `/tmp/ps-exec-1203`（`origin/main` 的隔离树），收尾已删。
+- W0 的 N2/N3 已在 `docs/evidence/2026-12-04-baseline.md` 落档；`scripts/verify-session-package.mjs` 与
+  `docs/verifying-a-record.md` 已由会话在 11-30 落地（`0cf8f44fb` / `14e048a50`）⇒ N12/N15 不再是我能接的单元。
+- W1 的 N28–N33（自研 Agent 接线）要动 `src/main/ipc.ts` 与 `src/main/settings/**`，两处仍在会话手上
+  ⇒ 按 §二百三十二 §五 3 的约定，本轮只做**取证 / CI 侧**。
+
+### 一 现取读数：排期车道连续三趟红，红因是「没抢到机器」不是测试
+
+三趟（`46432986879` / `46748043216` / `46752289818`）里被判红的作业一律是
+`conclusion=cancelled`、`runner_name` 为空、`steps=0`、入队到被撤**整 15 分钟**；同一 run 里拿到机器的那一个
+照常跑完。`46752289818` 一次要四台、池子只给一台 ⇒ 另外三个作业在队列里被取消。作业注解原文
+`The job was not acquired by Runner of type hosted even after multiple attempts`（附 macOS 容量提示）。
+⇒ 车道本身没坏，是**一次向池子要四台**；读数因此取决于一个本仓控制不了的池子。
+
+### 二 交付甲：四个 macOS 作业串成一条链（`930226cae`）
+
+`vitest_stability → transcript_render_budget → perf_leak_check → e2e_stability`，每段 `needs` 上一段 +
+`if: always()`，同一时刻最多一个请求在等机器；顺序按「最宽的信号先取」（vitest 的 `--retry=1` 覆盖全量单测）。
+守卫：`scripts/ci/scheduled-regression-workflow.test.ts` 新增一例（链必须覆盖**全部**四个 macOS 作业、
+每段指向上一段、后续段都是 `always()`）；变异（摘掉 e2e 那段的 `needs`）⇒ 该例当场红，还原后 5 例全绿；
+同目录 18 例全绿；`eslint --no-cache` 该文件 0；`pre-push-checks.sh` 全过。
+
+### 三 真读数：`46926953742`（dispatch @ `1e8b0bf60`）—— 11-29 以来第一份四套件全量读数
+
+| 作业 | 结论 | 起→止 | 距上一段落定 |
+| --- | --- | --- | --- |
+| Vitest stability | success | 16:35:55Z → 16:46:52Z（10m57s） | dispatch 后 5 秒拿到 runner |
+| Transcript render budget | success | 16:46:55Z → 16:49:54Z | **3 秒** |
+| Per-turn IPC growth | success | 16:50:00Z → 16:52:58Z | **6 秒** |
+| Playwright journey（`--fail-on-flaky-tests`） | success | 16:53:05Z → 16:56:20Z | **7 秒** |
+| Track the result in an issue | success | 16:56:22Z → 16:56:39Z | 2 秒 |
+
+整趟 **20 分 49 秒**，`status=completed/conclusion=success`，`run_attempt=1`；跟踪作业把 **issue #77 自动关掉**
+（「Back to green: every scheduled lane job succeeded.」）。逐字读数与边界：
+`docs/evidence/2026-12-03-scheduled-lane-serialized.md`。
+
+**边界（写在这里，免得下一轮读成更强）**：今天池子是健康的（同一时段 `Nightly` 的 macOS 作业也在跑），
+所以这趟**不能**证明「串行解决了饥饿」；它证明的是串行本身没有引入排队等待（3–7 秒拿到 runner）与整条链接线正确。
+池子真空时第一段照样会待满 15 分钟被撤 —— 串行只保证「不同时押四台」与「第一个失败不掩盖后面」。
+
+### 四 交付乙：12-02「名义 3.0」审计的现取复核（`1e8b0bf60`）
+
+底稿 `docs/evidence/2026-12-02-nominal-3.0-audit.md` 是「名义 3.0」对外口径的依据。本轮复核 34 格里的 7 格：
+
+- **N27 是底稿唯一一处「把没有写成有」**：`runtime-binding.ts` 的 `AdmissionGate` 是**写入/拆除**准入，
+  与内存无关；notebook 运行路径 grep `freemem` / `totalmem` / `MEMORY_PRESSURE` 零命中 ⇒ 阈值判定与
+  「要求确认」的界面路径都不存在。底稿的 ✅ 由此翻 ❌。
+- 反向的失真也有：N14（审计一页纸 `import-evidence.ts`）、N15（`docs/verifying-a-record.md` + 零依赖校验脚本）、
+  N18（`gradeReproduction`）、N19（`compareNumericOutput` / `compareTextOutput`）都有实现与用例，底稿写 ❌ 不成立。
+- N13 是「伪造签名硬拒 + 未签名放行并记录」，缺计划要求的「以未验证姿态导入」选项 ⇒ ⚠️；
+  N17 的导出与可还原判定（`buildEnvironmentLock` / `assessLockRestorability`）已在，还原执行未见 ⇒ ⚠️。
+- 底稿正文的合计 12/3/19 与它自己的表（✅14/⚠️3/❌17）对不上；复核后 ✅17 / ⚠️4 / ❌13。
+  其余 27 格**本轮没有重验**，文中写明。
+
+### 五 边界与具名未办
+
+1. 本轮推送（`930226cae` 工作流 + `1e8b0bf60` docs）触发的 `Windows Full Test` 已 **success**；
+   `Nightly` 在飞（`1e8b0bf60`），下一轮按 40 位 SHA 读终态。
+2. 串行的代价是总时长 ≈ 21 分钟（并行时 ≈ 13 分钟）；对每天一次的稳定性车道成立，**没有**动 PR 车道。
+3. 审计只复核了 7 格；要动对外口径（README / 3.0 叙事）之前应把剩余 27 格也核一遍 —— 这是下一轮候选。
+4. N27 仍是缺口（内存压力准入）。它是 W5 的一格，本轮只把「存在」纠正为「不存在」，未实现。
+
+### 六 下一轮第一步
+
+- ① 读 `1e8b0bf60` 的 `Nightly` 终态（四平台 build + Verify），红就按作业级日志归因，别重跑单 job。
+- ② 候选：把审计剩余 27 格复核完（纯取证，无冲突）；或 W2 的 N13 后半（「以未验证姿态导入」的选项）——
+  但它要动 `src/main/session-package/**`，在会话落定前不碰。
+- ③ 若会话把 `src/main/ipc.ts` / `settings/**` 落定，W1 的接线（#28 三段式）可以接。
+
 ## 二百三十四、本轮追加（执行器，2026-12-02 11:4x–）—— #80 收口：深色真窗口的位图读数 **17.40:1**，变异 **4.415 → 转红**；顺带把契约常量与 rc 里那两份颜色合成一份
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
