@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 
+import { NOTEBOOK_RUN_RISK_RULE_SET_VERSION } from '../../src/main/notebook/run-risk-rules'
 import { test } from '../fixtures/electron-app'
 import { createProject, sendPrompt } from './helpers'
 
@@ -117,8 +118,12 @@ test('a run that passes the review carries a receipt this spec recomputes', asyn
   if (!reading.found) return
 
   // The receipt exists, names the rule set and its verdict, and its hash equals the one recomputed here.
+  // The version is read from the module that stamps receipts instead of being written a second time here:
+  // a literal in this file is the place the two drift apart, and it drifted — the rule set grew to v2 while
+  // this line still said v1, which read as a product failure on the arm64 P0 run (issue: nightly 46824276612).
   expect(reading.receipt).not.toBeNull()
-  expect(reading.receipt?.ruleSetVersion).toBe('notebook-run-risk:v1')
+  expect(reading.receipt?.ruleSetVersion).toBe(NOTEBOOK_RUN_RISK_RULE_SET_VERSION)
+  expect(reading.receipt?.ruleSetVersion).toMatch(/^notebook-run-risk:v\d+$/)
   expect(reading.receipt?.verdict).toBe('allow')
   expect(reading.receipt?.hits).toEqual([])
   expect(reading.source).toBe(SAFE_CODE)
