@@ -12,7 +12,7 @@ import type { StructureSelection } from './structure-selection'
 import type { StructureSelectionLabel } from './structure-selection-label'
 import type { StructureMeasurement } from './structure-measurement'
 import type { PermissionProfileId, SessionPermissionProfileState } from './permission-profiles'
-import type { AgentFrameworkId } from './settings'
+import type { AgentFrameworkId, AgentRuntimeId } from './settings'
 import type { NotebookRunRiskReceipt } from './notebook'
 
 const ACP_MESSAGE_IMAGE_MIME_TYPES = [
@@ -645,7 +645,9 @@ export type AcpCreateSessionRequest = {
 export type AcpCreateSessionResponse = {
   sessionId: string
   cwd?: string
-  frameworkId?: AgentFrameworkId
+  // `builtin` means the app's own runtime ran the session: no CLI was spawned, so the id cannot be treated
+  // as an ACP framework. Consumers narrow with toAgentFrameworkId before touching ACP state.
+  frameworkId?: AgentRuntimeId
   backendId?: string
   // True when a resume could not reattach the agent's own session and a fresh one was adopted under the
   // same app id (framework switch, or a restart the agent could not resume). Agent-side context is gone,

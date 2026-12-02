@@ -9,6 +9,7 @@ import {
   type SnapshotRateReading
 } from '../diagnostics/snapshot-rate-probe'
 import type { AgentModelChangeTarget } from '../agent-framework'
+import type { AgentRuntimeId } from '../../shared/settings'
 
 /**
  * How long a coordination wait may take.
@@ -66,6 +67,9 @@ const createFakeRuntime = (options: {
   afterResumeAttached?: () => Promise<void>
   eligibleAttachmentUri?: string
   prompt?: (sessionId: string) => Promise<unknown>
+  // What the runtime answers when asked which runtime a session belongs to. Defaults to the provider
+  // framework, which is what every pre-builtin test expects.
+  sessionRuntimeId?: AgentRuntimeId
 }): {
   runtime: AcpRuntime
   connect: ReturnType<typeof vi.fn>
@@ -187,6 +191,10 @@ const createFakeRuntime = (options: {
       options.callbacks.onStateChanged?.(snapshot)
     }
   }
+  const sessionRuntimeId = vi.fn(
+    async (_sessionId: string): Promise<AgentRuntimeId | undefined> =>
+      options.sessionRuntimeId ?? options.frameworkId
+  )
   const sendPrompt = vi.fn(runPrompt)
   const sendAppContinuation = vi.fn(runPrompt)
   const runtime = {
@@ -198,6 +206,7 @@ const createFakeRuntime = (options: {
     getActiveArtifactRunIds: () => [],
     connect,
     createSession,
+    sessionRuntimeId,
     resumeSession,
     resetSessionContext,
     switchSpecialist,
@@ -321,6 +330,38 @@ describe('AcpRuntimeCoordinator', () => {
     await coordinator.deleteSession({ sessionId: session.sessionId })
 
     expect(coordinator.getSnapshot().events).not.toContainEqual(forwardedEvents[0])
+  })
+
+  it('labels a session with the built-in runtime when that is what will run it', async () => {
+    // The provider created a session through its own ACP framework, but the built-in runtime owns the turns.
+    // Reporting the provider's name here would credit a CLI that never runs, and the persisted record would
+    // then pin the session to that CLI on the next start.
+    const coordinator = new AcpRuntimeCoordinator(
+      (callbacks) =>
+        createFakeRuntime({
+          frameworkId: 'codex',
+          sessionRuntimeId: 'builtin',
+          sessionIds: ['session-1'],
+          callbacks
+        }).runtime,
+      { onEvent: () => {} }
+    )
+
+    const session = await coordinator.createSession()
+
+    expect(session.frameworkId).toBe('builtin')
+  })
+
+  it('keeps the provider framework when the built-in runtime does not own the session', async () => {
+    const coordinator = new AcpRuntimeCoordinator(
+      (callbacks) =>
+        createFakeRuntime({ frameworkId: 'codex', sessionIds: ['session-1'], callbacks }).runtime,
+      { onEvent: () => {} }
+    )
+
+    const session = await coordinator.createSession()
+
+    expect(session.frameworkId).toBe('codex')
   })
 
   it('recognizes a live session only under its owning project', async () => {

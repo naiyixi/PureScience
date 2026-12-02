@@ -278,22 +278,24 @@ const createAcpRuntime = ({
         runner: visionRunner,
         evidenceRepository: new VisionEvidenceRepository(() => getProjectDbClient(configRoot))
       })
+      // One predicate for both questions — does this session run on the built-in runtime, and do we label it
+      // that way at creation. Two copies would eventually disagree and the record would lie about the turn.
+      const resolvesToBuiltin = async (sessionId: string): Promise<boolean> => {
+        const preference = await settingsService.getBuiltinAgentPreference()
+        const selectionSnapshot = await settingsService.captureActiveAgentBackendSelection()
+        return shouldUseBuiltinRuntime({
+          preference,
+          frameworkId: selectionSnapshot.frameworkId,
+          sessionKey: sessionId
+        })
+      }
       const runtimeOptions: AcpRuntimeOptions = {
         appVersion: app.getVersion(),
         // The switch decides per session; this factory is the only place that reads it. Everything it
         // needs comes from settings, so an off switch costs one preferences read and changes nothing.
+        builtinSessionRouter: async ({ sessionId }) => resolvesToBuiltin(sessionId),
         builtinTurn: async ({ sessionId, cwd }) => {
-          const preference = await settingsService.getBuiltinAgentPreference()
-          const selectionSnapshot = await settingsService.captureActiveAgentBackendSelection()
-          if (
-            !shouldUseBuiltinRuntime({
-              preference,
-              frameworkId: selectionSnapshot.frameworkId,
-              sessionKey: sessionId
-            })
-          ) {
-            return undefined
-          }
+          if (!(await resolvesToBuiltin(sessionId))) return undefined
           const target = await settingsService.resolveAuxiliaryChatTarget()
           if (!target) return undefined
 

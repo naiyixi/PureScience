@@ -76,9 +76,11 @@ const {
     .mockResolvedValue({ sessionId: 's-1', cwd: '/workspace', contextReset: true })
   const resumeSession = vi.fn().mockResolvedValue({ sessionId: 's-1', cwd: '/workspace' })
   const sendPrompt = vi.fn().mockResolvedValue(undefined)
+  const sessionRuntimeId = vi.fn().mockResolvedValue('claude-code')
   const AcpRuntimeMock = vi.fn().mockImplementation(function () {
     return {
       createSession,
+      sessionRuntimeId,
       cancelPrompt,
       compactSession,
       deleteSession,
@@ -103,6 +105,7 @@ const {
     cancelPrompt,
     compactSession,
     createSession,
+    sessionRuntimeId,
     deleteSession,
     disconnect,
     resetSessionContext,

@@ -4,8 +4,9 @@ import type {
   AcpResumeSessionRequest,
   AcpSetPermissionProfileRequest
 } from '../../shared/acp'
+import { toAgentFrameworkId } from '../../shared/settings'
 import type { TaskNotificationService } from '../notifications/task-notifications'
-import type { TaskAgentPort, TaskAgentPromptRequest } from '../tasks/task-runner'
+import type { TaskAgentPort, TaskAgentPromptRequest, TaskAgentSession } from '../tasks/task-runner'
 import type { AcpCreateSessionWorkflow } from './create-session-workflow'
 
 type AcpTaskAgentRuntime = {
@@ -14,6 +15,13 @@ type AcpTaskAgentRuntime = {
   setPermissionProfile(request: AcpSetPermissionProfileRequest): Promise<unknown>
   sendPrompt(request: AcpPromptRequest): Promise<unknown>
 }
+
+// Tasks resume ACP sessions only; a session that ran on the built-in runtime has no provider session to
+// hand back, so the id is narrowed at this seam instead of leaking `builtin` into task bookkeeping.
+const toTaskAgentSession = (response: AcpCreateSessionResponse): TaskAgentSession => ({
+  ...response,
+  frameworkId: toAgentFrameworkId(response.frameworkId)
+})
 
 type TaskPromptNotifications = Pick<TaskNotificationService, 'trackPrompt' | 'untrackPrompt'>
 
@@ -49,20 +57,24 @@ const createAcpTaskAgentPort = (
       : operation(),
   listAttachedSessionIds: async () => [...runtime.getSnapshot().sessionIds],
   createSession: (request) =>
-    createSessionWorkflow.create({
-      projectName: request.projectId,
-      permissionProfile: request.permissionProfile,
-      ...(request.modelId ? { modelId: request.modelId } : {})
-    }),
+    createSessionWorkflow
+      .create({
+        projectName: request.projectId,
+        permissionProfile: request.permissionProfile,
+        ...(request.modelId ? { modelId: request.modelId } : {})
+      })
+      .then(toTaskAgentSession),
   resumeSession: (request) =>
-    runtime.resumeSession({
-      sessionId: request.sessionId,
-      cwd: request.cwd,
-      projectName: request.projectId,
-      permissionProfile: request.permissionProfile,
-      previousFrameworkId: request.previousFrameworkId,
-      previousBackendId: request.previousBackendId
-    }),
+    runtime
+      .resumeSession({
+        sessionId: request.sessionId,
+        cwd: request.cwd,
+        projectName: request.projectId,
+        permissionProfile: request.permissionProfile,
+        previousFrameworkId: request.previousFrameworkId,
+        previousBackendId: request.previousBackendId
+      })
+      .then(toTaskAgentSession),
   setPermissionProfile: (sessionId, profile) =>
     runtime.setPermissionProfile({ sessionId, profile }).then(() => undefined),
   prompt: async (request) => {

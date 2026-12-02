@@ -442,7 +442,11 @@ class AcpRuntimeCoordinator {
     const response = await runtime.createSession(request)
     this.sessionRuntimes.set(response.sessionId, runtime)
     this.lastRuntime = runtime
-    return response
+    // The provider answers with the ACP framework it spawned. When the built-in runtime owns this session
+    // no provider was spawned at all, so the record says `builtin` — otherwise the transcript credits a CLI
+    // that never ran.
+    const runtimeId = await runtime.sessionRuntimeId(response.sessionId)
+    return runtimeId === 'builtin' ? { ...response, frameworkId: 'builtin' } : response
   }
 
   async resumeSession(request: AcpResumeSessionRequest): Promise<AcpCreateSessionResponse> {

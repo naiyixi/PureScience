@@ -26,7 +26,11 @@ import type {
   AcpSetPermissionProfileRequest,
   AcpStateSnapshot
 } from '../../shared/acp'
-import { type AgentFrameworkId } from '../../shared/settings'
+import {
+  BUILTIN_AGENT_RUNTIME_ID,
+  type AgentFrameworkId,
+  type AgentRuntimeId
+} from '../../shared/settings'
 import type { EffectiveSpecialistSkills } from '../../shared/specialist'
 import type { ResolvedReasoningEffort } from '../../shared/reasoning-effort'
 import type { ApprovedSwitchReadBack, ClaudeCodeReplayInput } from '../agents/claude-code-handoff'
@@ -157,6 +161,10 @@ type AcpRuntimeOptions = {
     text: string
     cwd: string
   }) => Promise<BuiltinTurnAgent | undefined>
+  // Whether this session belongs to the built-in runtime, asked once at creation time so the record the
+  // renderer persists says which runtime ran it. Same predicate as `builtinTurn`; kept separate because
+  // labelling must not need a prompt to happen first.
+  builtinSessionRouter?: (input: { sessionId: string }) => Promise<boolean>
   // Function-level model slots: what a narrow call will use, and where its outcome is recorded. Optional so
   // runners built without settings keep the built-in path unchanged instead of inventing a resolution.
   functionModels?: Pick<
@@ -748,6 +756,14 @@ class AcpRuntime {
   }
 
   // Reattaches a persisted protocol session after an app restart so later prompts can stream.
+  // The runtime a session was created on, as far as the built-in routing switch is concerned. The ACP
+  // registry keeps its own provider framework; this answers the question the transcript cares about.
+  async sessionRuntimeId(sessionId: string): Promise<AgentRuntimeId | undefined> {
+    const builtin = (await this.options.builtinSessionRouter?.({ sessionId })) ?? false
+    if (builtin) return BUILTIN_AGENT_RUNTIME_ID
+    return this.sessionRegistry.lookup(sessionId)?.aggregate.snapshot().frameworkId
+  }
+
   async resumeSession(request: AcpResumeSessionRequest): Promise<AcpCreateSessionResponse> {
     return this.withOperationLease(() => this.providerSessionResumer.resume(request))
   }
