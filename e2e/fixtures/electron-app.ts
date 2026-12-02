@@ -210,6 +210,15 @@ const launchEnvironment = (
   }
 
   environment.PURESCIENCE_STORAGE_ROOT = storageRoot
+  // The notebook's memory admission reads the host, so a lane must not turn red — or green — because the
+  // runner happens to be short of memory: the P0 lane's own user runs (the pane's terminal, a cell
+  // rerun) would meet a confirmation dialog instead of the surface they assert, and Windows runners do
+  // report low free memory under load. Pinned with the product's own named seam; the spec that reads
+  // the refusal sets `warn` itself (it is inherited and wins over this default), and the platform
+  // readers are covered by injected readings in `src/main/notebook/memory-pressure.test.ts`.
+  if (environment.PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE === undefined) {
+    environment.PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE = 'normal'
+  }
   // The data root is derived from the E2E root, not from the config root: without this a development run
   // derives its data root from HOME, so a certification spec reads and writes the developer's real
   // ~/PureScience-DEV and can fail on one machine while passing on CI. Set it for every run.

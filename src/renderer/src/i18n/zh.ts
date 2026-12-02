@@ -706,6 +706,12 @@ export const zh = {
   'ws.notebookKernelClosed': '内核已关闭',
   'ws.notebookRuntimeEmpty': '该语言没有启用的运行时——请在 设置 → 运行时 中启用',
   'ws.notebookRerunDone': '已重跑这一格 · {status}',
+  'ws.notebookMemoryPressureTitle': '此机器报告内存压力',
+  'ws.notebookMemoryPressureBody':
+    '{level}内存压力（{signal}）—— 笔记本运行可能卡顿，或因内存不足被系统终止。',
+  'ws.notebookMemoryPressureWarn': '警告级',
+  'ws.notebookMemoryPressureCritical': '严重',
+  'ws.notebookMemoryPressureRunAnyway': '仍要运行',
   'settings.marketplaceInstalled': '市场安装',
   'settings.marketplaceFilter': '市场',
   'settings.marketplaceGovernedNotice':

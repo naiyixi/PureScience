@@ -3619,6 +3619,12 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.notebookRuntimeEmpty':
     'この言語で有効なランタイムがありません — 設定 → ランタイム で有効にしてください',
   'ws.notebookRerunDone': 'このセルを再実行しました · {status}',
+  'ws.notebookMemoryPressureTitle': 'このマシンはメモリ圧迫を報告しています',
+  'ws.notebookMemoryPressureBody':
+    '{level}のメモリ圧迫（{signal}）— ノートブックの実行は、メモリを保持している間に停止したり強制終了されたりする可能性があります。',
+  'ws.notebookMemoryPressureWarn': '警告レベル',
+  'ws.notebookMemoryPressureCritical': '重大',
+  'ws.notebookMemoryPressureRunAnyway': 'それでも実行',
   'ws.notebookVariables': '変数',
   'ws.notebookVariablesCount': '個の変数',
   'ws.notebookVariablesEmpty': '名前空間にまだ変数がありません',

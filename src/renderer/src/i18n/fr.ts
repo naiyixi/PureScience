@@ -3716,6 +3716,12 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.notebookRuntimeEmpty':
     "Aucun environnement n'est activé pour ce langage — activez-en un dans Paramètres → Environnements",
   'ws.notebookRerunDone': 'Cellule réexécutée · {status}',
+  'ws.notebookMemoryPressureTitle': 'Cet ordinateur signale une pression mémoire',
+  'ws.notebookMemoryPressureBody':
+    'Pression mémoire : {level} ({signal}) — une exécution du notebook peut se figer ou être interrompue pendant qu’elle occupe de la mémoire.',
+  'ws.notebookMemoryPressureWarn': 'Niveau d’avertissement',
+  'ws.notebookMemoryPressureCritical': 'Critique',
+  'ws.notebookMemoryPressureRunAnyway': 'Exécuter quand même',
   'ws.notebookVariables': 'Variables',
   'ws.notebookVariablesCount': 'variables',
   'ws.notebookVariablesEmpty': 'Aucune variable dans l’espace de noms pour l’instant',

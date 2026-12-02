@@ -1020,6 +1020,10 @@ export type RunNotebookCellRequest = NotebookSessionRequest & {
   inputKind?: NotebookRunInputKind
   // Named env to run this cell in; omitted -> the default env for the cell's language.
   environment?: string
+  // Set only by the window after it showed the memory-pressure reading and the user chose to run
+  // anyway. Main refuses a pressured user run without it, so the dialog cannot be skipped by a caller
+  // that simply does not render one; the agent's path never sets it and is not gated here.
+  memoryPressureAcknowledged?: boolean
 }
 
 // Convenience request that writes a cell and runs it in one command.

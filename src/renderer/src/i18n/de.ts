@@ -3726,6 +3726,12 @@ export const de: Partial<Record<ZhKey, string>> = {
   'ws.notebookRuntimeEmpty':
     'Für diese Sprache ist keine Laufzeit aktiviert — aktivieren Sie eine unter Einstellungen → Laufzeiten',
   'ws.notebookRerunDone': 'Zelle erneut ausgeführt · {status}',
+  'ws.notebookMemoryPressureTitle': 'Dieser Rechner meldet Speicherdruck',
+  'ws.notebookMemoryPressureBody':
+    '{level} Speicherdruck ({signal}) — eine Notebook-Ausführung kann stocken oder beendet werden, während sie Speicher hält.',
+  'ws.notebookMemoryPressureWarn': 'Warnstufe',
+  'ws.notebookMemoryPressureCritical': 'Kritisch',
+  'ws.notebookMemoryPressureRunAnyway': 'Trotzdem ausführen',
   'ws.notebookVariables': 'Variablen',
   'ws.notebookVariablesCount': 'Variablen',
   'ws.notebookVariablesEmpty': 'Noch keine Variablen im Namensraum',

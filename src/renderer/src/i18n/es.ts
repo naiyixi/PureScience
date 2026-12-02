@@ -3690,6 +3690,12 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.notebookRuntimeEmpty':
     'No hay ningún entorno habilitado para este lenguaje: habilita uno en Ajustes → Entornos',
   'ws.notebookRerunDone': 'Celda reejecutada · {status}',
+  'ws.notebookMemoryPressureTitle': 'Este equipo informa presión de memoria',
+  'ws.notebookMemoryPressureBody':
+    'Presión de memoria: {level} ({signal}); una ejecución del cuaderno puede ralentizarse o terminarse mientras ocupa memoria.',
+  'ws.notebookMemoryPressureWarn': 'Nivel de aviso',
+  'ws.notebookMemoryPressureCritical': 'Crítico',
+  'ws.notebookMemoryPressureRunAnyway': 'Ejecutar de todos modos',
   'ws.notebookVariables': 'Variables',
   'ws.notebookVariablesCount': 'variables',
   'ws.notebookVariablesEmpty': 'No hay variables en el espacio de nombres todavía',

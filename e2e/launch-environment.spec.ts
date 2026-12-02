@@ -26,6 +26,19 @@ test('isolates packaged certification storage without changing the process home'
   expect(environment.PURESCIENCE_STORAGE_ROOT).toBe('storage-root')
 })
 
+test('pins the notebook memory reading for every lane, and lets a spec ask for a level', () => {
+  // A lane must not depend on how much memory the runner happens to have (the admission is a product
+  // behavior; the readers are covered with injected readings). A spec that wants to read the refusal
+  // passes its own value through, and that value wins.
+  const pinned = launchEnvironment('storage-root', undefined, {})
+  expect(pinned.PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE).toBe('normal')
+
+  const asked = launchEnvironment('storage-root', undefined, {
+    PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE: 'warn'
+  })
+  expect(asked.PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE).toBe('warn')
+})
+
 test('enables the basic password store only for Linux E2E profiles', () => {
   expect(electronLaunchTarget('profile-root', {}, 'linux')).toEqual({
     args: [

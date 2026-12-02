@@ -1,5 +1,92 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+
+## 三百七十二、本轮追加（执行器，2026-12-03 07:3x–）—— N27/W5 从「审计说有、实际没有」到真窗口里会拦也会跑；并行跑全量时被真机抓到「测试依赖宿主内存」并自纠
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 31028b763`（会话「内建回合补 stop 事件」那笔，只动 `src/main/acp/runtime*`，与本笔不相交）；
+  主检出仍停在 `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制** ⇒ **一个字节没碰**；
+  全部工作在 `/tmp/ps-r237`（`origin/main` 的隔离树，上一轮遗留的未提交实现原样接上，没有重做已完成部分）。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；本轮收的是上一轮 §371 §五 具名留下的 N27，且它落在
+  `src/main/notebook/**`、`src/shared/**`、`renderer/lib|pages/workspace`、`i18n 十份` —— 与 `settings/**`、
+  `ipc.ts`、`session-package/**` 不相交（`src/shared/notebook.ts` 那一个文件是既有运行请求类型，会话未在制）。
+
+### 一 交付：一个读数、一条策略、一处拒绝、一处确认
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/notebook/memory-pressure.ts`（新） | 三平台读数：macOS 走 `kern.memorystatus_vm_pressure_level`（1→normal / 2→warn / 3,4→critical）、Linux 走 `/proc/meminfo` 的 `MemAvailable/MemTotal`、Windows 走 `freemem/totalmem`；读不到 = `unknown` **失败开放** |
+| `src/shared/notebook-memory.ts`（新） | 级别/读数/拒绝三个类型、阈值常量（10% / 5%）、错误消息的 `NOTEBOOK_MEMORY_PRESSURE` 前缀与**容错解析器**（能剥掉 Electron 的 `Error invoking remote method` 包装） |
+| `src/main/notebook/execution-owner.ts` | 仅 `source === 'user'` 且未带 `memoryPressureAcknowledged` 时，在 admission **之前**读一次；warn/critical 抛 `NotebookMemoryPressureError`（消息带 JSON，渲染层不需要第二条 IPC 通道）。agent 路径**不拦**，读数只进日志 |
+| `src/shared/notebook.ts` | `RunNotebookCellRequest` 加 `memoryPressureAcknowledged`（只有窗口在用户选「仍要运行」后设置；调用方不渲染弹窗也绕不过去） |
+| `src/renderer/src/pages/workspace/NotebookMemoryPressureDialog.tsx`（新） | 「仍要运行 / 取消」；确认 = **同一次运行**带上确认位重发（不另起一次、不改脚本） |
+| `NotebookPreview.tsx` | 终端与重跑两条入口共用同一确认-重试闭包 |
+| `src/renderer/src/lib/notebook-memory-copy.ts`（新） | 级别/信号 → 文案键的映射（弹窗不做判断） |
+| i18n 十份 | 5 键 × 9 语言；`zh` 值不与 `en` 同值（「笔记本」「仍要运行」） |
+
+为什么用**级别**不用字节比（本机现取，darwin-arm64 / 8 GiB）：`sysctl kern.memorystatus_vm_pressure_level` = **1**
+（normal），而 `node -e "os.freemem()/os.totalmem()"` = 0.38 / 8.00 GiB = **4.8%**、`vm_stat` 空闲页 198.2 MiB =
+**2.42%**。按字节比这台健康机器会被判 critical —— macOS 的空闲页只是干净页，可回收的文件缓存不在其中。
+
+### 二 真窗口读数（`e2e/certification/notebook-memory-pressure.spec.ts`，本机实跑）
+
+```
+[n27] dialog says: "This machine reports memory pressure ... Cancel / Run anyway"
+[n27] cancel: the cell was never sent to the kernel
+[n27] confirm: the same cell ran and completed
+1 passed (53.8s)        # 两次跑 51.4s / 53.8s
+```
+
+内核是真的（curated pack 硬链 + 离线 `micromamba create`，真跑 python）。口径三条，写在
+`docs/evidence/2026-12-03-notebook-memory-admission.md`：① `override` 是受控测试缝（`PURESCIENCE_NOTEBOOK_
+MEMORY_PRESSURE_OVERRIDE=warn`），证明「拒绝 → 弹窗 → 带确认重发 → 真执行」，**不是**真低压机器读数；
+② 取消的断言按**脚本**过滤（夹具自己的 agent run 已在历史里）；③ 确认的断言读 app 自己的 run 记录
+（`status=completed`），不是「弹窗消失了」。
+
+### 三 被真机抓到的缺陷（本轮自纠，重要）
+
+并行跑 notebook 全量（110 文件 / 1729 例）时 **3 例红**在 `src/main/notebook/runtime-service.test.ts`，逐字
+`{ refusal: { level: 'warn', reading: { level: 'warn', signal: 'macos-vm-pressure' } } }` —— 那台机器当时
+**真的**在内核 level 2（同批还在跑 `build:e2e` 与两个 e2e）。单跑该文件 189 例全绿 ⇒ 是「测试依赖宿主内存」，
+不是产品回归。
+
+修法：`test/setup-host-signals.ts`（新，接进 `vitest.config.ts` 的 `setupFiles`）把单测进程钉在 `normal` 并
+写明理由；`memory-pressure.test.ts` 的平台用例一律传**空 env** ⇒ 默认值不进入它们；`e2e/fixtures/electron-app.ts`
+每个 lane 同样钉 `normal`（spec 显式给值优先），`launch-environment.spec.ts` 新增 1 例守住「钉住 + spec 可覆盖」。
+
+为什么必须钉：Windows runner 负载下 `freemem` 比值低于 10% 是常态，P0 里所有「用户点运行」用例（终端、重跑）
+都会撞上弹窗 ⇒ 一条与产品无关的红。**这条风险是本轮实现自带的**，不是既有问题。
+
+### 四 门禁（本机实跑）
+
+| 门 | 读数 |
+| --- | --- |
+| 定向 vitest（`notebook-memory` / `memory-pressure` / `notebook-memory-copy` / `translation-quality`） | 4 文件 **59 例全绿**（上一轮 58，本轮复跑 59 —— 取最新读数） |
+| notebook + i18n 全量 | **110 文件 / 1625 passed / 104 skipped / 0 failed**（58.9s） |
+| e2e（本机源码构建） | **6 passed (54.5s)**：新 spec 1 例 + `launch-environment` 5 例 |
+| `typecheck:node` / `typecheck:web` | EXIT=0 / EXIT=0（须 `NODE_OPTIONS=--max-old-space-size=8192`） |
+| `eslint --no-cache`（16 个改动/新增文件） | **0 error**；1 warning 为既有（`NotebookPreview.tsx:624` 的 `useCallback` 缺 `t`，对 `HEAD` 版本同源） |
+| `scripts/pre-push-checks.sh` | 全过（品牌零命中、README 双语、CHANGELOG、脚本入口、lint） |
+| `npm run build:e2e` | EXIT=0（e2e 跑的就是这棵树的产物） |
+
+### 五 边界与具名未办
+
+1. **真低压没有作为断言**：本机只在并行构建时偶遇内核 level 2，没有把它做成稳定读数。
+2. **Linux / Windows 只有注入单测**，无真机读数；且 P0 的读数被钉在 `normal` ⇒ 这条路径在 CI 上不执行。
+   要在 Windows 取真读数，得单独造一条「不钉」的 lane —— 具名未办。
+3. **agent 路径不拦**是设计边界：无人可确认，静默拒绝比运行更糟。
+4. `NotebookPreview.tsx:624` 的既有 warning 本笔未处理：把 `t` 纳入依赖会改回调身份，语言切换时的重复
+   加载需单独验证，不夹带。
+
+### 六 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔的 `Nightly` 与 `Windows Full Test` 终态（Windows 这份并覆盖「钉住 normal 的既有
+  用例」与新 spec 的 skip 分支）。
+- ② 回到 W1：会话若仍占着 `src/main/ipc.ts` / `settings/**`，则做审计剩余 27 格复核（纯取证）；
+  会话落定后才接 #28 三段式接线。
+- ③ M2（本地解析模型资产）仍是 B 段唯一阻塞项，等产品拍板；本轮不碰。
+
 ## 三百七十一、本轮追加（执行器，2026-12-03 00:2x–）—— 排期车道一次要四台 macOS runner，池子只给一台；改串行并拿到 11-29 以来第一份全量读数
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

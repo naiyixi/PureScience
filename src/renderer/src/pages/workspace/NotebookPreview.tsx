@@ -1,5 +1,5 @@
 import { useLanguage } from '@/i18n'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { PreviewToolItem } from '@/stores/preview-workbench-store'
 import { computeStaleRunIds } from '../../../../shared/run-dependencies'
@@ -34,6 +34,8 @@ import type {
   NotebookVariable
 } from '../../../../shared/notebook'
 import { EnvProvisionOverlay } from './EnvProvisionOverlay'
+import { NotebookMemoryPressureDialog } from './NotebookMemoryPressureDialog'
+import { notebookMemoryPressurePrompt, type NotebookMemoryPrompt } from '@/lib/notebook-memory-copy'
 import { shouldProvisionR } from './lazy-r'
 import { notebookGated } from './provisioning-view'
 import { NotebookCodeBlock } from './notebook-code'
@@ -505,6 +507,10 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
   // never both be mid-action, and the receipt below names what the last one did.
   const [isClosingKernel, setIsClosingKernel] = useState(false)
   const [kernelNotice, setKernelNotice] = useState<string | null>(null)
+  // The memory-pressure refusal that is waiting on an answer. Main refused the run; the pending retry
+  // is the same run with `memoryPressureAcknowledged`, so confirming cannot silently change what runs.
+  const [memoryPrompt, setMemoryPrompt] = useState<NotebookMemoryPrompt | undefined>(undefined)
+  const pendingMemoryRetry = useRef<(() => Promise<void>) | undefined>(undefined)
   const [activeKind, setActiveKind] = useState<NotebookKernelKind>('python')
   // Selected environment within the active python/r pane; undefined lets the effective-env
   // computation below default to the first (canonical-default-first) environment.
@@ -637,8 +643,32 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
     })
   }, [item.notebook.sessionId, loadNotebookState])
 
+  // A pressured run comes back as a refusal, not as a failure. Turn it into the dialog and keep the
+  // exact same call (with the acknowledgement) as the retry; anything else is an ordinary error.
+  const offerMemoryConfirmation = (error: unknown, retry: () => Promise<void>): boolean => {
+    const message = error instanceof Error ? error.message : String(error)
+    const prompt = notebookMemoryPressurePrompt(t, message)
+    if (!prompt) return false
+    pendingMemoryRetry.current = retry
+    setMemoryPrompt(prompt)
+    return true
+  }
+
+  const confirmMemoryRun = (): void => {
+    const retry = pendingMemoryRetry.current
+    pendingMemoryRetry.current = undefined
+    setMemoryPrompt(undefined)
+    if (retry) void retry()
+  }
+
+  const cancelMemoryRun = (): void => {
+    pendingMemoryRetry.current = undefined
+    setMemoryPrompt(undefined)
+  }
+
   // Sends terminal code through the same notebook interpreter and history path as agent code.
-  const submitTerminalCode = async (): Promise<void> => {
+  // `memoryAcknowledged` is only ever true on the retry the dialog's "run anyway" sends.
+  const submitTerminalCode = async (memoryAcknowledged = false): Promise<void> => {
     const code = terminalCode.trim()
 
     if (!code || notebookState?.activeWrite?.source === 'agent' || notebookState?.activeRunId) {
@@ -655,13 +685,16 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
         ...createNotebookRequest(item.notebook),
         code,
         source: 'user',
-        inputKind: 'terminal'
+        inputKind: 'terminal',
+        ...(memoryAcknowledged ? { memoryPressureAcknowledged: true } : {})
       })
 
       await loadNotebookState()
     } catch (error) {
       setTerminalCode(code)
-      setActionError(getErrorMessage(t, error))
+      if (memoryAcknowledged || !offerMemoryConfirmation(error, () => submitTerminalCode(true))) {
+        setActionError(getErrorMessage(t, error))
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -675,7 +708,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
   // Runs one existing cell through the interpreter. The agent uses the same command (notebook:run-cell)
   // to re-run its own cells; until now nothing in the window could, so a stale cell was a dead end in
   // the UI even though the capability existed.
-  const rerunCell = async (run: NotebookRunRecord): Promise<void> => {
+  const rerunCell = async (run: NotebookRunRecord, memoryAcknowledged = false): Promise<void> => {
     if (isNotebookBusy || (isAgentWriting && notebookState?.activeWrite?.cellId === run.cellId)) {
       return
     }
@@ -690,12 +723,14 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
         ...createNotebookRequest(item.notebook),
         cellId: run.cellId,
         source: 'user',
-        ...(environment ? { environment } : {})
+        ...(environment ? { environment } : {}),
+        ...(memoryAcknowledged ? { memoryPressureAcknowledged: true } : {})
       })
 
       setRerunNotice(t('ws.notebookRerunDone').replace('{status}', summary.status) as string)
       await loadNotebookState()
     } catch (error) {
+      if (!memoryAcknowledged && offerMemoryConfirmation(error, () => rerunCell(run, true))) return
       setActionError(getErrorMessage(t, error))
     }
   }
@@ -894,6 +929,11 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
           {...(cancellableScope ? { onCancel: () => void cancelProvision(cancellableScope) } : {})}
         />
       ) : null}
+      <NotebookMemoryPressureDialog
+        prompt={memoryPrompt}
+        onConfirm={confirmMemoryRun}
+        onCancel={cancelMemoryRun}
+      />
       <header
         className="flex shrink-0 items-center border-b border-border-100 px-2 py-1.5"
         data-testid="kernel-switcher"

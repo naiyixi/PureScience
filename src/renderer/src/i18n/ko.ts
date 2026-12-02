@@ -3555,6 +3555,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.notebookRuntimeEmpty':
     '이 언어에 활성화된 런타임이 없습니다 — 설정 → 런타임에서 활성화하세요',
   'ws.notebookRerunDone': '이 셀을 다시 실행했습니다 · {status}',
+  'ws.notebookMemoryPressureTitle': '이 컴퓨터가 메모리 압박을 보고합니다',
+  'ws.notebookMemoryPressureBody':
+    '{level} 메모리 압박({signal}) — 노트북 실행이 메모리를 점유하는 동안 멈추거나 종료될 수 있습니다.',
+  'ws.notebookMemoryPressureWarn': '경고 수준',
+  'ws.notebookMemoryPressureCritical': '심각',
+  'ws.notebookMemoryPressureRunAnyway': '그래도 실행',
   'ws.notebookVariables': '변수',
   'ws.notebookVariablesCount': '변수',
   'ws.notebookVariablesEmpty': '네임스페이스에 변수가 없습니다',

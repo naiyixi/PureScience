@@ -748,6 +748,12 @@ export const en: Record<ZhKey, string> = {
   'ws.notebookRuntimeEmpty':
     'No runtime is enabled for this language — enable one in Settings → Runtimes',
   'ws.notebookRerunDone': 'Re-ran this cell · {status}',
+  'ws.notebookMemoryPressureTitle': 'This machine reports memory pressure',
+  'ws.notebookMemoryPressureBody':
+    '{level} memory pressure ({signal}) — a notebook run can stall or be killed while it holds memory.',
+  'ws.notebookMemoryPressureWarn': 'Warning-level',
+  'ws.notebookMemoryPressureCritical': 'Critical',
+  'ws.notebookMemoryPressureRunAnyway': 'Run anyway',
   'settings.marketplaceInstalled': 'Marketplace',
   'settings.marketplaceFilter': 'Marketplace',
   'settings.marketplaceGovernedNotice':

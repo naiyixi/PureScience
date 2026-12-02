@@ -3344,6 +3344,12 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.notebookKernelClosed': '核心已關閉',
   'ws.notebookRuntimeEmpty': '此語言沒有啟用的執行環境——請在 設定 → 執行環境 中啟用',
   'ws.notebookRerunDone': '已重跑這一格 · {status}',
+  'ws.notebookMemoryPressureTitle': '此機器回報記憶體壓力',
+  'ws.notebookMemoryPressureBody':
+    '{level}記憶體壓力（{signal}）—— 筆記本執行可能卡頓，或因記憶體不足被系統終止。',
+  'ws.notebookMemoryPressureWarn': '警告級',
+  'ws.notebookMemoryPressureCritical': '嚴重',
+  'ws.notebookMemoryPressureRunAnyway': '仍要執行',
   'ws.notebookVariables': '變數',
   'ws.notebookVariablesCount': '個變數',
   'ws.notebookVariablesEmpty': '命名空間中還沒有變數',

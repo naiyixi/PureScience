@@ -3623,6 +3623,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.notebookKernelClosed': 'Ядро закрыто',
   'ws.notebookRuntimeEmpty': 'Для этого языка не включена среда — включите её в Настройки → Среды',
   'ws.notebookRerunDone': 'Ячейка запущена повторно · {status}',
+  'ws.notebookMemoryPressureTitle': 'Этот компьютер сообщает о давлении на память',
+  'ws.notebookMemoryPressureBody':
+    'Уровень давления на память: {level} ({signal}) — выполнение блокнота может зависнуть или быть завершено, пока оно удерживает память.',
+  'ws.notebookMemoryPressureWarn': 'предупреждение',
+  'ws.notebookMemoryPressureCritical': 'критический',
+  'ws.notebookMemoryPressureRunAnyway': 'Всё равно выполнить',
   'ws.notebookVariables': 'Переменные',
   'ws.notebookVariablesCount': 'переменных',
   'ws.notebookVariablesEmpty': 'В пространстве имён пока нет переменных',

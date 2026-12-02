@@ -47,6 +47,11 @@ import {
 import { startWorkingFileObservation } from './working-file-observer'
 import { createLogger } from '../logger'
 import { NotebookRunDeclinedError, resolveNotebookRunRiskGate } from './run-risk-receipt'
+import { NotebookMemoryPressureError, readNotebookMemoryPressure } from './memory-pressure'
+import {
+  requiresNotebookMemoryConfirmation,
+  type NotebookMemoryReading
+} from '../../shared/notebook-memory'
 
 type NotebookControlResult = Pick<
   NotebookSessionExecutionResult,
@@ -120,6 +125,9 @@ type NotebookExecutionOwnerOptions = {
   // Required rather than optional: a construction that cannot answer this would silently write runs
   // with no protection evidence, which is the gap this feature exists to close.
   resolveExecutionProtection: (surface: ExecutionSurface) => Promise<ExecutionProtectionSnapshot>
+  // The machine's memory reading, injected so the acceptance lane can force a pressured reading on a
+  // healthy box. Defaults to the platform reader in ./memory-pressure.
+  readMemoryPressure?: () => Promise<NotebookMemoryReading>
   platform?: NodeJS.Platform
   shellProcess?: NotebookShellProcess
 }
@@ -145,10 +153,12 @@ const cancelledExecutionResult = (cwd: string): NotebookSessionExecutionResult =
 })
 class NotebookExecutionOwner {
   private readonly shellProcess: NotebookShellProcess
+  private readonly readMemoryPressure: () => Promise<NotebookMemoryReading>
   private controlCompletionInterceptor: NotebookControlCompletionInterceptor | undefined
 
   constructor(private readonly options: NotebookExecutionOwnerOptions) {
     this.shellProcess = options.shellProcess ?? new NotebookShellProcessAdapter(options.platform)
+    this.readMemoryPressure = options.readMemoryPressure ?? (() => readNotebookMemoryPressure())
   }
 
   // Resolves the protection evidence for one run. A failing resolver must not block the execution the
@@ -224,6 +234,28 @@ class NotebookExecutionOwner {
       }
       if (gate === 'decline') {
         throw new NotebookRunDeclinedError(receipt.hits.map((hit) => hit.ruleId))
+      }
+    }
+    // The machine's memory is asked about before admission as well: provisioning a runtime or starting a
+    // kernel on a box the OS already reports as pressured is the way a 3 GB cell turns into a killed
+    // kernel with no explanation. Only the window's own runs are gated — an agent run has no human to
+    // ask, and the reading rides its session for the operator instead of silently refusing it.
+    if (request.source === 'user' && request.memoryPressureAcknowledged !== true) {
+      const reading = await this.readMemoryPressure()
+      if (requiresNotebookMemoryConfirmation(reading)) {
+        createLogger('notebook').warn(
+          'notebook run refused until the window confirms memory pressure',
+          {
+            sessionId: session.sessionId,
+            runId,
+            level: reading.level,
+            signal: reading.signal
+          }
+        )
+        throw new NotebookMemoryPressureError({
+          level: reading.level === 'critical' ? 'critical' : 'warn',
+          reading
+        })
       }
     }
     const admission = await this.options.dataExecutionAdmission.admit(session, cell)
