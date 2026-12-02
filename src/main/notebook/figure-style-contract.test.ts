@@ -3,8 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  FIGURE_AXIS_COLOR,
   FIGURE_BACKGROUND_COLOR,
   FIGURE_CJK_CAPABLE_FACES,
+  FIGURE_GRID_COLOR,
   FIGURE_MIN_TEXT_CONTRAST,
   FIGURE_RULE_CJK_FONT,
   FIGURE_RULE_FONT_FLOOR,
@@ -92,6 +94,26 @@ describe('the shipped rc file', () => {
     expect(rc).toContain('figure.facecolor: white')
     expect(rc).toContain('savefig.facecolor: white')
     expect(rc.split('\n')[0]).toContain('#80')
+  })
+
+  it('serves the exported palette rather than a copy of it', () => {
+    // The first draft hard-coded `0.1` beside the constant. Mutating FIGURE_TEXT_COLOR then changed
+    // what the checker expected while the file matplotlib reads stayed at #1a1a1a — the window
+    // reading proved it (17.4:1 after a mutation that should have read 4.43:1). Parse the served
+    // lines back and compare them with the constants, so that shape cannot return.
+    const rc = renderFigureStyleRc()
+    const value = (key: string): string => {
+      const match = new RegExp(`^${key.replace('.', '\\.')}: (.+)$`, 'm').exec(rc)
+      if (!match) throw new Error(`the rc file has no ${key} value line`)
+      return match[1]
+    }
+    expect(resolveMatplotlibColour(value('text.color'))).toBe(FIGURE_TEXT_COLOR)
+    expect(resolveMatplotlibColour(value('axes.titlecolor'))).toBe(FIGURE_TEXT_COLOR)
+    expect(resolveMatplotlibColour(value('axes.edgecolor'))).toBe(FIGURE_AXIS_COLOR)
+    expect(resolveMatplotlibColour(value('grid.color'))).toBe(FIGURE_GRID_COLOR)
+    expect(
+      contrastRatio(resolveMatplotlibColour(value('text.color')) as string, FIGURE_BACKGROUND_COLOR)
+    ).toBeGreaterThanOrEqual(FIGURE_MIN_TEXT_CONTRAST)
   })
 
   it('never puts a #hex on a value line, because # starts a comment there', () => {

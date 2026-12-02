@@ -1,5 +1,63 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 二百三十四、本轮追加（执行器，2026-12-02 11:4x–）—— #80 收口：深色真窗口的位图读数 **17.40:1**，变异 **4.415 → 转红**；顺带把契约常量与 rc 里那两份颜色合成一份
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = c9ce672c5`；主检出仍停在 `probe/upgrade-instrument-and-sweep`、100+ 路径是会话在制
+  ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-r236`（隔离树，`HEAD = c9ce672c5`）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；W1 的 N5/N6 要动 `src/main/ipc.ts` 与
+  `src/main/settings/**`（会话在制）⇒ 按 §二百三十三 §五② 先收 #80 的最后一格。
+- 上一轮留下的断点（变异已改、未跑、未提交）原样接上，没有重做已完成部分。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `e2e/certification/notebook-figure-dark-contrast.spec.ts` | 新 lane：用应用自己的 Theme 控件切深色 → 通过应用自己的 notebook MCP 起**真 python 内核** → 画两张只有标题的图（`axis("off")`）→ 把窗口**真正显示的** `<img>` 画进 canvas 逐像素采样 |
+| `e2e/certification/managed-runtime-seed.ts` | 把 IC15 的离线播包配方抽出成一处（`kernel-controls.spec.ts` 改为引用，行为不变）—— 一条路径布局写两遍，正是 lane 在布局搬家后还「绿」的原因 |
+| `e2e/fixtures/fake-opencode.mjs` | 新增 `Draw a figure in the notebook.` 路由：契约色一张 + `#777777` 对照一张 |
+| `src/main/notebook/figure-style-contract.ts` | **一处真缺陷**：rc 里颜色原是字面量 `0.1/0.35/0.85`，与导出常量是两份 ⇒ 改常量，matplotlib 读到的仍是旧色。改为每条颜色行由常量派生（`grayLevel`），输出字节不变 |
+| `src/main/notebook/figure-style-contract.test.ts` | 新增守卫 `serves the exported palette rather than a copy of it`：把 rc 的值行解析回来与常量逐条比对 |
+
+缺陷是怎么被发现的：变异（`FIGURE_TEXT_COLOR` → `gray(0.47)`，理论 4.43:1）之后重建，**窗口读数纹丝不动**
+（仍 17.4）—— 读数不变本身就是「常量没到达像素」的证据。这正是本轮坚持跑窗口级变异、而不只跑单测的原因。
+
+### 二 读数（本机现取，330×150 PNG）
+
+| 图 | 背景（占比） | 墨色 | 墨像素 | 图文对比度 | 相邻面板 | 面板对比度 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 契约图 | `#ffffff`（98%） | `#1a1a1a` | **908** | **17.40:1** | `rgba(40, 39, 37, 1)` | **14.92:1** |
+| 阴性对照 | `#ffffff`（98%） | `#777777` | 875 | **4.478:1** | 同上 | 14.92:1 |
+
+- 四个断言：`inkPixels > 200`（位图里确实有字 ⇒「0 个不达标」不等于「什么都没画」）、`ratio ≥ 4.5`、
+  对照 `ratio < 4.5`（仪器能区分 `#777777` 与契约色）、`panelRatio > 3`（不透明图与深色面板的边界是真的）。
+- 变异读数：`4.415089522426074` ⇒ 断言 `>= 4.5` 处**转红**；还原重建后 **1 passed / 1.2 m**，读数 17.4043。
+
+### 三 门禁（本机现取）
+
+`figure-style-contract.test.ts` **17 passed**（新增 1 例）｜`figure-style-contract.integration.test.ts`
+（`RUN_KERNEL=1` + 真 `python_loop.py`）**3 passed**｜`kernel-executor.test.ts` **56 passed / 9 skipped**（既有 skip）｜
+`typecheck:node` **0**、`typecheck:web` **0**（`NODE_OPTIONS=--max-old-space-size=8192`，直接取 tsc 退出码不经过管道）｜
+`eslint --no-cache` 六个改动文件 **0**｜`scripts/pre-push-checks.sh` **EXIT=0**。
+
+### 四 CI（上一笔 `c9ce672c5` 的判决）
+
+- `Windows Full Test` `46787296370` **success（8/8 分片）**。
+- `Nightly` `46787296336` **failure**，但红在 `publish → Publish nightly pre-release`：
+  `⚠️ Unexpected error fetching GitHub release for tag refs/heads/main: HttpError: Server Error` ——
+  GitHub API 的一次 500，测试与四平台打包都过了。**不重跑这条 run**：本轮的新提交会触发新的 Nightly，
+  nightly tag 本来就 `overwrite_files: true`，重跑旧的只会白烧一轮 runner。
+
+### 五 下一轮第一步
+
+1. 读本轮这笔的 `Windows Full Test` / `Nightly` 终态（40 位 SHA 对齐），红了按「失败文件是否本批碰过」定性。
+2. issue #80 结案（四条验收全满足），并在 #79 下补一条评论：图表面板那一格从「未测量」改成
+   「已测量 + 路径」（#79 已关，用评论而不是重开）。
+3. 队列：B 段仍只剩 M2（拍板）；W1 接线继续等 `src/main/ipc.ts` 与 `src/main/settings/**` 落定。
+   候选：空闲 python 内核的观测/回收（记事本 `round-kernels`，回收会丢命名空间属拍板项）、
+   #77 Scheduled Regression 的 Playwright journey（macOS runner 抢占，基础设施）。
+
 ## 二百三十三、本轮追加（执行器，2026-12-02 07:0x–）—— #80 判据定为「判样式」并落地：中文标签从豆腐块回到字形（26 条缺字警告 → 0），AA 17.4:1
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

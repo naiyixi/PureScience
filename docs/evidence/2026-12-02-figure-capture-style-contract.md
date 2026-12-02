@@ -83,16 +83,43 @@ figures 目录并以 `MATPLOTLIBRC` 下发（`kernel-executor.ts` 的 `ensureFig
 ```bash
 RUN_KERNEL=1 PURESCIENCE_TEST_PY_ENV=~/.purescience-project/runtime/envs/default-python/bin/python \
   npx vitest run src/main/notebook/figure-style-contract.integration.test.ts   # 3 passed
-npx vitest run src/main/notebook/figure-style-contract.test.ts                  # 16 passed
+npx vitest run src/main/notebook/figure-style-contract.test.ts                  # 17 passed
 ```
 
-## 四 边界（具名未办）
+## 四 深色窗口里的真读数（#80 最后一格，已取）
 
-- **深色主题下的窗口级读数本轮没有取**。#80 的验收里那一条（真窗口、深色、能区分「位图里没有文字」
-  与「有文字但没判」）仍是空的：契约保证 PNG 是不透明白底 + `#1a1a1a` 文字，所以「图里的字」这一层
-  已经有读数；但「这张不透明位图放在深色面板里、周围那圈 UI 与它的边缘关系」还没有测。
-  下一轮要做的是一条 e2e：深色主题 → 运行一个出图 cell → 采样位图边缘与相邻面板的对比度。
+`e2e/certification/notebook-figure-dark-contrast.spec.ts`：深色主题**走应用自己的 Theme 控件**切，
+通过应用自己的 notebook MCP 起**真 python 内核**（`managed-runtime-seed.ts` 的 curated pack 离线播种，
+零下载），画两张只有标题的图（`axis("off")`，所以每个非背景像素都是字形），再把窗口**真正显示的**
+`<img>` 画进 canvas 逐像素采样 —— 读数不是从 rc 推出来的，是从像素上读回来的。
+
+| 图 | 背景（占比） | 墨色 | 墨像素 | 图文对比度 | 相邻面板 | 面板对比度 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 契约图 | `#ffffff`（98%） | `#1a1a1a` | 908 | **17.40:1** | `rgba(40, 39, 37, 1)` | **14.92:1** |
+| 阴性对照（同一张图，文字 `#777777`） | `#ffffff`（98%） | `#777777` | 875 | **4.478:1** | 同上 | 14.92:1 |
+
+四个断言就是这条 lane 的判据：契约图 `inkPixels > 200`（位图里**确实有字**，所以「0 个不达标」
+不等于「什么都没画」）、`ratio ≥ 4.5`、对照图 `ratio < 4.5`（仪器能区分 `#777777` 与契约色，
+不是把背景量了两遍）、`panelRatio > 3`（不透明图与深色面板的边界是真的，不是 1:1）。
+
+**变异（证明常量真的到达像素）**：把 `FIGURE_TEXT_COLOR` 改成 `gray(0.47)`（理论 4.43:1）重建后，
+同一条 spec 的窗口读数 **4.4151:1 → 转红**（断言 `>= 4.5` 处失败）。这条变异同时揪出一处真缺陷：
+上一版的 rc 里颜色是字面量 `0.1 / 0.35 / 0.85`，与导出常量是两份 —— 改常量不改变 matplotlib 实际
+读到的颜色，第一次变异时窗口读数纹丝不动（仍 17.4）。现已改为 rc 的每条颜色行都由常量派生
+（输出字节不变），并新增守卫用例 `serves the exported palette rather than a copy of it`，
+把 rc 的值行解析回来与常量逐条比对。
+
+复跑（本机现取 **1 passed / 1.2 m**）：
+
+```bash
+npx playwright test e2e/certification/notebook-figure-dark-contrast.spec.ts --workers=1
+```
+
+CI 上这条 spec 会因没有 curated pack 而 skip（与 IC13/14/15 同口径），它的读数是本机读数。
+
+## 五 边界（具名未办）
+
+- 本次窗口读数是 **macOS arm64、深色、契约图**；浅色窗口下的同一条读数未取（深色是 #80 点名的那一面）。
 - 用户显式指定的颜色与字号不被契约覆盖（用户内容，同 Markdown 贴图口径）。
 - R 内核没有 matplotlib，本契约只对 python 内核下发。
-- 本轮读数来自受管 Python 环境 + 真实 `python_loop.py` 进程，**不是**打包应用窗口里的截图读数；
-  这一点按「单测不算实机」的口径如实标注：它是真进程、真 matplotlib、真 PNG，但不是真窗口。
+- §一–§三 的读数来自受管 Python 环境 + 真实 `python_loop.py` 进程；§四 才是**真窗口**读数。

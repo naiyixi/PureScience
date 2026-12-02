@@ -171,8 +171,19 @@ const asList = (value: string | string[] | undefined): string[] => {
 }
 
 /**
+ * 0…1 grayscale for a hex colour, spelled the way matplotlib's rc writes it (two decimals). The
+ * level the executor serves and the level the checker expects come from one constant, so they cannot
+ * drift apart.
+ */
+const grayLevel = (hex: string): string =>
+  String(Number((parseInt(hex.slice(1, 3), 16) / 255).toFixed(2)))
+
+/**
  * The rc file, as text. Deterministic (no timestamps) so the executor can compare-and-skip and a
- * test can pin the whole contract by reading this string.
+ * test can pin the whole contract by reading this string. Every colour line is derived from the
+ * exported constants — the first draft hard-coded the levels next to them, so changing a constant
+ * changed the checker's expectation while the file matplotlib actually read stayed at the old
+ * colour (found by mutating the text colour to 4.43:1 and watching the window reading stay 17.4).
  */
 export const renderFigureStyleRc = (): string => {
   const lines = [
@@ -184,18 +195,18 @@ export const renderFigureStyleRc = (): string => {
     'font.family: sans-serif',
     `font.sans-serif: ${FIGURE_SANS_SERIF.join(', ')}`,
     `font.size: ${FIGURE_BASE_FONT_PT}`,
-    'text.color: 0.1',
+    `text.color: ${grayLevel(FIGURE_TEXT_COLOR)}`,
     'figure.facecolor: white',
     'savefig.facecolor: white',
     'savefig.edgecolor: white',
     'axes.facecolor: white',
-    'axes.labelcolor: 0.1',
-    'axes.titlecolor: 0.1',
-    'axes.edgecolor: 0.35',
-    'xtick.color: 0.1',
-    'ytick.color: 0.1',
-    'grid.color: 0.85',
-    'legend.edgecolor: 0.35'
+    `axes.labelcolor: ${grayLevel(FIGURE_TEXT_COLOR)}`,
+    `axes.titlecolor: ${grayLevel(FIGURE_TEXT_COLOR)}`,
+    `axes.edgecolor: ${grayLevel(FIGURE_AXIS_COLOR)}`,
+    `xtick.color: ${grayLevel(FIGURE_TEXT_COLOR)}`,
+    `ytick.color: ${grayLevel(FIGURE_TEXT_COLOR)}`,
+    `grid.color: ${grayLevel(FIGURE_GRID_COLOR)}`,
+    `legend.edgecolor: ${grayLevel(FIGURE_AXIS_COLOR)}`
   ]
   return `${lines.join('\n')}\n`
 }

@@ -15,6 +15,32 @@ const NOTEBOOK_LIFECYCLE_PROMPT = 'Verify the notebook lifecycle.'
 // IC14: a PYTHON notebook run — the runtime binding strip only exists for the env-scoped kernels
 // (python/r), and the other notebook scenarios all drive bash.
 const NOTEBOOK_PYTHON_PROMPT = 'Run a python cell.'
+// #80: the figure lane needs a REAL matplotlib bitmap inside the real window — the style contract is
+// applied by the executor's MATPLOTLIBRC, so the only way to read it is to let the app's own kernel draw
+// one. Two cells, one figure each: the first is the contract as shipped (only its title has ink, so every
+// non-background pixel is text), the second is the same drawing with the text colour overridden to
+// #777777 (4.48:1) — the lane's own negative control, proving the pixel instrument can tell 4.48 from 17.4.
+const NOTEBOOK_FIGURE_PROMPT = 'Draw a figure in the notebook.'
+const FIGURE_CONTRACT_CODE = `import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(4.0, 1.4))
+ax.axis("off")
+ax.set_title("图 表 时 间 数 值")
+plt.show()
+`
+const FIGURE_LOW_CONTRAST_CODE = `import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+plt.rcParams["text.color"] = "#777777"
+plt.rcParams["axes.titlecolor"] = "#777777"
+fig, ax = plt.subplots(figsize=(4.0, 1.4))
+ax.axis("off")
+ax.set_title("图 表 时 间 数 值")
+plt.show()
+`
 // The reviewer is a second agent in its own session: the app sends it a prompt that opens with
 // `You are reviewing turn: <id>` and hands it the reviewer MCP server. Until now this fixture had no
 // reviewer behaviour at all — it ended its turn without ever calling `submit_findings`, so every spec that
@@ -292,6 +318,32 @@ const runPythonNotebookCell = async (sessionId, prompt) => {
   if (prompt.includes('#3')) return 'Python cell ran (#3).'
   if (prompt.includes('#2')) return 'Python cell ran (#2).'
   return 'Python cell ran.'
+}
+
+// #80: draws two figures through the app's own notebook MCP — the contract one and the low-contrast
+// control — and refuses to report success unless both returned a captured PNG.
+const drawNotebookFigures = async (sessionId) => {
+  const cells = [
+    { label: 'contract', code: FIGURE_CONTRACT_CODE },
+    { label: 'low-contrast control', code: FIGURE_LOW_CONTRAST_CODE }
+  ]
+  await withMcpClient(sessionId, 'purescience-notebook', async (client) => {
+    for (const cell of cells) {
+      const execution = toolResult(
+        'notebook_execute',
+        await client.callTool({
+          name: 'notebook_execute',
+          arguments: { language: 'python', code: cell.code }
+        })
+      )
+      if (!JSON.stringify(execution).includes('image/png')) {
+        throw new Error(
+          `The Notebook did not capture a PNG for the ${cell.label} figure: ${JSON.stringify(execution).slice(0, 240)}`
+        )
+      }
+    }
+  })
+  return 'Figures drawn.'
 }
 
 // Reads the frozen turn, then submits exactly one explicit pass check — the shape the server demands (an empty
@@ -1008,6 +1060,8 @@ if (process.argv.includes('--version')) {
           reply = await submitReviewerFindings(context.params.sessionId)
         } else if (prompt.includes(NOTEBOOK_PYTHON_PROMPT)) {
           reply = await runPythonNotebookCell(context.params.sessionId, prompt)
+        } else if (prompt.includes(NOTEBOOK_FIGURE_PROMPT)) {
+          reply = await drawNotebookFigures(context.params.sessionId)
         } else if (prompt.includes(ARTIFACT_PROVENANCE_PROMPT)) {
           reply = await createProvenanceArtifact(context.params.sessionId)
         } else if (prompt.includes(PDF_PROSE_PROMPT)) {
