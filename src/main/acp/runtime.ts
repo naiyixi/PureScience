@@ -1131,6 +1131,20 @@ class AcpRuntime {
         agent: builtin,
         publish: (event) => this.pushEvent(event)
       })
+      // The ACP path ends a turn with a `stop` event, and that event is what settles the run in the
+      // renderer and flushes the transcript. A built-in turn that ends silently leaves the session
+      // "running" for the rest of its life and never persists — measured on a real window 2026-12-02:
+      // the reply rendered, the session stayed running, the file on disk held zero messages.
+      this.pushEvent({
+        kind: 'stop',
+        level: 'info',
+        sessionId: request.sessionId,
+        ...(request.provenanceContext?.promptMessageId
+          ? { promptMessageId: request.provenanceContext.promptMessageId }
+          : {}),
+        title: 'Prompt stopped',
+        text: result.stopReason
+      })
       this.emitState()
       return { stopReason: result.stopReason } as PromptResponse
     }

@@ -20443,4 +20443,43 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     ])
     expect(runtime.getSnapshot().promptInFlightSessionIds).toEqual([])
   })
+
+  it('ends the turn with a stop event, which is what settles the run in the renderer', async () => {
+    // Without this the reply renders but the session stays "running" and never flushes to disk: the
+    // renderer ends a run on `kind: 'stop'` alone (workspace-events), so ACP turns always emit it.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-stop'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async () => ({
+        async *run() {
+          yield { kind: 'text-delta', turn: 1, text: 'ok' }
+        }
+      })
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    await runtime.sendPrompt({
+      sessionId: session.sessionId,
+      text: 'go',
+      provenanceContext: { promptMessageId: 'prompt-1' }
+    })
+
+    const stop = events.filter((event) => event.kind === 'stop')
+    expect(stop).toHaveLength(1)
+    expect(stop[0]).toMatchObject({ kind: 'stop', promptMessageId: 'prompt-1' })
+    expect(stop[0]?.text).toBe('end_turn')
+  })
 })
