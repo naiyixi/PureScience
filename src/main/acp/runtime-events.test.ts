@@ -234,6 +234,49 @@ describe('ACP runtime event normalization', () => {
     })
   })
 
+  it('names the gap when a failed call carries no output at all', () => {
+    // hermes reported 22 failed tool rows with an empty reason on real sessions (2026-12-01), so the UI
+    // showed a red row with nothing to read. The projection now says what is known and what is missing.
+    const notification: SessionNotification = {
+      sessionId: 'session-1',
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'tool-9',
+        kind: 'execute',
+        status: 'failed',
+        title: 'terminal: brew info gromacs'
+      }
+    }
+
+    expect(toAcpRuntimeEvent(notification, 'event-failed', 1710000000005)).toMatchObject({
+      kind: 'tool',
+      status: 'failed',
+      rawOutput:
+        'The agent reported this call as failed without any output (terminal: brew info gromacs).'
+    })
+  })
+
+  it('keeps the adapter reason when a failed call does carry one', () => {
+    const notification: SessionNotification = {
+      sessionId: 'session-1',
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'tool-10',
+        kind: 'execute',
+        status: 'failed',
+        content: [
+          { type: 'content', content: { type: 'text', text: 'gromacs: command not found' } }
+        ]
+      }
+    }
+
+    expect(toAcpRuntimeEvent(notification, 'event-failed-2', 1710000000006)).toMatchObject({
+      kind: 'tool',
+      status: 'failed',
+      rawOutput: undefined
+    })
+  })
+
   it('omits native Skill instruction documents from activity events', () => {
     const skillDocument = '<skill_content name="mcp-pubmed">Internal instructions</skill_content>'
     const notification: SessionNotification = {

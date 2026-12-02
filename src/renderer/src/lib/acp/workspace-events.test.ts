@@ -104,6 +104,78 @@ describe('workspace runtime events', () => {
     })
   })
 
+  it('coalesces chunks from an adapter that sends no messageId', async () => {
+    // hermes and deepseek-harness omit `messageId` (measured 2026-12-01: 1257 messages of 2 characters
+    // for one turn). Without a per-segment fallback every chunk became its own transcript row.
+    for (const [id, text] of [
+      ['chunk-1', '质'],
+      ['chunk-2', '子'],
+      ['chunk-3', '化状态']
+    ] as const) {
+      await applyWorkspaceRuntimeEvent(
+        createEvent({ id, role: 'assistant', promptMessageId: 'prompt-no-ids', text })
+      )
+    }
+
+    const agentMessages = useSessionStore
+      .getState()
+      .sessions[0].messages.filter((message) => message.role === 'agent')
+    expect(agentMessages).toHaveLength(1)
+    expect(agentMessages[0]).toMatchObject({
+      content: '质子化状态',
+      eventIds: ['chunk-1', 'chunk-2', 'chunk-3']
+    })
+  })
+
+  it('splits an assistant reply at a new tool call so the card keeps its place', async () => {
+    const chunks: Array<[string, string]> = [
+      ['a-1', '先看文件'],
+      ['a-2', '列表']
+    ]
+    for (const [id, text] of chunks) {
+      await applyWorkspaceRuntimeEvent(
+        createEvent({ id, role: 'assistant', promptMessageId: 'prompt-split', text })
+      )
+    }
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'tool-1',
+        kind: 'tool',
+        promptMessageId: 'prompt-split',
+        toolCallId: 'call-1',
+        title: 'list',
+        status: 'pending'
+      })
+    )
+    // Progress updates for the same call must not split the reply again.
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'tool-1-update',
+        kind: 'tool',
+        promptMessageId: 'prompt-split',
+        toolCallId: 'call-1',
+        title: 'list',
+        status: 'in_progress'
+      })
+    )
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'b-1',
+        role: 'assistant',
+        promptMessageId: 'prompt-split',
+        text: '目录里有三份数据。'
+      })
+    )
+
+    const agentMessages = useSessionStore
+      .getState()
+      .sessions[0].messages.filter((message) => message.role === 'agent')
+    expect(agentMessages.map((message) => message.content)).toEqual([
+      '先看文件列表',
+      '目录里有三份数据。'
+    ])
+  })
+
   it('projects Plan feedback runtime events as settled user Messages', async () => {
     const sessionBefore = useSessionStore.getState().sessions[0]
     useSessionStore.setState({

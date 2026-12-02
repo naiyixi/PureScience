@@ -224,13 +224,36 @@ const projectToolTitle = (update: ToolCallUpdate): string | undefined => {
 const projectToolDetailPayload = (update: ToolCallUpdate): Partial<AcpRuntimeEvent> => {
   if (isNativeSkillToolUpdate(update)) return {}
 
-  return {
+  const detail: Partial<AcpRuntimeEvent> = {
     toolContent: update.content ?? undefined,
     toolLocations: update.locations ?? undefined,
     rawInput: sanitizeRawToolPayload(update.rawInput),
     rawOutput: sanitizeRawToolPayload(update.rawOutput),
     ...extractTerminalMeta(update)
   }
+  // A failed call with no output is not "nothing happened": measured 2026-12-01 on this machine's real
+  // sessions, hermes produced 22 failed tool rows whose reason was an empty string, so the UI showed a
+  // red row with no explanation. Say what is actually known — the tool name and the status — and name
+  // the gap, rather than leaving the reason blank and letting it read as a successful no-op.
+  if (update.status === 'failed' && !hasToolFailureDetail(detail)) {
+    const tool =
+      extractProviderToolName(update) ??
+      trimProviderValue(update.title) ??
+      update.kind ??
+      'unknown tool'
+    detail.rawOutput = `The agent reported this call as failed without any output (${tool}).`
+  }
+  return detail
+}
+
+// Whether the adapter described the failure at all: an exit code, streamed terminal output, a raw
+// result, or rendered text. Anything less is a blank reason.
+const hasToolFailureDetail = (detail: Partial<AcpRuntimeEvent>): boolean => {
+  if (typeof detail.terminalExitCode === 'number') return true
+  if (typeof detail.terminalOutput === 'string' && detail.terminalOutput.trim().length > 0)
+    return true
+  if (detail.rawOutput !== undefined && detail.rawOutput !== null) return true
+  return extractToolFailureText(detail.toolContent) !== undefined
 }
 
 // Normalizes protocol session notifications into a renderer-friendly event shape.

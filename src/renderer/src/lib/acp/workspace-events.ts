@@ -42,6 +42,14 @@ import {
   isAssistantRuntimeChatMessageEvent,
   isRuntimeChatMessageEvent
 } from './chat-events'
+import { createAssistantSegmentTracker } from './stream-segments'
+
+// Adapters that supply `messageId` keep their own segmentation; the ones that omit it (hermes,
+// deepseek-harness) get one stream per assistant segment instead of one message per chunk.
+const assistantSegments = createAssistantSegmentTracker()
+const resolveAssistantStreamId = (
+  event: Parameters<typeof createRuntimeStreamId>[0] & { sessionId: string }
+): string => event.messageId ?? assistantSegments.streamIdFor(event.sessionId, event)
 
 // Remembers which sessions were marked as waiting during the previous permission sync.
 const pendingPermissionSessionIds = new Set<string>()
@@ -553,7 +561,7 @@ const applyWorkspaceRuntimeEvent = async (
     store.completeActivityGroup(event.sessionId, event.promptMessageId)
     store.appendAgentMessageChunk({
       sessionId: event.sessionId,
-      streamId: createRuntimeStreamId(event),
+      streamId: resolveAssistantStreamId(event),
       eventId: event.id,
       promptMessageId: event.promptMessageId,
       content,
@@ -564,6 +572,11 @@ const applyWorkspaceRuntimeEvent = async (
 
   // Tool calls become visible activity rows, including web-search query/result payloads.
   if (event.kind === 'tool' && event.sessionId && event.toolCallId) {
+    assistantSegments.noteToolActivity(event.sessionId, {
+      toolCallId: event.toolCallId,
+      ...(event.promptMessageId ? { promptMessageId: event.promptMessageId } : {}),
+      ...(event.runId ? { runId: event.runId } : {})
+    })
     if (isActivityGroupControlEvent(event)) {
       const title = getActivityGroupTitleFromToolEvent(event)
       if (title) {
