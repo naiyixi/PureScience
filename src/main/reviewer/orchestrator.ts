@@ -13,6 +13,7 @@ import type { ActiveSession } from '@agentclientprotocol/sdk'
 
 import { withReviewerRuntimeActivity, type ReviewerAcpRuntime } from './acp-runtime'
 import { createLogger, errorLogFields } from '../logger'
+import { toAgentFrameworkId } from '../../shared/settings'
 import { extractProviderToolName, extractTerminalMeta } from '../acp/runtime-events'
 import type {
   NewCheck,
@@ -1730,7 +1731,7 @@ export const runReview = async (options: RunReviewOptions): Promise<ReviewWithCh
               cwd: session.cwd,
               projectName: session.projectId,
               permissionProfile: session.permissionProfile,
-              previousFrameworkId: session.agentFrameworkId,
+              previousFrameworkId: toAgentFrameworkId(session.agentFrameworkId),
               previousBackendId: session.agentBackendId,
               historyPreamble: buildHistoryPreamble(session.messages)
             }

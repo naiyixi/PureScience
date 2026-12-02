@@ -13,7 +13,7 @@ import { ARTIFACT_OWNERSHIP_PERSISTENCE_RACE } from '../../shared/artifacts'
 import { DEFAULT_PERMISSION_PROFILE } from '../../shared/permission-profiles'
 import type { PermissionProfileId } from '../../shared/permission-profiles'
 import type { Project } from '../../shared/projects'
-import type { AgentFrameworkId } from '../../shared/settings'
+import { toAgentFrameworkId, type AgentFrameworkId } from '../../shared/settings'
 import type {
   PersistedArtifact,
   PersistedChatMessage,
@@ -450,7 +450,7 @@ class TaskRunner {
         sessionInfo = {
           sessionId: existing.id,
           cwd: existing.cwd,
-          frameworkId: existing.agentFrameworkId,
+          frameworkId: toAgentFrameworkId(existing.agentFrameworkId),
           backendId: existing.agentBackendId
         }
       } else {
@@ -459,7 +459,7 @@ class TaskRunner {
           cwd: existing.cwd,
           projectId: project.id,
           permissionProfile,
-          previousFrameworkId: existing.agentFrameworkId,
+          previousFrameworkId: toAgentFrameworkId(existing.agentFrameworkId),
           previousBackendId: existing.agentBackendId
         })
       }

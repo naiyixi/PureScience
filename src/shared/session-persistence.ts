@@ -28,7 +28,13 @@ import {
   normalizePermissionProfile,
   type PermissionProfileId
 } from './permission-profiles'
-import { isAgentFrameworkId, type AgentFrameworkId } from './settings'
+import {
+  isAgentFrameworkId,
+  isAgentRuntimeId,
+  toAgentFrameworkId,
+  type AgentFrameworkId,
+  type AgentRuntimeId
+} from './settings'
 import { sanitizeActivityGroupTitle } from './activity-groups'
 import {
   parsePlanDocumentV1,
@@ -324,7 +330,8 @@ export type PersistedChatSession = {
   description?: string
   cwd: string
   status: PersistedSessionStatus
-  agentFrameworkId?: AgentFrameworkId
+  // Runtime the session runs on. `builtin` is the app's own runtime, which has no CLI behind it.
+  agentFrameworkId?: AgentRuntimeId
   // Identifies the provider/profile session store within a framework so a restored session is never
   // resumed against an incompatible backend (for example Codex shared profile vs isolated login).
   agentBackendId?: string
@@ -1653,7 +1660,7 @@ export const materializeSessionConversationGraph = (
     : createLinearConversationGraph({
         sessionId: session.id,
         messages: session.messages,
-        frameworkId: session.agentFrameworkId,
+        frameworkId: toAgentFrameworkId(session.agentFrameworkId),
         backendId: session.agentBackendId,
         model: session.agentModel,
         createdAt: session.createdAt,
@@ -1753,7 +1760,7 @@ const sanitizeSession = (
   }
   const activeRun = sanitizeActiveRun(session.activeRun)
   const error = asString(session.error)
-  const agentFrameworkId = asString(session.agentFrameworkId) as AgentFrameworkId | undefined
+  const agentFrameworkId = asString(session.agentFrameworkId) as AgentRuntimeId | undefined
   const agentBackendId = asString(session.agentBackendId)
   const agentModel = asString(session.agentModel)
   const enabledComputeHosts = Array.isArray(session.enabledComputeHosts)
@@ -1766,7 +1773,7 @@ const sanitizeSession = (
   if (error) sanitized.error = error
   // Only meaningful alongside an error; persisted only when explicitly false (absent = reportable).
   if (error && session.errorReportable === false) sanitized.errorReportable = false
-  if (agentFrameworkId && isAgentFrameworkId(agentFrameworkId)) {
+  if (agentFrameworkId && isAgentRuntimeId(agentFrameworkId)) {
     sanitized.agentFrameworkId = agentFrameworkId
   }
   if (agentBackendId) sanitized.agentBackendId = agentBackendId
@@ -1839,7 +1846,7 @@ const sanitizeSession = (
     sanitized.conversationGraph = createLinearConversationGraph({
       sessionId: sanitized.id,
       messages: sanitized.messages,
-      frameworkId: sanitized.agentFrameworkId,
+      frameworkId: toAgentFrameworkId(sanitized.agentFrameworkId),
       backendId: sanitized.agentBackendId,
       model: sanitized.agentModel,
       createdAt: sanitized.createdAt,

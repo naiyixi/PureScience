@@ -489,6 +489,7 @@ import { ConversationSkillImporter, SkillImportApprovalBroker } from './skills/c
 import { SkillCreator } from './skills/skill-creator'
 import { createMethodSkillCompiler } from './skills/method-skill-compiler'
 import type { ConversationSkillImportApprovalResponse } from '../shared/settings'
+import { toAgentFrameworkId } from '../shared/settings'
 import type { TaskAgentPort } from './tasks/task-runner'
 
 // The window sends the same three kinds the model's tools send. Anything else is refused by name HERE, with a
@@ -1845,7 +1846,9 @@ const createApplicationModules = async (
           ...(session.permissionProfile ? { permissionProfile: session.permissionProfile } : {}),
           // The framework/backend the session was last run against, so a restored session is never
           // resumed onto an incompatible store (same fields the renderer passes on restore).
-          ...(session.agentFrameworkId ? { previousFrameworkId: session.agentFrameworkId } : {}),
+          ...(toAgentFrameworkId(session.agentFrameworkId)
+            ? { previousFrameworkId: toAgentFrameworkId(session.agentFrameworkId) }
+            : {}),
           ...(session.agentBackendId ? { previousBackendId: session.agentBackendId } : {}),
           ...(session.specialistId ? { specialistId: session.specialistId } : {})
         })

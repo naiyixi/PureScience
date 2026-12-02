@@ -1214,6 +1214,17 @@ describe('normalizeSessionFile with activities', () => {
     }
   })
 
+  it('keeps a session that runs on the built-in runtime labelled as such', () => {
+    // Dropping this id on reload would relabel the session as an ACP backend and send later turns to a CLI
+    // the user never chose — the runtime the session runs on is part of the record, not a derived fact.
+    const session = normalizeSessionFile({
+      ...createSessionWithActivity(undefined),
+      activities: undefined,
+      agentFrameworkId: 'builtin'
+    })
+    expect(session?.agentFrameworkId).toBe('builtin')
+  })
+
   it('round-trips the agent backend identity and run model used for diagnostics', () => {
     const session = normalizeSessionFile({
       ...createSessionWithActivity(undefined),

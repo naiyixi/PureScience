@@ -30,7 +30,7 @@ import type {
   SessionNotebookDataDeletion
 } from '../../../../shared/session-persistence'
 import { getActiveConversationContext } from '../../../../shared/conversation-graph'
-import type { AgentFrameworkId } from '../../../../shared/settings'
+import { toAgentFrameworkId, type AgentFrameworkId } from '../../../../shared/settings'
 import { resolveModelContextWindow } from '../../../../shared/provider-registry'
 import { isMediaOverflowError } from '../../../../shared/media-overflow'
 import {
@@ -1125,7 +1125,7 @@ const sendWorkspaceMessage = async (
           resumeCwd,
           sessionProjectName,
           currentSession?.permissionProfile ?? permissionProfile,
-          currentSession?.agentFrameworkId,
+          toAgentFrameworkId(currentSession?.agentFrameworkId),
           currentSession?.agentBackendId,
           currentSession?.specialistId
         )
@@ -1463,7 +1463,7 @@ const reattachInterruptedWorkspaceSession = async (
       resumeCwd,
       session.projectId,
       session.permissionProfile ?? DEFAULT_PERMISSION_PROFILE,
-      session.agentFrameworkId,
+      toAgentFrameworkId(session.agentFrameworkId),
       session.agentBackendId,
       session.specialistId
     )

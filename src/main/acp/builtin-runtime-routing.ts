@@ -1,6 +1,7 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { RuntimeRollout, type BackendId } from '../agent-runtime/rollout'
 import type { BuiltinAgentPreference } from '../../shared/builtin-agent'
+import { BUILTIN_AGENT_RUNTIME_ID } from '../../shared/settings'
 import type { GateDecision, ToolGate, ToolSpec } from '../agent-runtime/tool-registry'
 import type { ToolCall } from '../agent-runtime/types'
 
@@ -32,6 +33,10 @@ export type BuiltinRoutingInput = {
 }
 
 export const shouldUseBuiltinRuntime = (input: BuiltinRoutingInput): boolean => {
+  // A session that was created on the built-in runtime records that as its own framework id. That choice is
+  // a decision, not a sample: it outranks both the percentage and the global switch, so turning the switch
+  // off later does not silently move the user's session onto a CLI they never picked.
+  if (input.frameworkId === BUILTIN_AGENT_RUNTIME_ID) return true
   if (!input.preference.enabled) return false
   const backendId = BACKEND_ID_FOR_FRAMEWORK[input.frameworkId]
   if (!backendId) return false

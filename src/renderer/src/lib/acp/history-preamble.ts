@@ -17,7 +17,9 @@ import {
 } from '../../../../shared/uploads'
 import {
   requiresChatCompletionsBridge,
+  toAgentFrameworkId,
   type AgentFrameworkId,
+  type AgentRuntimeId,
   type AgentFrameworkView,
   type ProviderView
 } from '../../../../shared/settings'
@@ -45,14 +47,16 @@ export const resolveHistoryReplayTarget = (
 
 export const resolveSessionHistoryReplayDescriptor = (
   session: {
-    agentFrameworkId?: AgentFrameworkId
+    // A built-in session carries its own id; it has no provider session to replay into, which is exactly
+    // why the id is narrowed before the descriptor picks a bridge.
+    agentFrameworkId?: AgentRuntimeId
     agentBackendId?: string
     agentModel?: string
   },
   providers: ProviderView[],
   frameworks: AgentFrameworkView[]
 ): HistoryReplayDescriptor => {
-  const frameworkId = session.agentFrameworkId
+  const frameworkId = toAgentFrameworkId(session.agentFrameworkId)
   const provider = providers.find(
     (candidate) => session.agentBackendId === `${frameworkId}:${candidate.id}`
   )

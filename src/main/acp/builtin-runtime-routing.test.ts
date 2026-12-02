@@ -38,6 +38,19 @@ describe('shouldUseBuiltinRuntime', () => {
     ).toBe(false)
   })
 
+  it('honours a session that was created on the built-in runtime', () => {
+    // Explicit choice, not a sample: it holds even with the switch off and the percentage at zero, because
+    // the user picked this runtime for this session and the record says so.
+    for (const preference of [
+      { enabled: true, percent: 0 },
+      { enabled: false, percent: 0 }
+    ]) {
+      expect(
+        shouldUseBuiltinRuntime({ preference, frameworkId: 'builtin', sessionKey: 'session-a' })
+      ).toBe(true)
+    }
+  })
+
   it('routes nobody at 0%', () => {
     expect(
       shouldUseBuiltinRuntime({

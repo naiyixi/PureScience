@@ -371,6 +371,12 @@ export const AGENT_RUNTIME_IDS = [BUILTIN_AGENT_RUNTIME_ID, ...AGENT_FRAMEWORK_I
 export const isAgentRuntimeId = (value: string): value is AgentRuntimeId =>
   value === BUILTIN_AGENT_RUNTIME_ID || isAgentFrameworkId(value)
 
+// Narrows a stored runtime id to the ACP framework union. ACP has nothing to resume for the built-in
+// runtime — it has no provider session and no subprocess — so that id must not cross this boundary.
+export const toAgentFrameworkId = (
+  value: AgentRuntimeId | undefined
+): AgentFrameworkId | undefined => (value && value !== BUILTIN_AGENT_RUNTIME_ID ? value : undefined)
+
 // How much reasoning effort the user asks the agent to spend. 'default' means "don't override": the
 // agent keeps its own default and nothing is sent. The concrete levels form a relative scale
 // (low < medium < high < xhigh < max): the active model's static profile maps the level onto its
