@@ -46,6 +46,35 @@ describe('Scheduled regression workflow', () => {
     expect(workflow.concurrency?.['cancel-in-progress']).toBe(false)
   })
 
+  it('never asks the runner pool for two macOS jobs at once', () => {
+    // 2026-11-30 13:53Z and 2026-12-01 21:22Z / 21:44Z: four simultaneous requests, one runner handed
+    // out, three jobs cancelled after ~15 minutes in the queue with `steps=0` and no runner (issue #77).
+    // The chain is the fix: one request at a time, and `if: always()` so a suite that died before
+    // running cannot hide the reading of the suites after it.
+    const chain = [
+      'vitest_stability',
+      'transcript_render_budget',
+      'perf_leak_check',
+      'e2e_stability'
+    ]
+    for (const [index, name] of chain.entries()) {
+      const job = workflow.jobs?.[name]
+      expect(job, `missing job: ${name}`).toBeDefined()
+      if (index === 0) {
+        expect(job?.needs).toBeUndefined()
+        continue
+      }
+      expect(job?.needs).toBe(chain[index - 1])
+      expect(job?.if).toBe('always()')
+    }
+    // An unchained macOS job would be a second simultaneous request — exactly the shape that lost
+    // three readings — so the chain has to cover every one of them.
+    const macJobs = Object.entries(workflow.jobs ?? {})
+      .filter(([, job]) => job['runs-on'] === 'macos-15')
+      .map(([name]) => name)
+    expect(macJobs.sort()).toEqual([...chain].sort())
+  })
+
   it('reports every job of the lane, not just the first three', () => {
     // The tracking job used to leave `transcript_render_budget` out: that job could be red while the issue
     // said nothing about it, which is the same shape as not having the job at all.

@@ -21,6 +21,14 @@ concurrency:
   # Unlike the PR lanes this one is never cancelled by a newer run: the result is the measurement.
   cancel-in-progress: false
 
+# The four suites below run one at a time. They are macOS jobs on GitHub-hosted runners whose arm64
+# capacity is not something this repository controls: on 2026-11-30 13:53Z and 2026-12-01 21:22Z /
+# 21:44Z the pool handed one runner to the lane while three jobs sat in the queue, and GitHub
+# cancelled those three after ~15 minutes with `steps=0` and no runner assigned (issue #77 — the
+# annotation said the job was "not acquired by Runner of type hosted", with a macOS capacity notice).
+# Asking for four runners at once made the reading depend on a pool nobody controls; chaining the jobs
+# with `needs` means at most ONE request is ever waiting, and `if: always()` keeps a suite that died
+# before running from hiding the readings of the suites after it.
 jobs:
   vitest_stability:
     name: Vitest stability (retry budget 1)
@@ -90,6 +98,8 @@ jobs:
     name: Playwright journey stability (zero flake tolerance)
     runs-on: macos-15
     timeout-minutes: 90
+    needs: perf_leak_check
+    if: always()
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -141,6 +151,8 @@ jobs:
     name: Per-turn IPC growth (leak assertion)
     runs-on: macos-15
     timeout-minutes: 45
+    needs: transcript_render_budget
+    if: always()
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -234,6 +246,8 @@ jobs:
     name: Transcript render budget (deterministic counters)
     runs-on: macos-15
     timeout-minutes: 60
+    needs: vitest_stability
+    if: always()
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
