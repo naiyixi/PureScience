@@ -47,8 +47,27 @@ GitHub。镜像**成功但过期**时，客户端会得到一个合法的旧 man
 | --- | --- |
 | `vitest run scripts/ci/mirror-feed-workflow.test.ts` | 9 passed |
 | `vitest run check-ci-integrity / ci-integrity-workflow / mirror-feed-workflow` | 50 passed |
-| `eslint`（新文件） | 见本轮汇报 |
-| `typecheck:node` / `typecheck:web` | 见本轮汇报 |
+| `eslint --no-cache`（新测试文件） | 0 problem |
+| `npm run typecheck:node` / `typecheck:web` | 均 `EXIT=0`（`--max-old-space-size=8192`，否则 node 会 134 中止） |
+
+## 真跑过一次（Actions，不是本地）
+
+推送后 `gh workflow run mirror-feed-check.yml` → run **46890309261**（`8b9cebd72`，`13:19:49Z` 起）
+`completed / success`，7 秒结束。日志里的实际读数（带时间戳，不是脚本体）：
+
+```
+13:19:55  checkout 8b9cebd72
+13:20:00  target: version=3.1.1 wait=5400s (event workflow_dispatch)
+13:20:00  --- attempt 1 (13:20:00Z) ---
+13:20:02  ✓ latest-mac.yml     version: 3.1.1 → zerolink-purescience-3.1.1-mac-arm64.zip 200
+13:20:04  ✓ latest.yml         version: 3.1.1 → zerolink-purescience-3.1.1-win-x64-setup.exe 200
+13:20:06  ✓ latest-linux.yml   version: 3.1.1 → zerolink-purescience-3.1.1-linux-x86_64.AppImage 200
+13:20:06  OK: the client will see 3.1.1.
+13:20:06  pointer reached 3.1.1 after 1 attempt(s)
+```
+
+未验证的部分：失败分支（开 issue / 关 issue）还没在 Actions 上真发生过——它需要一次真的指针落后。
+`gh issue list --label ci-mirror-feed` 目前为空，说明没误报。
 
 ## 未办（具名）
 
@@ -56,4 +75,4 @@ GitHub。镜像**成功但过期**时，客户端会得到一个合法的旧 man
    传输时间；需要部署机访问，本机做不了。脚本本身有 `flock` 与在飞检查，收紧是安全的。
 2. **`MIRROR_SYNC_HOOK` 未配置**：配了就是「发版后立刻同步」，没配则等 cron；车道对两种情况都不红，
    只在摘要里提示。
-3. **车道尚未在 Actions 上真跑过一次**：首次真跑安排在推送后 `workflow_dispatch`（见汇报）。
+3. **报警分支未真跑**：开/关 issue 两段只在本地按形状 pin 过，没有一次真实的指针落后去触发。
