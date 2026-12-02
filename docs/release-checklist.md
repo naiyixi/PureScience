@@ -54,6 +54,10 @@ gh api repos/naiyixi/PureScience/releases/tags/v3.1.1 \
 > `releases/latest/download/version.json`，只有查询失败时才回退 GitHub。
 > 镜像"成功但过期"**不会**回退，所以 14 必须过。
 
+第 14 条之后不用一直盯着：`mirror-feed-check.yml` 在 Release 发布后自动等指针（预算 90 分钟，
+实测 38.5 分钟），并且每 6 小时采样一次长期漂移；量不到就在 issue 上留一条 `ci-mirror-feed`，
+量到了自己关掉。手工第 14 条仍是发版当天的判据——自动车道是补漏，不是替代。
+
 ## 4. 证据归档（每个 3.2.x 都要有）
 
 | # | 检查 | 路径 |

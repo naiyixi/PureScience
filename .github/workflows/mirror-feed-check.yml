@@ -1,0 +1,173 @@
+# 发版之后，装在用户机器上的客户端只问一个问题：镜像的 feed 指向哪一版。
+#
+# 为什么单独一条车道：`/download/feed/latest*.yml` 曾在 3.1.0、3.1.1 都发布之后仍停在 3.0.0 多日。
+# 客户端只在**查询失败**时回退 GitHub，镜像**成功但过期**时它会认为「已是最新」——于是所有装着的用户
+# 都收不到更新，且没有任何报错。没有任何一条测试会红，因为它不在观测面上。
+# 这条车道就是那个观测面：定时量一次指针，量不到就把话说到 issue 里（Actions 页的红点没人看）。
+#
+# 判据本身不在这里重写：`scripts/check-feed-pointer.sh` 是唯一读数器（发版清单里也是它）。
+# 本车道只负责「什么时候量、量多久、量不到告诉谁」，避免出现第二份 feed 解析逻辑各说各话。
+#
+# 预算按镜像传输的现实给，不按愿望给：v3.1.1（2.2 GB）从发布到指针切换实测 38.5 分钟，
+# 由 30 分钟一轮的 sync cron 加传输时间构成。发版车道因此默认等 90 分钟；定时车道不等待，
+# 只量「此刻指针是否等于最新稳定版」——这才是长期漂移的形状。
+name: Mirror feed check
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to wait for (without the v); empty = newest stable release'
+        required: false
+        default: ''
+      wait_seconds:
+        description: 'How long to wait for the pointer (seconds)'
+        required: false
+        default: '5400'
+  schedule:
+    # 每 6 小时一次：指针漂移是「很多天没人发现」的缺陷，不需要更密的采样。
+    - cron: '41 */6 * * *'
+
+permissions:
+  contents: read
+  # The alert is an issue: a scheduled lane that only turns a badge red gets ignored.
+  issues: write
+
+concurrency:
+  group: mirror-feed-check
+  # Never cancel: each run is a reading about a specific release, and a cancelled reading is not a pass.
+  cancel-in-progress: false
+
+jobs:
+  pointer:
+    # Nightly's rolling release is a pre-release and never appears on the mirror's feed; measuring it would
+    # report a miss for something the product never promised to mirror.
+    if: >-
+      github.event_name != 'release' ||
+      (github.event.release.prerelease == false && startsWith(github.event.release.tag_name, 'v'))
+    name: Feed pointer
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The version comes from the release that fired the event; the drift lane asks GitHub which release is
+      # the newest stable one, so "the mirror is behind" is measured against the source of truth, not against
+      # this checkout's package.json (which is ahead of the last release most of the time).
+      - name: Resolve the version the mirror must offer
+        id: target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          case "${{ github.event_name }}" in
+            release) raw="${{ github.event.release.tag_name }}" ;;
+            workflow_dispatch) raw="${{ inputs.version }}" ;;
+            *) raw="" ;;
+          esac
+          if [ -z "$raw" ]; then
+            raw="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 \
+              --json tagName --jq '.[0].tagName')"
+          fi
+          version="${raw#v}"
+          if [[ ! "$version" =~ ^[0-9A-Za-z.+-]+$ ]]; then
+            echo "::error::could not resolve a usable version from '$raw'"
+            exit 1
+          fi
+          wait="${{ inputs.wait_seconds }}"
+          [ -n "$wait" ] || wait=5400
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            # 定时车道量的是「此刻」，不是「给它一点时间」：等待会把漂移藏起来。
+            wait=0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "wait=$wait" >> "$GITHUB_OUTPUT"
+          echo "target: version=$version wait=${wait}s (event ${{ github.event_name }})"
+
+      # Optional and deliberately not required: without it the mirror still syncs on its own cron, and the
+      # check's job is to report how long that takes rather than to pretend it is instant.
+      - name: Ask the mirror to pick this release up now (optional)
+        env:
+          MIRROR_SYNC_HOOK: ${{ secrets.MIRROR_SYNC_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MIRROR_SYNC_HOOK:-}" ]; then
+            echo "::notice::MIRROR_SYNC_HOOK is unset — the mirror syncs on its own cron, so the pointer lags by that interval plus the transfer time."
+            exit 0
+          fi
+          curl -fsS --max-time 20 -X POST "$MIRROR_SYNC_HOOK" > /dev/null
+          echo "asked the mirror to sync now"
+
+      # 唯一的读数器是仓库里那份脚本；这里只加「多久问一次」和「等多久」。
+      # 每轮把上一次读数留下，末轮失败时 issue 里贴的就是它——不是一句「失败了」。
+      - name: Wait for the feed pointer
+        env:
+          TARGET: ${{ steps.target.outputs.version }}
+          WAIT: ${{ steps.target.outputs.wait }}
+        run: |
+          set -o pipefail
+          deadline=$((SECONDS + WAIT))
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
+            echo "--- attempt $attempt ($(date -u +%H:%M:%SZ)) ---"
+            if bash scripts/check-feed-pointer.sh "$TARGET" | tee feed-pointer.log; then
+              echo "pointer reached $TARGET after $attempt attempt(s)"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::the feed still does not serve $TARGET after ${attempt} attempt(s) in ${WAIT}s"
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: Put the reading in the job summary
+        if: always()
+        run: |
+          {
+            echo "### Mirror feed pointer"
+            echo
+            echo '```'
+            cat feed-pointer.log 2>/dev/null || echo 'no reading was taken'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The signal has to land where people read it: one deduplicated issue, refreshed on every miss and
+      # closed when the pointer catches up — a stale red thread is its own kind of misinformation.
+      - name: Open or refresh the tracking issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.target.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Mirror feed pointer is behind the latest release"
+          gh label create ci-mirror-feed --color B60205 --description "The mirror's update feed does not name the newest release" 2>/dev/null || true
+          body="$(printf 'The mirror feed did not name `%s`.\n\nRun: %s\n\nLast reading:\n\n```\n%s\n```\n' \
+            "$TARGET" "$RUN_URL" "$(cat feed-pointer.log 2>/dev/null || echo 'no reading')")"
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-mirror-feed --state open \
+            --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label ci-mirror-feed --body "$body"
+          fi
+
+      - name: Close the tracking issue once the pointer catches up
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          title="Mirror feed pointer is behind the latest release"
+          numbers="$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-mirror-feed --state open \
+            --json number,title --jq ".[] | select(.title == \"$title\") | .number")"
+          for number in $numbers; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+              --comment "The pointer caught up: this run read $(tail -1 feed-pointer.log 2>/dev/null)."
+          done
