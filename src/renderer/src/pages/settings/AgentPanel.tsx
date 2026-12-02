@@ -4,7 +4,6 @@ import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { ExternalTextLink } from '@/components/ExternalTextLink'
 import { Button } from '@/components/ui/button'
 import { selectAnyInstalling, useSettingsStore } from '@/stores/settings-store'
-import type { RuntimeInstallState } from '@/stores/settings-runtime-slice'
 import type {
   AgentFrameworkId,
   AgentRuntimeId,
@@ -386,7 +385,8 @@ const AgentPanel = ({
   }
 
   // Nothing to install, so every field stays inert; the card renders no install menu for an empty list.
-  const builtinInstall: RuntimeInstallState = {
+  // Typed by the card prop it feeds — consumers must not reach into the runtime slice for its types.
+  const builtinInstall = {
     isInstalling: false,
     installLogs: [],
     installProgress: null,
