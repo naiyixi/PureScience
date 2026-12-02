@@ -69,11 +69,18 @@ const mergeToolActivityStatus = (
 
 const createToolActivityTitle = (
   title: string | undefined,
-  toolKind: ToolKind | undefined
+  toolKind: ToolKind | undefined,
+  providerToolName: string | undefined
 ): string => {
   const trimmedTitle = title?.trim()
   if (trimmedTitle) return trimmedTitle
   if (toolKind === 'fetch' || toolKind === 'search') return ''
+  // Adapters that send no title still name the tool. Showing that name beats a grey "Tool activity" row:
+  // the reader can tell a shell call from a file write without opening the card. Not translated on
+  // purpose — it is the provider's own identifier, and inventing a localized label per adapter would
+  // drift from what the agent actually called.
+  const trimmedTool = providerToolName?.trim()
+  if (trimmedTool) return trimmedTool
   return 'Tool activity'
 }
 
@@ -199,7 +206,7 @@ export const projectToolActivity = (
   const activity: ToolActivity = {
     id: input.toolCallId,
     kind: 'tool',
-    title: createToolActivityTitle(input.title, input.toolKind),
+    title: createToolActivityTitle(input.title, input.toolKind, input.providerToolName),
     status: nextStatus ?? 'pending',
     eventIds: [input.eventId],
     sortIndex: createSortIndex(),
