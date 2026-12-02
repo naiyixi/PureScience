@@ -117,6 +117,17 @@ jobs:
     # block on a real verify failure — matching the fail-closed behavior when verify runs.
     if: ${{ always() && needs.setup.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
     runs-on: ${{ matrix.os }}
+    # One macOS runner request at a time. Measured on three consecutive nightlies (5dac0b25b,
+    # 84e92facc, 31028b763): arm64 and x64 requested within seconds of each other, x64 acquired a
+    # runner immediately, and arm64 sat exactly 15 minutes and was cancelled with `steps: []` — a
+    # shape that reads as a product failure in the certification gate while nothing had run at all.
+    # Rerunning that same arm64 job on its own acquired a runner in five minutes, so the second
+    # concurrent macOS request is what this account's pool cannot satisfy. Waiting behind a
+    # concurrency group does not burn the runner-acquisition window; waiting for a runner does.
+    # Non-mac lanes keep their own group, so Linux and Windows still start immediately.
+    concurrency:
+      group: build-${{ github.workflow }}-${{ github.sha }}-${{ matrix.platform == 'mac' && 'macos' || matrix.name }}
+      cancel-in-progress: false
     strategy:
       # Don't let one platform's failure cancel the others.
       fail-fast: false
