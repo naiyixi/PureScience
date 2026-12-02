@@ -2421,6 +2421,14 @@ export const en: Record<ZhKey, string> = {
     'This Specialist changed. Refresh the preview and review again.',
   'settings.agentClaudeName': 'Claude Agent',
   'settings.agentClaudeDesc': "Anthropic's agentic coding tool for the terminal.",
+  'settings.agentBuiltinRuntimeName': 'PureBio-agent (built-in)',
+  'settings.agentBuiltinRuntimeDesc':
+    'The runtime that ships inside the app — nothing to download or install. Turning it on lets sessions run in-process; tool calls stay fenced by the session folder and the permission gate.',
+  'settings.agentBuiltinBundled': 'Bundled with the app',
+
+  'settings.agentBuiltinRuntimeOff': 'Off',
+  'settings.agentBuiltinRuntimeOffHint':
+    'Turn on the built-in runtime switch to use it — it ships with the app and has no install command.',
   'settings.agentClaudeNotReady':
     'Install Claude Agent below, or install it manually and re-detect.',
   'settings.agentOpencodeName': 'OpenCode',

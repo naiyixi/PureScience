@@ -57,6 +57,9 @@ type AgentFrameworkCardProps = {
   // Onboarding reuses the framework cards for selection/install, but runtime removal remains a
   // Settings-only action.
   showUninstall?: boolean
+  // Overrides the "Not installed" badge. A runtime that ships with the app is never installed by the
+  // user, so calling it "not installed" when it is merely switched off reads as a missing download.
+  notReadyLabel?: string
   // Install menu + progress wiring (only meaningful on not-ready cards).
   installSources: FrameworkInstallSourceInfo[]
   // This runtime's own install slice from the store (progress/logs/error plus whether THIS card's
@@ -103,6 +106,7 @@ const AgentFrameworkCard = ({
   promptInFlight,
   onUninstall,
   showUninstall = true,
+  notReadyLabel,
   installSources,
   install,
   installRunning,
@@ -233,7 +237,7 @@ const AgentFrameworkCard = ({
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-muted-foreground">
-                  {t('settings.notInstalled')}
+                  {notReadyLabel ?? t('settings.notInstalled')}
                 </Badge>
               )}
             </div>

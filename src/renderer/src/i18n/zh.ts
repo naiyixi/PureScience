@@ -2254,6 +2254,14 @@ export const zh = {
   'settings.specialistChangedRefresh': '此专才已更改。刷新预览并重新评审。',
   'settings.agentClaudeName': 'Claude Agent',
   'settings.agentClaudeDesc': 'Anthropic 面向终端的智能体编码工具。',
+  'settings.agentBuiltinRuntimeName': 'PureBio-agent（内置）',
+  'settings.agentBuiltinRuntimeDesc':
+    '应用自带的智能体运行时，无需下载或安装；开关打开后会话可在本机直接跑，工具调用仍受会话工作目录与权限门约束。',
+  'settings.agentBuiltinBundled': '随应用内置',
+
+  'settings.agentBuiltinRuntimeOff': '未启用',
+  'settings.agentBuiltinRuntimeOffHint':
+    '打开「内置运行时」开关即可使用它；它随应用内置，不需要安装命令。',
   'settings.agentClaudeNotReady': '在下方安装 Claude Agent，或手动安装后重新检测。',
   'settings.agentOpencodeName': 'OpenCode',
   'settings.agentOpencodeDesc': '面向终端的开源编码智能体。',

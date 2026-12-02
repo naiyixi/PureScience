@@ -4,14 +4,17 @@ import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { ExternalTextLink } from '@/components/ExternalTextLink'
 import { Button } from '@/components/ui/button'
 import { selectAnyInstalling, useSettingsStore } from '@/stores/settings-store'
+import type { RuntimeInstallState } from '@/stores/settings-runtime-slice'
 import type {
   AgentFrameworkId,
+  AgentRuntimeId,
   ClaudeInstallResult,
   ClaudeInstallSource,
   FrameworkInstallSourceInfo,
   FrameworkInstallSourceId
 } from '../../../../shared/settings'
 import {
+  isAgentFrameworkId,
   getClaudeInstallSources,
   getCodebuddyInstallSources,
   getDeepSeekHarnessInstallSources,
@@ -31,7 +34,8 @@ import { localizeMainMessage } from '@/lib/main-message-catalog'
 
 // The agent frameworks the settings page manages, keyed by their short name (used for the
 // uninstall dialog target and the framework card descriptors).
-type FrameworkKey = 'claude' | 'opencode' | 'codex' | 'codebuddy' | 'hermes' | 'deepseek-harness'
+type FrameworkKey =
+  'builtin' | 'claude' | 'opencode' | 'codex' | 'codebuddy' | 'hermes' | 'deepseek-harness'
 
 type AgentPanelProps = {
   variant?: 'settings' | 'onboarding'
@@ -89,6 +93,9 @@ const AgentPanel = ({
   const detectHermes = useSettingsStore((state) => state.detectHermes)
   const isDetectingHermes = useSettingsStore((state) => state.isDetectingHermes)
   const codexInstall = useSettingsStore((state) => state.installStates.codex)
+  // The app's own runtime is a preference, not an installed CLI: its card carries the toggle.
+  const builtinAgent = useSettingsStore((state) => state.builtinAgent)
+  const setBuiltinAgent = useSettingsStore((state) => state.setBuiltinAgent)
   // Any install running locks the framework selector and every card's uninstall button.
   const anyInstalling = useSettingsStore(selectAnyInstalling)
   const npmAvailable = useSettingsStore((state) => state.npmAvailable)
@@ -356,7 +363,7 @@ const AgentPanel = ({
   // talks to Codex through the agentclientprotocol/codex-acp bridge.
   type FrameworkCardModel = {
     key: FrameworkKey
-    frameworkId: AgentFrameworkId
+    frameworkId: AgentRuntimeId
     name: string
     icon: React.ReactNode
     description: string
@@ -378,7 +385,34 @@ const AgentPanel = ({
     onInstall: (source: FrameworkInstallSourceId) => Promise<ClaudeInstallResult | undefined>
   }
 
+  // Nothing to install, so every field stays inert; the card renders no install menu for an empty list.
+  const builtinInstall: RuntimeInstallState = {
+    isInstalling: false,
+    installLogs: [],
+    installProgress: null,
+    installError: undefined
+  }
+
   const frameworkCards: FrameworkCardModel[] = [
+    {
+      // PureBio-agent ships inside the app: always ready, nothing to detect, nothing to install, and no
+      // uninstall. It is listed first so the runtime the user already has is not the one they cannot see.
+      key: 'builtin',
+      frameworkId: 'builtin',
+      name: t('settings.agentBuiltinRuntimeName'),
+      icon: <AgentFrameworkIcon frameworkId="builtin" size={24} />,
+      description: t('settings.agentBuiltinRuntimeDesc'),
+      // Ready only when the switch is on: off is a real state the grouping can show, not a fake install.
+      ready: builtinAgent.enabled,
+      sourceLabel: t('settings.agentBuiltinBundled'),
+      sourceUrl: 'https://purescience.work',
+      notReadyHint: t('settings.agentBuiltinRuntimeOffHint'),
+      uninstallCommand: '',
+      managed: false,
+      installSources: [],
+      install: builtinInstall,
+      onInstall: () => Promise.resolve(undefined)
+    },
     {
       key: 'claude',
       frameworkId: 'claude-code',
@@ -597,7 +631,10 @@ const AgentPanel = ({
     // A newer card click wins even if it lands between install completion and this first-runtime
     // activation. The queued switch owns the environment recheck after activation.
     if (intentVersion !== onboardingUserIntentVersion.current) return
-    queueOnboardingSwitch(card.frameworkId, intentVersion)
+    // Only an installed CLI becomes the active backend; the built-in runtime is activated by its switch.
+    if (isAgentFrameworkId(card.frameworkId)) {
+      queueOnboardingSwitch(card.frameworkId, intentVersion)
+    }
   }
 
   const cardNeedsRepair = (card: FrameworkCardModel): boolean =>
@@ -613,45 +650,61 @@ const AgentPanel = ({
   // Maps one framework descriptor to its card, wiring in the panel-level concerns: radio selection
   // (via the switch confirmation), the uninstall dialog, and the per-runtime install slice that
   // drives the card's own progress UI (anyInstalling still locks selection and uninstall globally).
-  const renderFrameworkCard = (card: FrameworkCardModel): React.JSX.Element => (
-    <AgentFrameworkCard
-      key={card.key}
-      icon={card.icon}
-      name={card.name}
-      description={card.description}
-      ready={card.ready}
-      needsRepair={cardNeedsRepair(card)}
-      version={card.version}
-      nativeVersion={card.nativeVersion}
-      nativeVersionLabel={card.nativeVersionLabel}
-      path={card.path}
-      sourceLabel={card.sourceLabel}
-      sourceUrl={card.sourceUrl}
-      notReadyHint={card.notReadyHint}
-      active={agentFrameworkId === card.frameworkId}
-      onSelect={() => requestSwitch(card.frameworkId)}
-      onRepairRequired={cardNeedsRepair(card) ? () => setPendingRepair(card.key) : undefined}
-      selectDisabled={
-        anyInstalling ||
-        isUninstalling ||
-        (!isOnboarding && isSwitching) ||
-        (isOnboarding && isDetectingAnyFramework)
-      }
-      uninstallCommand={card.uninstallCommand}
-      managed={card.managed}
-      isUninstalling={isUninstalling && pendingUninstall === card.key}
-      isDetecting={isDetectingAnyFramework}
-      promptInFlight={promptInFlight}
-      onUninstall={() => setPendingUninstall(card.key)}
-      showUninstall={!isOnboarding}
-      installSources={card.installSources}
-      install={card.install}
-      installRunning={anyInstalling || (!isOnboarding && isSwitching)}
-      npmAvailable={npmAvailable}
-      blockedInstallSources={card.frameworkId === agentFrameworkId ? blockedInstallSources : {}}
-      onInstall={(source) => void installFramework(card, source)}
-    />
-  )
+  const renderFrameworkCard = (card: FrameworkCardModel): React.JSX.Element => {
+    // ACP cards resolve to a framework id; the built-in runtime has none, so selection on it turns the
+    // preference on rather than switching which CLI the app launches.
+    const acpFrameworkId = isAgentFrameworkId(card.frameworkId) ? card.frameworkId : undefined
+    return (
+      <AgentFrameworkCard
+        key={card.key}
+        icon={card.icon}
+        name={card.name}
+        description={card.description}
+        ready={card.ready}
+        needsRepair={acpFrameworkId ? cardNeedsRepair(card) : false}
+        version={card.version}
+        nativeVersion={card.nativeVersion}
+        nativeVersionLabel={card.nativeVersionLabel}
+        path={card.path}
+        sourceLabel={card.sourceLabel}
+        sourceUrl={card.sourceUrl}
+        notReadyHint={card.notReadyHint}
+        active={acpFrameworkId ? agentFrameworkId === acpFrameworkId : builtinAgent.enabled}
+        onSelect={() => {
+          if (acpFrameworkId) {
+            requestSwitch(acpFrameworkId)
+            return
+          }
+          void setBuiltinAgent({ enabled: !builtinAgent.enabled, percent: builtinAgent.percent })
+        }}
+        onRepairRequired={
+          acpFrameworkId && cardNeedsRepair(card) ? () => setPendingRepair(card.key) : undefined
+        }
+        selectDisabled={
+          anyInstalling ||
+          isUninstalling ||
+          (!isOnboarding && isSwitching) ||
+          (isOnboarding && isDetectingAnyFramework)
+        }
+        uninstallCommand={card.uninstallCommand}
+        managed={card.managed}
+        isUninstalling={isUninstalling && pendingUninstall === card.key}
+        isDetecting={isDetectingAnyFramework}
+        promptInFlight={promptInFlight}
+        onUninstall={() => setPendingUninstall(card.key)}
+        showUninstall={!isOnboarding && Boolean(acpFrameworkId)}
+        notReadyLabel={acpFrameworkId ? undefined : t('settings.agentBuiltinRuntimeOff')}
+        installSources={card.installSources}
+        install={card.install}
+        installRunning={anyInstalling || (!isOnboarding && isSwitching)}
+        npmAvailable={npmAvailable}
+        blockedInstallSources={
+          acpFrameworkId && acpFrameworkId === agentFrameworkId ? blockedInstallSources : {}
+        }
+        onInstall={(source) => void installFramework(card, source)}
+      />
+    )
+  }
 
   return (
     <div className="space-y-5 p-5">
@@ -816,7 +869,7 @@ const AgentPanel = ({
       {isOnboarding ? null : (
         <>
           <UninstallRuntimeDialog
-            framework={pendingUninstall}
+            framework={pendingUninstall === 'builtin' ? null : pendingUninstall}
             isUninstalling={isUninstalling}
             onCancel={() => setPendingUninstall(null)}
             onConfirm={() => void handleConfirmUninstall()}

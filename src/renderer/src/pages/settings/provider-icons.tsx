@@ -21,7 +21,7 @@ import xiaomimimoLogo from '@/assets/provider-icons/xiaomimimo.svg'
 import sensenovaLogo from '@/assets/provider-icons/sensenova.svg'
 import volcengineLogo from '@/assets/provider-icons/volcengine.svg'
 import type { OfficialVendorId } from '../../../../shared/provider-registry'
-import type { AgentFrameworkId } from '../../../../shared/settings'
+import type { AgentRuntimeId } from '../../../../shared/settings'
 
 // The same framework marks are used by Settings cards and completed-message metadata.
 export const AgentFrameworkIcon = ({
@@ -29,10 +29,19 @@ export const AgentFrameworkIcon = ({
   size = 20,
   className
 }: {
-  frameworkId: AgentFrameworkId
+  frameworkId: AgentRuntimeId
   size?: number
   className?: string
 }): React.JSX.Element => {
+  if (frameworkId === 'builtin') {
+    // Own mark: a ring around a solid core — the runtime ships inside the app, not from a package host.
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="none">
+        <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+      </svg>
+    )
+  }
   if (frameworkId === 'claude-code') return <ClaudeColor size={size} className={className} />
   if (frameworkId === 'opencode') {
     return <OpenCode size={size} className={cn('text-foreground', className)} />

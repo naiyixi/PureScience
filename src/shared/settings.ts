@@ -356,6 +356,21 @@ void _AGENT_FRAMEWORK_IDS_COVER_THE_UNION
 export const isAgentFrameworkId = (value: string): value is AgentFrameworkId =>
   AGENT_FRAMEWORK_ID_SET.has(value)
 
+// The runtimes a session can be created on. Every ACP backend is one; `builtin` is the app's own
+// runtime (PureBio-agent) — it has no CLI to install and no subprocess to launch, so it is deliberately
+// NOT part of `AgentFrameworkId`, whose contract is "spawn an ACP agent". Keeping the two unions apart is
+// what lets the built-in runtime appear in the runtime list as a first-class choice without forcing a
+// fake `spawn()` into the ACP registry.
+export type AgentRuntimeId = AgentFrameworkId | 'builtin'
+
+export const BUILTIN_AGENT_RUNTIME_ID = 'builtin' as const
+
+// Runtimes in the order the pickers list them: the app's own first, then the ACP backends.
+export const AGENT_RUNTIME_IDS = [BUILTIN_AGENT_RUNTIME_ID, ...AGENT_FRAMEWORK_IDS] as const
+
+export const isAgentRuntimeId = (value: string): value is AgentRuntimeId =>
+  value === BUILTIN_AGENT_RUNTIME_ID || isAgentFrameworkId(value)
+
 // How much reasoning effort the user asks the agent to spend. 'default' means "don't override": the
 // agent keeps its own default and nothing is sent. The concrete levels form a relative scale
 // (low < medium < high < xhigh < max): the active model's static profile maps the level onto its

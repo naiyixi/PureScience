@@ -3,5 +3,10 @@
   "settings.builtinAgentHint",
   "settings.toggleBuiltinAgent",
   "settings.saveFailedBuiltinAgent",
-  "a11y.scrollableCode"
+  "a11y.scrollableCode",
+  "settings.agentBuiltinRuntimeName",
+  "settings.agentBuiltinRuntimeDesc",
+  "settings.agentBuiltinBundled",
+  "settings.agentBuiltinRuntimeOffHint",
+  "settings.agentBuiltinRuntimeOff"
 ]

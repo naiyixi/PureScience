@@ -495,6 +495,22 @@ describe('SettingsPage layout', () => {
     )
   })
 
+  it('lists the built-in runtime beside the installed backends', async () => {
+    await act(async () => {
+      root.render(<SettingsPage open onClose={vi.fn()} />)
+    })
+    await openAgentPanel()
+
+    // The app's own runtime ships inside the bundle, so it must be visible without any install step —
+    // before this card existed it was reachable only through a toggle on another panel.
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('PureBio-agent (built-in)')
+    expect(text).toContain('nothing to download or install')
+    // Off by default: the card sits in the available group and says how to turn it on.
+    expect(text).toContain('Turn on the built-in runtime switch to use it')
+    expect(document.body.querySelector('[aria-label="Repair PureBio-agent (built-in)"]')).toBeNull()
+  })
+
   it('shows Repair for the failed selected runtime even when it has no detected path', async () => {
     const api = (window as unknown as { api: { settings: Record<string, unknown> } }).api
     api.settings.getPreflight = vi.fn().mockResolvedValue({
@@ -2588,7 +2604,7 @@ describe('SettingsPage Codex framework', () => {
     expect(document.body.textContent).toContain('No framework is ready yet')
     expect(document.body.textContent).toContain('Install one from the list below')
     // Five frameworks now: claude, opencode, codex, codebuddy and the detection-only hermes card.
-    expect(document.body.textContent).toContain('Available · 6')
+    expect(document.body.textContent).toContain('Available · 7')
   })
 
   it('groups cards by install state and re-detects every framework from the section action', async () => {
@@ -2629,7 +2645,8 @@ describe('SettingsPage Codex framework', () => {
 
     // Two ready runtimes land in the Installed group; Codex + CodeBuddy (not ready) in Available.
     expect(document.body.textContent).toContain('Installed · 2')
-    expect(document.body.textContent).toContain('Available · 4')
+    // Five available: the four uninstalled backends plus the built-in runtime (off by default).
+    expect(document.body.textContent).toContain('Available · 5')
     // Claude is renamed in this panel only.
     expect(document.body.textContent).toContain('Claude Agent')
 

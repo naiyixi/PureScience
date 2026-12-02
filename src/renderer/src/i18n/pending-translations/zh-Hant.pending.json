@@ -2,5 +2,10 @@
   "settings.builtinAgent",
   "settings.builtinAgentHint",
   "settings.toggleBuiltinAgent",
-  "settings.saveFailedBuiltinAgent"
+  "settings.saveFailedBuiltinAgent",
+  "settings.agentBuiltinRuntimeName",
+  "settings.agentBuiltinRuntimeDesc",
+  "settings.agentBuiltinBundled",
+  "settings.agentBuiltinRuntimeOffHint",
+  "settings.agentBuiltinRuntimeOff"
 ]
