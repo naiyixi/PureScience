@@ -70,6 +70,9 @@ const PROCESS_TEST_GLOBS = [
   'src/main/diagnostics/event-loop-stall-watchdog.test.ts',
   'src/main/notebook/micromamba-cache-acl.integration.test.ts',
   'src/main/notebook/runtime-service-logging.integration.test.ts',
+  // Writes a real matplotlibrc and runs a real kernel to draw a PNG, so it must not sit in the
+  // unbounded pool (its waits are wall-clock, and the partition guard classifies by what it does).
+  'src/main/notebook/figure-style-contract.integration.test.ts',
   'src/main/agents/agents-repl.integration.test.ts',
   'src/main/agents/agents-repl.mutations.integration.test.ts',
   'src/main/agents/agents-repl.privileged.integration.test.ts',
