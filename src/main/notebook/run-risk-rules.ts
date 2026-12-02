@@ -35,7 +35,10 @@ export type NotebookRunRiskAssessment = {
   ruleSetVersion: string
 }
 
-export const NOTEBOOK_RUN_RISK_RULE_SET_VERSION = 'notebook-run-risk:v1'
+// v2 adds the two ids the W5 acceptance names and v1 did not carry: reaching the network, and
+// evaluating code built at run time. A receipt names this version, so a reader recomputing an older
+// receipt knows which rule set was in force rather than assuming today's.
+export const NOTEBOOK_RUN_RISK_RULE_SET_VERSION = 'notebook-run-risk:v2'
 
 type RunRiskRule = {
   id: RunRiskRuleId
@@ -67,6 +70,24 @@ const RUN_RISK_RULES: readonly RunRiskRule[] = [
     id: 'large-allocation',
     version: 'v1',
     pattern: /\b(?:np\.(?:zeros|ones|empty|full)\(|torch\.(?:zeros|ones|empty)\()/
+  },
+  {
+    // Outbound traffic is the one effect a reader cannot see in the outputs: it leaves the machine and
+    // writes nothing locally. Named narrowly at the CALL, so `import requests` alone stays quiet — an
+    // import is not a request, and firing on it would train the reader to ignore the card.
+    id: 'network-access',
+    version: 'v1',
+    pattern:
+      /(?:\b(?:requests|httpx)\.(?:get|post|put|patch|delete|head|request|stream)\(|\burllib\.request\.(?:urlopen|Request|build_opener)\(|\burlopen\(|\bhttp\.client\.[A-Z]|\bsocket\.(?:socket|create_connection)\(|\baiohttp\.ClientSession\(|\bsmtplib\.SMTP|\bftplib\.FTP|\bparamiko\.Transport|!\s*(?:curl|wget)\s|!\s*git\s+clone\b)/
+  },
+  {
+    // Code assembled at run time cannot be read by a person before it runs — that is the whole point of
+    // naming it. `(?<![\w.])` keeps `df.eval(...)` (a pandas expression evaluator, not a Python eval)
+    // out of the hit list; a dot-qualified `something.eval(` is not what this rule is about.
+    id: 'dynamic-eval',
+    version: 'v1',
+    pattern:
+      /(?<![\w.])(?:eval|exec|compile|__import__)\(|\bimportlib\.import_module\(|\bglobals\(\)\[/
   }
 ]
 
@@ -138,5 +159,4 @@ export const evaluateNotebookRunRisk = (source: string): NotebookRunRiskAssessme
 }
 
 /** The recipe a third party recomputes a receipt with. Printed beside the verdict, not retyped. */
-export const NOTEBOOK_RUN_RISK_RECIPE =
-  'sha256(utf8 cell source) + rule set notebook-run-risk:v1 (rules: fs-delete, fs-overwrite, shell-exec, large-allocation)'
+export const NOTEBOOK_RUN_RISK_RECIPE = `sha256(utf8 cell source) + rule set ${NOTEBOOK_RUN_RISK_RULE_SET_VERSION} (rules: ${RUN_RISK_RULES.map((rule) => rule.id).join(', ')})`

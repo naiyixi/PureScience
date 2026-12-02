@@ -12,7 +12,9 @@ const RULE_NAME_KEYS: Record<NotebookRunRiskRuleId, string> = {
   'fs-delete': 'notebookRisk.ruleFsDelete',
   'fs-overwrite': 'notebookRisk.ruleFsOverwrite',
   'shell-exec': 'notebookRisk.ruleShellExec',
-  'large-allocation': 'notebookRisk.ruleLargeAllocation'
+  'large-allocation': 'notebookRisk.ruleLargeAllocation',
+  'network-access': 'notebookRisk.ruleNetworkAccess',
+  'dynamic-eval': 'notebookRisk.ruleDynamicEval'
 }
 
 const translateKey = (t: Translate, key: string): string => (t as (key: string) => string)(key)

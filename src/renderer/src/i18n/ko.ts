@@ -4966,6 +4966,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': '파일을 덮어씁니다',
   'notebookRisk.ruleShellExec': '셸 명령을 실행합니다',
   'notebookRisk.ruleLargeAllocation': '큰 배열을 할당합니다',
+  'notebookRisk.ruleNetworkAccess': '네트워크에 접속한다',
+  'notebookRisk.ruleDynamicEval': '문자열로 만든 코드를 실행한다',
   'notebookRisk.titleOne': '이 노트북 실행을 검토하세요: {where}에서 {rule}',
   'notebookRisk.titleMany': '이 노트북 실행을 검토하세요: 규칙 {count}개 해당({rules})',
   'notebookRisk.line': '{rule}({ruleId}) — {where}: {excerpts}',

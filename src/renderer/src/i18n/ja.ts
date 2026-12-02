@@ -5050,6 +5050,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': 'ファイルを上書きします',
   'notebookRisk.ruleShellExec': 'シェルコマンドを実行します',
   'notebookRisk.ruleLargeAllocation': '大きな配列を確保します',
+  'notebookRisk.ruleNetworkAccess': 'ネットワークに接続する',
+  'notebookRisk.ruleDynamicEval': '文字列から組み立てたコードを実行する',
   'notebookRisk.titleOne': 'このノートブック実行を確認してください：{where} で {rule}',
   'notebookRisk.titleMany':
     'このノートブック実行を確認してください：{count} 件の規則に該当（{rules}）',

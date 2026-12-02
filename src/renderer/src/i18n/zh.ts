@@ -4726,6 +4726,8 @@ export const zh = {
   'notebookRisk.ruleFsOverwrite': '覆盖文件',
   'notebookRisk.ruleShellExec': '执行 shell 命令',
   'notebookRisk.ruleLargeAllocation': '分配大数组',
+  'notebookRisk.ruleNetworkAccess': '发起网络请求',
+  'notebookRisk.ruleDynamicEval': '执行字符串里的代码',
   'notebookRisk.titleOne': '审阅这次笔记本运行：{rule}，位置 {where}',
   'notebookRisk.titleMany': '审阅这次笔记本运行：命中 {count} 条规则（{rules}）',
   'notebookRisk.line': '{rule}（{ruleId}）— {where}：{excerpts}',

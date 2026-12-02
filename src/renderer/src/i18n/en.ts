@@ -5089,6 +5089,8 @@ export const en: Record<ZhKey, string> = {
   'notebookRisk.ruleFsOverwrite': 'overwrites files',
   'notebookRisk.ruleShellExec': 'runs shell commands',
   'notebookRisk.ruleLargeAllocation': 'allocates a large array',
+  'notebookRisk.ruleNetworkAccess': 'reaches the network',
+  'notebookRisk.ruleDynamicEval': 'evaluates code built from a string',
   'notebookRisk.titleOne': 'Review this notebook run: {rule} at {where}',
   'notebookRisk.titleMany': 'Review this notebook run: {count} rules fired ({rules})',
   'notebookRisk.line': '{rule} ({ruleId}) — {where}: {excerpts}',

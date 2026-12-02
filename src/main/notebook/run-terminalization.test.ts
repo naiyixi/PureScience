@@ -8,6 +8,7 @@ import type {
   NotebookRunStatus
 } from '../../shared/notebook'
 import { NotebookRunTerminalizationOwner } from './run-terminalization'
+import { NOTEBOOK_RUN_RISK_RULE_SET_VERSION } from './run-risk-rules'
 
 const session = {
   projectName: 'project-1',
@@ -443,7 +444,7 @@ describe('NotebookRunTerminalizationOwner', () => {
     const recorded = harness.document().runs[0]
     expect(recorded?.riskReview?.verdict).toBe('review')
     expect(recorded?.riskReview?.hits[0]).toMatchObject({ ruleId: 'fs-delete', lines: [1] })
-    expect(recorded?.riskReview?.ruleSetVersion).toBe('notebook-run-risk:v1')
+    expect(recorded?.riskReview?.ruleSetVersion).toBe(NOTEBOOK_RUN_RISK_RULE_SET_VERSION)
     expect(recorded?.riskReview?.codeHash).toMatch(/^[0-9a-f]{64}$/)
   })
 
@@ -455,7 +456,7 @@ describe('NotebookRunTerminalizationOwner', () => {
 
     expect(harness.document().runs[0]?.riskReview).toEqual({
       verdict: 'allow',
-      ruleSetVersion: 'notebook-run-risk:v1',
+      ruleSetVersion: NOTEBOOK_RUN_RISK_RULE_SET_VERSION,
       codeHash: expect.stringMatching(/^[0-9a-f]{64}$/),
       hits: []
     })

@@ -107,3 +107,106 @@ test('a flagged notebook cell asks on the approval card, and declining means it 
   )
   expect(runs.filter((script) => script.includes('rmtree'))).toEqual([])
 })
+
+// The two effects a reader cannot see in the outputs — outbound traffic, and code built at run time —
+// are the ones the W5 acceptance names explicitly. This case drives a cell that does both and asserts
+// the card names each rule (in words, with its machine id) before anything runs.
+const EFFECTS_PROBE = [
+  'import requests',
+  "requests.get('https://example.org/probe')",
+  "exec('total = 1 + 1')"
+].join('\n')
+
+test('a cell that reaches the network and evaluates a string asks for both, by name', async ({
+  app
+}) => {
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+  await createProject(page, 'Notebook run risk effects')
+  await sendPrompt(page, 'Create a provenance artifact.', 'Artifact provenance verified', 90_000)
+
+  const { sessionId, workspaceCwd } = await page.evaluate(async () => {
+    const bridge = globalThis as unknown as {
+      api: { sessions: { loadAll: () => Promise<unknown> } }
+    }
+    const loaded = (await bridge.api.sessions.loadAll()) as
+      { sessions?: Array<{ id?: string; cwd?: string }> } | Array<{ id?: string; cwd?: string }>
+    const list = Array.isArray(loaded) ? loaded : (loaded.sessions ?? [])
+    const found = list.find((entry) => typeof entry.cwd === 'string' && entry.cwd !== '')
+    return { sessionId: found?.id ?? '', workspaceCwd: found?.cwd ?? '' }
+  })
+  expect(sessionId).not.toBe('')
+
+  const projectName = await page.evaluate(
+    async ({ sessionId: id, workspaceCwd: cwd }) => {
+      const bridge = globalThis as unknown as {
+        api: {
+          notebook: {
+            getReference: (
+              request: Record<string, unknown>
+            ) => Promise<{ projectName?: string } | null>
+          }
+        }
+      }
+      const reference = await bridge.api.notebook.getReference({ sessionId: id, workspaceCwd: cwd })
+      return reference?.projectName ?? ''
+    },
+    { sessionId, workspaceCwd }
+  )
+  expect(projectName).not.toBe('')
+
+  await page.evaluate(
+    ({ sessionId: id, workspaceCwd: cwd, projectName: name, code }) => {
+      const bridge = globalThis as unknown as {
+        api: { notebook: { execute: (request: Record<string, unknown>) => Promise<unknown> } }
+      }
+      void bridge.api.notebook
+        .execute({
+          sessionId: id,
+          workspaceCwd: cwd,
+          projectName: name,
+          code,
+          language: 'python',
+          source: 'user'
+        })
+        .catch((error: unknown) => {
+          console.log(`[b1-risk-effects] execute was refused with: ${String(error)}`)
+          return undefined
+        })
+    },
+    { sessionId, workspaceCwd, projectName, code: EFFECTS_PROBE }
+  )
+
+  const review = page.getByTestId('notebook-risk-review')
+  await expect(review).toBeVisible({ timeout: 60_000 })
+  await expect(review).toContainText('2 rules fired')
+  await expect(review).toContainText('reaches the network')
+  await expect(review).toContainText('network-access')
+  await expect(review).toContainText('evaluates code built from a string')
+  await expect(review).toContainText('dynamic-eval')
+  // The line each rule fired on, not just the rule: an import is line 1 and asks for nothing.
+  await expect(review).toContainText('requests.get')
+  await expect(review).toContainText("exec('total = 1 + 1')")
+
+  await page.getByTestId('deny-button').click()
+  await expect(review).toHaveCount(0, { timeout: 30_000 })
+
+  const runs = await page.evaluate(
+    async ({ sessionId: id, workspaceCwd: cwd }) => {
+      const bridge = globalThis as unknown as {
+        api: {
+          notebook: {
+            state: (
+              request: Record<string, unknown>
+            ) => Promise<{ runs?: Array<{ script?: string }> }>
+          }
+        }
+      }
+      const state = await bridge.api.notebook.state({ sessionId: id, workspaceCwd: cwd })
+      return (state.runs ?? []).map((run) => run.script ?? '')
+    },
+    { sessionId, workspaceCwd }
+  )
+  // Declined ⇒ nothing ran, and no half-trusted record of a refused run exists.
+  expect(runs.filter((script) => script.includes('example.org'))).toEqual([])
+})

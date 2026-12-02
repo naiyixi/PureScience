@@ -617,7 +617,9 @@ const RUN_RISK_RULE_IDS: readonly NotebookRunRiskRuleId[] = [
   'fs-delete',
   'fs-overwrite',
   'shell-exec',
-  'large-allocation'
+  'large-allocation',
+  'network-access',
+  'dynamic-eval'
 ]
 
 const WORKING_FILE_CONTENT_STATES: readonly NotebookFileContentState[] = [
@@ -792,7 +794,13 @@ export type NotebookRunRecord = {
 // hash that lets a third party recompute the verdict from the cell text. Defined here — not in the
 // main process — because the receipt is persisted with the run AND rendered by the approval card, and
 // one definition is what keeps the two from naming the same rule differently.
-export type NotebookRunRiskRuleId = 'fs-delete' | 'fs-overwrite' | 'shell-exec' | 'large-allocation'
+export type NotebookRunRiskRuleId =
+  | 'fs-delete'
+  | 'fs-overwrite'
+  | 'shell-exec'
+  | 'large-allocation'
+  | 'network-access'
+  | 'dynamic-eval'
 
 export type NotebookRunRiskHit = {
   ruleId: NotebookRunRiskRuleId

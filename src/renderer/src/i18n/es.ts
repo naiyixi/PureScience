@@ -5166,6 +5166,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': 'sobrescribe archivos',
   'notebookRisk.ruleShellExec': 'ejecuta comandos de shell',
   'notebookRisk.ruleLargeAllocation': 'asigna una matriz grande',
+  'notebookRisk.ruleNetworkAccess': 'accede a la red',
+  'notebookRisk.ruleDynamicEval': 'ejecuta código construido a partir de una cadena',
   'notebookRisk.titleOne': 'Revisa esta ejecución del notebook: {rule} en {where}',
   'notebookRisk.titleMany':
     'Revisa esta ejecución del notebook: {count} reglas activadas ({rules})',

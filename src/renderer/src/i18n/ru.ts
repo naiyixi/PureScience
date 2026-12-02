@@ -5076,6 +5076,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': 'перезаписывает файлы',
   'notebookRisk.ruleShellExec': 'выполняет команды оболочки',
   'notebookRisk.ruleLargeAllocation': 'выделяет большой массив',
+  'notebookRisk.ruleNetworkAccess': 'обращается к сети',
+  'notebookRisk.ruleDynamicEval': 'выполняет код, собранный из строки',
   'notebookRisk.titleOne': 'Проверьте этот запуск блокнота: {rule} в {where}',
   'notebookRisk.titleMany': 'Проверьте этот запуск блокнота: сработало правил — {count} ({rules})',
   'notebookRisk.line': 'Правило {rule} ({ruleId}) — {where}: {excerpts}',

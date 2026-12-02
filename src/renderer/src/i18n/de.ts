@@ -5230,6 +5230,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': 'überschreibt Dateien',
   'notebookRisk.ruleShellExec': 'führt Shell-Befehle aus',
   'notebookRisk.ruleLargeAllocation': 'belegt ein großes Array',
+  'notebookRisk.ruleNetworkAccess': 'greift auf das Netzwerk zu',
+  'notebookRisk.ruleDynamicEval': 'führt aus einer Zeichenkette gebauten Code aus',
   'notebookRisk.titleOne': 'Diesen Notebook-Lauf prüfen: {rule} bei {where}',
   'notebookRisk.titleMany': 'Diesen Notebook-Lauf prüfen: {count} Regeln ausgelöst ({rules})',
   'notebookRisk.line': 'Regel {rule} ({ruleId}) — {where}: {excerpts}',

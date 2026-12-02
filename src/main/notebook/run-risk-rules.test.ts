@@ -74,15 +74,43 @@ describe('evaluateNotebookRunRisk', () => {
     expect(NOTEBOOK_RUN_RISK_RECIPE).toContain(NOTEBOOK_RUN_RISK_RULE_SET_VERSION)
   })
 
+  it('names the network rule at the call, and stays quiet about a bare import', () => {
+    expect(hitIds("requests.get('https://example.org')")).toEqual(['network-access'])
+    expect(hitIds("with urlopen('https://example.org') as handle:\n    pass")).toEqual([
+      'network-access'
+    ])
+    expect(hitIds('socket.create_connection(("example.org", 443))')).toEqual(['network-access'])
+    expect(hitIds('!curl -s https://example.org/data.csv -o data.csv')).toEqual(['network-access'])
+    // An import alone sends nothing anywhere; firing on it would make the card noise.
+    expect(hitIds('import requests\nimport urllib.request')).toEqual([])
+  })
+
+  it('names the dynamic-eval rule, and leaves pandas’ own evaluator alone', () => {
+    expect(hitIds("eval(request.args['expr'])")).toEqual(['dynamic-eval'])
+    expect(hitIds("exec(open('generated.py').read())")).toEqual(['dynamic-eval'])
+    expect(hitIds('module = importlib.import_module(name)')).toEqual(['dynamic-eval'])
+    // `df.eval(` is a dot-qualified method on a DataFrame, not Python's eval.
+    expect(hitIds("df.eval('total = a + b', inplace=True)")).toEqual([])
+  })
+
   it('has no dead rule: every rule id fires on at least one sample', () => {
     const samples = [
       "shutil.rmtree('/tmp/run')",
       "open('out.txt', 'w')",
       'subprocess.run(["ls"])',
-      'x = np.ones((20000, 20000))'
+      'x = np.ones((20000, 20000))',
+      "requests.get('https://example.org')",
+      "exec(open('generated.py').read())"
     ]
     const fired = new Set(samples.flatMap(hitIds))
-    for (const id of ['fs-delete', 'fs-overwrite', 'shell-exec', 'large-allocation'] as const) {
+    for (const id of [
+      'fs-delete',
+      'fs-overwrite',
+      'shell-exec',
+      'large-allocation',
+      'network-access',
+      'dynamic-eval'
+    ] as const) {
       expect(fired.has(id), `rule ${id} never fires`).toBe(true)
     }
   })

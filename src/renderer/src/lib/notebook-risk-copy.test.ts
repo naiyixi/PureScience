@@ -55,6 +55,33 @@ describe('notebook risk copy', () => {
     expect(notebookRiskLines(t, many)).toHaveLength(2)
   })
 
+  it('names the two effects a reader cannot see in the outputs', () => {
+    const t = translatorFor(en)
+    const net = receipt({
+      hits: [
+        {
+          ruleId: 'network-access',
+          ruleVersion: 'v1',
+          lines: [3],
+          excerpts: ["requests.get('https://example.org')"]
+        },
+        {
+          ruleId: 'dynamic-eval',
+          ruleVersion: 'v1',
+          lines: [7],
+          excerpts: ["exec(open('generated.py').read())"]
+        }
+      ]
+    })
+    expect(notebookRiskLines(t, net)).toEqual([
+      "reaches the network (network-access) — line 3: requests.get('https://example.org')",
+      "evaluates code built from a string (dynamic-eval) — line 7: exec(open('generated.py').read())"
+    ])
+    const zhLines = notebookRiskLines(translatorFor(zh), net)
+    expect(zhLines[0]).toContain('发起网络请求')
+    expect(zhLines[1]).toContain('执行字符串里的代码')
+  })
+
   it('lists several lines of one rule together', () => {
     const t = translatorFor(en)
     const lines = receipt({

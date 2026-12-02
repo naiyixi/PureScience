@@ -4666,6 +4666,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleFsOverwrite': '覆寫檔案',
   'notebookRisk.ruleShellExec': '執行 shell 命令',
   'notebookRisk.ruleLargeAllocation': '配置大型陣列',
+  'notebookRisk.ruleNetworkAccess': '發起網路請求',
+  'notebookRisk.ruleDynamicEval': '執行字串裡的程式碼',
   'notebookRisk.titleOne': '審閱這次筆記本執行：{rule}，位置 {where}',
   'notebookRisk.titleMany': '審閱這次筆記本執行：命中 {count} 條規則（{rules}）',
   'notebookRisk.line': '{rule}（{ruleId}）— {where}：{excerpts}',
