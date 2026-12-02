@@ -36,6 +36,7 @@ import type {
 import type { EnvironmentInfo } from '../../shared/notebook-env'
 import type { NotebookEnvironmentManifest, NotebookEnvironmentStatus } from '../../shared/notebook'
 import type { DiscoveredInterpreter, RuntimeEnablement } from '../../shared/notebook-runtime'
+import type { NotebookRuntimeSettings } from '../settings/capabilities'
 import {
   CompletionGateCoordinator,
   createCompletionGatedControlToolInterceptor
@@ -5093,6 +5094,10 @@ describe('v4 runtime bindings & agent tools', () => {
       platform?: NodeJS.Platform
       repository?: NotebookRunRepository
       discoverRuntimes?: (language: 'python' | 'r') => Promise<DiscoveredInterpreter[]>
+      // Tests that have to prove WHEN a read is inside the read path (the in-flight join below) need
+      // their own settings snapshot: the request for that snapshot is the read's first step, so it is
+      // the only signal that does not depend on how fast the runner schedules a continuation.
+      runtimeSettings?: Pick<NotebookRuntimeSettings, 'getSnapshot'>
       installPackagesImpl?: (
         request: InstallRequestForTest,
         deps?: Partial<InstallDepsForTest>
@@ -5110,7 +5115,7 @@ describe('v4 runtime bindings & agent tools', () => {
           (options.discovered ?? [managedPy, userPyA, userPyB]).filter(
             (env) => env.language === language
           )),
-      notebookRuntimeSettings: {
+      notebookRuntimeSettings: options.runtimeSettings ?? {
         getSnapshot: async (language) => ({
           language,
           runtimeEnablement: options.enablement ?? { enabled: {}, installAuthorized: {} },
@@ -5143,6 +5148,44 @@ describe('v4 runtime bindings & agent tools', () => {
         }
       })
     })
+
+  // Coordinates a burst of reads without guessing at the runner's speed.
+  //
+  // Every read asks for the python settings snapshot before it can start an enumeration pass, so the
+  // N-th request is the signal that the N-th read is inside the read path. A fixed sleep is a guess:
+  // on a loaded runner the last read can still be opening its session when the sleep ends, the first
+  // pass then finishes before it arrives, and the "burst" is really N sequential enumerations — this
+  // is exactly how `shares one enumeration…` came back with two full enumerations on the 2026-12-02
+  // Nightly. The release runs in a macrotask so the read that just asked resumes (microtask) and
+  // registers on the pass before the pass is allowed to finish.
+  const burstCoordination = (
+    reads: number,
+    releaseDiscovery: () => void,
+    enablement: RuntimeEnablement = { enabled: {}, installAuthorized: {} }
+  ): { settings: Pick<NotebookRuntimeSettings, 'getSnapshot'>; arm: () => void } => {
+    let requested = 0
+    let armed = false
+    return {
+      settings: {
+        getSnapshot: async (language) => {
+          if (armed && language === 'python') {
+            requested += 1
+            if (requested === reads) setTimeout(releaseDiscovery, 0)
+          }
+          return {
+            language,
+            runtimeEnablement: enablement,
+            manualInterpreters: [],
+            packageMirror: {}
+          }
+        }
+      },
+      arm: () => {
+        requested = 0
+        armed = true
+      }
+    }
+  }
 
   it('list_notebook_runtimes returns only enabled runtimes (never disabled), flagging the binding', async () => {
     const root = await createStorageRoot()
@@ -5189,7 +5232,9 @@ describe('v4 runtime bindings & agent tools', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve
     })
+    const coordination = burstCoordination(3, release)
     const service = bindingService(root, {
+      runtimeSettings: coordination.settings,
       discoverRuntimes: async (language) => {
         calls.push(language)
         await gate
@@ -5198,14 +5243,12 @@ describe('v4 runtime bindings & agent tools', () => {
     })
 
     const request = { sessionId: 's', workspaceCwd: root }
+    coordination.arm()
     const burst = Promise.all([
       service.listRuntimes(request),
       service.listRuntimes(request),
       service.listRuntimes(request)
     ])
-    // Let all three reads reach discovery before any of them is allowed to finish.
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    release()
     const results = await burst
 
     expect(calls).toEqual(['python', 'r'])
@@ -5242,8 +5285,12 @@ describe('v4 runtime bindings & agent tools', () => {
       release = resolve
     })
     let gated = false
+    const coordination = burstCoordination(2, release, {
+      enabled: { [userPyA.envId]: true },
+      installAuthorized: {}
+    })
     const service = bindingService(root, {
-      enablement: { enabled: { [userPyA.envId]: true }, installAuthorized: {} },
+      runtimeSettings: coordination.settings,
       discoverRuntimes: async (language) => {
         calls.push(language)
         if (gated) await gate
@@ -5260,12 +5307,11 @@ describe('v4 runtime bindings & agent tools', () => {
 
     gated = true
     calls.length = 0
+    coordination.arm()
     const burst = Promise.all([
       service.listRuntimes({ sessionId: 'bound', workspaceCwd: root }),
       service.listRuntimes({ sessionId: 'unbound', workspaceCwd: root })
     ])
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    release()
     const [bound, unbound] = await burst
 
     expect(calls).toEqual(['python', 'r'])
