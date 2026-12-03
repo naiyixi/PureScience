@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "title": "PureScience 能力台账（N1–N34）",
+  "basis": [
+    "docs/evidence/2026-12-02-nominal-3.0-audit.md",
+    "docs/evidence/2026-12-03-audit-recheck.md",
+    "docs/evidence/2026-12-03-audit-recheck-rest.md"
+  ],
+  "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。",
+  "counts": {
+    "verified": 14,
+    "partial": 10,
+    "missing": 10
+  },
+  "items": [
+    {
+      "id": "N1",
+      "title": "对标报告逐条转 issue 台账",
+      "status": "partial",
+      "plan": null,
+      "evidence": ["path:docs/evidence/2026-11-28-issue-ledger.md"],
+      "gap": "台账登记 42 条（33 条带里程碑 + 9 条 backlog）；`gh issue list --state all` 共 70 条，其余 31 条历史 issue 未并入",
+      "repro": ["gh issue list --state all --limit 200 --json number,milestone,title", "grep -c '^| #' docs/evidence/2026-11-28-issue-ledger.md"]
+    },
+    {
+      "id": "N2",
+      "title": "度量基线六项（启动/滚动/大表/长会话）",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["path:docs/evidence/2026-12-04-baseline.md"],
+      "gap": null,
+      "repro": ["npx playwright test e2e/certification/csv-preview-large-file.spec.ts --workers=1"]
+    },
+    {
+      "id": "N3",
+      "title": "e2e 基线（spec 清单与车道读数）",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["path:docs/evidence/2026-12-04-baseline.md"],
+      "gap": null,
+      "repro": ["ls e2e/**/*.spec.ts | wc -l", "gh run view 46997444576 --log | grep -E 'passed|flaky'"]
+    },
+    {
+      "id": "N4",
+      "title": "发出 2.33.12",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["tag:v2.33.12"],
+      "gap": null,
+      "repro": ["git tag -l v2.33.12", "gh release view v2.33.12 --json isDraft,assets"]
+    },
+    {
+      "id": "N5",
+      "title": "Agent 运行时骨架（会话循环 / 取消）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/main/agent-runtime/turn-loop.ts", "path:src/main/acp/builtin-turn-runner.ts"],
+      "gap": "跨 prompt 不带会话历史（每回合新建 agent，`agent.run(promptText)` 不传 history）；取消无入口（`runBuiltinTurn` 不接 token，内置会话点停止是空操作）",
+      "repro": ["grep -n \"agent.run(promptText)\" src/main/acp/builtin-turn-runner.ts", "grep -n \"options.history ?? \\[\\]\" src/main/agent-runtime/turn-loop.ts"]
+    },
+    {
+      "id": "N6",
+      "title": "最小工具集（read/write/edit/shell/list/search/fetch）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/main/agent-runtime/tools.ts"],
+      "gap": "计划点名的 `fetch` 不存在；实际 9 个工具为 read / write / edit / repo_map / undo / verify / list / search / shell",
+      "repro": ["grep -n \"name: '\" src/main/agent-runtime/tools.ts"]
+    },
+    {
+      "id": "N7",
+      "title": "Provider 直连（真实一次请求）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/main/agent-runtime/openai-provider.ts"],
+      "gap": "只有注入 fetch 的单测；没有一次对真实 provider 的调用读数（缺真 key 的一次请求）",
+      "repro": ["grep -c \"usage\\|stream_options\" src/main/agent-runtime/openai-provider.ts"]
+    },
+    {
+      "id": "N8",
+      "title": "计划与审批（复用 review-gated plan + 权限档位）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/main/acp/runtime-composition.ts", "path:src/main/agent-runtime/gate.ts"],
+      "gap": "生产组合传的是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 没有调用方 ⇒ shell/verify 在生产路径直接放行",
+      "repro": ["grep -n \"createScopedWorkspaceGate\\|approvals\" src/main/acp/runtime-composition.ts"]
+    },
+    {
+      "id": "N9",
+      "title": "上下文压缩 + 用量统计（接现有 UI）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/main/agent-runtime/compaction.ts", "path:src/main/agent-runtime/usage.ts"],
+      "gap": "压缩成立；用量从产生到展示都断：provider 不请求/解析 usage、agent 未传 ledger、runner 的 switch 没有 usage 分支",
+      "repro": ["grep -n \"case '\" src/main/acp/builtin-turn-runner.ts"]
+    },
+    {
+      "id": "N10",
+      "title": "灰度开关（默认关、可与外部后端互切）",
+      "status": "partial",
+      "plan": "P1",
+      "evidence": ["path:src/shared/builtin-agent.ts"],
+      "gap": "「默认关」成立；开关打开后的窗口路径没有 e2e，「与四个后端可切换、互不回归」缺真机读数",
+      "repro": ["grep -n \"DEFAULT_BUILTIN_AGENT\" src/shared/builtin-agent.ts"]
+    },
+    {
+      "id": "N11",
+      "title": "会话包签名",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["path:src/main/session-package/signing.ts", "path:docs/evidence/2026-11-29-w2-record-verifiability.md"],
+      "gap": null,
+      "repro": ["npx playwright test e2e/certification/session-package-round-trip.spec.ts"]
+    },
+    {
+      "id": "N12",
+      "title": "独立校验器（无本应用也能跑）",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["path:scripts/verify-session-package.mjs", "path:docs/verifying-a-record.md"],
+      "gap": null,
+      "repro": ["node scripts/verify-session-package.mjs <package>; echo \"exit=$?\""]
+    },
+    {
+      "id": "N13",
+      "title": "导入侧强制验签（可选「以未验证姿态导入」）",
+      "status": "partial",
+      "plan": "P5",
+      "evidence": ["path:src/main/session-package/import.ts"],
+      "gap": "伪造签名硬拒、未签名放行并记录；计划要求的「验签失败仍可选以未验证姿态导入」不存在（`importAnyway` / `proceedUnverified` 零命中）",
+      "repro": ["grep -rn \"importAnyway\\|proceedUnverified\" src || echo 'no such option'"]
+    },
+    {
+      "id": "N14",
+      "title": "审计一页纸导出（谁/何时/哪个模型/跑了什么/产物哈希/审批）",
+      "status": "verified",
+      "plan": "P6",
+      "evidence": ["path:src/main/session-package/import-evidence.ts", "path:src/main/session-package/import-evidence.test.ts"],
+      "gap": null,
+      "repro": ["git log --oneline -1 -- src/main/session-package/import-evidence.ts"]
+    },
+    {
+      "id": "N15",
+      "title": "公钥与校验器公开用法（第三方可复跑）",
+      "status": "verified",
+      "plan": "P7",
+      "evidence": ["path:docs/verifying-a-record.md", "path:scripts/verify-session-package.mjs"],
+      "gap": null,
+      "repro": ["node scripts/verify-session-package.mjs --help"]
+    },
+    {
+      "id": "N16",
+      "title": "R0–R3 复现分级（含落库）",
+      "status": "partial",
+      "plan": "P9",
+      "evidence": ["path:src/shared/reproduction-grade.ts", "path:src/renderer/src/pages/workspace/ArtifactReplaySection.tsx"],
+      "gap": "分级不落库（`reproducibility-service.ts` 每次按需算，Prisma 无对应列）；R3 永不达（缺口自述 `no-third-party-attestation` 阻挡）",
+      "repro": ["grep -n \"grade\\b\" src/main/artifacts/reproducibility-service.ts | head"]
+    },
+    {
+      "id": "N17",
+      "title": "环境 lock 导出 / 还原",
+      "status": "verified",
+      "plan": "P8",
+      "evidence": ["path:src/shared/environment-lock.ts", "path:src/main/notebook/environment-management.ts", "path:e2e/certification/lock-import.spec.ts"],
+      "gap": null,
+      "repro": ["npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts"]
+    },
+    {
+      "id": "N18",
+      "title": "R1 判定器（能重建环境 = R1，失败给缺项清单）",
+      "status": "verified",
+      "plan": "P9",
+      "evidence": ["path:src/shared/reproduction-grade.ts", "path:src/main/artifacts/reproducibility-service.ts"],
+      "gap": null,
+      "repro": ["grep -n \"gradeReproduction\\|gradeFactsFromReport\" src/shared/reproduction-grade.ts src/main/artifacts/reproducibility-service.ts"]
+    },
+    {
+      "id": "N19",
+      "title": "输出比较器（哈希 + 数值容差 + 图表元数据）",
+      "status": "verified",
+      "plan": "P10",
+      "evidence": ["path:src/shared/reproduction-comparator.ts"],
+      "gap": null,
+      "repro": ["grep -n \"compareNumericOutput\\|compareTextOutput\" src/shared/reproduction-comparator.ts"]
+    },
+    {
+      "id": "N20",
+      "title": "三类分析样例端到端 R1（描述统计/差异表达/生存分析）",
+      "status": "missing",
+      "plan": "P11",
+      "evidence": [],
+      "gap": "三类样例端到端零命中：`DESeq` / `survival analysis` 只命中卸载字典与无关连接器，`e2e/` 与 `docs/evidence/` 无对应 spec",
+      "repro": ["grep -rIl -- 'DESeq' src scripts e2e", "grep -rIl -- 'survival analysis' src scripts e2e"]
+    },
+    {
+      "id": "N21",
+      "title": "交互式引文图（双向展开 / 重定中心 / 按方向过滤）",
+      "status": "partial",
+      "plan": "P12",
+      "evidence": ["path:src/main/references/citation-discovery.ts", "path:src/renderer/src/components/references/ReferencesLibraryDialog.tsx"],
+      "gap": "双向引文发现（references / citations 两段列表 + 逐行理由 + examined/total）已在；缺「图」、重定中心、按方向过滤的图交互，且无 e2e 读数",
+      "repro": ["ls src/main/references/citation-discovery.ts", "grep -rn \"citation-discovery\" src/main/references | head -5"]
+    },
+    {
+      "id": "N22",
+      "title": "图像生成与版本化编辑（对比回退）",
+      "status": "missing",
+      "plan": "P13",
+      "evidence": [],
+      "gap": "`image-generation` 只出现在 provider 能力表里；没有「prompt → 工件版本 → 编辑 → 对比回退」的实现",
+      "repro": ["grep -rIl 'image-generation' src/main | head"]
+    },
+    {
+      "id": "N23",
+      "title": "OTLP/HTTP tracing（turn / model request / tool 三类 span）",
+      "status": "missing",
+      "plan": "P14",
+      "evidence": [],
+      "gap": "`otlp` / `OTLP` 在 src、scripts、e2e 里都零命中",
+      "repro": ["grep -rIl 'otlp' src scripts e2e || echo 'zero hits'"]
+    },
+    {
+      "id": "N24",
+      "title": "会话虚拟化 + 预览懒加载",
+      "status": "missing",
+      "plan": "P15",
+      "evidence": [],
+      "gap": "`previews/*.tsx` 无 `React.lazy`，全仓无虚拟列表符号；基线里的滚动帧率是测量，不是本项实现",
+      "repro": ["grep -rIl 'React.lazy' src/renderer || echo 'zero hits'", "grep -rIl 'useVirtualizer' src || echo 'zero hits'"]
+    },
+    {
+      "id": "N25",
+      "title": "K8s / HF Jobs / Ray 三后端（逐作业审批 + 恢复 + 回取）",
+      "status": "missing",
+      "plan": "P16",
+      "evidence": [],
+      "gap": "`kubernetes` / `hf-jobs` 零命中",
+      "repro": ["grep -rIl 'kubernetes' src scripts e2e || echo 'zero hits'"]
+    },
+    {
+      "id": "N26",
+      "title": "Notebook 代码风险静态审查（不阻断只告警）",
+      "status": "verified",
+      "plan": null,
+      "evidence": ["path:src/main/notebook/run-risk-rules.ts", "path:e2e/certification/notebook-run-risk-approval.spec.ts"],
+      "gap": null,
+      "repro": ["npx playwright test e2e/certification/notebook-run-risk-approval.spec.ts"]
+    },
+    {
+      "id": "N27",
+      "title": "Notebook 内存压力准入（超阈值显式告警 + 确认）",
+      "status": "verified",
+      "plan": "P17",
+      "evidence": ["path:src/main/notebook/memory-pressure.ts", "path:src/shared/notebook-memory.ts", "path:docs/evidence/2026-12-03-notebook-memory-admission.md"],
+      "gap": null,
+      "repro": ["npx playwright test e2e/certification/notebook-memory-pressure.spec.ts --workers=1"]
+    },
+    {
+      "id": "N28",
+      "title": "中文临床模板 v1（方案 / 伦理 / 统计分析计划 / 病例系列）",
+      "status": "missing",
+      "plan": "P18",
+      "evidence": [],
+      "gap": "四个模板名在 `src` 零命中（只有无关 i18n 词条）",
+      "repro": ["grep -rIl '统计分析计划' src || echo 'zero hits'"]
+    },
+    {
+      "id": "N29",
+      "title": "三条公共 benchmark 子集真跑（原始日志入库）",
+      "status": "missing",
+      "plan": "P19",
+      "evidence": [],
+      "gap": "`LitQA` / `CORE-Bench` / `Biomni` 零命中；仓里的 `sci-bench` 是自建基准，不是本项",
+      "repro": ["grep -rIl 'LitQA\\|CORE-Bench\\|Biomni' src scripts e2e || echo 'zero hits'"]
+    },
+    {
+      "id": "N30",
+      "title": "离线安装包 + 内网升级（签名校验 + 回滚）",
+      "status": "missing",
+      "plan": "P20",
+      "evidence": [],
+      "gap": "`airgap` / `air-gapped` / `intranet` 零命中；`offline` 只命中网络状态提示",
+      "repro": ["grep -rIl 'airgap\\|intranet' src scripts e2e || echo 'zero hits'"]
+    },
+    {
+      "id": "N31",
+      "title": "中文临床 benchmark 公开（脱敏数据 + 判分脚本 + 基线分）",
+      "status": "missing",
+      "plan": "P21",
+      "evidence": [],
+      "gap": "无脱敏数据集、判分脚本与基线分数",
+      "repro": ["ls docs/evidence | grep -i 'benchmark' || echo 'none'"]
+    },
+    {
+      "id": "N32",
+      "title": "全链路验收（断网安装 → 课题 → 签名包 → 第三方校验 → R1 还原）",
+      "status": "missing",
+      "plan": "P22",
+      "evidence": [],
+      "gap": "没有一次贯通的真机读数；分段能力里 N30（断网安装）与 N20（R1 样例）本身就未做",
+      "repro": ["gh issue view 55 --json title,state"]
+    },
+    {
+      "id": "N33",
+      "title": "能力台账（已验收 / 未验收 / 已知边界，逐条指向证据）",
+      "status": "verified",
+      "plan": "P23",
+      "evidence": ["path:docs/capability-ledger.md", "path:docs/capability-ledger.json", "path:scripts/ci/capability-ledger.test.ts"],
+      "gap": null,
+      "repro": ["npx vitest run scripts/ci/capability-ledger.test.ts"]
+    },
+    {
+      "id": "N34",
+      "title": "认证与分发（四文件同步 / 签名+公证+staple / 镜像 feed / Release 页不删）",
+      "status": "verified",
+      "plan": "P24",
+      "evidence": ["path:docs/evidence/2026-12-02-mirror-feed-pointer.md", "path:scripts/check-feed-pointer.sh", "release:v3.1.1"],
+      "gap": null,
+      "repro": ["bash scripts/check-feed-pointer.sh 3.1.1 ; echo \"exit=$?\"", "gh release view v3.1.1 --json isLatest,assets"]
+    }
+  ]
+}

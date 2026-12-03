@@ -1,7 +1,81 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
-## 三百七十三、本轮追加（执行器，2026-12-03 11:2x–）—— 审计剩余 27 格现取复核：13/9/12，并抓到自研 Agent 生产路径上五处没接完的线
+## 三百七十四、本轮追加（执行器，2026-12-03 13:2x–）—— N33 能力台账：34 格逐条指向证据，守卫把「文档说 ✅、代码说 ⚠️」这种漂移当场判红
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 6eab55a05`（会话「内建会话不再被选择器改名」那笔，只动 `src/main/acp/runtime-coordinator.ts`
+  与 `renderer/lib/acp/useWorkspaceAgentRuntime.ts`）；主检出仍停在 `probe/upgrade-instrument-and-sweep`、
+  **138 个路径是会话在制** ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-r239` 隔离树。
+- **先收上一轮遗留**：§三百七十三 那笔 `fa37e26a4` 当时只落本地未推。本轮 cherry-pick 到 `6eab55a05` 之上
+  （`3a10aab93`，三份 docs，零冲突），`pre-push-checks.sh` EXIT=0 后推入 main。Nightly 与 Windows Full Test 都带
+  `paths-ignore: '**/*.md'`，所以这次推送既没新建也没取消在飞的 run（会话那笔 `Nightly` 仍在跑，未被打断）。
+- B 段仍耗尽（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）；C 段外部阻塞。会话在制的是
+  `src/main/settings/**`（23）、`session-package/**`（12）、`renderer/**`（32）、`shared/**`、`preload/**`，
+  加上主检出里整棵未跟踪的 `src/main/agent-runtime/` ⇒ 这些域一个都不碰。
+- 于是取审计里唯一一格「纯文档、且能机器校验」的缺口：**N33 能力台账（排期档 P23，底稿判 ❌ 的理由只有「无此文档」）**。
+  它不是重做：`docs/` 里没有任何 N1–N34 的台账，`grep -rl 能力台账 docs/` 只命中审计与排期本身。
+
+### 一 交付（三文件 + 一处标题更正）
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/capability-ledger.json`（新） | 34 条 × {id, title, status, plan, evidence[], gap, repro[]} + `counts` + `basis`；三态 `verified` / `partial` / `missing` |
+| `docs/capability-ledger.md`（新） | 人读版：按三态分节（14 / 10 / 10）、逐条证据路径与复跑命令、已知边界七条、维护规则四条 |
+| `scripts/ci/capability-ledger.test.ts`（新） | 守卫 8 例：id 集合 = N1–N34 各一次；`counts` 与逐条统计相等且合计 34；每条 `path:` 证据必须在仓里存在；`tag:`/`release:` 只收 `vX.Y.Z`；✅ 必须带证据且 gap 为空，⚠️/❌ 必须点名缺什么；每条都要有复跑命令；markdown 每格符号与 json 一致、§1 三个数字与 json 一致；`basis` 三份审计文件存在 |
+| `docs/plan-2026-10-03-next-queue-and-round-convention.md` | 更正 §三百七十三 标题里的数字（`13/9/12` → `13/10/11`，与它自己的表一致） |
+
+台账口径没有新发明：逐格沿用两批复核的「实现符号 + 用例 + 实机读数」；**唯一翻转的格是 N33 自己**
+（本文件 + json + 守卫就是它的实现与读数）。因此对外口径从 **13/10/11** 变成 **14/10/10**，
+其余 33 格一字未改 —— N5–N10 的五处缺口仍如实记 ⚠️（它们落在会话在制的 `acp/**`、`agent-runtime/**`，不抢改）。
+
+### 二 读数（本机实跑，`HEAD = 3a10aab93`）
+
+| 项 | 命令 | 读数 |
+| --- | --- | --- |
+| 守卫 | `npx vitest run scripts/ci/capability-ledger.test.ts` | **1 file / 8 passed**（207 ms） |
+| scripts/ci 全目录回归 | `npx vitest run scripts/ci` | **26 files / 299 passed**（2.62 s）；上一轮 25 / 291 ⇒ 本笔 +1 file / +8 例 |
+| eslint | `npx eslint --no-cache scripts/ci/capability-ledger.test.ts` | **0 error 0 warning**（`--fix` 修掉 4 条 prettier 折行） |
+| typecheck:node | `NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck:node` | **EXIT=0** |
+| typecheck:web | `npx tsc --noEmit -p tsconfig.web.json --composite false` | **EXIT=0** |
+| N34 真网络读数 | `bash scripts/check-feed-pointer.sh 3.1.1` | 三份 manifest 全 `3.1.1`、三个归档 HEAD **200**、`OK: the client will see 3.1.1`、EXIT=0；`gh release list` ⇒ Latest = **v3.1.1** |
+
+**变异（守卫必须咬住，逐条跑过）**：
+
+| 变异 | 改动 | 结果 |
+| --- | --- | --- |
+| M1 | json 把 N20 改 `verified`、gap 置空、`counts` 写 15/9/10 | **4 failed / 4 passed** |
+| M2 | json 把 N12 的 `path:` 证据改成仓里不存在的文件 | **1 failed / 7 passed** |
+| M3 | markdown 把 N6 写成 ✅（json 仍 ⚠️） | **1 failed / 7 passed** |
+| M4 | json `counts` 写回旧的 13/10/11 | **2 failed / 6 passed** |
+| 恢复 | 两份文件还原 | **8 passed** |
+
+读数落档：`docs/evidence/2026-12-03-capability-ledger.md`。
+
+### 三 门禁
+
+`vitest scripts/ci` 26 files / 299 例全绿；`eslint --no-cache` 新文件 0 problem；`typecheck:node` 见下方 CI 段前
+的本机结论；`pre-push-checks.sh` 应在推送前再跑一次（上一笔已 EXIT=0，本笔新增一个 `.ts` 会进 lint 步骤）。
+
+### 四 边界与具名未办
+
+1. **台账不重跑读数**：它把 34 格指向证据文件与复跑命令，本轮没有重跑任何 e2e、没有重读任何车道日志；
+   「证据里的读数今天是否仍然成立」是下一次复核的事，不是这一格的验收面。
+2. **守卫只校验「证据存在 + 两侧一致」**，不校验证据里的数字；`tag:` / `release:` 只做形状校验（浅克隆里
+   `git rev-parse refs/tags/...` 不可靠，所以 CI 不查 tag 存在性）—— 这是取舍，已写进证据档 §四.5。
+3. **波 A 的 P2 / P3 / P4 / P24 没有 N 编号**，不在台账的机器检查范围内（md §1 已写明范围）。
+4. N5–N10 的五处接线缺口仍开着，归会话的 W1；本轮只记 ⚠️ 与缺口文字。
+
+### 五 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔的 `Windows Full Test` 与 `Nightly`（本笔动了 `scripts/ci/*.test.ts`，**不是** `.md`，
+  两条车道都会真跑，与上一笔不同）；红了先判「失败文件是否本笔碰过」。
+- ② 回 W1：会话若已落定 `src/main/ipc.ts` / `settings/**`，接 #28 三段式；否则继续台账的第二格：
+  N1 的 31 条历史 issue 未并入台账（纯取证，可离线做）。
+- ③ M2（本地解析模型资产）仍是 B 段唯一阻塞项，等产品拍板；本轮不碰。
+
+## 三百七十三、本轮追加（执行器，2026-12-03 11:2x–）—— 审计剩余 27 格现取复核：13/10/11，并抓到自研 Agent 生产路径上五处没接完的线
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
 
