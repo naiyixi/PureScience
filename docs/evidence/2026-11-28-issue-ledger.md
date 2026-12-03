@@ -65,3 +65,59 @@
 
 - 排期档写 N1–N34；执行侧实际拆为 42 个 issue（W0–W6 共 33 个 + P1/P2 备选 9 个），编号不是一一对应，以本表为准。
 - 差异项：排期档的 N1（拆清单）由本表承担；N3/N4 合并为 #26/#27；P1/P2 备选不占里程碑，进 backlog 由波次余量吸收。
+
+
+## 附录 · 全仓 70 条 issue 的边界（2026-12-03 现取）
+
+### 附录 A · W0 收尾 issue（#67–#72）
+
+这 6 条属于 W0 里程碑（`milestone: W0 基线（2.33.12）`），主表只列了 #25–#57，之前漏了它们。全部 CLOSED。
+
+| # | 状态 | 关闭日 | 标题 |
+| --- | --- | --- | --- |
+| #67 | CLOSED | 2026-11-29 | N1 把 90 天排期拆成可核对清单，每条带验收口径与证据位置 |
+| #68 | CLOSED | 2026-11-29 | N2 六项性能基线：首次可交互 / 首页 / 滚动帧率 / 超大 CSV / 长会话内存 / IPC 流量 |
+| #69 | CLOSED | 2026-11-29 | N3 e2e 基线：通过率与最慢 10 个 spec |
+| #70 | CLOSED | 2026-11-29 | N4 发 2.33.12：只含已完成修复 + 基线开关，不做新面 |
+| #71 | CLOSED | 2026-11-29 | perf 套件目录级跑必红：chunk 环境变量跨 spec 泄漏（单支跑绿） |
+| #72 | CLOSED | 2026-11-29 | Windows 安装验证的「升级」步骤拿同一个安装包当两端 —— 5/8 必红 |
+
+### 附录 B · 3.0 之前的历史 issue（#11–#24）
+
+本轮之前未入册的 14 条，全部 CLOSED，无里程碑。它们早于 90 天排期，**结案依据是各自的 issue 线程**；本表不重新审计当年的修复。
+
+| # | 状态 | 关闭日 | 标题 |
+| --- | --- | --- | --- |
+| #11 | CLOSED | 2026-09-27 | Scheduled regression lane is failing |
+| #12 | CLOSED | 2026-09-28 | flaky(cert): PDF 缩略图在 macos-arm64 上偶发 preview-resources:release 无 handler |
+| #13 | CLOSED | 2026-11-27 | flaky(release-gate): 发版闸门在 windows-x64 / macos-arm64 上各自偶发红（各自独立成因，均已带证据） |
+| #14 | CLOSED | 2026-09-30 | windows-upgrade-smoke 从未通过：Windows 自动更新演练历次发版皆红（不阻塞发布，需先照亮相判定） |
+| #15 | CLOSED | 2026-09-29 | nightly(macos-arm64) 单条规格由绿变红 + 一道从未通过的运行时 CDN 门禁（两项独立，均带证据） |
+| #16 | CLOSED | 2026-09-30 | PDF 标注：手势未送达时应用全程静默（三条路径，含窄窗面板压住页面） |
+| #17 | CLOSED | 2026-09-30 | 更新体验三项排期：说明结构化渲染 / 下载后一键重启安装 / 安装后清理安装包 |
+| #18 | CLOSED | 2026-09-30 | mac 自动更新 feed 只列 x64 产物（Apple Silicon 会拿到 x64 包） |
+| #19 | CLOSED | 2026-11-19 | 已发布的 mac 包未带 Developer ID 签名（in-place 更新不可用；no-op 的公证作业看起来像成功） |
+| #20 | CLOSED | 2026-11-19 | 发布链两处相邻缺口：AppImage 进不了清单 / mirror-to-website 调用脚本方式已失效 |
+| #21 | CLOSED | 2026-10-02 | Scheduled regression lane is failing |
+| #22 | CLOSED | 2026-11-05 | Scheduled regression lane is failing |
+| #23 | CLOSED | 2026-11-06 | Scheduled regression lane is failing |
+| #24 | CLOSED | 2026-11-08 | Scheduled regression lane is failing |
+
+### 附录 C · 3.0 之后的修复 issue（#73–#80）
+
+8 条无里程碑的修复项：5 条 CLOSED、3 条 OPEN（#74 / #75 / #78）。#74 / #75 落在会话在制的 `settings/**` 与 `ipc.ts`；#78 等用户复核基准图。
+
+| # | 状态 | 关闭日 | 标题 |
+| --- | --- | --- | --- |
+| #73 | CLOSED | 2026-11-30 | 四个界面的阻塞级无障碍违规（首页 / 新建项目 / 权限请求 / 文件预览） |
+| #74 | OPEN | — | 渲染层调 settings:detect-codex，主进程没注册这个通道 |
+| #75 | OPEN | — | 设置里同一个运行时渲染了三张同名卡（串行也复现） |
+| #76 | CLOSED | 2026-11-30 | 深色态的灰阶与主色仍未达 AA，且 axe 只在浅色窗口跑 |
+| #77 | CLOSED | 2026-12-02 | Scheduled regression lane is failing |
+| #78 | OPEN | — | 本机 visual 基准档（-local）与 3.0.0 的 settings-general 不符（4359px），未改动的 c1dade302 上也红 |
+| #79 | CLOSED | 2026-12-01 | 深色态：Notebook / 图表面板 / PDF 预览仍无 AA 读数（#76 结案时具名留下的那一半） |
+| #80 | CLOSED | 2026-12-02 | 图表面板的 AA：判据只能是位图像素或捕获侧样式，#79 那一格仍是未测量 |
+
+> 口径：本文件是 **issue 台账**（追踪器 ↔ 波次 ↔ 版本 ↔ 证据），不是修复审计。附录里的历史条目只登记 tracker 状态与关闭日；
+> 逐条复核当年修复不在本文件职责内（12-02 底稿与 12-03 两批复核只覆盖 N1–N34）。
+> 现取命令：`gh issue list --state all --limit 200 --json number,state,title,milestone,closedAt`（70 条：OPEN 42 / CLOSED 28）。

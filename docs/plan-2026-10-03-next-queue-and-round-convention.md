@@ -1,6 +1,86 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十五、本轮追加（执行器，2026-12-03 17:1x–）—— 台账的「复跑」栏第一次被真的跑：3 条照抄报错、4 条会把零命中读成有实现，改完加一条离线守卫
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 4337a5062`（会话「案例包导入强制验签，未验证姿态要人点第二下」，动 `src/main/cases/**`、
+  `src/renderer/src/**` 与九份 i18n）；主检出仍停在 `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制**
+  （`settings/**` 23、`renderer/src` 32、`session-package/**` 12、`ipc.ts`、`preload/**` …）⇒ **一个字节没碰**；
+  本轮全部工作在 `/tmp/ps-r240`（`origin/main` 的隔离树，收尾已删）。
+- **先收上一轮具名未办**：按 40 位 SHA 读 `9aeac1c971b0863553ba581d40ff5a115de26da9` 的两条车道 ——
+  `Windows Full Test` `47045388271` **success**、`Nightly` `47045388261` **success**（含 macos-x64 的长尾）。
+  `4337a5062` 自己的两条也是 success（`47058124680` / `4705802...` 当日读数见 §三）。**上一轮那条「Nightly 未落地」到此结案。**
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；W1 的 #28 三段式仍要动 `src/main/ipc.ts` 与 `src/main/settings/**`
+  （两者此刻仍在 `git status` 里）⇒ 接 §三百七十四 §五 ② 的第二条：**台账的第二格**。这一轮没有写生产代码。
+
+### 一 先量：34 格 / 42 条复跑命令，逐条执行
+
+`node scripts/ci/capability-ledger-repros.mjs` 是本轮新写的执行器（见 §二）。在改任何一格之前，先把原样命令跑了一遍：
+
+| # | 格 | 症状 |
+| --- | --- | --- |
+| 1 | N3 | `gh run view 46997444576 --log \| grep -E 'passed\|flaky'` → **exit 1、零输出**（该 run 的 `--log` 本机只回 262 行 `publish` 段） |
+| 2 | N15 | `node scripts/verify-session-package.mjs --help` → **exit 2**（校验器把 `--help` 当用法错误） |
+| 3 | N34 | `gh release view v3.1.1 --json isLatest,assets` → **exit 1**：`Unknown JSON field: "isLatest"` |
+| 4 | N7 | `grep -c "usage\|stream_options" …` → **exit 1**（零命中就是非零，读数与报错同形） |
+| 5 | N12 | `<package>` 占位符不是可执行输入 |
+| 6 | N14 | `git log -1 -- …/import-evidence.ts` → 指向 `408a4107d feat(references): 数据集 DOI…`，与「一页纸导出」无关 |
+| 7 | N20 | `DESeq` / `survival analysis` 命中 `mcp-server.ts` 的包名帮助串、`chinese-terms.ts`、两个测试 → **实现零命中，输出像命中** |
+| 8 | N30 | `intranet` 命中两个测试里的示例主机名 `https://intranet/thing` |
+
+另有 **N1 的数字错**：原 gap「42 条 + 另 31 条历史 = 全仓 70 条」自相矛盾（42+31=73）。现取 `gh issue list --state all`：
+70 条 = 42 在册 + 6 条 W0 收尾（#67–#72）+ 14 条历史（#11–#24）+ 8 条 3.0 后修复（#73–#80），未入册的是 **28** 条，
+那 9 条 backlog 本来就在表里、被重复计了一次。
+
+### 二 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/capability-ledger.json` | `schemaVersion` 1→2；`repro` 由 `string[]` 变 `{cmd, kind, expect?}`，`kind ∈ offline/gh/network/window/manual`；42 条命令逐条重写；N1 → `verified`（gap 置空）；counts **15 / 9 / 10** |
+| `docs/capability-ledger.md` | §0 加「复跑分四类」；§1 合计与对外口径改 15/9/10；§2 加入 N1（置顶）；§3 删 N1、标题改（9）；N3/N12/N14/N15/N34 的复跑栏换成新命令 |
+| `scripts/ci/capability-ledger-repros.mjs`（新） | 只执行 `kind: offline`：真跑、比退出码、按 `expect` 正则比输出；`--json` 给守卫、`--id` 单格调试；其余四类打印 skip 与原因；Windows 上显式跳过（cmd 没有 `find`/`grep`） |
+| `scripts/ci/capability-ledger.test.ts` | 8 → **10 例**：新增「每条 repro 必须声明合法 kind、`expect` 必须编译成正则」「离线那一半必须当场跑通（>20 条被执行）」；schemaVersion 断言 2 |
+| `docs/evidence/2026-11-28-issue-ledger.md` | 追加 **§附录**（A：W0 收尾 6 条；B：历史 14 条；C：3.0 后修复 8 条），70 条逐条给状态与关闭日；口径写明「这里登记 tracker，不重审当年修复」 |
+| `docs/evidence/2026-12-03-ledger-repro-sweep.md`（新） | 上面 8 条症状的逐条读数、改法、改后 30/30、变异、五条边界 |
+
+### 三 读数（本机现取）
+
+| 项 | 命令 | 读数 |
+| --- | --- | --- |
+| 离线复跑 | `node scripts/ci/capability-ledger-repros.mjs` | **30 offline run / 0 failed / 12 skipped**（gh 5、window 5、network 1、manual 1），EXIT=0 |
+| 守卫 | `npx vitest run scripts/ci/capability-ledger.test.ts` | **10 passed**（207→~4.8 s，多出的时间是那 30 条真跑） |
+| scripts/ci 全目录 | `npx vitest run scripts/ci` | **26 files / 301 passed**（上轮 26/299） |
+| eslint | `npx eslint --no-cache` 两个文件 | **0 error 0 warning** |
+| typecheck | `npm run typecheck:node` / `tsc -p tsconfig.web.json` | **EXIT=0 / EXIT=0** |
+| issue 台账 | `gh issue list --state all --limit 200` | 70 条（OPEN 42 / CLOSED 28）；附录行 `grep -c '^| #[0-9]'` = **70** |
+| N34 真网络（改后的命令） | `bash scripts/check-feed-pointer.sh 3.1.1` | 三份 manifest 全 3.1.1、三个归档 200、`OK: the client will see 3.1.1`、EXIT=0 |
+
+**变异（守卫必须咬住）**：M1 把 N3 的 `expect` 改 `^999999$` ⇒ **1 failed**；M2 把 N1 写回 `partial` + 旧 gap + counts 14/10/10
+⇒ **2 failed**（markdown 符号 + §1 数字）；M3 把 N12 命令改成指向不存在的文件 ⇒ **1 failed**；恢复 ⇒ **10 passed**。
+
+### 四 边界（不许读成更强）
+
+1. **只有 `offline` 那 30 条进了 CI**：`gh`（5）、`network`（1）、`window`（5）、`manual`（1）仍靠人跑。本轮 `gh` 那 5 条
+   是本机手跑的（`gh` 已登录），下一次是否仍成立要下一次有人带着 token 跑。
+2. **Windows 上那 30 条会跳过**（cmd/PowerShell 没有 `find`/`grep`）⇒「Windows Full Test 全绿」不构成它们跑过的证据。
+3. **N1 判 ✅ 的口径**：✅ = 「70 条 issue 全部在册且各有状态与关闭日」。**没有**重审历史 28 条的修复内容
+   （附录 B/C 明写「结案依据是 issue 线程」），所以这一格不能读成「每条历史修复都复核过」。
+4. **台账仍不重跑读数**：34 格指向的证据文档里那些数字，这一轮一个都没有重新取；本轮只保证「命令能跑、输出就是这个形状」。
+5. **N3 不钉死 spec 数**：今天 `find e2e -name '*.spec.ts' | wc -l` = **149**，基线档记的是 12-04 当日 146（之后新增三支）；
+   钉死数字就会在下一支 spec 落地时撒谎，所以只留复跑命令。
+
+### 五 下一轮第一步
+
+- ① 读本笔的 `Windows Full Test` 与 `Nightly`（本笔动了 `scripts/ci/*.ts` 与 `.mjs`，两条车道都会真跑），
+  红了先判失败文件是否本笔碰过。
+- ② 回 W1：会话若把 `src/main/ipc.ts` / `settings/**` 落定（`git status` 里那批消失），接 #28 三段式；
+  否则 W0 只剩 M2 的拍板与空闲内核回收两条拍板项，**W1 从 12-05 起**，跨波要按三轴档 `docs/plan-2026-11-28-three-axis-release-train.md` 走。
+- ③ 台账下一次复核的判据：`node scripts/ci/capability-ledger-repros.mjs` 仍 0 failed；若某格证据文档里的数字过期，
+  改的是那一格的状态，不是把 `expect` 放宽。
+
+
 ## 三百七十四、本轮追加（执行器，2026-12-03 13:2x–）—— N33 能力台账：34 格逐条指向证据，守卫把「文档说 ✅、代码说 ⚠️」这种漂移当场判红
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

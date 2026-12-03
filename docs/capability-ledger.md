@@ -17,46 +17,52 @@
 「有符号 + 有用例」**不**等于已验收 —— 这是 12-02 底稿最常犯的错（它把 N5–N10 判成完成，实际是生产组合里
 历史 / 取消 / 审批 / 用量 / `fetch` 五处没接线）。
 
+**复跑命令分四类**（`repro` 的 `kind` 字段）：`offline` 由 `node scripts/ci/capability-ledger-repros.mjs`
+当场执行（不联网、不开窗口），`gh` 要一次已登录的 `gh`，`network` 要镜像 / GitHub 应答，`window` 是驱动打包应用的
+Playwright spec，`manual` 会自我递归或需要仓库带不动的输入。2026-12-03 之前这张表没有分类，也没有人跑过 ——
+三条命令照抄就报错（`grep -c` 零命中返回 1、`gh --json isLatest` 字段不存在、`--help` 退出码 2），
+四条会把「零命中」读成「有实现」。现在离线那一半在 CI 里逐条执行。
+
 ## 1. 合计
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **14** | 13 | +1：N33 由本文件自身交付 |
-| ⚠️ 部分 | **10** | 10 | — |
-| ❌ 未做 | **10** | 11 | −1：同上 |
+| ✅ 已验收 | **15** | 13 | +2：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条 |
+| ⚠️ 部分 | **9** | 10 | −1：N1 移入已验收 |
+| ❌ 未做 | **10** | 11 | −1：N33 同上 |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 14 项已验收 / 10 项部分 / 10 项未做**（截至 2026-12-03）。
+对外口径：**「名义 3.0」= 15 项已验收 / 9 项部分 / 10 项未做**（截至 2026-12-03）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（14）
+## 2. 已验收（15）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
+| N1 | ✅ | 对标报告逐条转 issue 台账（全仓 70 条在册） | `docs/evidence/2026-11-28-issue-ledger.md` | `grep -c '^| #[0-9]' docs/evidence/2026-11-28-issue-ledger.md` |
 | N2 | ✅ | 度量基线六项 | `docs/evidence/2026-12-04-baseline.md` | `npx playwright test e2e/certification/csv-preview-large-file.spec.ts --workers=1` |
-| N3 | ✅ | e2e 基线（146 支 spec + 车道读数） | `docs/evidence/2026-12-04-baseline.md` | `gh run view 46997444576 --log \| grep -E 'passed\|flaky'` |
+| N3 | ✅ | e2e 基线（spec 清单 + 车道读数） | `docs/evidence/2026-12-04-baseline.md` | `find e2e -name '*.spec.ts' \| wc -l` ; `gh run view 46997444576 --json jobs` |
 | N4 | ✅ | 发出 2.33.12 | tag `v2.33.12` | `git tag -l v2.33.12` |
 | N11 | ✅ | 会话包签名 | `src/main/session-package/signing.ts`、`docs/evidence/2026-11-29-w2-record-verifiability.md` | `npx playwright test e2e/certification/session-package-round-trip.spec.ts` |
-| N12 | ✅ | 独立校验器（无本应用可跑） | `scripts/verify-session-package.mjs`、`docs/verifying-a-record.md` | `node scripts/verify-session-package.mjs <package>; echo $?` |
-| N14 | ✅ | 审计一页纸导出 | `src/main/session-package/import-evidence.ts`（+ 同笔用例） | `git log --oneline -1 -- src/main/session-package/import-evidence.ts` |
-| N15 | ✅ | 公钥与校验器公开用法 | `docs/verifying-a-record.md` | `node scripts/verify-session-package.mjs --help` |
+| N12 | ✅ | 独立校验器（无本应用可跑） | `scripts/verify-session-package.mjs`、`docs/verifying-a-record.md` | `node scripts/verify-session-package.mjs --help 2>&1 \| grep -c 'usage:'` |
+| N14 | ✅ | 审计一页纸导出 | `src/main/session-package/import-evidence.ts`（+ 同笔用例） | `grep -c "export " src/main/session-package/import-evidence.ts` |
+| N15 | ✅ | 公钥与校验器公开用法 | `docs/verifying-a-record.md` | `grep -c 'verify-session-package' docs/verifying-a-record.md` |
 | N17 | ✅ | 环境 lock 导出 / 导入（还原路径叫 `importLock`） | `src/shared/environment-lock.ts`、`src/main/notebook/environment-management.ts` | `npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts` |
 | N18 | ✅ | R1 判定器 | `src/shared/reproduction-grade.ts`、`src/main/artifacts/reproducibility-service.ts` | `grep -n "gradeReproduction\|gradeFactsFromReport" -r src/shared src/main/artifacts` |
 | N19 | ✅ | 输出比较器 | `src/shared/reproduction-comparator.ts` | `grep -n "compareNumericOutput\|compareTextOutput" src/shared/reproduction-comparator.ts` |
 | N26 | ✅ | Notebook 代码风险静态审查 | `src/main/notebook/run-risk-rules.ts` | `npx playwright test e2e/certification/notebook-run-risk-approval.spec.ts` |
 | N27 | ✅ | Notebook 内存压力准入 | `src/main/notebook/memory-pressure.ts`、`docs/evidence/2026-12-03-notebook-memory-admission.md` | `npx playwright test e2e/certification/notebook-memory-pressure.spec.ts --workers=1` |
 | N33 | ✅ | 能力台账（本文件） | `docs/capability-ledger.md` + `.json` | `npx vitest run scripts/ci/capability-ledger.test.ts` |
-| N34 | ✅ | 认证与分发（签名/公证/staple/feed 指针/Release 页） | `docs/evidence/2026-12-02-mirror-feed-pointer.md`、Release `v3.1.1` | `bash scripts/check-feed-pointer.sh 3.1.1 ; echo "exit=$?"` |
+| N34 | ✅ | 认证与分发（签名/公证/staple/feed 指针/Release 页） | `docs/evidence/2026-12-02-mirror-feed-pointer.md`、Release `v3.1.1` | `bash scripts/check-feed-pointer.sh 3.1.1` ; `gh api repos/naiyixi/PureScience/releases/latest --jq .tag_name` |
 
-## 3. 部分（10）
+## 3. 部分（9）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
-| N1 | ⚠️ | 对标报告转 issue 台账 | 台账 42 条（33 里程碑 + 9 backlog），另 31 条历史 issue 未并入（全仓 70 条） | `docs/evidence/2026-11-28-issue-ledger.md` |
 | N5 | ⚠️ | Agent 运行时骨架（会话循环 / 取消） | 跨 prompt 不带会话历史；取消无入口（内置会话点停止是空操作） | `src/main/agent-runtime/turn-loop.ts`、`src/main/acp/builtin-turn-runner.ts` |
 | N6 | ⚠️ | 最小工具集 | 计划点名的 `fetch` 不存在（实际 9 个：read/write/edit/repo_map/undo/verify/list/search/shell） | `src/main/agent-runtime/tools.ts` |
 | N7 | ⚠️ | Provider 直连 | 只有注入 fetch 的单测，没有一次真实 provider 调用读数 | `src/main/agent-runtime/openai-provider.ts` |

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -9,6 +10,19 @@ import { describe, expect, it } from 'vitest'
 
 type Status = 'verified' | 'partial' | 'missing'
 
+// `kind` says who can run the command: the offline half is executed by
+// scripts/ci/capability-ledger-repros.mjs (and by the last case below); `gh` needs a token CI does not have,
+// `network` needs the mirror to answer, `window` drives the packaged app, `manual` would recurse into this
+// very file or needs an input the repo cannot carry.
+type ReproKind = 'offline' | 'gh' | 'network' | 'window' | 'manual'
+
+type ReproEntry = {
+  cmd: string
+  kind: ReproKind
+  /** Matched against the command's combined output; the point of the repro is often one number. */
+  expect?: string
+}
+
 type LedgerItem = {
   id: string
   title: string
@@ -17,7 +31,7 @@ type LedgerItem = {
   /** `path:<repo-relative>` / `tag:vX.Y.Z` / `release:vX.Y.Z` */
   evidence: string[]
   gap: string | null
-  repro: string[]
+  repro: ReproEntry[]
 }
 
 type Ledger = {
@@ -44,7 +58,7 @@ describe('capability ledger', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).toHaveLength(34)
     for (let index = 1; index <= 34; index += 1) expect(ids).toContain(`N${index}`)
-    expect(ledger.schemaVersion).toBe(1)
+    expect(ledger.schemaVersion).toBe(2)
     expect(ledger.basis.length).toBeGreaterThan(0)
     for (const path of ledger.basis) expect(existsSync(join(root, path)), path).toBe(true)
   })
@@ -94,7 +108,7 @@ describe('capability ledger', () => {
     for (const item of ledger.items) {
       expect(item.title.trim().length, `${item.id} needs a title`).toBeGreaterThan(0)
       expect(item.repro.length, `${item.id} needs a reproducible command`).toBeGreaterThan(0)
-      for (const command of item.repro) expect(command.trim().length).toBeGreaterThan(0)
+      for (const entry of item.repro) expect(entry.cmd.trim().length).toBeGreaterThan(0)
       if (item.status === 'verified') {
         expect(item.evidence.length, `${item.id} is verified without evidence`).toBeGreaterThan(0)
         expect(item.gap, `${item.id} is verified but still carries a gap`).toBeNull()
@@ -159,5 +173,51 @@ describe('capability ledger', () => {
     expect(line).toContain(`${ledger.counts.verified} 项已验收`)
     expect(line).toContain(`${ledger.counts.partial} 项部分`)
     expect(line).toContain(`${ledger.counts.missing} 项未做`)
+  })
+
+  // The repro table is the part a reader actually trusts: "run this and you will see it". A command that
+  // cannot be run as written (or that exits non-zero when it means "zero hits") makes an unverified cell
+  // and a mistyped command look the same. So each entry declares who can run it, and the offline half is
+  // executed here rather than described here.
+  it('every repro command declares who can run it, and its expectation parses', () => {
+    const allowed: ReproKind[] = ['offline', 'gh', 'network', 'window', 'manual']
+    const offenders: string[] = []
+    for (const item of ledger.items) {
+      for (const entry of item.repro) {
+        if (!allowed.includes(entry.kind)) offenders.push(`${item.id}: kind=${entry.kind}`)
+        if (entry.expect !== undefined) {
+          try {
+            new RegExp(entry.expect)
+          } catch {
+            offenders.push(`${item.id}: expect=/${entry.expect}/`)
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('the offline half of the repro table runs clean', () => {
+    if (process.platform === 'win32') return // PowerShell/cmd has no find/grep; kind=offline is POSIX here.
+    const raw = execFileSync('node', ['scripts/ci/capability-ledger-repros.mjs', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 300_000
+    })
+    const result = JSON.parse(raw) as {
+      ok: boolean
+      rows: { id: string; cmd: string; kind: string; ok: boolean | null; reason: string }[]
+    }
+    const ran = result.rows.filter((row) => row.ok !== null)
+    expect(
+      ran.length,
+      'the offline half is empty — every command would go unexecuted'
+    ).toBeGreaterThan(20)
+    expect(
+      result.rows
+        .filter((row) => row.ok === false)
+        .map((row) => `${row.id}: ${row.reason} — ${row.cmd}`)
+    ).toEqual([])
+    expect(result.ok).toBe(true)
   })
 })
