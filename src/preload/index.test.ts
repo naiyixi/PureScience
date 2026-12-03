@@ -541,6 +541,7 @@ describe('preload bridge — public surface inventory', () => {
       'sessions.previewPackage',
       'sessions.readDocument',
       'sessions.readNotebookUsage',
+      'sessions.recordSheet',
       'sessions.saveManifest',
       'sessions.saveSession',
       'sessions.sendFlushResponse',
@@ -924,7 +925,8 @@ describe('preload bridge — core renderer contract catalog', () => {
     // contract, so it counts here while neither Web dispatch map moves.
     // 258 with the batched project-file overviews (projectFiles.getOverviews): one more plain Web
     // request contract — the Home page reads a project batch in one round trip.
-    expect(coreContracts).toHaveLength(264)
+    // 265 with the session record sheet (sessions.recordSheet, ELECTRON): one more request contract.
+    expect(coreContracts).toHaveLength(265)
     expect({
       requests: coreContracts.filter(
         ({ dispatchPolicy }) => dispatchPolicy.electron === 'electron-ipc-request'
@@ -941,7 +943,8 @@ describe('preload bridge — core renderer contract catalog', () => {
       // 220 with the batched project-file overviews (projectFiles.getOverviews).
       // 221 with OCR (pdf.ocr, LOCAL).
       // 223 with the case bundle pair (cases.export-bundle / cases.import-bundle, both LOCAL).
-    }).toEqual({ requests: 226, events: 27, sends: 10, surfaceNative: 1 })
+      // 224 with the session record sheet (sessions.recordSheet): a plain Electron request.
+    }).toEqual({ requests: 227, events: 27, sends: 10, surfaceNative: 1 })
   })
 
   it('routes every core request method through its cataloged Electron channel', async () => {
@@ -950,7 +953,8 @@ describe('preload bridge — core renderer contract catalog', () => {
     )
     const localFile = { name: 'catalog.csv' } as File
 
-    expect(requestContracts).toHaveLength(226)
+    // 227 with the session record sheet: its channel is an electron-ipc-request like the rest.
+    expect(requestContracts).toHaveLength(227)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()

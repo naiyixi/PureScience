@@ -74,7 +74,8 @@ describe('renderer contract catalog', () => {
     // in the pdf group.
     // 506 with the case bundle pair (cases.export-bundle / cases.import-bundle, both LOCAL): two more.
     // 512 with settings.installHermes on top of the five detectors.
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(516)
+    // 517 with the session record sheet (sessions.recordSheet, ELECTRON): a read-only request contract.
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(517)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -155,9 +156,11 @@ describe('renderer contract catalog', () => {
     // 94 would be wrong here: the citation walk (references.discover-citations, LOCAL) is installable on
     // the local Web surface, so it lands on the 409 side — only the paired remote set grows below.
     // 91 with the portable-session package (D1): both directions left this set when they became LOCAL.
+    // 92 with the session record sheet: desktop-only for now — the sheet reads the managed-file store
+    // through the desktop reader, so the Web surface has no honest way to answer it yet.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'unavailable')
-    ).toHaveLength(91)
+    ).toHaveLength(92)
     // 133 with the citation walk: LOCAL earns the rejecting stub on the paired remote surface.
     // 135 with the portable-session package pair (D1), same reason.
     // 136 with reading text out of an image (pdf.ocr, LOCAL), same reason.

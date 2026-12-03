@@ -236,6 +236,8 @@ const api: PureScienceAPI = {
     // Reports the posture an imported session carries (where it came from, when it was exported, and
     // the refusal it holds). `null` for an ordinary session.
     importPosture: (request) => electronRendererContracts.invoke('sessions.importPosture', request),
+    // The six-field record sheet for one session. Read-only: assembling it never touches a store.
+    recordSheet: (request) => electronRendererContracts.invoke('sessions.recordSheet', request),
     onFlushRequest: (listener) =>
       electronRendererContracts.subscribe('sessions.onFlushRequest', listener),
     sendFlushResponse: (response) =>

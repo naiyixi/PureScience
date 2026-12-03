@@ -269,6 +269,7 @@ import type {
   SessionPackageImportRequest,
   SessionPackageImportResult
 } from '../shared/session-package-import'
+import type { RecordSheetOutcome, RecordSheetRequest } from '../shared/record-sheet'
 import type {
   ClaudeDetectResult,
   ClaudeInstallEvent,
@@ -597,6 +598,11 @@ export interface PureScienceAPI {
     previewPackage(request?: { packagePath?: string }): Promise<SessionPackageImportPreview | null>
     /** Lands a previewed package as a new, read-only session. Needs an explicit confirmation. */
     importPackage(request: SessionPackageImportRequest): Promise<SessionPackageImportResult>
+    /**
+     * The record sheet for one session: who ran it, when, on which model, what it ran, what came out
+     * (with hashes this machine recomputed where it could) and what a human had to approve. Read-only.
+     */
+    recordSheet(request: RecordSheetRequest): Promise<RecordSheetOutcome>
     /**
      * The posture an imported session carries, read from the record beside it (the same file the run
      * guard reads). `null` means this is an ordinary session. Never writes.

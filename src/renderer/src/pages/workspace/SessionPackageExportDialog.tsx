@@ -12,6 +12,7 @@ import {
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
 import { useRetainedDialogValue } from '@/components/ui/use-retained-dialog-value'
 import type { ChatSession } from '@/stores/session-store'
+import { RecordSheetSection } from './RecordSheetSection'
 import type {
   ExportSessionPackageFailure,
   SessionPackageMode,
@@ -203,6 +204,12 @@ const SessionPackageExportDialog = ({
             ) : null}
           </div>
         ) : null}
+
+        <RecordSheetSection
+          projectId={projectId}
+          sessionId={dialogSession?.id}
+          {...(dialogSession?.title === undefined ? {} : { sessionTitle: dialogSession.title })}
+        />
 
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>

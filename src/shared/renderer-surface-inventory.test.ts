@@ -53,6 +53,9 @@ const INSTALLED_BUT_NOT_DELIVERED_EVENTS = {
 // These functions exist on the real Electron preload API but the current AST generator does not
 // recognize their implementation shape or channel constants. T1b must make each omission explicit.
 const GENERATED_SOURCE_OMISSIONS = [
+  // The record sheet is desktop-only (it reads the managed-file store through the desktop reader), so the
+  // generated Web map has no entry for it — the same reason the export channels below are missing.
+  'sessions.recordSheet',
   'clipboard.writeText',
   'diagnostics.exportSupportBundle',
   'diagnostics.listVisionEvidence',
@@ -372,9 +375,10 @@ describe('renderer surface inventory', () => {
     // 512: 511 for settings.detectHermes, plus settings.installHermes (its own installer, pipx — no npm).
     // 515 with the window's reproducibility grade (artifacts.checkReproduction): one preload method for the
     // one contract, so the inventory and the catalog move together.
+    // 517 with the session record sheet (sessions.recordSheet, ELECTRON): one preload method, read-only.
     // 516 with the built-in runtime switch (settings.setBuiltinAgent, LOCAL): one preload method for the one
     // contract, so the inventory and the catalog move together.
-    expect(electronPaths).toHaveLength(516)
+    expect(electronPaths).toHaveLength(517)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)

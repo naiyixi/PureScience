@@ -448,6 +448,8 @@ import {
   createSessionPackageImportOwner,
   readSessionPackageImportRecord
 } from './session-package/import-owner'
+import { registerRecordSheetIpcHandlers } from './audit/ipc'
+import type { RecordSheetPorts } from './audit/record-sheet'
 import { createSessionPackageOwner } from './session-package/owner'
 import { loadOrCreateSigningIdentity, signerFor } from './session-package/identity'
 import { importSessionPackage } from './session-package/import-session'
@@ -4124,6 +4126,43 @@ const createApplicationModules = async (
       privateKeyPem: identity.privateKeyPem
     })
   }
+  // The record sheet reads the stores this app already keeps: the session document for who/when/model/work,
+  // the project-files catalogue for what came out (hashed through the same managed-file reader the window
+  // uses), and the identity file for the key that signs this install's exports. Nothing here writes.
+  const recordSheetPorts: RecordSheetPorts = {
+    loadSession: (projectId, sessionId) =>
+      sessionRepository.loadSessionWithDiagnostics(projectId, sessionId),
+    listFiles: async ({ projectId, sessionId }) => {
+      const page = await projectFilesHandlers.listFiles({
+        projectId,
+        collection: { kind: 'all' },
+        limit: MAX_PROJECT_FILES_PAGE_LIMIT,
+        omitOrigins: true
+      })
+      return page.items
+        .filter((item) => item.sessionId === sessionId)
+        .map((item) => ({
+          name: item.name,
+          source: item.source,
+          size: item.size,
+          ...(item.checksum === undefined ? {} : { checksum: item.checksum }),
+          // A file the managed reader cannot reach is still listed — the sheet marks it unreadable rather
+          // than pretending the session produced nothing.
+          readBytes: async () =>
+            (await readManagedFileBytes(projectId, item.sourceFileId)) ?? undefined
+        }))
+    },
+    identity: async () => {
+      const { identity } = await loadOrCreateSigningIdentity({
+        dataRoot: join(resolveDataRoot(), 'identity'),
+        signerName: userInfo().username
+      })
+      return { signerName: identity.signerName, keyId: identity.keyId }
+    },
+    localUser: () => userInfo().username
+  }
+  registerRecordSheetIpcHandlers({ ports: recordSheetPorts })
+
   const caseBundleCommandOwner = createCaseBundleCommandOwner({
     write: async (input) =>
       exportCaseBundle({ ...input, signer: await caseBundleSignerForExport() }),
