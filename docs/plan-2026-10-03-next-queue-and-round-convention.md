@@ -1,6 +1,84 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十三、本轮追加（执行器，2026-12-03 11:2x–）—— 审计剩余 27 格现取复核：13/9/12，并抓到自研 Agent 生产路径上五处没接完的线
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == db7fa3d03`（上一轮执行器的读数收尾），主检出仍停在 `probe/upgrade-instrument-and-sweep`、
+  **138 个路径是会话在制**（mtime 停在 11-30 10:18）⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-r238`
+  （`origin/main` 的隔离树，收尾已删）。
+- W1 的 #28 三段式仍要动 `src/main/ipc.ts` 与 `src/main/settings/**`，两处仍在会话手上 ⇒ 按 §三百七十二 §七 ②
+  执行自己写下的下一步：**审计剩余 27 格（纯取证）**。这一轮没有写生产代码。
+- 先收掉上一轮具名的未落地项：**Nightly `46997444576` 的 `macos-x64` 已 success**（01:33:43Z），
+  整条 run 7 个作业全 success；`Scheduled Regression 47020416307`（`db7fa3d03`）也是 success。
+
+### 一 交付：`docs/evidence/2026-12-03-audit-recheck-rest.md`
+
+判据与 12-02 底稿、12-03 第一批同一条（可运行实现符号 + 实机读数），但把「✅」拆成三列写清：
+实现 / 用例 / 实机读数。27 格逐格给命令与行号；两批合起来重算合计。
+
+| 判定 | 底稿表 | 第一批后 | 两批后（本轮） |
+| --- | --- | --- | --- |
+| ✅ 完成 | 14 | 17 | **13** |
+| ⚠️ 部分 | 3 | 4 | **10** |
+| ❌ 未做 | 17 | 13 | **11** |
+
+三处**纠正前一版**的判定：
+
+1. **N17 判轻了**：第一批按 `restore*` 零命中判「还原未见」，但还原路径叫 `importLock`
+   （`environment-management.ts:209`，IPC `runtime:import-lock`），并有 5 条真窗口 e2e
+   （零下载建环境 / 缺项逐条具名 / 坏字节整体拒绝 / 按 lock URL 下载并核 md5），P0 arm64 `[51/146]`–`[55/146]` 全跑 ⇒ **✅**。
+2. **N27 已交付**（`1df62f62e`，真窗口 53.8 s）⇒ **✅**；底稿原来那处「把没有写成有」已由实现补上。
+3. **N5–N10、N16 判重了**：底稿/第一批把「有符号 + 有用例」当完成，本轮按计划原文逐条对，缺的是一整块能力
+   或缺读数 ⇒ 降 **⚠️**（见下节）。
+4. **N21 判粗了**：底稿判 ❌，但双向引文发现（references / citations 两段列表）已在
+   （`src/main/references/citation-discovery.ts`、`ReferencesLibraryDialog.tsx:1069`），有单测；缺的是「图」、
+   重定中心与按方向过滤的交互，且没有 e2e ⇒ 改 **⚠️**。
+
+### 二 新发现：自研 Agent 的生产路径上五处没接完（都取证，不改代码）
+
+| # | 缺口 | 依据 | 计划条款 |
+| --- | --- | --- | --- |
+| 1 | 跨 prompt 没有会话历史 | `runtime-composition.ts:297` 每回合新建 agent；`builtin-turn-runner.ts:50` 调 `agent.run(promptText)` 不传 history；`turn-loop.ts:78` 缺省 `[]` | N5 会话循环 / 消息序列化 |
+| 2 | 取消没有入口 | runner 不接 token（`turn-loop.ts:75` 支持但没传）；`runtime.ts` 的 `cancelPrompt` 只在 ACP 连接存在时动作 | N5 取消 |
+| 3 | 用量从产生到展示都断 | `openai-provider.ts` 无 `usage`/`stream_options`；agent 未传 `ledger`；runner switch 无 `usage` 分支 | N9 用量接 UI |
+| 4 | `fetch` 工具不存在 | `tools.ts` 9 个工具（read/write/edit/repo_map/undo/verify/list/search/shell），无 fetch | N6 工具集 |
+| 5 | 审批没接线 | 生产传 `createScopedWorkspaceGate`（只判路径）；`gate.ts` 的三档 + `ApprovalRequester` 无调用方 | N8 复用审批 |
+
+为什么只记不修：这五处全在 `src/main/acp/**` 与 `src/main/agent-runtime/**`，会话 12-02/12-03 的提交
+（`31028b763`、`caa26c4c1`、`6ee206ae1`）正在这条线上；两个执行体同改同一批文件＝白烧词元，也容易互相顶掉。
+
+### 三 顺带取到的 CI 读数（不是审计项）
+
+`7a12f6d19` 的 macos-arm64 P0 汇总行：`1 flaky / 131 passed (58.8m) / 14 skipped`。那条 flaky 是
+`session-turn-readings-real-window.spec.ts:48` 的 `:91`（`toHaveCount(2)` 的 tool-chip）：首跑 20 s 内
+一直只解析到 **1** 个（`43 × locator resolved to 1 element`），retry #1 绿。整条 run 最终 success ⇒ 没有
+trace 附件，**不定因**；记为下一次 P0 的观察点（再出现就取 trace 判「事件丢了一条」还是「夹具那回合只发一次」）。
+这条不影响闸门，但它说明「摘要行折叠」那条路径在负载下有可复现的时序窗口，下一轮可另立。
+
+### 四 门禁
+
+- 本轮只动三份 `docs/**`（新证据档 + 12-02 底稿脚注 + 本档）⇒ 两条车道都有 `**/*.md` 的 `paths-ignore`，不新建 run。
+- `bash scripts/pre-push-checks.sh` 全过（README 双语、CHANGELOG 版本、脚本入口、lint、品牌词零命中）。
+
+### 五 具名未办
+
+1. **N5–N10 的五处接线没修**（见 §二）：它们要动会话在制的文件，且需要一次真机读数才算完成。
+2. **N7 没有真 provider 调用的读数**：需要一个可用 key 的一次真请求，本轮不拿用户配置去试。
+3. **N16「落库」没有**：分级每次按需算，Prisma 无对应列；R3 通道未接（由 `no-third-party-attestation` 自述）。
+4. **P0 那条 flaky 没有定因**：只有汇总结论，没有 trace。
+5. **审计口径仍有代理指标**：N2/N3 是未打包构建与本机静默机；N34 只覆盖发版与分发，不含离线包/内网升级。
+
+### 六 下一轮第一步
+
+- ① 看会话是否已把 `src/main/ipc.ts` / `settings/**` 落定（`git status` 里那批路径消失）⇒ 落定后接 #28 三段式；
+  未落定则继续只做不相交路径。
+- ② 若 #28 仍被占：取 §三 那条 P0 flaky 做一次「有 trace 的定因」（需要一次 P0 红，或本机复跑
+  `session-turn-readings-real-window.spec.ts` 三遍，机器内存压力 level 2 时不要跑）。
+- ③ 对外口径按 13/10/11 改（README/汇报），不要再引用底稿正文的 12/3/19 或第一批的 17/4/13。
+
+
 ## 三百七十二、本轮追加（执行器，2026-12-03 07:3x–）—— N27/W5 从「审计说有、实际没有」到真窗口里会拦也会跑；并行跑全量时被真机抓到「测试依赖宿主内存」并自纠
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
