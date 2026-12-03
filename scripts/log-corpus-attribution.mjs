@@ -49,6 +49,20 @@ const FROZEN_GAP_SHARE = 0.8
 const STALL_CAUSE_SOURCE = join('src', 'main', 'diagnostics', 'stall-cause.ts')
 // 自检要读生产者那份源文件：这里用脚本自己的位置推仓库根，别依赖调用时的工作目录。
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+// 旧语料（本改动上线前录的那些）里，今天的「转场级」调用还叫 `ipc handler was slow`。要不要把它们从 slow
+// 合计里挑出来，取决于生产者**今天**把哪些通道算作转场级 —— 所以名单也从那份源文件里读，不在脚本里抄第二份。
+// 按通道重分类是**推导**而不是读数（写出那行的版本没这么分过），因此它只单列一格，不改 slow 合计、也不动
+// held/own 的账。
+const readDeclaredTurnScopedChannels = () => {
+  const source = join(REPO_ROOT, IPC_RECORD_SOURCE)
+  if (!existsSync(source)) return new Set()
+  const block = /TURN_SCOPED_IPC_CHANNELS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/.exec(
+    readFileSync(source, 'utf8')
+  )
+  if (!block) return new Set()
+  return new Set([...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1]))
+}
 const FIXTURE_PREFIX = 'e2e'
 const DEFAULT_TOP = 12
 // 行上可能承载会话身份的字段。取第一个在场的：`sessionId` 是渲染侧与会话本身，`mainSessionId` 是
@@ -240,6 +254,8 @@ export const analyse = (entries) => {
 
   const instances = new Map()
   const instanceOf = (entry) => entry.instance ?? 'unknown'
+  // 名单来自生产者源文件（见 `readDeclaredTurnScopedChannels`）；读不到就是空集，旧语料那一格不打印。
+  const turnScopedChannels = readDeclaredTurnScopedChannels()
   for (const entry of entries) {
     const name = instanceOf(entry)
     const instance = instances.get(name) ?? {
@@ -253,6 +269,8 @@ export const analyse = (entries) => {
       slowProvenance: emptyCounts(),
       // 转场级行（操作时长）与 slow 行分开计数：两者都是真的读数，但合起来就不真了。
       turnScoped: { rows: 0, ms: 0, channels: new Map() },
+      // 旧语料里同一类调用还写在 slow 行上：按今天的通道名单重分类的**推导**结果，单列一格。
+      preTurnScoped: { rows: 0, ms: 0, channels: new Map() },
       // A slow row's wall time is not app work: `heldMs` is the part of it the loop was not running at all.
       // Kept apart for the same reason the three-way provenance is — summing both into one number is how
       // "the app spent an hour in its handlers" gets reported from a log that says the machine was asleep.
@@ -293,6 +311,20 @@ export const analyse = (entries) => {
       const durationMs = typeof duration === 'number' && Number.isFinite(duration) ? duration : 0
       instance.slowMs += durationMs
       bump(instance.slowProvenance, provenance)
+      // 旧语料里这两条通道的调用还叫 `ipc handler was slow`。按**今天**声明的名单重分类，单列一格：
+      // 这是推导（写出那行的版本没这么分过），所以 slow 合计一个数都不动，读的人自己决定采哪一边。
+      const slowChannel =
+        typeof entry.data.channel === 'string' && turnScopedChannels.has(entry.data.channel)
+          ? entry.data.channel
+          : undefined
+      if (slowChannel) {
+        instance.preTurnScoped.rows += 1
+        instance.preTurnScoped.ms += durationMs
+        const counted = instance.preTurnScoped.channels.get(slowChannel) ?? { rows: 0, ms: 0 }
+        counted.rows += 1
+        counted.ms += durationMs
+        instance.preTurnScoped.channels.set(slowChannel, counted)
+      }
       // `heldMs` is measured by the producer against the same windows the stall watchdog reports. Rows that
       // carry it are the only ones whose wall time can be split into "ours" and "the loop was not running";
       // A row with neither is counted under its own name rather than credited to either side.
@@ -429,6 +461,18 @@ export const analyse = (entries) => {
           }))
           .sort((a, b) => b.summedMs - a.summedMs)
       },
+      // 旧语料的重分类：单独一格输出，读的人能看出它与 slow 合计是两套口径。
+      preTurnScoped: {
+        rows: instance.preTurnScoped.rows,
+        summedMs: Math.round(instance.preTurnScoped.ms),
+        channels: [...instance.preTurnScoped.channels.entries()]
+          .map(([channel, counts]) => ({
+            channel,
+            rows: counts.rows,
+            summedMs: Math.round(counts.ms)
+          }))
+          .sort((a, b) => b.summedMs - a.summedMs)
+      },
       stalls: {
         rows: instance.stalls.rows,
         causes: [...instance.stalls.causes.entries()].sort((a, b) => b[1] - a[1]),
@@ -531,6 +575,17 @@ export const formatReport = (report, top, options = {}) => {
           `operation (a whole turn, a whole download) ends, not when the handler is done`
       )
     }
+    if (instance.preTurnScoped.rows > 0) {
+      const channels = instance.preTurnScoped.channels
+        .map((entry) => `${entry.channel} ${entry.rows} row(s)/${entry.summedMs} ms`)
+        .join(' | ')
+      lines.push(
+        `  pre-turn-scoped rows: ${instance.preTurnScoped.rows} summed ${instance.preTurnScoped.summedMs} ms ` +
+          `(${channels}) — older corpus, not reclassified: these rows were written when the call was still ` +
+          `logged as slow, so they stay inside the slow sum above; this line is today's channel list re-applied, ` +
+          `not something that run said`
+      )
+    }
     if (instance.stalls.rows > 0) {
       const causes = instance.stalls.causes.map(([kind, count]) => `${kind} ${count}`).join(' | ')
       lines.push(
@@ -594,6 +649,15 @@ export const formatReport = (report, top, options = {}) => {
     'a whole download): their duration is the operation’s, so they are summed apart and never added to the slow'
   )
   lines.push('rows above.')
+  lines.push(
+    '`pre-turn-scoped rows` are the same channels found on rows written before this split shipped: they are counted'
+  )
+  lines.push(
+    'there by re-applying the channel list in src/main/diagnostics/ipc-rejection.ts, so the number is a derivation,'
+  )
+  lines.push(
+    'not a reading — those rows still sit in the slow sum, and only their channel names are evidence.'
+  )
   lines.push(
     'The `frozen mirror` line applies that same gate to the sampler gap recorded on each row: it says what today’s'
   )
@@ -873,6 +937,48 @@ export const selftest = () => {
     problems.push(
       `turn-scoped rows must name their channel, got ${JSON.stringify(splitReport.turnScoped.channels)}`
     )
+  // 旧语料重分类：名单必须**来自生产者源文件**（脚本里不许抄第二份），而且只单列一格 —— 它不许把
+  // slow 合计改小或改大，也不许把没有通道名的行算进来。读不到源文件时这一格不进判据，但要具名注记。
+  const ipcSource = join(REPO_ROOT, IPC_RECORD_SOURCE)
+  if (existsSync(ipcSource)) {
+    const declaredChannels = readDeclaredTurnScopedChannels()
+    if (!declaredChannels.has('acp:send-prompt') || !declaredChannels.has('update:download'))
+      problems.push(
+        `the turn-scoped channel list must come from ${IPC_RECORD_SOURCE}, got ` +
+          `${[...declaredChannels].join(', ') || '(none)'}`
+      )
+    const legacyEntries = [
+      // 旧语料的样子：没有 `turnScoped` 标记、消息还是 slow，但通道今天算转场级。
+      {
+        level: 'warn',
+        msg: SLOW_IPC_MESSAGE,
+        data: { channel: 'acp:send-prompt', durationMs: 3_600_000 }
+      },
+      // 真慢的通道：名单认不出来，必须留在 slow 里、不进口 old 那一格。
+      {
+        level: 'warn',
+        msg: SLOW_IPC_MESSAGE,
+        data: { channel: 'sessions:save-session', durationMs: 1_000 }
+      }
+    ].map((record) => ({ ...parseLogLine(JSON.stringify(record)), instance: 'PureScience' }))
+    const legacy = analyse(legacyEntries)[0]
+    if (legacy.preTurnScoped.rows !== 1 || legacy.preTurnScoped.summedMs !== 3_600_000)
+      problems.push(
+        `one legacy row is turn-scoped under today's list: ${legacy.preTurnScoped.rows}/${legacy.preTurnScoped.summedMs}`
+      )
+    if (legacy.preTurnScoped.channels[0]?.channel !== 'acp:send-prompt')
+      problems.push(
+        `the legacy row must keep its channel, got ${JSON.stringify(legacy.preTurnScoped.channels)}`
+      )
+    if (legacy.slow.rows !== 2 || legacy.slow.summedMs !== 3_601_000)
+      problems.push(
+        `reclassification is derived and must not move the slow sum: ${legacy.slow.rows}/${legacy.slow.summedMs}`
+      )
+    if (legacy.turnScoped.rows !== 0)
+      problems.push(
+        `an old slow row must not be counted as a turn-scoped reading: ${legacy.turnScoped.rows}`
+      )
+  }
   const stall = splitReport.stalls
   if (stall.rows !== 5) problems.push(`five stall rows expected, got ${stall.rows}`)
   if (stall.frozenLateMs !== 2000)
@@ -920,7 +1026,6 @@ export const selftest = () => {
       )
   }
   // 转场级那一行的名字也住在生产者里：改名后这里没跟，语料会把它读成「未知族」而不是自成一格。
-  const ipcSource = join(REPO_ROOT, IPC_RECORD_SOURCE)
   if (!existsSync(ipcSource)) {
     process.stdout.write(
       `selftest note: ${IPC_RECORD_SOURCE} is not on disk here, so the turn-scoped message was not cross-checked\n`
@@ -935,7 +1040,7 @@ export const selftest = () => {
     return 4
   }
   process.stdout.write(
-    'selftest OK (run-borrowed provenance, three-way plus mixed, id-less rows are unattributed, repeated identity needs one, slow-row held split, turn-scoped rows kept out of the slow sum, stall verdicts, frozen-gate mirror + shared constant, empty input)\n'
+    'selftest OK (run-borrowed provenance, three-way plus mixed, id-less rows are unattributed, repeated identity needs one, slow-row held split, turn-scoped rows kept out of the slow sum, legacy slow rows reclassified from the producer channel list without moving the slow sum, stall verdicts, frozen-gate mirror + shared constant, empty input)\n'
   )
   return 0
 }
