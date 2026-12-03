@@ -75,6 +75,20 @@ describe('describeEgressFailure', () => {
     expect(describeEgressFailure(wrapped)).toMatchObject({ family: 'timeout', code: 'ETIMEDOUT' })
   })
 
+  // Measured against a local server that destroys the socket mid-body: node's fetch rejects with
+  // `TypeError: terminated` and puts this code on the cause. Nothing deeper names the failure, so the
+  // wrapper is the only signal — and it means what it says: the peer closed the connection.
+  it('names undici’s socket-closed wrapper as a reset once nothing deeper names the failure', () => {
+    const described = describeEgressFailure(
+      Object.assign(new TypeError('terminated'), {
+        cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' })
+      })
+    )
+
+    expect(described).toMatchObject({ family: 'reset', code: 'UND_ERR_SOCKET' })
+    expect(described.action).toContain('retry once')
+  })
+
   it('reads a TLS refusal as its own family, not as a network failure', () => {
     // Constructed fixture: the nine-day log contained no certificate failure, which is exactly why
     // this family must not be folded into `unknown` — it would be named wrongly on the day it happens.

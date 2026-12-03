@@ -1,6 +1,83 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十六、本轮追加（执行器，2026-12-03 19:4x–）—— 「对端关掉连接」在日志里有两个名字：把它拆开之后，更新那层才可能重试；顺带把 `fetch` 藏在 `cause` 里的那个码读出来
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 239812cd2`（会话「记录一页纸」），主检出仍停在 `probe/upgrade-instrument-and-sweep`、
+  138 个路径是会话在制且 mtime 停在 **11-30 10:18**（三整天没动，但按纪律仍一个字节没碰）；本轮全部工作在
+  `/tmp/ps-r241`（`origin/main` 的隔离树）。
+- **先收上一轮具名未办**：按 40 位 SHA `c1f8ec185e706ddd801a310ba4a3746f81f8003f` 读两条车道 ——
+  `Windows Full Test` `47075240013` **success**；`Nightly` `47075240010` **failure，但唯一红的作业是
+  `Build macos-arm64`（cancelled，09:46:48Z → 10:14:05Z，`runner_name` 空）**，其余六作业 success、
+  `publish` skipped。⇒ 基础设施抢占，不是代码红（与 §三百七十二 的 #77 同形，不重复造修法）。
+  `239812cd2` 自己的 `Windows Full Test` `47091224933` **success**，`Nightly` `47091224864` 仍在队列。
+- 队列现状：B 段（A7 ✅ / S3 ✅ / **M2 ⛔ 卡产品决定**）按 `docs/plan-2026-10-03-M2-blocker-and-deferral.md`
+  的结论仍不可做（「无已发布 SHA256 的权重不下载；写一个永远拒绝的模块＝死代码，纪律禁止」）；
+  W1 的 #28 三段式仍要动 `src/main/ipc.ts` 与 `src/main/settings/**`（会话在制）；W0 的 N1–N4 已收口
+  （见 §三百七十五 §五）。⇒ 取 §二百〇七 §四 自己具名的那条**共享层**缺口：`ECONNRESET` 与
+  `ECONNREFUSED` 同桶，导致更新那层无法区分「换个 socket 可能好」与「根本没人听」。
+
+### 一 先量：一次真机更新失败里，同一个事件被叫了两个名字
+
+装机版 3.1.1 的三份轮转日志现取（`~/Library/Logs/PureScience/main*.log`）：
+
+```json
+2026-12-02T04:08:40.690Z warn  update download failed mid-transfer; restarting the transfer
+  {"attempt":1,"attempts":2,"errorCategory":"connection-reset","downloadedBytes":105938908,...}
+2026-12-02T04:08:40.843Z error update operation failed
+  {"operation":"update-download","attempts":2,"attemptsUsed":2,"errorCategory":"network"}
+```
+
+第一趟下了 105.9 MB 被判 `connection-reset` 并重开（既有行为，真机上确实发生）；**145 ms 后**第二趟失败，
+收尾行写的是 `network`。区别不在事件，在错误对象有没有 `net::ERR_*` token：Chromium 形状进
+`connection-reset`（会重试），Node 形状（`read ECONNRESET` + `code`）落进 `network` 兜底桶（不重试），
+而那个桶里同时装着 `ECONNREFUSED` / `ENETUNREACH` / `EHOSTUNREACH` / `EAI_AGAIN` —— 重试它们只是白等。
+
+第二处：本机真 socket 实验（服务端写 4 KB 后 `destroy()`）拿到 `TypeError: terminated`，
+`cause.code = 'UND_ERR_SOCKET'`，两条消息都没有 `net::` ⇒ 旧分类器只读顶层 `code`，给 `errorCategory: "type"`。
+
+### 二 交付（一笔，三处）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/logger.ts` | `CONNECTION_RESET_CODES`（`ECONNRESET`/`ECONNABORTED`/`EPIPE`/`ERR_STREAM_PREMATURE_CLOSE`/`UND_ERR_SOCKET`）+ `categoryForSystemCode()`；`network` 桶只剩真正的「连不上」四码；顶层无 `code` 时按 `cause.code` 再过一次同一张表（只认表内的码，不乱贴 `system`） |
+| `src/main/net/egress-failure.ts` | `reset` 家族补 `UND_ERR_SOCKET`，同时列进 `FALLBACK_CODES`：链上还有具名码时先让内层赢（壳不盖住 `ETIMEDOUT`），整条链都没有别人才用它 |
+| 三份测试期望 | `crash-diagnostics.capture` 与 `settings/native-responses-compatibility` 里 `ECONNRESET` 的期望 `network → connection-reset`；`acp/runtime.test` 里 `EPIPE` 的期望 `system → connection-reset`（改的是分类口径，被测行为一字未动） |
+
+不做的事：不在更新那层另写一份「什么算瞬时」（那会是第二份意见）；不把内层 `cause` 的分类放大到 `ENOENT` 一族。
+
+### 三 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 定向（logger / net / update / diagnostics / crash / native-responses） | **51 files / 623 passed** |
+| 新增用例 | 5 条（码表 4+2、真 socket 的 `cause.code`、无 token 的 reset 也重试、重试用尽时 `errorReason: reset`、`ECONNREFUSED` 不花预算） |
+| 变异 | M1 把 `ECONNRESET` 放回 `network` ⇒ **2 failed**；M2 删 `cause` 分支 ⇒ **1 failed**；M3 从 reset 家族去掉 `UND_ERR_SOCKET` ⇒ **1 failed**；三次还原后全绿 |
+| eslint | 7 个改动文件 **0 error 0 warning** |
+| typecheck | node **EXIT=0**、web **EXIT=0** |
+| 全量 vitest | 隔离树 `--maxWorkers=2`：**1579 files passed / 32 skipped（1611）/ 19698 tests passed / 232 skipped（19930）**，EXIT=0，564.53 s。首跑 4 worker 时唯一红是 `acp/runtime.test.ts` 的 `EPIPE ⇒ system` 期望（本笔把 EPIPE 归进 reset 家族所致），改期望后重跑全绿 |
+
+### 四 边界（具名）
+
+1. **没有打包版读数**：真机判据是下一次更新失败时日志里出现 `errorCategory: "connection-reset"` 配
+   `read ECONNRESET` 的重开行（或不再出现「第二趟 145 ms 落进 `network`」那种收尾）。重下仍从 0 开始。
+2. **12-02 那次失败仍会失败**（两次尝试都用尽）：本轮修的是「第一趟是 Node 形状时根本不会重试」，不承诺救回一次断网。
+3. 本机日志里 15 条 `errorCategory: "type"` **全部是关窗时的 `renderer-session-flush`**，不是网络 ——
+   `cause.code` 那条的证据是本地真 socket 实验，不是历史日志。
+4. 本机 8 GB 内存上 4 worker 全量跑完一次后，第二次 4-worker 起跑即静默退出（疑似 OOM）；改用 2 worker 才能稳定跑完。
+   这不是本笔引入的问题（隔离树、同一套件），但下一轮跑全量时直接 `--maxWorkers=2`。
+
+### 五 下一轮第一步
+
+- ① 读本笔的 `Nightly` / `Windows Full Test`（40 位 SHA）；红了先判失败文件是否本笔碰过，
+  `Build macos-arm64 cancelled` 这类抢占按 §三百七十二 的口径单独点名，不当成代码红。
+- ② 队列：B 段仍只剩 M2（拍板）；W1 的 #28 仍等 `src/main/ipc.ts` / `src/main/settings/**` 落定。
+  **M2 与空闲内核回收两条拍板项要在 W1 开工（12-05）前摆到台面上**（§三百七十五 §五 ② 的同一句，本轮不顺延）。
+- ③ 若会话在 12-04 前把 settings/ipc 落定，就接 #28 三段式的第三段（`RuntimeRollout` 默认 off + 真机三段式读数）。
+
+
 ## 三百七十五、本轮追加（执行器，2026-12-03 17:1x–）—— 台账的「复跑」栏第一次被真的跑：3 条照抄报错、4 条会把零命中读成有实现，改完加一条离线守卫
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

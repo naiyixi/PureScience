@@ -17676,8 +17676,11 @@ describe('ACP runtime — agent process lifecycle logging', () => {
 
     const call = errorLogSpy.mock.calls.find(([message]) => message === 'agent process error event')
     expect(call).toBeDefined()
+    // EPIPE is the peer-closed family (a dead agent's stdin), named as such since the logger stopped
+    // folding every system code into `system`; what this case pins is that the category carries no
+    // message, path or pid, not which of the safe names it gets.
     expect(call?.[1]).toEqual({
-      errorCategory: 'system',
+      errorCategory: 'connection-reset',
       framework: 'claude-code',
       generation: 1,
       status: 'connected'

@@ -587,6 +587,37 @@ const netFailureCategory = (error: object): string | undefined => {
   }
 }
 
+// Peer-side closes get their own category instead of being folded into `network` with the refusals and
+// the unreachable hosts: the update path restarts a transfer on this family (a fresh socket can help) and
+// must not restart a refusal. The membership mirrors `net/egress-failure.ts`'s reset family, plus
+// undici's socket-closed code, which is how `fetch` reports the same event one level down.
+const CONNECTION_RESET_CODES: ReadonlySet<string> = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'EPIPE',
+  'ERR_STREAM_PREMATURE_CLOSE',
+  'UND_ERR_SOCKET'
+])
+
+// The named categories for the system codes both node and undici use. `undefined` means "not one of the
+// codes this vocabulary names" — the caller decides what to do with the leftover (the top-level branch
+// says `system`, an inner cause is left alone rather than labelled).
+const categoryForSystemCode = (code: string): string | undefined => {
+  if (code === 'ENOENT' || code === 'ENOTDIR') return 'not-found'
+  if (code === 'EACCES' || code === 'EPERM') return 'permission'
+  if (code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT') return 'timeout'
+  if (CONNECTION_RESET_CODES.has(code)) return 'connection-reset'
+  if (
+    code === 'ECONNREFUSED' ||
+    code === 'ENETUNREACH' ||
+    code === 'EHOSTUNREACH' ||
+    code === 'EAI_AGAIN'
+  ) {
+    return 'network'
+  }
+  return undefined
+}
+
 const diagnosticErrorFields = (error: unknown): { errorCategory: string } => {
   try {
     if (error === null) return { errorCategory: 'null' }
@@ -599,20 +630,8 @@ const diagnosticErrorFields = (error: unknown): { errorCategory: string } => {
       return { errorCategory: 'request' }
     }
     if (typeof code === 'string') {
-      if (code === 'ENOENT' || code === 'ENOTDIR') return { errorCategory: 'not-found' }
-      if (code === 'EACCES' || code === 'EPERM') return { errorCategory: 'permission' }
-      if (code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT') {
-        return { errorCategory: 'timeout' }
-      }
-      if (
-        code === 'ECONNREFUSED' ||
-        code === 'ECONNRESET' ||
-        code === 'ENETUNREACH' ||
-        code === 'EHOSTUNREACH' ||
-        code === 'EAI_AGAIN'
-      ) {
-        return { errorCategory: 'network' }
-      }
+      const named = categoryForSystemCode(code)
+      if (named !== undefined) return { errorCategory: named }
       if (code.length <= 64 && /^(?:E[A-Z0-9_]+|ERR_[A-Z0-9_]+)$/.test(code)) {
         return { errorCategory: 'system' }
       }
@@ -620,6 +639,19 @@ const diagnosticErrorFields = (error: unknown): { errorCategory: string } => {
 
     const netCategory = netFailureCategory(error as object)
     if (netCategory !== undefined) return { errorCategory: netCategory }
+
+    // `fetch` hides the socket error one level down: a peer that drops the connection arrives as
+    // `TypeError: terminated` with `cause.code = UND_ERR_SOCKET` (measured against a local server that
+    // destroys the socket after 4 KiB of a 100 KiB body), so reading only the top-level `code` logged
+    // `errorCategory: "type"` — true, and useless for deciding whether a fresh socket would help.
+    const cause = safeRead(error as object, 'cause')
+    if (typeof cause === 'object' && cause !== null) {
+      const causeCode = safeRead(cause, 'code')
+      if (typeof causeCode === 'string') {
+        const fromCause = categoryForSystemCode(causeCode)
+        if (fromCause !== undefined) return { errorCategory: fromCause }
+      }
+    }
 
     const name = safeRead(error as object, 'name')
     const categoriesByName: Record<string, string> = {

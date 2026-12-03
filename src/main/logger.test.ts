@@ -1,4 +1,5 @@
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -425,6 +426,68 @@ describe('logger: diagnosticErrorFields', () => {
     expect(diagnosticErrorFields(new Error('something went wrong'))).toEqual({
       errorCategory: 'error'
     })
+  })
+
+  // The taxonomy this replaces put a peer-side close in the same bucket as `ECONNREFUSED`, so the one
+  // reader that acts on the category (the update download restart) could not tell "a fresh socket may
+  // help" from "nothing is listening".
+  it('names a peer-side close by its code, and keeps the refusals in `network`', () => {
+    for (const code of ['ECONNRESET', 'ECONNABORTED', 'EPIPE', 'ERR_STREAM_PREMATURE_CLOSE']) {
+      expect(
+        diagnosticErrorFields(Object.assign(new Error(`synthetic ${code}`), { code }))
+      ).toEqual({
+        errorCategory: 'connection-reset'
+      })
+    }
+    expect(
+      diagnosticErrorFields(
+        Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
+      )
+    ).toEqual({ errorCategory: 'network' })
+    expect(
+      diagnosticErrorFields(
+        Object.assign(new Error('connect ENETUNREACH'), { code: 'ENETUNREACH' })
+      )
+    ).toEqual({ errorCategory: 'network' })
+  })
+
+  it('reads the socket code fetch hides in `cause`, against a server that really drops the connection', async () => {
+    const server = createServer((request, response) => {
+      response.writeHead(200, {
+        'content-length': '100000',
+        'content-type': 'application/octet-stream'
+      })
+      response.write(Buffer.alloc(4096))
+      setTimeout(() => request.socket.destroy(), 20)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (address === null || typeof address === 'string')
+        throw new Error('the probe server has no port')
+      const failure = await (async () => {
+        try {
+          const response = await fetch(`http://127.0.0.1:${address.port}/probe`)
+          const reader = response.body?.getReader()
+          if (reader) {
+            for (;;) {
+              const chunk = await reader.read()
+              if (chunk.done) break
+            }
+          }
+          return null
+        } catch (error) {
+          return error
+        }
+      })()
+      // The measured shape is `TypeError: terminated` whose cause is `SocketError: other side closed`;
+      // neither message carries a `net::` token, so the cause code is the only honest signal.
+      expect(failure).toBeInstanceOf(Error)
+      expect(String((failure as Error).message)).not.toContain('net::')
+      expect(diagnosticErrorFields(failure)).toEqual({ errorCategory: 'connection-reset' })
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
   })
 })
 

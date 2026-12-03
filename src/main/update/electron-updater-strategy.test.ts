@@ -615,6 +615,115 @@ describe('ElectronUpdaterStrategy', () => {
     })
   })
 
+  it('retries a reset that arrived without a Chromium token, because not every transport is Chromium', async () => {
+    const updater = new FakeUpdater()
+    const log = createLogSpy()
+    let starts = 0
+    updater.runDownload = async () => {
+      starts += 1
+      updater.emit('download-progress', {
+        percent: starts === 1 ? 40 : 3,
+        transferred: starts === 1 ? 40_000 : 3_000,
+        total: 100_000,
+        bytesPerSecond: 2_000
+      })
+      // A node-shaped reset: `read ECONNRESET` with a `code`, no `net::ERR_*` token in the message.
+      if (starts === 1) throw Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
+      updater.emit('update-downloaded', { version: '0.3.0' })
+    }
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      currentVersion: '0.2.0',
+      broadcast: vi.fn(),
+      fetchImpl: offlineFetch(),
+      log,
+      downloadStallMs: 60_000
+    })
+    await strategy.check()
+    const status = await strategy.download()
+
+    expect(starts).toBe(2)
+    expect(status.state).toBe('ready')
+    expect(diagnosticRecords(log)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ attempt: 1, attempts: 2, errorCategory: 'connection-reset' })
+      ])
+    )
+  })
+
+  it('names a node-shaped reset as a reset when the retries run out', async () => {
+    const updater = new FakeUpdater()
+    const log = createLogSpy()
+    let starts = 0
+    updater.runDownload = async () => {
+      starts += 1
+      updater.emit('download-progress', {
+        percent: 10,
+        transferred: 10_000,
+        total: 100_000,
+        bytesPerSecond: 1_000
+      })
+      throw Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
+    }
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      currentVersion: '0.2.0',
+      broadcast: vi.fn(),
+      fetchImpl: offlineFetch(),
+      log,
+      downloadStallMs: 60_000
+    })
+    await strategy.check()
+    const status = await strategy.download()
+
+    expect(starts).toBe(2)
+    expect(status.state).toBe('error')
+    // The dialog translates `errorReason`; before this change the same failure read as `unknown` in one
+    // vocabulary (`egress`) while the log said `network` — two names for one event.
+    expect(status.errorReason).toBe('reset')
+    expect(diagnosticRecords(log).find((record) => record.outcome === 'failed')).toMatchObject({
+      errorCategory: 'connection-reset',
+      attempts: 2,
+      attemptsUsed: 2
+    })
+  })
+
+  it('does not spend the retry budget on a refusal, which a fresh socket cannot fix', async () => {
+    const updater = new FakeUpdater()
+    const log = createLogSpy()
+    let starts = 0
+    updater.runDownload = async () => {
+      starts += 1
+      updater.emit('download-progress', {
+        percent: 5,
+        transferred: 5_000,
+        total: 100_000,
+        bytesPerSecond: 1_000
+      })
+      throw Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:9'), { code: 'ECONNREFUSED' })
+    }
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      currentVersion: '0.2.0',
+      broadcast: vi.fn(),
+      fetchImpl: offlineFetch(),
+      log,
+      downloadStallMs: 60_000
+    })
+    await strategy.check()
+    const status = await strategy.download()
+
+    expect(starts).toBe(1)
+    expect(status.state).toBe('error')
+    expect(status.errorReason).toBe('refused')
+    const records = diagnosticRecords(log)
+    expect(
+      records.some(
+        (record) => record.msg === 'update download failed mid-transfer; restarting the transfer'
+      )
+    ).toBe(false)
+  })
+
   it('lets the user cancel the restarted attempt instead of finishing it for them', async () => {
     vi.useFakeTimers()
     try {
@@ -1702,7 +1811,11 @@ describe('ElectronUpdaterStrategy', () => {
       await new Promise((resolve) => setTimeout(resolve, 30))
       updater.emit('update-available', { version: '2.33.1', files: [] })
     })
-    const strategy = new ElectronUpdaterStrategy({ updater, broadcast: vi.fn(), checkBudgetMs: 5_000 })
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      broadcast: vi.fn(),
+      checkBudgetMs: 5_000
+    })
 
     const status = await strategy.check()
 

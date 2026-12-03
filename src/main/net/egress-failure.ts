@@ -52,7 +52,7 @@ const CODES_BY_FAMILY: Readonly<
     'UND_ERR_SOCKET_TIMEOUT'
   ],
   refused: ['ECONNREFUSED'],
-  reset: ['ECONNRESET', 'EPIPE', 'ECONNABORTED', 'ERR_STREAM_PREMATURE_CLOSE'],
+  reset: ['ECONNRESET', 'EPIPE', 'ECONNABORTED', 'ERR_STREAM_PREMATURE_CLOSE', 'UND_ERR_SOCKET'],
   unreachable: ['ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'ENETRESET', 'EADDRNOTAVAIL'],
   tls: [],
   blocked: []
@@ -161,6 +161,11 @@ const familyFromText = (text: string): EgressFailureFamily | null => {
   return null
 }
 
+// undici's generic wrapper: `SocketError: other side closed` usually wraps the real cause (ETIMEDOUT,
+// ECONNRESET). It is read only when nothing else in the chain names the failure, so the wrapper cannot
+// mask the more specific code underneath it.
+const FALLBACK_CODES: ReadonlySet<string> = new Set(['UND_ERR_SOCKET'])
+
 const familyForCode = (code: string): EgressFailureFamily | null => {
   for (const [family, codes] of Object.entries(CODES_BY_FAMILY)) {
     if (codes.includes(code)) return family as EgressFailureFamily
@@ -179,7 +184,11 @@ export const describeEgressFailure = (error: unknown): EgressFailure => {
     const codes = chain
       .map((entry) => safeCode(readField(entry, 'code')))
       .filter((code): code is string => code !== null)
-    for (const code of codes) {
+    const orderedCodes = [
+      ...codes.filter((code) => !FALLBACK_CODES.has(code)),
+      ...codes.filter((code) => FALLBACK_CODES.has(code))
+    ]
+    for (const code of orderedCodes) {
       const family = familyForCode(code)
       if (family) {
         return { family, code, reason: REASON_BY_FAMILY[family], action: ACTION_BY_FAMILY[family] }

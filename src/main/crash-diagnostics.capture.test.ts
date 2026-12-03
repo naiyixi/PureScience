@@ -118,7 +118,7 @@ describe('process failure capture: what a record must carry', () => {
     capture({ code: 'ECONNRESET' }, 'unhandledRejection')
 
     expect(recordsOf(log)[0]).toMatchObject({
-      errorCategory: 'network',
+      errorCategory: 'connection-reset',
       message: '(no message)',
       frame: 'unavailable'
     })

@@ -651,7 +651,7 @@ describe('native Responses compatibility', () => {
           requestId: expect.any(String),
           phase: 'source-fetch',
           outcome: 'error',
-          errorCategory: 'network',
+          errorCategory: 'connection-reset',
           errorCode: 'ECONNRESET',
           durationMs: expect.any(Number)
         })
