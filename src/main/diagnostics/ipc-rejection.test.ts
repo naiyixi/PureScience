@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createWebCallerContext } from '../caller-context'
-import { invokeWithIpcRejectionDiagnostics } from './ipc-rejection'
+import { invokeWithIpcRejectionDiagnostics, isTurnScopedIpcChannel } from './ipc-rejection'
 
 // Two CPU samples per call, injected so the attribution fields are deterministic: the claim under test is
 // which window the share is computed over, not how busy this machine was while the suite ran.
@@ -460,5 +460,106 @@ describe('invokeWithIpcRejectionDiagnostics', () => {
     })
 
     expect(result).toEqual({ projects: [] })
+  })
+
+  it('calls a turn-scoped channel by its operation length instead of "slow", and keeps the slow family apart', async () => {
+    // 2026-12-04 corpus (three rotated packaged logs, 2026-11-09 → 12-03): of 5,982 "ipc handler was slow"
+    // rows summing 164,294 s, acp:send-prompt carried 144,074 s (87.7%) and update:download 13,145 s (8.0%)
+    // at cpuShare 0.01–0.25 — operation lengths read as blocked IPC. sessions:save-session (3,992 rows /
+    // 3,697 s) is what the slow line is for.
+    const warn = vi.fn()
+    const info = vi.fn()
+    const slowOperationSink = vi.fn()
+    const latencySink = vi.fn()
+    const callerContext = createWebCallerContext('client-1', {
+      location: 'local',
+      principalKind: 'human',
+      actionOrigin: 'human'
+    })
+
+    expect(isTurnScopedIpcChannel('acp:send-prompt')).toBe(true)
+    expect(isTurnScopedIpcChannel('sessions:save-session')).toBe(false)
+
+    // Two hours of turn: reported under its own name, at info, with the operation's duration.
+    await invokeWithIpcRejectionDiagnostics({
+      channel: 'acp:send-prompt',
+      callerContext,
+      invoke: async () => 'done',
+      log: { warn, info },
+      now: vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(7_200_000),
+      heldMs: () => 0,
+      cpuUsage: cpuPair(90_000),
+      slowOperationSink,
+      latencySink
+    })
+    expect(warn).not.toHaveBeenCalled()
+    expect(info).toHaveBeenCalledWith('ipc handler spanned a long operation', {
+      channel: 'acp:send-prompt',
+      surface: 'web',
+      location: 'local',
+      durationMs: 7_200_000,
+      // 0.013 of the window on the CPU (rounded to three decimals by the producer): a turn that ran for two
+      // hours while this process mostly slept.
+      cpuMs: 90_000,
+      cpuShare: 0.013,
+      attribution: 'no-cpu-in-process',
+      turnScoped: true
+    })
+    // Deliberately outside the slow-operation ring: that ring is what the support bundle exports as slow
+    // operations, and a two-hour turn listed there would be the same category error one level down.
+    expect(slowOperationSink).not.toHaveBeenCalled()
+    // Still timed, so the channel's own distribution keeps the reading.
+    expect(latencySink).toHaveBeenCalledWith('acp:send-prompt', 7_200_000, { rejected: false })
+
+    // A turn inside a minute is ordinary work: no line at all, still timed.
+    info.mockClear()
+    latencySink.mockClear()
+    await invokeWithIpcRejectionDiagnostics({
+      channel: 'acp:send-prompt',
+      callerContext,
+      invoke: async () => 'done',
+      log: { warn, info },
+      now: vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(180),
+      heldMs: () => 0,
+      latencySink
+    })
+    expect(warn).not.toHaveBeenCalled()
+    expect(info).not.toHaveBeenCalled()
+    expect(latencySink).toHaveBeenCalledOnce()
+
+    // A caller that only supplied `warn` still gets the reading rather than losing it.
+    warn.mockClear()
+    await invokeWithIpcRejectionDiagnostics({
+      channel: 'update:download',
+      callerContext,
+      invoke: async () => 'downloaded',
+      log: { warn },
+      now: vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(120_000),
+      heldMs: () => 0
+    })
+    expect(warn).toHaveBeenCalledWith(
+      'ipc handler spanned a long operation',
+      expect.objectContaining({ channel: 'update:download', durationMs: 120_000, turnScoped: true })
+    )
+
+    // The slow family still belongs to the channels that really are slow.
+    warn.mockClear()
+    await invokeWithIpcRejectionDiagnostics({
+      channel: 'sessions:save-session',
+      callerContext,
+      invoke: async () => 'saved',
+      log: { warn, info },
+      now: vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(180),
+      heldMs: () => 0
+    })
+    expect(info).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledWith(
+      'ipc handler was slow',
+      expect.objectContaining({
+        channel: 'sessions:save-session',
+        durationMs: 180
+      })
+    )
+    expect(warn).not.toHaveBeenCalledWith('ipc handler spanned a long operation', expect.anything())
   })
 })

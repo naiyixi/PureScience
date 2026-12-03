@@ -30,6 +30,13 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SLOW_IPC_MESSAGE = 'ipc handler was slow'
+// 「这一行量的不是处理器」的行：转场级通道（`acp:send-prompt` / `update:download`）的 promise 在**用户可见
+// 的操作**结束时才落定，所以它的时长就是操作时长。2026-12-04 现取（三份轮转日志，11-09 → 12-03）：5,982 行
+// 「slow」合计 164,294 s，其中这两条 144,074 s + 13,145 s = 95.7%，cpuShare 0.01–0.25（循环大多在睡）。
+// 把它们并进 slow 合计，就是拿两个小时的回合冒充两个小时的阻塞 IPC，真慢的通道（`sessions:save-session`
+// 3,992 行 / 3,697 s）会被埋掉。消息常量住在生产者里，自检去读那份源，两边漂开就失败。
+const TURN_SCOPED_IPC_MESSAGE = 'ipc handler spanned a long operation'
+const IPC_RECORD_SOURCE = join('src', 'main', 'diagnostics', 'ipc-rejection.ts')
 // A stall row is not one thing: its `cause.kind` names what held the loop, and `process-frozen` means no thread
 // of this process ran at all (sleep, an external stop, total starvation) — a window that belongs to the machine.
 const STALL_MESSAGE = 'event loop stalled'
@@ -244,6 +251,8 @@ export const analyse = (entries) => {
       slowRows: 0,
       slowMs: 0,
       slowProvenance: emptyCounts(),
+      // 转场级行（操作时长）与 slow 行分开计数：两者都是真的读数，但合起来就不真了。
+      turnScoped: { rows: 0, ms: 0, channels: new Map() },
       // A slow row's wall time is not app work: `heldMs` is the part of it the loop was not running at all.
       // Kept apart for the same reason the three-way provenance is — summing both into one number is how
       // "the app spent an hour in its handlers" gets reported from a log that says the machine was asleep.
@@ -302,6 +311,18 @@ export const analyse = (entries) => {
         instance.slowSplit.noStall += 1
         instance.slowSplit.noStallMs += durationMs
       }
+    }
+    // 转场级行：时长是操作的长度，不是处理器的成本。与 slow 行分开累计，读的人才不会把两者加起来。
+    if (entry.message === TURN_SCOPED_IPC_MESSAGE) {
+      const duration = entry.data.durationMs
+      const durationMs = typeof duration === 'number' && Number.isFinite(duration) ? duration : 0
+      instance.turnScoped.rows += 1
+      instance.turnScoped.ms += durationMs
+      const channel = typeof entry.data.channel === 'string' ? entry.data.channel : '(no channel)'
+      const channelCount = instance.turnScoped.channels.get(channel) ?? { rows: 0, ms: 0 }
+      channelCount.rows += 1
+      channelCount.ms += durationMs
+      instance.turnScoped.channels.set(channel, channelCount)
     }
     // A stall row already carries its verdict; grouping by it keeps a corpus report from reading as
     // "the app froze 1,176 times" when most of those windows belonged to the machine.
@@ -397,6 +418,17 @@ export const analyse = (entries) => {
         },
         ...instance.slowProvenance
       },
+      turnScoped: {
+        rows: instance.turnScoped.rows,
+        summedMs: Math.round(instance.turnScoped.ms),
+        channels: [...instance.turnScoped.channels.entries()]
+          .map(([channel, counts]) => ({
+            channel,
+            rows: counts.rows,
+            summedMs: Math.round(counts.ms)
+          }))
+          .sort((a, b) => b.summedMs - a.summedMs)
+      },
       stalls: {
         rows: instance.stalls.rows,
         causes: [...instance.stalls.causes.entries()].sort((a, b) => b[1] - a[1]),
@@ -489,6 +521,16 @@ export const formatReport = (report, top, options = {}) => {
           `  slow split: none of ${instance.slow.rows} row(s) carries a held/own split` +
             `${split.dropped > 0 ? ` (${split.dropped} lost their stall-window coverage)` : ''}`
     )
+    if (instance.turnScoped.rows > 0) {
+      const channels = instance.turnScoped.channels
+        .map((entry) => `${entry.channel} ${entry.rows} row(s)/${entry.summedMs} ms`)
+        .join(' | ')
+      lines.push(
+        `  turn-scoped rows: ${instance.turnScoped.rows} summed ${instance.turnScoped.summedMs} ms ` +
+          `(${channels}) — excluded from the slow sum: that promise settles when the user-visible ` +
+          `operation (a whole turn, a whole download) ends, not when the handler is done`
+      )
+    }
     if (instance.stalls.rows > 0) {
       const causes = instance.stalls.causes.map(([kind, count]) => `${kind} ${count}`).join(' | ')
       lines.push(
@@ -545,6 +587,13 @@ export const formatReport = (report, top, options = {}) => {
   lines.push(
     '`process-frozen` means no thread of this process ran, so that window is the machine’s.'
   )
+  lines.push(
+    '`turn-scoped rows` are calls whose promise settles when the user-visible operation ends (a whole turn,'
+  )
+  lines.push(
+    'a whole download): their duration is the operation’s, so they are summed apart and never added to the slow'
+  )
+  lines.push('rows above.')
   lines.push(
     'The `frozen mirror` line applies that same gate to the sampler gap recorded on each row: it says what today’s'
   )
@@ -790,6 +839,12 @@ export const selftest = () => {
       level: 'warn',
       msg: STALL_MESSAGE,
       data: { lateMs: 5000, cause: { kind: 'unexplained' }, host: { status: 'unavailable' } }
+    },
+    // 转场级行：时长是操作的长度。它不许进 slow 合计，也不许被读成处理器慢。
+    {
+      level: 'info',
+      msg: TURN_SCOPED_IPC_MESSAGE,
+      data: { channel: 'acp:send-prompt', durationMs: 7_200_000, turnScoped: true }
     }
   ].map((record) => ({ ...parseLogLine(JSON.stringify(record)), instance: 'PureScience' }))
   const splitReport = analyse(splitEntries)[0]
@@ -805,6 +860,19 @@ export const selftest = () => {
     problems.push(`a named coverage gap must be counted, got ${split.dropped}`)
   if (split.heldMs + split.ownMs > splitReport.slow.summedMs)
     problems.push('the split can never exceed the summed slow time')
+  // 转场级行自成一格：不进 slow 合计、能按通道点名。
+  if (splitReport.slow.rows !== 4)
+    problems.push(
+      `the turn-scoped row must not be counted as slow; slow rows = ${splitReport.slow.rows}`
+    )
+  if (splitReport.turnScoped.rows !== 1 || splitReport.turnScoped.summedMs !== 7_200_000)
+    problems.push(
+      `turn-scoped rows must be counted apart: ${splitReport.turnScoped.rows}/${splitReport.turnScoped.summedMs}`
+    )
+  if (splitReport.turnScoped.channels[0]?.channel !== 'acp:send-prompt')
+    problems.push(
+      `turn-scoped rows must name their channel, got ${JSON.stringify(splitReport.turnScoped.channels)}`
+    )
   const stall = splitReport.stalls
   if (stall.rows !== 5) problems.push(`five stall rows expected, got ${stall.rows}`)
   if (stall.frozenLateMs !== 2000)
@@ -851,12 +919,23 @@ export const selftest = () => {
         `mirror gate ${FROZEN_GAP_SHARE} disagrees with ${STALL_CAUSE_SOURCE} (${declared[1]}) — update both`
       )
   }
+  // 转场级那一行的名字也住在生产者里：改名后这里没跟，语料会把它读成「未知族」而不是自成一格。
+  const ipcSource = join(REPO_ROOT, IPC_RECORD_SOURCE)
+  if (!existsSync(ipcSource)) {
+    process.stdout.write(
+      `selftest note: ${IPC_RECORD_SOURCE} is not on disk here, so the turn-scoped message was not cross-checked\n`
+    )
+  } else if (!readFileSync(ipcSource, 'utf8').includes(TURN_SCOPED_IPC_MESSAGE)) {
+    problems.push(
+      `${IPC_RECORD_SOURCE} no longer declares "${TURN_SCOPED_IPC_MESSAGE}" — the corpus would read it as an unknown family`
+    )
+  }
   if (problems.length > 0) {
     process.stderr.write(`selftest FAILED:\n  ${problems.join('\n  ')}\n`)
     return 4
   }
   process.stdout.write(
-    'selftest OK (run-borrowed provenance, three-way plus mixed, id-less rows are unattributed, repeated identity needs one, slow-row held split, stall verdicts, frozen-gate mirror + shared constant, empty input)\n'
+    'selftest OK (run-borrowed provenance, three-way plus mixed, id-less rows are unattributed, repeated identity needs one, slow-row held split, turn-scoped rows kept out of the slow sum, stall verdicts, frozen-gate mirror + shared constant, empty input)\n'
   )
   return 0
 }

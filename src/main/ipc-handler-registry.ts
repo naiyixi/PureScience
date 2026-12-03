@@ -70,7 +70,10 @@ const createIpcHandlerRegistry = (
   const diagnosticLog =
     diagnostics.log ??
     ({
-      warn: (message, data) => createLogger('ipc').warn(message, data)
+      warn: (message, data) => createLogger('ipc').warn(message, data),
+      // Production supplies `info` so a turn-scoped completion is reported at its own level instead of as
+      // a warning (see `TURN_SCOPED_IPC_CHANNELS` in diagnostics/ipc-rejection).
+      info: (message, data) => createLogger('ipc').info(message, data)
     } satisfies IpcRejectionLogger)
   const registeredChannels = new Set<string>()
   let activeCallerLeaseEpoch = createCallerLeaseEpoch()
