@@ -79,7 +79,22 @@ MEMORY_PRESSURE_OVERRIDE=warn`），证明「拒绝 → 弹窗 → 带确认重�
 4. `NotebookPreview.tsx:624` 的既有 warning 本笔未处理：把 `t` 纳入依赖会改回调身份，语言切换时的重复
    加载需单独验证，不夹带。
 
-### 六 下一轮第一步
+### 六 CI 读数（按完整 40 位 SHA 现取）
+
+| 提交 | 车道 | run | 结论 |
+| --- | --- | --- | --- |
+| `9a55f8c1c`（首发） | Windows Full Test | `46995905213` | **failure** —— 8 个分片里只有 **8/8** 红，`classify-pr-changes.test.ts` 的 `uncoveredFiles` 逐字点名 `src/main/notebook/memory-pressure.ts` |
+| `9a55f8c1c` | Nightly | `46995905298` | Verify 未落地即被下一笔取代（并发组），不据此判 |
+| `7a12f6d19`（修分类表） | Windows Full Test | `46997444755` | **success**，8/8 分片全绿（含此前红的 8/8） |
+| `7a12f6d19` | Nightly | `46997444576` | Verify **success**、linux-x64 / windows-x64 / **macos-arm64** build success（arm64 内含 `Run P0 Electron certification` **success**，58m54s；accessibility、smoke、Developer ID 闸、certification evidence 全绿）；**macos-x64 排队中**（会话 `eced036b6` 把两个 mac 作业串行了）⇒ 整条 run 尚未落地 |
+
+**红因不是产品缺陷，是我漏了登记**：`classify-pr-changes.test.ts` 会枚举 `src/{main,preload,shared}` 里所有命中
+Windows 信号（`'win32'` 等）的生产文件，要求每个都在 `scripts/ci/change-impact.json` 的 `windows_sensitive`
+清单里。`memory-pressure.ts` 里那句 `platform === 'win32'` 命中，但清单没它。修法＝按字母序插一行（`mcp-server.ts`
+之后）；本机 `npx vitest run scripts/ci` **25 文件 / 291 例 / 1.7s** 全绿。教训已写进技能：新增生产源文件后，
+推前跑 `scripts/ci` 整个目录（只跑 classify 那一个文件会漏同类的其它枚举守卫）。
+
+### 七 下一轮第一步
 
 - ① 按 40 位 SHA 读本笔的 `Nightly` 与 `Windows Full Test` 终态（Windows 这份并覆盖「钉住 normal 的既有
   用例」与新 spec 的 skip 分支）。
