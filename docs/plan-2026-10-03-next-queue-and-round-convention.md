@@ -1,7 +1,77 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十八、本轮追加（执行器，2026-12-04 06:0x–06:3x）—— 上一轮那句「镜像里没有模型」量错了 URL：权重能下、能校验，M2 的拍板项自己消失了
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 76dd1afce`；主检出仍停在 `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制**
+  ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-exec-1204`（`origin/main` 的隔离树）。
+- 队列：B 段仍只剩 M2。本轮不重做 §三百七十七 已交付的东西（那两条拍板项文档已在 main 上），只收它留下的
+  精确断点（语料脚本改到一半）并复核它的读数。
+
+### 一 交付甲：旧语料的转场重分类收口（`011d983cf`）
+
+§三百七十七 §四 留的断点：`scripts/log-corpus-attribution.mjs` 只加了读名单的函数与计数器，slow 分支的累加、
+报告输出、文本行、selftest 断言都缺。本轮补齐四处：
+
+| 位置 | 内容 |
+| --- | --- |
+| slow 分支 | 通道落在 `TURN_SCOPED_IPC_CHANNELS` 上时累加 `preTurnScoped`（行数 / 时长 / 按通道） |
+| 报告对象 | 新增 `preTurnScoped:{rows,summedMs,channels}`（JSON 与文本同源） |
+| 文本行 | `pre-turn-scoped rows: … — older corpus, not reclassified: … stay inside the slow sum above` |
+| selftest | ①名单确实来自 `src/main/diagnostics/ipc-rejection.ts`（不是脚本里抄的第二份）；②重分类**不许移动** slow 合计（旧行 slow 仍 2 行 / 3,601,000 ms，`turnScoped` 仍 0） |
+
+现取（本机，三份轮转 + DEV 三份 + Probe 一份）：`PureScience` **57 行 / 157,218,658 ms**
+（`acp:send-prompt` 33 行 / 144,073,824 ms、`update:download` 24 行 / 13,145,434 ms），`PureScience (DEV)` 80 行 /
+294,907 ms —— 与 §三百七十七 断点里写的 57 行 / 157,219 s 逐数相符。门禁：`--selftest` EXIT=0、
+`eslint --no-cache` EXIT=0、`pre-push-checks.sh` EXIT=0。推送 `76dd1afce..011d983cf`。
+
+### 二 交付乙：M2 的「取不到」是量错了路径，不是通道事实（`docs/evidence/2026-12-04-model-weight-reachable-via-mirror.md`）
+
+| URL | 读数 |
+| --- | --- |
+| 客户端真正重写的目标 `…/download/models/structure-recognition-primary.zip` | **200**，`content-length: 298662033`，`last-modified 11-23 14:37 GMT` |
+| 上一轮量的 `…/download/models-v1/…` | 404（**客户端从不使用这个路径**：`source-mirrors.ts` 把资产 tag 重写成 `models/`） |
+
+生产入口真跑（esbuild 打包 `downloadLocalParsingModel`，`cacheDir=/tmp`，不经过任何单测桩）：
+`status=downloaded`、`via=purescience.work`、**298,662,033 B / 724 s（≈412 KB/s）**、
+`verifiedSha256=8ebc7db1…3b431d2b`，与清单相等；`shasum -a 256` 独立复核同一值。
+
+⇒ 按目标档写的判据「下载 + `modelWeightPath` 落盘 + 重哈希」三项全中 ⇒ **S1 在主要市场可用**，
+`docs/plan-2026-12-04-two-decisions-before-w1.md` 的 M2 拍板项已就地更正为「不用答了」。
+
+### 三 网络读数的窗口性（写进证据档，避免再被单次读数带走）
+
+同一 GitHub URL：12-03 23:xx 的 2 MiB range **0 字节 / 90 s**；12-04 06:17 同一 range **206 / 3.11 s ≈674 KB/s**。
+镜像同刻 443 KB/s，整包 412 KB/s。⇒ 这是窗口不是通道性质；现有的「origin → 自家镜像 → 三方代理」顺序
+在这台机器上可用，**本轮没有改顺序**（改过一版 vendor-first，按这条读数又撤回：健康 origin 反而更快）。
+
+### 四 CI
+
+- `011d983cf`：`Windows Full Test` **success**（`47213854211`）；`Nightly` `47213854348` in_progress。
+- `7ef708f5e` 的 `Nightly` `47190397492` 读作 **cancelled 且 `steps: []` / `runner: ""`**：macOS runner 没抢到，
+  属抢占基础设施，不是代码红；它已被本轮的 push 取代，未重跑。
+
+### 五 边界与具名未办
+
+1. **镜像的发布路径不可重复**：`grep -rn "download/models" .github/` 零命中，11-23 那次上传是手工的。
+   下次换权重版本仍要人手动放 ⇒ 工程债，排在 S2 之前（做法：`mirror-to-website.yml` 的窄模式，只拷资产、
+   不写 `version.json`/feed）。
+2. **内核回收仍等你一句话**（A0 / B / C）；本轮没有代码动作。
+3. **S2（接入解析）仍为零**：本轮只证了「取得回来」，没证「解析得出」；面板自己那句「取到模型不等于会解析」仍成立。
+4. 会话在制的 138 个路径仍未动；W1 #28 仍等 `src/main/ipc.ts` / `settings/**` 落定。
+
+### 六 下一轮第一步
+
+- ① 按 40 位 SHA 读 `011d983cf` 的 `Nightly` 终态（`8765..` 之外的 job 属抢占就具名，不算代码红）。
+- ② M2：做窄镜像模式（可重复性）—— 只拷资产、不写 version/feed，先对 `models-v1` 跑一次并回读镜像 200 + 字节数；
+  这一步不需要拍板（不改变应用行为）。
+- ③ 内核回收拿到 B 后：判定 + 一行可观测日志先行（不设默认开启）。
+
+
 ## 三百七十七、本轮追加（执行器，2026-12-04 03:5x–）—— 先收上一轮的「改完没提交」，再把两个拍板项按现取事实摆上台面
+
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
 

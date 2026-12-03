@@ -6,6 +6,27 @@
 
 ## 一 M2 本地解析模型资产
 
+### 1.0 更正（2026-12-04 06:2x，同日复核）—— 上一版这一节的核心读数量错了路径
+
+本节 1.2 第 3 行写「镜像 `…/download/models-v1/…` → 404 ⇒ 主要市场取不到」。复核发现：客户端
+（`src/main/net/source-mirrors.ts`）把 `releases/download/models-v1/<file>` 重写成
+`https://purescience.work/download/models/<file>`，**从不用 `models-v1` 作路径**；那条 404 是我把资产 tag 名
+直接拼成路径量出来的。按客户端的真路径再量：
+
+| URL | 读数 |
+| --- | --- |
+| `https://purescience.work/download/models/structure-recognition-primary.zip` | **200**，`content-length: 298662033`，`last-modified: 2026-11-23 14:37 GMT` |
+| `…/download/models-v1/…`（上一版量的） | 404 |
+
+并且用**生产入口**（`downloadLocalParsingModel`）真跑了一次：`status=downloaded`，`via=purescience.work`，
+298,662,033 B，724 s（≈412 KB/s），`verifiedSha256` 与清单 `8ebc7db1…3b431d2b` 相等（`shasum -a 256` 独立复核同一值）。
+⇒ **选项 A（挂镜像）在 11-23 就已经事实上完成了**，M2 不再需要「A 还是 B」的拍板；本档下面的 1.3/1.4 保留为
+当时的判断记录，但其中「必失败」的前提已被现取读数推翻。证据：`docs/evidence/2026-12-04-model-weight-reachable-via-mirror.md`。
+
+仍然存在的缺口（不是市场可用性，而是**可重复性**）：镜像里这份字节不是本仓库任何 workflow 放上去的
+（`grep -rn "download/models" .github/` 零命中；`mirror-to-website.yml` 只按 `v*` tag 生成 version.json 与 feed），
+下一次换权重版本仍得人工上传。这一条降级为「工程债」，排在 S2 之前。
+
 ### 1.1 现取事实（与 10-03 那份顺延档已不相同）
 
 | 事实 | 锚点 |
@@ -71,9 +92,11 @@ S2（接入解析）仍为零 —— 这是工程量，不是拍板项。
 
 B / C 都会改变用户可见行为（「我刚才跑过的变量去哪了」），属于产品决定；A0 是现状、不需要拍。
 
-## 三 需要你回答的两句
+## 三 需要你回答的一句话（原两条，M2 那条已被现取读数消解）
 
-1. **M2 权重托管**：A（挂镜像，建议）还是 B（保持直连并明说）？
+1. ~~**M2 权重托管**：A（挂镜像）还是 B（保持直连并明说）？~~ —— **不用答了**：镜像 11-23 就已承载权重，
+   生产入口本轮真跑通（`via=purescience.work`，摘要相等，724 s）。剩下的是工程债「让下一次换版本可重复」，
+   见 §1.0 末尾与计划档 §三百七十八，按低风险路径排进队列，不需要拍板。
 2. **内核回收**：A0（现状）/ **B（空闲 15 分钟，建议）** / C（关闭会话即回收）？
 
-回答后我按顺序执行：M2-A 的第 1 步（窄镜像模式）→ 内核 B 的判定与日志 → 再回 W1。
+回答第 2 句后我按顺序执行：内核 B 的判定与日志 → M2 的窄镜像模式（可重复性）→ 再回 W1。
