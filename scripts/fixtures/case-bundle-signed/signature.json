@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "algorithm": "ed25519",
+  "keyId": "9b90feef613a8f1fe622fee0c87728f7",
+  "publicKey": "MCowBQYDK2VwAyEAiKgBG2XKqIL5UMdmqSCROidgP3n5Hn8CqSk8CwIeow8=",
+  "signature": "M687yZ6XE9S017TgSf32KPpPfuX5bwHq6NTIuPI/1V4N100lr2AwdAyRTWq5gqcyLj7sa6lAfqJaMCdaXfbdCw==",
+  "signedAt": "2026-12-03T13:21:51.632Z",
+  "signer": {
+    "name": "fixture",
+    "identifier": "fixture@purescience.invalid"
+  }
+}

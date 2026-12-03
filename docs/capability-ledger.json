@@ -279,14 +279,15 @@
         "path:docs/verifying-a-record.md",
         "path:scripts/verify-session-package.mjs",
         "path:scripts/verify-case-bundle.mjs",
-        "path:scripts/verify-case-bundle.test.ts"
+        "path:scripts/verify-case-bundle.test.ts",
+        "path:scripts/fixtures/case-bundle-signed"
       ],
       "gap": null,
       "repro": [
         {
-          "cmd": "npx vitest run scripts/verify-case-bundle.test.ts",
+          "cmd": "node scripts/verify-case-bundle.mjs scripts/fixtures/case-bundle-signed",
           "kind": "offline",
-          "expect": "Tests\\s+8 passed"
+          "expect": "verdict: bundle-intact"
         },
         {
           "cmd": "grep -c 'verify-session-package' docs/verifying-a-record.md",

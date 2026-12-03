@@ -1,0 +1,22 @@
+{
+  "format": "purescience.case-bundle",
+  "version": 1,
+  "name": "demo case",
+  "summary": "the fixture the ledger repro points at",
+  "domain": "structure",
+  "createdAt": 1796256000000,
+  "files": [
+    {
+      "name": "measurements.csv",
+      "kind": "csv",
+      "sizeBytes": 21,
+      "sha256": "d29605fba219004aabe3dac4282dac79e68c8e2a2602269ef063599c37dab995"
+    },
+    {
+      "name": "notes.md",
+      "kind": "md",
+      "sizeBytes": 40,
+      "sha256": "e9ef7efc65702fa9447612d4d0994c2327e71a66666c0a792e814f396d90e421"
+    }
+  ]
+}
