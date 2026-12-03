@@ -1138,6 +1138,12 @@ describe('event loop stall watchdog (real clock and sampler)', () => {
         'garbage-collection',
         'fs-queue-saturated',
         'cpu-in-process',
+        // Legitimate here, and it is what a loaded macOS runner actually produced once: a real 500 ms block on
+        // a busy machine can starve the sampling thread itself, and the module's rule is that a window no
+        // thread of this process ran is named `process-frozen` before GC or CPU get a say (the case above
+        // pins that precedence with fake timers). Leaving it out of this list made the verdict look like a
+        // wrong answer when it was the right one.
+        'process-frozen',
         'unexplained'
       ]).toContain(entry.data.cause.kind)
       if (entry.data.stack.status !== 'profiled') continue
