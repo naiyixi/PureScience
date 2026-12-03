@@ -1,6 +1,62 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十七、本轮追加（执行器，2026-12-04 03:5x–）—— 先收上一轮的「改完没提交」，再把两个拍板项按现取事实摆上台面
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 25ac6298e`；主检出仍停在 `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制**
+  （`renderer/src` 32、`settings/**` 23、`session-package` 12、`session-persistence` 4 …，mtime 仍停在 11-26 / 11-30）
+  ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-exec-1204`（`origin/main` 的隔离树）。
+- **先收上一轮断点**：§三百七十六 之后那笔「转场级通道」在隔离树里改完、门禁全绿但**没提交**.本轮
+  `pre-push-checks.sh` EXIT=0 + 定向 28 files / 240 passed 复核后提交并推送（`25ac6298e..7ef708f5e`），
+  推前 `gh run list` 确认无在飞车道（推上去不取消任何读数）。
+- 队列：B 段仍只剩 M2（按 10-03 档「卡产品决定」）；W1 的 #28 仍要动 `src/main/ipc.ts` / `settings/**`（在制）。
+  ⇒ 本轮不硬取代码单元，改做 §三百七十六 §五② **明确要求在 12-05 前完成**的那件事：把 M2 与内核回收两条拍板项摆上台面。
+
+### 一 交付甲：`7ef708f5e`（上一轮的单元收口）
+
+`ipc handler was slow` 5,982 行 / 164,294 s 里 95.7% 是「转场级通道」（`acp:send-prompt` 33 行 / 144,074 s、
+`update:download` 24 行 / 13,145 s）—— 它们的 promise 在用户可见操作结束时才落定，时长是操作长度而非处理器成本。
+拆成 `ipc handler spanned a long operation`（info、`turnScoped: true`、≥60 s 才打、不进 slow-operation 环），
+语料脚本加 `turn-scoped rows` 一行并按通道点名。**这是日志行的改名与分级，不是性能改动**（两通道墙钟未变）。
+
+### 二 交付乙：`docs/plan-2026-12-04-two-decisions-before-w1.md`
+
+按现取事实重写两条拍板项（10-03 那份 M2 顺延档的阻塞**已经不存在**）：
+
+| 条 | 现在的真问题 | 建议 |
+| --- | --- | --- |
+| M2 | 清单 / 发布方摘要 / 交叉 md5 / 托管位置都在，S1 的代码与九语 UI 也在（2 files / 13 passed）；但权重只挂在 GitHub 资产上，**本机 90 s 取到 0 字节**，镜像 200 只要 56 ms 而模型路径 404 ⇒ 真决策是「权重经哪条链分发」，不是「随包还是按需」 | **A 挂镜像**（`mirror-to-website.yml` 需一个只拷资产、不写 version.json/feed 的窄模式，约 0.5 天） |
+| 内核回收 | 此刻本机 0 个内核（11-30 记的 11 个 / 2,376 MB 已随会话退出，不引用旧读数）；`DEFAULT_IDLE_MS = 0` 是既有决定，回收会丢命名空间 | **B 空闲 15 分钟回收 + 一行可观测日志** |
+
+### 三 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| `src/main/diagnostics` + `ipc-handler-registry.test.ts` | **28 files / 240 passed** |
+| `scripts/pre-push-checks.sh`（提交前） | EXIT=0 |
+| `local-parsing-models` + `LocalParsingModelsSection.render` | **2 files / 13 passed** |
+| GitHub 资产 2 MiB range 取件 | 90 s / **0 字节**（exit 28） |
+| 镜像 `feed/latest-mac.yml` / `models-v1/…zip` | **200 / 56 ms** / **404** |
+| `gh release view models-v1` | 资产 298,662,033 B（与清单相等）；GitHub 侧 no digest |
+
+### 四 边界与具名未办
+
+1. **没有真机下载读数**：298 MB 在本机网络上下不动，本轮只量了「取不到」这件事；镜像一旦承载权重，判据是
+   下载 + `modelWeightPath` 落盘 + 重哈希等于 `8ebc7db1…`。
+2. **内核读数只有「此刻 0 个」**：11-30 那批的内存/CPU 合计是旧读数，本轮不复用、不重算。
+3. **两条都仍未拍板**：本档把选项与代价写全，但没有替用户决定（B/C 都会改用户可见行为）。
+4. 会话在制的 138 个路径仍未动；W1 #28 仍等 `src/main/ipc.ts` / `settings/**` 落定。
+
+### 五 下一轮第一步
+
+- ① 读 `7ef708f5e` 的 `Nightly` / `Windows Full Test`（40 位 SHA）；红了先判失败文件是否本笔碰过。
+- ② 若 M2 得到拍板（A）⇒ 先做窄镜像模式并对 `models-v1` 真跑一次，回读镜像 URL 的 200 + 字节数；
+  若否（B）⇒ 把 UI 文案写成「仅支持直连」并结案，S2 不排期。
+- ③ 若内核回收得到拍板（B）⇒ 判定 + 回收日志先行（不设默认开启），真机判据是回收行出现且下次执行仍成功。
+
+
 ## 三百七十六、本轮追加（执行器，2026-12-03 19:4x–）—— 「对端关掉连接」在日志里有两个名字：把它拆开之后，更新那层才可能重试；顺带把 `fetch` 藏在 `cause` 里的那个码读出来
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
