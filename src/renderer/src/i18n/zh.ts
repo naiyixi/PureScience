@@ -4955,6 +4955,13 @@ export const zh = {
   'home.userCases.bundle.exportDestination': '那个目录写不进去。',
   'home.userCases.bundle.importIncomplete': '这个包对不上账，因此什么都没复制。',
   'home.userCases.bundle.importForeign': '这个目录不是 PureScience 案例包。',
+  'home.userCases.bundle.importSignatureInvalid':
+    '这个案例包的签名对不上 —— manifest 已被改动过，不是签名者签的那一份。',
+  'home.userCases.bundle.importUnsigned':
+    '这个案例包没有签名：文件是完整的，但没人能替它的内容作证。',
+  'home.userCases.bundle.importUnverifiedAction': '仍然以未验证姿态导入',
+  'home.userCases.bundle.signedBy': '已由 {signer} 签名',
+  'home.userCases.bundle.unverified': '未验证导入：这个包没有签名者',
   'home.userCases.bundle.importNotABundle': '该目录里没有 manifest.json。',
   'home.userCases.bundle.importUnreadable': '这个包读不出来。',
   'home.userCases.bundle.missingFiles': '缺失：{names}',

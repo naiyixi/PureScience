@@ -5303,6 +5303,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'このバンドルは内容が一致しないため、何もコピーしていません。',
   'home.userCases.bundle.importForeign':
     'このフォルダーは PureScience のケースバンドルではありません。',
+  'home.userCases.bundle.importSignatureInvalid':
+    'このバンドルの署名が一致しません — manifest は署名者が署名した文書ではありません。',
+  'home.userCases.bundle.importUnsigned':
+    'このバンドルは署名されていません。ファイルは揃っていますが、その内容を保証する人がいません。',
+  'home.userCases.bundle.importUnverifiedAction': '未検証のままインポートする',
+  'home.userCases.bundle.signedBy': '{signer} による署名',
+  'home.userCases.bundle.unverified': '未検証のインポート：このバンドルに署名者はありません',
   'home.userCases.bundle.importNotABundle': 'そのフォルダーに manifest.json がありません。',
   'home.userCases.bundle.importUnreadable': 'そのバンドルは読めませんでした。',
   'home.userCases.bundle.missingFiles': '欠落：{names}',

@@ -8,7 +8,8 @@ import type {
   CaseMarketplaceIndexReader,
   CaseBundleReader,
   CaseBundleWriter,
-  CaseBundlePathResolver
+  CaseBundlePathResolver,
+  CaseBundleReadOptions
 } from './case-bundle-owner'
 import { createCaseBundleCommandOwner } from './case-bundle-owner'
 
@@ -21,6 +22,13 @@ const manifest = {
   files: [{ name: 'report.md', kind: 'md', sizeBytes: 7, sha256: 'a'.repeat(64) }]
 }
 
+const verification = {
+  status: 'verified' as const,
+  signer: { name: 'Able' },
+  keyId: 'b'.repeat(32),
+  signedAt: '2026-12-03T00:00:00.000Z'
+}
+
 const owner = (overrides: {
   write?: CaseBundleWriter
   read?: CaseBundleReader
@@ -31,9 +39,16 @@ const owner = (overrides: {
   publish?: CasePublishRunner
   materialise?: (
     bundleDir: string,
-    targetDir: string
+    targetDir: string,
+    options?: CaseBundleReadOptions
   ) => Promise<
-    | { ok: true; directory: string; fileCount: number; totalBytes: number }
+    | {
+        ok: true
+        directory: string
+        fileCount: number
+        totalBytes: number
+        verification: typeof verification
+      }
     | { ok: false; problem: 'incomplete'; detail?: string }
   >
 }): {
@@ -112,7 +127,8 @@ const owner = (overrides: {
       ok: true as const,
       directory: targetDir,
       fileCount: 1,
-      totalBytes: 7
+      totalBytes: 7,
+      verification
     }))
   return {
     write,
@@ -401,7 +417,7 @@ describe('case bundle import command', () => {
   it('reports what it read, including the manifest the window renders', async () => {
     const read: CaseBundleReader = vi.fn(async () => ({
       ok: true as const,
-      bundle: { manifest, totalBytes: 7 }
+      bundle: { manifest, verification, totalBytes: 7 }
     }))
     const { commands } = owner({ read })
     expect(await commands.import({ bundleDir: '/in/case' })).toEqual({
@@ -410,21 +426,23 @@ describe('case bundle import command', () => {
       domain: 'structure',
       fileCount: 1,
       totalBytes: 7,
-      manifest
+      manifest,
+      verification
     })
-    expect(read).toHaveBeenCalledWith('/in/case')
+    expect(read).toHaveBeenCalledWith('/in/case', { allowUnverified: false })
   })
 
   it('copies the verified bytes only when a destination was asked for', async () => {
     const read: CaseBundleReader = vi.fn(async () => ({
       ok: true as const,
-      bundle: { manifest, totalBytes: 7 }
+      bundle: { manifest, verification, totalBytes: 7 }
     }))
     const materialise = vi.fn(async (_dir: string, target: string) => ({
       ok: true as const,
       directory: target,
       fileCount: 1,
-      totalBytes: 7
+      totalBytes: 7,
+      verification
     }))
     const { commands } = owner({ read, materialise })
     expect(
@@ -433,13 +451,13 @@ describe('case bundle import command', () => {
       status: 'imported',
       materialisedTo: '/chosen'
     })
-    expect(materialise).toHaveBeenCalledWith('/in/case', '/chosen')
+    expect(materialise).toHaveBeenCalledWith('/in/case', '/chosen', { allowUnverified: false })
   })
 
   it('reports a failed copy as a refusal, not as an import that half happened', async () => {
     const read: CaseBundleReader = vi.fn(async () => ({
       ok: true as const,
-      bundle: { manifest, totalBytes: 7 }
+      bundle: { manifest, verification, totalBytes: 7 }
     }))
     const materialise = vi.fn(async () => ({
       ok: false as const,
@@ -452,6 +470,24 @@ describe('case bundle import command', () => {
       reason: 'incomplete',
       detail: 'report.md'
     })
+  })
+
+  it("forwards the reader's opt-in for unsigned bundles instead of deciding it in the window", async () => {
+    const read: CaseBundleReader = vi.fn(async () => ({
+      ok: true as const,
+      bundle: {
+        manifest,
+        verification: { status: 'unverified' as const, detail: 'no signature.json' },
+        totalBytes: 7
+      }
+    }))
+    const { commands } = owner({ read })
+    const outcome = await commands.import({ bundleDir: '/in/case', allowUnverified: true })
+    expect(outcome).toMatchObject({
+      status: 'imported',
+      verification: { status: 'unverified' }
+    })
+    expect(read).toHaveBeenCalledWith('/in/case', { allowUnverified: true })
   })
 
   it('passes the reconciliation detail through, so the window can list the offending names', async () => {

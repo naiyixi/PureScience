@@ -5422,6 +5422,13 @@ export const es: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.exportDestination': 'No se pudo escribir en esa carpeta.',
   'home.userCases.bundle.importIncomplete': 'Este paquete no cuadra, así que no se copió nada.',
   'home.userCases.bundle.importForeign': 'Esa carpeta no es un paquete de casos de PureScience.',
+  'home.userCases.bundle.importSignatureInvalid':
+    'La firma de este paquete no coincide: el manifiesto no es el documento que firmó su autor.',
+  'home.userCases.bundle.importUnsigned':
+    'Este paquete no está firmado: los archivos están completos, pero nadie respalda lo que dicen.',
+  'home.userCases.bundle.importUnverifiedAction': 'Importar sin verificar de todos modos',
+  'home.userCases.bundle.signedBy': 'Firmado por {signer}',
+  'home.userCases.bundle.unverified': 'Importación sin verificar: nadie firmó este paquete',
   'home.userCases.bundle.importNotABundle': 'No hay manifest.json en esa carpeta.',
   'home.userCases.bundle.importUnreadable': 'Ese paquete no se pudo leer.',
   'home.userCases.bundle.missingFiles': 'Faltan: {names}',

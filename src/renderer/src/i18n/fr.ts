@@ -5456,6 +5456,13 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.exportDestination': 'Impossible d’écrire dans ce dossier.',
   'home.userCases.bundle.importIncomplete': 'Ce lot ne concorde pas, donc rien n’a été copié.',
   'home.userCases.bundle.importForeign': 'Ce dossier n’est pas un lot de cas PureScience.',
+  'home.userCases.bundle.importSignatureInvalid':
+    'La signature de ce lot ne correspond pas — le manifeste n’est pas le document signé par son auteur.',
+  'home.userCases.bundle.importUnsigned':
+    'Ce lot n’est pas signé : les fichiers sont complets, mais personne ne garantit leur contenu.',
+  'home.userCases.bundle.importUnverifiedAction': 'Importer quand même sans vérification',
+  'home.userCases.bundle.signedBy': 'Signé par {signer}',
+  'home.userCases.bundle.unverified': 'Import non vérifié : personne n’a signé ce lot',
   'home.userCases.bundle.importNotABundle': 'Aucun manifest.json dans ce dossier.',
   'home.userCases.bundle.importUnreadable': 'Ce lot n’a pas pu être lu.',
   'home.userCases.bundle.missingFiles': 'Manquants : {names}',

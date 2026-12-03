@@ -251,6 +251,7 @@ import { createPdfCommandOwner, registerPdfIpcHandlers } from './settings/pdf-ip
 import { createOcrCommandOwner } from './settings/ocr-ipc'
 import { createCaseBundleCommandOwner } from './cases/case-bundle-owner'
 import { registerCaseBundleIpcHandlers } from './cases/ipc'
+import { createCaseBundleSigner, type CaseBundleSigner } from './cases/bundle-signing'
 import { exportCaseBundle } from './cases/export-bundle'
 import { importCaseBundle, materialiseCaseBundle } from './cases/import-bundle'
 import { installCaseFromMarketplace, packCaseArchive } from './cases/marketplace'
@@ -4110,8 +4111,22 @@ const createApplicationModules = async (
   const ocrCommandOwner = createOcrCommandOwner(new OcrService(), resolveManagedFilePath)
   // Case bundles read the same managed files the window can preview, through the same resolver: exporting a
   // case must not become a way to read a file the window was never allowed to show.
+  // 案例包与会话包共用同一把本机身份：一台机器一把钥匙，「这个安装做的」在两处是同一句话。
+  // 没有签名就没有强制验签 —— 只拦不签等于把所有包拒之门外，所以导出侧必须先签。
+  const caseBundleSignerForExport = async (): Promise<CaseBundleSigner> => {
+    const { identity } = await loadOrCreateSigningIdentity({
+      dataRoot: join(resolveDataRoot(), 'identity'),
+      signerName: userInfo().username
+    })
+    return createCaseBundleSigner({
+      signerName: identity.signerName,
+      ...(identity.identifier === undefined ? {} : { identifier: identity.identifier }),
+      privateKeyPem: identity.privateKeyPem
+    })
+  }
   const caseBundleCommandOwner = createCaseBundleCommandOwner({
-    write: exportCaseBundle,
+    write: async (input) =>
+      exportCaseBundle({ ...input, signer: await caseBundleSignerForExport() }),
     read: importCaseBundle,
     materialise: materialiseCaseBundle,
     // The shelf answers from the copy this machine already has, and only asks the host when the reader asks for a
@@ -4126,7 +4141,8 @@ const createApplicationModules = async (
       publishCaseBundle(
         { draft, files },
         {
-          exportBundle: exportCaseBundle,
+          exportBundle: (input) =>
+            caseBundleSignerForExport().then((signer) => exportCaseBundle({ ...input, signer })),
           packArchive: packCaseArchive,
           readCredential: readGitHubCredential,
           fetch: globalThis.fetch.bind(globalThis),
@@ -4150,7 +4166,9 @@ const createApplicationModules = async (
         const page = await projectFilesHandlers.listFiles({
           projectId,
           collection: { kind: 'all' },
-          limit: 200,
+          // The page limit is the query layer's (MAX_PAGE_LIMIT = 100); asking for 200 made every export of a
+          // project's files fail outright with "Project files page limit must be between 1 and 100".
+          limit: MAX_PROJECT_FILES_PAGE_LIMIT,
           omitOrigins: true,
           ...(cursor === undefined ? {} : { cursor })
         })

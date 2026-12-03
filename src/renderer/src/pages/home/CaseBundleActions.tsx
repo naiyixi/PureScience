@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 import type {
   CaseBundleExportOutcome,
-  CaseBundleImportOutcome
+  CaseBundleImportOutcome,
+  CaseBundleVerification
 } from '../../../../shared/case-bundle'
 import { useLanguage } from '@/i18n'
 
@@ -27,7 +28,11 @@ type Status =
       fileCount: number
       totalBytes: number
       materialisedTo?: string
+      verification: CaseBundleVerification
     }
+  // The bundle is whole but nobody signed it. Not a refusal: the reader is owed the choice, and choosing it is
+  // recorded in the import result rather than quietly assumed.
+  | { kind: 'unsigned'; bundleDir: string; detail?: string }
   | {
       kind: 'refused'
       reason: string
@@ -80,6 +85,13 @@ const describeImportRefusal = (
         : {})
     }
   }
+  if (outcome.reason === 'signature-invalid') {
+    return {
+      kind: 'refused',
+      reason: t('home.userCases.bundle.importSignatureInvalid'),
+      ...(outcome.detail ? { detail: outcome.detail } : {})
+    }
+  }
   const reason =
     outcome.reason === 'invalid-bundle'
       ? t('home.userCases.bundle.importForeign')
@@ -105,18 +117,43 @@ const StatusLine = ({ status }: { status: Status }): React.JSX.Element | null =>
       </p>
     )
   }
+  if (status.kind === 'unsigned') {
+    return (
+      <div className="space-y-1 text-xs text-text-300">
+        <p>{t('home.userCases.bundle.importUnsigned')}</p>
+        {status.detail ? <p>{status.detail}</p> : null}
+      </div>
+    )
+  }
   if (status.kind === 'imported') {
     const template = status.materialisedTo
       ? t('home.userCases.bundle.imported')
       : t('home.userCases.bundle.verified')
     return (
-      <p className="text-xs text-text-300">
-        {template
-          .replace('{name}', status.name)
-          .replace('{count}', String(status.fileCount))
-          .replace('{size}', formatBytes(status.totalBytes))
-          .replace('{directory}', status.materialisedTo ?? '')}
-      </p>
+      <div className="space-y-1">
+        <p className="text-xs text-text-300">
+          {template
+            .replace('{name}', status.name)
+            .replace('{count}', String(status.fileCount))
+            .replace('{size}', formatBytes(status.totalBytes))
+            .replace('{directory}', status.materialisedTo ?? '')}
+        </p>
+        <p
+          className={
+            status.verification.status === 'verified'
+              ? 'text-xs text-text-300'
+              : 'text-xs text-amber-500'
+          }
+          data-slot="case-bundle-signature"
+        >
+          {status.verification.status === 'verified'
+            ? t('home.userCases.bundle.signedBy').replace(
+                '{signer}',
+                status.verification.signer.name
+              )
+            : t('home.userCases.bundle.unverified')}
+        </p>
+      </div>
     )
   }
   return (
@@ -227,6 +264,61 @@ export const ImportCaseBundle = (): React.JSX.Element => {
   const { t } = useLanguage()
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
+  const read = async (bundleDir: string, allowUnverified: boolean): Promise<Status> => {
+    let outcome: Awaited<ReturnType<typeof window.api.caseBundles.importBundle>>
+    try {
+      outcome = await window.api.caseBundles.importBundle({
+        bundleDir,
+        ...(allowUnverified ? { allowUnverified: true } : {})
+      })
+    } catch (error) {
+      return channelFailure(error)
+    }
+    if (outcome.status !== 'imported') {
+      // An unsigned bundle is not a refusal the reader cannot act on: it becomes the offer below, and the main
+      // process is the one that decides whether the offer is honoured.
+      if (outcome.reason === 'signature-required') {
+        return {
+          kind: 'unsigned',
+          bundleDir,
+          ...(outcome.detail ? { detail: outcome.detail } : {})
+        }
+      }
+      return describeImportRefusal(t, outcome)
+    }
+    const destination = await window.api.storage.pickDirectory()
+    if (!destination) {
+      return {
+        kind: 'imported',
+        name: outcome.name,
+        fileCount: outcome.fileCount,
+        totalBytes: outcome.totalBytes,
+        verification: outcome.verification
+      }
+    }
+    let copied: Awaited<ReturnType<typeof window.api.caseBundles.importBundle>>
+    try {
+      copied = await window.api.caseBundles.importBundle({
+        bundleDir,
+        materialiseTo: destination,
+        ...(allowUnverified ? { allowUnverified: true } : {})
+      })
+    } catch (error) {
+      return channelFailure(error)
+    }
+    if (copied.status === 'imported') {
+      return {
+        kind: 'imported',
+        name: copied.name,
+        fileCount: copied.fileCount,
+        totalBytes: copied.totalBytes,
+        verification: copied.verification,
+        ...(copied.materialisedTo ? { materialisedTo: copied.materialisedTo } : {})
+      }
+    }
+    return describeImportRefusal(t, copied)
+  }
+
   const run = async (): Promise<void> => {
     setStatus({ kind: 'working' })
     const bundleDir = await window.api.storage.pickDirectory()
@@ -234,49 +326,13 @@ export const ImportCaseBundle = (): React.JSX.Element => {
       setStatus({ kind: 'idle' })
       return
     }
-    // First question: is this bundle whole? Only a whole bundle is offered a destination.
-    let verified: Awaited<ReturnType<typeof window.api.caseBundles.importBundle>>
-    try {
-      verified = await window.api.caseBundles.importBundle({ bundleDir })
-    } catch (error) {
-      setStatus(channelFailure(error))
-      return
-    }
-    if (verified.status !== 'imported') {
-      setStatus(describeImportRefusal(t, verified))
-      return
-    }
-    const destination = await window.api.storage.pickDirectory()
-    if (!destination) {
-      setStatus({
-        kind: 'imported',
-        name: verified.name,
-        fileCount: verified.fileCount,
-        totalBytes: verified.totalBytes
-      })
-      return
-    }
-    let copied: Awaited<ReturnType<typeof window.api.caseBundles.importBundle>>
-    try {
-      copied = await window.api.caseBundles.importBundle({
-        bundleDir,
-        materialiseTo: destination
-      })
-    } catch (error) {
-      setStatus(channelFailure(error))
-      return
-    }
-    if (copied.status === 'imported') {
-      setStatus({
-        kind: 'imported',
-        name: copied.name,
-        fileCount: copied.fileCount,
-        totalBytes: copied.totalBytes,
-        ...(copied.materialisedTo ? { materialisedTo: copied.materialisedTo } : {})
-      })
-      return
-    }
-    setStatus(describeImportRefusal(t, copied))
+    // First question: is this bundle whole, and did somebody sign it? Only then is a destination offered.
+    setStatus(await read(bundleDir, false))
+  }
+
+  const importUnverified = async (bundleDir: string): Promise<void> => {
+    setStatus({ kind: 'working' })
+    setStatus(await read(bundleDir, true))
   }
 
   return (
@@ -291,6 +347,16 @@ export const ImportCaseBundle = (): React.JSX.Element => {
         {t('home.userCases.bundle.importAction')}
       </button>
       <StatusLine status={status} />
+      {status.kind === 'unsigned' ? (
+        <button
+          type="button"
+          className={actionButtonClassName}
+          onClick={() => void importUnverified(status.bundleDir)}
+          data-slot="case-bundle-import-unverified-action"
+        >
+          {t('home.userCases.bundle.importUnverifiedAction')}
+        </button>
+      ) : null}
     </div>
   )
 }

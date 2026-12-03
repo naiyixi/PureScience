@@ -8,7 +8,8 @@ import type {
   CaseBundleImportRequest,
   CaseBundleManifest,
   CaseBundleSourceFile,
-  CaseBundleFileRequest
+  CaseBundleFileRequest,
+  CaseBundleVerification
 } from '../../shared/case-bundle'
 import type { ManagedPreviewSource } from '../../shared/preview-resources'
 import {
@@ -53,8 +54,20 @@ export type CaseBundleWriter = (input: {
   | { ok: false; problem: CaseBundleExportProblem; detail?: string }
 >
 
-export type CaseBundleReader = (bundleDir: string) => Promise<
-  | { ok: true; bundle: { manifest: CaseBundleManifest; totalBytes: number } }
+export type CaseBundleReadOptions = { allowUnverified?: boolean }
+
+export type CaseBundleReader = (
+  bundleDir: string,
+  options?: CaseBundleReadOptions
+) => Promise<
+  | {
+      ok: true
+      bundle: {
+        manifest: CaseBundleManifest
+        verification: CaseBundleVerification
+        totalBytes: number
+      }
+    }
   | {
       ok: false
       problem: CaseBundleImportProblem
@@ -136,9 +149,16 @@ export const createCaseBundleCommandOwner = (options: {
   publish: CasePublishRunner
   materialise: (
     bundleDir: string,
-    targetDir: string
+    targetDir: string,
+    options?: CaseBundleReadOptions
   ) => Promise<
-    | { ok: true; directory: string; fileCount: number; totalBytes: number }
+    | {
+        ok: true
+        directory: string
+        fileCount: number
+        totalBytes: number
+        verification: CaseBundleVerification
+      }
     | { ok: false; problem: CaseBundleImportRefusal; detail?: string }
   >
 }): CaseBundleCommandOwner => ({
@@ -215,7 +235,10 @@ export const createCaseBundleCommandOwner = (options: {
   },
 
   import: async (request) => {
-    const read = await options.read(request.bundleDir)
+    // The reader's own policy is "unsigned is refused"; this request is where a person overrides that, so the
+    // choice travels into main rather than being decided by which button the window drew.
+    const readOptions = { allowUnverified: request.allowUnverified === true }
+    const read = await options.read(request.bundleDir, readOptions)
     if (!read.ok) {
       return {
         status: 'refused',
@@ -224,10 +247,14 @@ export const createCaseBundleCommandOwner = (options: {
         ...(read.problematic === undefined ? {} : { problematic: read.problematic })
       }
     }
-    const { manifest } = read.bundle
+    const { manifest, verification } = read.bundle
     let materialisedTo: string | undefined
     if (request.materialiseTo !== undefined) {
-      const written = await options.materialise(request.bundleDir, request.materialiseTo)
+      const written = await options.materialise(
+        request.bundleDir,
+        request.materialiseTo,
+        readOptions
+      )
       if (!written.ok) {
         return {
           status: 'refused',
@@ -244,6 +271,7 @@ export const createCaseBundleCommandOwner = (options: {
       fileCount: manifest.files.length,
       totalBytes: read.bundle.totalBytes,
       manifest,
+      verification,
       ...(materialisedTo === undefined ? {} : { materialisedTo })
     }
   },

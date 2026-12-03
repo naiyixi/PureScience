@@ -11,6 +11,12 @@ import {
   type CaseBundleSourceFile
 } from '../../shared/case-bundle'
 
+import {
+  CASE_BUNDLE_SIGNATURE_NAME,
+  signCaseBundleManifest,
+  type CaseBundleSigner
+} from './bundle-signing'
+
 export type { CaseBundleExportProblem }
 
 // Writing a case bundle to disk: the half of "export" that touches the file system.
@@ -41,6 +47,9 @@ export type CaseBundleExportInput = {
   destinationDir: string
   files: ReadonlyArray<CaseBundleSourceFile>
   createdAt?: number
+  // The key that vouches for this bundle. Given, the signature is written next to the manifest before the
+  // staging directory is renamed, so a bundle on disk is either signed or honestly unsigned — never half.
+  signer?: CaseBundleSigner
 }
 
 export type CaseBundleExportResult =
@@ -171,6 +180,13 @@ export const exportCaseBundle = async (
       `${JSON.stringify(built.manifest, null, 2)}\n`,
       'utf8'
     )
+    if (input.signer) {
+      await writeFile(
+        join(stagingDir, CASE_BUNDLE_SIGNATURE_NAME),
+        `${JSON.stringify(signCaseBundleManifest(built.manifest, input.signer), null, 2)}\n`,
+        'utf8'
+      )
+    }
     await mkdir(input.destinationDir, { recursive: true })
     const { rename } = await import('node:fs/promises')
     await rename(stagingDir, bundleDir)

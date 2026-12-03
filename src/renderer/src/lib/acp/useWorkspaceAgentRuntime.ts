@@ -1045,8 +1045,7 @@ const sendWorkspaceMessage = async (
     }
 
     // A built-in session is owned by the runtime that answered it, not by the selector.
-    const sessionOwnsBuiltinRuntime =
-      currentSession?.agentFrameworkId === BUILTIN_AGENT_RUNTIME_ID
+    const sessionOwnsBuiltinRuntime = currentSession?.agentFrameworkId === BUILTIN_AGENT_RUNTIME_ID
 
     // A framework/backend selection change takes effect at this turn boundary. A retired generation
     // may still expose the old session briefly, so persisted ownership participates in this decision.
@@ -1059,9 +1058,9 @@ const sendWorkspaceMessage = async (
     // describe what ran, so a built-in session keeps its identity until something explicitly re-owns it.
     const frameworkChanged = Boolean(
       agentFrameworkId &&
-        currentSession?.agentFrameworkId &&
-        currentSession.agentFrameworkId !== BUILTIN_AGENT_RUNTIME_ID &&
-        agentFrameworkId !== currentSession.agentFrameworkId
+      currentSession?.agentFrameworkId &&
+      currentSession.agentFrameworkId !== BUILTIN_AGENT_RUNTIME_ID &&
+      agentFrameworkId !== currentSession.agentFrameworkId
     )
     const backendChanged = Boolean(
       agentBackendId &&

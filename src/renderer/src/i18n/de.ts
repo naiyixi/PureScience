@@ -5487,6 +5487,13 @@ export const de: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.importIncomplete':
     'Dieses Bundle stimmt nicht, daher wurde nichts kopiert.',
   'home.userCases.bundle.importForeign': 'Dieser Ordner ist kein PureScience-Fall-Bundle.',
+  'home.userCases.bundle.importSignatureInvalid':
+    'Die Signatur dieses Bundles passt nicht — das Manifest ist nicht das Dokument, das sein Unterzeichner signiert hat.',
+  'home.userCases.bundle.importUnsigned':
+    'Dieses Bundle ist unsigniert: Die Dateien sind vollständig, aber niemand bürgt für ihren Inhalt.',
+  'home.userCases.bundle.importUnverifiedAction': 'Trotzdem unverifiziert importieren',
+  'home.userCases.bundle.signedBy': 'Signiert von {signer}',
+  'home.userCases.bundle.unverified': 'Unverifizierter Import: Niemand hat dieses Bundle signiert',
   'home.userCases.bundle.importNotABundle': 'In diesem Ordner fehlt manifest.json.',
   'home.userCases.bundle.importUnreadable': 'Dieses Bundle ließ sich nicht lesen.',
   'home.userCases.bundle.missingFiles': 'Fehlt: {names}',

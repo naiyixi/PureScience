@@ -4888,6 +4888,13 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.exportDestination': '那個目錄寫不進去。',
   'home.userCases.bundle.importIncomplete': '這個包對不上帳，因此什麼都沒複製。',
   'home.userCases.bundle.importForeign': '這個目錄不是 PureScience 案例包。',
+  'home.userCases.bundle.importSignatureInvalid':
+    '這個案例包的簽名對不上 —— manifest 已被改動過，不是簽名者簽的那一份。',
+  'home.userCases.bundle.importUnsigned':
+    '這個案例包沒有簽名：檔案是完整的，但沒人能替它的內容作證。',
+  'home.userCases.bundle.importUnverifiedAction': '仍然以未驗證姿態匯入',
+  'home.userCases.bundle.signedBy': '已由 {signer} 簽名',
+  'home.userCases.bundle.unverified': '未驗證匯入：這個包沒有簽名者',
   'home.userCases.bundle.importNotABundle': '該目錄裡沒有 manifest.json。',
   'home.userCases.bundle.importUnreadable': '這個包讀不出來。',
   'home.userCases.bundle.missingFiles': '缺失：{names}',

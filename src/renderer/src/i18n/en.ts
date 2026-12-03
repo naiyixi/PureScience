@@ -5344,6 +5344,13 @@ export const en: Record<ZhKey, string> = {
   'home.userCases.bundle.exportDestination': 'That folder could not be written to.',
   'home.userCases.bundle.importIncomplete': 'This bundle does not add up, so nothing was copied.',
   'home.userCases.bundle.importForeign': 'This folder is not a PureScience case bundle.',
+  'home.userCases.bundle.importSignatureInvalid':
+    "This bundle's signature does not match — the manifest is not the document its signer signed.",
+  'home.userCases.bundle.importUnsigned':
+    'This bundle is unsigned: the files are complete, but nobody vouches for what they say.',
+  'home.userCases.bundle.importUnverifiedAction': 'Import it unverified anyway',
+  'home.userCases.bundle.signedBy': 'Signed by {signer}',
+  'home.userCases.bundle.unverified': 'Unverified import: nobody signed this bundle',
   'home.userCases.bundle.importNotABundle': 'No manifest.json in that folder.',
   'home.userCases.bundle.importUnreadable': 'That bundle could not be read.',
   'home.userCases.bundle.missingFiles': 'Missing: {names}',

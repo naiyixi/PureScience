@@ -8,11 +8,14 @@ import {
   validateCaseBundle,
   type CaseBundleFile,
   type CaseBundleImportProblem,
+  type CaseBundleVerification,
   type CaseBundleManifest
 } from '../../shared/case-bundle'
 
-export type { CaseBundleImportProblem }
+import { CASE_BUNDLE_SIGNATURE_NAME, verifyCaseBundleSignature } from './bundle-signing'
 import { CASE_BUNDLE_FILES_DIR, CASE_BUNDLE_MANIFEST_NAME } from './export-bundle'
+
+export type { CaseBundleImportProblem }
 
 // Reading a case bundle back: the mirror of export. Where export promises "all or nothing", import promises
 // **nothing is trusted until it is verified**.
@@ -31,6 +34,9 @@ import { CASE_BUNDLE_FILES_DIR, CASE_BUNDLE_MANIFEST_NAME } from './export-bundl
 
 export type CaseBundleContent = {
   manifest: CaseBundleManifest
+  // Who signed the manifest, or why nobody did. Present on every successful import: a reader asking "what am I
+  // importing" gets an answer in the same object as the bytes.
+  verification: CaseBundleVerification
   files: Array<CaseBundleFile & { path: string }>
   totalBytes: number
 }
@@ -59,7 +65,73 @@ const sha256OfFile = async (path: string): Promise<string> =>
     .update(await readFile(path))
     .digest('hex')
 
-export const importCaseBundle = async (bundleDir: string): Promise<CaseBundleImportResult> => {
+export type ImportCaseBundleOptions = {
+  // Importing a bundle nobody signed is allowed, but only on purpose and never silently: the result carries
+  // `verification.status: 'unverified'` so the window, the case detail and any audit page can say so.
+  allowUnverified?: boolean
+}
+
+// Reads the sidecar signature and turns it into one of three honest answers. Absent and unreadable are different
+// facts — one is "nobody signed this", the other is "something is there and it is not a signature" — and both
+// differ from "signed, but not by the key it claims".
+const verifyBundleSignature = async (
+  bundleDir: string,
+  manifest: CaseBundleManifest,
+  allowUnverified: boolean
+): Promise<
+  | { ok: true; verification: CaseBundleVerification }
+  | { ok: false; problem: 'signature-required' | 'signature-invalid'; detail: string }
+> => {
+  const raw = await readFile(join(bundleDir, CASE_BUNDLE_SIGNATURE_NAME), 'utf8').catch(
+    () => undefined
+  )
+  if (raw === undefined) {
+    const detail = 'no signature.json in this bundle'
+    return allowUnverified
+      ? { ok: true, verification: { status: 'unverified', detail } }
+      : { ok: false, problem: 'signature-required', detail }
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (cause) {
+    return {
+      ok: false,
+      problem: 'signature-invalid',
+      detail: `signature.json is not JSON: ${cause instanceof Error ? cause.message : String(cause)}`
+    }
+  }
+
+  const checked = verifyCaseBundleSignature(manifest, parsed)
+  if (!checked.ok) {
+    return {
+      ok: false,
+      problem: 'signature-invalid',
+      detail: `${checked.problem}: ${checked.detail}`
+    }
+  }
+  const signature = checked.signature
+  return {
+    ok: true,
+    verification: {
+      status: 'verified',
+      signer: {
+        name: signature.signer.name,
+        ...(signature.signer.identifier === undefined
+          ? {}
+          : { identifier: signature.signer.identifier })
+      },
+      keyId: signature.keyId,
+      signedAt: signature.signedAt
+    }
+  }
+}
+
+export const importCaseBundle = async (
+  bundleDir: string,
+  options: ImportCaseBundleOptions = {}
+): Promise<CaseBundleImportResult> => {
   const dirInfo = await stat(bundleDir).catch(() => undefined)
   if (!dirInfo || !dirInfo.isDirectory()) return { ok: false, problem: 'not-a-directory' }
 
@@ -87,6 +159,22 @@ export const importCaseBundle = async (bundleDir: string): Promise<CaseBundleImp
     }
   }
   const manifest = checked.manifest
+
+  // Signature first: it is cheap, it covers the file list the checksums below are compared against, and a bundle
+  // that fails it should not cause any file to be read at all.
+  const checkedSignature = await verifyBundleSignature(
+    bundleDir,
+    manifest,
+    options.allowUnverified === true
+  )
+  if (!checkedSignature.ok) {
+    return {
+      ok: false,
+      problem: checkedSignature.problem,
+      detail: checkedSignature.detail
+    }
+  }
+  const verification = checkedSignature.verification
 
   // Names are re-checked here even though the validator trimmed them: the validator's job is "is this document
   // shaped like a bundle", this module's job is "is it safe to touch the disk with".
@@ -125,6 +213,7 @@ export const importCaseBundle = async (bundleDir: string): Promise<CaseBundleImp
     ok: true,
     bundle: {
       manifest,
+      verification,
       files: manifest.files.map((file) => ({ ...file, path: join(filesDir, file.name) })),
       totalBytes: manifest.files.reduce((sum, file) => sum + file.sizeBytes, 0)
     }
@@ -134,14 +223,21 @@ export const importCaseBundle = async (bundleDir: string): Promise<CaseBundleImp
 // Copying a verified bundle into a destination: the bytes that land are the bytes that were hashed, because the
 // copy happens only after `importCaseBundle` said the whole bundle is accounted for.
 export type CaseBundleMaterialiseResult =
-  | { ok: true; directory: string; fileCount: number; totalBytes: number }
+  | {
+      ok: true
+      directory: string
+      fileCount: number
+      totalBytes: number
+      verification: CaseBundleVerification
+    }
   | { ok: false; problem: CaseBundleImportProblem | 'destination-unusable'; detail?: string }
 
 export const materialiseCaseBundle = async (
   bundleDir: string,
-  targetDir: string
+  targetDir: string,
+  options: ImportCaseBundleOptions = {}
 ): Promise<CaseBundleMaterialiseResult> => {
-  const imported = await importCaseBundle(bundleDir)
+  const imported = await importCaseBundle(bundleDir, options)
   if (!imported.ok) return imported
   try {
     await mkdir(targetDir, { recursive: true })
@@ -159,6 +255,7 @@ export const materialiseCaseBundle = async (
     ok: true,
     directory: targetDir,
     fileCount: imported.bundle.files.length,
-    totalBytes: imported.bundle.totalBytes
+    totalBytes: imported.bundle.totalBytes,
+    verification: imported.bundle.verification
   }
 }

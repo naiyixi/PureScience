@@ -351,7 +351,11 @@ export const installCaseFromMarketplace = async (
       }
     }
 
-    const read = await importCaseBundle(bundleDir)
+    // The trust anchor for an installed case is the index's archive digest, and that digest was already checked
+    // above against the bytes actually downloaded. Bundles published before signing existed carry no signature,
+    // so this path accepts them — while still refusing any signature that is present and wrong. Newly published
+    // bundles are signed by the publisher's install identity and verify without this allowance.
+    const read = await importCaseBundle(bundleDir, { allowUnverified: true })
     if (!read.ok) {
       return {
         ok: false,
@@ -361,7 +365,9 @@ export const installCaseFromMarketplace = async (
       }
     }
 
-    const written = await materialiseCaseBundle(bundleDir, options.targetDir)
+    const written = await materialiseCaseBundle(bundleDir, options.targetDir, {
+      allowUnverified: true
+    })
     if (!written.ok) {
       return {
         ok: false,

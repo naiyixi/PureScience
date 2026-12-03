@@ -5211,6 +5211,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.importIncomplete':
     '이 번들은 내용이 맞지 않아 아무것도 복사하지 않았습니다.',
   'home.userCases.bundle.importForeign': '이 폴더는 PureScience 사례 번들이 아닙니다.',
+  'home.userCases.bundle.importSignatureInvalid':
+    '이 번들의 서명이 일치하지 않습니다 — manifest가 서명자가 서명한 문서가 아닙니다.',
+  'home.userCases.bundle.importUnsigned':
+    '이 번들은 서명되지 않았습니다. 파일은 온전하지만 그 내용을 보증하는 사람이 없습니다.',
+  'home.userCases.bundle.importUnverifiedAction': '그래도 미검증 상태로 가져오기',
+  'home.userCases.bundle.signedBy': '{signer} 서명',
+  'home.userCases.bundle.unverified': '미검증 가져오기: 이 번들에 서명자가 없습니다',
   'home.userCases.bundle.importNotABundle': '그 폴더에 manifest.json이 없습니다.',
   'home.userCases.bundle.importUnreadable': '그 번들을 읽을 수 없습니다.',
   'home.userCases.bundle.missingFiles': '누락: {names}',

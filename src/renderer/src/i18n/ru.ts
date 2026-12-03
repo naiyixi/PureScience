@@ -5328,6 +5328,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'home.userCases.bundle.importIncomplete':
     'Этот пакет не сходится, поэтому ничего не скопировано.',
   'home.userCases.bundle.importForeign': 'Эта папка не является пакетом кейса PureScience.',
+  'home.userCases.bundle.importSignatureInvalid':
+    'Подпись этого пакета не совпадает — манифест не тот документ, который подписал его автор.',
+  'home.userCases.bundle.importUnsigned':
+    'Этот пакет не подписан: файлы целы, но никто не ручается за их содержание.',
+  'home.userCases.bundle.importUnverifiedAction': 'Всё равно импортировать без проверки',
+  'home.userCases.bundle.signedBy': 'Подписано: {signer}',
+  'home.userCases.bundle.unverified': 'Импорт без проверки: пакет никем не подписан',
   'home.userCases.bundle.importNotABundle': 'В этой папке нет manifest.json.',
   'home.userCases.bundle.importUnreadable': 'Этот пакет не удалось прочитать.',
   'home.userCases.bundle.missingFiles': 'Отсутствуют: {names}',

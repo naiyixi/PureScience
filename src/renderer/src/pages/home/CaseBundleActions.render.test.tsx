@@ -113,6 +113,12 @@ describe('importing a case bundle', () => {
       status: 'imported',
       name: 'GPCR 激活途径',
       domain: 'structure',
+      verification: {
+        status: 'verified',
+        signer: { name: 'able' },
+        keyId: 'b'.repeat(32),
+        signedAt: '2026-12-03T00:00:00.000Z'
+      },
       fileCount: 12,
       totalBytes: 1024,
       manifest: {
@@ -141,6 +147,12 @@ describe('importing a case bundle', () => {
       .mockResolvedValueOnce({
         status: 'imported',
         name: 'GPCR 激活途径',
+        verification: {
+          status: 'verified',
+          signer: { name: 'able' },
+          keyId: 'b'.repeat(32),
+          signedAt: '2026-12-03T00:00:00.000Z'
+        },
         domain: 'structure',
         fileCount: 12,
         totalBytes: 1024,
@@ -156,6 +168,12 @@ describe('importing a case bundle', () => {
       .mockResolvedValueOnce({
         status: 'imported',
         name: 'GPCR 激活途径',
+        verification: {
+          status: 'verified',
+          signer: { name: 'able' },
+          keyId: 'b'.repeat(32),
+          signedAt: '2026-12-03T00:00:00.000Z'
+        },
         domain: 'structure',
         fileCount: 12,
         totalBytes: 1024,
@@ -178,5 +196,98 @@ describe('importing a case bundle', () => {
       bundleDir: '/Users/me/Downloads/good-case',
       materialiseTo: '/Users/me/Cases/imported'
     })
+  })
+  it('says who signed a verified bundle instead of leaving it to the reader to assume', async () => {
+    pickDirectory
+      .mockResolvedValueOnce('/Users/me/Downloads/signed-case')
+      .mockResolvedValueOnce(null)
+    importBundle.mockResolvedValue({
+      status: 'imported',
+      name: 'GPCR 激活途径',
+      domain: 'structure',
+      fileCount: 3,
+      totalBytes: 512,
+      verification: {
+        status: 'verified',
+        signer: { name: 'able' },
+        keyId: 'b'.repeat(32),
+        signedAt: '2026-12-03T00:00:00.000Z'
+      },
+      manifest: {
+        format: 'purescience.case-bundle',
+        version: 1,
+        name: 'x',
+        domain: 'x',
+        createdAt: 1,
+        files: []
+      }
+    })
+    render(<ImportCaseBundle />)
+
+    click(importAction())
+
+    await waitFor(() => expect(screen.getByText(/Signed by able/)).toBeTruthy())
+  })
+
+  it('offers the unsigned import as a second, explicit click — and then records it as unverified', async () => {
+    pickDirectory
+      .mockResolvedValueOnce('/Users/me/Downloads/unsigned-case')
+      .mockResolvedValueOnce(null)
+    importBundle.mockResolvedValueOnce({
+      status: 'refused',
+      reason: 'signature-required',
+      detail: 'no signature.json in this bundle'
+    })
+    render(<ImportCaseBundle />)
+
+    click(importAction())
+
+    await waitFor(() => expect(screen.getByText(/This bundle is unsigned/)).toBeTruthy())
+    // Nothing was sent with the opt-in yet: the first read is the plain one.
+    expect(importBundle).toHaveBeenCalledTimes(1)
+    expect(importBundle).toHaveBeenCalledWith({ bundleDir: '/Users/me/Downloads/unsigned-case' })
+
+    importBundle.mockResolvedValueOnce({
+      status: 'imported',
+      name: 'unsigned case',
+      domain: 'general',
+      fileCount: 1,
+      totalBytes: 8,
+      verification: { status: 'unverified', detail: 'no signature.json in this bundle' },
+      manifest: {
+        format: 'purescience.case-bundle',
+        version: 1,
+        name: 'x',
+        domain: 'x',
+        createdAt: 1,
+        files: []
+      }
+    })
+    click(
+      document.querySelector('[data-slot="case-bundle-import-unverified-action"]') as HTMLElement
+    )
+
+    await waitFor(() => expect(screen.getByText(/Unverified import/)).toBeTruthy())
+    expect(importBundle).toHaveBeenLastCalledWith({
+      bundleDir: '/Users/me/Downloads/unsigned-case',
+      allowUnverified: true
+    })
+  })
+
+  it('refuses a tampered bundle with the signature sentence, never as "unreadable"', async () => {
+    pickDirectory.mockResolvedValue('/Users/me/Downloads/tampered-case')
+    importBundle.mockResolvedValue({
+      status: 'refused',
+      reason: 'signature-invalid',
+      detail: 'mismatch: the manifest is not the document key bbbb signed'
+    })
+    render(<ImportCaseBundle />)
+
+    click(importAction())
+
+    await waitFor(() => expect(screen.getByText(/signature does not match/)).toBeTruthy())
+    expect(screen.queryByText(/not something this install can read/)).toBeNull()
+    // A bundle whose manifest changed after signing is never offered a destination.
+    expect(pickDirectory).toHaveBeenCalledTimes(1)
   })
 })

@@ -80,7 +80,25 @@ export type CaseBundleImportRequest = {
   // When given, the verified bytes are also copied here. Omitted means "show me what this bundle holds"
   // — verification still runs, nothing is written.
   materialiseTo?: string
+  // A bundle with no signature at all is refused by default. This is the reader saying "I know nobody vouched for
+  // this" — and the import then carries `verification.status: 'unverified'` for everything downstream to show.
+  allowUnverified?: boolean
 }
+
+// What the importer can honestly say about who wrote this bundle.
+//
+// `verified` claims exactly two things: the manifest was signed by the key it names, and no byte of the manifest
+// has changed since. It does not claim the case's results are correct or reproducible — that is the ladder's job,
+// not the signature's.
+export type CaseBundleVerification =
+  | {
+      status: 'verified'
+      signer: { name: string; identifier?: string }
+      keyId: string
+      signedAt: string
+    }
+  | { status: 'unverified'; detail: string }
+  | { status: 'invalid'; detail: string }
 
 export type CaseBundleImportOutcome =
   | {
@@ -92,6 +110,8 @@ export type CaseBundleImportOutcome =
       manifest: CaseBundleManifest
       /** Where the bytes were copied, when the caller asked for that. */
       materialisedTo?: string
+      /** Never absent: an import that cannot say who signed the bundle says so in the same field. */
+      verification: CaseBundleVerification
     }
   | {
       status: 'refused'
@@ -118,6 +138,11 @@ export type CaseBundleImportRefusal = CaseBundleImportProblem | 'destination-unu
 export type CaseBundleImportProblem =
   | 'not-a-directory'
   | 'manifest-missing'
+  // The manifest is intact and complete, but nobody signed it and the reader did not opt in to that.
+  | 'signature-required'
+  // A signature is present and does not match this manifest, or does not parse. Always a refusal: "tampered"
+  // and "malformed" are told apart in `detail`, never downgraded to a warning.
+  | 'signature-invalid'
   | 'manifest-unreadable'
   | 'invalid-bundle'
   | 'files-missing'
