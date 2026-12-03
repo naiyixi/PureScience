@@ -50,7 +50,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N11 | ✅ | 会话包签名 | `src/main/session-package/signing.ts`、`docs/evidence/2026-11-29-w2-record-verifiability.md` | `npx playwright test e2e/certification/session-package-round-trip.spec.ts` |
 | N12 | ✅ | 独立校验器（无本应用可跑） | `scripts/verify-session-package.mjs`、`docs/verifying-a-record.md` | `node scripts/verify-session-package.mjs --help 2>&1 \| grep -c 'usage:'` |
 | N14 | ✅ | 审计一页纸导出 | `src/main/session-package/import-evidence.ts`（+ 同笔用例） | `grep -c "export " src/main/session-package/import-evidence.ts` |
-| N15 | ✅ | 公钥与校验器公开用法 | `docs/verifying-a-record.md` | `grep -c 'verify-session-package' docs/verifying-a-record.md` |
+| N15 | ✅ | 公钥与校验器公开用法（会话包 + 案例包，两个脚本都零依赖） | `docs/verifying-a-record.md`、`scripts/verify-case-bundle.mjs` | `npx vitest run scripts/verify-case-bundle.test.ts` ; `grep -c 'verify-session-package' docs/verifying-a-record.md` |
 | N17 | ✅ | 环境 lock 导出 / 导入（还原路径叫 `importLock`） | `src/shared/environment-lock.ts`、`src/main/notebook/environment-management.ts` | `npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts` |
 | N18 | ✅ | R1 判定器 | `src/shared/reproduction-grade.ts`、`src/main/artifacts/reproducibility-service.ts` | `grep -n "gradeReproduction\|gradeFactsFromReport" -r src/shared src/main/artifacts` |
 | N19 | ✅ | 输出比较器 | `src/shared/reproduction-comparator.ts` | `grep -n "compareNumericOutput\|compareTextOutput" src/shared/reproduction-comparator.ts` |

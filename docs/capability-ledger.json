@@ -277,10 +277,17 @@
       "plan": "P7",
       "evidence": [
         "path:docs/verifying-a-record.md",
-        "path:scripts/verify-session-package.mjs"
+        "path:scripts/verify-session-package.mjs",
+        "path:scripts/verify-case-bundle.mjs",
+        "path:scripts/verify-case-bundle.test.ts"
       ],
       "gap": null,
       "repro": [
+        {
+          "cmd": "npx vitest run scripts/verify-case-bundle.test.ts",
+          "kind": "offline",
+          "expect": "Tests\\s+8 passed"
+        },
         {
           "cmd": "grep -c 'verify-session-package' docs/verifying-a-record.md",
           "kind": "offline",
