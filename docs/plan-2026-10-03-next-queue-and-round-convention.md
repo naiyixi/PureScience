@@ -49,7 +49,7 @@
 
 | 项 | 命令 | 读数 |
 | --- | --- | --- |
-| 离线复跑 | `node scripts/ci/capability-ledger-repros.mjs` | **30 offline run / 0 failed / 12 skipped**（gh 5、window 5、network 1、manual 1），EXIT=0 |
+| 离线复跑 | `node scripts/ci/capability-ledger-repros.mjs` | **29 offline run / 0 failed / 13 skipped**（gh 5、window 5、network 1、history 1、manual 1），EXIT=0 |
 | 守卫 | `npx vitest run scripts/ci/capability-ledger.test.ts` | **10 passed**（207→~4.8 s，多出的时间是那 30 条真跑） |
 | scripts/ci 全目录 | `npx vitest run scripts/ci` | **26 files / 301 passed**（上轮 26/299） |
 | eslint | `npx eslint --no-cache` 两个文件 | **0 error 0 warning** |
@@ -62,9 +62,9 @@
 
 ### 四 边界（不许读成更强）
 
-1. **只有 `offline` 那 30 条进了 CI**：`gh`（5）、`network`（1）、`window`（5）、`manual`（1）仍靠人跑。本轮 `gh` 那 5 条
+1. **只有 `offline` 那 29 条进了 CI**：`gh`（5）、`network`（1）、`window`（5）、`history`（1，CI 浅克隆没有 tag）、`manual`（1）仍靠人跑。本轮 `gh` 那 5 条
    是本机手跑的（`gh` 已登录），下一次是否仍成立要下一次有人带着 token 跑。
-2. **Windows 上那 30 条会跳过**（cmd/PowerShell 没有 `find`/`grep`）⇒「Windows Full Test 全绿」不构成它们跑过的证据。
+2. **Windows 上那 29 条会跳过**（cmd/PowerShell 没有 `find`/`grep`）⇒「Windows Full Test 全绿」不构成它们跑过的证据。
 3. **N1 判 ✅ 的口径**：✅ = 「70 条 issue 全部在册且各有状态与关闭日」。**没有**重审历史 28 条的修复内容
    （附录 B/C 明写「结案依据是 issue 线程」），所以这一格不能读成「每条历史修复都复核过」。
 4. **台账仍不重跑读数**：34 格指向的证据文档里那些数字，这一轮一个都没有重新取；本轮只保证「命令能跑、输出就是这个形状」。

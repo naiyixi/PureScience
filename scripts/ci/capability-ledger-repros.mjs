@@ -14,6 +14,7 @@
 //   offline  runnable here, no network and no window — this script executes these
 //   gh       needs an authenticated `gh`; CI has no token, so it is listed, not run
 //   network  needs the mirror / GitHub to answer
+//   history  needs tags, i.e. a full clone — CI checks out depth 1 and has none
 //   window   a Playwright spec that drives the packaged app
 //   manual   would recurse (the ledger's own guard) or needs an input the repo cannot carry
 //
@@ -25,7 +26,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const REPRO_KINDS = ['offline', 'gh', 'network', 'window', 'manual']
+export const REPRO_KINDS = ['offline', 'gh', 'network', 'window', 'history', 'manual']
 
 const readLedger = () => JSON.parse(readFileSync(join(root, 'docs/capability-ledger.json'), 'utf8'))
 

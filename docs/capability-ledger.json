@@ -85,7 +85,7 @@
       "repro": [
         {
           "cmd": "git tag -l v2.33.12",
-          "kind": "offline",
+          "kind": "history",
           "expect": "^v2\\.33\\.12$"
         },
         {

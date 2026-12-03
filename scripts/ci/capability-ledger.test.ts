@@ -14,7 +14,7 @@ type Status = 'verified' | 'partial' | 'missing'
 // scripts/ci/capability-ledger-repros.mjs (and by the last case below); `gh` needs a token CI does not have,
 // `network` needs the mirror to answer, `window` drives the packaged app, `manual` would recurse into this
 // very file or needs an input the repo cannot carry.
-type ReproKind = 'offline' | 'gh' | 'network' | 'window' | 'manual'
+type ReproKind = 'offline' | 'gh' | 'network' | 'window' | 'history' | 'manual'
 
 type ReproEntry = {
   cmd: string
@@ -180,7 +180,7 @@ describe('capability ledger', () => {
   // and a mistyped command look the same. So each entry declares who can run it, and the offline half is
   // executed here rather than described here.
   it('every repro command declares who can run it, and its expectation parses', () => {
-    const allowed: ReproKind[] = ['offline', 'gh', 'network', 'window', 'manual']
+    const allowed: ReproKind[] = ['offline', 'gh', 'network', 'window', 'history', 'manual']
     const offenders: string[] = []
     for (const item of ledger.items) {
       for (const entry of item.repro) {

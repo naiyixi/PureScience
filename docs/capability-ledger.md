@@ -17,9 +17,9 @@
 「有符号 + 有用例」**不**等于已验收 —— 这是 12-02 底稿最常犯的错（它把 N5–N10 判成完成，实际是生产组合里
 历史 / 取消 / 审批 / 用量 / `fetch` 五处没接线）。
 
-**复跑命令分四类**（`repro` 的 `kind` 字段）：`offline` 由 `node scripts/ci/capability-ledger-repros.mjs`
+**复跑命令分六类**（`repro` 的 `kind` 字段）：`offline` 由 `node scripts/ci/capability-ledger-repros.mjs`
 当场执行（不联网、不开窗口），`gh` 要一次已登录的 `gh`，`network` 要镜像 / GitHub 应答，`window` 是驱动打包应用的
-Playwright spec，`manual` 会自我递归或需要仓库带不动的输入。2026-12-03 之前这张表没有分类，也没有人跑过 ——
+Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），`manual` 会自我递归或需要仓库带不动的输入。2026-12-03 之前这张表没有分类，也没有人跑过 ——
 三条命令照抄就报错（`grep -c` 零命中返回 1、`gh --json isLatest` 字段不存在、`--help` 退出码 2），
 四条会把「零命中」读成「有实现」。现在离线那一半在 CI 里逐条执行。
 

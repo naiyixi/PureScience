@@ -48,13 +48,13 @@ N1 另有一处**数字错**：原 gap 写「42 条（33 里程碑 + 9 backlog�
 ```
 $ node scripts/ci/capability-ledger-repros.mjs
 …
-30 offline command(s) run, 0 failed; 12 skipped (kind / platform)
+29 offline command(s) run, 0 failed; 13 skipped (kind / platform)
 EXIT=0
 ```
 
 | 项 | 读数 |
 | --- | --- |
-| 离线命令 | **30/30 通过**；跳过 12 条（`gh` 5 / `window` 5 / `network` 1 / `manual` 1） |
+| 离线命令 | **29/29 通过**；跳过 13 条（`gh` 5 / `window` 5 / `network` 1 / `history` 1 / `manual` 1） |
 | 守卫 | `npx vitest run scripts/ci/capability-ledger.test.ts` → **10 passed**（原 8 + 2） |
 | 台账合计 | 重算 **15 ✅ / 9 ⚠️ / 10 ❌**，合计 34；markdown §1 与 json 一致 |
 | 全仓 issue | 70 条 = 42 在册排期 + 6 条 W0 收尾（附录 A）+ 14 条历史（附录 B）+ 8 条 3.0 后修复（附录 C）；附录行数 `grep -c '^| #[0-9]'` = **70** |
@@ -69,11 +69,11 @@ EXIT=0
 
 ## 5. 边界（没有验到的）
 
-1. **`gh` / `network` / `window` / `manual` 四类不在 CI 里跑**：CI 没有 token、没有镜像保证、没有窗口。
+1. **`gh` / `network` / `window` / `history` / `manual` 五类不在 CI 里跑**：CI 没有 token、没有镜像保证、没有窗口。
    它们的命令这一轮是本机手跑过的（`gh` 7 条全通、`check-feed-pointer.sh 3.1.1` 三份 manifest 200），
    但下一次是否仍然成立，要下一次有人带着 token/网络跑。
 2. **Windows 上离线那半会跳过**（PowerShell/cmd 没有 `find`/`grep`）：守卫里显式按 `process.platform` 跳过，
-   所以「Windows 分片 8 全绿」不构成这 30 条命令在 Windows 上跑过的证据。
+   所以「Windows 分片 8 全绿」不构成这 29 条命令在 Windows 上跑过的证据。
 3. **N1 判 ✅ 的口径**：✅ 指的是「追踪器里的 70 条 issue 全部在册，且每条有状态与关闭日」。历史 28 条的
    **修复**没有重审（附录 B/C 明说「结案依据是 issue 线程」），所以这一格不能读成「每条历史修复都被复核过」。
 4. **N3 的 spec 数不是基线当日的数**：`find e2e -name '*.spec.ts' | wc -l` 今天回 **149**，
