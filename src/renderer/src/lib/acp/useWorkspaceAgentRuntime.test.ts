@@ -3303,6 +3303,55 @@ describe('resuming an interrupted session on demand', () => {
     expect(preamble).not.toContain('now add a trend line')
   })
 
+  it('keeps a built-in session labelled builtin when the selector names another framework', async () => {
+    // The built-in runtime is the one owner no settings value can name, so every prompt on such a session
+    // looks like a switch away from it. Measured on the isolated build: the session persisted as `builtin`,
+    // then the next prompt ran on the built-in runtime (tool events say `purebio`) but was stored as
+    // `claude-code` — the label described the selector instead of what ran.
+    useSessionStore.getState().appendUserMessage({
+      sessionId: 'session-1',
+      content: 'Read the file the user attached',
+      cwd: '/workspace/project',
+      projectId: 'default-project',
+      agentFrameworkId: 'builtin',
+      agentBackendId: 'claude-code:anthropic'
+    })
+    useSessionStore.getState().appendAgentMessageChunk({
+      sessionId: 'session-1',
+      streamId: 'assistant-message-1',
+      eventId: 'event-1',
+      content: 'It is a 12-line CSV.'
+    })
+    useSessionStore.getState().finishRun('session-1')
+
+    const runtime = {
+      // Detached: the next prompt has to adopt the session again.
+      state: createSnapshot([]),
+      createSession: vi.fn(),
+      resumeSession: vi.fn().mockResolvedValue({
+        sessionId: 'session-1',
+        cwd: '/workspace/project'
+      }),
+      resetSessionContext: vi.fn(),
+      sendPrompt: vi.fn().mockResolvedValue(createSnapshot(['session-1']))
+    }
+
+    await sendWorkspaceMessage(runtime, {
+      sessionId: 'session-1',
+      text: 'now summarize it',
+      cwd: '/workspace/project',
+      projectId: 'default-project',
+      agentFrameworkId: 'claude-code',
+      agentBackendId: 'claude-code:anthropic'
+    })
+    await flushRuntimeTasks()
+
+    expect(useSessionStore.getState().sessions[0]).toMatchObject({
+      agentFrameworkId: 'builtin',
+      agentBackendId: 'claude-code:anthropic'
+    })
+  })
+
   it('moves the next turn to the selected framework after the prior framework turn ends', async () => {
     useSessionStore.getState().appendUserMessage({
       sessionId: 'session-1',

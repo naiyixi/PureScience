@@ -30,7 +30,11 @@ import type {
   SessionNotebookDataDeletion
 } from '../../../../shared/session-persistence'
 import { getActiveConversationContext } from '../../../../shared/conversation-graph'
-import { toAgentFrameworkId, type AgentFrameworkId } from '../../../../shared/settings'
+import {
+  BUILTIN_AGENT_RUNTIME_ID,
+  toAgentFrameworkId,
+  type AgentFrameworkId
+} from '../../../../shared/settings'
 import { resolveModelContextWindow } from '../../../../shared/provider-registry'
 import { isMediaOverflowError } from '../../../../shared/media-overflow'
 import {
@@ -1040,12 +1044,24 @@ const sendWorkspaceMessage = async (
       return appended
     }
 
+    // A built-in session is owned by the runtime that answered it, not by the selector.
+    const sessionOwnsBuiltinRuntime =
+      currentSession?.agentFrameworkId === BUILTIN_AGENT_RUNTIME_ID
+
     // A framework/backend selection change takes effect at this turn boundary. A retired generation
     // may still expose the old session briefly, so persisted ownership participates in this decision.
+    //
+    // A built-in session is not "stale ownership": no settings value can ever equal 'builtin', so the
+    // selector always looks like a switch away from it. Measured on the isolated build — a session
+    // created on the built-in runtime persisted as `builtin`, then its second prompt ran on the built-in
+    // runtime (tool events say `purebio`) but was stored as `claude-code`, because this comparison read
+    // the settings framework against it and treated the difference as a user switch. The label has to
+    // describe what ran, so a built-in session keeps its identity until something explicitly re-owns it.
     const frameworkChanged = Boolean(
       agentFrameworkId &&
-      currentSession?.agentFrameworkId &&
-      agentFrameworkId !== currentSession.agentFrameworkId
+        currentSession?.agentFrameworkId &&
+        currentSession.agentFrameworkId !== BUILTIN_AGENT_RUNTIME_ID &&
+        agentFrameworkId !== currentSession.agentFrameworkId
     )
     const backendChanged = Boolean(
       agentBackendId &&
@@ -1206,7 +1222,14 @@ const sendWorkspaceMessage = async (
       projectId: projectId ?? preparedSession?.projectId,
       // Bind the optimistic prompt to the selected Runtime Segment only when this send adopted
       // that runtime. A local Branch reset otherwise continues on the current owner.
-      agentFrameworkId: shouldResumeSession ? agentFrameworkId : preparedSession?.agentFrameworkId,
+      // A built-in session keeps its own identity no matter what the selector says: it is the one runtime
+      // no settings value can name, so anything derived from the selector would relabel it on every
+      // prompt that touches a different model backend.
+      agentFrameworkId: sessionOwnsBuiltinRuntime
+        ? BUILTIN_AGENT_RUNTIME_ID
+        : shouldResumeSession
+          ? agentFrameworkId
+          : preparedSession?.agentFrameworkId,
       agentBackendId: shouldResumeSession ? agentBackendId : preparedSession?.agentBackendId,
       agentModel
     })

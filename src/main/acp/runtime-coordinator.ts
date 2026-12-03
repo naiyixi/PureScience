@@ -507,7 +507,11 @@ class AcpRuntimeCoordinator {
     this.sessionConnectionStatuses.set(response.sessionId, runtime.getSnapshot().status)
     this.lastRuntime = runtime
     if (transfersOwnership) this.emitState()
-    return response
+    // Same rule as createSession: the record names the runtime that ran the session, not the framework
+    // the provider reports. Resuming a built-in session spawned no CLI, so reporting `claude-code` here
+    // relabelled the session on every adoption.
+    const runtimeId = await runtime.sessionRuntimeId(response.sessionId)
+    return runtimeId === 'builtin' ? { ...response, frameworkId: 'builtin' } : response
   }
 
   async resetSessionContext(request: AcpResumeSessionRequest): Promise<AcpCreateSessionResponse> {

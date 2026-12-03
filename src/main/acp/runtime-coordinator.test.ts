@@ -352,6 +352,27 @@ describe('AcpRuntimeCoordinator', () => {
     expect(session.frameworkId).toBe('builtin')
   })
 
+  it('relabels a resumed session with the runtime that will run it, not the framework it reports', async () => {
+    // Resume is the second chance to get this wrong: adoption asks the provider, the provider answers with
+    // its own ACP framework, and the renderer writes whatever comes back onto the session. Measured on the
+    // isolated build — the session was created as `builtin`, then its next prompt was stored as
+    // `claude-code` while the turn actually ran on the built-in runtime (its tool events say `purebio`).
+    const coordinator = new AcpRuntimeCoordinator(
+      (callbacks) =>
+        createFakeRuntime({
+          frameworkId: 'claude-code',
+          sessionRuntimeId: 'builtin',
+          sessionIds: ['session-1'],
+          callbacks
+        }).runtime,
+      { onEvent: () => {} }
+    )
+
+    const resumed = await coordinator.resumeSession({ sessionId: 'session-1', cwd: '/workspace' })
+
+    expect(resumed.frameworkId).toBe('builtin')
+  })
+
   it('keeps the provider framework when the built-in runtime does not own the session', async () => {
     const coordinator = new AcpRuntimeCoordinator(
       (callbacks) =>
