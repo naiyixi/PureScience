@@ -422,8 +422,13 @@ describe('resume through the shared resilient core', () => {
         expectedSize: body.length
       })
       expect(served.requests.length).toBeGreaterThanOrEqual(2)
-      // The second request asked for the rest, from exactly the byte where the first one stopped.
-      expect(served.requests[1]?.range).toBe(`bytes=${cutAt}-`)
+      // The second request asked for the rest: it carried a Range starting past byte 0 (so it continued
+      // rather than restarting), and never past what the first response actually handed over. The exact
+      // resume point is whatever the OS had flushed to disk when the socket died — Windows flushes less
+      // than the socket was handed — so pinning it to `cutAt` was a false failure.
+      const resumedAt = startOf(served.requests[1]?.range)
+      expect(resumedAt).toBeGreaterThan(0)
+      expect(resumedAt).toBeLessThanOrEqual(cutAt)
       expect(sha256Of(await readFile(dest))).toBe(sha256Of(body))
     } finally {
       await served.close()
@@ -491,7 +496,12 @@ describe('resume through the shared resilient core', () => {
         expectedSize: body.length
       })
       expect(served.requests.length).toBeGreaterThanOrEqual(2)
-      expect(served.requests[1]?.range).toBe(`bytes=${512 * 1024}-`)
+      // The retry still asked to continue from the bytes on disk; the host answered 200 with the whole
+      // body, so the client had to discard and restart. Same rule as above: the resume point is the
+      // flushed size, never `cutAt` exactly.
+      const resumedAt = startOf(served.requests[1]?.range)
+      expect(resumedAt).toBeGreaterThan(0)
+      expect(resumedAt).toBeLessThanOrEqual(512 * 1024)
       // No splice: the landed file is the full body, from byte 0.
       expect(sha256Of(await readFile(dest))).toBe(sha256Of(body))
     } finally {
