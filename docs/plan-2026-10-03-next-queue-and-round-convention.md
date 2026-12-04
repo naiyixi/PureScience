@@ -1,6 +1,67 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百八十、本轮追加（执行器，2026-12-04 13:2x–）—— 上一轮那条 Windows 红是我自己用例的路径写法；权重下载改成先问自家镜像（origin 在本网络 45 秒连不上）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == e1c8cac3a`；主检出仍在 `probe/upgrade-instrument-and-sweep`、**138 个路径会话在制**
+  ⇒ 一个字节没碰；本轮全部工作在 `/tmp/ps-exec-1204`（`origin/main` 的隔离树）。
+- 队列：B 段只剩 M2；按 §三百七十九 §四② 取「清单 url 的回退顺序」——可离线判、不碰会话在制的 `settings/**`。
+- 先收 §三百七十九 §四① 的读数：`e1c8cac3a` 的 `Nightly` `47236941127` **success**；
+  `Windows Full Test` `47236941032` **failure**（下面收）。
+
+### 一 收红：`e1c8cac3a` 的 Windows 分片 8/8 只红一条，是我上一轮新加的用例
+
+日志逐字（job `144718740694`，`scripts/push-runtime-mirror.test.ts:42`）：
+
+```
+AssertionError: expected '/d/a/PureScience/PureScience/resource…' to be 'D:\a\PureScience\PureScience\resource…'
+Expected: "D:\a\PureScience\PureScience\resources\model-weights\manifest.json"
+Received: "/d/a/PureScience/PureScience/resources/model-weights/manifest.json"
+Test Files  1 failed | 219 passed | 16 skipped (236)
+```
+
+不是 `spawnSync('bash')` 在 Windows 上不可用（上一轮那个怀疑是错的，bash 就是 Git Bash）；是脚本在 bash 里
+解出自己的根，Windows 上打印成 `/d/a/…`，而用例用 Node 的 `join()` 拼出 `D:\a\…`。修法两条：
+`asMsys` 把两边的盘符/分隔符归一后比较，再加一条更强的判据 —— **直接比字节**（`asNative` 把 `/d/a/…` 还原成
+`D:\a\…` 再 `readFileSync`），证明它指向的就是随包那份清单，而不只是「长得像的路径」。本机 `8 passed`。
+
+### 二 交付：流式权重下载与可续传下载器同一条顺序（自家 → origin → 第三方）
+
+`streamWithMirrorFallback` 原来 **origin 优先**，而 `downloadWithMirrorFallback`（运行时语言包）早就
+**自家优先**；`VENDOR_MIRROR_HOSTS` 的注释也写的是「may be asked BEFORE the origin」。同一个应用里两条
+路径给出相反答案，权重这条恰好把慢的那一跳排在最前。改动：
+
+1. 带摘要时先问自家镜像（`vendorMirrorCandidatesFor`），成功即 `via: purescience.work`；
+2. 自家失败（**含 404**，即新 tag 还没推到镜像）⇒ 删残留、回落 origin —— 这就是「镜像 404 要不要回落」的答案：**要**；
+3. origin 也失败 ⇒ 才轮到第三方代理；**不重试自家副本**（已问过，重试只拉长同一次故障）；
+4. 不带摘要 ⇒ 只问 origin（与改动前逐字一致）。
+
+### 三 读数：真机把顺序定死了
+
+同一资产同一个 1 MiB Range：自家 `206 / 1 048 576 字节 / 1.77 s / 593 085 B/s`；
+GitHub `curl (28) Connection timed out after 45 141 ms`、`http=000 / 0 字节`。
+真跑改动后的函数（真 fetch、真落盘、摘要取随包清单）：`VIA purescience.work`、只问了一次、落盘 1 048 576 字节。
+门禁：`src/main/net` + `src/main/engines` **17 files / 180 passed**（新增四条顺序用例）；双 typecheck **0**；
+改动文件 eslint **0**。证据档 `docs/evidence/2026-12-04-weights-ask-our-copy-first.md`。
+
+### 四 边界与具名未办
+
+1. 「自家 404 → origin 成功」**没有真网络样本**（本网络到 GitHub 45 s 超时），只有单测覆盖。
+2. 仍**没有打包版读数**（判据：装机版日志 `via: purescience.work` 且路径含 `/download/models/models-v1/`）。
+3. 非中国用户现在也会先问自家主机（298 MB/次）——与语言包那条早已做的选择一致，但带宽确实从 GitHub CDN
+   挪到了自家主机。
+4. S2（接入解析）仍为零；内核回收仍等 A0/B/C 一句话；扁平老路径仍是冻结副本。
+
+### 五 下一轮第一步
+
+- ① 读本轮两车道（按 40 位 SHA）；红了先判失败文件是否本笔碰过。
+- ② M2 下一件候选：清单 `url` 里把「镜像地址」作为**显式条目**写进随包清单的可行性（现在靠客户端重写规则
+  隐式推导；改成清单自带 mirror 字段会让发布会多一点确定性，但也让清单多一个可能写错的字段）——先判、不急改。
+- ③ 内核回收拿到 B 后：判定 + 一行可观测日志先行（不设默认开启）。
+
+
 ## 三百七十九、本轮追加（执行器，2026-12-04 08:2x–）—— 权重上镜像是「一条命令」了：清单当摘要源，远端重算而不是比长度
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

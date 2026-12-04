@@ -215,12 +215,29 @@ export const streamWithMirrorFallback = async (
   deps: { stream: StreamAttempt; removeFile?: (path: string) => Promise<void> }
 ): Promise<MirrorFallbackResult> => {
   const remove = deps.removeFile ?? (async (path: string) => rm(path, { force: true }))
+  const digest = opts.expectedSha256
+
+  // The copy we publish is asked first, under the same rule as the resumable downloader above: we serve
+  // these bytes ourselves, and the origin is the slow hop from this network. It is still only asked when
+  // the caller holds a digest — the digest is what makes asking anyone but the origin safe.
+  for (const candidate of digest ? vendorMirrorCandidatesFor(url) : []) {
+    try {
+      await deps.stream(candidate.url, destPath)
+      return { path: destPath, via: candidate.host }
+    } catch {
+      // Our own host fails like anyone else. The origin answers next, and its answer decides whether a
+      // third party is ever involved.
+      await remove(destPath).catch(() => undefined)
+    }
+  }
 
   try {
     await deps.stream(url, destPath)
     return { path: destPath, via: 'origin' }
   } catch (originError) {
-    const candidates = opts.expectedSha256 ? mirrorCandidatesFor(url) : []
+    // Third-party proxies stay strictly after the origin, and the vendor copy is not retried: it was the
+    // first thing asked, so a second attempt would only lengthen the same outage.
+    const candidates = digest ? thirdPartyMirrorCandidatesFor(url) : []
     if (candidates.length === 0) throw originError
 
     // Whatever the failed attempt wrote belongs to the origin's byte stream. Gluing a mirror's bytes onto

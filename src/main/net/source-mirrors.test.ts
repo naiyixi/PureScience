@@ -270,7 +270,10 @@ describe('streamWithMirrorFallback', () => {
     'https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip'
   const digest = 'b'.repeat(64)
 
-  it('streams from the origin and says so when the origin works', async () => {
+  it('asks the copy we publish first, and says where the bytes came from', async () => {
+    // Both URLs are available; the order is the decision. Our host is the copy we can vouch for and the
+    // origin is the slow hop from this network, so the mirror is asked first — never in place of the
+    // origin, only before it.
     const stream = vi.fn(async () => undefined)
     const removeFile = vi.fn(async () => undefined)
     const result = await streamWithMirrorFallback(
@@ -279,20 +282,23 @@ describe('streamWithMirrorFallback', () => {
       { expectedSha256: digest },
       { stream, removeFile }
     )
-    expect(result).toEqual({ path: '/tmp/weights.part', via: 'origin' })
+    expect(result).toEqual({ path: '/tmp/weights.part', via: 'purescience.work' })
     expect(stream).toHaveBeenCalledTimes(1)
-    expect(stream).toHaveBeenCalledWith(asset, '/tmp/weights.part')
+    expect(stream).toHaveBeenCalledWith(
+      'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip',
+      '/tmp/weights.part'
+    )
     expect(removeFile).not.toHaveBeenCalled()
   })
 
-  // With the weights published on our own host, the first fallback is that copy — which is the point of
-  // publishing them: a reader in China should reach bytes we serve before a third party's proxy.
-  it('drops the origin partial and streams our own copy when the origin fails', async () => {
+  // A mirror that has not been given this asset yet answers 404. That must be a hop, not the end: the
+  // origin still holds the bytes the digest names.
+  it('falls back to the origin when our own copy cannot serve the file', async () => {
     const calls: string[] = []
     const removeFile = vi.fn(async () => undefined)
     const stream = vi.fn(async (url: string) => {
       calls.push(url)
-      if (calls.length === 1) throw new Error('connect ETIMEDOUT')
+      if (calls.length === 1) throw new Error('HTTP 404')
     })
     const result = await streamWithMirrorFallback(
       asset,
@@ -300,12 +306,12 @@ describe('streamWithMirrorFallback', () => {
       { expectedSha256: digest },
       { stream, removeFile }
     )
-    expect(result.via).toBe('purescience.work')
+    expect(result).toEqual({ path: '/tmp/weights.part', via: 'origin' })
     expect(calls).toEqual([
-      'https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip',
-      'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip'
+      'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip',
+      asset
     ])
-    // The partial from the origin's byte stream must not be glued onto the mirror's.
+    // Whatever the failed attempt wrote belongs to that source's byte stream; it must not be resumed here.
     expect(removeFile).toHaveBeenCalledWith('/tmp/weights.part')
   })
 
@@ -317,6 +323,7 @@ describe('streamWithMirrorFallback', () => {
       streamWithMirrorFallback(asset, '/tmp/weights.part', {}, { stream })
     ).rejects.toThrow('origin down')
     expect(stream).toHaveBeenCalledTimes(1)
+    expect(stream).toHaveBeenCalledWith(asset, '/tmp/weights.part')
   })
 
   it('walks the candidates in order and surfaces the last failure', async () => {
@@ -333,6 +340,8 @@ describe('streamWithMirrorFallback', () => {
         { stream, removeFile: async () => undefined }
       )
     ).rejects.toThrow('failed: ghfast.top')
-    expect(hosts).toEqual(['github.com', 'purescience.work', 'gh-proxy.com', 'ghfast.top'])
+    // Ours first, then the origin, then the third-party proxies — and our copy is not retried after the
+    // origin has already failed.
+    expect(hosts).toEqual(['purescience.work', 'github.com', 'gh-proxy.com', 'ghfast.top'])
   })
 })
