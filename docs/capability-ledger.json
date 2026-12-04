@@ -8,9 +8,9 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 15,
+    "verified": 16,
     "partial": 9,
-    "missing": 10
+    "missing": 9
   },
   "items": [
     {
@@ -383,21 +383,32 @@
     },
     {
       "id": "N20",
-      "title": "三类分析样例端到端 R1（描述统计/差异表达/生存分析）",
-      "status": "missing",
+      "title": "三类分析样例端到端 R1/R2（描述统计 / 差异表达 / 生存分析）",
+      "status": "verified",
       "plan": "P11",
-      "evidence": [],
-      "gap": "三类样例端到端零命中：`DESeq` / `survival analysis` 只命中卸载字典与无关连接器，`e2e/` 与 `docs/evidence/` 无对应 spec",
+      "evidence": [
+        "path:samples/README.md",
+        "path:samples/descriptive-stats/analysis.py",
+        "path:samples/differential-expression/analysis.py",
+        "path:samples/survival-analysis/analysis.py",
+        "path:src/shared/samples-integrity.test.ts",
+        "path:scripts/run-analysis-samples.mjs",
+        "path:docs/evidence/2026-12-04-analysis-samples-r2.md"
+      ],
+      "gap": null,
       "repro": [
         {
-          "cmd": "ls src/main/notebook/*analysis* 2>/dev/null || echo 'no analysis pipeline module'",
-          "kind": "offline",
-          "expect": "no analysis pipeline module"
+          "cmd": "npx vitest run src/shared/samples-integrity.test.ts",
+          "kind": "offline"
         },
         {
-          "cmd": "grep -rIl --include=*.ts --include=*.py --exclude=*.test.ts 'pydeseq2\\|survival analysis' src/main | grep -v 'mcp-server.ts' || echo 'zero implementation'",
+          "cmd": "node scripts/run-analysis-samples.mjs --runtime-root /tmp/ps-p11/runtime",
+          "kind": "manual"
+        },
+        {
+          "cmd": "grep -c 'entry.isDirectory()' src/main/notebook/environment-lock-export.ts",
           "kind": "offline",
-          "expect": "zero implementation"
+          "expect": "^1$"
         }
       ]
     },

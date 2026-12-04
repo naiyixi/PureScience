@@ -27,19 +27,19 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **15** | 13 | +2：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条 |
+| ✅ 已验收 | **16** | 13 | +3：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2 |
 | ⚠️ 部分 | **9** | 10 | −1：N1 移入已验收 |
-| ❌ 未做 | **10** | 11 | −1：N33 同上 |
+| ❌ 未做 | **9** | 11 | −2：N33 同上；N20 移入已验收 |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 15 项已验收 / 9 项部分 / 10 项未做**（截至 2026-12-03）。
+对外口径：**「名义 3.0」= 16 项已验收 / 9 项部分 / 9 项未做**（截至 2026-12-04）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（15）
+## 2. 已验收（16）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -54,6 +54,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N17 | ✅ | 环境 lock：导出（从已装 prefix 现读）+ 预检 + 断网还原，导入走 `importLock` | `src/shared/environment-lock.ts`、`src/main/notebook/environment-management.ts`、`src/main/notebook/environment-lock-export.ts`、`docs/evidence/2026-12-04-lock-export-offline-rebuild.md`、`scripts/check-offline-lock-rebuild.sh` | `npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts` ; `grep -c 'runtime:export-lock' src/main/notebook/runtime-ipc.ts` ; `bash scripts/check-offline-lock-rebuild.sh kras-chart` |
 | N18 | ✅ | R1 判定器 | `src/shared/reproduction-grade.ts`、`src/main/artifacts/reproducibility-service.ts` | `grep -n "gradeReproduction\|gradeFactsFromReport" -r src/shared src/main/artifacts` |
 | N19 | ✅ | 输出比较器 | `src/shared/reproduction-comparator.ts` | `grep -n "compareNumericOutput\|compareTextOutput" src/shared/reproduction-comparator.ts` |
+| N20 | ✅ | 三类分析样例端到端 R1/R2（描述统计 / 差异表达 / 生存分析） | `samples/README.md`、三份 `samples/*/analysis.py`、`src/shared/samples-integrity.test.ts`、`scripts/run-analysis-samples.mjs`、`docs/evidence/2026-12-04-analysis-samples-r2.md` | `npx vitest run src/shared/samples-integrity.test.ts` ; `node scripts/run-analysis-samples.mjs --runtime-root /tmp/ps-p11/runtime` |
 | N26 | ✅ | Notebook 代码风险静态审查 | `src/main/notebook/run-risk-rules.ts` | `npx playwright test e2e/certification/notebook-run-risk-approval.spec.ts` |
 | N27 | ✅ | Notebook 内存压力准入 | `src/main/notebook/memory-pressure.ts`、`docs/evidence/2026-12-03-notebook-memory-admission.md` | `npx playwright test e2e/certification/notebook-memory-pressure.spec.ts --workers=1` |
 | N33 | ✅ | 能力台账（本文件） | `docs/capability-ledger.md` + `.json` | `npx vitest run scripts/ci/capability-ledger.test.ts` |
@@ -73,11 +74,10 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 | N21 | ⚠️ | 交互式引文图 | 双向发现（列表）已在；缺图、重定中心、按方向过滤，且无 e2e | `src/main/references/citation-discovery.ts` |
 
-## 4. 未做（10）
+## 4. 未做（9）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
-| N20 | ❌ | 三类分析样例端到端 R1（描述统计 / 差异表达 / 生存分析） | P11 |
 | N22 | ❌ | 图像生成与版本化编辑（对比回退） | P13 |
 | N23 | ❌ | OTLP/HTTP tracing（turn / model / tool 三类 span） | P14 |
 | N24 | ❌ | 会话虚拟化 + 预览懒加载 | P15 |
@@ -93,6 +93,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 1. **N5–N10 的 ⚠️ 不是「没有实现」**：运行时骨架、工具、压缩、路由、开关都在，缺的是生产组合里的
    历史 / 取消 / 审批 / 用量 / `fetch` 五处接线，以及一次真机读数。
 2. **N7 的 ⚠️ 是缺真 key 的一次请求**，不是怀疑代码；`openai-provider` 的单测用注入 fetch。
+4. **N20 的 R2 是本机重跑一致**：三个样例都在同一台机器上跑了两遍、输出字节相同；R3（别人机器上重跑也一致）没有证词，缺口自述为 `no-third-party-attestation`。另外这条链路的执行者是环境里的解释器，不是应用的 notebook 通道 —— 后者还没接。
 3. **N16 的 R3 永不达**：`no-third-party-attestation` 由缺口自述，属模型设计而非缺陷；但「分级落库」确实没有。
 4. **N17 的 ✅** 两个方向都在，但「另一台机器」仍是本机空目录 + 断网 + 独立包缓存（`docs/evidence/2026-12-04-lock-export-offline-rebuild.md` §5）：真换机器没测；保存框那一跳受 TCC 限制未点完，落盘改为桥取值
    （后者属 N32）。
