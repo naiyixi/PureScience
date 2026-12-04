@@ -163,6 +163,11 @@ describe('references IPC: the screening surface', () => {
         'references:read-integrity-summary',
         // B2: the citation walk from one stored record.
         'references:discover-citations',
+        // P12: the walk's second step (a handle the first step returned), and the citation mark that
+        // v2.6.0 exposed to the window without ever installing.
+        'references:expand-citation-node',
+        'references:mark-cited',
+        'references:clear-cited',
         'references:clear-screening-override',
         'references:create-collection',
         'references:delete-collection',
