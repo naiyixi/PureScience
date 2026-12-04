@@ -11,7 +11,7 @@ import {
 import { modelWeightPath, sha256Of } from './model-weight-cache'
 
 // A manifest on disk, an entry whose bytes we control, and the two facts the settings section needs:
-// what this build ships, and whether a file of the published size is already cached.
+// what this build ships, and whether the cached bytes are the published ones.
 
 const weights = new TextEncoder().encode('pretend local parsing model weights')
 const digest = sha256Of(weights)
@@ -92,30 +92,79 @@ describe('readLocalParsingModels', () => {
         'publisher',
         'publisherMd5',
         'revision',
-        'sha256'
+        'sha256',
+        'state'
       ].sort()
     )
     expect(JSON.stringify(view)).not.toContain('example.invalid')
     expect(JSON.stringify(view)).not.toContain(dir)
   })
 
-  it('calls a model installed only when a file of exactly the published size is cached', async () => {
+  it('calls a model installed only when the cached bytes match the published digest — the right size is not enough', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
     await writeManifest(dir, [entry])
     const read = (): ReturnType<typeof readLocalParsingModels> =>
       readLocalParsingModels({ cacheDir: dir, override: join(dir, 'manifest.json'), fromDir: dir })
-
-    expect((await read()).models[0].installed).toBe(false)
-
     const path = modelWeightPath(dir, entry.id)
     await mkdir(dirname(path), { recursive: true })
+
+    // Nothing cached: not installed, and the state says nothing is there rather than something is wrong.
+    expect((await read()).models[0]).toMatchObject({ installed: false, state: 'absent' })
+
+    // A truncated file at the right name is not the published bytes.
     await writeFile(path, weights.subarray(0, 4))
-    expect((await read()).models[0].installed).toBe(false)
+    expect((await read()).models[0]).toMatchObject({ installed: false, state: 'mismatch' })
+
+    // One byte flipped, length unchanged: the case a size comparison cannot see, and the one the load path
+    // already refuses — the reading a panel shows must not disagree with it.
+    const tampered = weights.slice()
+    tampered[3] = tampered[3] ^ 0xff
+    await writeFile(path, tampered)
+    expect((await stat(path)).size).toBe(entry.bytes)
+    expect((await read()).models[0]).toMatchObject({ installed: false, state: 'mismatch' })
 
     await writeFile(path, weights)
-    expect((await read()).models[0].installed).toBe(true)
-    // The restored run of the same question: presence by size, and the digest is checked when it matters.
-    expect((await stat(path)).size).toBe(entry.bytes)
+    expect((await read()).models[0]).toMatchObject({ installed: true, state: 'verified' })
+  })
+
+  it('names something that is not a regular file as unreadable, not as absent', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    await writeManifest(dir, [entry])
+    const path = modelWeightPath(dir, entry.id)
+    await mkdir(path, { recursive: true })
+    const view = await readLocalParsingModels({
+      cacheDir: dir,
+      override: join(dir, 'manifest.json'),
+      fromDir: dir
+    })
+    // "unreadable" is not "not here": the next step is the same (download replaces it), but the words differ.
+    expect(view.models[0]).toMatchObject({ installed: false, state: 'unreadable' })
+  })
+
+  it('repairs a mismatched weight through the download the panel offers, and reads verified afterwards', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    await writeManifest(dir, [entry])
+    const read = (): ReturnType<typeof readLocalParsingModels> =>
+      readLocalParsingModels({ cacheDir: dir, override: join(dir, 'manifest.json'), fromDir: dir })
+    const path = modelWeightPath(dir, entry.id)
+    await mkdir(dirname(path), { recursive: true })
+    const tampered = weights.slice()
+    tampered[0] = tampered[0] ^ 0x01
+    await writeFile(path, tampered)
+    expect((await read()).models[0].state).toBe('mismatch')
+
+    const outcome = await downloadLocalParsingModel({
+      id: entry.id,
+      consent: true,
+      cacheDir: dir,
+      override: join(dir, 'manifest.json'),
+      fromDir: dir,
+      streamWeights: async (_url, dest) => {
+        await writeFile(dest, weights)
+      }
+    })
+    expect(outcome.status).toBe('downloaded')
+    expect((await read()).models[0]).toMatchObject({ installed: true, state: 'verified' })
   })
 })
 

@@ -8,9 +8,12 @@
  *     settings panel that leaks folder layout is a settings panel that leaks user names.
  *   * it does not decide what may be downloaded. The refusal rules live in `planWeightDownload`, which the
  *     fetch primitive owns; this module maps a manifest entry onto the primitive's spec and hands it over.
- *   * it does not claim a model is verified because a file exists. `installed` means "a file of exactly
- *     the published size is cached"; the digest is checked when the weight is fetched and when it is
- *     loaded. A byte count is evidence of presence, and is named as exactly that.
+ *   * it does not claim a model is verified because a file exists. `installed` below is the *same verdict a
+ *     load gets* — the published digest recomputed over the cached bytes — so a weight that was truncated or
+ *     edited after it was downloaded reads as "not on this machine" here rather than as present-but-unusable,
+ *     and the download control comes back. Two surfaces disagreeing about the same file is what leaves a
+ *     reader with nothing to do: the parse fails, and the panel that could refetch it says it is already
+ *     there.
  */
 
 import { stat } from 'node:fs/promises'
@@ -39,8 +42,19 @@ export type LocalParsingModelView = Readonly<{
   kind: ModelWeightEntry['kind']
   sha256: string
   publisherMd5?: string
-  /** A file of exactly the published size is cached. Not a digest check — see the module header. */
+  /**
+   * True only when the cached bytes match the published digest — the same question `resolveVerifiedLocalParsingWeight`
+   * answers for a load. False for absent, mismatch and unreadable alike: each of those ends with the download
+   * control offered, which is the only way out of all three.
+   */
   installed: boolean
+  /**
+   * Which of the five states the cached bytes are in, named rather than collapsed into the boolean: "nothing
+   * cached" and "there but not the published bytes" lead to different words and the same next step.
+   * `unverifiable` cannot arise here — these rows exist only for entries of a usable manifest, so the published
+   * digest is always known.
+   */
+  state: LocalParsingWeightVerdict['state']
 }>
 
 export type LocalParsingModelsView = Readonly<{
@@ -57,15 +71,6 @@ export type LocalParsingDownloadView = Readonly<{
   message: string
 }>
 
-const installedBytesFor = async (cacheDir: string, spec: WeightSpec): Promise<boolean> => {
-  try {
-    const stats = await stat(modelWeightPath(cacheDir, spec.modelId))
-    return stats.size === spec.bytes
-  } catch {
-    return false
-  }
-}
-
 /** Maps a manifest entry onto the fetch primitive's spec. Field names differ; the meaning does not. */
 export const weightSpecForEntry = (entry: ModelWeightEntry): WeightSpec => ({
   modelId: entry.id,
@@ -76,12 +81,48 @@ export const weightSpecForEntry = (entry: ModelWeightEntry): WeightSpec => ({
 })
 
 /**
+ * The digest question about bytes that are already on disk, against a digest that is already known.
+ *
+ * Split out from the manifest lookup so the two callers that ask it — a load, and the settings reading —
+ * do not each re-read the manifest, and so both get the same five states from the same code. A matching
+ * byte count is not a matching file: the size is reported, never used as a short-circuit.
+ *
+ * Never throws: every way it can fail is a state.
+ */
+export const verifyCachedWeightBytes = async (input: {
+  path: string
+  expectedSha256: string
+}): Promise<LocalParsingWeightVerdict> => {
+  const { path, expectedSha256 } = input
+  let bytes: number
+  try {
+    const info = await stat(path)
+    if (!info.isFile()) {
+      return { state: 'unreadable', path, detail: 'the cached weight is not a regular file' }
+    }
+    bytes = info.size
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'ENOENT') return { state: 'absent', path }
+    return { state: 'unreadable', path, detail: describeError(error) }
+  }
+
+  let actualSha256: string
+  try {
+    actualSha256 = await sha256OfFile(path)
+  } catch (error) {
+    return { state: 'unreadable', path, detail: describeError(error) }
+  }
+  if (actualSha256 !== expectedSha256) {
+    return { state: 'mismatch', path, expectedSha256, actualSha256 }
+  }
+  return { state: 'verified', path, bytes, sha256: actualSha256 }
+}
+
+/**
  * What a *load* may conclude about the bytes it is about to hand an engine.
  *
- * `installed` above is a byte count, and is named as exactly that. A cache entry that is being handed to
- * an engine is a different question: the file may have been truncated, replaced, or edited after the
- * download verified it. So the digest published in the shipped manifest is recomputed here — a matching
- * byte count is not a matching file.
+ * The settings reading asks the same question of the same file (see `readLocalParsingModels`): one verdict,
+ * two surfaces, so a cache entry cannot read as installed in one place and unusable in the other.
  *
  * The five outcomes stay distinct because they demand different words on screen:
  *   absent       — nothing cached; a download is the next step.
@@ -131,28 +172,7 @@ export const resolveVerifiedLocalParsingWeight = async (input: {
     }
   }
 
-  let bytes: number
-  try {
-    const info = await stat(path)
-    if (!info.isFile()) {
-      return { state: 'unreadable', path, detail: 'the cached weight is not a regular file' }
-    }
-    bytes = info.size
-  } catch (error) {
-    if ((error as { code?: string } | null)?.code === 'ENOENT') return { state: 'absent', path }
-    return { state: 'unreadable', path, detail: describeError(error) }
-  }
-
-  let actualSha256: string
-  try {
-    actualSha256 = await sha256OfFile(path)
-  } catch (error) {
-    return { state: 'unreadable', path, detail: describeError(error) }
-  }
-  if (actualSha256 !== entry.sha256) {
-    return { state: 'mismatch', path, expectedSha256: entry.sha256, actualSha256 }
-  }
-  return { state: 'verified', path, bytes, sha256: actualSha256 }
+  return verifyCachedWeightBytes({ path, expectedSha256: entry.sha256 })
 }
 
 const describeError = (error: unknown): string =>
@@ -160,7 +180,12 @@ const describeError = (error: unknown): string =>
 
 /**
  * What the settings section shows: the reading of the shipped manifest (including the two ways it can be
- * unusable) plus, for every entry, whether a file of the published size is already cached.
+ * unusable) plus, for every entry, the verdict on the bytes it would hand an engine.
+ *
+ * The verdict is the load's, not a byte count: `installed` is true only when the published digest matches the
+ * cached file, and `state` names which of the five outcomes it was. That is more work than `stat` (one hash per
+ * cached model, ~0.36 s for the 298 MB asset on this machine) and it is the only reading that cannot tell a
+ * reader "it is on this machine" while the parse path refuses the same file.
  */
 export const readLocalParsingModels = async (input: {
   cacheDir: string
@@ -175,17 +200,25 @@ export const readLocalParsingModels = async (input: {
   })
   const entries = reading.state?.state === 'usable' ? reading.state.manifest.entries : []
   const models = await Promise.all(
-    entries.map(async (entry) => ({
-      id: entry.id,
-      revision: entry.revision,
-      publisher: entry.publisher,
-      bytes: entry.bytes,
-      license: entry.license,
-      kind: entry.kind,
-      sha256: entry.sha256,
-      ...(entry.publisherMd5 ? { publisherMd5: entry.publisherMd5 } : {}),
-      installed: await installedBytesFor(input.cacheDir, weightSpecForEntry(entry))
-    }))
+    entries.map(async (entry) => {
+      // The manifest was just read: ask the digest question directly rather than looking the entry up again.
+      const verdict = await verifyCachedWeightBytes({
+        path: modelWeightPath(input.cacheDir, entry.id),
+        expectedSha256: entry.sha256
+      })
+      return {
+        id: entry.id,
+        revision: entry.revision,
+        publisher: entry.publisher,
+        bytes: entry.bytes,
+        license: entry.license,
+        kind: entry.kind,
+        sha256: entry.sha256,
+        ...(entry.publisherMd5 ? { publisherMd5: entry.publisherMd5 } : {}),
+        installed: verdict.state === 'verified',
+        state: verdict.state
+      }
+    })
   )
   return { report: reading.report, models }
 }

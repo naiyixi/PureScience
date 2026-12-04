@@ -25324,3 +25324,62 @@ stdout 镜像，卡住时同样不会落下 ⇒ 它无法区分「叫过托盘�
 - ② W0 收口：N4（发 2.33.12）—— 四文件 + 隔离树全量门禁（`scripts/release-gate.sh <sha>`）+ tag 与 main 同推 + Release 页核验。
   发版窗口前先 `hermes cron pause` 挡并发，并确认没有在飞车道。
 - ③ 若发版窗口里发现新红：按「失败文件是否本笔碰过」定性，别把夹具的载荷上限当产品缺陷。
+
+## 三百六十一、本轮追加（执行器，2026-12-04 21:1x–22:0x）—— 设置页那句「在本机」问的是载入的同一个判决
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `HEAD(主检出) = probe/upgrade-instrument-and-sweep`（11-24 旧线，**不是 main**）、`origin/main == 0a51b974d`
+  （会话 20:48 那笔），工作树 **138 个路径仍是会话在制**（`src/main/settings/**`、`src/shared/**`、`session-package`、
+  `i18n/**`、`preload`、`ipc.ts`、`renderer/pages/settings/**` …）⇒ **一个字节没碰**；本轮全部工作在
+  `/tmp/ps-m2-surfaces`（`origin/main` 的隔离工作树，`node_modules` 软链主树）里做，收尾删除。
+- 上一轮（19:1x）两笔的判决现取：`Nightly` @ `9c5a776ed`（`47323379617`）**success**；
+  `Windows Full Test`（`47323379291`）**failure**，分片 3/8 唯一失败集合是 `environment-lock-export.test.ts`
+  5 例（会话 18:0x 的 notebook 导出，**不是本轮上一笔的代码**）；会话随后 `0a51b974d` 收口，其
+  `Windows Full Test`（`47337897513`）**success**。⇒ 上一笔的引擎改动双车道无红，无需重做。
+- 队列：B 段仍只剩 M2（A7 ✅ / S3 ✅）；M2 剩下可离线推进的是「三面读数一致」，不是新面。
+
+### 一 交付（`local-parsing-models.ts`）
+
+1. **缺口**：设置页 `installed` =「缓存里有个字节数相等的文件」；上一轮之后载入路径对同一份字节核摘要、不符即具名拒答。
+   两个面各说各话 ⇒ 权重被改坏时设置页写「在本机」、**因此不给下载按钮**，读图报 `weight-checksum-mismatch`，
+   用户手上没有任何恢复路径。
+2. **修法**：抽出 `verifyCachedWeightBytes({ path, expectedSha256 })`（五态、**字节数只读不作短路**），载入路径
+   `resolveVerifiedLocalParsingWeight` 与设置页读数 `readLocalParsingModels` **共用**它；视图新增具名 `state`，
+   `installed = state === 'verified'`。界面文案与交互零改动 —— `installed` 为假时既有的「未安装」徽标与下载控件就会出现，
+   那正是恢复路径。删掉只剩 size 比较的 `installedBytesFor`。
+3. **测试** +3 例（替换原「按字节数判 installed」1 例）：同长翻字节 ⇒ `mismatch`；路径是目录 ⇒ `unreadable`；
+   坏字节 → `downloadLocalParsingModel` 真下载 → 再读 `verified`。
+
+### 二 真机读数（真 298,662,033 字节资产，本机现取）
+
+自家镜像取回（`http=206`，约 0.55 MB/s），`shasum -a 256` = `8ebc7db1…3b431d2b` 与随包清单逐字符相同；按生产缓存布局落盘后直接调
+`readLocalParsingModels`：
+
+```
+GOOD {"installed":true,"state":"verified","bytes":298662033} ms=321
+BAD  {"installed":false,"state":"mismatch","bytes":298662033} ms=242
+```
+
+BAD 是同一份复制后翻**第 1000 字节**（长度不变）—— 改前那种「只比字节数」的实现对它答 `installed: true`。
+
+### 三 门禁
+
+`vitest src/main/engines` 9 files / **89 passed**；连同 `LocalParsingModelsSection.render.test.tsx` 10 files / **93 passed**；
+全量 `vitest run` **1582 files / 19,740 passed / 232 skipped / 0 failed**（EXIT=0，549.9 s）；`typecheck:node` / `typecheck:web`
+**0 / 0**；`eslint --no-cache` 两文件 0；变异两处各转红（`installed: true` 恒真 ⇒ 2 红；摘要比较换 `bytes <= 0` ⇒ 3 红），
+还原后全绿；`pre-push-checks.sh` 见证据档。
+
+### 四 边界与具名未办
+
+1. **无真窗口读数**：判据 = 装机版把缓存里那份权重改一字节 → 设置页该行从「在本机」变「未安装」并出现「下载并校验」。
+2. **屏幕不解释为什么**：徽标只有两态，`mismatch` 与 `absent` 同一句话；写进文案要动 9 语文案，而 `i18n/**` 当前被会话占着。
+3. 读表代价 = 每条已缓存模型一次哈希（298 MB 约 0.24–0.32 s，面板每次打开一次），暂未记忆化。
+4. M2 验收③④（卸载保留派生结果 / 重装命中缓存且可见 0 下载）仍是 UI+IPC 面，卡在会话占用的 `settings/**`；
+   ⑤（断网复跑解析与浏览）要真窗口，两者都留给会话落定后。
+
+### 五 下一轮第一步
+
+- ① 读本笔的 `Nightly` + `Windows Full Test`（按完整 40 位 SHA）；红了先判「失败文件是否本笔碰过」。
+- ② M2 下一件：等 `src/main/settings/**` 与 `i18n/**` 落定后做验收③④（卸载/重装），或先做 ⑤ 的断网真窗口读数。
+- ③ W0 的 2.33.12 认证版按 11-28 排期 12-04 到期，四件套与基线六项数字仍未落档 —— 发版窗口归会话，本轮不动。
