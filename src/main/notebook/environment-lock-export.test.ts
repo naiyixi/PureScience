@@ -1,9 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { assessLockText, exportEnvironmentLock } from './environment-lock-export'
+import {
+  assessLockText,
+  exportEnvironmentLock,
+  listCachedPackageFiles
+} from './environment-lock-export'
 import { envPrefix, pythonBin, rBin } from './runtime-paths'
 
 const LINE =
@@ -56,7 +60,9 @@ describe('exportEnvironmentLock', () => {
     // every case there, which is exactly how this file failed its first Windows shard.
     const root = makeRoot()
     expect(envPrefix(root, 'kras-chart', 'win32')).toBe(join(root, 'envs', 'kras-chart'))
-    expect(envPrefix(root, 'default-python', 'win32')).not.toBe(join(root, 'envs', 'default-python'))
+    expect(envPrefix(root, 'default-python', 'win32')).not.toBe(
+      join(root, 'envs', 'default-python')
+    )
   })
 
   it('exports what micromamba lists, and reports the cache the way an importer would read it', async () => {
@@ -258,5 +264,55 @@ describe('assessLockText', () => {
     )
 
     expect(assessment).toMatchObject({ status: 'assessed', cached: 0 })
+  })
+})
+
+describe('listCachedPackageFiles', () => {
+  // The list decides `offlineRestorable`, so where it looks IS the claim. micromamba keeps tarballs under
+  // pkgs/<protocol>/<host>/<channel>/<subdir>/, and reading only the top level made a machine holding every
+  // tarball report "0 cached, 498 missing" (measured on default-python: 1168 .conda files, 3 top-level
+  // entries). Both layouts therefore have to be read.
+  it('counts the flat layout the app seeds bundles into', () => {
+    const cache = join(makeRoot(), 'pkgs')
+    mkdirSync(cache, { recursive: true })
+    writeFileSync(join(cache, 'numpy-2.1.0-py312h1.conda'), '')
+
+    expect(listCachedPackageFiles(cache)).toEqual(['numpy-2.1.0-py312h1.conda'])
+  })
+
+  it('counts tarballs micromamba keeps under its protocol directories', () => {
+    const cache = join(makeRoot(), 'pkgs')
+    const nested = join(
+      cache,
+      'https',
+      'mirrors.tuna.tsinghua.edu.cn',
+      'anaconda',
+      'cloud',
+      'conda-forge',
+      'osx-arm64'
+    )
+    mkdirSync(nested, { recursive: true })
+    writeFileSync(join(nested, 'openssl-3.6.5-h55eecbc_0.conda'), '')
+    mkdirSync(join(cache, 'cache'), { recursive: true })
+    writeFileSync(join(cache, 'cache', '039824cd.json'), '{}')
+
+    expect(listCachedPackageFiles(cache)).toContain('openssl-3.6.5-h55eecbc_0.conda')
+  })
+
+  it('ignores dot entries and does not follow symlinks', () => {
+    const root = makeRoot()
+    const cache = join(root, 'pkgs')
+    mkdirSync(cache, { recursive: true })
+    const elsewhere = join(root, 'elsewhere')
+    mkdirSync(elsewhere, { recursive: true })
+    writeFileSync(join(elsewhere, 'planted-1.0-0.conda'), '')
+    writeFileSync(join(cache, '.hidden.conda'), '')
+    symlinkSync(elsewhere, join(cache, 'linked'))
+
+    expect(listCachedPackageFiles(cache)).toEqual([])
+  })
+
+  it('answers an absent cache with an empty list instead of throwing', () => {
+    expect(listCachedPackageFiles(join(makeRoot(), 'nope'))).toEqual([])
   })
 })

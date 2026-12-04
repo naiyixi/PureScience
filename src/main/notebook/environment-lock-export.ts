@@ -180,13 +180,40 @@ export const exportEnvironmentLock = async (
   }
 }
 
-/** The package-cache file names, read straight from the shared cache directory. */
+/**
+ * The package-cache file names, read from the shared cache directory **and its protocol subdirectories**.
+ *
+ * Why the walk: micromamba stores tarballs where their URL says they came from — `pkgs/https/<host>/
+ * <channel>/<subdir>/<name>.conda` — while the app seeds bundles flat as `pkgs/<name>.conda`. Reading only
+ * the top level therefore reports "0 cached, 498 missing" on a machine that physically holds every tarball
+ * (measured: 1168 `.conda` files under `pkgs/https/` against 3 top-level entries). Since this list is what
+ * decides `offlineRestorable`, a top-level-only read turns a provable rebuild into a refusal.
+ *
+ * Bounded and fail-soft: fixed depth, no symlink following, any unreadable directory just ends that branch.
+ */
 export const listCachedPackageFiles = (pkgsCacheDir: string): string[] => {
-  try {
-    return readdirSync(pkgsCacheDir).filter((name) => !name.startsWith('.'))
-  } catch {
-    return []
+  const found = new Set<string>()
+  const visit = (dir: string, depth: number): void => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue
+      // A symlink is neither followed nor counted: the cache must be readable on its own.
+      if (entry.isSymbolicLink()) continue
+      if (entry.isDirectory()) {
+        // pkgs/<protocol>/<host>/<channel>/<subdir>/<file> is the deepest layout in use; one spare level.
+        if (depth < 7) visit(`${dir}/${entry.name}`, depth + 1)
+        continue
+      }
+      if (entry.isFile()) found.add(entry.name)
+    }
   }
+  visit(pkgsCacheDir, 0)
+  return [...found]
 }
 
 export type ExplicitLockAssessment =
