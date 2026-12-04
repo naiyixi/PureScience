@@ -495,6 +495,20 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     'オフ：キャッシュにないパッケージは欠落として報告され、何も作成されません。オン：ロック内の URL からダウンロードし、検証後に使用します。',
   'runtimes.importLockAction': 'インポート',
+  'runtimes.exportLock': 'lock を書き出す',
+  'runtimes.exportLockBusy': '書き出し中…',
+  'runtimes.exportLockSaved':
+    '{count} 個のパッケージの再構築可能な lock を書き出しました（{cached} 個はこの環境にあり）',
+  'runtimes.exportLockFailed': '書き出しに失敗しました：{message}',
+  'runtimes.exportLockUnavailable': 'この lock は作成できません：{detail}',
+  'runtimes.assessLock': 'lock を確認',
+  'runtimes.assessLockBusy': '確認中…',
+  'runtimes.assessLockFailed': '確認に失敗しました：{message}',
+  'runtimes.lockOfflineOk':
+    'この lock の {total} 個のパッケージはすべて手元にあります（{cached} 個がキャッシュ済み）。オフラインでも再構築できます。',
+  'runtimes.lockNeedsDownload':
+    'この lock は {total} 個のパッケージを指しています。{cached} 個はキャッシュ済みで、残り {missing} 個は再構築にダウンロードが必要です。',
+  'runtimes.lockRefused': 'この lock は読めません：{detail}',
   'runtimes.importLockBusy': 'インポート中…',
   'runtimes.importLockImported':
     '「{name}」をインポートしました — {total} 個のパッケージ（キャッシュ {fromCache} 個、ダウンロード {downloaded} 個）。',

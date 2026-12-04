@@ -211,6 +211,8 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
   query: ['run'],
   search: ['query', 'evidence'],
   runtime: [
+    'assess-lock',
+    'export-lock',
     'import-lock',
     'manage-named-environments',
     'manage-packages',
@@ -378,7 +380,7 @@ describe('renderer surface inventory', () => {
     // 517 with the session record sheet (sessions.recordSheet, ELECTRON): one preload method, read-only.
     // 516 with the built-in runtime switch (settings.setBuiltinAgent, LOCAL): one preload method for the one
     // contract, so the inventory and the catalog move together.
-    expect(electronPaths).toHaveLength(517)
+    expect(electronPaths).toHaveLength(519)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -399,7 +401,7 @@ describe('renderer surface inventory', () => {
     // directions a package travels in are local Web invoke channels now, so the generated map carries them.
     // 383 with reading text out of an image (pdf.ocr, LOCAL): one more invoke entry in the generated map.
     // 391 with settings.installHermes — the fifth framework also installs, through pipx rather than npm.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(395)
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(397)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -453,7 +455,7 @@ describe('renderer surface inventory', () => {
     // sealed recipe on this machine, so a paired browser is refused before dispatch.
     // 147 with settings:set-builtin-agent (LOCAL): a remote browser asking to change which runtime serves
     // sessions on this machine is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(147)
+    expect(expectedRemoteLocalOnly).toHaveLength(149)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

@@ -422,6 +422,19 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     '關閉：快取中沒有的套件會回報為缺少，不建立環境。開啟：依鎖定檔中的網址下載，驗證通過後才使用。',
   'runtimes.importLockAction': '匯入',
+  'runtimes.exportLock': '匯出 lock',
+  'runtimes.exportLockBusy': '正在匯出…',
+  'runtimes.exportLockSaved': '已匯出 {count} 個套件的可重建鎖（本機已有 {cached} 個）',
+  'runtimes.exportLockFailed': '匯出失敗：{message}',
+  'runtimes.exportLockUnavailable': '無法匯出這份 lock：{detail}',
+  'runtimes.assessLock': '預檢',
+  'runtimes.assessLockBusy': '正在預檢…',
+  'runtimes.assessLockFailed': '預檢失敗：{message}',
+  'runtimes.lockOfflineOk':
+    '這份 lock 的 {total} 個套件本機都有（{cached} 個命中快取），斷網也能重建。',
+  'runtimes.lockNeedsDownload':
+    '這份 lock 有 {total} 個套件，本機快取命中 {cached} 個；還有 {missing} 個需要下載才能重建。',
+  'runtimes.lockRefused': '這份 lock 讀不了：{detail}',
   'runtimes.importLockBusy': '正在匯入…',
   'runtimes.importLockImported':
     '已匯入「{name}」——共 {total} 個套件（快取命中 {fromCache} 個，下載 {downloaded} 個）。',

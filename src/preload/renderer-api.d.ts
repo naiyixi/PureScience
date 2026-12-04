@@ -1432,6 +1432,43 @@ export interface PureScienceAPI {
     // exists and its interpreter verified; 'incomplete' means NOTHING was created and `coverage.missing`
     // names every entry that could not be satisfied (absent + offline, download failure, bad md5).
     importLock(request: ImportLockRequest): Promise<ImportLockResult>
+    // P8: the rebuildable @EXPLICIT lock for one installed environment. 'unavailable' names why it could
+    // not be produced (no micromamba / no such environment / no interpreter / empty or malformed listing),
+    // and an 'exported' result carries the same cache assessment an importer would compute.
+    exportLock(request: { name: string; languages: Array<'python' | 'r'> }): Promise<
+      | {
+          status: 'exported'
+          lockText: string
+          language: 'python' | 'r'
+          prefix: string
+          packageCount: number
+          restore: { total: number; cached: number; missing: string[]; offlineRestorable: boolean }
+          exportedAt: string
+        }
+      | {
+          status: 'unavailable'
+          reason:
+            | 'micromamba-missing'
+            | 'no-environment'
+            | 'no-interpreter'
+            | 'empty-lock'
+            | 'malformed-lock'
+          detail: string
+          attempted?: Array<{ language: 'python' | 'r'; prefix: string }>
+        }
+    >
+    // P8: the pre-flight an importer runs on a pasted lock: how many tarballs it names, how many are
+    // already here, which are not, and whether a machine with no network could still rebuild from it.
+    assessLock(request: { lockText: string }): Promise<
+      | {
+          status: 'assessed'
+          total: number
+          cached: number
+          missing: string[]
+          offlineRestorable: boolean
+        }
+      | { status: 'refused'; reason: 'empty' | 'malformed'; detail: string }
+    >
     // Audit P0-8: the named environments (what notebooks select from) and removal of one. Removal is
     // refused while a live kernel uses the env — the rejection message says so.
     manageNamedEnvironments(request: NamedEnvironmentRequest): Promise<NamedEnvironmentResult>

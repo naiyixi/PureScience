@@ -490,6 +490,20 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     '끄면 캐시에 없는 패키지는 누락으로 보고되고 아무것도 생성되지 않습니다. 켜면 잠금 파일의 URL에서 내려받아 검증한 뒤 사용합니다.',
   'runtimes.importLockAction': '가져오기',
+  'runtimes.exportLock': 'lock 내보내기',
+  'runtimes.exportLockBusy': '내보내는 중…',
+  'runtimes.exportLockSaved':
+    '패키지 {count}개의 재구성 가능한 lock을 내보냈습니다({cached}개는 이 컴퓨터에 있음)',
+  'runtimes.exportLockFailed': '내보내기 실패: {message}',
+  'runtimes.exportLockUnavailable': '이 lock을 만들 수 없습니다: {detail}',
+  'runtimes.assessLock': 'lock 점검',
+  'runtimes.assessLockBusy': '점검 중…',
+  'runtimes.assessLockFailed': '점검 실패: {message}',
+  'runtimes.lockOfflineOk':
+    '이 lock의 패키지 {total}개가 모두 이 컴퓨터에 있습니다(캐시 {cached}개). 오프라인에서도 재구성됩니다.',
+  'runtimes.lockNeedsDownload':
+    '이 lock은 패키지 {total}개를 가리킵니다. {cached}개는 캐시에 있고, {missing}개는 재구성하려면 내려받아야 합니다.',
+  'runtimes.lockRefused': '이 lock을 읽을 수 없습니다: {detail}',
   'runtimes.importLockBusy': '가져오는 중…',
   'runtimes.importLockImported':
     '“{name}”을(를) 가져왔습니다 — 패키지 {total}개(캐시 {fromCache}개, 내려받기 {downloaded}개).',

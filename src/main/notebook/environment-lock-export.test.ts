@@ -1,0 +1,249 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { assessLockText, exportEnvironmentLock } from './environment-lock-export'
+
+const LINE =
+  'https://conda.anaconda.org/conda-forge/osx-arm64/_openmp_mutex-4.5-7_kmp_llvm.conda#a44032f282e7d2acdeb1c240308052dd'
+const LINE_TWO =
+  'https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda#3845f3d75991bae0fb90884662f4327c'
+const LISTING = `# This file may be used to create an environment
+@EXPLICIT
+${LINE}
+${LINE_TWO}
+`
+
+const roots: string[] = []
+
+const makeRoot = (): string => {
+  const root = mkdtempSync(join(tmpdir(), 'ps-lock-export-'))
+  roots.push(root)
+  return root
+}
+
+/** An environment prefix that looks installed: conda-meta plus the interpreter the caller would use. */
+const makeEnvironment = (
+  root: string,
+  name: string,
+  interpreter: 'python' | 'r' | 'none'
+): string => {
+  const prefix = join(root, 'envs', name)
+  mkdirSync(join(prefix, 'conda-meta'), { recursive: true })
+  if (interpreter === 'none') return prefix
+  mkdirSync(join(prefix, 'bin'), { recursive: true })
+  // The interpreter the exporter checks for: `bin/python` on Unix, `bin/R` for R. (Not `python3` — the
+  // conda prefix ships `python`, and checking the wrong name would report every environment as unusable.)
+  writeFileSync(join(prefix, 'bin', interpreter === 'python' ? 'python' : 'R'), '')
+  return prefix
+}
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+describe('exportEnvironmentLock', () => {
+  it('exports what micromamba lists, and reports the cache the way an importer would read it', async () => {
+    const root = makeRoot()
+    const prefix = makeEnvironment(root, 'default-python', 'python')
+    const capture = vi.fn(async () => LISTING)
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        platform: 'darwin',
+        resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+        capture,
+        listCachedFiles: async () => ['_openmp_mutex-4.5-7_kmp_llvm.conda']
+      },
+      { name: 'default-python', languages: ['python'] }
+    )
+
+    expect(capture).toHaveBeenCalledWith([
+      '/opt/homebrew/bin/micromamba',
+      '--no-rc',
+      'list',
+      '--prefix',
+      prefix,
+      '--explicit',
+      '--md5'
+    ])
+    expect(result.status).toBe('exported')
+    if (result.status !== 'exported') return
+    // The saved text is the listing normalized to its package lines: the `#` banner micromamba prints is
+    // commentary about the file, not part of what a restore reads.
+    expect(result.lockText.split('\n').filter((line) => line !== '')).toEqual([
+      '@EXPLICIT',
+      LINE,
+      LINE_TWO
+    ])
+    expect(result.packageCount).toBe(2)
+    expect(result.language).toBe('python')
+    expect(result.prefix).toBe(prefix)
+    expect(result.restore).toEqual({
+      total: 2,
+      cached: 1,
+      missing: ['_python_abi3_support-1.0-hd8ed1ab_3.conda'],
+      offlineRestorable: false
+    })
+  })
+
+  it('says no micromamba is available instead of exporting an empty lock', async () => {
+    const root = makeRoot()
+    makeEnvironment(root, 'default-python', 'python')
+    const capture = vi.fn(async () => LISTING)
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        resolveMicromamba: () => undefined,
+        capture,
+        listCachedFiles: async () => []
+      },
+      { name: 'default-python', languages: ['python'] }
+    )
+
+    expect(capture).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ status: 'unavailable', reason: 'micromamba-missing' })
+  })
+
+  it('distinguishes "no such environment" from "that environment has no interpreter yet"', async () => {
+    const root = makeRoot()
+    const deps = {
+      runtimeRoot: root,
+      resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+      capture: vi.fn(async () => LISTING),
+      listCachedFiles: async () => []
+    }
+
+    const absent = await exportEnvironmentLock(deps, { name: 'nobody', languages: ['python'] })
+    expect(absent).toMatchObject({ status: 'unavailable', reason: 'no-environment' })
+
+    makeEnvironment(root, 'empty-env', 'none')
+    const noInterpreter = await exportEnvironmentLock(deps, {
+      name: 'empty-env',
+      languages: ['python']
+    })
+    expect(noInterpreter).toMatchObject({ status: 'unavailable', reason: 'no-interpreter' })
+  })
+
+  it('falls through to the other language when the first one is not installed there', async () => {
+    const root = makeRoot()
+    const prefix = makeEnvironment(root, 'mixed', 'r')
+    const capture = vi.fn(async () => LISTING)
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        platform: 'darwin',
+        resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+        capture,
+        listCachedFiles: async () => [
+          '_openmp_mutex-4.5-7_kmp_llvm.conda',
+          '_python_abi3_support-1.0-hd8ed1ab_3.conda'
+        ]
+      },
+      { name: 'mixed', languages: ['python', 'r'] }
+    )
+
+    expect(result.status).toBe('exported')
+    if (result.status !== 'exported') return
+    expect(result.language).toBe('r')
+    expect(result.prefix).toBe(prefix)
+    expect(result.restore.offlineRestorable).toBe(true)
+  })
+
+  it('refuses a listing it cannot read rather than saving it as a lock', async () => {
+    const root = makeRoot()
+    makeEnvironment(root, 'default-python', 'python')
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+        capture: async () => 'something went wrong\n',
+        listCachedFiles: async () => []
+      },
+      { name: 'default-python', languages: ['python'] }
+    )
+
+    expect(result).toMatchObject({ status: 'unavailable', reason: 'malformed-lock' })
+  })
+
+  it('names an empty listing as empty, not as malformed', async () => {
+    const root = makeRoot()
+    makeEnvironment(root, 'default-python', 'python')
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+        capture: async () => '@EXPLICIT\n',
+        listCachedFiles: async () => []
+      },
+      { name: 'default-python', languages: ['python'] }
+    )
+
+    expect(result).toMatchObject({ status: 'unavailable', reason: 'empty-lock' })
+  })
+
+  it('reports a failing capture as the reason it could not produce a lock', async () => {
+    const root = makeRoot()
+    makeEnvironment(root, 'default-python', 'python')
+
+    const result = await exportEnvironmentLock(
+      {
+        runtimeRoot: root,
+        resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
+        capture: async () => {
+          throw new Error('micromamba exited 1')
+        },
+        listCachedFiles: async () => []
+      },
+      { name: 'default-python', languages: ['python'] }
+    )
+
+    expect(result).toMatchObject({
+      status: 'unavailable',
+      reason: 'malformed-lock',
+      detail: 'micromamba exited 1'
+    })
+  })
+})
+
+describe('assessLockText', () => {
+  it('answers the import pre-flight from the cache alone', async () => {
+    const assessment = await assessLockText(
+      { listCachedFiles: async () => ['_openmp_mutex-4.5-7_kmp_llvm.conda'] },
+      LISTING
+    )
+
+    expect(assessment).toEqual({
+      status: 'assessed',
+      total: 2,
+      cached: 1,
+      missing: ['_python_abi3_support-1.0-hd8ed1ab_3.conda'],
+      offlineRestorable: false
+    })
+  })
+
+  it('refuses text that is not a lock at all', async () => {
+    const assessment = await assessLockText({ listCachedFiles: async () => [] }, 'hello\n')
+
+    expect(assessment).toMatchObject({ status: 'refused', reason: 'malformed' })
+  })
+
+  it('treats an unreadable cache as an empty one rather than failing the pre-flight', async () => {
+    const assessment = await assessLockText(
+      {
+        listCachedFiles: async () => {
+          throw new Error('cache directory is not there')
+        }
+      },
+      LISTING
+    )
+
+    expect(assessment).toMatchObject({ status: 'assessed', cached: 0 })
+  })
+})

@@ -21,6 +21,11 @@ import {
   type ApplicationCommandRegistrar
 } from '../application-command-router'
 import type { CallerContext } from '../caller-context'
+import type {
+  EnvironmentLockExportRequest,
+  EnvironmentLockExportResult,
+  ExplicitLockAssessment
+} from './environment-lock-export'
 import type { InstallResult } from './package-manager'
 import type { RuntimeSelectionWorkflows } from './runtime-selection-workflows'
 
@@ -113,6 +118,20 @@ const runtimeApplicationCommands = Object.freeze({
     readonly [request: RuntimeImportLockRequest],
     ImportLockResult
   >('runtime:import-lock'),
+  // P8: the rebuildable @EXPLICIT lock for one installed environment. Local-only: it reads THIS machine's
+  // runtime root and the package cache it is answering about.
+  exportLock: defineApplicationCommand<
+    'runtime:export-lock',
+    readonly [request: EnvironmentLockExportRequest],
+    EnvironmentLockExportResult
+  >('runtime:export-lock'),
+  // P8: the pre-flight an import dialog runs on a pasted lock — how many tarballs are already here, which
+  // ones are not, and whether a machine with no network could still rebuild from it. Read-only.
+  assessLock: defineApplicationCommand<
+    'runtime:assess-lock',
+    readonly [request: { lockText: string }],
+    ExplicitLockAssessment
+  >('runtime:assess-lock'),
   // Audit P0-8: the named environments a notebook can select, and removal of one. Local-only for the
   // same reason as the import: it reads and writes THIS machine's runtime root.
   manageNamedEnvironments: defineApplicationCommand<
@@ -134,6 +153,10 @@ const runtimeApplicationCommands = Object.freeze({
 
 const runtimeApplicationCommandGroup = defineApplicationCommandGroup('runtime', [
   runtimeApplicationCommands.describeUsage,
+  // The catalog lists the runtime group in channel order, so the group itself has to be built in that order:
+  // the pair sits between `describe-usage` and `get-enablement` because that is where the channel sorts.
+  runtimeApplicationCommands.exportLock,
+  runtimeApplicationCommands.assessLock,
   runtimeApplicationCommands.getEnablement,
   runtimeApplicationCommands.importLock,
   runtimeApplicationCommands.listEnvironments,
@@ -211,6 +234,14 @@ const registerRuntimeApplicationCommands = (
       'runtime:import-lock': (invocation) => {
         requireLocalCaller(invocation.callerContext)
         return dependencies.workflows.importLock(invocation.args[0])
+      },
+      'runtime:export-lock': (invocation) => {
+        requireLocalCaller(invocation.callerContext)
+        return dependencies.workflows.exportLock(invocation.args[0])
+      },
+      'runtime:assess-lock': (invocation) => {
+        requireLocalCaller(invocation.callerContext)
+        return dependencies.workflows.assessLock(invocation.args[0])
       },
       'runtime:manage-named-environments': (invocation) => {
         requireLocalCaller(invocation.callerContext)

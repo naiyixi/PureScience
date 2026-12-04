@@ -59,6 +59,19 @@ const createWorkflows = (): RuntimeSelectionWorkflows => ({
   survey: vi.fn(async () => [survey]),
   listEnvironments: vi.fn(async () => ({ python: [], r: [] })),
   listPackages: vi.fn(async () => [{ name: 'numpy', version: '2.1.3' }]),
+  // P8: the group owns an export/assessment pair, so the double needs both.
+  exportLock: vi.fn(async () => ({
+    status: 'unavailable' as const,
+    reason: 'no-environment' as const,
+    detail: 'not configured in this test'
+  })),
+  assessLock: vi.fn(async () => ({
+    status: 'assessed' as const,
+    total: 1,
+    cached: 1,
+    missing: [],
+    offlineRestorable: true
+  })),
   listPackageCounts: vi.fn(async () => ({ managed: 1 })),
   setSelection: vi.fn(async () => survey),
   getEnablement: vi.fn(async () => ({ enabled: {}, installAuthorized: {} })),
@@ -102,13 +115,14 @@ const install = (
 }
 
 describe('runtime application commands', () => {
-  it('installs the exact 15-command group and dispatches a remote-safe survey', async () => {
+  it('installs the exact 17-command group and dispatches a remote-safe survey', async () => {
     const { router, workflows } = install()
     const runtimeChannels = RENDERER_CONTRACT_GROUPS.find(
       (group) => group.capability === 'runtime'
     )?.contracts.map((contract) => contract.channel)
 
-    expect(runtimeChannels).toHaveLength(15)
+    // 17 with the environment-lock pair (runtime:export-lock / runtime:assess-lock).
+    expect(runtimeChannels).toHaveLength(17)
     expect(runtimeApplicationCommandGroup.commands.map((command) => command.name)).toEqual(
       runtimeChannels
     )

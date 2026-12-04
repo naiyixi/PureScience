@@ -3063,6 +3063,19 @@ export const zh = {
   'runtimes.importLockAllowDownloadDesc':
     '关闭：缓存里没有的包按缺失报告，不创建环境。开启：按锁里的地址下载，校验通过后才使用。',
   'runtimes.importLockAction': '导入',
+  'runtimes.exportLock': '导出 lock',
+  'runtimes.exportLockBusy': '正在导出…',
+  'runtimes.exportLockSaved': '已导出 {count} 个包的可重建锁（本机已有 {cached} 个）',
+  'runtimes.exportLockFailed': '导出失败：{message}',
+  'runtimes.exportLockUnavailable': '无法导出这份 lock：{detail}',
+  'runtimes.assessLock': '预检',
+  'runtimes.assessLockBusy': '正在预检…',
+  'runtimes.assessLockFailed': '预检失败：{message}',
+  'runtimes.lockOfflineOk':
+    '这份 lock 的 {total} 个包本机都有（{cached} 个命中缓存），断网也能重建。',
+  'runtimes.lockNeedsDownload':
+    '这份 lock 有 {total} 个包，本机缓存命中 {cached} 个；还有 {missing} 个需要下载才能重建。',
+  'runtimes.lockRefused': '这份 lock 读不了：{detail}',
   'runtimes.importLockBusy': '正在导入…',
   'runtimes.importLockImported':
     '已导入“{name}”——共 {total} 个包（缓存命中 {fromCache} 个，下载 {downloaded} 个）。',

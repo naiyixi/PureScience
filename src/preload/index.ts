@@ -1053,6 +1053,13 @@ const api: PureScienceAPI = {
     // discriminated union — 'incomplete' carries the named per-entry reasons and created nothing.
     importLock: (request: ImportLockRequest) =>
       electronRendererContracts.invoke('runtime.importLock', request) as Promise<ImportLockResult>,
+    // P8: the rebuildable @EXPLICIT lock for one installed environment. Read-only; the window saves the
+    // returned text with its own file dialog.
+    exportLock: (request: { name: string; languages: Array<'python' | 'r'> }) =>
+      electronRendererContracts.invoke('runtime.exportLock', request),
+    // P8: the pre-flight an import dialog runs on a pasted lock, before anything is created.
+    assessLock: (request: { lockText: string }) =>
+      electronRendererContracts.invoke('runtime.assessLock', request),
     // Audit P0-8: the named environments (the set notebooks select from) and removal of one — the
     // surface that makes an imported environment manageable instead of a dead end.
     manageNamedEnvironments: (request: NamedEnvironmentRequest) =>

@@ -396,6 +396,7 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
   ]),
   group('runtime', 'runtime', [
     ['describeUsage', 'runtime:describe-usage', WEB, RUNTIME_LANGUAGE_ENV, POSITIONAL],
+    ['exportLock', 'runtime:export-lock', LOCAL], ['assessLock', 'runtime:assess-lock', LOCAL],
     ['getEnablement', 'runtime:get-enablement', WEB, RUNTIME_LANGUAGE, POSITIONAL], ['importLock', 'runtime:import-lock', LOCAL],
     ['listEnvironments', 'runtime:list-environments'],
     ['listPackageCounts', 'runtime:list-package-counts', WEB, RUNTIME_LANGUAGE, POSITIONAL],

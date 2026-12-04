@@ -504,7 +504,9 @@ describe('preload bridge — public surface inventory', () => {
       'routine.remove',
       'routine.setEnabled',
       'routine.upsert',
+      'runtime.assessLock',
       'runtime.describeUsage',
+      'runtime.exportLock',
       'runtime.getEnablement',
       'runtime.importLock',
       'runtime.listEnvironments',
@@ -777,7 +779,7 @@ describe('preload bridge — runtime renderer contract catalog', () => {
 
     // 243 with the deployed-plugin catalogue (specialist.pluginCatalog): one method, one contract.
     // 4.3 追加两条导出署名/许可通道 → 247。
-    expect(runtimeContracts).toHaveLength(252)
+    expect(runtimeContracts).toHaveLength(254)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()

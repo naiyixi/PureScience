@@ -503,6 +503,20 @@ export const es: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     'Desactivado: un paquete que no esté en la caché se informa como faltante y no se crea nada. Activado: se descarga desde la URL del archivo y se verifica antes de usarlo.',
   'runtimes.importLockAction': 'Importar',
+  'runtimes.exportLock': 'Exportar lock',
+  'runtimes.exportLockBusy': 'Exportando…',
+  'runtimes.exportLockSaved':
+    'Se exportó un lock reconstruible de {count} paquetes ({cached} ya están en esta máquina)',
+  'runtimes.exportLockFailed': 'La exportación falló: {message}',
+  'runtimes.exportLockUnavailable': 'Este lock no se puede producir: {detail}',
+  'runtimes.assessLock': 'Comprobar lock',
+  'runtimes.assessLockBusy': 'Comprobando…',
+  'runtimes.assessLockFailed': 'La comprobación falló: {message}',
+  'runtimes.lockOfflineOk':
+    'Los {total} paquetes de este lock ya están aquí ({cached} en la caché), así que se reconstruye sin red.',
+  'runtimes.lockNeedsDownload':
+    'Este lock nombra {total} paquetes; {cached} están en la caché y {missing} habría que descargarlos para reconstruirlo.',
+  'runtimes.lockRefused': 'Este lock no se puede leer: {detail}',
   'runtimes.importLockBusy': 'Importando…',
   'runtimes.importLockImported':
     'Se importó «{name}»: {total} paquetes ({fromCache} desde la caché, {downloaded} descargados).',

@@ -66,6 +66,12 @@ type RuntimeSelectionSettings = {
   removeManualInterpreter(language: NotebookLanguage, path: string): Promise<string[]>
 }
 
+import type {
+  EnvironmentLockExportResult,
+  EnvironmentLockExportRequest,
+  ExplicitLockAssessment
+} from './environment-lock-export'
+
 type RuntimeSelectionWorkflowDeps = {
   settingsService: RuntimeSelectionSettings
   // Resolve lazily so a data-root switch reaches discovery and overlay preparation immediately.
@@ -101,6 +107,11 @@ type RuntimeSelectionWorkflowDeps = {
   // the environment mutation lock all apply, and their named refusals reach the screen verbatim. The
   // dep speaks the installer's own request type (the workflow has already resolved the target env).
   managePackages?: (request: InstallRequest) => Promise<InstallResult>
+  // P8: export an installed environment as an @EXPLICIT lock another machine can rebuild from, and assess a
+  // pasted lock before importing it. Production injects the implementations (they spawn micromamba and read
+  // the package cache); tests inject fakes so neither happens. Absent → guarded error, never a silent no-op.
+  exportLock?: (request: EnvironmentLockExportRequest) => Promise<EnvironmentLockExportResult>
+  assessLock?: (request: { lockText: string }) => Promise<ExplicitLockAssessment>
 }
 
 type RuntimeSelectionWorkflows = {
@@ -144,6 +155,10 @@ type RuntimeSelectionWorkflows = {
   // manage_packages goes through. `envId` identifies the environment the dialog belongs to; the target
   // is resolved by discovery, so a stale id cannot silently retarget the install.
   managePackages(request: RuntimePackageMutation): Promise<InstallResult>
+  // P8: the rebuildable lock for one installed environment (Settings → Runtimes), and the pre-flight an
+  // importer runs on a pasted lock. Both read-only.
+  exportLock(request: EnvironmentLockExportRequest): Promise<EnvironmentLockExportResult>
+  assessLock(request: { lockText: string }): Promise<ExplicitLockAssessment>
 }
 
 // Discovery reports an environment's `envId` as the interpreter's REALPATH — on macOS `/var` is a
@@ -363,6 +378,16 @@ const createRuntimeSelectionWorkflows = (
         throw new Error('Lock import is unavailable (no environment manager configured).')
       }
       return run(request, onProgress)
+    },
+    exportLock: (request) => {
+      const run = deps.exportLock
+      if (!run) throw new Error('Environment lock export is unavailable.')
+      return run(request)
+    },
+    assessLock: (request) => {
+      const run = deps.assessLock
+      if (!run) throw new Error('Environment lock assessment is unavailable.')
+      return run(request)
     },
     manageNamedEnvironments: (request) => {
       const run = deps.manageNamedEnvironments

@@ -3295,6 +3295,20 @@ export const en: Record<ZhKey, string> = {
   'runtimes.importLockAllowDownloadDesc':
     'Off: a package that is not already cached is reported as missing and nothing is created. On: it is downloaded from the URL in the lock and verified before use.',
   'runtimes.importLockAction': 'Import',
+  'runtimes.exportLock': 'Export lock',
+  'runtimes.exportLockBusy': 'Exporting…',
+  'runtimes.exportLockSaved':
+    'Exported a rebuildable lock of {count} packages ({cached} already on this machine)',
+  'runtimes.exportLockFailed': 'Export failed: {message}',
+  'runtimes.exportLockUnavailable': 'This lock cannot be produced: {detail}',
+  'runtimes.assessLock': 'Check lock',
+  'runtimes.assessLockBusy': 'Checking…',
+  'runtimes.assessLockFailed': 'Check failed: {message}',
+  'runtimes.lockOfflineOk':
+    'All {total} packages in this lock are here already ({cached} in the cache), so it rebuilds offline.',
+  'runtimes.lockNeedsDownload':
+    'This lock names {total} packages; {cached} are cached here and {missing} would have to be downloaded to rebuild it.',
+  'runtimes.lockRefused': 'This lock cannot be read: {detail}',
   'runtimes.importLockBusy': 'Importing…',
   'runtimes.importLockImported':
     'Imported “{name}” — {total} packages ({fromCache} from cache, {downloaded} downloaded).',

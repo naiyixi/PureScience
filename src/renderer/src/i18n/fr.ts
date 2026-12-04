@@ -507,6 +507,20 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     'Désactivé : un paquet absent du cache est signalé comme manquant et rien n’est créé. Activé : il est téléchargé depuis l’URL du fichier puis vérifié avant usage.',
   'runtimes.importLockAction': 'Importer',
+  'runtimes.exportLock': 'Exporter le lock',
+  'runtimes.exportLockBusy': 'Exportation…',
+  'runtimes.exportLockSaved':
+    'Lock reconstructible de {count} paquets exporté ({cached} déjà présents sur cette machine)',
+  'runtimes.exportLockFailed': "L'exportation a échoué : {message}",
+  'runtimes.exportLockUnavailable': 'Ce lock ne peut pas être produit : {detail}',
+  'runtimes.assessLock': 'Vérifier le lock',
+  'runtimes.assessLockBusy': 'Vérification…',
+  'runtimes.assessLockFailed': 'La vérification a échoué : {message}',
+  'runtimes.lockOfflineOk':
+    'Les {total} paquets de ce lock sont déjà là ({cached} en cache) : il se reconstruit hors ligne.',
+  'runtimes.lockNeedsDownload':
+    'Ce lock désigne {total} paquets ; {cached} sont en cache et {missing} devraient être téléchargés pour le reconstruire.',
+  'runtimes.lockRefused': 'Ce lock est illisible : {detail}',
   'runtimes.importLockBusy': 'Importation…',
   'runtimes.importLockImported':
     '« {name} » importé — {total} paquets ({fromCache} depuis le cache, {downloaded} téléchargés).',

@@ -124,7 +124,9 @@ describe('Web RPC contract', () => {
       'notebookEnv.repair'
     ])
     expect(invokePaths.filter((path) => path.startsWith('runtime.'))).toEqual([
+      'runtime.assessLock',
       'runtime.describeUsage',
+      'runtime.exportLock',
       'runtime.getEnablement',
       'runtime.importLock',
       'runtime.listEnvironments',

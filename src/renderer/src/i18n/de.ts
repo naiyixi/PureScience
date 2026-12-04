@@ -509,6 +509,20 @@ export const de: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     'Aus: Ein nicht zwischengespeichertes Paket wird als fehlend gemeldet und es wird nichts erstellt. An: Es wird über die URL aus der Lock-Datei geladen und vor der Verwendung geprüft.',
   'runtimes.importLockAction': 'Importieren',
+  'runtimes.exportLock': 'Lock exportieren',
+  'runtimes.exportLockBusy': 'Wird exportiert…',
+  'runtimes.exportLockSaved':
+    'Wiederherstellbares Lock über {count} Pakete exportiert ({cached} bereits hier)',
+  'runtimes.exportLockFailed': 'Export fehlgeschlagen: {message}',
+  'runtimes.exportLockUnavailable': 'Dieses Lock lässt sich nicht erzeugen: {detail}',
+  'runtimes.assessLock': 'Lock prüfen',
+  'runtimes.assessLockBusy': 'Wird geprüft…',
+  'runtimes.assessLockFailed': 'Prüfung fehlgeschlagen: {message}',
+  'runtimes.lockOfflineOk':
+    'Alle {total} Pakete dieses Locks liegen hier bereits vor ({cached} im Cache) — es lässt sich offline wiederherstellen.',
+  'runtimes.lockNeedsDownload':
+    'Dieses Lock nennt {total} Pakete; {cached} liegen im Cache, {missing} müssten zum Wiederherstellen heruntergeladen werden.',
+  'runtimes.lockRefused': 'Dieses Lock ist nicht lesbar: {detail}',
   'runtimes.importLockBusy': 'Wird importiert…',
   'runtimes.importLockImported':
     '„{name}“ importiert – {total} Pakete ({fromCache} aus dem Cache, {downloaded} heruntergeladen).',

@@ -2,6 +2,7 @@ import { useLanguage, type TranslationKey } from '@/i18n'
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
 import {
   CheckCircle2,
+  FileDown,
   FolderInput,
   Package,
   RefreshCw,
@@ -211,6 +212,21 @@ const RuntimesPanel = ({
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<ImportLockResult | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  // P8: what the pasted lock would need from this machine, asked BEFORE anything is created.
+  const [lockAssessment, setLockAssessment] = useState<
+    | {
+        status: 'assessed'
+        total: number
+        cached: number
+        missing: string[]
+        offlineRestorable: boolean
+      }
+    | { status: 'refused'; reason: 'empty' | 'malformed'; detail: string }
+    | null
+  >(null)
+  const [assessingLock, setAssessingLock] = useState(false)
+  // P8: the row whose lock is being exported (one at a time, so the busy state names a row).
+  const [exportingLockFor, setExportingLockFor] = useState<string | null>(null)
   const importProgress = useNotebookEnvStore((state) => state.importProgress)
   // Audit P0-8: the named environments (the set notebooks select from). An external-lock import used to
   // be a dead end here — no list, no removal, no way to make it a runtime. `namedEnvAction` is the row
@@ -649,7 +665,74 @@ const RuntimesPanel = ({
     setImportAllowDownload(true)
     setImportResult(null)
     setImportError(null)
+    setLockAssessment(null)
     setImportTarget(language)
+  }
+
+  // P8: ask what this machine would need for a pasted lock, before creating anything. The answer comes from
+  // main (it reads the shared package cache) and is shown verbatim — including the names of the tarballs that
+  // would have to be downloaded, because on a machine with no network those names ARE the verdict.
+  const assessLock = async (): Promise<void> => {
+    if (importLock.trim() === '') {
+      setImportError(t('runtimes.importLockEmpty'))
+      return
+    }
+    setAssessingLock(true)
+    setImportError(null)
+    setLockAssessment(null)
+    try {
+      setLockAssessment(await window.api.runtime.assessLock({ lockText: importLock }))
+    } catch (e) {
+      setImportError(
+        t('runtimes.assessLockFailed').replace(
+          '{message}',
+          e instanceof Error ? e.message : String(e)
+        )
+      )
+    } finally {
+      setAssessingLock(false)
+    }
+  }
+
+  // P8: export one installed environment as the @EXPLICIT lock another machine rebuilds from. The bytes come
+  // from main (micromamba's own listing of the prefix); this window only names the file and saves it.
+  const exportEnvLock = async (env: {
+    name: string
+    language: NotebookLanguage
+  }): Promise<void> => {
+    setExportingLockFor(env.name)
+    setNotice(null)
+    try {
+      const result = await window.api.runtime.exportLock({
+        name: env.name,
+        languages: [env.language]
+      })
+      if (result.status !== 'exported') {
+        setError(t('runtimes.exportLockUnavailable').replace('{detail}', result.detail))
+        return
+      }
+      const bytes = new TextEncoder().encode(result.lockText)
+      const outcome = await window.api.saveBlobFile({
+        suggestedName: `${env.name}.explicit.lock`,
+        mimeType: 'text/plain',
+        data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+      })
+      if (!outcome.saved) return
+      setNotice(
+        t('runtimes.exportLockSaved')
+          .replace('{count}', String(result.packageCount))
+          .replace('{cached}', String(result.restore.cached))
+      )
+    } catch (e) {
+      setError(
+        t('runtimes.exportLockFailed').replace(
+          '{message}',
+          e instanceof Error ? e.message : String(e)
+        )
+      )
+    } finally {
+      setExportingLockFor(null)
+    }
   }
 
   // A7: one awaited import. Fail-closed verification lives in the main process; here we surface the
@@ -1319,6 +1402,19 @@ const RuntimesPanel = ({
                     ) : null}
                     <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="named-env-export-lock"
+                      disabled={busy || exportingLockFor !== null}
+                      onClick={() => void exportEnvLock({ name: env.name, language: env.language })}
+                    >
+                      <FileDown aria-hidden="true" />
+                      {exportingLockFor === env.name
+                        ? t('runtimes.exportLockBusy')
+                        : t('runtimes.exportLock')}
+                    </Button>
+                    <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
                       data-testid="named-env-remove"
@@ -1715,7 +1811,12 @@ const RuntimesPanel = ({
                       id="runtime-import-lock"
                       data-testid="runtime-import-lock"
                       value={importLock}
-                      onChange={(event) => setImportLock(event.target.value)}
+                      onChange={(event) => {
+                        setImportLock(event.target.value)
+                        // The verdict belonged to the text that produced it; a stale one would read as a
+                        // promise about different bytes.
+                        setLockAssessment(null)
+                      }}
                       disabled={importing}
                       rows={8}
                       spellCheck={false}
@@ -1782,6 +1883,50 @@ const RuntimesPanel = ({
                     </p>
                   ) : null}
 
+                  {lockAssessment !== null ? (
+                    <div
+                      className="mt-3 rounded-md border border-border p-3"
+                      data-testid="runtime-lock-assessment"
+                    >
+                      {lockAssessment.status === 'assessed' ? (
+                        <>
+                          <p
+                            className="text-[13px] text-foreground"
+                            data-testid="runtime-lock-verdict"
+                          >
+                            {lockAssessment.offlineRestorable
+                              ? t('runtimes.lockOfflineOk')
+                                  .replace('{total}', String(lockAssessment.total))
+                                  .replace('{cached}', String(lockAssessment.cached))
+                              : t('runtimes.lockNeedsDownload')
+                                  .replace('{total}', String(lockAssessment.total))
+                                  .replace('{cached}', String(lockAssessment.cached))
+                                  .replace('{missing}', String(lockAssessment.missing.length))}
+                          </p>
+                          {lockAssessment.missing.length === 0 ? null : (
+                            <ul
+                              className="mt-1 max-h-32 space-y-0.5 overflow-y-auto"
+                              data-testid="runtime-lock-missing"
+                            >
+                              {lockAssessment.missing.map((file) => (
+                                <li key={file} className="text-[12px] text-muted-foreground">
+                                  <code className="text-xs">{file}</code>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
+                      ) : (
+                        <p
+                          className="text-[13px] text-destructive"
+                          data-testid="runtime-lock-refused"
+                        >
+                          {t('runtimes.lockRefused').replace('{detail}', lockAssessment.detail)}
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
                   {importResult !== null ? (
                     <div
                       className="mt-3 rounded-md border border-border p-3"
@@ -1823,6 +1968,16 @@ const RuntimesPanel = ({
                 </div>
 
                 <div className="mt-4 flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="runtime-import-assess"
+                    disabled={assessingLock || importing || importLock.trim() === ''}
+                    onClick={() => void assessLock()}
+                  >
+                    {assessingLock ? t('runtimes.assessLockBusy') : t('runtimes.assessLock')}
+                  </Button>
                   <Dialog.Close asChild>
                     <Button type="button" variant="outline" size="sm" disabled={importing}>
                       {t('common.cancel')}

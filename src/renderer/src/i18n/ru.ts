@@ -496,6 +496,20 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'runtimes.importLockAllowDownloadDesc':
     'Выкл.: пакет, которого нет в кэше, отмечается как отсутствующий, и ничего не создаётся. Вкл.: он скачивается по URL из файла и проверяется перед использованием.',
   'runtimes.importLockAction': 'Импортировать',
+  'runtimes.exportLock': 'Экспортировать lock',
+  'runtimes.exportLockBusy': 'Экспорт…',
+  'runtimes.exportLockSaved':
+    'Экспортирован воспроизводимый lock из {count} пакетов ({cached} уже есть на этой машине)',
+  'runtimes.exportLockFailed': 'Не удалось экспортировать: {message}',
+  'runtimes.exportLockUnavailable': 'Этот lock невозможно получить: {detail}',
+  'runtimes.assessLock': 'Проверить lock',
+  'runtimes.assessLockBusy': 'Проверка…',
+  'runtimes.assessLockFailed': 'Проверка не удалась: {message}',
+  'runtimes.lockOfflineOk':
+    'Все {total} пакетов этого lock уже здесь ({cached} в кеше) — он собирается без сети.',
+  'runtimes.lockNeedsDownload':
+    'Этот lock называет {total} пакетов; {cached} есть в кеше, а {missing} придётся скачать, чтобы его собрать.',
+  'runtimes.lockRefused': 'Этот lock не читается: {detail}',
   'runtimes.importLockBusy': 'Импорт…',
   'runtimes.importLockImported':
     'Импортировано «{name}» — пакетов: {total} (из кэша: {fromCache}, скачано: {downloaded}).',

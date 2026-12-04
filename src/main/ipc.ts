@@ -81,6 +81,14 @@ import {
   registerArtifactIpcHandlers
 } from './artifacts/ipc'
 import { ArtifactProvenanceRepository } from './artifacts/provenance-repository'
+import {
+  assessLockText,
+  exportEnvironmentLock,
+  listCachedPackageFiles
+} from './notebook/environment-lock-export'
+import { resolveMicromamba } from './notebook/micromamba'
+import { captureMicromamba } from './notebook/provisioner-runtime'
+import { pkgsCache } from './notebook/runtime-paths'
 import type {
   ArtifactReproducibilityCheckRequest,
   ArtifactReproducibilityReport
@@ -3512,6 +3520,28 @@ const createApplicationModules = async (
     // mutation lock stay in one owner.
     importLock: (request, onProgress) =>
       notebookService.importEnvironmentFromLock(request, onProgress),
+    // P8: export an installed environment as the @EXPLICIT lock another machine rebuilds from, and the
+    // pre-flight a pasted lock gets before anything is created. Both read THIS machine: the micromamba binary
+    // the app would use, the prefix under the live runtime root, and the shared package cache.
+    exportLock: (request) =>
+      exportEnvironmentLock(
+        {
+          runtimeRoot: getRuntimeRoot(resolveDataRoot()),
+          resolveMicromamba: () => resolveMicromamba(),
+          capture: (argv) => captureMicromamba(argv),
+          listCachedFiles: async () =>
+            listCachedPackageFiles(pkgsCache(getRuntimeRoot(resolveDataRoot())))
+        },
+        request
+      ),
+    assessLock: (request) =>
+      assessLockText(
+        {
+          listCachedFiles: async () =>
+            listCachedPackageFiles(pkgsCache(getRuntimeRoot(resolveDataRoot())))
+        },
+        request.lockText
+      ),
     // Audit P0-8: the window lists/removes named environments through the SAME service call the agent
     // uses, so the same validation and live-kernel refusal apply to both.
     manageNamedEnvironments: (request) => notebookService.manageEnvironments(request),
