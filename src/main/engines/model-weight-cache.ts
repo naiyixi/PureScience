@@ -14,13 +14,13 @@
 // downloaded — a second copy of those rules is how an "unresolved" spec eventually slips through.
 
 import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream } from 'node:fs'
+import { createReadStream } from 'node:fs'
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 import type { EngineWeightSpec } from '../../shared/engine-weights'
+import { resilientDownload } from '../net/resilient-download'
 import { streamWithMirrorFallback, type StreamAttempt } from '../net/source-mirrors'
 
 /** The spec shape is owned by `shared/engine-weights` (the build-level list of what may be downloaded);
@@ -61,7 +61,7 @@ export type WeightFetcher = (url: string) => Promise<Uint8Array>
 export type WeightStreamer = (
   url: string,
   destPath: string,
-  opts?: { expectedSha256?: string }
+  opts?: { expectedSha256?: string; expectedSize?: number }
 ) => Promise<string | void>
 
 const isHex64 = (value: string): boolean => /^[0-9a-f]{64}$/.test(value)
@@ -190,9 +190,14 @@ export const downloadModelWeights = async (input: {
  * The same download, streamed to disk and hashed as it arrives: the payload is never held in memory.
  *
  * Nothing becomes a cached weight until the digest matches, and a run that fails or mismatches leaves the
- * directory exactly as it found it — a partial file is removed rather than left to be mistaken for a
- * download in progress. The refusal rules come from `planWeightDownload`, so this path cannot accept
- * something the in-memory path would refuse.
+ * directory exactly as it found it — the partial file *and* the resilient core's resume scratch are removed
+ * rather than left to be mistaken for a download in progress. A scratch left by a crash is dropped at the
+ * start of the next attempt for the same reason: its source is not recorded, and appending a mirror's bytes
+ * onto an origin's half file would splice two sources into one weight (the digest would catch it, but only
+ * after paying for the whole transfer again). Resume therefore happens **inside** one source's retry chain
+ * — a dropped 299 MB connection continues from the last byte instead of restarting — which is where the
+ * drops are. The refusal rules come from `planWeightDownload`, so this path cannot accept something the
+ * in-memory path would refuse.
  */
 export const downloadModelWeightsStreaming = async (input: {
   modelId: string
@@ -213,12 +218,17 @@ export const downloadModelWeightsStreaming = async (input: {
   const partial = modelWeightPartialPath(input.cacheDir, input.modelId)
   try {
     await mkdir(dirname(path), { recursive: true })
+    await removePartialAndScratch(partial)
     // The digest goes in so the streamer may fall back to a measured mirror after the origin fails; the
-    // verification below is what makes that fallback safe, and it runs on the landed file either way.
-    const via = await input.streamWeights(spec.url, partial, { expectedSha256: spec.sha256 })
+    // size goes in so a stream that closes early is a short read and is retried, not accepted as complete.
+    // The verification below is what makes the fallback safe, and it runs on the landed file either way.
+    const via = await input.streamWeights(spec.url, partial, {
+      expectedSha256: spec.sha256,
+      expectedSize: spec.bytes
+    })
     const actualSha256 = await sha256OfFile(partial)
     if (actualSha256 !== spec.sha256) {
-      await rm(partial, { force: true })
+      await removePartialAndScratch(partial)
       return {
         status: 'checksum-mismatch',
         spec,
@@ -237,8 +247,9 @@ export const downloadModelWeightsStreaming = async (input: {
     }
   } catch (cause) {
     // Whatever went wrong, the partial file must not survive: a half-written weight that is later read as
-    // "cached" is the exact failure this module exists to prevent.
-    await rm(partial, { force: true })
+    // "cached" is the exact failure this module exists to prevent. The resume scratch goes with it — its
+    // source is no longer known here, so the next attempt must not append anyone's bytes to it.
+    await removePartialAndScratch(partial)
     return {
       status: 'failed',
       modelId: input.modelId,
@@ -268,158 +279,75 @@ const describeFetchFailure = (cause: unknown): string => {
 }
 
 /**
- * Fails a transfer that has stopped producing bytes.
+ * Which HTTP stack the bytes come through.
  *
- * The nine-day log's dominant download failure was not an error — it was a connection that never finished.
- * A silent stall has no error to react to, so without this the mirror fallback would never fire in exactly
- * the case it exists for. Written as a stream stage (not as a whole-request timeout) because a 299 MB
- * transfer legitimately takes many minutes: the clock has to reset on every chunk, not run once.
+ * Node's `fetch` (undici) ignores both this app's proxy setting and the operating system's proxy, so on a
+ * proxied network a download has no route at all — that is why the main process streams through Chromium.
+ * Resolved lazily: outside Electron (unit tests, CLI) the global fetch is all there is, and importing
+ * `electron` eagerly would make this module unloadable there.
  */
-export const createStallGuard = (
-  stallMs: number,
-  onStall: () => void,
-  timers: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout } = {
-    setTimeout,
-    clearTimeout
-  }
-): Transform => {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const arm = (): void => {
-    if (timer) timers.clearTimeout(timer)
-    timer = timers.setTimeout(() => {
-      timer = undefined
-      onStall()
-    }, stallMs)
-  }
-  const disarm = (): void => {
-    if (timer) timers.clearTimeout(timer)
-    timer = undefined
-  }
-  arm()
-  return new Transform({
-    transform(chunk, _encoding, callback) {
-      arm()
-      callback(null, chunk)
-    },
-    flush(callback) {
-      disarm()
-      callback()
-    },
-    destroy(error, callback) {
-      disarm()
-      callback(error)
-    }
-  })
-}
-
-/** No bytes for this long ⇒ the connection is treated as failed, so the fallback can be reached. */
-const STALL_TIMEOUT_MS = 30_000
-
-const streamWithChromium = async (url: string, destPath: string): Promise<void> => {
-  const electron = (await import('electron')) as unknown as {
-    net?: {
-      request: (url: string) => {
-        on: (event: string, handler: (...args: unknown[]) => void) => void
-        end: () => void
-        abort: () => void
-      }
-    }
-  }
-  const net = electron.net
-  if (!net?.request) throw new Error('no-chromium-net')
-  await new Promise<void>((resolve, reject) => {
-    let settled = false
-    const settle = (finish: () => void): void => {
-      if (settled) return
-      settled = true
-      finish()
-    }
-    const request = net.request(url)
-    const guard = createStallGuard(STALL_TIMEOUT_MS, () => {
-      try {
-        request.abort()
-      } catch {
-        // The request may already be torn down; the rejection below is what matters.
-      }
-      settle(() =>
-        reject(new Error(`停滞超时：${STALL_TIMEOUT_MS / 1000} 秒内没有收到任何字节（${url}）`))
-      )
-    })
-    request.on('response', (rawResponse) => {
-      const response = rawResponse as { statusCode: number; statusMessage?: string }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        settle(() =>
-          reject(new Error(`HTTP ${response.statusCode} ${response.statusMessage ?? ''}`.trim()))
-        )
-        return
-      }
-      void pipeline(
-        rawResponse as unknown as NodeJS.ReadableStream,
-        guard,
-        createWriteStream(destPath)
-      ).then(
-        () => settle(resolve),
-        (error) => settle(() => reject(error as Error))
-      )
-    })
-    // Chromium reports a failure with its own sentence (e.g. net::ERR_CONNECTION_RESET): keep it.
-    request.on('error', (error) =>
-      settle(() => reject(error instanceof Error ? error : new Error(String(error))))
-    )
-    request.end()
-  })
-}
-
-const streamWithFetch = async (url: string, destPath: string): Promise<void> => {
-  const controller = new AbortController()
-  let stalled = false
-  const guard = createStallGuard(STALL_TIMEOUT_MS, () => {
-    stalled = true
-    controller.abort()
-  })
-  const response = await fetch(url, { signal: controller.signal })
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} ${response.statusText}`)
-  }
-  if (!response.body) {
-    throw new Error('响应没有可读的正文')
-  }
+const resolveFetch = async (): Promise<typeof fetch> => {
   try {
-    await pipeline(
-      response.body as unknown as NodeJS.ReadableStream,
-      guard,
-      createWriteStream(destPath)
-    )
-  } catch (error) {
-    if (stalled) {
-      throw new Error(`停滞超时：${STALL_TIMEOUT_MS / 1000} 秒内没有收到任何字节（${url}）`)
+    const electron = (await import('electron')) as unknown as {
+      net?: { fetch?: typeof fetch }
     }
-    throw error
+    const netFetch = electron.net?.fetch
+    if (typeof netFetch === 'function') return netFetch.bind(electron.net)
+  } catch {
+    // Not in Electron, or a mock without net.fetch: fall through to the global fetch.
   }
+  return fetch
 }
 
 /**
- * Streams a URL to a file, one attempt against one host.
+ * The scratch file the resilient core keeps for a resume: `<dest>.part`.
  *
- * **Which HTTP stack, and why it matters**: Node's `fetch` (undici) ignores both this app's proxy setting and
- * the operating system's proxy configuration, so on a proxied network this download had no route at all —
- * the user saw a bare `fetch failed` after clicking download on a 299 MB asset. Inside Electron we therefore
- * stream through **Chromium** (`net.request`), which honours the session proxy the settings layer applies;
- * outside Electron (unit tests, CLI) the global fetch is all there is.
+ * The core appends to it under a `Range: bytes=<n>-` request after a drop and renames it onto `dest` only
+ * when the transfer finishes, so a resumed download's digest covers the whole file rather than the tail.
  */
-const streamOnce: StreamAttempt = async (url, destPath) => {
-  try {
-    await streamWithChromium(url, destPath)
-    return
-  } catch (error) {
-    if (!(error instanceof Error) || error.message !== 'no-chromium-net') throw error
-    // Not in Electron: fall through to the global fetch.
-  }
-  await streamWithFetch(url, destPath)
+const scratchPathFor = (destPath: string): string => `${destPath}.part`
+
+/** Drops a partial and the resume scratch next to it. Used on every exit that must leave no half file. */
+const removePartialAndScratch = async (destPath: string): Promise<void> => {
+  await rm(destPath, { force: true })
+  await rm(scratchPathFor(destPath), { force: true })
+}
+
+/**
+ * Streams one URL to `destPath` through the shared resilient core: `Range` resume after a dropped
+ * connection, bounded retries with backoff, and the stall guard that module owns — instead of a second,
+ * private copy of those rules.
+ *
+ * Two budgets are set for this path rather than taken from the core's defaults:
+ *   * **3 attempts** (`maxRetries: 2`): a drop mid-299 MB is worth resuming, but the mirror chain can have
+ *     four hosts behind each other, so an attempt budget of six per host would keep the user waiting for
+ *     half an hour before the next host is even asked.
+ *   * **30 s of silence** is a stall here, the number this path used before the core took over. The
+ *     updater's 60 s is right for a single host with no fallback behind it; with a chain, a long silence on
+ *     one host must not become a long wait.
+ *
+ * The digest is **not** passed down: verification belongs to the caller, which hashes the landed file and
+ * removes it on a mismatch. The size is passed so a stream that closes early is detected as a short read
+ * rather than accepted as a complete (truncated) weight.
+ */
+const streamOnce: StreamAttempt = async (url, destPath, opts) => {
+  const fetchImpl = await resolveFetch()
+  await resilientDownload(url, destPath, {
+    maxRetries: 2,
+    stallTimeoutMs: 30_000,
+    ...(opts?.expectedSize === undefined ? {} : { expectedSize: opts.expectedSize }),
+    deps: { fetchImpl }
+  })
 }
 
 export const streamUrlToFile: WeightStreamer = async (url, destPath, opts) => {
-  const { via } = await streamWithMirrorFallback(url, destPath, opts ?? {}, { stream: streamOnce })
+  // Source changes are handled by the mirror helper, which removes `destPath` before asking anyone else —
+  // the scratch is removed with it, so a resume can never glue one host's bytes onto another's. Resume is
+  // therefore scoped to one source's own retry chain, which is where the drops actually happen.
+  const { via } = await streamWithMirrorFallback(url, destPath, opts ?? {}, {
+    stream: streamOnce,
+    removeFile: removePartialAndScratch
+  })
   return via
 }
 

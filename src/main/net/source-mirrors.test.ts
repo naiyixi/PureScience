@@ -286,7 +286,8 @@ describe('streamWithMirrorFallback', () => {
     expect(stream).toHaveBeenCalledTimes(1)
     expect(stream).toHaveBeenCalledWith(
       'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip',
-      '/tmp/weights.part'
+      '/tmp/weights.part',
+      { expectedSha256: digest }
     )
     expect(removeFile).not.toHaveBeenCalled()
   })
@@ -323,7 +324,7 @@ describe('streamWithMirrorFallback', () => {
       streamWithMirrorFallback(asset, '/tmp/weights.part', {}, { stream })
     ).rejects.toThrow('origin down')
     expect(stream).toHaveBeenCalledTimes(1)
-    expect(stream).toHaveBeenCalledWith(asset, '/tmp/weights.part')
+    expect(stream).toHaveBeenCalledWith(asset, '/tmp/weights.part', {})
   })
 
   it('walks the candidates in order and surfaces the last failure', async () => {

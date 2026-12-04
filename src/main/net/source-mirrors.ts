@@ -196,8 +196,12 @@ export const downloadWithMirrorFallback = async (
   }
 }
 
-/** One streaming attempt: pulls `url` into `destPath` (creating or truncating it). */
-export type StreamAttempt = (url: string, destPath: string) => Promise<void>
+/** One streaming attempt: pulls `url` into `destPath` (creating, or resuming from what is already there). */
+export type StreamAttempt = (
+  url: string,
+  destPath: string,
+  opts?: { expectedSha256?: string; expectedSize?: number }
+) => Promise<void>
 
 /**
  * The streaming twin of `downloadWithMirrorFallback`: same rule, applied at the layer where the bytes
@@ -207,11 +211,14 @@ export type StreamAttempt = (url: string, destPath: string) => Promise<void>
  * one, a mirror that serves different bytes fails exactly as loudly as the origin (the caller hashes the
  * landed file right after this returns); without one, we report the origin's failure and never try a
  * third party.
+ *
+ * `opts` reaches every attempt unchanged, so a caller that knows the expected size can have a short read
+ * detected per host rather than only after the whole chain fails.
  */
 export const streamWithMirrorFallback = async (
   url: string,
   destPath: string,
-  opts: { expectedSha256?: string },
+  opts: { expectedSha256?: string; expectedSize?: number },
   deps: { stream: StreamAttempt; removeFile?: (path: string) => Promise<void> }
 ): Promise<MirrorFallbackResult> => {
   const remove = deps.removeFile ?? (async (path: string) => rm(path, { force: true }))
@@ -222,7 +229,7 @@ export const streamWithMirrorFallback = async (
   // the caller holds a digest — the digest is what makes asking anyone but the origin safe.
   for (const candidate of digest ? vendorMirrorCandidatesFor(url) : []) {
     try {
-      await deps.stream(candidate.url, destPath)
+      await deps.stream(candidate.url, destPath, opts)
       return { path: destPath, via: candidate.host }
     } catch {
       // Our own host fails like anyone else. The origin answers next, and its answer decides whether a
@@ -232,7 +239,7 @@ export const streamWithMirrorFallback = async (
   }
 
   try {
-    await deps.stream(url, destPath)
+    await deps.stream(url, destPath, opts)
     return { path: destPath, via: 'origin' }
   } catch (originError) {
     // Third-party proxies stay strictly after the origin, and the vendor copy is not retried: it was the
@@ -247,7 +254,7 @@ export const streamWithMirrorFallback = async (
     let lastError: unknown = originError
     for (const candidate of candidates) {
       try {
-        await deps.stream(candidate.url, destPath)
+        await deps.stream(candidate.url, destPath, opts)
         return { path: destPath, via: candidate.host }
       } catch (candidateError) {
         lastError = candidateError

@@ -1,16 +1,17 @@
+import { createServer } from 'node:http'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  createStallGuard,
   downloadModelWeights,
   downloadModelWeightsStreaming,
   modelWeightPartialPath,
   modelWeightPath,
   sha256Of,
   sha256OfFile,
+  streamUrlToFile,
   type WeightSpec
 } from './model-weight-cache'
 
@@ -306,7 +307,7 @@ describe('downloadModelWeightsStreaming', () => {
         return 'gh-proxy.com'
       }
     })
-    expect(seen).toEqual([{ expectedSha256: streamSpec.sha256 }])
+    expect(seen).toEqual([{ expectedSha256: streamSpec.sha256, expectedSize: streamSpec.bytes }])
     expect(outcome.status).toBe('downloaded')
     if (outcome.status !== 'downloaded') return
     expect(outcome.via).toBe('gh-proxy.com')
@@ -330,61 +331,171 @@ describe('downloadModelWeightsStreaming', () => {
   })
 })
 
-// A silent stall is the failure mode the mirror fallback exists for, so the timer has to be the guard's own
-// behaviour rather than something each HTTP stack improvises. Timers are injected here so the test asserts
-// the arming/disarming logic instead of waiting on wall-clock time under load.
-describe('createStallGuard', () => {
-  const harness = (): {
-    timers: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout }
-    fire: () => void
-    armed: number
-    cleared: number
-  } => {
-    let armed = 0
-    let cleared = 0
-    let last: (() => void) | undefined
-    const timers = {
-      setTimeout: ((callback: () => void) => {
-        armed += 1
-        last = callback
-        return armed as unknown as ReturnType<typeof setTimeout>
-      }) as unknown as typeof setTimeout,
-      clearTimeout: (() => {
-        cleared += 1
-      }) as unknown as typeof clearTimeout
-    }
+// A dropped 299 MB transfer has to continue from the last byte instead of restarting: a dead host is what
+// the mirror fallback is for, but the far more common failure is one host that drops mid-stream. These run
+// against a real socket (no fetch stub), so the `Range` handshake asserted here is what an HTTP server
+// actually received — the same stack the app uses, minus Electron.
+describe('resume through the shared resilient core', () => {
+  type Handler = (
+    request: { range?: string | undefined },
+    response: {
+      writeHead: (status: number, headers: Record<string, string>) => void
+      write: (chunk: Buffer) => void
+      end: (chunk?: Buffer) => void
+      destroy: () => void
+    },
+    index: number
+  ) => void
+
+  const serve = async (
+    behaviour: Handler
+  ): Promise<{ url: string; requests: Array<{ range?: string }>; close: () => Promise<void> }> => {
+    const requests: Array<{ range?: string }> = []
+    const server = createServer((request, response) => {
+      const index = requests.push({ range: request.headers.range }) - 1
+      behaviour(
+        { range: request.headers.range },
+        {
+          writeHead: (status, headers) => response.writeHead(status, headers),
+          write: (chunk) => response.write(chunk),
+          end: (chunk) => response.end(chunk),
+          destroy: () => response.destroy()
+        },
+        index
+      )
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (address === null || typeof address === 'string') throw new Error('no port')
     return {
-      timers,
-      fire: () => last?.(),
-      get armed() {
-        return armed
-      },
-      get cleared() {
-        return cleared
-      }
+      url: `http://127.0.0.1:${address.port}/weights.bin`,
+      requests,
+      close: () => new Promise<void>((resolve) => server.close(() => resolve()))
     }
   }
 
-  it('arms a clock immediately and fires it when no bytes arrive', () => {
-    const h = harness()
-    const onStall = vi.fn()
-    createStallGuard(1_000, onStall, h.timers)
-    expect(h.armed).toBe(1)
-    expect(onStall).not.toHaveBeenCalled()
-    h.fire()
-    expect(onStall).toHaveBeenCalledTimes(1)
+  const weightsForTest = (): Buffer => {
+    const body = Buffer.alloc(3 * 1024 * 1024)
+    for (let index = 0; index < body.length; index += 1) body[index] = index % 251
+    return body
+  }
+
+  const startOf = (range: string | undefined): number =>
+    Number(/bytes=(\d+)-/.exec(range ?? '')?.[1] ?? 0)
+
+  const headersFor = (
+    body: Buffer,
+    start: number,
+    range: string | undefined
+  ): Record<string, string> => {
+    const headers: Record<string, string> = {
+      'content-type': 'application/octet-stream',
+      'content-length': String(body.length - start)
+    }
+    if (range !== undefined) {
+      headers['content-range'] = `bytes ${start}-${body.length - 1}/${body.length}`
+    }
+    return headers
+  }
+
+  it('continues from the last byte after one host drops the connection', async () => {
+    const body = weightsForTest()
+    const cutAt = 1024 * 1024
+    const served = await serve((request, response, index) => {
+      const start = startOf(request.range)
+      response.writeHead(
+        request.range === undefined ? 200 : 206,
+        headersFor(body, start, request.range)
+      )
+      if (index === 0) {
+        // Bytes really landed on disk, then the socket died — not a clean end of stream.
+        response.write(body.subarray(0, cutAt))
+        setTimeout(() => response.destroy(), 10)
+        return
+      }
+      response.end(body.subarray(start))
+    })
+    const dest = join(await mkdtemp(join(tmpdir(), 'mw-resume-')), 'weights.bin.partial')
+    try {
+      await streamUrlToFile(served.url, dest, {
+        expectedSha256: sha256Of(body),
+        expectedSize: body.length
+      })
+      expect(served.requests.length).toBeGreaterThanOrEqual(2)
+      // The second request asked for the rest, from exactly the byte where the first one stopped.
+      expect(served.requests[1]?.range).toBe(`bytes=${cutAt}-`)
+      expect(sha256Of(await readFile(dest))).toBe(sha256Of(body))
+    } finally {
+      await served.close()
+    }
   })
 
-  it('re-arms on every chunk, so a slow-but-alive transfer never counts as stalled', () => {
-    const h = harness()
-    const onStall = vi.fn()
-    const guard = createStallGuard(1_000, onStall, h.timers)
-    guard.write(Buffer.from('a'))
-    expect(h.armed).toBe(2)
-    guard.write(Buffer.from('b'))
-    expect(h.armed).toBe(3)
-    expect(onStall).not.toHaveBeenCalled()
-    guard.end()
-    expect(h.cleared).toBeGreaterThanOrEqual(1)
+  it('does not resume a scratch left by an earlier run, because its source is unknown', async () => {
+    const body = Buffer.from('published weight bytes for the stale-scratch case')
+    const served = await serve((request, response) => {
+      const start = startOf(request.range)
+      response.writeHead(
+        request.range === undefined ? 200 : 206,
+        headersFor(body, start, request.range)
+      )
+      response.end(body.subarray(start))
+    })
+    const cacheDir = await mkdtemp(join(tmpdir(), 'mw-resume-'))
+    const dest = modelWeightPartialPath(cacheDir, 'esmfold')
+    await mkdir(dirname(dest), { recursive: true })
+    // A crashed run left both the partial and the core's scratch behind.
+    await writeFile(dest, Buffer.from('bytes from some other host'))
+    await writeFile(`${dest}.part`, Buffer.from('bytes from some other host'))
+    const outcome = await downloadModelWeightsStreaming({
+      modelId: 'esmfold',
+      cacheDir,
+      specs: [
+        {
+          modelId: 'esmfold',
+          url: served.url,
+          bytes: body.length,
+          sha256: sha256Of(body),
+          license: 'MIT'
+        }
+      ],
+      consent: true,
+      streamWeights: streamUrlToFile
+    })
+    try {
+      expect(outcome.status).toBe('downloaded')
+      // The first request had no Range: nothing was appended to bytes of unknown provenance.
+      expect(served.requests[0]?.range).toBeUndefined()
+      expect(sha256Of(await readFile(modelWeightPath(cacheDir, 'esmfold')))).toBe(sha256Of(body))
+      expect(await readFile(`${dest}.part`).catch(() => null)).toBeNull()
+    } finally {
+      await served.close()
+    }
+  })
+
+  it('starts over when the host ignores Range, and still lands the published bytes', async () => {
+    const body = weightsForTest()
+    const served = await serve((_request, response, index) => {
+      // A host that ignores Range answers 200 with the whole body, however the request was phrased.
+      response.writeHead(200, headersFor(body, 0, undefined))
+      if (index === 0) {
+        response.write(body.subarray(0, 512 * 1024))
+        setTimeout(() => response.destroy(), 10)
+        return
+      }
+      response.end(body)
+    })
+    const dest = join(await mkdtemp(join(tmpdir(), 'mw-resume-')), 'weights.bin.partial')
+    try {
+      await streamUrlToFile(served.url, dest, {
+        expectedSha256: sha256Of(body),
+        expectedSize: body.length
+      })
+      expect(served.requests.length).toBeGreaterThanOrEqual(2)
+      expect(served.requests[1]?.range).toBe(`bytes=${512 * 1024}-`)
+      // No splice: the landed file is the full body, from byte 0.
+      expect(sha256Of(await readFile(dest))).toBe(sha256Of(body))
+    } finally {
+      await served.close()
+    }
   })
 })
