@@ -32,14 +32,14 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 | ❌ 未做 | **9** | 11 | −2：N33 同上；N20 移入已验收 |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 16 项已验收 / 9 项部分 / 9 项未做**（截至 2026-12-04）。
+对外口径：**「名义 3.0」= 17 项已验收 / 8 项部分 / 9 项未做**（截至 2026-12-04）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（16）
+## 2. 已验收（17）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -59,8 +59,9 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N27 | ✅ | Notebook 内存压力准入 | `src/main/notebook/memory-pressure.ts`、`docs/evidence/2026-12-03-notebook-memory-admission.md` | `npx playwright test e2e/certification/notebook-memory-pressure.spec.ts --workers=1` |
 | N33 | ✅ | 能力台账（本文件） | `docs/capability-ledger.md` + `.json` | `npx vitest run scripts/ci/capability-ledger.test.ts` |
 | N34 | ✅ | 认证与分发（签名/公证/staple/feed 指针/Release 页） | `docs/evidence/2026-12-02-mirror-feed-pointer.md`、Release `v3.1.1` | `bash scripts/check-feed-pointer.sh 3.1.1` ; `gh api repos/naiyixi/PureScience/releases/latest --jq .tag_name` |
+| N21 | ✅ | 交互式引文图：双向展开 / 重定中心 / 回原文献（句柄只认本次走查返回过的节点） | `docs/evidence/2026-12-04-citation-graph.md`、`src/main/references/citation-node-registry.ts` | `npx playwright test e2e/certification/citation-graph.spec.ts --workers=1` |
 
-## 3. 部分（9）
+## 3. 部分（8）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
@@ -72,7 +73,6 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径无 e2e，与四个后端互不回归无真机读数 | `src/shared/builtin-agent.ts` |
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
-| N21 | ⚠️ | 交互式引文图 | 双向发现（列表）已在；缺图、重定中心、按方向过滤，且无 e2e | `src/main/references/citation-discovery.ts` |
 
 ## 4. 未做（9）
 

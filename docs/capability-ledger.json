@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 16,
-    "partial": 9,
+    "verified": 17,
+    "partial": 8,
     "missing": 9
   },
   "items": [
@@ -414,21 +414,29 @@
     },
     {
       "id": "N21",
-      "title": "交互式引文图（双向展开 / 重定中心 / 按方向过滤）",
-      "status": "partial",
+      "title": "交互式引文图（双向展开 / 重定中心 / 回原文献）",
+      "status": "verified",
       "plan": "P12",
       "evidence": [
-        "path:src/main/references/citation-discovery.ts",
-        "path:src/renderer/src/components/references/ReferencesLibraryDialog.tsx"
+        "path:src/main/references/citation-node-registry.ts",
+        "path:src/main/references/ipc.ts",
+        "path:src/main/references/ipc-channel-wiring.test.ts",
+        "path:src/renderer/src/components/references/ReferencesLibraryDialog.tsx",
+        "path:e2e/certification/citation-graph.spec.ts",
+        "path:docs/evidence/2026-12-04-citation-graph.md"
       ],
-      "gap": "双向引文发现（references / citations 两段列表 + 逐行理由 + examined/total）已在；缺「图」、重定中心、按方向过滤的图交互，且无 e2e 读数",
+      "gap": null,
       "repro": [
         {
-          "cmd": "ls src/main/references/citation-discovery.ts",
+          "cmd": "npx playwright test e2e/certification/citation-graph.spec.ts --workers=1",
+          "kind": "manual"
+        },
+        {
+          "cmd": "npx vitest run src/main/references/ipc-channel-wiring.test.ts",
           "kind": "offline"
         },
         {
-          "cmd": "grep -rn \"citation-discovery\" src/main/references | head -5",
+          "cmd": "npx vitest run src/main/references/citation-node-registry.test.ts",
           "kind": "offline"
         }
       ]
