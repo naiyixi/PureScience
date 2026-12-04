@@ -159,6 +159,11 @@ describe('runtime IPC adapter', () => {
       'runtime:register-interpreter',
       'runtime:unregister-interpreter',
       'runtime:import-lock',
+      // P8: the lock pair is a renderer channel as well as a router command. Missing here is exactly
+      // how the panel got "No handler registered for 'runtime:export-lock'" while every inventory
+      // test stayed green — this list is the only place that watches the Electron installers.
+      'runtime:export-lock',
+      'runtime:assess-lock',
       'runtime:manage-named-environments'
     ])
   })
@@ -289,5 +294,40 @@ describe('runtime IPC adapter', () => {
     await expect(invoke('runtime:list-package-counts', { language: 'python' })).resolves.toEqual({
       '/managed/a': 1
     })
+  })
+
+  it('routes the lock export and the import pre-flight through the renderer channel', async () => {
+    const exported = {
+      status: 'exported' as const,
+      lockText: '@EXPLICIT\nhttps://conda.anaconda.org/x.conda#a44032f282e7d2acdeb1c240308052dd',
+      language: 'python' as const,
+      prefix: '/managed/a',
+      packageCount: 1,
+      restore: { total: 1, cached: 1, missing: [], offlineRestorable: true },
+      exportedAt: '2026-12-04T00:00:00.000Z'
+    }
+    const exportLock = vi.fn(async () => exported)
+    const assessLock = vi.fn(async () => ({
+      status: 'assessed' as const,
+      total: 1,
+      cached: 1,
+      missing: [],
+      offlineRestorable: true
+    }))
+    registerRuntime(fakeDeps({ exportLock, assessLock }))
+
+    await expect(
+      invoke('runtime:export-lock', { name: 'named-a', languages: ['python'] })
+    ).resolves.toEqual(exported)
+    expect(exportLock).toHaveBeenCalledWith({ name: 'named-a', languages: ['python'] })
+
+    await expect(invoke('runtime:assess-lock', { lockText: exported.lockText })).resolves.toEqual({
+      status: 'assessed',
+      total: 1,
+      cached: 1,
+      missing: [],
+      offlineRestorable: true
+    })
+    expect(assessLock).toHaveBeenCalledWith({ lockText: exported.lockText })
   })
 })

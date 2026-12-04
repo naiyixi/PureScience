@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { assessLockText, exportEnvironmentLock } from './environment-lock-export'
+import { pythonBin, rBin } from './runtime-paths'
 
 const LINE =
   'https://conda.anaconda.org/conda-forge/osx-arm64/_openmp_mutex-4.5-7_kmp_llvm.conda#a44032f282e7d2acdeb1c240308052dd'
@@ -32,10 +33,12 @@ const makeEnvironment = (
   const prefix = join(root, 'envs', name)
   mkdirSync(join(prefix, 'conda-meta'), { recursive: true })
   if (interpreter === 'none') return prefix
-  mkdirSync(join(prefix, 'bin'), { recursive: true })
-  // The interpreter the exporter checks for: `bin/python` on Unix, `bin/R` for R. (Not `python3` — the
-  // conda prefix ships `python`, and checking the wrong name would report every environment as unusable.)
-  writeFileSync(join(prefix, 'bin', interpreter === 'python' ? 'python' : 'R'), '')
+  // Put the interpreter where the exporter actually looks for it on THIS host: `bin/python` on Unix,
+  // `python.exe` at the prefix root on Windows. Hand-building `bin/python` passed on macOS and failed
+  // every case on the Windows shard — the fixture, not the exporter, was wrong.
+  const bin = interpreter === 'python' ? pythonBin(prefix) : rBin(prefix)
+  mkdirSync(dirname(bin), { recursive: true })
+  writeFileSync(bin, '')
   return prefix
 }
 
@@ -52,7 +55,6 @@ describe('exportEnvironmentLock', () => {
     const result = await exportEnvironmentLock(
       {
         runtimeRoot: root,
-        platform: 'darwin',
         resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
         capture,
         listCachedFiles: async () => ['_openmp_mutex-4.5-7_kmp_llvm.conda']
@@ -136,7 +138,6 @@ describe('exportEnvironmentLock', () => {
     const result = await exportEnvironmentLock(
       {
         runtimeRoot: root,
-        platform: 'darwin',
         resolveMicromamba: () => '/opt/homebrew/bin/micromamba',
         capture,
         listCachedFiles: async () => [

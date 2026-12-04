@@ -968,6 +968,10 @@ describe('startWebHttpServer', () => {
       environmentChannels.filter((channel) => !localOnly(environmentChannels).includes(channel))
     ).toEqual(['notebook-env:status'])
     expect(localOnly(runtimeChannels)).toEqual([
+      // The lock pair joins the import path: it reads this machine's prefix and package cache, so a
+      // paired browser is refused before dispatch — same reason `import-lock` is here.
+      'runtime:assess-lock',
+      'runtime:export-lock',
       'runtime:import-lock',
       'runtime:manage-named-environments',
       'runtime:manage-packages',

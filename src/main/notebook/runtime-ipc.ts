@@ -4,6 +4,7 @@ import { ipcMainHandle } from '../ipc-handler-registry'
 
 import type { NotebookLanguage } from '../../shared/notebook'
 import type { ImportLockRequest, NamedEnvironmentRequest } from '../../shared/notebook-env'
+import type { EnvironmentLockExportRequest } from './environment-lock-export'
 import type { RuntimePackageMutation, RuntimeSelection } from '../../shared/notebook-runtime'
 import { broadcastNotebookEnvProgress } from './env-ipc'
 import type { RuntimeSelectionWorkflows } from './runtime-selection-workflows'
@@ -97,6 +98,19 @@ const registerRuntimeIpcHandlers = (
   // distinct `phase` the store routes into its own slot (never the per-language provisioning cards).
   ipcMainHandle('runtime:import-lock', (_event, request: ImportLockRequest) =>
     workflows.importLock(request, (progress) => broadcastNotebookEnvProgress(progress))
+  )
+
+  // P8: exporting a lock from the prefix that is installed HERE, and the pre-flight an importer reads
+  // before trusting one. Both touch only this machine (the prefix, the shared package cache), and both
+  // are the Electron half of commands the router already exposes to the local Web surface — a command
+  // group entry alone is not a renderer channel: the panel's `invoke` reaches `ipcMain`, so it needs a
+  // handler here or the UI reports "No handler registered" while every inventory test stays green.
+  ipcMainHandle('runtime:export-lock', (_event, request: EnvironmentLockExportRequest) =>
+    workflows.exportLock(request)
+  )
+
+  ipcMainHandle('runtime:assess-lock', (_event, request: { lockText: string }) =>
+    workflows.assessLock(request)
   )
 
   // Audit P0-8: the named environments (the set notebooks select from) and removal of one — the surface
