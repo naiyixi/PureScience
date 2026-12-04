@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { assessLockText, exportEnvironmentLock } from './environment-lock-export'
-import { pythonBin, rBin } from './runtime-paths'
+import { envPrefix, pythonBin, rBin } from './runtime-paths'
 
 const LINE =
   'https://conda.anaconda.org/conda-forge/osx-arm64/_openmp_mutex-4.5-7_kmp_llvm.conda#a44032f282e7d2acdeb1c240308052dd'
@@ -30,7 +30,10 @@ const makeEnvironment = (
   name: string,
   interpreter: 'python' | 'r' | 'none'
 ): string => {
-  const prefix = join(root, 'envs', name)
+  // Ask the product where the prefix lives instead of assuming `envs/<name>`: on Windows the default
+  // environments live in reserved short directories, so a hand-built path made every case report
+  // `no-environment` there while macOS passed.
+  const prefix = envPrefix(root, name)
   mkdirSync(join(prefix, 'conda-meta'), { recursive: true })
   if (interpreter === 'none') return prefix
   // Put the interpreter where the exporter actually looks for it on THIS host: `bin/python` on Unix,
@@ -47,6 +50,15 @@ afterEach(() => {
 })
 
 describe('exportEnvironmentLock', () => {
+  it('asks the product for the prefix, because Windows renames the default environments', () => {
+    // Why the fixture above goes through `envPrefix`: on Windows the default python/R environments live
+    // in reserved short directories. A fixture that assumes `envs/<name>` reports `no-environment` for
+    // every case there, which is exactly how this file failed its first Windows shard.
+    const root = makeRoot()
+    expect(envPrefix(root, 'kras-chart', 'win32')).toBe(join(root, 'envs', 'kras-chart'))
+    expect(envPrefix(root, 'default-python', 'win32')).not.toBe(join(root, 'envs', 'default-python'))
+  })
+
   it('exports what micromamba lists, and reports the cache the way an importer would read it', async () => {
     const root = makeRoot()
     const prefix = makeEnvironment(root, 'default-python', 'python')
