@@ -2009,6 +2009,62 @@ Windows 单元分片那三条。三条的成因与修法、本机复现探针、
 - ③ 仍开着的候选：Windows 上真装 pipx 的 Install 真机读数（需要一条 Windows 认证 spec 或人工一次），
   以及 §二百一十五 §四 的 M2 产品决定。
 
+## 三百六十一、本轮追加（执行器，2026-12-04 18:5x–19:2x）—— 载入前的权重也要核摘要：缓存里有文件不算证据
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = ef6fdf121`（会话 18:07 的「环境 lock 导出」），`package.json` = **3.1.1**；
+  主检出仍停在旧线 `probe/upgrade-instrument-and-sweep`、138 个会话在制路径 ⇒ **一个字节没碰**，
+  本轮全部工作在隔离树 `/tmp/ps-red-1204`（`origin/main` 之上）。
+- **进轮的主干是红的**：`Nightly` 47314498147 与 `Windows Full Test` 47314498072（@ ef6fdf121）都 failure。
+  两处契约计数（`http-server.test.ts` 的 localOnly runtime 清单、`renderer-argument-shape-characterization`
+  的 425）与 Windows 上 5 个 `environment-lock-export` 用例（夹具把解释器写死在 `bin/python`，Windows 上
+  应在 `python.exe`）没跟着那笔提交走。**我按这三处写完并提交后，会话 18:56 的 `b2123f219` 已经把同样
+  三处各自修好**（它自己的提交信息里也点名了这三件事）⇒ 我那笔在 rebase 时整笔丢弃，主干由它那笔收口。
+  记在这里是为了不让「同一件事两个执行体各做一遍」再发生：A 段类的连锁红优先让会话自己收口。
+- 进轮车道：`b2123f219` 的 `Nightly` / `Windows Full Test` 在跑；本轮推送会按同 ref 并发取消它们，
+  判决以本轮新提交的 run 为准（被取消的那两条不写成「绿」）。
+
+### 一 本单元：M2 验收②的另一半
+
+`local-parsing-models.ts` 的头注写着「摘要在取出时与**载入时**都校验」，而载入路径
+（`structure-recognition.ts` 的 `defaultWeights`）只做了 `existsSync`：298 MB 权重被人改一个字节，引擎照跑。
+
+| 落点 | 内容 |
+| --- | --- |
+| `local-parsing-models.ts` | 新增 `resolveVerifiedLocalParsingWeight()`：按随包清单对磁盘字节**重算** sha256，五态 `absent / verified / mismatch / unverifiable / unreadable` |
+| `structure-recognition.ts` | 权重解析改异步 `planProductWeights()`：`mismatch` ⇒ 引擎具名拒答（`weight-checksum-mismatch`）、不跑、不回落到引擎私有副本；`unreadable` ⇒ `weight-unreadable`；`absent`/`unverifiable` 维持原行为。摘要计算与图渲染并行；调用方显式路径仍优先 |
+| 同上 | 清单查找补上 `process.resourcesPath` 这一档，否则打包版永远 `unverifiable`（校验只在开发机成立） |
+| 测试 | +14 例：解析器五态、计划器四态（含打包版 layout）、端到端「改一字节 ⇒ decimer 未被调用、molscribe 仍作答」 |
+
+### 二 读数
+
+| 项 | 读数 |
+| --- | --- |
+| 真 298,662,033 字节资产 | `verified`，sha256 `8ebc7db1…3b431d2b` 与随包清单逐字符相同，哈希 **356 ms** |
+| 同一份翻第 1000 字节（长度不变） | `mismatch`，expected `8ebc7db1…` / actual `d14ab8ff…`，哈希 **365 ms** |
+| `vitest src/main/engines` | 9 files / **87 passed** |
+| 双 typecheck | **0 / 0** |
+| `eslint --no-cache` 四文件 | 0 |
+| 变异 | 摘要比较恒真 ⇒ 3 红；去掉拒答分支 ⇒ 1 红；均还原后全绿 |
+
+证据档：`docs/evidence/2026-12-04-model-weight-digest-at-load.md`。
+
+### 三 边界与具名未办
+
+1. **没有打包版读数**：判据 = 装机版点图，日志/上屏出现 `weight-checksum-mismatch`。
+2. 设置页那份 `installed` 仍是「字节数相符」的读数（它的语义本来就写明是 presence），没有改。
+3. `unverifiable` 不拒（无摘要可比时拒绝等于替不属于产品的资产下结论）——取舍，不是遗漏。
+4. `*.local.test.ts` 被 vitest 配置**排除**：用这个名字写的探针根本不会跑，本轮踩到，探针改名才取到读数。
+
+### 四 下一轮第一步
+
+- ① 读本轮提交（`9c5a776ed`）的 `Nightly` + `Windows Full Test` 双车道判决（完整 40 位 SHA）；
+- ② M2 剩余：本地解析模型资产的**设置页读数**是否要把「载入闸门」的结果也照出来（现在是 `installed`
+  字节数 + 下载状态；拒答只出现在读图那一侧）——先量一次真机，再决定要不要加一栏；
+- ③ 空闲内核回收仍等拍板（回收会丢命名空间）；W0 的 2.33.12 认证版按 11-28 那份排期在 12-04 到期，
+  四件套与基线六项数字尚未落档 —— 下一轮若不接 B 段，就按那份排期核 W0 的欠账。
+
 ## 二百一十五、本轮追加（执行器，2026-11-24 14:4x–）—— 闸门攒到 3/3（三份 passed）；先改正文里那条被撤回的机制，再把 tag 改指到改对的那一笔
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
