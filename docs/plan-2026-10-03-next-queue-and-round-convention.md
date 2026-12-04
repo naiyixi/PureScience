@@ -16,36 +16,47 @@
 | 家族 | 触发 | 目标 / 公开前缀 | 「已经在远端」判据 |
 | --- | --- | --- | --- |
 | runtime | 默认 / 非 `models-*` | `…/downloads/runtime` / `/download/runtime` | 字节长度（逐字与改动前一致） |
-| models | `models-*` | `…/downloads/models` / `/download/models` | **远端重算 sha256** 等于 `resources/model-weights/manifest.json` |
+| models | `models-*` | `…/downloads/models/<tag>` / `/download/models/<tag>` | **远端重算 sha256** 等于 `resources/model-weights/manifest.json` |
 
 四条纪律写进脚本：摘要只有一个来源（脚本里零个 64 位常量）；清单没有条目的资产**具名拒绝**；拒绝发生在
 `gh api` / ssh 之前；不写 `version.json`、不写任何 update feed（模型 tag 走 S3 那条会把更新指针指到模型版本）。
-另加 `--plan`（家族 / 目标 / 公开前缀 / 本地目录 / 清单路径），它也是用例真正执行脚本的入口。
+另加 `--plan`（家族 / 目标 / 公开前缀 / 本地目录 / 清单路径），它也是用例真正执行脚本的入口。非法 tag
+（不是单段 `[A-Za-z0-9._-]+`）具名拒绝。
 
-### 二 读数（本机现取，2026-12-04 08:24 CST）
+**tag 进路径，客户端同批放宽**：模型换版本时文件名不变，扁平目录会被新版本覆盖 ⇒ 装着旧版本的客户端下次下载
+摘要不符。所以目标与公开前缀都带 `<tag>`；`src/main/net/source-mirrors.ts` 的重写规则从写死 `models-v1` 改成
+`models-<tag>` 通用（tag 必须是单段，否则不猜）。部署机上用硬链接把 v1 的字节挂到
+`…/downloads/models/models-v1/`（同一 inode，不额外占盘），**扁平老路径保留**给已装的 3.1.1 客户端。
+
+### 二 读数（本机现取，2026-12-04 08:24–08:30 CST）
 
 ```
 $ bash scripts/push-runtime-mirror.sh models-v1
-== listing assets for models-v1 (models -> https://purescience.work/download/models)
+== listing assets for models-v1 (models -> https://purescience.work/download/models/models-v1)
 have structure-recognition-primary.zip (sha256 matches the manifest)
 ok   structure-recognition-primary.zip (298662033 bytes, sha256 matches the manifest, http 200)
 EXIT=0
 ```
 
 `have` 是 ssh 到部署机对那 298 MB 重算 `sha256sum` 得到的（与清单 `8ebc7db1…3b431d2b` 相等）⇒ **没有重传**；
-部署机 mtime 仍是 `2026-11-23 22:37:16 +0800`。公网侧同一刻 200 / `content-length: 298662033` / nginx 1.24.0。
+部署机 mtime 仍是 `2026-11-23 22:37:16 +0800`，新目录是硬链接（同一 inode `2485506`）。公网侧新路径
+`HEAD` 200 / `content-length: 298662033`、`Range: bytes=0-1048575` **206 + 1,048,576 字节**；扁平老路径仍 200。
 runtime 家族：`--plan` 三条解析不变，真跑 `runtime-v1 --only __definitely-absent__` 三段走完、无上传、EXIT=0。
-门禁：`scripts/push-runtime-mirror.test.ts` **7 passed**；`bash -n` OK。
+门禁：`scripts/push-runtime-mirror.test.ts` **8 passed**；`src/main/net` **8 files / 104 passed**；双 typecheck 0；
+改动文件 eslint 0；`pre-push-checks.sh` EXIT=0。
 
 ### 三 边界与具名未办
 
 1. **没有真上传过一次新字节**：本轮证明的是「远端已是这份字节时判定与核对正确」；带新字节的 scp 三试与上传后
    重哈希由同一段代码覆盖，但第一份真样本要等下一次换权重版本（判据：`ok … sha256 matches the manifest` +
-   部署机 mtime 变成当天）。
-2. **`/tmp/model-assets` 是约定**：`gh release download models-vN -D /tmp/model-assets` 要在能到 GitHub 的机器上跑
+   部署机出现新目录且 mtime 是当天）。
+2. **客户端改动没有打包版读数**：本机取到的是清单 200 + Range 206 + 摘要相等；真机判据是装机版日志
+   `via: purescience.work` 且请求路径含 `/download/models/models-v1/`。
+3. **扁平老路径是冻结副本**：只服务已装 3.1.1；脚本不碰、也不核对它（会与 `<tag>/` 分叉的唯一途径是手工改动）。
+4. **`/tmp/model-assets` 是约定**：`gh release download models-vN -D /tmp/model-assets` 要在能到 GitHub 的机器上跑
    （部署机到不了 GitHub，与运行时那条同一个理由），没写成自动拉取。
-3. **S2（接入解析）仍为零**：本轮只把「取得到」变成「可重复地放得到」。
-4. 内核回收仍等一句话（A0 / B / C）；本轮没有代码动作。
+5. **S2（接入解析）仍为零**：本轮只把「取得到」变成「可重复地放得到」。
+6. 内核回收仍等一句话（A0 / B / C）；本轮没有代码动作。
 
 ### 四 下一轮第一步
 

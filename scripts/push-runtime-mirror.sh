@@ -20,13 +20,15 @@
 #       digest       none published for these archives, so "already there" is decided by byte length
 #
 #   models-*  (local-parsing weights)
-#       destination  /var/www/purescience/downloads/models    (public /download/models)
+#       destination  /var/www/purescience/downloads/models/<tag>   (public /download/models/<tag>)
 #       local copy   $PURESCIENCE_MODEL_ASSET_DIR, default /tmp/model-assets
 #       digest       the shipped manifest (resources/model-weights/manifest.json), by asset name.
 #                    A release asset with no manifest entry is refused rather than mirrored: we would be
 #                    hosting bytes nobody published a digest for, and the app's own gate refuses exactly that.
 #                    "Already there" is decided by re-hashing the far side, not by size — a 298 MB weight
 #                    whose name and length match but whose bytes differ is the failure this check exists for.
+#                    The tag is part of the path so a new revision cannot overwrite the bytes an older
+#                    install still verifies against.
 #
 # Neither family writes the release channel's mutable manifest or its update feed: those belong to
 # `mirror-to-website.yml` (S3), and a model tag pushed through that workflow would point the app's updater at
@@ -65,9 +67,14 @@ MANIFEST=${PURESCIENCE_MODEL_MANIFEST:-$(cd "$(dirname "$0")/.." && pwd)/resourc
 case "$TAG" in
   models-*)
     FAMILY=models
+    # The tag stays in the path (client: src/main/net/source-mirrors.ts). A flat directory would let the next
+    # revision's same-named file overwrite the bytes an older install still verifies against.
+    case "$TAG" in
+      models-*[!A-Za-z0-9._-]*|models-) echo "unsafe models tag: '$TAG' (one path segment of [A-Za-z0-9._-])"; exit 1 ;;
+    esac
     # nginx: location ^~ /download/ { alias /var/www/purescience/downloads/; }
-    DEST=/var/www/purescience/downloads/models
-    PUBLIC=https://purescience.work/download/models
+    DEST=/var/www/purescience/downloads/models/$TAG
+    PUBLIC=https://purescience.work/download/models/$TAG
     SRC=${PURESCIENCE_MODEL_ASSET_DIR:-/tmp/model-assets}
     ;;
   *)

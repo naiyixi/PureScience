@@ -30,15 +30,25 @@ const plan = (
 }
 
 describe('push-runtime-mirror families', () => {
-  it('sends model weights to the models directory the app asks for, with digests from the shipped manifest', () => {
+  it('sends model weights to a per-tag models directory the app asks for, with digests from the shipped manifest', () => {
     const { status, fields } = plan(['models-v1', '--plan'])
     expect(status).toBe(0)
     expect(fields.family).toBe('models')
-    // The client rewrites `releases/download/models-v1/<file>` to `<public>/<file>` (src/main/net/source-mirrors.ts).
-    expect(fields.public).toBe('https://purescience.work/download/models')
-    expect(fields.dest).toBe('/var/www/purescience/downloads/models')
+    // The client rewrites `releases/download/models-v1/<file>` to `<public>/<file>` (src/main/net/source-mirrors.ts),
+    // keeping the tag in the path so a new revision cannot overwrite what an older install verifies against.
+    expect(fields.public).toBe('https://purescience.work/download/models/models-v1')
+    expect(fields.dest).toBe('/var/www/purescience/downloads/models/models-v1')
     // One digest source: the manifest that ships inside the app, not a second copy of the numbers.
     expect(fields.manifest).toBe(join(repoRoot, 'resources', 'model-weights', 'manifest.json'))
+  })
+
+  it('refuses a tag that is not one safe path segment', () => {
+    for (const tag of ['models-', 'models-v 2', 'models-../x', 'models-v2/../../etc']) {
+      const result = spawnSync('bash', [script, tag, '--plan'], { cwd: repoRoot, encoding: 'utf8' })
+      expect(result.status, tag).not.toBe(0)
+      expect(result.stdout + result.stderr).toContain('unsafe models tag')
+      expect(result.stdout).not.toContain('family=')
+    }
   })
 
   it('leaves the runtime family exactly where it was', () => {

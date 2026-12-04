@@ -68,23 +68,28 @@ const MIRROR_RULES: MirrorRule[] = [
     // repository's releases have no twin over there, and a 404 from a guessed path would look like an
     // outage to a first run.
     rewrite: (url) => {
-      // Two asset families live on our host: the notebook runtime bundle (`runtime-v1`) and the model
-      // weights (`models-v1`). Both are published byte-identically and both are checked against a digest
-      // before use — the weight manifest carries a sha256, the runtime bundle is verified by its manifest.
-      // Anything else under /releases/download/ is left alone: no twin over there, and a 404 from a guessed
-      // path would look like an outage to a first run.
+      // Two asset families live on our host: the notebook runtime bundle (`runtime-v1`, a single fixed
+      // tag) and the model weights (`models-<revision>`). Both are published byte-identically and both are
+      // checked against a digest before use — the weight manifest carries a sha256, the runtime bundle is
+      // verified by its manifest. Anything else under /releases/download/ is left alone: no twin over
+      // there, and a 404 from a guessed path would look like an outage to a first run.
       const runtime = /^\/naiyixi\/PureScience\/releases\/download\/runtime-v1\/([^/]+)$/.exec(
         url.pathname
       )
-      const weights = /^\/naiyixi\/PureScience\/releases\/download\/models-v1\/([^/]+)$/.exec(
-        url.pathname
-      )
+      // The weight tag stays in the mirror path. A new revision republishes the same file name, and a flat
+      // path (`…/download/models/<file>`) would let it overwrite the bytes an older install still holds a
+      // digest for — a silent failure for every client that has not been updated yet. `models-[…]` is one
+      // path segment by construction, so this cannot walk out of /download/models/.
+      const weights =
+        /^\/naiyixi\/PureScience\/releases\/download\/(models-[A-Za-z0-9._-]+)\/([^/]+)$/.exec(
+          url.pathname
+        )
       if (!runtime && !weights) return []
       if (url.search !== '' || url.username !== '' || url.password !== '') return []
       return [
         runtime
           ? `https://purescience.work/download/runtime/${runtime[1]}`
-          : `https://purescience.work/download/models/${weights![1]}`
+          : `https://purescience.work/download/models/${weights![1]}/${weights![2]}`
       ]
     }
   },

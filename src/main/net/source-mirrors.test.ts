@@ -165,10 +165,10 @@ describe('the GitHub release-asset rule (measured 2026-10-17)', () => {
   const asset =
     'https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip'
 
-  it('offers our own copy first, then the two proxies that served byte-identical bytes', () => {
+  it('offers our own per-tag copy first, then the two proxies that served byte-identical bytes', () => {
     expect(mirrorCandidatesFor(asset)).toEqual([
       {
-        url: 'https://purescience.work/download/models/structure-recognition-primary.zip',
+        url: 'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip',
         host: 'purescience.work'
       },
       {
@@ -198,22 +198,34 @@ describe('the GitHub release-asset rule (measured 2026-10-17)', () => {
     )
   })
 
-  it('sends the model-weight release asset to our own host, and only that exact path', () => {
+  it('sends any model-weight revision to its own per-tag directory on our host', () => {
     // The weights are the other family we publish ourselves — and the one a Chinese reader hit as
-    // `fetch failed` when the first hop was GitHub.
+    // `fetch failed` when the first hop was GitHub. The tag is part of the path: a revision that republishes
+    // the same file name must not land on top of the bytes an older install still holds a digest for.
     expect(
       mirrorCandidatesFor(
         'https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip'
       ).map((candidate) => candidate.url)
     ).toEqual([
-      'https://purescience.work/download/models/structure-recognition-primary.zip',
+      'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip',
       `https://gh-proxy.com/https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip`,
       `https://ghfast.top/https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip`
     ])
-    // A different asset revision has no twin over there, so nothing is guessed.
+    // A later revision gets its own directory rather than being left to the proxies, or to a flat path that
+    // would overwrite v1's bytes.
     expect(
       mirrorCandidatesFor(
         'https://github.com/naiyixi/PureScience/releases/download/models-v2/structure-recognition-primary.zip'
+      ).map((candidate) => candidate.url)
+    ).toEqual([
+      'https://purescience.work/download/models/models-v2/structure-recognition-primary.zip',
+      `https://gh-proxy.com/https://github.com/naiyixi/PureScience/releases/download/models-v2/structure-recognition-primary.zip`,
+      `https://ghfast.top/https://github.com/naiyixi/PureScience/releases/download/models-v2/structure-recognition-primary.zip`
+    ])
+    // A tag that is not one plain path segment is not guessed at.
+    expect(
+      mirrorCandidatesFor(
+        'https://github.com/naiyixi/PureScience/releases/download/models-v2%2F..%2F..%2Fetc/x.zip'
       ).map((candidate) => candidate.host)
     ).toEqual(['gh-proxy.com', 'ghfast.top'])
   })
@@ -291,7 +303,7 @@ describe('streamWithMirrorFallback', () => {
     expect(result.via).toBe('purescience.work')
     expect(calls).toEqual([
       'https://github.com/naiyixi/PureScience/releases/download/models-v1/structure-recognition-primary.zip',
-      'https://purescience.work/download/models/structure-recognition-primary.zip'
+      'https://purescience.work/download/models/models-v1/structure-recognition-primary.zip'
     ])
     // The partial from the origin's byte stream must not be glued onto the mirror's.
     expect(removeFile).toHaveBeenCalledWith('/tmp/weights.part')
