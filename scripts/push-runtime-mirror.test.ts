@@ -12,6 +12,20 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const script = join(repoRoot, 'scripts', 'push-runtime-mirror.sh')
 const source = readFileSync(script, 'utf8')
 
+// The script resolves its own root inside bash, so on Windows runners (Git Bash) it prints
+// `/d/a/PureScience/...` where Node spells the same checkout `D:\a\PureScience\...`. Same file,
+// different spelling — compare the path in one shape and then the bytes behind it.
+const asMsys = (p: string): string =>
+  p
+    .replace(/\\/g, '/')
+    .replace(/^([A-Za-z]):\//, (_match, drive: string) => `/${drive.toLowerCase()}/`)
+const asNative = (p: string): string =>
+  process.platform === 'win32'
+    ? p
+        .replace(/^\/([A-Za-z])\//, (_match, drive: string) => `${drive.toUpperCase()}:\\`)
+        .replace(/\//g, '\\')
+    : p
+
 const plan = (
   args: string[],
   env: Record<string, string> = {}
@@ -39,7 +53,10 @@ describe('push-runtime-mirror families', () => {
     expect(fields.public).toBe('https://purescience.work/download/models/models-v1')
     expect(fields.dest).toBe('/var/www/purescience/downloads/models/models-v1')
     // One digest source: the manifest that ships inside the app, not a second copy of the numbers.
-    expect(fields.manifest).toBe(join(repoRoot, 'resources', 'model-weights', 'manifest.json'))
+    const shipped = join(repoRoot, 'resources', 'model-weights', 'manifest.json')
+    expect(asMsys(fields.manifest)).toBe(asMsys(shipped))
+    // …and it is that file, byte for byte, not merely a path that looks like it.
+    expect(readFileSync(asNative(fields.manifest), 'utf8')).toBe(readFileSync(shipped, 'utf8'))
   })
 
   it('refuses a tag that is not one safe path segment', () => {
