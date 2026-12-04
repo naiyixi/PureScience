@@ -27,6 +27,11 @@
 （`grep -rn "download/models" .github/` 零命中；`mirror-to-website.yml` 只按 `v*` tag 生成 version.json 与 feed），
 下一次换权重版本仍得人工上传。这一条降级为「工程债」，排在 S2 之前。
 
+**2026-12-04 08:2x 收口（同一执行器，当轮落地）**：`scripts/push-runtime-mirror.sh` 现在认识 `models-*` 家族 ——
+摘要只从这份随包清单取、以**远端重算 sha256** 判「已经在远端」、清单里没有条目的资产具名拒绝、且不写
+`version.json`/update feed。对 `models-v1` 真跑：`have … (sha256 matches the manifest)` +
+公网 `200 / 298662033`，未重传；读数与命令见 `docs/evidence/2026-12-04-model-weight-mirror-repeatable.md`。
+
 ### 1.1 现取事实（与 10-03 那份顺延档已不相同）
 
 | 事实 | 锚点 |

@@ -1,6 +1,60 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
 
+## 三百七十九、本轮追加（执行器，2026-12-04 08:2x–）—— 权重上镜像是「一条命令」了：清单当摘要源，远端重算而不是比长度
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 80ee4e8af`（上一轮那笔证据档）；主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  **138 个路径是会话在制** ⇒ **一个字节没碰**；本轮全部工作在 `/tmp/ps-exec-1204`（`origin/main` 的隔离树）。
+- 队列：B 段只剩 M2；按 §三百七十八 §六② 取「窄镜像模式（可重复性）」——它不改应用行为、不需要拍板。
+- 先收上一轮那条读数（§六①）：`011d983cf` 的 `Nightly` `47213854348` **success**、
+  `Windows Full Test` `47213854211` **success**（按 40 位 SHA 查）。
+
+### 一 交付：`push-runtime-mirror.sh` 认识第二个家族，摘要只从随包清单来
+
+| 家族 | 触发 | 目标 / 公开前缀 | 「已经在远端」判据 |
+| --- | --- | --- | --- |
+| runtime | 默认 / 非 `models-*` | `…/downloads/runtime` / `/download/runtime` | 字节长度（逐字与改动前一致） |
+| models | `models-*` | `…/downloads/models` / `/download/models` | **远端重算 sha256** 等于 `resources/model-weights/manifest.json` |
+
+四条纪律写进脚本：摘要只有一个来源（脚本里零个 64 位常量）；清单没有条目的资产**具名拒绝**；拒绝发生在
+`gh api` / ssh 之前；不写 `version.json`、不写任何 update feed（模型 tag 走 S3 那条会把更新指针指到模型版本）。
+另加 `--plan`（家族 / 目标 / 公开前缀 / 本地目录 / 清单路径），它也是用例真正执行脚本的入口。
+
+### 二 读数（本机现取，2026-12-04 08:24 CST）
+
+```
+$ bash scripts/push-runtime-mirror.sh models-v1
+== listing assets for models-v1 (models -> https://purescience.work/download/models)
+have structure-recognition-primary.zip (sha256 matches the manifest)
+ok   structure-recognition-primary.zip (298662033 bytes, sha256 matches the manifest, http 200)
+EXIT=0
+```
+
+`have` 是 ssh 到部署机对那 298 MB 重算 `sha256sum` 得到的（与清单 `8ebc7db1…3b431d2b` 相等）⇒ **没有重传**；
+部署机 mtime 仍是 `2026-11-23 22:37:16 +0800`。公网侧同一刻 200 / `content-length: 298662033` / nginx 1.24.0。
+runtime 家族：`--plan` 三条解析不变，真跑 `runtime-v1 --only __definitely-absent__` 三段走完、无上传、EXIT=0。
+门禁：`scripts/push-runtime-mirror.test.ts` **7 passed**；`bash -n` OK。
+
+### 三 边界与具名未办
+
+1. **没有真上传过一次新字节**：本轮证明的是「远端已是这份字节时判定与核对正确」；带新字节的 scp 三试与上传后
+   重哈希由同一段代码覆盖，但第一份真样本要等下一次换权重版本（判据：`ok … sha256 matches the manifest` +
+   部署机 mtime 变成当天）。
+2. **`/tmp/model-assets` 是约定**：`gh release download models-vN -D /tmp/model-assets` 要在能到 GitHub 的机器上跑
+   （部署机到不了 GitHub，与运行时那条同一个理由），没写成自动拉取。
+3. **S2（接入解析）仍为零**：本轮只把「取得到」变成「可重复地放得到」。
+4. 内核回收仍等一句话（A0 / B / C）；本轮没有代码动作。
+
+### 四 下一轮第一步
+
+- ① 读本笔两条车道（40 位 SHA）；红了先判失败文件是否本笔碰过。
+- ② M2 的下一件：把清单 `url` 的**回退顺序**摆上台面（清单现在只写 GitHub 资产，而客户端会重写到镜像；
+  两者都可用时选谁、镜像 404 时要不要回落，属可离线判的代码单元，不碰会话在制的 `settings/**`）。
+- ③ 内核回收拿到 B 后：判定 + 一行可观测日志先行（不设默认开启）。
+
+
 ## 三百七十八、本轮追加（执行器，2026-12-04 06:0x–06:3x）—— 上一轮那句「镜像里没有模型」量错了 URL：权重能下、能校验，M2 的拍板项自己消失了
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
