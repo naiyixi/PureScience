@@ -329,6 +329,9 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['appendScreeningRuleRevision', 'references:append-screening-rule-revision'], ['startScreeningRun', 'references:start-screening-run'],
     ['checkIntegrity', 'references:check-integrity', LOCAL], ['readIntegritySummary', 'references:read-integrity-summary'],
     ['discoverCitations', 'references:discover-citations', LOCAL],
+    // P12: continues the walk from a node the surface was handed; LOCAL because it still spends this
+    // process's outbound access (the handle, not a DOI, is what crosses the bridge).
+    ['expandCitationNode', 'references:expand-citation-node', LOCAL],
     ['cancelScreeningRun', 'references:cancel-screening-run'], ['setScreeningOverride', 'references:set-screening-override'],
     ['setScreeningOverrides', 'references:set-screening-overrides'], ['clearScreeningOverride', 'references:clear-screening-override'],
   ]),

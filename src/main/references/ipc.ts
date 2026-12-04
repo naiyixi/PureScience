@@ -61,6 +61,7 @@ import type { ScreeningFullTextReader } from './screening-full-text-cache'
 import { ScreeningRepository } from './screening-repository'
 import { checkDoiIntegrity } from './doi-integrity'
 import { discoverCitations } from './citation-discovery'
+import { CitationNodeRegistry } from './citation-node-registry'
 
 // Renderer-callable surface of the project reference library (v1.51).
 export type ReferencesHandlers = {
@@ -90,6 +91,15 @@ export type ReferencesHandlers = {
   discoverCitations(
     projectId: string,
     referenceId: string,
+    direction: CitationDirection
+  ): Promise<CitationDiscoveryResult>
+  // P12: re-centre the citation graph on a node a walk already surfaced. The handle — not a DOI — is what
+  // the surface passes, and only handles this process returned in THIS project are accepted (see
+  // citation-node-registry.ts): the graph can be walked outward, but the renderer still cannot name a query
+  // target. An unknown handle is a refusal with a named reason, never a silent empty graph.
+  expandCitationNode(
+    projectId: string,
+    openAlexId: string,
     direction: CitationDirection
   ): Promise<CitationDiscoveryResult>
   // Imports the references a PDF cites, by reading the DOIs off its pages (3.4).
@@ -217,6 +227,9 @@ export const createReferencesIpcModule = (
   const service = new ReferenceService(repository, options)
   const citationStyles = new CitationStyleService(citationStyleRepository)
   const journalMetrics = createJournalMetricImportOwner({ journals: journalRepository })
+  // Per-process, per-project: what the walks in this session returned. Not persisted on purpose —
+  // a node map is a view of one session's reading, not a stored claim about the literature.
+  const citationNodes = new CitationNodeRegistry()
   // Long-lived holders for the two late-bound collaborators of the screening layer (see
   // ReferencesScreeningPorts). Until they are bound the surface says so: a snapshot reports
   // runnerAvailable: false, and starting a pass fails with a named error instead of opening a run
@@ -336,12 +349,43 @@ export const createReferencesIpcModule = (
           error: 'this record is not in the requested project'
         }
       }
-      return discoverCitations({
+      const result = await discoverCitations({
         referenceId: reference.id,
         doi: reference.doi ?? '',
         direction,
         fetchImpl: fetch
       })
+      // Whatever this walk surfaced becomes expandable; nothing else does.
+      citationNodes.remember(projectId, result.candidates)
+      return result
+    },
+    expandCitationNode: async (projectId, openAlexId, direction) => {
+      const node = citationNodes.get(projectId, openAlexId)
+      if (!node) {
+        return {
+          status: 'unavailable',
+          direction,
+          referenceId: `openalex:${openAlexId}`,
+          doi: '',
+          total: null,
+          examined: 0,
+          candidates: [],
+          chineseCount: 0,
+          sourceUrl: '',
+          checkedAt: new Date().toISOString(),
+          incomplete: false,
+          error:
+            'this node was not surfaced by a citation walk in this project, so there is no handle to expand'
+        }
+      }
+      const result = await discoverCitations({
+        referenceId: `openalex:${openAlexId}`,
+        doi: node.doi,
+        direction,
+        fetchImpl: fetch
+      })
+      citationNodes.remember(projectId, result.candidates)
+      return result
     },
     importDoisFromPdf: (projectId, pdfPath, limit) =>
       pdfDoi.importFromPdf(projectId, pdfPath, limit === undefined ? {} : { limit }),

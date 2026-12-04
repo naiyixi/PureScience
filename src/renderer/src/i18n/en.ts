@@ -5330,6 +5330,8 @@ export const en: Record<ZhKey, string> = {
     'Read {examined} of {total} · {chinese} with a Chinese-source signal',
   'references.citation.incomplete': 'Partial read',
   'references.citation.close': 'Close the citation panel',
+  'references.citation.recenter': 'Re-centre on this work',
+  'references.citation.backToRoot': 'Back to the original record',
   'references.citation.costNote':
     'Bounded to the first 50 per direction; queried on demand and not stored.',
   'references.citation.reason.fromReferences': "From this record's reference list",

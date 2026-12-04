@@ -807,6 +807,15 @@ const api: PureScienceAPI = {
         referenceId,
         direction
       ),
+    // P12: continues the walk from a node a previous walk surfaced. The renderer passes the handle it was
+    // given — never a DOI — so a compromised window still cannot name a query target for this process.
+    expandCitationNode: (projectId, openAlexId, direction) =>
+      electronRendererContracts.invoke(
+        'references.expandCitationNode',
+        projectId,
+        openAlexId,
+        direction
+      ),
     // The explicit merge (R2-U4): the merged journal's spelling survives as an alias, so the older name keeps
     // resolving to the surviving record instead of registering a second identity for one venue.
     mergeJournals: (input) => electronRendererContracts.invoke('references.mergeJournals', input),

@@ -5286,6 +5286,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '{total} 件中 {examined} 件を読み取り · 中国語ソースの判定 {chinese} 件',
   'references.citation.incomplete': '一部のみ読み取り',
   'references.citation.close': '引用パネルを閉じる',
+  'references.citation.recenter': 'この文献を中心にする',
+  'references.citation.backToRoot': '元の文献に戻る',
   'references.citation.costNote': '各方向とも先頭 50 件まで。必要時のみ照会し、保存はしません。',
   'references.citation.reason.fromReferences': 'この記録の参考文献リストから',
   'references.citation.reason.citedByOthers': '他の文献がこれを引用しています',

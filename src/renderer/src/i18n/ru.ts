@@ -5312,6 +5312,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Прочитано {examined} из {total} · {chinese} с признаком китайского источника',
   'references.citation.incomplete': 'Прочитано частично',
   'references.citation.close': 'Закрыть панель цитирований',
+  'references.citation.recenter': 'Сделать центром эту работу',
+  'references.citation.backToRoot': 'Вернуться к исходной записи',
   'references.citation.costNote':
     'Не более первых 50 на направление; запрос по требованию, без сохранения.',
   'references.citation.reason.fromReferences': 'Из списка литературы этой записи',

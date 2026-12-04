@@ -187,7 +187,7 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
   // A paired browser does not get to make this host egress to Crossref, even though the DOIs are the
   // project's own records: the check is a deliberate local action, so it is refused on the remote surface
   // and counted in the fail-closed set.
-  references: ['check-integrity', 'discover-citations'],
+  references: ['check-integrity', 'discover-citations', 'expand-citation-node'],
   // D1: the portable-session package. Export writes a file on this machine and import CREATES a session,
   // so a paired browser is refused before dispatch on both.
   sessions: ['export-package', 'import-package'],
@@ -380,7 +380,9 @@ describe('renderer surface inventory', () => {
     // 517 with the session record sheet (sessions.recordSheet, ELECTRON): one preload method, read-only.
     // 516 with the built-in runtime switch (settings.setBuiltinAgent, LOCAL): one preload method for the one
     // contract, so the inventory and the catalog move together.
-    expect(electronPaths).toHaveLength(519)
+    // 520 with the citation graph's expansion (references.expandCitationNode, LOCAL): one preload method,
+    // so the inventory and the catalog stay equal.
+    expect(electronPaths).toHaveLength(520)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -401,7 +403,9 @@ describe('renderer surface inventory', () => {
     // directions a package travels in are local Web invoke channels now, so the generated map carries them.
     // 383 with reading text out of an image (pdf.ocr, LOCAL): one more invoke entry in the generated map.
     // 391 with settings.installHermes — the fifth framework also installs, through pipx rather than npm.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(397)
+    // 398 with the citation graph's expansion (references:expand-citation-node, LOCAL): one more invoke
+    // entry in the generated map; LOCAL keeps it off the paired remote surface only.
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(398)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -450,12 +454,14 @@ describe('renderer surface inventory', () => {
     // 136 with reading text out of an image (pdf.ocr, LOCAL): it spawns a reader on this machine, so a
     // paired remote browser is refused before dispatch.
     // 138 with the case bundle pair: both read and write this machine's disk, so a paired browser is refused.
+    // 145 with the citation graph's expansion (references:expand-citation-node, LOCAL): it continues a
+    // walk using this process's outbound access, so a paired browser is refused before dispatch.
     // 144 with settings:install-hermes: it runs pipx on this machine, so a paired browser is refused.
     // 146 with the window's reproducibility grade (artifacts:check-reproduction, LOCAL): it re-executes the
     // sealed recipe on this machine, so a paired browser is refused before dispatch.
     // 147 with settings:set-builtin-agent (LOCAL): a remote browser asking to change which runtime serves
     // sessions on this machine is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(149)
+    expect(expectedRemoteLocalOnly).toHaveLength(150)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

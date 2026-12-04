@@ -454,6 +454,7 @@ describe('preload bridge — public surface inventory', () => {
       'references.deleteCollection',
       'references.detachPdf',
       'references.discoverCitations',
+      'references.expandCitationNode',
       'references.fetchByIdentifier',
       'references.getScreening',
       'references.importCitationStyle',
@@ -928,7 +929,9 @@ describe('preload bridge — core renderer contract catalog', () => {
     // 258 with the batched project-file overviews (projectFiles.getOverviews): one more plain Web
     // request contract — the Home page reads a project batch in one round trip.
     // 265 with the session record sheet (sessions.recordSheet, ELECTRON): one more request contract.
-    expect(coreContracts).toHaveLength(265)
+    // 266 with the citation graph's expansion (references.expandCitationNode, LOCAL): one more local-only
+    // request contract, counting here while neither Web dispatch map moves.
+    expect(coreContracts).toHaveLength(266)
     expect({
       requests: coreContracts.filter(
         ({ dispatchPolicy }) => dispatchPolicy.electron === 'electron-ipc-request'
@@ -946,7 +949,8 @@ describe('preload bridge — core renderer contract catalog', () => {
       // 221 with OCR (pdf.ocr, LOCAL).
       // 223 with the case bundle pair (cases.export-bundle / cases.import-bundle, both LOCAL).
       // 224 with the session record sheet (sessions.recordSheet): a plain Electron request.
-    }).toEqual({ requests: 227, events: 27, sends: 10, surfaceNative: 1 })
+      // 228 with the citation graph's expansion (references.expandCitationNode, LOCAL).
+    }).toEqual({ requests: 228, events: 27, sends: 10, surfaceNative: 1 })
   })
 
   it('routes every core request method through its cataloged Electron channel', async () => {
@@ -956,7 +960,8 @@ describe('preload bridge — core renderer contract catalog', () => {
     const localFile = { name: 'catalog.csv' } as File
 
     // 227 with the session record sheet: its channel is an electron-ipc-request like the rest.
-    expect(requestContracts).toHaveLength(227)
+    // 228 with the citation graph's expansion (references.expandCitationNode).
+    expect(requestContracts).toHaveLength(228)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()

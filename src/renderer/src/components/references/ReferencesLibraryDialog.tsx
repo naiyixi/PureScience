@@ -238,6 +238,12 @@ export function ReferencesLibraryDialog({
     citations?: CitationDiscoveryResult
   } | null>(null)
   const [discoveryBusyId, setDiscoveryBusyId] = useState<string | null>(null)
+  // P12: the citation graph's history. The first entry is the record whose row the walk started from; every
+  // re-centre appends the node that became the centre. Kept beside `discovery` (not inside it) because a
+  // failed expansion leaves the trail untouched — the picture stays where the reader left it.
+  const [citationTrail, setCitationTrail] = useState<
+    Array<{ label: string; kind: 'reference' | 'node'; id: string }>
+  >([])
 
   // Identifier-import state.
   const [kind, setKind] = useState<IdentifierKind>('doi')
@@ -474,12 +480,59 @@ export function ReferencesLibraryDialog({
         references: answers[0],
         citations: answers[1]
       })
+      setCitationTrail([{ label: reference.title, kind: 'reference', id: reference.id }])
     } catch (cause) {
       setDiscovery(null)
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
       setDiscoveryBusyId(null)
     }
+  }
+
+  // P12: re-centre the same picture on a node the walk surfaced. The handle is what crosses the bridge;
+  // the main process refuses any handle it did not hand out in this project, so this cannot become a way to
+  // make the app query whatever the window likes.
+  const handleExpandCitationNode = async (candidate: {
+    openAlexId: string
+    title: string
+    doi?: string
+  }): Promise<void> => {
+    if (!projectId || discoveryBusyId !== null || !candidate.doi) return
+    setDiscoveryBusyId(candidate.openAlexId)
+    setError(undefined)
+    try {
+      const directions: CitationDirection[] = ['references', 'citations']
+      const answers = await Promise.all(
+        directions.map((direction) =>
+          window.api.references.expandCitationNode(projectId, candidate.openAlexId, direction)
+        )
+      )
+      // A refusal (a handle this process never surfaced) leaves the trail and the picture alone: the reader
+      // is still looking at the node they were looking at.
+      if (answers.some((answer) => answer.status === 'unavailable')) {
+        setError(answers.find((answer) => answer.status === 'unavailable')?.error ?? undefined)
+        return
+      }
+      setDiscovery((current) =>
+        current ? { ...current, references: answers[0], citations: answers[1] } : current
+      )
+      setCitationTrail((trail) => [
+        ...trail,
+        { label: candidate.title, kind: 'node', id: candidate.openAlexId }
+      ])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setDiscoveryBusyId(null)
+    }
+  }
+
+  // P12: back to the record the walk started from. Deliberately re-reads instead of caching the first answer:
+  // a stale graph shown as "the original" is worse than one more call on an index that costs nothing.
+  const handleBackToCitationRoot = async (): Promise<void> => {
+    if (!projectId || !discovery || discoveryBusyId !== null) return
+    if (citationTrail.length === 0) return
+    await handleDiscoverCitations(discovery.reference)
   }
 
   // B3: one row's mark. The re-read record replaces the row, so the control shows what landed — and a
@@ -1088,6 +1141,23 @@ export function ReferencesLibraryDialog({
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
               </div>
+              {/* P12: where the picture currently is, and the way back. The breadcrumb is the trail, so a
+                  reader who re-centred three times can see how far they walked. */}
+              <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-[var(--muted-foreground)]">
+                <span data-testid="citation-graph-trail">
+                  {citationTrail.map((entry) => entry.label).join(' › ')}
+                </span>
+                {citationTrail.length > 1 ? (
+                  <button
+                    type="button"
+                    className={ghostClass}
+                    data-testid="citation-graph-back"
+                    onClick={() => void handleBackToCitationRoot()}
+                  >
+                    {t('references.citation.backToRoot')}
+                  </button>
+                ) : null}
+              </div>
               <div className="mt-1 max-h-64 overflow-y-auto">
                 {(
                   [
@@ -1147,6 +1217,19 @@ export function ReferencesLibraryDialog({
                                 <span className="shrink-0 text-[10px] text-[var(--muted-foreground)]">
                                   {candidate.year ?? ''}
                                 </span>
+                                {/* P12: only a node with a handle can become the centre. Without a DOI there
+                                    is nothing to query, so the control is absent rather than dead. */}
+                                {candidate.doi ? (
+                                  <button
+                                    type="button"
+                                    className="shrink-0 rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-50"
+                                    data-testid="citation-graph-recenter"
+                                    disabled={discoveryBusyId !== null}
+                                    onClick={() => void handleExpandCitationNode(candidate)}
+                                  >
+                                    {t('references.citation.recenter')}
+                                  </button>
+                                ) : null}
                               </div>
                               <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
                                 {citationReasonCodes({

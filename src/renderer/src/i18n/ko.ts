@@ -5195,6 +5195,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.citation.examined': '{total}건 중 {examined}건 확인 · 중국어 출처 판정 {chinese}건',
   'references.citation.incomplete': '일부만 확인',
   'references.citation.close': '인용 패널 닫기',
+  'references.citation.recenter': '이 문헌을 중심으로',
+  'references.citation.backToRoot': '원래 문헌으로 돌아가기',
   'references.citation.costNote':
     '방향별로 앞의 50건까지만 읽습니다. 필요할 때만 조회하며 저장하지 않습니다.',
   'references.citation.reason.fromReferences': '이 기록의 참고문헌 목록에서',

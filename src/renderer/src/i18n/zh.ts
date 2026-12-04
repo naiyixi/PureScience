@@ -4946,6 +4946,8 @@ export const zh = {
   'references.citation.examined': '读了 {examined}/{total} 条 · 其中带中文源判据 {chinese} 条',
   'references.citation.incomplete': '只读了前面一部分',
   'references.citation.close': '关闭引文面板',
+  'references.citation.recenter': '以此为中心',
+  'references.citation.backToRoot': '回到原文献',
   'references.citation.costNote': '每个方向只读前 50 条；按需查询，不落库。',
   'references.citation.reason.fromReferences': '来自本记录的参考文献表',
   'references.citation.reason.citedByOthers': '有别的文献引用了它',

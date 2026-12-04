@@ -172,6 +172,7 @@ export const WEB_INVOKE_CHANNELS = {
   'references.deleteCollection': 'references:delete-collection',
   'references.detachPdf': 'references:detach-pdf',
   'references.discoverCitations': 'references:discover-citations',
+  'references.expandCitationNode': 'references:expand-citation-node',
   'references.fetchByIdentifier': 'references:fetch-by-identifier',
   'references.getScreening': 'references:get-screening',
   'references.importCitationStyle': 'references:import-citation-style',

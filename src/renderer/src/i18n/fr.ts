@@ -5442,6 +5442,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
     '{examined} sur {total} lus · {chinese} avec un indice de source chinoise',
   'references.citation.incomplete': 'Lecture partielle',
   'references.citation.close': 'Fermer le panneau des citations',
+  'references.citation.recenter': 'Recentrer sur ce travail',
+  "references.citation.backToRoot": "Revenir à la notice d'origine",
   'references.citation.costNote':
     'Limité aux 50 premiers par sens ; interrogé à la demande, non stocké.',
   'references.citation.reason.fromReferences': 'Depuis la bibliographie de cette notice',

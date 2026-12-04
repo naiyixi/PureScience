@@ -1177,6 +1177,13 @@ export interface PureScienceAPI {
       referenceId: string,
       direction: CitationDirection
     ): Promise<CitationDiscoveryResult>
+    // P12: continue the walk from a node a previous walk surfaced. The handle — never a DOI — is what the
+    // window sends; the main process refuses any handle it did not hand out in this project.
+    expandCitationNode(
+      projectId: string,
+      openAlexId: string,
+      direction: CitationDirection
+    ): Promise<CitationDiscoveryResult>
     // Aliases and the explicit merge (R2-U4): re-attributes the source journal's metrics and references to the
     // target and keeps the source's spelling as an alias. Never a fuzzy merge; every refusal is named.
     mergeJournals(

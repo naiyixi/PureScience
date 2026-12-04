@@ -188,6 +188,7 @@ describe('ReferencesLibraryDialog collections', () => {
   let checkIntegrity: ReturnType<typeof vi.fn>
   let setReadingStatus: ReturnType<typeof vi.fn>
   let discoverCitations: ReturnType<typeof vi.fn>
+  let expandCitationNode: ReturnType<typeof vi.fn>
 
   const findButton = (name: string | RegExp): HTMLButtonElement => {
     // Radix renders the dialog into a portal on document.body, not into the container div.
@@ -271,6 +272,31 @@ describe('ReferencesLibraryDialog collections', () => {
       readingStatusUpdatedAt: 1
     }))
     // B2: the two directions answer independently, so the stub is keyed by the direction argument.
+    // P12: expanding from a surfaced node. Same answer shape as the walk, keyed by direction.
+    expandCitationNode = vi.fn(
+      async (_projectId: string, openAlexId: string, direction: 'references' | 'citations') => ({
+        status: 'found' as const,
+        direction,
+        referenceId: `openalex:${openAlexId}`,
+        doi: '10.3760/cma.j.issn.0376-2491.2019.01.001',
+        total: 12,
+        examined: 1,
+        candidates: [
+          {
+            openAlexId: 'W300',
+            doi: '10.3969/j.issn.1000-0000.2020.01.001',
+            title: 'Work surfaced from the re-centred node',
+            year: 2020,
+            chineseSignals: ['doi-prefix'],
+            sourceUrl: 'https://openalex.org/W300'
+          }
+        ],
+        chineseCount: 1,
+        sourceUrl: '',
+        checkedAt: '2026-12-04T00:00:00.000Z',
+        incomplete: false
+      })
+    )
     discoverCitations = vi.fn(
       async (_projectId: string, referenceId: string, direction: 'references' | 'citations') => ({
         status: 'found' as const,
@@ -312,7 +338,8 @@ describe('ReferencesLibraryDialog collections', () => {
         readIntegritySummary,
         checkIntegrity,
         setReadingStatus,
-        discoverCitations
+        discoverCitations,
+        expandCitationNode
       },
       projectFiles: { listFiles }
     } as unknown as typeof window.api
@@ -966,6 +993,58 @@ describe('ReferencesLibraryDialog collections', () => {
     })
     await flush()
     expect(document.querySelector('[data-testid="citation-discovery-panel"]')).toBeNull()
+  })
+
+  it('re-centres the citation picture on a surfaced node and can walk back to the original (P12)', async () => {
+    await render()
+
+    await act(async () => {
+      document
+        .querySelector<HTMLButtonElement>('[data-testid="reference-discover-citations"]')
+        ?.click()
+      await Promise.resolve()
+    })
+    await flush()
+    await flush()
+
+    const recenter = document.querySelectorAll<HTMLButtonElement>(
+      '[data-testid="citation-graph-recenter"]'
+    )
+    expect(recenter).toHaveLength(2)
+
+    await act(async () => {
+      recenter[0]?.click()
+      await Promise.resolve()
+    })
+    await flush()
+    await flush()
+
+    // The handle crosses the bridge — not a DOI, and one direction per call.
+    expect(expandCitationNode).toHaveBeenCalledWith('project-1', 'W100', 'references')
+    expect(expandCitationNode).toHaveBeenCalledWith('project-1', 'W100', 'citations')
+
+    const panel = document.querySelector('[data-testid="citation-discovery-panel"]')
+    const text = panel?.textContent ?? ''
+    // The picture now shows what the NEW centre surfaced, and the trail names both stops.
+    expect(text).toContain('Work surfaced from the re-centred node')
+    expect(text).toContain('A screen for variants › Earlier trial')
+    // One row per direction: the expansion answered both sides from the new centre.
+    expect(document.querySelectorAll('[data-testid="citation-discovery-row"]')).toHaveLength(2)
+
+    // Back to the record the walk started from: a fresh read of the original, and the trail collapses.
+    discoverCitations.mockClear()
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="citation-graph-back"]')?.click()
+      await Promise.resolve()
+    })
+    await flush()
+    await flush()
+
+    expect(discoverCitations).toHaveBeenCalledWith('project-1', 'reference-1', 'references')
+    const back =
+      document.querySelector('[data-testid="citation-discovery-panel"]')?.textContent ?? ''
+    expect(back).toContain('Earlier trial')
+    expect(document.querySelector('[data-testid="citation-graph-back"]')).toBeNull()
   })
 
   it('keeps "could not reach the index" apart from "nothing cites this" (B2)', async () => {

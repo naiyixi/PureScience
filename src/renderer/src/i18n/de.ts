@@ -5471,6 +5471,8 @@ export const de: Partial<Record<ZhKey, string>> = {
     '{examined} von {total} gelesen · {chinese} mit chinesischem Quellensignal',
   'references.citation.incomplete': 'Teilweise gelesen',
   'references.citation.close': 'Zitationsfenster schließen',
+  'references.citation.recenter': 'Dieses Werk zentrieren',
+  'references.citation.backToRoot': 'Zurück zum Ausgangseintrag',
   'references.citation.costNote':
     'Je Richtung nur die ersten 50; auf Anfrage abgefragt, nicht gespeichert.',
   'references.citation.reason.fromReferences': 'Aus der Literaturliste dieses Eintrags',

@@ -4879,6 +4879,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'references.citation.examined': '讀了 {examined}/{total} 條 · 其中帶中文源判據 {chinese} 條',
   'references.citation.incomplete': '僅讀了前面一部分',
   'references.citation.close': '關閉引文面板',
+  'references.citation.recenter': '以此為中心',
+  'references.citation.backToRoot': '回到原文獻',
   'references.citation.costNote': '每個方向僅讀前 50 條；按需查詢，不落庫。',
   'references.citation.reason.fromReferences': '來自本記錄的參考文獻表',
   'references.citation.reason.citedByOthers': '有別的文獻引用了它',
