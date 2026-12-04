@@ -51,7 +51,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N12 | ✅ | 独立校验器（无本应用可跑） | `scripts/verify-session-package.mjs`、`docs/verifying-a-record.md` | `node scripts/verify-session-package.mjs --help 2>&1 \| grep -c 'usage:'` |
 | N14 | ✅ | 审计一页纸导出 | `src/main/session-package/import-evidence.ts`（+ 同笔用例） | `grep -c "export " src/main/session-package/import-evidence.ts` |
 | N15 | ✅ | 公钥与校验器公开用法（会话包 + 案例包，两个脚本都零依赖） | `docs/verifying-a-record.md`、`scripts/verify-case-bundle.mjs` | `node scripts/verify-case-bundle.mjs scripts/fixtures/case-bundle-signed` ; `grep -c 'verify-session-package' docs/verifying-a-record.md` |
-| N17 | ✅ | 环境 lock 导出 / 导入（还原路径叫 `importLock`） | `src/shared/environment-lock.ts`、`src/main/notebook/environment-management.ts` | `npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts` |
+| N17 | ✅ | 环境 lock：导出（从已装 prefix 现读）+ 预检 + 断网还原，导入走 `importLock` | `src/shared/environment-lock.ts`、`src/main/notebook/environment-management.ts`、`src/main/notebook/environment-lock-export.ts`、`docs/evidence/2026-12-04-lock-export-offline-rebuild.md`、`scripts/check-offline-lock-rebuild.sh` | `npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts` ; `grep -c 'runtime:export-lock' src/main/notebook/runtime-ipc.ts` ; `bash scripts/check-offline-lock-rebuild.sh kras-chart` |
 | N18 | ✅ | R1 判定器 | `src/shared/reproduction-grade.ts`、`src/main/artifacts/reproducibility-service.ts` | `grep -n "gradeReproduction\|gradeFactsFromReport" -r src/shared src/main/artifacts` |
 | N19 | ✅ | 输出比较器 | `src/shared/reproduction-comparator.ts` | `grep -n "compareNumericOutput\|compareTextOutput" src/shared/reproduction-comparator.ts` |
 | N26 | ✅ | Notebook 代码风险静态审查 | `src/main/notebook/run-risk-rules.ts` | `npx playwright test e2e/certification/notebook-run-risk-approval.spec.ts` |
@@ -94,7 +94,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
    历史 / 取消 / 审批 / 用量 / `fetch` 五处接线，以及一次真机读数。
 2. **N7 的 ⚠️ 是缺真 key 的一次请求**，不是怀疑代码；`openai-provider` 的单测用注入 fetch。
 3. **N16 的 R3 永不达**：`no-third-party-attestation` 由缺口自述，属模型设计而非缺陷；但「分级落库」确实没有。
-4. **N17 的 ✅** 是「导入外部 lock → 真建环境」闭环，不等于「本应用导出的 lock 拿到另一台机器还原」那条更长的链路
+4. **N17 的 ✅** 两个方向都在，但「另一台机器」仍是本机空目录 + 断网 + 独立包缓存（`docs/evidence/2026-12-04-lock-export-offline-rebuild.md` §5）：真换机器没测；保存框那一跳受 TCC 限制未点完，落盘改为桥取值
    （后者属 N32）。
 5. **N34 的 ✅** 只覆盖发版与分发（四件套、签名/公证/staple、17 资产、feed 指针与 6 小时观测），
    不覆盖离线包与内网升级（N30 仍 ❌）。

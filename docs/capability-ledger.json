@@ -315,19 +315,36 @@
     },
     {
       "id": "N17",
-      "title": "环境 lock 导出 / 还原",
+      "title": "环境 lock：导出（从已装 prefix 现读）+ 预检 + 断网还原，导入走 importLock",
       "status": "verified",
       "plan": "P8",
       "evidence": [
         "path:src/shared/environment-lock.ts",
         "path:src/main/notebook/environment-management.ts",
-        "path:e2e/certification/lock-import.spec.ts"
+        "path:src/main/notebook/environment-lock-export.ts",
+        "path:e2e/certification/lock-import.spec.ts",
+        "path:docs/evidence/2026-12-04-lock-export-offline-rebuild.md",
+        "path:scripts/check-offline-lock-rebuild.sh"
       ],
       "gap": null,
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/lock-import.spec.ts e2e/certification/lock-import-download.spec.ts",
           "kind": "window"
+        },
+        {
+          "cmd": "grep -c 'runtime:export-lock' src/main/notebook/runtime-ipc.ts",
+          "kind": "offline",
+          "expect": "^1$"
+        },
+        {
+          "cmd": "grep -c 'runtime:assess-lock' src/main/notebook/runtime-ipc.ts",
+          "kind": "offline",
+          "expect": "^1$"
+        },
+        {
+          "cmd": "bash scripts/check-offline-lock-rebuild.sh kras-chart",
+          "kind": "manual"
         }
       ]
     },
