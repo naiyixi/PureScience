@@ -461,6 +461,14 @@ export const installReferencesIpcHandlers = (
       (_event, projectId: string, referenceId: string, direction: CitationDirection) =>
         handlers.discoverCitations(projectId, referenceId, direction)
     )
+    // P12: the graph's second step. Without this line the channel exists in the catalog and the preload
+    // surface but no ipcMain handler answers it — the real window then reports "No handler registered",
+    // which is precisely how this was found (the e2e clicked the button, the unit tests never did).
+    ipcMainHandle(
+      'references:expand-citation-node',
+      (_event, projectId: string, openAlexId: string, direction: CitationDirection) =>
+        handlers.expandCitationNode(projectId, openAlexId, direction)
+    )
     ipcMainHandle('references:remove', (_event, id: string) => handlers.remove(id))
     ipcMainHandle('references:list-collections', (_event, projectId: string) =>
       handlers.listCollections(projectId)
@@ -509,6 +517,15 @@ export const installReferencesIpcHandlers = (
       'references:set-reading-status',
       (_event, referenceId: string, status: ReferenceReadingStatus) =>
         handlers.setReadingStatus(referenceId, status)
+    )
+    // v2.6.0 A2 shipped the citation mark to the window and to the application-command group, but never
+    // registered it here — `window.api.references.markCited` would have answered "No handler registered".
+    // Found by the family-wide wiring check that P12 added (it reported exactly these two channels missing).
+    ipcMainHandle('references:mark-cited', (_event, referenceId: string, sessionId?: string) =>
+      handlers.markCited(referenceId, sessionId)
+    )
+    ipcMainHandle('references:clear-cited', (_event, referenceId: string) =>
+      handlers.clearCited(referenceId)
     )
     ipcMainHandle(
       'references:import-journal-metrics',
