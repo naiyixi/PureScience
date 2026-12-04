@@ -23,6 +23,7 @@ import {
 import {
   downloadModelWeightsStreaming,
   modelWeightPath,
+  sha256OfFile,
   streamUrlToFile,
   type WeightDownloadOutcome,
   type WeightSpec
@@ -73,6 +74,89 @@ export const weightSpecForEntry = (entry: ModelWeightEntry): WeightSpec => ({
   sha256: entry.sha256,
   license: entry.license
 })
+
+/**
+ * What a *load* may conclude about the bytes it is about to hand an engine.
+ *
+ * `installed` above is a byte count, and is named as exactly that. A cache entry that is being handed to
+ * an engine is a different question: the file may have been truncated, replaced, or edited after the
+ * download verified it. So the digest published in the shipped manifest is recomputed here — a matching
+ * byte count is not a matching file.
+ *
+ * The five outcomes stay distinct because they demand different words on screen:
+ *   absent       — nothing cached; a download is the next step.
+ *   verified     — recomputed digest equals the published one.
+ *   mismatch     — the file is there and is not the published bytes. Refuse; do not load it.
+ *   unverifiable — no published digest to compare with (no manifest, or no entry for this id).
+ *   unreadable   — the file exists but cannot be hashed (permissions, not a regular file, I/O error).
+ */
+export type LocalParsingWeightVerdict =
+  | { state: 'absent'; path: string }
+  | { state: 'verified'; path: string; bytes: number; sha256: string }
+  | { state: 'mismatch'; path: string; expectedSha256: string; actualSha256: string }
+  | { state: 'unverifiable'; path: string; detail: string }
+  | { state: 'unreadable'; path: string; detail: string }
+
+/**
+ * Recomputes the published digest over the cached weight before a caller loads it.
+ *
+ * Never throws: every way it can fail is a state. `fromDir` exists so tests can point the manifest
+ * lookup at a fixture; production callers leave it out and the module's own directory is used.
+ */
+export const resolveVerifiedLocalParsingWeight = async (input: {
+  cacheDir: string
+  modelId: string
+  override?: string
+  resourcesPath?: string
+  fromDir?: string
+}): Promise<LocalParsingWeightVerdict> => {
+  const path = modelWeightPath(input.cacheDir, input.modelId)
+  const reading = readShippedModelWeightManifest({
+    override: input.override,
+    resourcesPath: input.resourcesPath,
+    fromDir: input.fromDir ?? __dirname
+  })
+  const entries = reading.state?.state === 'usable' ? reading.state.manifest.entries : []
+  const entry = entries.find((candidate) => candidate.id === input.modelId)
+  if (!entry) {
+    return {
+      state: 'unverifiable',
+      path,
+      detail:
+        reading.state?.state === 'usable'
+          ? `the shipped manifest has no entry for ${input.modelId}`
+          : `the shipped manifest is not usable (${reading.report.state}${
+              reading.report.reason === undefined ? '' : `: ${reading.report.reason}`
+            })`
+    }
+  }
+
+  let bytes: number
+  try {
+    const info = await stat(path)
+    if (!info.isFile()) {
+      return { state: 'unreadable', path, detail: 'the cached weight is not a regular file' }
+    }
+    bytes = info.size
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'ENOENT') return { state: 'absent', path }
+    return { state: 'unreadable', path, detail: describeError(error) }
+  }
+
+  let actualSha256: string
+  try {
+    actualSha256 = await sha256OfFile(path)
+  } catch (error) {
+    return { state: 'unreadable', path, detail: describeError(error) }
+  }
+  if (actualSha256 !== entry.sha256) {
+    return { state: 'mismatch', path, expectedSha256: entry.sha256, actualSha256 }
+  }
+  return { state: 'verified', path, bytes, sha256: actualSha256 }
+}
+
+const describeError = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
 
 /**
  * What the settings section shows: the reading of the shipped manifest (including the two ways it can be

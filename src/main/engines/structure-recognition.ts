@@ -22,7 +22,7 @@ import {
   type StructureRecognitionOutcome,
   type StructureRecognitionReading
 } from '../../shared/structure-recognition'
-import { modelWeightPath } from './model-weight-cache'
+import { resolveVerifiedLocalParsingWeight } from './local-parsing-models'
 
 /** 产品清单里那条「图 → 结构式」资产的 id：DECIMER 的模型就是它。 */
 export const PRODUCT_RECOGNITION_ASSET_ID = 'structure-recognition-primary'
@@ -32,20 +32,74 @@ export const PRODUCT_RECOGNITION_ASSET_ID = 'structure-recognition-primary'
  * - DECIMER：**产品自己那份已经下载并校验过**的资产（产品的清单条目就是 DECIMER-V2 的 models.zip，
  *   引擎自己的源码里那个 Zenodo 8300489 与产品的 revision 是同一个）；找不到就让引擎按自己的行为走；
  * - MolScribe：它自己的 checkpoint（pip 包不带权重），位置由环境变量给出。
+ *
+ * 「已经下载过」不等于「就是公布的那份字节」：载入前按随包清单**重算摘要**（见 `planProductWeights`）。
  */
-const defaultWeights = (
+
+/** 一台引擎被拒绝载入的原因。两者都必须具名：它们让「没答案」不再是同一个词。 */
+export type ProductWeightRefusal = Readonly<{
+  reason: 'weight-checksum-mismatch' | 'weight-unreadable'
+  detail: string
+}>
+
+export type ProductWeightPlan = Readonly<{
+  weights: Partial<Record<StructureRecognitionEngineName, string>>
+  refusals: Partial<Record<StructureRecognitionEngineName, ProductWeightRefusal>>
+}>
+
+/**
+ * 决定每台引擎这次能不能载入、载入哪份字节。
+ *
+ * 与「只问 `existsSync`」的区别只有一件，但正是要点：**缓存里有一份文件不算证据，摘要一致才算**。
+ * 摘要由随包清单给出，在这里对磁盘上的字节重算；不符就拒绝这台引擎（`weight-checksum-mismatch`），
+ * 而不是把一份被改过的权重交给它、也不是悄悄回落到引擎自己那份私有副本 —— 那会让「产品校验过」
+ * 变成一句空话。
+ *
+ * `absent` / `unverifiable` 维持原来的行为（引擎按自己的方式找权重）：这两种情形下产品**没有**
+ * 一份可比较的字节，拒绝等于替一个它并不拥有的资产下结论。
+ */
+export const planProductWeights = async (
   deps: StructureRecognitionDeps,
   env: NodeJS.ProcessEnv = process.env
-): Partial<Record<StructureRecognitionEngineName, string>> => {
+): Promise<ProductWeightPlan> => {
   const weights: Partial<Record<StructureRecognitionEngineName, string>> = {}
+  const refusals: Partial<Record<StructureRecognitionEngineName, ProductWeightRefusal>> = {}
   const dataRoot = (deps.dataRoots ?? [])[0]
   if (dataRoot) {
-    const asset = modelWeightPath(dataRoot, PRODUCT_RECOGNITION_ASSET_ID)
-    if (existsSync(asset)) weights.decimer = asset
+    // 与脚本解析同一条规矩：装配点给的优先，其次 Electron 的 `process.resourcesPath`，最后才是
+    // 模块往上找开发树。少了中间这一档，打包版会解析不到随包清单 ⇒ 永远 `unverifiable`，
+    // 校验就只在开发机上成立（那正是这条功能最容易被写成空壳的地方）。
+    const resourcesPath = deps.resourcesPath ?? process.resourcesPath
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dataRoot,
+      modelId: PRODUCT_RECOGNITION_ASSET_ID,
+      ...(resourcesPath === undefined ? {} : { resourcesPath }),
+      ...(deps.manifestOverride === undefined ? {} : { override: deps.manifestOverride })
+    })
+    switch (verdict.state) {
+      case 'verified':
+        weights.decimer = verdict.path
+        break
+      case 'mismatch':
+        refusals.decimer = {
+          reason: 'weight-checksum-mismatch',
+          detail: `the cached structure weights are not the published bytes (expected sha256 ${verdict.expectedSha256}, found ${verdict.actualSha256}); the engine was not run, and its private copy was not used instead`
+        }
+        break
+      case 'unreadable':
+        refusals.decimer = {
+          reason: 'weight-unreadable',
+          detail: `the cached structure weights could not be read: ${verdict.detail}`
+        }
+        break
+      case 'absent':
+      case 'unverifiable':
+        break
+    }
   }
   const checkpoint = env.PURESCIENCE_OCSR_MOLSCRIBE_CKPT
   if (checkpoint && existsSync(checkpoint)) weights.molscribe = checkpoint
-  return weights
+  return { weights, refusals }
 }
 
 /** 支持的两台引擎：互相独立（一台 Transformer+CNN 走 TensorFlow，一台 Swin+分子解码器走 PyTorch）。 */
@@ -66,6 +120,11 @@ export type StructureRecognitionDeps = {
   /** 引擎脚本；默认：环境变量 → resourcesPath → 开发树（与 notebook 的 loop 脚本同规矩）。 */
   scriptPath?: string
   resourcesPath?: string
+  /**
+   * 随包权重清单的显式路径（测试/装配缝）。缺省按 `resourcesPath` 与模块所在目录去找 —— 与
+   * `readShippedModelWeightManifest` 的规矩相同，不在这里另造一套查找顺序。
+   */
+  manifestOverride?: string
   /** app 自有的数据根（调用方给 `resolveDataRoot()`）；引擎解释器从 `<root>/runtime/envs/...` 找。 */
   dataRoots?: readonly string[]
   /** 显式指定某台引擎的解释器（装配点或测试用）。 */
@@ -354,7 +413,8 @@ export const recognizeFigureStructure = async (input: {
 }): Promise<FigureStructureRecognition> => {
   const deps = input.deps ?? {}
   const dpi = input.dpi ?? DEFAULT_RASTER_DPI
-  const weightsFor = { ...defaultWeights(deps), ...(input.weightsFor ?? {}) }
+  // 摘要重算与渲染并行：读一份 298 MB 的权重不该把渲染也挡住。
+  const planPromise = planProductWeights(deps)
   const workDir = mkdtempSync(join(tmpdir(), 'ps-ocsr-'))
   const pngPath = join(workDir, 'figure.png')
   try {
@@ -366,9 +426,22 @@ export const recognizeFigureStructure = async (input: {
       dpi,
       deps
     })
+    const plan = await planPromise
+    const weightsFor = { ...plan.weights, ...(input.weightsFor ?? {}) }
     const readings: StructureRecognitionReading[] = []
     if (raster.ok) {
       for (const engine of STRUCTURE_RECOGNITION_ENGINES) {
+        // 显式给出这条路径的调用方自己为那几份字节负责（装配/测试缝）；否则清单摘要说了算。
+        const refusal = input.weightsFor?.[engine] === undefined ? plan.refusals[engine] : undefined
+        if (refusal) {
+          readings.push({
+            engine,
+            state: 'failed',
+            reason: refusal.reason,
+            detail: refusal.detail
+          })
+          continue
+        }
         const weights = weightsFor[engine]
         readings.push(
           await readWithEngine({

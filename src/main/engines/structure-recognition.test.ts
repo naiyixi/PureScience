@@ -1,8 +1,13 @@
-import { join } from 'node:path'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { modelWeightPath, sha256Of } from './model-weight-cache'
 import {
+  PRODUCT_RECOGNITION_ASSET_ID,
+  planProductWeights,
   recognizeFigureStructure,
   resolveEnginePython,
   resolveStructureRecognitionScript
@@ -212,5 +217,253 @@ describe('recognizeFigureStructure', () => {
         (reading) => reading.state !== 'read' && reading.detail.includes('could not be rendered')
       )
     ).toBe(true)
+  })
+})
+
+// 载入前按随包清单重算摘要：缓存里有文件不算证据。夹具把「公布的字节」与「磁盘上的字节」分开写，
+// 这样「改一个字节」是同长度的 —— 只比字节数的实现会在这里放行。
+describe('planProductWeights', () => {
+  const fixture = (
+    bytes: Uint8Array,
+    published: Uint8Array = bytes
+  ): { root: string; path: string; manifest: string } => {
+    const root = mkdtempSync(join(tmpdir(), 'ps-ocsr-weight-'))
+    const path = modelWeightPath(root, PRODUCT_RECOGNITION_ASSET_ID)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, bytes)
+    const manifest = join(root, 'manifest.json')
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        schema: 1,
+        revision: 'test.1',
+        entries: [
+          {
+            id: PRODUCT_RECOGNITION_ASSET_ID,
+            revision: 'test',
+            publisher: 'test',
+            url: 'https://example.invalid/weights.zip',
+            sha256: sha256Of(published),
+            bytes: published.byteLength,
+            license: 'CC-BY-4.0',
+            kind: 'structure-recognition'
+          }
+        ]
+      })
+    )
+    return { root, path, manifest }
+  }
+
+  it('hands the engine the cached path when the digest matches', async () => {
+    const bytes = new TextEncoder().encode('pretend weights')
+    const { root, path, manifest } = fixture(bytes)
+
+    const plan = await planProductWeights(
+      { dataRoots: [root], manifestOverride: manifest },
+      {} as NodeJS.ProcessEnv
+    )
+
+    expect(plan.weights.decimer).toBe(path)
+    expect(plan.refusals).toEqual({})
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('refuses the engine by name — and does not fall back — when one byte differs', async () => {
+    const published = new TextEncoder().encode('pretend weights')
+    const tampered = new Uint8Array(published)
+    tampered[0] = (tampered[0] ?? 0) ^ 0xff
+    const { root, manifest } = fixture(tampered, published)
+
+    const plan = await planProductWeights(
+      { dataRoots: [root], manifestOverride: manifest },
+      {} as NodeJS.ProcessEnv
+    )
+
+    expect(plan.weights.decimer).toBeUndefined()
+    expect(plan.refusals.decimer?.reason).toBe('weight-checksum-mismatch')
+    expect(plan.refusals.decimer?.detail).toContain(sha256Of(published))
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('finds the packaged manifest under resourcesPath, not only the development tree', async () => {
+    const bytes = new TextEncoder().encode('pretend weights')
+    const root = mkdtempSync(join(tmpdir(), 'ps-ocsr-packed-'))
+    const path = modelWeightPath(root, PRODUCT_RECOGNITION_ASSET_ID)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, bytes)
+    // 打包版布局：<resourcesPath>/model-weights/manifest.json，与 app.asar 平级。
+    mkdirSync(join(root, 'model-weights'), { recursive: true })
+    writeFileSync(
+      join(root, 'model-weights', 'manifest.json'),
+      JSON.stringify({
+        schema: 1,
+        revision: 'test.1',
+        entries: [
+          {
+            id: PRODUCT_RECOGNITION_ASSET_ID,
+            revision: 'test',
+            publisher: 'test',
+            url: 'https://example.invalid/weights.zip',
+            sha256: sha256Of(bytes),
+            bytes: bytes.byteLength,
+            license: 'CC-BY-4.0',
+            kind: 'structure-recognition'
+          }
+        ]
+      })
+    )
+
+    const plan = await planProductWeights(
+      { dataRoots: [root], resourcesPath: root },
+      {} as NodeJS.ProcessEnv
+    )
+
+    expect(plan.weights.decimer).toBe(path)
+    expect(plan.refusals).toEqual({})
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('keeps the engine’s own behaviour when nothing is cached (no verdict to give)', async () => {
+    const published = new TextEncoder().encode('pretend weights')
+    const root = mkdtempSync(join(tmpdir(), 'ps-ocsr-weight-'))
+    const manifest = join(root, 'manifest.json')
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        schema: 1,
+        revision: 'test.1',
+        entries: [
+          {
+            id: PRODUCT_RECOGNITION_ASSET_ID,
+            revision: 'test',
+            publisher: 'test',
+            url: 'https://example.invalid/weights.zip',
+            sha256: sha256Of(published),
+            bytes: published.byteLength,
+            license: 'CC-BY-4.0',
+            kind: 'structure-recognition'
+          }
+        ]
+      })
+    )
+
+    const plan = await planProductWeights(
+      { dataRoots: [root], manifestOverride: manifest },
+      {} as NodeJS.ProcessEnv
+    )
+
+    expect(plan.weights.decimer).toBeUndefined()
+    expect(plan.refusals).toEqual({})
+    rmSync(root, { recursive: true, force: true })
+  })
+})
+
+describe('recognizeFigureStructure weight verification', () => {
+  const fixture = (
+    disk: Uint8Array,
+    published: Uint8Array = disk
+  ): { root: string; path: string; manifest: string } => {
+    const root = mkdtempSync(join(tmpdir(), 'ps-ocsr-e2e-'))
+    const path = modelWeightPath(root, PRODUCT_RECOGNITION_ASSET_ID)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, disk)
+    const manifest = join(root, 'manifest.json')
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        schema: 1,
+        revision: 'test.1',
+        entries: [
+          {
+            id: PRODUCT_RECOGNITION_ASSET_ID,
+            revision: 'test',
+            publisher: 'test',
+            url: 'https://example.invalid/weights.zip',
+            sha256: sha256Of(published),
+            bytes: published.byteLength,
+            license: 'CC-BY-4.0',
+            kind: 'structure-recognition'
+          }
+        ]
+      })
+    )
+    return { root, path, manifest }
+  }
+
+  it('passes the verified path to DECIMER as --weights', async () => {
+    const bytes = new TextEncoder().encode('pretend weights')
+    const { root, path, manifest } = fixture(bytes)
+    const { deps: d, seen } = ((): { deps: StructureRecognitionDeps; seen: string[][] } => {
+      const seen: string[][] = []
+      return {
+        seen,
+        deps: {
+          scriptPath: '/tmp/ps-test/structure_recognition.py',
+          pythonFor: { decimer: process.execPath, molscribe: process.execPath },
+          runJson: async (_python: string, args: readonly string[]) => {
+            seen.push([...args])
+            return answers.shift() ?? { ok: false, reason: 'runner-failed', detail: 'no answer' }
+          }
+        }
+      }
+    })()
+    const answers: unknown[] = [
+      rasterizeOk,
+      engineOk('CCO', 'DECIMER 2.8.0'),
+      canonicalOk('CCO'),
+      engineOk('OCC', 'MolScribe 1.1.1'),
+      canonicalOk('CCO')
+    ]
+    d.dataRoots = [root]
+    d.manifestOverride = manifest
+
+    await recognizeFigureStructure({
+      pdfPath: '/tmp/paper.pdf',
+      page: 1,
+      bbox: { x: 0, y: 0, width: 10, height: 10 },
+      deps: d
+    })
+
+    const decimerRecognize = seen.find(
+      (args) => args.includes('recognize') && args.includes('decimer')
+    )
+    expect(decimerRecognize).toContain('--weights')
+    expect(decimerRecognize?.[decimerRecognize.indexOf('--weights') + 1]).toBe(path)
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('does not run DECIMER at all when the cached weight is not the published bytes', async () => {
+    const published = new TextEncoder().encode('pretend weights')
+    const tampered = new Uint8Array(published)
+    tampered[0] = (tampered[0] ?? 0) ^ 0xff
+    const { root, manifest } = fixture(tampered, published)
+    const answers: unknown[] = [rasterizeOk, engineOk('CCO', 'MolScribe 1.1.1'), canonicalOk('CCO')]
+    const seen: string[][] = []
+    const d: StructureRecognitionDeps = {
+      scriptPath: '/tmp/ps-test/structure_recognition.py',
+      pythonFor: { decimer: process.execPath, molscribe: process.execPath },
+      dataRoots: [root],
+      manifestOverride: manifest,
+      runJson: async (_python: string, args: readonly string[]) => {
+        seen.push([...args])
+        return answers.shift() ?? { ok: false, reason: 'runner-failed', detail: 'no answer' }
+      }
+    }
+
+    const result = await recognizeFigureStructure({
+      pdfPath: '/tmp/paper.pdf',
+      page: 2,
+      bbox: { x: 0, y: 0, width: 10, height: 10 },
+      deps: d
+    })
+
+    const decimer = result.outcome.readings.find((reading) => reading.engine === 'decimer')
+    expect(decimer?.state).toBe('failed')
+    if (decimer?.state !== 'failed') return
+    expect(decimer.reason).toBe('weight-checksum-mismatch')
+    expect(seen.some((args) => args.includes('decimer'))).toBe(false)
+    const molscribe = result.outcome.readings.find((reading) => reading.engine === 'molscribe')
+    expect(molscribe?.state).toBe('read')
+    rmSync(root, { recursive: true, force: true })
   })
 })

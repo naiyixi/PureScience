@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { downloadLocalParsingModel, readLocalParsingModels } from './local-parsing-models'
+import {
+  downloadLocalParsingModel,
+  readLocalParsingModels,
+  resolveVerifiedLocalParsingWeight
+} from './local-parsing-models'
 import { modelWeightPath, sha256Of } from './model-weight-cache'
 
 // A manifest on disk, an entry whose bytes we control, and the two facts the settings section needs:
@@ -223,5 +227,108 @@ describe('downloadLocalParsingModel', () => {
       streamWeights: streamerFor(weights)
     })
     expect(view.status).toBe('unresolved')
+  })
+})
+
+// 载入前的那一问：缓存里这份字节是不是公布的那份。五个结论各有各的话，不能合并。
+describe('resolveVerifiedLocalParsingWeight', () => {
+  const cacheWeight = async (dir: string, bytes: Uint8Array): Promise<string> => {
+    const path = modelWeightPath(dir, entry.id)
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, bytes)
+    return path
+  }
+
+  it('verifies the cached bytes against the shipped digest', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    const manifest = await writeManifest(dir, [entry])
+    const path = await cacheWeight(dir, weights)
+
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dir,
+      modelId: entry.id,
+      override: manifest,
+      fromDir: dir
+    })
+
+    expect(verdict).toEqual({
+      state: 'verified',
+      path,
+      bytes: weights.byteLength,
+      sha256: digest
+    })
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('names a one-byte change as a mismatch rather than trusting the byte count', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    const manifest = await writeManifest(dir, [entry])
+    const tampered = new Uint8Array(weights)
+    tampered[0] = (tampered[0] ?? 0) ^ 0xff
+    await cacheWeight(dir, tampered)
+
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dir,
+      modelId: entry.id,
+      override: manifest,
+      fromDir: dir
+    })
+
+    expect(verdict.state).toBe('mismatch')
+    if (verdict.state !== 'mismatch') return
+    expect(verdict.expectedSha256).toBe(digest)
+    expect(verdict.actualSha256).toBe(sha256Of(tampered))
+    expect(verdict.actualSha256).not.toBe(verdict.expectedSha256)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('calls an absent cache entry absent', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    const manifest = await writeManifest(dir, [entry])
+
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dir,
+      modelId: entry.id,
+      override: manifest,
+      fromDir: dir
+    })
+
+    expect(verdict.state).toBe('absent')
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('says it cannot verify when the manifest carries no entry for this id', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    const manifest = await writeManifest(dir, [{ ...entry, id: 'something-else' }])
+    await cacheWeight(dir, weights)
+
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dir,
+      modelId: entry.id,
+      override: manifest,
+      fromDir: dir
+    })
+
+    expect(verdict.state).toBe('unverifiable')
+    if (verdict.state !== 'unverifiable') return
+    expect(verdict.detail).toContain(entry.id)
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('names an unreadable cache entry instead of calling it absent', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lpm-'))
+    const manifest = await writeManifest(dir, [entry])
+    const path = modelWeightPath(dir, entry.id)
+    await mkdir(path, { recursive: true })
+
+    const verdict = await resolveVerifiedLocalParsingWeight({
+      cacheDir: dir,
+      modelId: entry.id,
+      override: manifest,
+      fromDir: dir
+    })
+
+    expect(verdict.state).toBe('unreadable')
+    await rm(dir, { recursive: true, force: true })
   })
 })
