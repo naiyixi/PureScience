@@ -7,12 +7,11 @@ import {
   useMessageScrollerVisibility
 } from '@/components/ui/message-scroller'
 // Bounded transcript rendering thresholds (see boundedRenderWindow below).
-// Measured 2026-12-05 on the P15 fixture (80 messages / 40 transcript items): with the old
-// 150 / 60 pair the window never engaged, so every markdown root mounted at once — 40 of them — and a
-// two-second scroll ran at 50 fps with 22 frames over 20 ms. The padding is what keeps a fast scroll
-// from meeting a skeleton, but 60 items of padding inside a 40-item transcript is the whole transcript.
-const BOUNDED_RENDER_ITEM_THRESHOLD = 24
-const BOUNDED_RENDER_WINDOW_PADDING = 12
+// Thresholds left at 150 / 60 on purpose. A 2026-12-05 A/B on the P15 fixture (80 messages) alternated
+// 150/60 and 24/12 in one session: spawnToInteractive 1895 vs 1879 ms — indistinguishable. Lowering them
+// only shows skeletons in mid-length sessions, so it buys nothing and costs something.
+const BOUNDED_RENDER_ITEM_THRESHOLD = 150
+const BOUNDED_RENDER_WINDOW_PADDING = 60
 
 import {
   usePreviewWorkbenchStore,
