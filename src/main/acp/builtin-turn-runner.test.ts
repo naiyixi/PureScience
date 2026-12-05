@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AcpRuntimeEvent } from '../../shared/acp'
+import { CancellationToken } from '../agent-runtime/cancellation'
 import type { TurnEvent } from '../agent-runtime/types'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
 
@@ -110,6 +111,46 @@ describe('runBuiltinTurn', () => {
     const { result } = await collect([{ kind: 'cancelled', at: 0, stage: 'model stream' }])
 
     expect(result.stopReason).toBe('cancelled')
+  })
+
+  it('hands the stop token to the agent instead of keeping it at the runner', async () => {
+    // The token has to reach whatever is actually streaming. If the runner swallowed it, a stop would
+    // still look accepted while the provider kept producing text.
+    const token = new CancellationToken()
+    let seen: CancellationToken | undefined
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      token,
+      publish: () => {},
+      agent: {
+        async *run(_input, options) {
+          seen = options?.token
+          yield { kind: 'text-delta', turn: 1, text: 'ok' }
+        }
+      }
+    })
+
+    expect(seen).toBe(token)
+    expect(result.stopReason).toBe('end_turn')
+  })
+
+  it('passes no options object when the caller has no stop control', async () => {
+    // Tests and one-shot runs build the same agent type; they must not be forced to invent a token.
+    let received: unknown = 'not called'
+    await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      publish: () => {},
+      agent: {
+        async *run(_input, options) {
+          received = options
+          yield { kind: 'ended' } as never
+        }
+      }
+    })
+
+    expect(received).toEqual({})
   })
 
   it('publishes compaction so the reader sees why context changed', async () => {

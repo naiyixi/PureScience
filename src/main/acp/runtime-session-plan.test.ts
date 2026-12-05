@@ -177,6 +177,9 @@ const createRuntimeHarness = (options: {
       delete: vi.fn(async () => ({ status: 'closed' }))
     },
     permissionContext: { cancelForSession: vi.fn() },
+    // Class-field initialisers do not run for an object built from the prototype, so the session→token
+    // table this seam owns has to be handed over explicitly. Empty = no built-in turn in flight here.
+    builtinTurnsInFlight: new Map(),
     publication: { emitState: vi.fn() },
     callbacks: { onEvent: options.onEvent },
     pushEvent: (event: unknown) => options.onEvent?.(event),

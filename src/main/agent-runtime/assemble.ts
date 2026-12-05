@@ -16,6 +16,7 @@ import * as nodeFs from 'node:fs/promises'
 import { CheckpointStore } from './checkpoints'
 import { createTranscriptCompactor, type CompactionPolicy } from './compaction'
 import { AgentRuntimeError } from './errors'
+import type { CancellationToken } from './cancellation'
 import { createWorkspaceGate, type ApprovalRequester, type PermissionTier } from './gate'
 import { OpenAiCompatibleProvider } from './openai-provider'
 import { createSandboxedShellRunner, planSandbox, type SandboxPlan } from './sandbox'
@@ -70,7 +71,10 @@ export type PureBioAgent = {
   readonly tools: ToolSpec[]
   readonly checkpoints: CheckpointStore
   readonly sandbox: SandboxPlan
-  run(input: string, options?: { history?: AgentMessage[] }): AsyncGenerator<TurnEvent>
+  run(
+    input: string,
+    options?: { history?: AgentMessage[]; token?: CancellationToken }
+  ): AsyncGenerator<TurnEvent>
 }
 
 // A tool that always fails is worse than a missing tool: the model spends turns discovering the wall. Until a
@@ -288,7 +292,12 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
         { id: 'system', role: 'system', text: systemPrompt, createdAt: 0 },
         ...(runOptions.history ?? [])
       ]
-      return runtime.run(input, { history })
+      // A stop that arrives while the model is streaming has to reach the provider stream, so the token is
+      // forwarded rather than replaced by the loop's own.
+      return runtime.run(input, {
+        history,
+        ...(runOptions.token === undefined ? {} : { token: runOptions.token })
+      })
     }
   }
 }

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
+import { CancellationToken } from './cancellation'
 import type { TurnEvent } from './types'
 
 // What assembly owes the caller:
@@ -133,6 +134,48 @@ describe('createPureBioAgent', () => {
     // The wire format nests the name; asserting on the serialized payload keeps this test honest about what
     // actually left the process.
     expect(JSON.stringify(sent.tools)).toContain('"verify"')
+  })
+
+  it('lets a stop reach the provider stream through run(), not just the loop', async () => {
+    // The provider adapter aborts its request on the token; the loop turns that into a `cancelled` event.
+    // If assembly replaced the caller's token, this test would hang instead of ending as cancelled.
+    const encoder = new TextEncoder()
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(sse({ content: 'partial' })))
+          init.signal?.addEventListener('abort', () => {
+            try {
+              controller.error(new DOMException('The operation was aborted.', 'AbortError'))
+            } catch {
+              // Already closed: the abort raced the stream's own end.
+            }
+          })
+        }
+      })
+      return new Response(body, { status: 200 })
+    })
+
+    const agent = build({
+      provider: {
+        baseUrl: 'https://vendor.example/v1',
+        apiKey: 'test',
+        model: 'test-model',
+        fetchImpl: fetchImpl as unknown as typeof fetch
+      }
+    })
+    const token = new CancellationToken()
+    const events: TurnEvent[] = []
+    const run = (async () => {
+      for await (const event of agent.run('go', { token })) events.push(event)
+    })()
+
+    await vi.waitFor(() => expect(events.some((event) => event.kind === 'text-delta')).toBe(true))
+    token.cancel('stop pressed in a test')
+    await run
+
+    expect(events.at(-1)).toMatchObject({ kind: 'cancelled' })
+    expect(events.filter((event) => event.kind === 'failure')).toHaveLength(0)
   })
 
   it('gives search a working default backend instead of a tool that always fails', async () => {

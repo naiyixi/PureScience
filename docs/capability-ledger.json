@@ -102,13 +102,16 @@
       "plan": "P1",
       "evidence": [
         "path:src/main/agent-runtime/turn-loop.ts",
-        "path:src/main/acp/builtin-turn-runner.ts"
+        "path:src/main/acp/builtin-turn-runner.ts",
+        "path:src/main/acp/runtime.ts",
+        "path:docs/evidence/2026-12-05-builtin-agent-stop.md"
       ],
-      "gap": "跨 prompt 不带会话历史（每回合新建 agent，`agent.run(promptText)` 不传 history）；取消无入口（`runBuiltinTurn` 不接 token，内置会话点停止是空操作）",
+      "gap": "跨 prompt 不带会话历史（每回合新建 agent，`sendPrompt` 的 `builtinTurn` 工厂没有历史可传，`runBuiltinTurn` 只把 `promptText` 递下去）；停止已接通（`cancelPrompt` 取消本轮 token，取消会到达提供方的 HTTP 流，实机读数见 docs/evidence/2026-12-05-builtin-agent-stop.md）",
       "repro": [
         {
-          "cmd": "grep -n \"agent.run(promptText)\" src/main/acp/builtin-turn-runner.ts",
-          "kind": "offline"
+          "cmd": "grep -n \"agent.run(promptText\" src/main/acp/builtin-turn-runner.ts",
+          "kind": "offline",
+          "expect": "agent\\.run\\(promptText, token"
         },
         {
           "cmd": "grep -n \"options.history ?? \\[\\]\" src/main/agent-runtime/turn-loop.ts",

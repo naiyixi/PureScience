@@ -16,6 +16,7 @@ import { PassThrough, Readable, Writable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AcpRuntime } from './runtime.test-utils'
+import { CancellationToken } from '../agent-runtime/cancellation'
 import { ARTIFACT_RPC_METHODS } from '../artifacts/rpc-methods'
 import type { AcpAgentConnectionAdapter } from './agent-connection-adapter'
 import type { AcpConnectionCloseWorkflow } from './connection-close-workflow'
@@ -20484,5 +20485,64 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     expect(stop).toHaveLength(1)
     expect(stop[0]).toMatchObject({ kind: 'stop', promptMessageId: 'prompt-1' })
     expect(stop[0]?.text).toBe('end_turn')
+  })
+
+  it('cancels a built-in turn when the stop control is used, instead of doing nothing', async () => {
+    // Measured on 2026-12-02: the stop control on a built-in session was a no-op — `cancelPrompt` only
+    // knew how to tell an ACP connection, and a built-in turn has none. This pins the wiring: the call
+    // must reach the token the agent is streaming on, the turn must end as `cancelled`, and no text may
+    // arrive after the stop.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-cancel'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    let tokenSeen: CancellationToken | undefined
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async (input) => {
+        tokenSeen = input.token
+        return {
+          async *run(_text, options) {
+            const token = options?.token
+            yield { kind: 'text-delta', turn: 1, text: '开始' }
+            await new Promise<void>((resolveTurn) => {
+              if (!token) return resolveTurn()
+              token.signal.addEventListener('abort', () => resolveTurn(), { once: true })
+            })
+            // The same shape a provider stream uses: a cancelled token throws a cancel, not an answer.
+            token?.throwIfCancelled('model stream')
+            yield { kind: 'text-delta', turn: 1, text: '不该出现' }
+          }
+        }
+      }
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    const pending = runtime.sendPrompt({ sessionId: session.sessionId, text: 'go' })
+    await vi.waitFor(() => expect(events.some((event) => event.kind === 'message')).toBe(true), {
+      timeout: COORDINATION_WINDOW_MS
+    })
+
+    await runtime.cancelPrompt({ sessionId: session.sessionId })
+    const response = await pending
+
+    expect(tokenSeen?.cancelled).toBe(true)
+    expect(response.stopReason).toBe('cancelled')
+    expect(events.some((event) => 'text' in event && event.text === '不该出现')).toBe(false)
+    const cancellation = events.find((event) => event.title === 'Prompt cancellation requested')
+    expect(cancellation).toMatchObject({ kind: 'system', level: 'warning' })
+    const stop = events.filter((event) => event.kind === 'stop')
+    expect(stop.at(-1)?.text).toBe('cancelled')
+    expect(runtime.getSnapshot().promptInFlightSessionIds).toEqual([])
   })
 })

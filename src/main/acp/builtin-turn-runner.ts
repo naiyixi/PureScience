@@ -1,4 +1,6 @@
 import type { AcpRuntimeEvent } from '../../shared/acp'
+import { isCancellation, type CancellationToken } from '../agent-runtime/cancellation'
+import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
 
 // A PureBio-agent turn, published as the same events the ACP runtime publishes.
@@ -12,7 +14,10 @@ import type { TurnEvent } from '../agent-runtime/types'
 // second approval flow here would be an approval flow nobody reviewed.
 
 export type BuiltinTurnAgent = {
-  run(input: string): AsyncGenerator<TurnEvent>
+  // The token is how a stop reaches a provider stream that is half-way through a reply. An agent that
+  // ignores it still runs, but a cancel then only takes effect when the generator finishes on its own —
+  // which is the pre-existing behaviour this seam exists to end.
+  run(input: string, options?: { token?: CancellationToken }): AsyncGenerator<TurnEvent>
 }
 
 export type BuiltinTurnPublish = (event: Omit<AcpRuntimeEvent, 'id' | 'timestamp'>) => void
@@ -22,6 +27,8 @@ export type BuiltinTurnInput = {
   promptText: string
   agent: BuiltinTurnAgent
   publish: BuiltinTurnPublish
+  // Optional so a caller that has not got a stop control wired (tests, one-shot runs) keeps the old shape.
+  token?: CancellationToken
 }
 
 export type BuiltinTurnResult = {
@@ -39,7 +46,8 @@ export const runBuiltinTurn = async ({
   sessionId,
   promptText,
   agent,
-  publish
+  publish,
+  token
 }: BuiltinTurnInput): Promise<BuiltinTurnResult> => {
   let text = ''
   let toolCalls = 0
@@ -47,7 +55,7 @@ export const runBuiltinTurn = async ({
   let stopReason: BuiltinTurnResult['stopReason'] = 'end_turn'
   const started = new Map<string, string>()
 
-  for await (const event of agent.run(promptText)) {
+  const handle = (event: TurnEvent): void => {
     switch (event.kind) {
       case 'text-delta':
         text += event.text
@@ -114,6 +122,30 @@ export const runBuiltinTurn = async ({
         break
       default:
         break
+    }
+  }
+
+  try {
+    for await (const event of agent.run(promptText, token ? { token } : {})) {
+      handle(event)
+    }
+  } catch (error) {
+    // An agent that throws has to end the turn too. Without this the caller's `await sendPrompt` rejects
+    // and no `stop` event is ever published, so the renderer keeps the session "running" forever — the
+    // same shape the stop event was added to fix. A cancellation is a decision, not a failure.
+    if (isCancellation(error)) {
+      stopReason = 'cancelled'
+    } else {
+      const shape = describeFailure(error)
+      failure = shape.message
+      publish({
+        kind: 'error',
+        level: 'error',
+        sessionId,
+        title: 'Prompt failed',
+        text: shape.message,
+        ...(shape.kind === 'provider' ? { providerError: true } : {})
+      })
     }
   }
 

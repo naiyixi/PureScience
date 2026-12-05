@@ -146,6 +146,7 @@ export type AcpRuntimeCallbacks = {
 }
 
 import type { StructureMeasurement } from '../../shared/structure-measurement'
+import { CancellationToken } from '../agent-runtime/cancellation'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
 import type { StructureSelection } from '../../shared/structure-selection'
 import type { NotebookRunRiskReceipt } from '../../shared/notebook'
@@ -160,6 +161,9 @@ type AcpRuntimeOptions = {
     sessionId: string
     text: string
     cwd: string
+    // The token the runtime will cancel when the stop control is used for this turn. Passed in (rather
+    // than created inside) so the same object reaches both the factory and `runBuiltinTurn`.
+    token: CancellationToken
   }) => Promise<BuiltinTurnAgent | undefined>
   // Whether this session belongs to the built-in runtime, asked once at creation time so the record the
   // renderer persists says which runtime ran it. Same predicate as `builtinTurn`; kept separate because
@@ -534,6 +538,9 @@ class AcpRuntime {
     string,
     { revision: number; tail: Promise<void> }
   >()
+  // Built-in turns do not own an ACP connection, so `cancelPrompt` has nothing to tell when they run.
+  // The token is kept here for the life of the turn: that is the only handle a stop has.
+  private readonly builtinTurnsInFlight = new Map<string, CancellationToken>()
 
   // Wires runtime dependencies and forwards permission prompts into the event stream.
   constructor(
@@ -1113,40 +1120,55 @@ class AcpRuntime {
   async sendPrompt(request: AcpPromptRequest, promptAttemptId?: string): Promise<PromptResponse> {
     // The hook is consulted only when one was wired: an `await` before the turn lease would make the lock
     // claim asynchronous, and the app relies on it being taken before `sendPrompt` returns its promise.
+    // One token per built-in turn, created before the factory so the same object is handed to the agent
+    // and kept here for the stop control. Without it a stop has no handle: measured on 2026-12-02, the
+    // stop control on a built-in session was a no-op and the reply kept streaming.
+    const builtinToken = new CancellationToken()
     const builtin = this.options.builtinTurn
       ? await this.options.builtinTurn({
           sessionId: request.sessionId,
           text: request.text,
           cwd:
             this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
-            this.options.defaultCwd
+            this.options.defaultCwd,
+          token: builtinToken
         })
       : undefined
     if (builtin) {
-      // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
-      // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
-      const result = await runBuiltinTurn({
-        sessionId: request.sessionId,
-        promptText: request.text,
-        agent: builtin,
-        publish: (event) => this.pushEvent(event)
-      })
-      // The ACP path ends a turn with a `stop` event, and that event is what settles the run in the
-      // renderer and flushes the transcript. A built-in turn that ends silently leaves the session
-      // "running" for the rest of its life and never persists — measured on a real window 2026-12-02:
-      // the reply rendered, the session stayed running, the file on disk held zero messages.
-      this.pushEvent({
-        kind: 'stop',
-        level: 'info',
-        sessionId: request.sessionId,
-        ...(request.provenanceContext?.promptMessageId
-          ? { promptMessageId: request.provenanceContext.promptMessageId }
-          : {}),
-        title: 'Prompt stopped',
-        text: result.stopReason
-      })
-      this.emitState()
-      return { stopReason: result.stopReason } as PromptResponse
+      this.builtinTurnsInFlight.set(request.sessionId, builtinToken)
+      try {
+        // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
+        // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
+        const result = await runBuiltinTurn({
+          sessionId: request.sessionId,
+          promptText: request.text,
+          agent: builtin,
+          publish: (event) => this.pushEvent(event),
+          token: builtinToken
+        })
+        // The ACP path ends a turn with a `stop` event, and that event is what settles the run in the
+        // renderer and flushes the transcript. A built-in turn that ends silently leaves the session
+        // "running" for the rest of its life and never persists — measured on a real window 2026-12-02:
+        // the reply rendered, the session stayed running, the file on disk held zero messages.
+        this.pushEvent({
+          kind: 'stop',
+          level: 'info',
+          sessionId: request.sessionId,
+          ...(request.provenanceContext?.promptMessageId
+            ? { promptMessageId: request.provenanceContext.promptMessageId }
+            : {}),
+          title: 'Prompt stopped',
+          text: result.stopReason
+        })
+        this.emitState()
+        return { stopReason: result.stopReason } as PromptResponse
+      } finally {
+        // Only forget the token this turn owns: a queued second turn for the same session must not have
+        // its cancellation handle deleted by the first one finishing.
+        if (this.builtinTurnsInFlight.get(request.sessionId) === builtinToken) {
+          this.builtinTurnsInFlight.delete(request.sessionId)
+        }
+      }
     }
     return this.withOperationLease(() =>
       withDataRootWrite(() =>
@@ -1182,6 +1204,23 @@ class AcpRuntime {
     const cancelPlanInteraction = this.sessionPlanWorkflow.capturePromptCancellation(
       request.sessionId
     )
+
+    // A built-in turn has no ACP connection to send `session/cancel` to, so before this branch existed
+    // the stop control did nothing at all on those sessions. The token is the only handle it has.
+    const builtinToken = this.builtinTurnsInFlight.get(request.sessionId)
+    if (builtinToken) {
+      builtinToken.cancel('cancelled from the prompt stop control')
+      cancelPlanInteraction()
+      this.cancelPermissionFlowForSession(request.sessionId)
+      this.pushEvent({
+        kind: 'system',
+        level: 'warning',
+        sessionId: request.sessionId,
+        title: 'Prompt cancellation requested'
+      })
+      this.emitState()
+      return this.getSnapshot()
+    }
 
     if (connection && activeSession) {
       await this.sessionInteractions.cancelPrompt({
