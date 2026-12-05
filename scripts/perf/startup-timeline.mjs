@@ -28,6 +28,10 @@ const { spawnSync } = require('node:child_process')
 
 const APP_ROOT = resolve(process.cwd())
 const RUNS = Number(process.argv[2] ?? 3)
+// A profile built by scripts/perf/seed-long-session.mjs. Without one, every launch has zero sessions and
+// the reading says nothing about the case P15 is about.
+const profileAt = process.argv.indexOf('--profile')
+const PROFILE = profileAt > 0 ? resolve(process.argv[profileAt + 1]) : null
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
@@ -144,6 +148,66 @@ const runOnce = async (index, roots) => {
     result.hydratedMs = marks.hydrated ?? null
     result.hydrationDurationMs = marks.hydrationDurationMs ?? null
 
+    if (PROFILE) {
+      // What a reader actually waits for on a long conversation: open it, then scroll it. Frames are
+      // counted from requestAnimationFrame deltas during a real programmatic scroll — a "smooth" claim
+      // without this number is an opinion.
+      const recent = page.getByRole('region', { name: 'Recent sessions' })
+      await recent.getByRole('button').first().click()
+      const scroller = page.locator('[data-slot="message-scroller"]').first()
+      await scroller.waitFor({ state: 'visible', timeout: 60_000 })
+      result.sessionOpenMs = Date.now() - startedAt
+      result.scroll = await page.evaluate(async () => {
+        const root = document.querySelector('[data-slot="message-scroller"]')
+        if (!root) return null
+        // The scrollable element is not necessarily the message-scroller itself: the scroller can be a
+        // frame around an inner viewport. Pick the descendant that actually overflows the most, so the
+        // reading is of the conversation and not of a 660 px sidebar that never moves.
+        const candidates = [root, ...root.querySelectorAll('*')]
+        let element = null
+        for (const candidate of candidates) {
+          const overflow = candidate.scrollHeight - candidate.clientHeight
+          if (overflow > 200 && (!element || candidate.scrollHeight > element.scrollHeight)) {
+            element = candidate
+          }
+        }
+        if (!element) return { error: 'no scrollable element inside the message scroller' }
+
+        const deltas = []
+        let previous = performance.now()
+        let running = true
+        const tick = (now) => {
+          deltas.push(now - previous)
+          previous = now
+          if (running) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+
+        // Scroll from the top down, at a speed a reader could produce, for two seconds.
+        element.scrollTop = 0
+        const start = performance.now()
+        while (performance.now() - start < 2000) {
+          element.scrollTop = Math.min(element.scrollTop + 160, element.scrollHeight)
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+        }
+        running = false
+
+        const measured = deltas.slice(2)
+        const total = measured.reduce((sum, value) => sum + value, 0)
+        const replies = document.querySelectorAll('.agent-markdown-root').length
+        return {
+          frames: measured.length,
+          fps: total > 0 ? Math.round((measured.length / total) * 1000) : null,
+          longFrames: measured.filter((value) => value > 20).length,
+          renderedMarkdownRoots: replies,
+          scrolledTo: element.scrollTop,
+          scrollHeight: element.scrollHeight,
+          clientHeight: element.clientHeight
+        }
+      })
+      result.scrollFps = result.scroll?.fps ?? null
+    }
+
     await page.waitForTimeout(1200)
     result.memoryMb = rssTree(stream.pid)
   } catch (error) {
@@ -176,7 +240,14 @@ const runOnce = async (index, roots) => {
 // One profile, several launches. A profile created per run would measure database creation and
 // migrations — a first-launch cost no reader pays twice — and would swamp the renderer difference
 // P15 is about. The warm-up launch builds that state and is not counted.
-const roots = makeRoots('profile')
+const roots = PROFILE
+  ? {
+      root: PROFILE,
+      configRoot: join(PROFILE, 'config'),
+      dataRoot: join(PROFILE, 'data'),
+      userDataRoot: join(PROFILE, 'userdata')
+    }
+  : makeRoots('profile')
 const warmup = await runOnce(0, roots)
 if (warmup.error) {
   console.error(`WARMUP FAILED: ${warmup.error}`)
@@ -188,7 +259,7 @@ for (let i = 1; i <= RUNS; i += 1) {
   results.push(r)
   console.log(JSON.stringify(r))
 }
-rmSync(roots.root, { recursive: true, force: true })
+if (!PROFILE) rmSync(roots.root, { recursive: true, force: true })
 
 const pick = (k) => results.map((r) => r[k]).filter((v) => typeof v === 'number')
 const summary = {}
@@ -198,6 +269,8 @@ for (const k of [
   'spawnToInteractiveMs',
   'hydratedMs',
   'hydrationDurationMs',
+  'sessionOpenMs',
+  'scrollFps',
   'memoryMb'
 ]) {
   const v = pick(k)
