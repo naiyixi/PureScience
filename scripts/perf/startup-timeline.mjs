@@ -152,6 +152,9 @@ const runOnce = async (index, roots) => {
       // What a reader actually waits for on a long conversation: open it, then scroll it. Frames are
       // counted from requestAnimationFrame deltas during a real programmatic scroll — a "smooth" claim
       // without this number is an opinion.
+      // An occluded Electron window has its animation frames throttled by the compositor: the first
+      // reading of this loop measured idle at 43 fps, i.e. the ceiling was the environment, not the app.
+      await page.bringToFront()
       const recent = page.getByRole('region', { name: 'Recent sessions' })
       await recent.getByRole('button').first().click()
       const scroller = page.locator('[data-slot="message-scroller"]').first()
@@ -173,6 +176,19 @@ const runOnce = async (index, roots) => {
         }
         if (!element) return { error: 'no scrollable element inside the message scroller' }
 
+        // Frame cadence is not usable as a smoothness measure in this harness: an idle loop reads 43 fps
+        // here, so ">20 ms frames" mostly counts the compositor's own ceiling. Main-thread blocking is:
+        // a long task delays input no matter how fast frames are being produced.
+        const longTasks = []
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) longTasks.push(entry.duration)
+        })
+        try {
+          observer.observe({ entryTypes: ['longtask'] })
+        } catch {
+          /* no longtask support: the counts below stay empty rather than wrong */
+        }
+
         const deltas = []
         let previous = performance.now()
         let running = true
@@ -192,10 +208,13 @@ const runOnce = async (index, roots) => {
         }
         running = false
 
+        observer.disconnect()
         const measured = deltas.slice(2)
         const total = measured.reduce((sum, value) => sum + value, 0)
         const replies = document.querySelectorAll('.agent-markdown-root').length
         return {
+          blockingMs: Math.round(longTasks.reduce((sum, value) => sum + value, 0)),
+          longTaskCount: longTasks.length,
           frames: measured.length,
           fps: total > 0 ? Math.round((measured.length / total) * 1000) : null,
           longFrames: measured.filter((value) => value > 20).length,
@@ -206,6 +225,22 @@ const runOnce = async (index, roots) => {
         }
       })
       result.scrollFps = result.scroll?.fps ?? null
+      // What the same loop reads with nothing moving. Without this, a machine- or compositor-imposed
+      // ceiling is indistinguishable from an app that cannot keep up while scrolling.
+      result.idleFps = await page.evaluate(async () => {
+        const deltas = []
+        let previous = performance.now()
+        const start = performance.now()
+        while (performance.now() - start < 2000) {
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+          const now = performance.now()
+          deltas.push(now - previous)
+          previous = now
+        }
+        const measured = deltas.slice(2)
+        const total = measured.reduce((sum, value) => sum + value, 0)
+        return total > 0 ? Math.round((measured.length / total) * 1000) : null
+      })
     }
 
     await page.waitForTimeout(1200)
@@ -271,6 +306,7 @@ for (const k of [
   'hydrationDurationMs',
   'sessionOpenMs',
   'scrollFps',
+  'idleFps',
   'memoryMb'
 ]) {
   const v = pick(k)
