@@ -193,6 +193,9 @@ jobs:
           numbers="$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-mirror-feed --state open \
             --json number,title --jq ".[] | select(.title == \"$title\") | .number")"
           for number in $numbers; do
+            # The reading already ends with a period; strip it so the sentence doesn't read "3.1.1..".
+            reading="$(tail -1 feed-pointer.log 2>/dev/null || true)"
+            reading="${reading%.}"
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
-              --comment "The pointer caught up: this run read $(tail -1 feed-pointer.log 2>/dev/null)."
+              --comment "The pointer caught up: this run read ${reading}."
           done
