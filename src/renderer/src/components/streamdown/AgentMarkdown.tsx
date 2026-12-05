@@ -14,7 +14,9 @@ import 'katex/dist/katex.min.css'
 // imports this module is the chunk that renders with it.
 import { installStreamdown } from './install-streamdown'
 
-installStreamdown()
+// Module load is also how node-environment tests import this file (via MarkdownPreview), and there is no
+// document there — installStreamdown wires listeners on document at import time.
+if (typeof document !== 'undefined') installStreamdown()
 
 import { AGENT_ALLOWED_TAGS, AGENT_CONTROLS } from './streamdown-config'
 import { LinkSafetyModal } from './LinkSafetyModal'
