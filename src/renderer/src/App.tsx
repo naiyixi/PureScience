@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, lazy } from 'react'
 
 import type { OpenSessionFromNotificationRequest } from '../../shared/notifications'
 
@@ -26,7 +26,13 @@ import { SkillImportApprovalDialog } from '@/pages/settings/SkillImportApprovalD
 import { SettingsPage, type SettingsPageHandle } from '@/pages/settings/SettingsPage'
 import { GLOBAL_SEARCH_OPEN_EVENT } from '@/lib/app-events'
 import { EnvStatusBanner } from '@/pages/workspace/EnvStatusBanner'
-import { WorkspacePage } from '@/pages/workspace/WorkspacePage'
+// The workspace — previews, editors, chart renderers — is most of the first bundle, and none of it is
+// needed to paint the home shell. Loading it on demand is what "preview lazy loading" buys: the shell
+// becomes interactive without waiting for code the reader may never open, and entering a session pays
+// for it behind a logo rather than before the window answers at all.
+const WorkspacePage = lazy(() =>
+  import('@/pages/workspace/WorkspacePage').then((module) => ({ default: module.WorkspacePage }))
+)
 import { useCloseActivePaneShortcut } from '@/hooks/useCloseActivePaneShortcut'
 import { useLifecycleSync } from '@/hooks/useLifecycleSync'
 import { useQuitPersistenceFlush } from '@/hooks/useQuitPersistenceFlush'
@@ -627,11 +633,13 @@ const App = (): React.JSX.Element | null => {
           hasCompleteSessionCatalog={sessionPersistence.hasCompleteSessionCatalog}
         />
       ) : (
-        <WorkspacePage
-          isSessionPersistenceHydrated={isSessionPersistenceHydrated}
-          isSessionPersistenceReady={isSessionPersistenceReady}
-          canDeleteConversations={sessionPersistence.canDeleteSessionsAndProjects}
-        />
+        <Suspense fallback={<PureScienceLogoLoader />}>
+          <WorkspacePage
+            isSessionPersistenceHydrated={isSessionPersistenceHydrated}
+            isSessionPersistenceReady={isSessionPersistenceReady}
+            canDeleteConversations={sessionPersistence.canDeleteSessionsAndProjects}
+          />
+        </Suspense>
       )}
       <SettingsPage
         ref={settingsPageRef}

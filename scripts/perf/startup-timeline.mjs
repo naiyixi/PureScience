@@ -121,6 +121,7 @@ const runOnce = async (index, roots) => {
     stream.stdout?.on('data', onData)
     stream.stderr?.on('data', onData)
 
+    marks.mainPid = stream.pid
     const page = await application.firstWindow()
     result.spawnToWindowMs = Date.now() - startedAt
 
@@ -142,7 +143,19 @@ const runOnce = async (index, roots) => {
     } catch {
       /* closing a crashed application is not a measurement */
     }
+    // Playwright's close() leaves the renderer/GPU helpers behind often enough that a few runs in a
+    // row measure an app competing with its own corpses: the first reading after a leak read 10635 ms
+    // while the same build read 2610 ms with a clean machine. Kill the tree, then wait for it to die.
+    const pid = marks.mainPid
     await new Promise((r) => setTimeout(r, 400))
+    if (pid) {
+      try {
+        spawnSync('pkill', ['-P', String(pid)])
+        spawnSync('kill', ['-9', String(pid)])
+      } catch {
+        /* already gone is the desired state */
+      }
+    }
   }
 
   return result
