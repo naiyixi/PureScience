@@ -25500,8 +25500,17 @@ BAD 是同一份复制后翻**第 1000 字节**（长度不变）—— 改前�
 3. **e2e 只在 macOS 真窗口跑过**；Windows 车道的 P0 会跑 `e2e/certification`，读数看 CI。
 4. 主树 `/Users/totota/purescience` 未改一字。
 
-### 五 下一轮第一步
+### 五 两车道读数（按 40 位 SHA `02fd60546fba8d0bad295daeb28f54fa5230d3b8`）
 
-- ① 读 `02fd60546fba8d0bad295daeb28f54fa5230d3b8` 的 `Nightly` + `Windows Full Test` 终态；红了先判失败文件是否本笔碰过。
+```
+Nightly           47493655240  completed/success（Verify → 四平台 build → publish 全 success）
+Windows Full Test 47493655452  completed/success（8 分片）
+```
+
+中途 macos-x64 排队约 50 分钟才拿到机器（其余三平台早已 success）；不是本笔问题，读数里记下。
+
+### 六 下一轮第一步
+
+- ① 本笔两车道已全绿（见上），**不需要**再看 `02fd60546`。
 - ② N5 的另一半：跨 prompt 会话历史（要动 `builtinTurn` 工厂的签名与 transcript 来源，先看 `session-persistence/**` 会话在制范围）。
 - ③ W1 #28（内置 Agent 接线）要等 `src/main/settings/**`、`src/main/ipc.ts` 落定，仍让路。
