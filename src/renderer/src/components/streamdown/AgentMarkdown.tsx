@@ -8,6 +8,14 @@ import { mermaid } from '@streamdown/mermaid'
 import { Streamdown, type Components, type LinkSafetyConfig } from 'streamdown'
 import 'katex/dist/katex.min.css'
 
+// Installed here rather than in main.tsx: this module only loads where markdown renders (workspace,
+// settings), so the markdown/highlight/katex stack stays out of the bundle the home shell must parse
+// before it answers. Installing at import time still beats the first render, because the chunk that
+// imports this module is the chunk that renders with it.
+import { installStreamdown } from './install-streamdown'
+
+installStreamdown()
+
 import { AGENT_ALLOWED_TAGS, AGENT_CONTROLS } from './streamdown-config'
 import { LinkSafetyModal } from './LinkSafetyModal'
 import { RemoteMediaImage } from './RemoteMediaImage'

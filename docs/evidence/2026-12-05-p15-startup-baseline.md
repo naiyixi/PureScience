@@ -65,3 +65,26 @@ bash scripts/perf/ab-startup.sh               # A/B（自己 build 两侧）
 ```
 
 读数落在 `$TMPDIR/ps-startup-timeline-last.json`；读数不齐时脚本以退出码 1 结束，不打印假中位数。
+
+## 后续更正：把「水合是瓶颈」这句收回
+
+上一节写完后又量了一轮（仪器已能读出会话水合完成的时刻）：
+
+```
+spawnToWindowMs      1459   [2000, 1459, 1434, 1628, 1400]
+spawnToTrayMs        1375   [1882, 1375, 1346, 1540, 1313]
+hydratedMs           1396   [1884, 1396, 1365, 1571, 1315]
+spawnToInteractiveMs 2341   [2519, 2341, 2326, 2524, 2253]
+```
+
+`hydratedMs` 几乎等于 `spawnToTrayMs`，也就是说**空 profile 上水合在窗口出现前后就结束了**，交互还
+要再等约 880 ms。先前那 1103 ms 的 `session-hydration` 是**冷 profile 建库**的读数，被我错当成
+暖 profile 的水合成本。所以「首屏等待主要在水合、切包无效」这句话不成立，收回。
+
+同时也不能反过来说「切包有效」：把 settings + markdown 栈移出首包（主 chunk 10.6→9.4 MB）后，
+读数 2651 ms，与只拆 workspace 的 2596 ms 无差别。真实情况是：**在空 profile 上，这点字节差异落在
+噪声里，而剩下的 880 ms 渲染层启动时间没有被任何一次改动触及。**
+
+结论：P15 的判据不能再用「空 profile 的启动时间」来代表。长会话才是它要解决的场景，而现在的
+仪器没有长会话 profile。下一步必须先造一个长会话 profile（N 条会话 / 一条长对话），在它上面量
+「进会话可交互」与滚动帧率，再谈优化——空 profile 的 2341 ms 只说明仪器现在测的是另一件事。

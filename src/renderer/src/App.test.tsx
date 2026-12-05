@@ -804,7 +804,9 @@ describe('App startup routing', () => {
 
     expect(container.querySelector('[data-testid="home-page"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="env-banner"]')).not.toBeNull()
-    expect(container.querySelector('[data-testid="settings-page"]')?.textContent).toBe('closed')
+    // Settings is not mounted until someone opens it: its panels and the markdown/skill-preview stack
+    // are most of what the home shell used to parse before it could answer.
+    expect(container.querySelector('[data-testid="settings-page"]')).toBeNull()
     expect(mocks.initUpdates).toHaveBeenCalled()
     expect(mocks.environment.init).toHaveBeenCalled()
     expect(mocks.loadProjects).toHaveBeenCalled()

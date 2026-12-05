@@ -23,7 +23,7 @@ import { resolveStartupView } from '@/pages/onboarding/startup-gate'
 import { ComputeApprovalDialog } from '@/pages/settings/ComputeApprovalDialog'
 import { ConnectorApprovalDialog } from '@/pages/settings/ConnectorApprovalDialog'
 import { SkillImportApprovalDialog } from '@/pages/settings/SkillImportApprovalDialog'
-import { SettingsPage, type SettingsPageHandle } from '@/pages/settings/SettingsPage'
+import type { SettingsPageHandle } from '@/pages/settings/SettingsPage'
 import { GLOBAL_SEARCH_OPEN_EVENT } from '@/lib/app-events'
 import { EnvStatusBanner } from '@/pages/workspace/EnvStatusBanner'
 // The workspace — previews, editors, chart renderers — is most of the first bundle, and none of it is
@@ -32,6 +32,13 @@ import { EnvStatusBanner } from '@/pages/workspace/EnvStatusBanner'
 // for it behind a logo rather than before the window answers at all.
 const WorkspacePage = lazy(() =>
   import('@/pages/workspace/WorkspacePage').then((module) => ({ default: module.WorkspacePage }))
+)
+
+// Settings pulls in the same markdown/skill-preview stack and a long list of provider panels. It used
+// to be mounted whether or not anyone opened it; now it loads when the panel does, and the ref is
+// simply null until then (every use of it is optional-chained).
+const SettingsPage = lazy(() =>
+  import('@/pages/settings/SettingsPage').then((module) => ({ default: module.SettingsPage }))
 )
 import { useCloseActivePaneShortcut } from '@/hooks/useCloseActivePaneShortcut'
 import { useLifecycleSync } from '@/hooks/useLifecycleSync'
@@ -641,12 +648,16 @@ const App = (): React.JSX.Element | null => {
           />
         </Suspense>
       )}
-      <SettingsPage
-        ref={settingsPageRef}
-        open={isSettingsOpen}
-        onClose={closeSettings}
-        onOpenSession={openPermissionSession}
-      />
+      {isSettingsOpen ? (
+        <Suspense fallback={null}>
+          <SettingsPage
+            ref={settingsPageRef}
+            open={isSettingsOpen}
+            onClose={closeSettings}
+            onOpenSession={openPermissionSession}
+          />
+        </Suspense>
+      ) : null}
       <ConnectorApprovalDialog />
       <SkillImportApprovalDialog />
       <LifecycleToast

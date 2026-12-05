@@ -116,6 +116,16 @@ const runOnce = async (index, roots) => {
           const at = Date.parse(m[2])
           marks[m[1]] = Number.isFinite(at) ? at - startedAt : Date.now() - startedAt
         }
+        // The hydration diagnostic is a pretty-printed object, so its fields arrive on separate lines.
+        // `operation` opens the block and `outcome` closes it; the time the closing line lands is when
+        // the shell stops waiting on the database — which is what this instrument needs to know.
+        if (line.includes("operation: 'session-hydration'")) marks.hydrationBlockSeen = true
+        const duration = line.match(/^\s*durationMs: (\d+)/)
+        if (marks.hydrationBlockSeen && duration) marks.hydrationDurationMs = Number(duration[1])
+        if (marks.hydrationBlockSeen && line.includes("outcome: 'completed'")) {
+          marks.hydrated = Date.now() - startedAt
+          marks.hydrationBlockSeen = false
+        }
       }
     }
     stream.stdout?.on('data', onData)
@@ -131,6 +141,8 @@ const runOnce = async (index, roots) => {
       .waitFor({ state: 'visible', timeout: 120_000 })
     result.spawnToInteractiveMs = Date.now() - startedAt
     result.spawnToTrayMs = marks['tray-created'] ?? null
+    result.hydratedMs = marks.hydrated ?? null
+    result.hydrationDurationMs = marks.hydrationDurationMs ?? null
 
     await page.waitForTimeout(1200)
     result.memoryMb = rssTree(stream.pid)
@@ -180,7 +192,14 @@ rmSync(roots.root, { recursive: true, force: true })
 
 const pick = (k) => results.map((r) => r[k]).filter((v) => typeof v === 'number')
 const summary = {}
-for (const k of ['spawnToWindowMs', 'spawnToTrayMs', 'spawnToInteractiveMs', 'memoryMb']) {
+for (const k of [
+  'spawnToWindowMs',
+  'spawnToTrayMs',
+  'spawnToInteractiveMs',
+  'hydratedMs',
+  'hydrationDurationMs',
+  'memoryMb'
+]) {
   const v = pick(k)
   summary[k] = v.length
     ? { median: median(v), runs: v }
