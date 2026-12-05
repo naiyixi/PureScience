@@ -231,7 +231,9 @@ describe('renderer argument-shape characterization', () => {
     // settings writes, callable here and refused at dispatch on the paired remote surface.
     // 425 with the built-in runtime switch (settings.setBuiltinAgent, LOCAL): callable on the local Web
     // profile, refused before dispatch on the paired remote one.
-    expect(actualPaths).toHaveLength(428)
+    // 429 with restoring an Artifact Version (artifacts.restoreVersion, LOCAL): callable on the local Web
+    // profile, refused before dispatch on the paired remote one — it reads this machine's version store.
+    expect(actualPaths).toHaveLength(429)
     expect(actualPaths).toEqual(expectedPaths)
   })
 
