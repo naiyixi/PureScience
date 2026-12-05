@@ -24,11 +24,22 @@
 - 顺手修一个真缺陷：关单评论尾句是 `...see 3.1.1..`（读数行自带句点，模板又补一个）。
   改为剥尾点再断句。这条评论文本永久公开，每轮真报警都会带它。
 
-### 二 门禁（本轮两笔）
+### 一之二 台账 §1 的两个合计数字与自身条目不符（顺手揪出来，已补钉）
+
+- 对外句与 `capability-ledger.json` 的 `counts`、正文 34 条逐条行都说 **18 / 9 / 7**，
+  而读者第一眼看到的 §1 表格写 **18 / 8 / 8**；测试当时只钉了那句和逐条行，**没钉表格**。
+- 修：表格改回 9 / 7（「差」列 −1 / −4），测试新增一例逐格对 `counts` 与 `items.length`。
+  RED→GREEN 都取过：旧数字下新例 `expected 8 to be 9` 单点红，其余 10 例绿。
+  读数见 `docs/evidence/2026-12-06-capability-ledger-totals.md`。
+- 边界：第二列（12-03 审计口径 13/10/11）不动；「差」列不再编归因，改指复核档。
+
+### 二 门禁（本轮三笔）
 
 - P3 这笔：双 typecheck **0 / 0**、改动文件 eslint **0**、`vitest run scripts/ci` **26 files / 305 passed**、
   `pre-push-checks.sh` 八段全过、真窗口 spec **1 passed (16.1 s)**。
-- 告警演练这笔：`vitest run scripts/ci/mirror-feed-workflow.test.ts` + eslint（见提交信息）。
+- 告警演练这笔：`mirror-feed-workflow` + `ci-integrity-workflow` + `check-ci-integrity`
+  **3 files / 54 passed**、eslint **0**、prettier 通过。
+- 台账这笔：`vitest run scripts/ci` **26 files / 306 passed**（新增的一例就在里面）、eslint **0**。
 
 ### 三 边界（具名）
 
@@ -41,8 +52,12 @@
 
 ① 按 40 位 SHA `bd22f03e1` 读 Nightly（47551217032）+ Windows Full Test（47551216995）终态，红了当场修；
 ② 复读关单评论（新提交上红→绿各一次），把实际文本补进 `2026-12-06-mirror-feed-alert-drill.md`；
-③ 之后波 A 只剩 P1（会话在制）⇒ 转 `docs/plan-2026-11-28-three-axis-release-train.md` 波 B 的 P5/P6/P7
-   （导入验签 / 审计单页 / 公钥公开用法），开工前先按 `src/main/settings/**`、`src/main/references/**` 做相交检查。
+③ 波 A 只剩 P1（会话在制）⇒ 下一件从波 B/C 里挑**不撞在制目录**的。本轮实测相交：
+   主检出 `git status --short` 共 **138** 条在制，覆盖 `settings`(23) / `session-package`(12) / `shared`(17) /
+   `renderer`(32) / `session-persistence`(4) / `ro-crate`(2) / `references`(2) / `notebook`(2)，
+   外加未跟踪的 `scripts/verify-session-package.mjs` ⇒ **P5（导入验签）、P6（审计单页）、P7（公钥公开用法）、
+   P17（Notebook 内存准入）全部落在会话手上**，别抢；下一轮开工前重跑一次这条 `git status --short` 归类，
+   再选 P10（输出比较器）/ P11（三类样例 R1）/ P19（benchmark 子集）里与在制零相交的一件。
 
 ## 三百八十四、本轮追加（执行器，2026-12-05 23:4x–）—— P3 的验收格在真窗口里读出来了：修复前是「点不出原因的 chip」，修复后行写工具名、Output 写原因、重启后逐字还在
 

@@ -175,6 +175,34 @@ describe('capability ledger', () => {
     expect(line).toContain(`${ledger.counts.missing} 项未做`)
   })
 
+  // The §1 table is the first thing a reader sees, and it drifted from the manifest once already: two rows
+  // said 8 / 8 while the item rows below summed to 9 / 7 and the sentence above them said 9 / 7. Pinning only
+  // the sentence left the table free to lie, so each row's own number is checked against the manifest too.
+  it('(markdown) §1 totals table rows agree with the manifest, row by row', () => {
+    const labels: Array<[string, Status]> = [
+      ['✅ 已验收', 'verified'],
+      ['⚠️ 部分', 'partial'],
+      ['❌ 未做', 'missing']
+    ]
+    const read = new Map<Status, number>()
+    let total: number | null = null
+    for (const line of markdown.split('\n')) {
+      for (const [label, status] of labels) {
+        const match = line.match(new RegExp(`^\\| ${label} \\| \\*\\*(\\d+)\\*\\* \\| (\\d+) \\|`))
+        if (match) read.set(status, Number(match[1]))
+      }
+      const sum = line.match(/^\| 合计 \| (\d+) \| (\d+) \|/)
+      if (sum) total = Number(sum[1])
+    }
+    expect(read.get('verified'), '§1 verified row').toBe(ledger.counts.verified)
+    expect(read.get('partial'), '§1 partial row').toBe(ledger.counts.partial)
+    expect(read.get('missing'), '§1 missing row').toBe(ledger.counts.missing)
+    expect(total, '§1 total row').toBe(ledger.items.length)
+    expect(ledger.counts.verified + ledger.counts.partial + ledger.counts.missing).toBe(
+      ledger.items.length
+    )
+  })
+
   // The repro table is the part a reader actually trusts: "run this and you will see it". A command that
   // cannot be run as written (or that exits non-zero when it means "zero hits") makes an unverified cell
   // and a mistyped command look the same. So each entry declares who can run it, and the offline half is
