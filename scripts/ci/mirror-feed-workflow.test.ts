@@ -187,4 +187,25 @@ describe('release arms the feed watch', () => {
     expect(arm[0].run).toContain('exit 1')
     expect(arm[0].run).toContain('attempt=$((attempt + 1))')
   })
+
+  // 同一个根因的第二条车道：原地升级演练也只挂在 release 事件上，它的历史里 0 条 release 事件
+  // （全是 dispatch 或早年的 push），所以「每次发版都演练一次」从未发生过。
+  it('arms the in-place upgrade drill with the previous release, without inventing an event', () => {
+    const drill = (publish.steps ?? []).filter(
+      (candidate) => candidate.name === 'Arm the macOS upgrade drill for this release'
+    )
+    expect(drill).toHaveLength(1)
+    const names = (publish.steps ?? []).map((candidate) => candidate.name)
+    expect(names.indexOf('Arm the macOS upgrade drill for this release')).toBeGreaterThan(
+      names.indexOf('Publish GitHub Release')
+    )
+    expect(drill[0].run).toContain('gh workflow run macos-upgrade-smoke.yml')
+    // 上一版从仓库里取，不人手填：发布完成时本版已是「最新稳定版」，所以第二位才是它要跨过来的起点。
+    expect(drill[0].run).toContain('--exclude-pre-releases --limit 2')
+    expect(drill[0].run).toContain(`--jq '.[1].tagName // ""'`)
+    expect(drill[0].run).toContain('-f "simulate_tag=v$VERSION"')
+    // 仓库里只有一版时是说「没什么可演练」，不是失败。
+    expect(drill[0].run).toContain('nothing to drill from, skipping')
+    expect(drill[0].run).toContain('Do NOT re-run this job')
+  })
 })

@@ -486,3 +486,40 @@ jobs:
           echo "Recover by hand: gh workflow run mirror-feed-check.yml --repo $GITHUB_REPOSITORY -f version=$VERSION"
           echo "Do NOT re-run this job: it would upload the release assets a second time."
           exit 1
+
+      # 同一根因的第二条车道：`macos-upgrade-smoke.yml` 也只在 `release: published` 上自动开跑，而那个
+      # 事件同样从不发生（`actions/runs?event=release` = 0 条，它的历史全是 dispatch 或早年的 push），
+      # 于是「每次发版都演练一次原地升级」这件事一次都没发生过。这里同样用 dispatch 叫醒它，并让它走
+      # tag 通道自己的路径（`simulate_tag` ⇒ 从仓库里取上一版、双架构都演练）。
+      #
+      # 口径要说清楚：这一跑的事件名仍是 workflow_dispatch，区别在「谁派的」—— 是发版流水线在发布完成的
+      # 那一刻派发的，不是人手点的。演练失败不影响本作业的结论（它是独立的一条 run）。
+      - name: Arm the macOS upgrade drill for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          # 此时本版已发布，最新稳定版就是它自己，所以上一版是第二位。
+          PREVIOUS="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 2 \
+            --json tagName --jq '.[1].tagName // ""')"
+          if [ -z "$PREVIOUS" ]; then
+            echo "::notice::no previous stable release — nothing to drill from, skipping"
+            exit 0
+          fi
+          attempt=0
+          while [ "$attempt" -lt 3 ]; do
+            attempt=$((attempt + 1))
+            if gh workflow run macos-upgrade-smoke.yml --repo "$GITHUB_REPOSITORY" \
+                 -f "previous_tag=$PREVIOUS" -f "next_version=$VERSION" -f "simulate_tag=v$VERSION"; then
+              echo "macOS upgrade drill armed: $PREVIOUS -> v$VERSION"
+              exit 0
+            fi
+            echo "drill dispatch attempt $attempt failed; retrying" >&2
+            sleep 15
+          done
+          echo "::error::could not arm macos-upgrade-smoke for v$VERSION — the drill will not run for this release."
+          echo "Recover by hand: gh workflow run macos-upgrade-smoke.yml -f previous_tag=$PREVIOUS -f next_version=$VERSION -f simulate_tag=v$VERSION"
+          echo "Do NOT re-run this job: it would upload the release assets a second time."
+          exit 1
