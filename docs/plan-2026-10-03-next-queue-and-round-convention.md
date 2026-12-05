@@ -25445,3 +25445,63 @@ BAD 是同一份复制后翻**第 1000 字节**（长度不变）—— 改前�
 - ① 读本笔的 `Nightly` + `Windows Full Test`（按完整 40 位 SHA）；红了先判「失败文件是否本笔碰过」。
 - ② M2 下一件：等 `src/main/settings/**` 与 `i18n/**` 落定后做验收③④（卸载/重装），或先做 ⑤ 的断网真窗口读数。
 - ③ W0 的 2.33.12 认证版按 11-28 排期 12-04 到期，四件套与基线六项数字仍未落档 —— 发版窗口归会话，本轮不动。
+
+## 本轮追加（执行器，2026-12-05 15:0x–16:0x）—— N5 的「内置会话点停止是空操作」那一半：真窗口里 socket 真的被 abort
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == d6f677f9c`（会话 12-05 的三笔 artifacts 回退），`package.json` = 3.1.1；主树 138 个路径
+  （`settings/**`、`i18n/**`、`session-package`、`agent-framework`、`prisma/schema.prisma` …）仍是会话在制 ⇒
+  **一个字节没碰**；本轮全部工作在隔离检出 `/tmp/ps-exec-1205`（rebase 到 `d6f677f9c`，推送前又 rebase 到 `17de0f11f`）。
+- 队列 B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）无新可取；W1（#28–#33）全 open，且台账 N5 逐字写着
+  「取消无入口（`runBuiltinTurn` 不接 token，内置会话点停止是空操作）」⇒ 取这一半。上一轮已写好代码与单测、
+  但 **e2e 未跑、台账未改、门禁未跑**，本轮全部收口。
+
+### 一 交付（`e80fb8ea6`，`docs/evidence/2026-12-05-builtin-agent-stop.md` 同笔语境）
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/acp/builtin-turn-runner.ts` | 接 `token` 并转发 `agent.run`；agent 抛错也收束回合（cancel → `cancelled`，其它 → `Prompt failed` 事件），不再让 `sendPrompt` 永久 reject、渲染侧一直「运行中」 |
+| `src/main/agent-runtime/assemble.ts` | `PureBioAgent.run` 接 `token` 转交 `AgentRuntime.run`（history 形状不变） |
+| `src/main/acp/runtime.ts` | `builtinTurnsInFlight`（会话 → token）；`sendPrompt` 在建工厂之前建 token，同一对象给工厂与 `runBuiltinTurn`，`finally` 按对象身份删；`cancelPrompt` 先取消内建 token 再走 ACP 分支 |
+| `e2e/certification/builtin-agent-cancel.spec.ts`（新） | 真窗口 + 本机 HTTP SSE 慢速提供方；断言 socket 被 abort、运行控件消失、停止后零新字 |
+
+渲染侧零改动：停止键 `acp.cancel` → `cancelPrompt` 本来就是同一条通道。
+
+### 二 真机读数（两趟，同一用例）
+
+```
+第一趟（d6f677f9c）：[builtin-stop] requests=1 aborted=1 chunks=4 before=55 settled=70 later=70
+                     ✓ 1 passed (42.5s)
+第二趟（17de0f11f，含 P15 启动仪器）：[builtin-stop] requests=1 aborted=1 chunks=2 before=40 settled=40 later=40
+                     ✓ 1 passed (53.5s)
+```
+
+`aborted=1` 是服务端在 `response.writableEnded` 仍为 false 时收到的 `close` —— 读者按停止 → token → provider
+`AbortController` → socket 真的关掉，不是「只是不再渲染」。
+
+### 三 门禁与撞出来的红
+
+1. `vitest src/main/acp src/main/agent-runtime scripts/ci/capability-ledger.test.ts` = **117 files / 1705 passed**。
+2. **撞出一条真红**：`runtime-session-plan.test.ts` 的 harness 用 `Object.create(AcpRuntime.prototype)` 构造，
+   类字段初始化器不跑 ⇒ `builtinTurnsInFlight` 是 `undefined`（`TypeError: Cannot read properties of undefined
+   (reading 'get')`，连带一条 60 s 超时）。给 harness 显式赋空 `Map` 后 **26 passed**。这是夹具缺口，不是产品缺陷。
+3. `typecheck:node` / `typecheck:web` = **0 / 0**（node 首次裸跑 V8 OOM，按既有口径 `NODE_OPTIONS=--max-old-space-size=8192`）。
+4. `eslint --no-cache` 8 文件 **0 error**（4 条 prettier warning 已 `--fix`）。
+5. `pre-push-checks.sh` 首轮被**敏感词扫描**拦下：证据档里有一处借用了词表内的同义词，改为「调用方」后全过。
+6. 台账 N5：`gap` 只剩「跨 prompt 不带会话历史」；第一条 repro 原靠 `agent.run(promptText)` 逐字命中，本改动让它
+   不再命中，换成 `grep -n "agent.run(promptText"` + `expect: agent\.run\(promptText, token`；
+   `capability-ledger-repros.mjs --id N5` 两条 `ok`。
+
+### 四 边界与具名未办
+
+1. **N5 仍是 `partial`**：跨 prompt 会话历史未做（每回合新建 agent，工厂没有历史可传）。
+2. **提供方是 stub**：从点击到 socket 全是应用自己的代码，但「真厂商 SDK 的 abort 语义」不在本读数内。
+3. **e2e 只在 macOS 真窗口跑过**；Windows 车道的 P0 会跑 `e2e/certification`，读数看 CI。
+4. 主树 `/Users/totota/purescience` 未改一字。
+
+### 五 下一轮第一步
+
+- ① 读 `02fd60546fba8d0bad295daeb28f54fa5230d3b8` 的 `Nightly` + `Windows Full Test` 终态；红了先判失败文件是否本笔碰过。
+- ② N5 的另一半：跨 prompt 会话历史（要动 `builtinTurn` 工厂的签名与 transcript 来源，先看 `session-persistence/**` 会话在制范围）。
+- ③ W1 #28（内置 Agent 接线）要等 `src/main/settings/**`、`src/main/ipc.ts` 落定，仍让路。
