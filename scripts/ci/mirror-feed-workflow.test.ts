@@ -137,6 +137,8 @@ describe('mirror feed check lane', () => {
   it('measures how long after the release the pointer caught up', () => {
     const resolve = step('Resolve the version the mirror must offer')
     expect(resolve.run).toContain('--json publishedAt')
+    // dispatch 的输入不带前导 v、tag 带 —— 只试一种写法时真机读到的是 unknown（47512940755）。
+    expect(resolve.run).toContain('for candidate_tag in "v$version" "$version"')
     expect(resolve.run).toContain('published=$published')
     const wait = step('Wait for the feed pointer')
     expect(wait.env?.PUBLISHED_AT).toBe('${{ steps.target.outputs.published }}')

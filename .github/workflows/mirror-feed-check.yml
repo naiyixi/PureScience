@@ -88,11 +88,13 @@ jobs:
           fi
           # 预算要按「发布之后多久追上」来读，而不是按「这次运行等了多久」：发布时刻只有 release 自己知道。
           # 读不到就写 unknown，不写 0 —— 0 会被读成「同一秒追上」。
+          # 两个写法都要试：dispatch 的输入按约定不带前导 v，而 tag 带（v3.1.1）。
           published=""
-          if [ -n "$raw" ]; then
-            published="$(gh release view "$raw" --repo "$GITHUB_REPOSITORY" --json publishedAt \
+          for candidate_tag in "v$version" "$version"; do
+            published="$(gh release view "$candidate_tag" --repo "$GITHUB_REPOSITORY" --json publishedAt \
               --jq '.publishedAt // ""' 2>/dev/null || true)"
-          fi
+            if [ -n "$published" ]; then break; fi
+          done
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "wait=$wait" >> "$GITHUB_OUTPUT"
           echo "published=$published" >> "$GITHUB_OUTPUT"
