@@ -18,13 +18,13 @@
 // Usage: node scripts/perf/startup-timeline.mjs [runs]
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpus, loadavg, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
+import { spawnSync } from 'node:child_process'
 
 const require = createRequire(import.meta.url)
 const { _electron: electron } = require('playwright')
-const { spawnSync } = require('node:child_process')
 
 const APP_ROOT = resolve(process.cwd())
 const RUNS = Number(process.argv[2] ?? 3)
@@ -92,6 +92,17 @@ const runOnce = async (index, roots) => {
   const startedAt = Date.now()
   const marks = {}
   let application = null
+  // Machine weather, recorded with every run. Three optimization attempts in a row read as noise
+  // because this machine was running Hermes, Finder and a second PureScience instance while measuring;
+  // a reading without its load average cannot be defended later.
+  const loadPerCore = Number((loadavg()[0] / cpus().length).toFixed(2))
+  const otherPureScience = (
+    spawnSync('pgrep', ['-f', 'PureScience.app/Contents/MacOS/PureScience'], { encoding: 'utf8' })
+      .stdout ?? ''
+  )
+    .split('\n')
+    .filter(Boolean).length
+
   const result = {
     run: index,
     spawnToWindowMs: null,
@@ -245,6 +256,8 @@ const runOnce = async (index, roots) => {
 
     await page.waitForTimeout(1200)
     result.memoryMb = rssTree(stream.pid)
+    result.loadPerCore = loadPerCore
+    result.otherPureScience = otherPureScience
   } catch (error) {
     result.error = String(error && error.message ? error.message : error)
     result.spawnToTrayMs = marks['tray-created'] ?? null
@@ -315,6 +328,16 @@ for (const k of [
     : { median: null, runs: [], note: 'no reading' }
 }
 summary.failures = results.filter((r) => r.error).length
+// A run measured while another PureScience instance was resident, or at high load, is not comparable
+// with a quiet one: the same build read 1446 ms quiet and 3039 ms busy on 2026-12-05.
+const suspect = results.filter((r) => (r.loadPerCore ?? 0) > 0.5 || (r.otherPureScience ?? 0) > 0)
+summary.environment = {
+  suspectRuns: suspect.length,
+  note:
+    suspect.length > 0
+      ? 'measured beside other PureScience instances or at load > 0.5/core — do not compare across sessions'
+      : 'clean'
+}
 console.log('\nSUMMARY ' + JSON.stringify(summary))
 writeFileSync(
   join(tmpdir(), 'ps-startup-timeline-last.json'),
