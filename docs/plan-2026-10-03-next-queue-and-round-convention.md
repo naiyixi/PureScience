@@ -1,5 +1,75 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十二、本轮追加（执行器，2026-12-05 19:0x–）—— 发版事件在本仓库从不发生：两条依赖它的车道 0 条 run，P4 的预算从未被执行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 先收上一轮的断点：`/tmp/ps-exec-1205` 里那笔 docs rebase 冲突按「两边都要保留」解掉，rebase 到当时
+  `origin/main`（`a94da1e8c`，会话 6 笔 P15）后推成 `e972ae442`，工作树干净。
+- 进轮 `origin/main = a94da1e8c`；主检出仍在 `probe/upgrade-instrument-and-sweep`、**106 个路径会话在制**
+  （`src/main/settings/**` 23、`src/shared/**` 13、`src/main/session-package/**` 12、`src/renderer/src/i18n/**` 10 …）
+  ⇒ 一个字节没碰，全部工作在本轮新开的 `/tmp/ps-exec-1205` 里。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ✅ 上一轮收口）已耗尽；波 A 的 P2（`3c595d27f`）/ P3（`ceff21708`）/
+  P24（`5dac0b25b`）/ P4 的车道（`8b9cebd72`）都已有提交，P1 归会话（`settings/**` 在制）。本轮取 P4 的
+  **验收缺口**：车道在，但它的发版触发是哑的 —— 不占任何会话在制目录。
+
+### 一 读数：`release: published` 的 run 数是 0
+
+```
+gh api "repos/naiyixi/PureScience/actions/runs?event=release&per_page=100" --jq '.total_count'  →  0
+```
+
+`release.yml` 用 `softprops/action-gh-release` + `GITHUB_TOKEN` 建 release；GitHub 不为 token 引起的事件
+启动工作流（dispatch 例外）。于是：
+
+- `mirror-feed-check.yml`（看镜像 feed 指针）从未在发版当天被叫醒，90 分钟预算从未执行，指针漂移只能靠
+  它 6 小时一次的采样撞见 —— 正是 3.1.0/3.1.1「装了也收不到更新」的形状；
+- `macos-upgrade-smoke.yml`（原地升级演练）同样，历史里 0 条 release 事件，「每次发版都演练一次」一次都
+  没发生过。
+
+### 二 交付
+
+- `release.yml` `publish` 末尾两处 `gh workflow run`（三次重试；失败写明「手动派发、勿重跑本作业」，
+  资产已发出）+ 作业权限 `actions: write`
+- `mirror-feed-check.yml` 读数补 `publishedAt` 与「本次运行开始后多少秒追上」，summary 与 issue 正文都带；
+  读不到写 `unknown` 不写 `0`；两个 tag 写法都试（dispatch 的输入不带 `v`，tag 带）
+- 测试 `scripts/ci/mirror-feed-workflow.test.ts`：9 → **13 条**，钉谁派发、参数、先后、失败措辞、发布→指针读数
+- 证据档 `docs/evidence/2026-12-05-release-event-was-dead.md`
+- 提交：`0b29deb43`（派发 + 读数）→ `5e3e0abca`（tag 写法）→ `b4e90a2b5`（演练也接上）
+
+### 三 真机读数（本轮现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 本机直跑判据 | `check-feed-pointer.sh 3.1.1` → 三份 manifest 全 3.1.1、三个归档 200、`OK: the client will see 3.1.1`、EXIT=0 |
+| 第一趟 dispatch `47512940755` | `pointer reached 3.1.1 after 1 attempt(s), 6s`，但 `published: unknown` ⇒ 撞出 tag 写法缺陷 |
+| 第二趟 dispatch `47513115959` | `published=2026-12-01T16:54:51Z`；`pointer reached 3.1.1 after 1 attempt(s), 5s`；success |
+| 演练 dispatch `47513395714` | readiness success，日志 `Drilling v3.0.0 -> 3.1.1`，arm64/x64 两作业已起（结果属演练自己） |
+
+### 四 门禁
+
+`npx vitest run scripts/ci` = **26 files / 305 passed**；`eslint --no-cache` 改动文件 0；双 typecheck **0 / 0**；
+`scripts/pre-push-checks.sh` 全过（8 段）。
+
+### 五 边界（具名）
+
+1. 两处 arming 步骤**尚未被真实发版执行过**（下一次发版才是它们的第一次）；它们执行的命令形状已真跑过三次。
+2. `MIRROR_SYNC_HOOK` 仍未配置：指针由部署机 30 分钟 cron 推动，车道只观测 + 报警，不搬字节。
+3. 演练的事件名仍是 `workflow_dispatch`；「非手动样本」的旧口径（按事件名）需要改成「按谁派的」，本轮
+   只在证据档写明，未改动排期档里的旧定义。
+4. 本轮**没有**动 N5 的另一半（跨 prompt 会话历史）—— 它要动 `session-persistence/**`，而那 4 个文件
+   正在会话在制。
+
+### 六 下一轮第一步
+
+① 按 40 位 SHA `b4e90a2b5fa426330077332c0f362c58dd704d05` 读 Nightly + Windows Full Test 终态；
+② 演练 `47513395714` 的终态（3.0.0→3.1.1 是否真装上/重启到新版本）——它决定「演练已接上」是不是
+   真的成立，红了先判是不是演练自己的时序；
+③ N5 另一半（跨 prompt 会话历史）仍等 `session-persistence/**` 从会话在制里落定；在此之前取波 A 剩余
+   且不撞在制目录的项（P1 归会话，P2/P3 已交付 ⇒ 复核它们的真机读数是否齐）。
+
+
+
 ## 三百八十一、本轮追加（执行器，2026-12-05 02:5x–04:2x）—— 299 MB 权重掉一次线不再从 0 重来：真机 12 分钟取证、线路 1.0001×
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
