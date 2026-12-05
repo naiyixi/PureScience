@@ -1,5 +1,62 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十四、本轮追加（执行器，2026-12-05 23:4x–）—— P3 的验收格在真窗口里读出来了：修复前是「点不出原因的 chip」，修复后行写工具名、Output 写原因、重启后逐字还在
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 先收上一轮 §三百八十三 的断点：`/tmp/ps-exec-1207` 里那 4 个路径（P2 的夹具开关、新 spec、
+  证据档、上一节）提交后 rebase 到当时 `origin/main`（`8c9925b97`，会话 P15 五笔）得 `361e6d185`
+  ——**已提交未推送**（上一节误写「推成」，本次更正；该提交与 P3 这一笔合并推送）。
+  工作树干净，主检出仍在 `probe/upgrade-instrument-and-sweep`、会话在制路径一个字节没碰。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ✅）耗尽；波 A 的 P1 归会话（`settings/**`、`ipc.ts` 在制），
+  P2 上一轮已交付 ⇒ 按上一轮 §六 ① 取 **P3 的验收格**（`3c595d27f` + `ceff21708` 有代码、无真窗口读数；
+  只动 `e2e/fixtures` + 新增 spec + `docs/**`）。
+- 「已完成（别再重做）」核对：P3 的两半代码都在，**不重写实现**；本轮只补验收读数与夹具开关。
+
+### 一 仪器与一个真实约束
+
+- 夹具新增 `PURESCIENCE_E2E_FAILED_TOOL=1` + 提示词 `Run the failing tool fixture.`：发
+  `tool_call`、`status:'failed'`、`title:''`、无 `content` / `rawOutput`，只带 `_meta.toolName='write_file'`。
+- **约束**：第一版夹具**省略** `title`，被应用自己的校验拒了：`Invalid params`（`zToolCall` 的
+  `title: z.string()` 必填，`content` 可省）。「没有标题」在协议上等于**空字符串**。夹具注释已写明。
+- 新 spec `e2e/certification/failed-tool-row.spec.ts`（约 22 s）：读行文本 → 展开读 Output →
+  数渲染树里文本恰好为 `Tool activity` 的节点 → `app.restart()` 后重开同一会话再读一遍。
+
+### 二 A/B（同一份夹具、只关掉运行时的补白，重编）
+
+| 项 | 修复前（无补白） | 修复后 |
+| --- | --- | --- |
+| 行文本 | `Tool failed: write_file` | `write_file` |
+| 行可展开 | 否 | 是 |
+| 展开 Output | **不存在**（面板都没有） | `The agent reported this call as failed without any output (write_file).` |
+| `Tool activity` 节点数 | 0 | 0 |
+| 重启后再读 | —（那趟已红在 `toBeVisible`） | 行与 Output 逐字相同 |
+
+修复前的红就是缺陷原形状：失败行是死胡同 chip，点不出任何原因。
+
+### 三 门禁
+
+双 typecheck **0 / 0**（`typecheck:node` 需 `NODE_OPTIONS=--max-old-space-size=8192`，否则 134 OOM）、
+改动文件 eslint **0**、`npx vitest run scripts/ci`、`scripts/pre-push-checks.sh` 八段 —— 结果写在提交信息里。
+
+### 四 边界（具名）
+
+1. `Tool activity` 那一格是「**0 个节点**」，不是「从有到无」：这个夹具的工具一直有
+   `providerToolName`，行标签走 `getToolDisplayName`（本来先取 provider 名），`ceff21708` 改的是
+   `activity.title`，在这条形状上没有独立可见面。要读「从 `Tool activity` 变成工具名」的对比，
+   需要一条既无工具名也无 kind 的调用 —— 那种调用在界面上本来就没有可读身份。
+2. 后端是夹具不是 hermes；真 hermes 会话修复后的失败行读数本轮未取。
+3. 只读了 edit 类；execute 类失败行有 Command/Output 两段（同一个 `getOutputText`），未单独取。
+
+### 五 下一轮第一步
+
+① 波 A 只剩 P1（会话在制，`settings/**` + `ipc.ts`）⇒ 不抢；按 `docs/plan-2026-11-28-three-axis-release-train.md`
+  取下一件不撞在制目录的：优先复核 **P24**（`5dac0b25b`）与 **P4**（`8b9cebd72`）的真机读数是否齐，
+  缺哪条补哪条；
+② N5 另一半（跨 prompt 会话历史）仍等 `session-persistence/**` 落定；
+③ `MIRROR_SYNC_HOOK` 与两条车道「谁派的」旧口径属发版窗口，无人在场时不改。
+
+
 ## 三百八十三、本轮追加（执行器，2026-12-05 21:2x–）—— 演练第一次真的装上了：3.0.0 原地升到 3.1.1；P2 的验收格在真窗口里量出来了（9 → 232 字符）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

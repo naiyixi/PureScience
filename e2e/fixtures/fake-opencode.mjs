@@ -61,6 +61,9 @@ const COALESCING_REPLY =
   'reader is expected to take. The adapter streamed those words in fragments of a few characters each; ' +
   'the transcript is what a reader sees, so it keeps one message.'
 const PDF_PROSE_PROMPT = 'Create a prose PDF fixture.'
+const FAILED_TOOL_PROMPT = 'Run the failing tool fixture.'
+const FAILED_TOOL_REPLY = 'The failing tool fixture has finished.'
+const FAILED_TOOL_NAME = 'write_file'
 const PDF_ROTATED_TABLE_PROMPT = 'Create a rotated table PDF fixture.'
 const PDF_REGION_PROMPT = 'Create a region drawing PDF.'
 const PDF_ANNOTATED_PROMPT = 'Create an annotated PDF fixture.'
@@ -1036,6 +1039,10 @@ if (process.argv.includes('--version')) {
       // The coalescing fixture answers with a paragraph: the assertion is about how many messages one
       // turn becomes, and a one-line answer cannot tell "one message" from "one fragment".
       if (prompt.includes(COALESCING_PROMPT)) reply = COALESCING_REPLY
+      // P3 acceptance: a failed call that carries no title and no output — the shape hermes produced 22
+      // times on this machine (2026-12-01). The row has to name the tool and say why it failed; before the
+      // runtime filled the gap it was a red row with an empty reason.
+      if (prompt.includes(FAILED_TOOL_PROMPT)) reply = FAILED_TOOL_REPLY
       // The interrupted-turn fixture: the first send is never answered, so the spec can restart the
       // app while the turn is genuinely in flight. The continuation that arrives after the restart is
       // answered, and that answer is what the spec looks for.
@@ -1154,7 +1161,10 @@ if (process.argv.includes('--version')) {
       // `PURESCIENCE_E2E_TOOL_EVENTS=<n>` interleaves n tool-call lifecycles with the text chunks so that
       // channel can be measured on a real machine instead of only in a render-count harness.
       const toolEvents = Math.max(0, Number(process.env.PURESCIENCE_E2E_TOOL_EVENTS ?? 0) || 0)
+      const failedTool =
+        process.env.PURESCIENCE_E2E_FAILED_TOOL === '1' && prompt.includes(FAILED_TOOL_PROMPT)
       const steps = []
+      if (failedTool) steps.push({ kind: 'failed-tool' })
       const toolEvery = toolEvents > 0 ? Math.max(1, Math.floor(streamChunks / toolEvents)) : 0
       let emittedTools = 0
       for (let offset = 0, index = 0; offset < reply.length; offset += chunkSize, index += 1) {
@@ -1173,6 +1183,26 @@ if (process.argv.includes('--version')) {
       for (let stepIndex = 0; stepIndex < steps.length; stepIndex += 1) {
         const step = steps[stepIndex]
         const isLastStep = stepIndex === steps.length - 1
+        if (step.kind === 'failed-tool') {
+          // No output, and an empty title: exactly what the two adapters send when a call fails before
+          // producing anything. `title` cannot be omitted — the protocol's own schema requires the field,
+          // and the app answered an earlier version of this fixture with "Invalid params" — so "no title"
+          // is the empty string. `_meta.toolName` is the only identity the protocol carries.
+          const toolCallId = `e2e-${process.pid}-${replyMessageId}-failed-tool`
+          await context.client.notify(acp.methods.client.session.update, {
+            sessionId: context.params.sessionId,
+            update: {
+              sessionUpdate: 'tool_call',
+              toolCallId,
+              title: '',
+              kind: 'edit',
+              status: 'failed',
+              _meta: { toolName: FAILED_TOOL_NAME }
+            }
+          })
+          agentLog(`tool -> ${context.params.sessionId} ${toolCallId}: failed without output`)
+          continue
+        }
         if (step.kind === 'tool') {
           // The turn has to be part of the id. Two turns used to emit the SAME ids (pid + index are both
           // stable across turns), so the app treated turn 2's tool calls as updates to turn 1's rows: the
