@@ -14,6 +14,9 @@
 name: Mirror feed check
 
 on:
+  # 这条 `release` 触发只对「人建的 release」有效：本仓库的 release 由 release.yml 用 GITHUB_TOKEN 创建，
+  # 而 GitHub 不会为 GITHUB_TOKEN 引起的事件启动工作流（本仓库 `actions/runs?event=release` 至今 0 条）。
+  # 真正让发版当天就被量到的是 release.yml 末尾那次 `gh workflow run`（dispatch 是 token 唯一被允许的例外）。
   release:
     types: [published]
   workflow_dispatch:
@@ -83,9 +86,17 @@ jobs:
             # 定时车道量的是「此刻」，不是「给它一点时间」：等待会把漂移藏起来。
             wait=0
           fi
+          # 预算要按「发布之后多久追上」来读，而不是按「这次运行等了多久」：发布时刻只有 release 自己知道。
+          # 读不到就写 unknown，不写 0 —— 0 会被读成「同一秒追上」。
+          published=""
+          if [ -n "$raw" ]; then
+            published="$(gh release view "$raw" --repo "$GITHUB_REPOSITORY" --json publishedAt \
+              --jq '.publishedAt // ""' 2>/dev/null || true)"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "wait=$wait" >> "$GITHUB_OUTPUT"
-          echo "target: version=$version wait=${wait}s (event ${{ github.event_name }})"
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          echo "target: version=$version wait=${wait}s published=${published:-unknown} (event ${{ github.event_name }})"
 
       # Optional and deliberately not required: without it the mirror still syncs on its own cron, and the
       # check's job is to report how long that takes rather than to pretend it is instant.
@@ -107,15 +118,20 @@ jobs:
         env:
           TARGET: ${{ steps.target.outputs.version }}
           WAIT: ${{ steps.target.outputs.wait }}
+          PUBLISHED_AT: ${{ steps.target.outputs.published }}
         run: |
           set -o pipefail
+          started=$(date -u +%s)
           deadline=$((SECONDS + WAIT))
           attempt=0
           while :; do
             attempt=$((attempt + 1))
             echo "--- attempt $attempt ($(date -u +%H:%M:%SZ)) ---"
             if bash scripts/check-feed-pointer.sh "$TARGET" | tee feed-pointer.log; then
-              echo "pointer reached $TARGET after $attempt attempt(s)"
+              elapsed=$(( $(date -u +%s) - started ))
+              # 这条读数就是 P4 的判据本身：发布到指针追上花了多少秒。
+              echo "pointer reached $TARGET after $attempt attempt(s), ${elapsed}s into this run (published: ${PUBLISHED_AT:-unknown})"
+              echo "$elapsed" > feed-pointer.elapsed
               exit 0
             fi
             if [ "$SECONDS" -ge "$deadline" ]; then
@@ -127,6 +143,8 @@ jobs:
 
       - name: Put the reading in the job summary
         if: always()
+        env:
+          PUBLISHED_AT: ${{ steps.target.outputs.published }}
         run: |
           {
             echo "### Mirror feed pointer"
@@ -134,6 +152,10 @@ jobs:
             echo '```'
             cat feed-pointer.log 2>/dev/null || echo 'no reading was taken'
             echo '```'
+            if [ -f feed-pointer.elapsed ]; then
+              echo
+              echo "Pointer caught up **$(cat feed-pointer.elapsed)s** after this run started; the release was published at ${PUBLISHED_AT:-unknown}."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The signal has to land where people read it: one deduplicated issue, refreshed on every miss and
@@ -143,13 +165,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET: ${{ steps.target.outputs.version }}
+          PUBLISHED_AT: ${{ steps.target.outputs.published }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           title="Mirror feed pointer is behind the latest release"
           gh label create ci-mirror-feed --color B60205 --description "The mirror's update feed does not name the newest release" 2>/dev/null || true
-          body="$(printf 'The mirror feed did not name `%s`.\n\nRun: %s\n\nLast reading:\n\n```\n%s\n```\n' \
-            "$TARGET" "$RUN_URL" "$(cat feed-pointer.log 2>/dev/null || echo 'no reading')")"
+          body="$(printf 'The mirror feed did not name `%s` (the release was published at %s).\n\nRun: %s\n\nLast reading:\n\n```\n%s\n```\n' \
+            "$TARGET" "${PUBLISHED_AT:-unknown}" "$RUN_URL" "$(cat feed-pointer.log 2>/dev/null || echo 'no reading')")"
           number="$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-mirror-feed --state open \
             --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
           if [ -n "$number" ]; then

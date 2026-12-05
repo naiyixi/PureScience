@@ -131,4 +131,58 @@ describe('mirror feed check lane', () => {
       (pointer.steps ?? []).some((candidate) => (candidate.uses ?? '').includes('setup-node'))
     ).toBe(false)
   })
+
+  // 预算的下限不是「这次运行等了多久」，而是「发布之后多久指针才追上」。发布时刻只有 release 自己
+  // 知道，所以要读 publishedAt；读不到写 unknown —— 写 0 会被读成「同一秒就追上了」。
+  it('measures how long after the release the pointer caught up', () => {
+    const resolve = step('Resolve the version the mirror must offer')
+    expect(resolve.run).toContain('--json publishedAt')
+    expect(resolve.run).toContain('published=$published')
+    const wait = step('Wait for the feed pointer')
+    expect(wait.env?.PUBLISHED_AT).toBe('${{ steps.target.outputs.published }}')
+    expect(wait.run).toContain('feed-pointer.elapsed')
+    expect(wait.run).toContain('published: ${PUBLISHED_AT:-unknown}')
+    const summary = step('Put the reading in the job summary')
+    expect(summary.run).toContain('after this run started')
+    const issue = step('Open or refresh the tracking issue')
+    expect(issue.run).toContain('the release was published at %s')
+  })
+})
+
+// 这条车道挂在 `release: published` 上，可是本仓库的 release 全部由 release.yml 用 GITHUB_TOKEN 创建，
+// 而 GitHub 不会为 token 引起的事件启动工作流（`actions/runs?event=release` 至今 0 条）⇒ 发版当天
+// 它从未被叫醒过，90 分钟预算从未执行，指针漂移只能靠 6 小时一次的采样撞见。dispatch 是 token 被允许的
+// 唯一例外，所以由发版作业自己派发；这里钉的是「谁叫、带了什么参数、失败了怎么说」。
+describe('release arms the feed watch', () => {
+  type ReleaseJob = { permissions?: Record<string, string>; steps?: Step[] }
+  const release = load(read('.github/workflows/release.yml')) as {
+    jobs: Record<string, ReleaseJob>
+  }
+  const publish = release.jobs.publish
+  const arm = (publish.steps ?? []).filter(
+    (candidate) => candidate.name === 'Arm the mirror feed watch for this release'
+  )
+
+  it('dispatches the lane from the job that creates the release', () => {
+    expect(arm).toHaveLength(1)
+    expect(publish.permissions?.actions).toBe('write')
+    expect(publish.permissions?.contents).toBe('write')
+    expect(arm[0].run).toContain('gh workflow run mirror-feed-check.yml')
+    expect(arm[0].run).toContain('-f "version=$VERSION"')
+    expect(arm[0].run).toContain('wait_seconds=5400')
+    expect(arm[0].env?.RELEASE_TAG).toBe('${{ inputs.release_tag || github.ref_name }}')
+  })
+
+  it('runs after the release exists, and refuses to be repaired by re-running the publish', () => {
+    const names = (publish.steps ?? []).map((candidate) => candidate.name)
+    expect(names.indexOf('Arm the mirror feed watch for this release')).toBeGreaterThan(
+      names.indexOf('Publish GitHub Release')
+    )
+    // 资产已经发出去了：重跑本作业只会重传一遍，所以失败信息必须把补法指向手动派发。
+    expect(arm[0].run).toContain('::error::could not arm mirror-feed-check')
+    expect(arm[0].run).toContain('Do NOT re-run this job')
+    expect(arm[0].run).toContain('gh workflow run mirror-feed-check.yml --repo')
+    expect(arm[0].run).toContain('exit 1')
+    expect(arm[0].run).toContain('attempt=$((attempt + 1))')
+  })
 })

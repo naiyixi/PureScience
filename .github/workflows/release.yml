@@ -300,6 +300,9 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+      # 发版作业自己派发那条看指针的车道（见文末 "Arm the mirror feed watch"）：workflow_dispatch 是
+      # GITHUB_TOKEN 唯一被允许引起的工作流事件，其余事件都会被 GitHub 静默吞掉。
+      actions: write
     steps:
       # Checkout first (before downloading artifacts): the mac-feed merge step runs a repo script, and
       # actions/checkout cleans the working dir, which would wipe a pre-downloaded artifacts/.
@@ -452,3 +455,34 @@ jobs:
           node scripts/ci/mac-signing-status.mjs disclose
           --record artifacts/RELEASE-CERTIFICATION.json
           --tag "$RELEASE_TAG"
+
+      # 发版之后用户能不能收到更新，只有一件事决定：镜像上的 feed 指向哪一版。看这件事的车道
+      # （`.github/workflows/mirror-feed-check.yml`）挂在 `release: published` 上，而本作业的 release 是
+      # 用 GITHUB_TOKEN 建的 —— GitHub 不会为 token 引起的事件启动工作流，本仓库 `event=release` 的 run
+      # 至今 0 条。所以那条车道在发版当天从来没被叫醒过，指针漂移只能靠它 6 小时一次的采样撞见，
+      # 90 分钟预算从未被执行。dispatch 是 token 唯一被允许的例外：这里自己把它叫醒，并交回同一份判据
+      # （`scripts/check-feed-pointer.sh`），不新写第二份解析。
+      #
+      # 失败时不重跑本作业：资产已经发出去了，重跑只会重传一遍。补的办法是手动派发一次车道。
+      - name: Arm the mirror feed watch for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          attempt=0
+          while [ "$attempt" -lt 3 ]; do
+            attempt=$((attempt + 1))
+            if gh workflow run mirror-feed-check.yml --repo "$GITHUB_REPOSITORY" \
+                 -f "version=$VERSION" -f wait_seconds=5400; then
+              echo "mirror feed watch armed for $VERSION (90 min budget)"
+              exit 0
+            fi
+            echo "dispatch attempt $attempt failed; retrying" >&2
+            sleep 15
+          done
+          echo "::error::could not arm mirror-feed-check for $VERSION — the feed pointer will only be sampled by the 6-hourly drift run."
+          echo "Recover by hand: gh workflow run mirror-feed-check.yml --repo $GITHUB_REPOSITORY -f version=$VERSION"
+          echo "Do NOT re-run this job: it would upload the release assets a second time."
+          exit 1
