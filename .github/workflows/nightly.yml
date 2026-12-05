@@ -79,6 +79,12 @@ jobs:
         run: gh release delete nightly --cleanup-tag --yes || true
 
       - name: Publish nightly pre-release
+        id: publish
+        # Best-effort on purpose: this action uploads every file in parallel and reports ONE error for
+        # the whole batch. On run 47551863483 (2026-12-05) it logged `##[error]other side closed` while
+        # eight of nine uploads finished — a red job, easily re-run, except the release kept a
+        # SHA256SUMS.txt naming a .deb nobody could download. The step below is the gate instead.
+        continue-on-error: true
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3
         with:
           tag_name: nightly
@@ -98,3 +104,15 @@ jobs:
             artifacts/*.deb
             artifacts/SHA256SUMS.txt
             artifacts/RELEASE-CERTIFICATION.json
+
+      # The gate. `SHA256SUMS.txt` is what every download page, checksum verification and mirror sync
+      # reads as truth, so a release whose receipt names a file nobody can download is worse than a red
+      # job. This step compares the release against its own receipt (name, size, sha256), re-uploads
+      # anything short from the same directory the publish step used, and fails by name only if a file
+      # is still missing afterwards. `if: always()` because a failed/partial publish is exactly when
+      # the check matters.
+      - name: Verify every published asset against its receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/verify-nightly-assets.mjs --tag nightly --directory artifacts

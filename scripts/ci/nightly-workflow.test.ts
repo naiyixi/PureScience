@@ -11,11 +11,27 @@ type Workflow = {
     schedule?: unknown
     workflow_dispatch?: unknown
   }
+  jobs?: Record<string, { steps?: Step[] }>
+}
+
+type Step = {
+  name?: string
+  id?: string
+  if?: string
+  run?: string
+  uses?: string
+  with?: Record<string, unknown>
+  'continue-on-error'?: boolean
 }
 
 const nightly = load(
   readFileSync(join(process.cwd(), '.github/workflows/nightly.yml'), 'utf8')
 ) as Workflow
+
+const publishSteps = (): Step[] => nightly.jobs?.publish?.steps ?? []
+
+const stepIndex = (predicate: (step: Step) => boolean): number =>
+  publishSteps().findIndex(predicate)
 
 describe('Nightly workflow', () => {
   it('keeps a dispatched verification from being cancelled by a later push', () => {
@@ -35,5 +51,25 @@ describe('Nightly workflow', () => {
   it('still skips docs-only pushes', () => {
     expect(nightly.on?.push?.branches).toContain('main')
     expect(nightly.on?.push?.['paths-ignore']).toContain('**/*.md')
+  })
+
+  it('treats the upload as best-effort and checks the release against its receipt instead', () => {
+    // The upload action reports one error for a parallel batch: on 47551863483 (2026-12-05) it failed
+    // with `other side closed` while eight of nine files uploaded, leaving a SHA256SUMS.txt naming a
+    // .deb that was not on the release. A red job is recoverable; a receipt that names a missing file
+    // is not. So the upload must not be the gate, and the verification step must run even when it fails.
+    const publish = stepIndex(
+      (step) => step.uses?.startsWith('softprops/action-gh-release@') === true
+    )
+    expect(publish).toBeGreaterThanOrEqual(0)
+    expect(publishSteps()[publish]?.['continue-on-error']).toBe(true)
+
+    const verify = stepIndex((step) => step.run?.includes('verify-nightly-assets.mjs') === true)
+    expect(verify, 'the publish job must verify the release against its receipt').toBeGreaterThan(
+      publish
+    )
+    expect(publishSteps()[verify]?.if).toBe('always()')
+    expect(publishSteps()[verify]?.run).toContain('--tag nightly')
+    expect(publishSteps()[verify]?.run).toContain('--directory artifacts')
   })
 })
