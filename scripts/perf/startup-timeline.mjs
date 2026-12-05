@@ -17,8 +17,9 @@
 //
 // Usage: node scripts/perf/startup-timeline.mjs [runs]
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, loadavg, tmpdir } from 'node:os'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
@@ -38,6 +39,40 @@ const median = (xs) => {
   return s.length % 2
     ? s[(s.length - 1) / 2]
     : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2)
+}
+
+// Reads the app's own startup phases for this launch. `early-window` is written immediately after the
+// shell exists and `ipc-handlers-registered` after the last handler is in place, so the gap between
+// them is the module evaluation the renderer now overlaps instead of waiting on.
+const readMainPhases = (spawnAt) => {
+  const logPath = join(homedir(), 'Library/Logs/PureScience (DEV)/main.log')
+  let lines = []
+  try {
+    lines = readFileSync(logPath, 'utf8').split('\n')
+  } catch {
+    return null
+  }
+  const wanted = new Map()
+  for (const line of lines.slice(-500)) {
+    let entry
+    try {
+      entry = JSON.parse(line)
+    } catch {
+      continue
+    }
+    const phase = entry?.data?.phase
+    if (!phase || !['early-window', 'ipc-handlers-registered', 'initial-window'].includes(phase))
+      continue
+    const at = Date.parse(entry.t)
+    if (!Number.isFinite(at) || at < spawnAt - 1000) continue
+    wanted.set(phase, at - spawnAt)
+  }
+  if (wanted.size === 0) return null
+  return {
+    shellMs: wanted.get('early-window') ?? null,
+    handlersReadyMs: wanted.get('ipc-handlers-registered') ?? null,
+    lifecycleWindowMs: wanted.get('initial-window') ?? null
+  }
 }
 
 const rssTree = (pid) => {
@@ -156,6 +191,11 @@ const runOnce = async (index, roots) => {
       .waitFor({ state: 'visible', timeout: 120_000 })
     result.spawnToInteractiveMs = Date.now() - startedAt
     result.spawnToTrayMs = marks['tray-created'] ?? null
+    // Main-process phases, timed off the log's own timestamps. The window is now built before the ipc
+    // chunk is evaluated, so "window-created" (the lifecycle step) no longer means what it used to;
+    // these two phases say when the shell really existed and when the handler registry was complete.
+    result.mainPhases = readMainPhases(startedAt)
+
     result.hydratedMs = marks.hydrated ?? null
     result.hydrationDurationMs = marks.hydrationDurationMs ?? null
 

@@ -312,3 +312,35 @@ web-service-started=1ms         initial-window（elapsedMs 1095）
   否则渲染层会拿到 rejection 并进入错误态；
 - 这是主进程装配顺序的改动，回归面覆盖设置、托盘、单实例、更新回滚，不是一处小改；
 - 验证可以用两个稳定的指标：`spawnToWindowMs`（±2.5%）与 `spawnToTrayMs`（±2%），它们比 interactive 更可靠。
+
+## 「提前建窗口」实测：窗口早了 850 ms，可交互反而晚了 2 s，已回退
+
+按上一节的思路做完了：把 `windows.ts` 拆成「造壳」与「接线」，`index.ts` 在评估应用模块之前先
+`createWindowShell()`；`app-lifecycle` 通过 `initialWindow` 认领这个壳（实测只有 1 个窗口，认领成功）；
+preload 里加了 `main-ready` 握手，handler 注册完之前把所有 invoke 排队，避免渲染层撞上
+"No handler registered"。
+
+主进程日志给出壳的真实时刻与 handler 就绪时刻：
+
+```
+spawn → 壳存在            shellMs          240 / 329 ms     （改前：窗口要等到 ~1025 ms）
+spawn → handler 就绪      handlersReadyMs  1788 / 1971 ms   （改前 ~1025 ms 时窗口已出）
+spawn → 可交互            interactive      3268–3413 ms     （改前 1465 ms）
+```
+
+**比改前差了一倍多。** 原因不是实现错，而是这个思路的物理限制：
+
+1. 主进程是单线程的。评估 5.1 MB 的 ipc chunk 期间它无法响应任何 IPC——壳再早，渲染层的每一个
+   invoke 都只能排队等到 1788 ms。
+2. 而且评估本身变慢了（~900 → ~1800 ms）：同一时刻渲染层正在解析 9.4 MB 的首包，两个进程抢 CPU。
+   改前两者是串行的（先主进程评估，再渲染层解析），总时长 1025 + 440 ≈ 1465 ms；
+   改后是并行的，但主进程被拖慢到 1788 ms，再叠加排队释放后的重放，反而要 3400 ms。
+
+所以「让壳先出现」只对**看到窗口**这件事有效（240 ms vs 1025 ms），对**能用**没有帮助，甚至更糟。
+
+真正能压缩的是主进程那 900 ms 的模块评估本身，或者把 handler 注册拆成「先注册渲染层启动必需的
+那部分、发出就绪、其余继续」。后者需要拆分 `registerIpcHandlers`，是另一件事，且同样有单线程上限。
+
+改动已全部回退（`git checkout` 五个源文件），只保留仪器的 `mainPhases` 读数，它现在仍能报
+`handlersReadyMs` 与 `lifecycleWindowMs`。回退后同机复测：窗口 1025、可交互 1465、打开长会话 2328、
+滚动 55 fps（`suspectRuns 3`，与改前同量级）。
