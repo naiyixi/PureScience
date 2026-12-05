@@ -268,3 +268,47 @@ Hermes、Finder、另一个 PureScience 实例）。在这种条件下继续做�
 
 下一步的顺序应当是先解决测量环境（跑测时关掉其它实例、或用固定数量的重复采样报中位与分位），
 再谈 P15 的百分比。
+
+## 主进程启动被拆开了：787 ms 花在「加载应用模块」上，窗口在这之后才出现
+
+主进程自己的诊断日志（`~/Library/Logs/PureScience (DEV)/main.log`，`phaseDurations` 一行）把
+`spawn → 建窗口` 的 1095 ms 拆成：
+
+```
+load-bootstrap-modules=4ms      single-instance-lock=0ms     prepare-runtime=1ms
+crash-reporting=0ms             load-application-modules=787ms   ← 72%
+electron-ready=69ms             compose-runtime=206ms
+ipc-handlers-registered=2ms     unread-task-runtime-bound=2ms    icon-variant-ready=2ms
+remote-access-ready=0ms         web-controller-created=5ms       external-mcp-started=0ms
+web-service-started=1ms         initial-window（elapsedMs 1095）
+```
+
+也就是说：**窗口要等 23 个 `await import(...)` 全部评估完才被创建**，渲染层才由此开始加载。
+这解释了为什么之前所有「切首包」的努力都没用——它们优化的是渲染层字节，而这里 787 ms 花在主进程
+评估模块上，渲染层还没开始。
+
+### 逐模块归因失败（重要）
+
+我在 `index.ts` 里给 23 个 import 各加了计时（临时改动，已回退），结果 24 个模块**全部报 ≈1093 ms**：
+`ipc`、`windows`、`tray`、`storage-root`、`prisma-client`……没有一个更小。原因看产物就清楚：
+
+```
+5.1 MB  out/main/ipc-DfVBFApJ.js     ← 所有 import 共享的同一个 chunk
+1.4 MB  out/main/task-runner-*.js
+0.1 MB  out/main/index.js
+```
+
+动态 import 确实分出了 chunk，但 `ipc` 这一个 chunk 5.1 MB，其它模块都从它里面取符号，
+于是第一个 import 就触发整块评估，其余全部排队等它——计时相同，归因不可得。
+
+### 由此得出的下一步（不是继续切渲染层）
+
+把窗口创建提前到 `load-application-modules` 之前：只等 `./windows`（小）就开始建窗、让渲染层先跑，
+主进程随后并行完成 ipc/tray/web-service 的评估。理论上 `spawn→window` 可从 ~1095 ms 降到 ~300 ms 量级，
+`spawn→interactive` 也能把 787 ms 的重叠掉。
+
+代价与风险（必须先说清）：
+- 渲染层启动就会调 IPC，而 handler 还没注册 → 需要在 preload 里做「等 main-ready 再放行 invoke」的排队，
+  否则渲染层会拿到 rejection 并进入错误态；
+- 这是主进程装配顺序的改动，回归面覆盖设置、托盘、单实例、更新回滚，不是一处小改；
+- 验证可以用两个稳定的指标：`spawnToWindowMs`（±2.5%）与 `spawnToTrayMs`（±2%），它们比 interactive 更可靠。
