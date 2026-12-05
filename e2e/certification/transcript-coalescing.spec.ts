@@ -59,17 +59,26 @@ type TranscriptReading = {
   /** Nodes carrying a 1–12 character piece of the reply: the shape the defect produced. */
   fragments: number
   medianLength: number
+  /** How many `[aria-label="Conversation"]` scrollers and message nodes existed at the sampling instant. */
+  regions: number
+  nodes: number
 }
 
 const readTranscript = async (page: Page): Promise<TranscriptReading> =>
   page.evaluate((reply) => {
     const squashedReply = reply.replace(/\s+/g, ' ').trim()
-    const region = document.querySelector('[aria-label="Conversation"]')
+    const regions = document.querySelectorAll('[aria-label="Conversation"]')
+    const region = regions[0]
     const nodes = Array.from((region ?? document.body).querySelectorAll('[data-message-id]'))
     // The scroller marks an outer row and the item inside it with the same id; counting both would report
     // every message twice. Keep the outermost node of each id.
     const outermost = nodes.filter((node) => !node.parentElement?.closest('[data-message-id]'))
-    const texts = outermost.map((node) => (node as HTMLElement).innerText ?? '')
+    // `textContent`, not `innerText`: scroller items carry `content-visibility: auto`, and an item the
+    // reader has not brought into view is skipped for layout — `innerText` on such a subtree is the empty
+    // string while the words are in the DOM (the same measurement that made `receiptText` in helpers.ts
+    // read `textContent`). Whether the reply is on screen is asserted separately, by the `toBeVisible`
+    // check right before each read.
+    const texts = outermost.map((node) => (node as HTMLElement).textContent ?? '')
     const lengths = texts.map((text) => text.replace(/\s+/g, ' ').trim().length)
     const wholeReplyMessages = texts.filter((text) =>
       text.replace(/\s+/g, ' ').trim().includes(squashedReply)
@@ -86,8 +95,43 @@ const readTranscript = async (page: Page): Promise<TranscriptReading> =>
         : sorted.length % 2 === 1
           ? sorted[middle]
           : Math.round((sorted[middle - 1] + sorted[middle]) / 2)
-    return { lengths, wholeReplyMessages, fragments, medianLength }
+    return {
+      lengths,
+      wholeReplyMessages,
+      fragments,
+      medianLength,
+      regions: regions.length,
+      nodes: nodes.length
+    }
   }, REPLY)
+
+/**
+ * Read the transcript once it is mounted.
+ *
+ * Measured on this app (2026-12-06, real window): the instant a Recent-sessions row is clicked there is no
+ * `[aria-label="Conversation"]` scroller and no `[data-message-id]` node at all, so a read taken right then
+ * reports `regions: 0, nodes: 0` and every count as 0 — which the assertion cannot tell apart from "the
+ * reply fragmented" or "the reply vanished". The CI macos-arm64 run of this spec failed exactly that way
+ * (`wholeReplyMessages` 0 with `fragments` 0) while the same tree passed on the same platform in the
+ * neighbouring Nightly. Waiting for the transcript to mount is not a weaker claim: every assertion below is
+ * still made on the mounted DOM, and a transcript that never mounts fails on the empty reading with its
+ * `regions`/`nodes` printed.
+ */
+const readMountedTranscript = async (
+  page: Page,
+  timeoutMs = 30_000
+): Promise<TranscriptReading> => {
+  const startedAt = Date.now()
+  let reading = await readTranscript(page)
+  while (reading.nodes === 0 && Date.now() - startedAt < timeoutMs) {
+    await page.waitForTimeout(100)
+    reading = await readTranscript(page)
+  }
+  return reading
+}
+
+const describeReading = (label: string, reading: TranscriptReading): string =>
+  `[coalescing] ${label} reading=${JSON.stringify(reading)}`
 
 test('one turn from an adapter without messageId is one transcript message, before and after restart', async ({
   app
@@ -98,14 +142,17 @@ test('one turn from an adapter without messageId is one transcript message, befo
 
   await sendPrompt(page, PROMPT, 'One agent turn lands in this transcript', 60_000)
 
-  const rendered = await readTranscript(page)
-  console.log(`[coalescing] reading=${JSON.stringify(rendered)}`)
+  const rendered = await readMountedTranscript(page)
+  console.log(describeReading('live', rendered))
   // The failure this replaces: 40 nodes of a few characters each, and no node holding the reply.
   expect(
     rendered.fragments,
-    `fragments=${rendered.fragments} lengths=${rendered.lengths.join(',')}`
+    `fragments=${rendered.fragments} lengths=${rendered.lengths.join(',')} nodes=${rendered.nodes}`
   ).toBe(0)
-  expect(rendered.wholeReplyMessages).toBe(1)
+  expect(
+    rendered.wholeReplyMessages,
+    `nodes=${rendered.nodes} lengths=${rendered.lengths.join(',')}`
+  ).toBe(1)
   expect(rendered.medianLength).toBeGreaterThanOrEqual(60)
 
   // Persisted, not merely merged in memory: the same turn read after a relaunch is still one message.
@@ -118,8 +165,14 @@ test('one turn from an adapter without messageId is one transcript message, befo
     page.getByRole('region', { name: 'Conversation' }).getByText(REPLY, { exact: true })
   ).toBeVisible()
 
-  const restored = await readTranscript(page)
-  expect(restored.fragments).toBe(0)
-  expect(restored.wholeReplyMessages).toBe(1)
+  const restored = await readMountedTranscript(page)
+  console.log(describeReading('restored', restored))
+  expect(restored.fragments, `nodes=${restored.nodes} lengths=${restored.lengths.join(',')}`).toBe(
+    0
+  )
+  expect(
+    restored.wholeReplyMessages,
+    `nodes=${restored.nodes} lengths=${restored.lengths.join(',')}`
+  ).toBe(1)
   expect(restored.medianLength).toBeGreaterThanOrEqual(60)
 })
