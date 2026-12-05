@@ -1,4 +1,5 @@
 import type { AcpPermissionRequest, AcpRuntimeEvent, AcpStateSnapshot } from '../../shared/acp'
+import { observeRuntimeEvent } from '../telemetry/service'
 import type { AcpSessionInteractionOwner } from './session-interaction-owner'
 import type {
   AcpRuntimeSnapshotOwner,
@@ -41,6 +42,9 @@ class AcpRuntimePublicationOwner {
       promptMessageId && !event.promptMessageId ? { ...event, promptMessageId } : event
     const runtimeEvent = this.options.snapshotOwner.appendEvent(scopedEvent)
     onAppended?.()
+    // One publication point means one place to derive tracing spans from (see telemetry/runtime-spans).
+    // It is a no-op unless an OTLP endpoint is configured, and it can never throw into this path.
+    observeRuntimeEvent(runtimeEvent)
     this.options.callbacks.onEvent?.(runtimeEvent)
     this.emitState()
   }

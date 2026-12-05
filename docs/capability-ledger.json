@@ -8,9 +8,9 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 17,
+    "verified": 18,
     "partial": 8,
-    "missing": 9
+    "missing": 8
   },
   "items": [
     {
@@ -459,15 +459,24 @@
     {
       "id": "N23",
       "title": "OTLP/HTTP tracing（turn / model request / tool 三类 span）",
-      "status": "missing",
+      "status": "verified",
       "plan": "P14",
-      "evidence": [],
-      "gap": "`otlp` / `OTLP` 在 src、scripts、e2e 里都零命中",
+      "evidence": [
+        "path:docs/evidence/2026-12-05-otlp-tracing.md",
+        "path:docs/telemetry.md",
+        "path:src/main/telemetry/runtime-spans.ts"
+      ],
+      "gap": null,
       "repro": [
         {
-          "cmd": "grep -rIl 'otlp' src scripts e2e || echo 'zero hits'",
+          "cmd": "grep -c 'purescience.model.span_basis' src/main/telemetry/runtime-spans.ts",
           "kind": "offline",
-          "expect": "zero hits"
+          "expect": "^1$"
+        },
+        {
+          "cmd": "grep -c 'gen_ai.chat' src/main/telemetry/runtime-spans.ts",
+          "kind": "offline",
+          "expect": "^1$"
         }
       ]
     },

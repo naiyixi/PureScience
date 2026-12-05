@@ -1203,7 +1203,22 @@ if (process.argv.includes('--version')) {
         `reply -> ${context.params.sessionId} ${replyMessageId}: ${reply.slice(0, 70).replaceAll('\n', ' ')}`
       )
 
-      return { stopReason: 'end_turn' }
+      // ACP's PromptResponse carries optional per-turn `usage` (the shape claude-code reports; opencode
+      // reports through its own storage instead). Nothing in the default suite sets it, so behaviour is
+      // unchanged unless a spec asks: `PURESCIENCE_E2E_PROMPT_USAGE="1200,340"` → input,output tokens.
+      // Used to take the model-span reading (telemetry): the app emits `gen_ai.chat` only when a backend
+      // reports usage, and a reading with no usage would silently measure nothing.
+      const usageEnv = (process.env.PURESCIENCE_E2E_PROMPT_USAGE ?? '').split(',')
+      const inputTokens = Number(usageEnv[0])
+      const outputTokens = Number(usageEnv[1])
+      const usage =
+        Number.isSafeInteger(inputTokens) &&
+        Number.isSafeInteger(outputTokens) &&
+        usageEnv.length === 2
+          ? { totalTokens: inputTokens + outputTokens, inputTokens, outputTokens }
+          : undefined
+
+      return { stopReason: 'end_turn', ...(usage ? { usage } : {}) }
     })
     .onNotification(acp.methods.agent.session.cancel, () => undefined)
     .onRequest(acp.methods.agent.session.close, () => ({}))

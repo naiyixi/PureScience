@@ -3,6 +3,7 @@ import type { ClientConnection } from '@agentclientprotocol/sdk'
 import { ACP_PROMPT_FAILED_EVENT_TITLE, type AcpConnectRequest } from '../../shared/acp'
 import type { AgentFramework } from '../agent-framework'
 import { createLogger, errorLogFields } from '../logger'
+import { forgetRuntimeSessions } from '../telemetry/service'
 import type { AcpAgentConnectionCandidate } from './agent-connection-adapter'
 import { AcpConnectionCloseWorkflow, type CloseState } from './connection-close-workflow'
 import { AcpConnectionLifecycleWorkflow } from './connection-lifecycle-workflow'
@@ -69,7 +70,12 @@ const composeAcpRuntimeLifecycleOwners = (
     clearContextUsage: () => base.contextUsageTracker.clear(),
     clearAppliedSessionModels: () => session.sessionRegistry.clearAppliedModels(),
     activeSessionIds,
-    disposeSessionCapabilities: (sessionIds) => base.sessionCapabilities.dispose(sessionIds),
+    disposeSessionCapabilities: (sessionIds) => {
+      // The runtime's per-session machinery is gone; close any turn span that was still open so it is
+      // exported against this close, not against a later prompt that reuses the session id.
+      forgetRuntimeSessions(sessionIds)
+      base.sessionCapabilities.dispose(sessionIds)
+    },
     disposeActiveSessions: (recordFailure) => {
       for (const { attachment } of session.sessionRegistry.entries(true)) {
         if (!attachment) continue

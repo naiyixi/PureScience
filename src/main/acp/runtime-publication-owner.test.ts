@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AcpPermissionRequest } from '../../shared/acp'
+import { configureRuntimeTelemetry, resetRuntimeTelemetryForTests } from '../telemetry/service'
 import { AcpRuntimePublicationOwner } from './runtime-publication-owner'
 import { AcpRuntimeSnapshotOwner, type RuntimeSnapshotProjection } from './runtime-snapshot-owner'
 import { AcpSessionInteractionOwner } from './session-interaction-owner'
@@ -132,5 +133,40 @@ describe('AcpRuntimePublicationOwner', () => {
     expect(owner.getSnapshot().sessionIds).toEqual(['session-2'])
     expect(owner.getSnapshot().events[0]?.id).toBe('acp-event-2')
     expect(snapshotProjection).toHaveBeenCalledTimes(3)
+  })
+
+  it('feeds the telemetry sink from the publication point without letting a broken sink break it', () => {
+    const observed: unknown[] = []
+    configureRuntimeTelemetry({
+      observe: (event) => observed.push(event),
+      forget: () => undefined,
+      flush: async () => undefined,
+      dispose: () => undefined
+    })
+    try {
+      const owner = new AcpRuntimePublicationOwner({
+        snapshotOwner: new AcpRuntimeSnapshotOwner('/workspace'),
+        interactions: new AcpSessionInteractionOwner(),
+        snapshotProjection: createProjection,
+        callbacks: {}
+      })
+      owner.pushEvent({ kind: 'message', level: 'info', text: 'hello' })
+      expect(observed).toEqual([expect.objectContaining({ kind: 'message', text: 'hello' })])
+
+      configureRuntimeTelemetry({
+        observe: () => {
+          throw new Error('tracer exploded')
+        },
+        forget: () => undefined,
+        flush: async () => undefined,
+        dispose: () => undefined
+      })
+      expect(() =>
+        owner.pushEvent({ kind: 'message', level: 'info', text: 'still published' })
+      ).not.toThrow()
+      expect(owner.getSnapshot().events.map((event) => event.text)).toContain('still published')
+    } finally {
+      resetRuntimeTelemetryForTests()
+    }
   })
 })

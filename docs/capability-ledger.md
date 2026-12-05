@@ -27,19 +27,19 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **16** | 13 | +3：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2 |
-| ⚠️ 部分 | **9** | 10 | −1：N1 移入已验收 |
-| ❌ 未做 | **9** | 11 | −2：N33 同上；N20 移入已验收 |
+| ✅ 已验收 | **18** | 13 | +5：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数 |
+| ⚠️ 部分 | **8** | 10 | −2：N1、N20 移入已验收 |
+| ❌ 未做 | **8** | 11 | −3：N33 同上；N20、N23 移入已验收 |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 17 项已验收 / 8 项部分 / 9 项未做**（截至 2026-12-04）。
+对外口径：**「名义 3.0」= 18 项已验收 / 8 项部分 / 8 项未做**（截至 2026-12-05）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（17）
+## 2. 已验收（18）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -60,6 +60,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N33 | ✅ | 能力台账（本文件） | `docs/capability-ledger.md` + `.json` | `npx vitest run scripts/ci/capability-ledger.test.ts` |
 | N34 | ✅ | 认证与分发（签名/公证/staple/feed 指针/Release 页） | `docs/evidence/2026-12-02-mirror-feed-pointer.md`、Release `v3.1.1` | `bash scripts/check-feed-pointer.sh 3.1.1` ; `gh api repos/naiyixi/PureScience/releases/latest --jq .tag_name` |
 | N21 | ✅ | 交互式引文图：双向展开 / 重定中心 / 回原文献（句柄只认本次走查返回过的节点） | `docs/evidence/2026-12-04-citation-graph.md`、`src/main/references/citation-node-registry.ts` | `npx playwright test e2e/certification/citation-graph.spec.ts --workers=1` |
+| N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
 
 ## 3. 部分（8）
 
@@ -74,12 +75,11 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 
-## 4. 未做（9）
+## 4. 未做（8）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
 | N22 | ❌ | 图像生成与版本化编辑（对比回退） | P13 |
-| N23 | ❌ | OTLP/HTTP tracing（turn / model / tool 三类 span） | P14 |
 | N24 | ❌ | 会话虚拟化 + 预览懒加载 | P15 |
 | N25 | ❌ | K8s / HF Jobs / Ray 三后端 | P16 |
 | N28 | ❌ | 中文临床模板 v1 | P18 |
