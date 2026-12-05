@@ -14,9 +14,7 @@ test.setTimeout(300_000)
 type LineageVersion = { versionId: string; versionNumber: number; checksum: string; state: string }
 type Lineage = { versions: LineageVersion[] }
 
-test('restores an older Version from the version bar and publishes it as a new one', async ({
-  app
-}) => {
+test('restores the Version the reader is on and publishes it as a new one', async ({ app }) => {
   let page = await app.completeOnboarding()
   page = await app.configureFakeAgent()
   const projectId = await createProject(page, 'Restore artifact version')
@@ -32,12 +30,12 @@ test('restores an older Version from the version bar and publishes it as a new o
     /^Artifact provenance verified for session ([^,]+), artifact ([^,]+), version ([^.]+)\.$/
   )
   if (!identity) throw new Error(`Invalid Artifact receipt: ${receipt}`)
-  const [, appSessionId, artifactId, firstVersionId] = identity
+  const [, appSessionId, artifactId] = identity
 
   // Setup: a second Version, written through the same command the edit dialog calls. Without it there is
   // no earlier version to restore and the button would be exercised against nothing.
   await page.evaluate(
-    async ({ projectId, appSessionId, artifactId, firstVersionId }) => {
+    async ({ projectId, appSessionId, artifactId }) => {
       const bridge = globalThis as unknown as {
         api: {
           artifacts: {
@@ -56,11 +54,20 @@ test('restores an older Version from the version bar and publishes it as a new o
           }
         }
       }
+      // The source Version comes from the lineage read, not from the receipt: the receipt is the agent's
+      // word for what it wrote, and finalization is what makes a Version editable.
+      const before = (await bridge.api.artifacts.getLineage({
+        projectId,
+        appSessionId,
+        artifactId
+      })) as { versions: Array<{ versionId: string }> }
+      const source = before.versions[0]
+      if (!source) throw new Error('The artifact reported no Version to edit from.')
       await bridge.api.artifacts.writeUserEditedVersion({
         projectId,
         appSessionId,
         artifactStorageSessionId: appSessionId,
-        sourceVersionId: firstVersionId,
+        sourceVersionId: source.versionId,
         content: 'edited in the window'
       })
       const lineage = (await bridge.api.artifacts.getLineage({
@@ -72,7 +79,7 @@ test('restores an older Version from the version bar and publishes it as a new o
         throw new Error(`Expected two Versions before restoring, saw ${lineage.versions.length}.`)
       }
     },
-    { projectId, appSessionId, artifactId, firstVersionId }
+    { projectId, appSessionId, artifactId }
   )
 
   await page
@@ -81,43 +88,59 @@ test('restores an older Version from the version bar and publishes it as a new o
     .click()
   await expect(page.getByTestId('preview-card')).toBeVisible()
 
-  // The newest Version is selected on open; step back to the first one, which is what a reader restoring
-  // an earlier version would do.
-  await page.getByRole('button', { name: 'Previous Artifact version' }).click()
+  // The preview opens on the first Version while a newer one already exists — exactly the situation in
+  // which "this one, please" is a thing a reader wants. By test id, not by label: the window's language
+  // is the reader's.
+  // The restore runs over IPC, so the lineage is polled rather than read once: the click returns before
+  // the write lands, and a single read would race the very thing under test.
+  const readLineage = async (): Promise<Lineage> =>
+    (await page.evaluate(
+      async ({ projectId, appSessionId, artifactId }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            artifacts: {
+              getLineage: (request: {
+                projectId: string
+                appSessionId: string
+                artifactId: string
+              }) => Promise<unknown>
+            }
+          }
+        }
+        return bridge.api.artifacts.getLineage({ projectId, appSessionId, artifactId })
+      },
+      { projectId, appSessionId, artifactId }
+    )) as Lineage
+
   const restore = page.getByTestId('artifact-version-restore')
   await expect(restore).toBeEnabled()
   await restore.click()
 
-  // No refusal note, and the preview now shows the restored text: the first version's body, not the edit.
-  await expect(page.getByTestId('artifact-restore-note')).toHaveCount(0)
-  await expect(page.getByTestId('preview-card')).toContainText('artifact provenance e2e')
+  // Three Versions and none removed: the restore ADDED one. Nothing here deletes the second Version.
+  await expect.poll(async () => (await readLineage()).versions.length, { timeout: 20_000 }).toBe(3)
 
-  const lineage = (await page.evaluate(
-    async ({ projectId, appSessionId, artifactId }) => {
-      const bridge = globalThis as unknown as {
-        api: {
-          artifacts: {
-            getLineage: (request: {
-              projectId: string
-              appSessionId: string
-              artifactId: string
-            }) => Promise<unknown>
-          }
-        }
-      }
-      return bridge.api.artifacts.getLineage({ projectId, appSessionId, artifactId })
-    },
-    { projectId, appSessionId, artifactId }
-  )) as Lineage
-
-  // Three Versions and none removed: the restore ADDED one. Its bytes are the first Version's bytes.
-  expect(lineage.versions).toHaveLength(3)
-  const ordered = [...lineage.versions].sort(
+  const ordered = [...(await readLineage()).versions].sort(
     (left, right) => left.versionNumber - right.versionNumber
   )
-  const [first, , restored] = ordered
+  const [first, second, restored] = ordered
   expect(restored.versionNumber).toBe(3)
   expect(restored.checksum).toBe(first.checksum)
+  expect(second.checksum).not.toBe(first.checksum)
+
+  // The window followed the restore: it is looking at the new Version, and the body is the first one's
+  // text again — the edit is still in history, not in the way.
+  await expect(page.getByTestId('artifact-restore-note')).toHaveCount(0)
+  await expect(page.getByTestId('artifact-version-select')).toHaveText('v3')
+  await expect(page.getByTestId('preview-card')).toContainText('artifact provenance e2e')
+
+  // 「两个版本可对比」 in the same window: v3 (the restored text) against v2 (the edit).
+  await page.getByTestId('artifact-version-compare').click()
+  await expect(page.getByText('Compare artifact versions')).toBeVisible()
+  // The restored Version's line is the addition; the text the edit replaced is the removal, and the
+  // dialog names it — the one thing a reader needs to see before trusting the diff.
+  await expect(page.getByTestId('compare-additions')).toContainText('1 lines added')
+  await expect(page.getByTestId('compare-deletions')).toContainText('1 lines removed')
+  await expect(page.getByText('edited in the window', { exact: true })).toBeVisible()
 
   console.log(
     `[p13] versions=${ordered.map((version) => version.versionNumber).join(',')} restored=${restored.versionId} checksum=${restored.checksum.slice(0, 12)}`

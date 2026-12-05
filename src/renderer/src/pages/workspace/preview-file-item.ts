@@ -104,7 +104,11 @@ export const createPreviewFileItemFromArtifact = (
     mtimeMs: artifact.mtimeMs,
     artifactId: artifact.artifactId,
     selectedVersionId: artifact.versionId,
-    versionNumber: artifact.versionNumber
+    versionNumber: artifact.versionNumber,
+    // Said out loud rather than left to the "artifacts are the default" comment: the version bar gates
+    // editing, comparing and restoring on this field, and an undefined source silently hid all three
+    // for every artifact opened from a message card.
+    source: 'artifact'
   })
 }
 

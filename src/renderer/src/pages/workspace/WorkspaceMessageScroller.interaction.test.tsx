@@ -519,7 +519,10 @@ describe('WorkspaceMessageScroller artifact click behavior', () => {
       format: 'image',
       mimeType: 'image/png',
       size: 2048,
-      mtimeMs: 1710000000100
+      mtimeMs: 1710000000100,
+      // An artifact opened from a message card is an artifact: the version bar gates edit/compare/restore
+      // on this field, so leaving it undefined hid all three in the real window.
+      source: 'artifact'
     })
   })
 
@@ -593,7 +596,8 @@ describe('WorkspaceMessageScroller artifact click behavior', () => {
       mtimeMs: 1710000000100,
       artifactId: 'artifact-lineage-1',
       selectedVersionId: 'artifact-version-1',
-      versionNumber: 2
+      versionNumber: 2,
+      source: 'artifact'
     })
   })
 
@@ -1140,7 +1144,7 @@ describe('WorkspaceMessageScroller artifact click behavior', () => {
     })
 
     const renderedContents = agentMarkdownRenderMock.mock.calls.map(([content]) => String(content))
-    // eslint-disable-next-line no-console -- measurement output for whoever tightens the number below
+
     console.log('[render-count] slots rendered by one chunk:', JSON.stringify(renderedContents))
 
     // A streamed chunk must touch the streaming slot only. Before this was pinned down, every agent slot

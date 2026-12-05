@@ -9,8 +9,8 @@
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
     "verified": 18,
-    "partial": 8,
-    "missing": 8
+    "partial": 9,
+    "missing": 7
   },
   "items": [
     {
@@ -443,16 +443,30 @@
     },
     {
       "id": "N22",
-      "title": "图像生成与版本化编辑（对比回退）",
-      "status": "missing",
+      "title": "工件版本化编辑（文本对比 + 回退）",
+      "status": "partial",
       "plan": "P13",
-      "evidence": [],
-      "gap": "`image-generation` 只出现在 provider 能力表里；没有「prompt → 工件版本 → 编辑 → 对比回退」的实现",
+      "evidence": [
+        "path:src/main/artifacts/ipc.ts",
+        "path:src/shared/artifacts.ts",
+        "path:src/renderer/src/pages/workspace/PreviewFileSurface.tsx",
+        "path:src/renderer/src/pages/workspace/preview-file-item.ts",
+        "path:e2e/certification/artifact-version-restore.spec.ts",
+        "path:docs/evidence/2026-12-05-artifact-version-restore.md"
+      ],
+      "gap": "图像生成没有实现（`image-generation` 仍只出现在 provider 能力表）；回退只支持文本版本（图像/二进制按 `not-text` 拒绝），单次上限 8 MB，且没有在界面上单独渲染「恢复自 vN」的链",
       "repro": [
         {
-          "cmd": "grep -rIl 'image-generation' src/main || echo 'zero hits'",
-          "kind": "offline",
-          "expect": "zero hits"
+          "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",
+          "kind": "manual"
+        },
+        {
+          "cmd": "npx vitest run src/main/artifacts/restore-version.test.ts",
+          "kind": "offline"
+        },
+        {
+          "cmd": "npx vitest run src/renderer/src/pages/workspace/PreviewFileSurface.test.tsx",
+          "kind": "offline"
         }
       ]
     },

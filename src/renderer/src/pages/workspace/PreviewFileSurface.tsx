@@ -429,6 +429,7 @@ const ArtifactVersionNavigation = ({
         variant="ghost"
         size="icon-xs"
         aria-label={t('previewFile.previousVersion')}
+        data-testid="artifact-version-previous"
         disabled={selectedIndex <= 0}
         onClick={() => {
           const versionId = lineage.versions[selectedIndex - 1]?.versionId
@@ -444,6 +445,7 @@ const ArtifactVersionNavigation = ({
             variant="ghost"
             size="sm"
             aria-label={t('previewFile.chooseVersion')}
+            data-testid="artifact-version-select"
             className="gap-0.5 px-1.5 text-xs font-medium text-text-100"
           >
             v{selectedVersion.versionNumber}
@@ -471,6 +473,7 @@ const ArtifactVersionNavigation = ({
         variant="ghost"
         size="icon-xs"
         aria-label={t('previewFile.nextVersion')}
+        data-testid="artifact-version-next"
         disabled={selectedIndex >= lineage.versions.length - 1}
         onClick={() => {
           const versionId = lineage.versions[selectedIndex + 1]?.versionId
@@ -491,6 +494,7 @@ const ArtifactVersionNavigation = ({
                     size="icon-xs"
                     className="text-text-100 hover:text-text-000"
                     aria-label={t('artifactCompare.openAction')}
+                    data-testid="artifact-version-compare"
                     disabled={!canCompare}
                     onClick={onCompare}
                   >

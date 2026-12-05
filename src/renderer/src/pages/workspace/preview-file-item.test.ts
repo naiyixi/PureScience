@@ -105,7 +105,9 @@ describe('preview file item helpers', () => {
     })
   })
 
-  it('creates artifact preview items without an explicit source', () => {
+  // The source is stated, not implied: the version bar gates edit/compare/restore on it, and an undefined
+  // source silently removed all three from every artifact opened from a message card.
+  it('marks artifact preview items as artifacts', () => {
     expect(createPreviewFileItemFromArtifact(createManagedArtifact(), 'session-1')).toEqual({
       id: 'artifact-1',
       sessionId: 'session-1',
@@ -116,7 +118,8 @@ describe('preview file item helpers', () => {
       format: 'image',
       mimeType: 'image/png',
       size: 4096,
-      mtimeMs: 1710000001000
+      mtimeMs: 1710000001000,
+      source: 'artifact'
     })
   })
 

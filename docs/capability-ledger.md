@@ -32,7 +32,7 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 | ❌ 未做 | **8** | 11 | −3：N33 同上；N20、N23 移入已验收 |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 18 项已验收 / 8 项部分 / 8 项未做**（截至 2026-12-05）。
+对外口径：**「名义 3.0」= 18 项已验收 / 9 项部分 / 7 项未做**（截至 2026-12-05）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
@@ -62,7 +62,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N21 | ✅ | 交互式引文图：双向展开 / 重定中心 / 回原文献（句柄只认本次走查返回过的节点） | `docs/evidence/2026-12-04-citation-graph.md`、`src/main/references/citation-node-registry.ts` | `npx playwright test e2e/certification/citation-graph.spec.ts --workers=1` |
 | N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
 
-## 3. 部分（8）
+## 3. 部分（9）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
@@ -74,12 +74,12 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径无 e2e，与四个后端互不回归无真机读数 | `src/shared/builtin-agent.ts` |
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
+| N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像生成没做（`image-generation` 仍只在 provider 能力表）；回退只支持文本版本（图像/二进制按 `not-text` 拒绝），单次上限 8 MB，界面未单独渲染「恢复自 vN」的链 | `docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/ipc.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |
 
-## 4. 未做（8）
+## 4. 未做（7）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
-| N22 | ❌ | 图像生成与版本化编辑（对比回退） | P13 |
 | N24 | ❌ | 会话虚拟化 + 预览懒加载 | P15 |
 | N25 | ❌ | K8s / HF Jobs / Ray 三后端 | P16 |
 | N28 | ❌ | 中文临床模板 v1 | P18 |
