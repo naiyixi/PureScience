@@ -1097,6 +1097,7 @@ describe('artifact IPC handler registration', () => {
       'artifacts:reconcile-pending',
       'artifacts:replay-version',
       'artifacts:resolve-version-descriptors',
+      'artifacts:restore-version',
       'artifacts:reveal-file',
       'artifacts:write-user-edited-version'
     ])
@@ -1150,6 +1151,7 @@ describe('artifact IPC handler registration', () => {
       readPreview: vi.fn(),
       probeAvailability: vi.fn(),
       writeUserEditedVersion: vi.fn(),
+      restoreVersion: vi.fn().mockResolvedValue({ status: 'refused', reason: 'not-text' }),
       getLineage: vi.fn(),
       getVersionProvenance: vi.fn(),
       getVersionExecution: vi.fn(),

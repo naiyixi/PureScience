@@ -4190,6 +4190,14 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardPrompt': 'Abandonner les modifications non enregistrées ?',
   'artifactEdit.discardKeep': 'Continuer la modification',
   'artifactEdit.discardAction': 'Abandonner les modifications',
+  'artifactRestore.action': 'Adopter cette version',
+  'artifactRestore.refused.not-text':
+    "Cette version n'est pas du texte (image ou binaire) : elle ne peut pas être restaurée comme du texte.",
+  'artifactRestore.refused.too-large':
+    'Cette version est trop volumineuse (plus de 8 Mo) pour être restaurée.',
+  'artifactRestore.refused.unavailable': 'Cette version est introuvable dans ce projet.',
+  'artifactRestore.refused.read-failed':
+    'La copie enregistrée de cette version n’a pas pu être lue.',
   'artifactCompare.openAction': 'Comparer les versions',
   'artifactCompare.title': 'Comparer les versions d’artefact',
   'artifactCompare.baseLabel': 'Version de base',
@@ -5443,7 +5451,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'references.citation.incomplete': 'Lecture partielle',
   'references.citation.close': 'Fermer le panneau des citations',
   'references.citation.recenter': 'Recentrer sur ce travail',
-  "references.citation.backToRoot": "Revenir à la notice d'origine",
+  'references.citation.backToRoot': "Revenir à la notice d'origine",
   'references.citation.costNote':
     'Limité aux 50 premiers par sens ; interrogé à la demande, non stocké.',
   'references.citation.reason.fromReferences': 'Depuis la bibliographie de cette notice',

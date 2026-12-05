@@ -74,7 +74,9 @@ import type {
   ProbeArtifactAvailabilityResult,
   ReconcilePendingArtifactsRequest,
   ResolveArtifactVersionDescriptorsRequest,
-  WriteUserEditedVersionRequest
+  WriteUserEditedVersionRequest,
+  RestoreArtifactVersionRequest,
+  RestoreArtifactVersionResult
 } from '../shared/artifacts'
 import type {
   ArtifactLineageProvenance,
@@ -1305,6 +1307,7 @@ export interface PureScienceAPI {
       request: RendererReproductionCheckRequest
     ): Promise<ArtifactReproducibilityReport>
     writeUserEditedVersion(request: WriteUserEditedVersionRequest): Promise<ArtifactFile>
+    restoreVersion(request: RestoreArtifactVersionRequest): Promise<RestoreArtifactVersionResult>
   }
   uploads: {
     // Desktop-only path fast path; omitted by the Web capability map.

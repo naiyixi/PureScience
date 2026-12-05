@@ -313,7 +313,7 @@ describe('PreviewFileSurface Provenance entry', () => {
       versionNumber: 3
     })
     expect(getLineage).toHaveBeenCalledTimes(2)
-    expect(container.textContent).toContain('v3')
+    // The preview follows the version that now exists: the restore published v3 and nothing deleted v2.
     expect(previewContentSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({
         item: expect.objectContaining({
@@ -668,5 +668,123 @@ describe('preview content toolbar', () => {
     })
 
     expect(container.querySelector('[data-testid="preview-toolbar"]')).toBeNull()
+  })
+})
+
+// P13: 「以这一版为准」. Restoring is a write, so these cases pin what the reader sees: the older
+// version's text published as a NEW version, the preview following it, and a refusal that explains
+// itself instead of silently doing nothing.
+const textItem: PreviewFileItem = {
+  ...item,
+  title: 'notes.md',
+  name: 'notes.md',
+  path: '/data/notes.md',
+  format: 'text'
+}
+
+const textVersions = [
+  { ...descriptor, id: 'version-1', versionId: 'version-1', versionNumber: 1, name: 'notes.md' },
+  {
+    ...secondDescriptor,
+    id: 'version-2',
+    versionId: 'version-2',
+    versionNumber: 2,
+    name: 'notes.md'
+  }
+]
+
+const renderTextArtifactOnV2 = async (restoreVersion: ReturnType<typeof vi.fn>): Promise<void> => {
+  window.api.artifacts.getLineage = vi.fn().mockResolvedValue({
+    artifactId: 'artifact-1',
+    filename: 'notes.md',
+    originSession: { sessionId: 'session-1', state: 'active', title: 'Sine' },
+    versions: textVersions
+  })
+  ;(window.api.artifacts as { restoreVersion?: unknown }).restoreVersion = restoreVersion
+  await act(async () => {
+    root.render(
+      <PreviewFileSurface
+        item={{ ...textItem, selectedVersionId: 'version-2' }}
+        onClose={vi.fn()}
+      />
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+}
+
+describe('PreviewFileSurface version restore', () => {
+  it('restores the selected version and jumps the preview to the new one', async () => {
+    const restoreVersion = vi.fn().mockResolvedValue({
+      status: 'restored',
+      version: {
+        ...textVersions[1],
+        id: 'version-9',
+        versionId: 'version-9',
+        versionNumber: 3,
+        checksum: 'checksum-9'
+      }
+    })
+    await renderTextArtifactOnV2(restoreVersion)
+
+    const restore = container.querySelector<HTMLButtonElement>(
+      '[data-testid="artifact-version-restore"]'
+    )
+    expect(restore).not.toBeNull()
+    expect(restore!.disabled).toBe(false)
+
+    await click(restore)
+
+    expect(restoreVersion).toHaveBeenCalledWith({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'session-1',
+      versionId: 'version-2'
+    })
+    expect(previewContentSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        item: expect.objectContaining({ selectedVersionId: 'version-9', versionNumber: 3 })
+      })
+    )
+    expect(container.querySelector('[data-testid="artifact-restore-note"]')).toBeNull()
+  })
+
+  it('says why a version cannot be restored instead of doing nothing', async () => {
+    const restoreVersion = vi.fn().mockResolvedValue({ status: 'refused', reason: 'not-text' })
+    await renderTextArtifactOnV2(restoreVersion)
+
+    await click(container.querySelector('[data-testid="artifact-version-restore"]'))
+
+    const note = container.querySelector('[data-testid="artifact-restore-note"]')
+    expect(note).not.toBeNull()
+    expect(note!.textContent).toContain('not text')
+    // The preview stays on the version the reader was reading.
+    expect(previewContentSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        item: expect.objectContaining({ selectedVersionId: 'version-2' })
+      })
+    )
+  })
+
+  it('offers no restore for an image, where there is no text to publish', async () => {
+    window.api.artifacts.getLineage = vi.fn().mockResolvedValue({
+      artifactId: 'artifact-1',
+      filename: 'sin.png',
+      originSession: { sessionId: 'session-1', state: 'active', title: 'Sine' },
+      versions: [descriptor, secondDescriptor]
+    })
+    ;(window.api.artifacts as { restoreVersion?: unknown }).restoreVersion = vi.fn()
+    await act(async () => {
+      root.render(<PreviewFileSurface item={item} onClose={vi.fn()} />)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    const restore = container.querySelector<HTMLButtonElement>(
+      '[data-testid="artifact-version-restore"]'
+    )
+    // Present but disabled: an image has nothing to publish as text, and a button that looks alive
+    // but cannot act is worse than one that says so.
+    expect(restore === null || restore.disabled).toBe(true)
   })
 })

@@ -85,7 +85,8 @@ const createDependencies = () => {
     getCodeReconstruction: vi.fn(),
     generateCodeReconstruction: vi.fn(),
     resolveVersionDescriptors: vi.fn(async () => []),
-    writeUserEditedVersion: vi.fn(async () => ({}) as never)
+    writeUserEditedVersion: vi.fn(async () => ({}) as never),
+    restoreVersion: vi.fn(async () => ({ status: 'refused', reason: 'not-text' }) as never)
   }
   const events = { publish: vi.fn() }
   const managedPreview = {
@@ -261,7 +262,7 @@ const dispatchCommand = (
 }
 
 describe('Data and content application commands', () => {
-  it('owns exactly the 62 current data and content invoke channels', () => {
+  it('owns exactly the 63 current data and content invoke channels', () => {
     expect(registeredCommands()).toEqual(
       [
         'artifacts:finalize-run',
@@ -283,6 +284,7 @@ describe('Data and content application commands', () => {
         'artifacts:check-reproduction',
         'artifacts:resolve-version-descriptors',
         'artifacts:write-user-edited-version',
+        'artifacts:restore-version',
         'lifecycle:client-id',
         'preview:delete',
         'preview:load',
@@ -430,6 +432,11 @@ describe('Data and content application commands', () => {
         key: 'artifactWriteUserEditedVersion',
         args: [request('artifact-user-edit')],
         owner: deps.artifacts.writeUserEditedVersion
+      },
+      {
+        key: 'artifactRestoreVersion',
+        args: [request('artifact-restore-version')],
+        owner: deps.artifacts.restoreVersion
       },
       { key: 'previewDelete', args: [request('preview-delete')], owner: deps.preview.delete },
       { key: 'previewLoad', args: [request('preview-load')], owner: deps.preview.load },

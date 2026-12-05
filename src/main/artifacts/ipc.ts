@@ -10,7 +10,9 @@ import {
   type FinalizeRunArtifactsResult,
   type ProbeArtifactAvailabilityRequest,
   type ProbeArtifactAvailabilityResult,
-  type ResolveArtifactVersionDescriptorsRequest
+  type ResolveArtifactVersionDescriptorsRequest,
+  type RestoreArtifactVersionRequest,
+  type RestoreArtifactVersionResult
 } from '../../shared/artifacts'
 import { stat } from 'node:fs/promises'
 import type {
@@ -57,6 +59,10 @@ import {
 
 const log = createLogger('artifacts:finalization')
 
+// A restore reads the whole version to publish it again; 8 MB is the ceiling a single edit may carry
+// (`readVersionContent` skips anything larger with `too-large` rather than half-restoring it).
+const RESTORE_MAX_BYTES = 8 * 1024 * 1024
+
 type ArtifactHandlers = {
   /** Re-runs a recorded version and compares the result with what it recorded producing. */
   replayVersion: (request: ReplayVersionRequest) => Promise<ReplayVersionResult>
@@ -78,6 +84,11 @@ type ArtifactHandlers = {
   ) => Promise<ProbeArtifactAvailabilityResult>
   getLineage: (request: GetArtifactLineageRequest) => Promise<ArtifactLineageProvenance | undefined>
   writeUserEditedVersion: (request: WriteUserEditedVersionRequest) => Promise<ArtifactFile>
+  /**
+   * Publishes an older Version's text as a NEW Version on the same artifact — 「以这一版为准」 without
+   * rewriting history. Refusals keep their reason: a binary version says `not-text`, not "failed".
+   */
+  restoreVersion: (request: RestoreArtifactVersionRequest) => Promise<RestoreArtifactVersionResult>
   getVersionProvenance: (
     request: GetArtifactVersionProvenanceRequest
   ) => Promise<ArtifactVersionProvenance>
@@ -129,6 +140,7 @@ type ArtifactHandlerDependencies = {
     | 'finalizeRun'
     | 'getLineage'
     | 'writeUserEditedVersion'
+    | 'readVersionContent'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'
@@ -383,6 +395,33 @@ const createArtifactHandlers = (
             'write-user-edited-version'
           )
         : write()
+    },
+    restoreVersion: async (request) => {
+      if (!dependencies.provenance) throw new Error('Artifact Provenance is not configured.')
+      const provenance = dependencies.provenance
+      const recorded = await provenance.readVersionContent(
+        { projectId: request.projectId, versionId: request.versionId },
+        RESTORE_MAX_BYTES
+      )
+      if (recorded.state !== 'read') return { status: 'refused', reason: recorded.reason }
+      const write = (): Promise<ArtifactFile> =>
+        provenance.writeUserEditedVersion({
+          projectId: request.projectId,
+          appSessionId: request.appSessionId,
+          artifactStorageSessionId: request.artifactStorageSessionId,
+          sourceVersionId: request.versionId,
+          content: recorded.content
+        })
+      // Same lock as an edit: a restore is a write on the session and must not race one.
+      const version = dependencies.withSessionMutation
+        ? await dependencies.withSessionMutation(
+            request.projectId,
+            request.appSessionId,
+            write,
+            'restore-artifact-version'
+          )
+        : await write()
+      return { status: 'restored', version }
     },
     verifyReading: (request) => {
       if (!dependencies.verifyReading) throw new Error('Reading verification is not configured.')
@@ -668,6 +707,7 @@ const registerArtifactIpcHandlers = (
     | 'finalizeRun'
     | 'getLineage'
     | 'writeUserEditedVersion'
+    | 'readVersionContent'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'
@@ -717,6 +757,9 @@ const registerArtifactIpcHandlers = (
   ipcMainHandle(
     'artifacts:write-user-edited-version',
     (_event, request: WriteUserEditedVersionRequest) => handlers.writeUserEditedVersion(request)
+  )
+  ipcMainHandle('artifacts:restore-version', (_event, request: RestoreArtifactVersionRequest) =>
+    handlers.restoreVersion(request)
   )
   ipcMainHandle('artifacts:read-preview', (_event, request: ReadArtifactPreviewRequest) =>
     handlers.readPreview(request)

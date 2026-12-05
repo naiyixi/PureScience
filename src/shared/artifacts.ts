@@ -127,6 +127,24 @@ export type OpenArtifactFileRequest = {
 // Renderer-originated edit of an existing text Artifact Version: publishes a NEW immutable version
 // in the same lineage (source version untouched). sourceVersionId must reference a finalized version
 // of the session; the edit is finalized immediately and carries no agent/message association.
+// Restoring an older Version: the bytes of an existing Version become a NEW Version on the same artifact.
+//
+// Not a time travel and not a delete: history keeps both, and the restored Version is the one a reader is
+// looking at afterwards. Text only — a binary version (an image, a workbook) has no meaningful "edit" path
+// through `writeUserEditedVersion`, and pretending otherwise would publish bytes nobody verified.
+export type RestoreArtifactVersionRequest = {
+  projectId: string
+  appSessionId: string
+  artifactStorageSessionId: string
+  versionId: string
+}
+
+export type RestoreArtifactVersionResult =
+  | { status: 'restored'; version: ArtifactFile }
+  // The four reasons `readVersionContent` can decline, passed through rather than flattened into one
+  // "failed": "this version is an image" and "the storage went away" are different news.
+  | { status: 'refused'; reason: 'not-text' | 'too-large' | 'unavailable' | 'read-failed' }
+
 export type WriteUserEditedVersionRequest = {
   projectId: string
   appSessionId: string

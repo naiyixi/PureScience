@@ -903,6 +903,10 @@ const api: PureScienceAPI = {
     getLineage: (request) => electronRendererContracts.invoke('artifacts.getLineage', request),
     writeUserEditedVersion: (request) =>
       electronRendererContracts.invoke('artifacts.writeUserEditedVersion', request),
+    // P13: passes the version to restore, never its content — the bytes are read in the process that
+    // holds them, so a compromised window cannot publish arbitrary text as an artifact version.
+    restoreVersion: (request) =>
+      electronRendererContracts.invoke('artifacts.restoreVersion', request),
     getVersionProvenance: (request) =>
       electronRendererContracts.invoke('artifacts.getVersionProvenance', request),
     // The renderer sends a session and a digest, never a URL: what may be re-issued is decided in the

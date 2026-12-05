@@ -4084,6 +4084,12 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardPrompt': '未保存の変更を破棄しますか？',
   'artifactEdit.discardKeep': '編集を続ける',
   'artifactEdit.discardAction': '破棄',
+  'artifactRestore.action': 'この版を採用',
+  'artifactRestore.refused.not-text':
+    'この版はテキストではない（画像かバイナリ）ため、テキストとして復元できません。',
+  'artifactRestore.refused.too-large': 'この版は大きすぎるため（8 MB 超）復元できません。',
+  'artifactRestore.refused.unavailable': 'このプロジェクトにこの版が見つかりません。',
+  'artifactRestore.refused.read-failed': 'この版の保存内容を読み出せませんでした。',
   'artifactCompare.openAction': 'バージョンを比較',
   'artifactCompare.title': '成果物バージョンを比較',
   'artifactCompare.baseLabel': '基準バージョン',

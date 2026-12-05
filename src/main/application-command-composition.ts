@@ -239,7 +239,7 @@ const GROUP_COUNT = 41
 // +1 for the citation graph's expansion (references:expand-citation-node, LOCAL): the internal surface gains
 // one command, the local Web surface gains the same one, and the remote surface refuses it — a paired browser
 // must not borrow this process's outbound access to keep walking.
-const INTERNAL_COMMAND_COUNT = 392
+const INTERNAL_COMMAND_COUNT = 393
 // +1 each on internal, local Web and the remote Web dispatch for the screening read
 // (references:list-journal-metrics): it is a window-reachable read with no local-only flag, so it is
 // counted on both Web surfaces and not on the fail-closed set.
@@ -267,7 +267,7 @@ const INTERNAL_COMMAND_COUNT = 392
 // channel, so the local Web command inventory moves with the catalog.
 // +2 for the environment-lock pair, which are LOCAL: reachable from the local Web profile and refused on
 // the remote one beside the other runtime commands.
-const LOCAL_WEB_COMMAND_COUNT = 390
+const LOCAL_WEB_COMMAND_COUNT = 391
 // Two more as well: the same two channels are mapped, so they count on both the local and the remote Web
 // surfaces. The rejected (fail-closed) and task counts are untouched.
 // 236 with the session run-data measurement (sessions:read-notebook-usage), which is mapped the same way.
@@ -297,7 +297,7 @@ const REMOTE_WEB_COMMAND_COUNT = 240
 // 4.3: +2 fail-closed rejections — the export attribution writes are LOCAL, so a remote caller is refused.
 // +2 for the environment-lock pair: LOCAL, so they land in the fail-closed set rather than the remote
 // dispatch count — exporting or assessing a lock is this machine's business.
-const REMOTE_REJECTED_COMMAND_COUNT = 150
+const REMOTE_REJECTED_COMMAND_COUNT = 151
 // +2 for the portable-session package: the command line exports and imports through the same narrow
 // Task view the rest of its machine-readable work uses, so these two land here as well as on the local
 // Web profile. They are LOCAL, so they add nothing to the remote dispatch.

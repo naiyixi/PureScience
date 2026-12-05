@@ -36,6 +36,7 @@ export const WEB_INVOKE_CHANNELS = {
   'artifacts.reconcilePendingArtifacts': 'artifacts:reconcile-pending',
   'artifacts.replayVersion': 'artifacts:replay-version',
   'artifacts.resolveVersionDescriptors': 'artifacts:resolve-version-descriptors',
+  'artifacts.restoreVersion': 'artifacts:restore-version',
   'artifacts.revealFile': 'artifacts:reveal-file',
   'artifacts.verifyReading': 'artifacts:verify-reading',
   'artifacts.writeUserEditedVersion': 'artifacts:write-user-edited-version',

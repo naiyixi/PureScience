@@ -4201,6 +4201,14 @@ export const de: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardPrompt': 'Nicht gespeicherte Änderungen verwerfen?',
   'artifactEdit.discardKeep': 'Weiter bearbeiten',
   'artifactEdit.discardAction': 'Änderungen verwerfen',
+  'artifactRestore.action': 'Diese Version übernehmen',
+  'artifactRestore.refused.not-text':
+    'Diese Version ist kein Text (Bild oder Binärdatei) und kann nicht als Text wiederhergestellt werden.',
+  'artifactRestore.refused.too-large':
+    'Diese Version ist zu groß (über 8 MB), um sie wiederherzustellen.',
+  'artifactRestore.refused.unavailable': 'Diese Version wurde in diesem Projekt nicht gefunden.',
+  'artifactRestore.refused.read-failed':
+    'Die gespeicherte Kopie dieser Version konnte nicht gelesen werden.',
   'artifactCompare.openAction': 'Versionen vergleichen',
   'artifactCompare.title': 'Artefaktversionen vergleichen',
   'artifactCompare.baseLabel': 'Basisversion',

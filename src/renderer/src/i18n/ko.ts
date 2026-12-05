@@ -4009,6 +4009,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardPrompt': '저장하지 않은 변경 사항을 버릴까요?',
   'artifactEdit.discardKeep': '계속 편집',
   'artifactEdit.discardAction': '변경 사항 버리기',
+  'artifactRestore.action': '이 버전으로 되돌리기',
+  'artifactRestore.refused.not-text':
+    '이 버전은 텍스트가 아니어서(이미지 또는 바이너리) 텍스트로 복원할 수 없습니다.',
+  'artifactRestore.refused.too-large': '이 버전은 너무 커서(8MB 초과) 복원할 수 없습니다.',
+  'artifactRestore.refused.unavailable': '이 프로젝트에서 이 버전을 찾을 수 없습니다.',
+  'artifactRestore.refused.read-failed': '이 버전의 저장된 사본을 읽을 수 없습니다.',
   'artifactCompare.openAction': '버전 비교',
   'artifactCompare.title': '산출물 버전 비교',
   'artifactCompare.baseLabel': '기준 버전',

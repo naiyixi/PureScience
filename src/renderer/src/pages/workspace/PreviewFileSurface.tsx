@@ -6,6 +6,7 @@ import {
   ChevronRight,
   GitBranch,
   GitCompare,
+  History,
   Maximize2,
   MoreHorizontal,
   Pencil,
@@ -387,8 +388,12 @@ type ArtifactVersionNavigationProps = {
   // the version bar stays a pure navigator for images/PDFs/notebooks.
   editableText: boolean
   canCompare: boolean
+  // P13: 「以这一版为准」. Same gate as editing — a finalized text version is the only thing that can be
+  // republished — and absent for images, because there is no text to publish.
+  canRestore: boolean
   onEdit: () => void
   onCompare: () => void
+  onRestore: () => void
 }
 
 const ArtifactVersionNavigation = ({
@@ -397,8 +402,10 @@ const ArtifactVersionNavigation = ({
   onSelect,
   editableText,
   canCompare,
+  canRestore,
   onEdit,
-  onCompare
+  onCompare,
+  onRestore
 }: ArtifactVersionNavigationProps): React.JSX.Element | null => {
   const { t } = useLanguage()
   const selectedIndex = lineage.versions.findIndex(
@@ -501,6 +508,25 @@ const ArtifactVersionNavigation = ({
                     variant="ghost"
                     size="icon-xs"
                     className="text-text-100 hover:text-text-000"
+                    aria-label={t('artifactRestore.action')}
+                    data-testid="artifact-version-restore"
+                    disabled={!canRestore}
+                    onClick={onRestore}
+                  >
+                    <History aria-hidden="true" />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t('artifactRestore.action')}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="text-text-100 hover:text-text-000"
                     aria-label={t('artifactEdit.editAction')}
                     disabled={!editableText || selectedVersion.state !== 'finalized'}
                     onClick={onEdit}
@@ -530,12 +556,16 @@ const PreviewFileSurface = ({
   contentActions,
   provenanceEntry = 'menu'
 }: PreviewFileSurfaceProps): React.JSX.Element => {
+  const { t } = useLanguage()
   const [provenanceTarget, setProvenanceTarget] = useState<string>()
   // Bumping this token remounts the content tree so a local file is re-read from disk.
   const [reloadToken, setReloadToken] = useState(0)
   // Immutable Version selected as the edit source; opening the dialog freezes it so a lineage
   // refresh during editing never retargets the write.
   const [editTarget, setEditTarget] = useState<ArtifactVersionDescriptor>()
+  // Why a restore was declined, in the reader's words. Kept beside the bar rather than as a toast: the
+  // reason ("this version is an image") is something to read, not something to catch before it fades.
+  const [restoreRefusal, setRestoreRefusal] = useState<string>()
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareTargetVersionId, setCompareTargetVersionId] = useState<string | undefined>()
   const [versionOverride, setVersionOverride] = useState<{
@@ -669,6 +699,27 @@ const PreviewFileSurface = ({
 
   // A user edit returns the freshly finalized Version file; jump the preview to it so the written
   // content is immediately visible, then let the lineage refetch refresh the navigator.
+  const handleRestoreVersion = async (): Promise<void> => {
+    if (!projectId || !previewItem.artifactId || !selectedVersionId || !previewItem.sessionId)
+      return
+    const target = lineage?.versions.find((version) => version.versionId === selectedVersionId)
+    if (!target) return
+    setRestoreRefusal(undefined)
+    const result = await window.api.artifacts.restoreVersion({
+      projectId,
+      appSessionId: previewItem.sessionId,
+      artifactStorageSessionId: previewItem.sessionId,
+      versionId: target.versionId
+    })
+    if (result.status === 'restored') {
+      handleUserEditSaved(result.version)
+      return
+    }
+    // The four reasons keep their own wording: "this is an image" is a different answer from
+    // "the stored copy is gone", and a reader deciding what to do next needs the difference.
+    setRestoreRefusal(t(`artifactRestore.refused.${result.reason}`))
+  }
+
   const handleUserEditSaved = (version: ArtifactFile): void => {
     if (!projectId || !previewItem.artifactId) return
     const versionFile = version as ArtifactVersionFile
@@ -718,9 +769,23 @@ const PreviewFileSurface = ({
           onSelect={selectPreviewVersion}
           editableText={editableText}
           canCompare={canCompare}
+          canRestore={
+            editableText &&
+            lineage.versions.find((version) => version.versionId === selectedVersionId)?.state ===
+              'finalized'
+          }
           onEdit={handleOpenEdit}
           onCompare={handleOpenCompare}
+          onRestore={handleRestoreVersion}
         />
+      ) : null}
+      {!showProvenance && restoreRefusal ? (
+        <p
+          data-testid="artifact-restore-note"
+          className="border-b border-border-300 bg-bg-100 px-3 py-1.5 text-xs text-text-300"
+        >
+          {restoreRefusal}
+        </p>
       ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto bg-bg-000">
         {showProvenance && projectId ? (

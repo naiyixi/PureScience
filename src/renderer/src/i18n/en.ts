@@ -4124,6 +4124,12 @@ export const en: Record<ZhKey, string> = {
   'artifactEdit.discardPrompt': 'Discard unsaved changes?',
   'artifactEdit.discardKeep': 'Keep editing',
   'artifactEdit.discardAction': 'Discard changes',
+  'artifactRestore.action': 'Restore this version',
+  'artifactRestore.refused.not-text':
+    'This version is not text (an image or a binary file), so it cannot be restored as text.',
+  'artifactRestore.refused.too-large': 'This version is too large to restore (over 8 MB).',
+  'artifactRestore.refused.unavailable': 'This version was not found in this project.',
+  'artifactRestore.refused.read-failed': 'The stored copy of this version could not be read.',
   'artifactCompare.openAction': 'Compare versions',
   'artifactCompare.title': 'Compare artifact versions',
   'artifactCompare.baseLabel': 'Base version',

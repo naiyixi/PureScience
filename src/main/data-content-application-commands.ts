@@ -198,6 +198,9 @@ const dataContentApplicationCommands = Object.freeze({
     'artifacts:write-user-edited-version',
     'writeUserEditedVersion'
   ),
+  // P13: 「以这一版为准」. Grouped beside the edit it is a sibling of: both publish a new Version from an
+  // existing one, and the difference (bytes typed by a reader vs. bytes read back from vN) is in the handler.
+  artifactRestoreVersion: artifactCommand('artifacts:restore-version', 'restoreVersion'),
   artifactResolveVersionDescriptors: artifactCommand(
     'artifacts:resolve-version-descriptors',
     'resolveVersionDescriptors'
@@ -319,7 +322,8 @@ const dataContentApplicationCommandGroups = Object.freeze([
     dataContentApplicationCommands.artifactReplayVersion,
     dataContentApplicationCommands.artifactCheckReproduction,
     dataContentApplicationCommands.artifactResolveVersionDescriptors,
-    dataContentApplicationCommands.artifactWriteUserEditedVersion
+    dataContentApplicationCommands.artifactWriteUserEditedVersion,
+    dataContentApplicationCommands.artifactRestoreVersion
   ] as const),
   defineApplicationCommandGroup('lifecycle', [
     dataContentApplicationCommands.lifecycleClientId
@@ -472,7 +476,8 @@ const registerDataContentApplicationCommands = (
       'artifacts:resolve-version-descriptors': ({ args }) =>
         dependencies.artifacts.resolveVersionDescriptors(args[0]),
       'artifacts:write-user-edited-version': ({ args }) =>
-        dependencies.artifacts.writeUserEditedVersion(args[0])
+        dependencies.artifacts.writeUserEditedVersion(args[0]),
+      'artifacts:restore-version': ({ args }) => dependencies.artifacts.restoreVersion(args[0])
     })
     scope.registerGroup(dataContentApplicationCommandGroups[1], {
       'lifecycle:client-id': ({ callerContext }) => callerContext.lifecycleClientId

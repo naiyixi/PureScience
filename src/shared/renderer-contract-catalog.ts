@@ -185,6 +185,8 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     // 配对的浏览器可以让它读，但不能让这台机器跑东西。
     ['checkReproduction', 'artifacts:check-reproduction', LOCAL],
     ['writeUserEditedVersion', 'artifacts:write-user-edited-version', LOCAL],
+    // P13: 「以这一版为准」 — the older version's text republished as a new one.
+    ['restoreVersion', 'artifacts:restore-version', LOCAL],
   ]),
   group('cli', 'cli', [
     ['getStatus', 'cli:get-status'], ['install', 'cli:install', LOCAL], ['uninstall', 'cli:uninstall', LOCAL],

@@ -201,7 +201,7 @@ describe('application command composition', () => {
     // the local Web profile carries them and the paired remote surface refuses them before dispatch.
     // 387 with the built-in runtime switch (settings:set-builtin-agent, LOCAL): reachable from the local
     // Web view, refused on the paired remote surface.
-    expect(composition.localWeb.commandNames()).toHaveLength(390)
+    expect(composition.localWeb.commandNames()).toHaveLength(391)
   })
 
   it('gives the outside MCP client exactly the surface it declares, and nothing wider', async () => {
@@ -255,7 +255,7 @@ describe('application command composition', () => {
     // One more for the citation walk (references:discover-citations, LOCAL): the fail-closed set takes it.
     // +2 for the same pair: LOCAL means refused on the paired remote surface, and these are the two that
     // must never be reachable from a remote browser — an import creates a session.
-    expect(composition.remoteWeb.rejectedCommandNames()).toHaveLength(150)
+    expect(composition.remoteWeb.rejectedCommandNames()).toHaveLength(151)
     await expect(
       composition.remoteWeb.invoke('compute:download', invocation('remote'))
     ).rejects.toThrow('Application command is rejected before dispatch: compute:download')

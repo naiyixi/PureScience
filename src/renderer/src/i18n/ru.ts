@@ -4093,6 +4093,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardPrompt': 'Отменить несохранённые изменения?',
   'artifactEdit.discardKeep': 'Продолжить редактирование',
   'artifactEdit.discardAction': 'Отменить изменения',
+  'artifactRestore.action': 'Принять эту версию',
+  'artifactRestore.refused.not-text':
+    'Эта версия — не текст (изображение или двоичный файл), её нельзя восстановить как текст.',
+  'artifactRestore.refused.too-large':
+    'Эта версия слишком велика (больше 8 МБ), восстановить её нельзя.',
+  'artifactRestore.refused.unavailable': 'Эта версия не найдена в этом проекте.',
+  'artifactRestore.refused.read-failed': 'Сохранённую копию этой версии прочитать не удалось.',
   'artifactCompare.openAction': 'Сравнить версии',
   'artifactCompare.title': 'Сравнить версии артефакта',
   'artifactCompare.baseLabel': 'Базовая версия',
