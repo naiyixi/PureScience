@@ -1,0 +1,125 @@
+import { expect } from '@playwright/test'
+import type { Page } from 'playwright'
+import { test } from '../fixtures/electron-app'
+import { createProject, sendPrompt } from './helpers'
+
+/**
+ * P2 acceptance: a turn from an adapter that never sends `messageId` reaches the transcript as one message.
+ *
+ * The defect this pins was measured on this machine's real sessions (2026-12-01): one hermes turn stored 226
+ * messages with a median of 2 characters, and deepseek-harness stored 1257 messages for a single turn. Both
+ * adapters omit `messageId`, which the ACP schema allows; the event layer therefore fell back to the *event*
+ * id — unique per streamed chunk — so nothing ever merged. `stream-segments.ts` now keys an assistant segment
+ * by turn (and rotates it on a genuinely new tool call), so the same stream lands in one message.
+ *
+ * Why this spec sets `PURESCIENCE_E2E_OMIT_MESSAGE_ID=1`: the fixture agent sends a `messageId` by default,
+ * exactly like claude-code — the one adapter whose transcript was always coherent. That is why no e2e run
+ * ever saw the bug. With the opt-in the fixture answers the way hermes and deepseek-harness do, and a
+ * paragraph-length reply makes the fragment count observable: 40 chunks are 40 messages before this fix.
+ *
+ * The reading is taken from the rendered transcript (`[data-message-id]`, the same nodes the scroller keys
+ * turns by) rather than from the store, so it describes what a reader sees. The restart pass proves the
+ * coalesced message is what got persisted, not a merge that only exists in renderer memory.
+ */
+
+const PROJECT_NAME = 'Transcript coalescing project'
+const PROMPT = 'Verify the transcript coalescing.'
+// Long enough that "median message length ≥ 60 characters" separates one message from 40 fragments.
+const REPLY =
+  'One agent turn lands in this transcript as a single message: the summary sentence that states the ' +
+  'result, the three findings the result rests on, the caveat that limits it, and the next step the ' +
+  'reader is expected to take. The adapter streamed those words in fragments of a few characters each; ' +
+  'the transcript is what a reader sees, so it keeps one message.'
+
+const STREAM_CHUNKS = '40'
+let inheritedStreamChunks: string | undefined
+let inheritedOmitMessageId: string | undefined
+
+test.beforeAll(() => {
+  inheritedStreamChunks = process.env.PURESCIENCE_E2E_STREAM_CHUNKS
+  inheritedOmitMessageId = process.env.PURESCIENCE_E2E_OMIT_MESSAGE_ID
+  process.env.PURESCIENCE_E2E_STREAM_CHUNKS ??= STREAM_CHUNKS
+  process.env.PURESCIENCE_E2E_OMIT_MESSAGE_ID ??= '1'
+})
+
+test.afterAll(() => {
+  // `workers: 1` runs files sequentially in one process, so an un-restored variable would decide what the
+  // next spec file measures. Hand the next file the environment it would have seen.
+  if (inheritedStreamChunks === undefined) delete process.env.PURESCIENCE_E2E_STREAM_CHUNKS
+  else process.env.PURESCIENCE_E2E_STREAM_CHUNKS = inheritedStreamChunks
+  if (inheritedOmitMessageId === undefined) delete process.env.PURESCIENCE_E2E_OMIT_MESSAGE_ID
+  else process.env.PURESCIENCE_E2E_OMIT_MESSAGE_ID = inheritedOmitMessageId
+})
+
+type TranscriptReading = {
+  /** Trimmed length of every message node the scroller rendered, in reading order. */
+  lengths: number[]
+  /** Nodes whose own text already contains the whole reply — 1 after coalescing, 0 while fragmented. */
+  wholeReplyMessages: number
+  /** Nodes carrying a 1–12 character piece of the reply: the shape the defect produced. */
+  fragments: number
+  medianLength: number
+}
+
+const readTranscript = async (page: Page): Promise<TranscriptReading> =>
+  page.evaluate((reply) => {
+    const squashedReply = reply.replace(/\s+/g, ' ').trim()
+    const region = document.querySelector('[aria-label="Conversation"]')
+    const nodes = Array.from((region ?? document.body).querySelectorAll('[data-message-id]'))
+    // The scroller marks an outer row and the item inside it with the same id; counting both would report
+    // every message twice. Keep the outermost node of each id.
+    const outermost = nodes.filter((node) => !node.parentElement?.closest('[data-message-id]'))
+    const texts = outermost.map((node) => (node as HTMLElement).innerText ?? '')
+    const lengths = texts.map((text) => text.replace(/\s+/g, ' ').trim().length)
+    const wholeReplyMessages = texts.filter((text) =>
+      text.replace(/\s+/g, ' ').trim().includes(squashedReply)
+    ).length
+    const fragments = texts.filter((text) => {
+      const squashed = text.replace(/\s+/g, ' ').trim()
+      return squashed.length > 0 && squashed.length <= 12 && squashedReply.includes(squashed)
+    }).length
+    const sorted = [...lengths].sort((left, right) => left - right)
+    const middle = Math.floor(sorted.length / 2)
+    const medianLength =
+      sorted.length === 0
+        ? 0
+        : sorted.length % 2 === 1
+          ? sorted[middle]
+          : Math.round((sorted[middle - 1] + sorted[middle]) / 2)
+    return { lengths, wholeReplyMessages, fragments, medianLength }
+  }, REPLY)
+
+test('one turn from an adapter without messageId is one transcript message, before and after restart', async ({
+  app
+}) => {
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+  await createProject(page, PROJECT_NAME)
+
+  await sendPrompt(page, PROMPT, 'One agent turn lands in this transcript', 60_000)
+
+  const rendered = await readTranscript(page)
+  console.log(`[coalescing] reading=${JSON.stringify(rendered)}`)
+  // The failure this replaces: 40 nodes of a few characters each, and no node holding the reply.
+  expect(
+    rendered.fragments,
+    `fragments=${rendered.fragments} lengths=${rendered.lengths.join(',')}`
+  ).toBe(0)
+  expect(rendered.wholeReplyMessages).toBe(1)
+  expect(rendered.medianLength).toBeGreaterThanOrEqual(60)
+
+  // Persisted, not merely merged in memory: the same turn read after a relaunch is still one message.
+  page = await app.restart()
+  await page
+    .getByRole('region', { name: 'Recent sessions' })
+    .getByRole('button', { name: PROMPT })
+    .click()
+  await expect(
+    page.getByRole('region', { name: 'Conversation' }).getByText(REPLY, { exact: true })
+  ).toBeVisible()
+
+  const restored = await readTranscript(page)
+  expect(restored.fragments).toBe(0)
+  expect(restored.wholeReplyMessages).toBe(1)
+  expect(restored.medianLength).toBeGreaterThanOrEqual(60)
+})

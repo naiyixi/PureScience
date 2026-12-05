@@ -1,5 +1,83 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十三、本轮追加（执行器，2026-12-05 21:2x–）—— 演练第一次真的装上了：3.0.0 原地升到 3.1.1；P2 的验收格在真窗口里量出来了（9 → 232 字符）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 先收上一轮 §三百八十二 的 ①②：按 40 位 SHA `b4e90a2b5fa426330077332c0f362c58dd704d05` 读三条 run，
+  **全部 completed/success** —— `Windows Full Test 47513388256`、`Nightly 47513388438`、
+  `macOS Upgrade Smoke 47513395714`（11:13:52Z 起、11:46:47Z 完）。
+- 进轮 `origin/main = 2e0432fec`（会话 P15 三笔），`package.json` = 3.1.1；主检出仍在
+  `probe/upgrade-instrument-and-sweep`、138 个路径会话在制（最新 mtime 11-29）⇒ **一个字节没碰**，
+  本轮全部工作在 `/tmp/ps-exec-1207`（基于 `2e0432fec`，node_modules 软链）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ✅）耗尽；波 A 的 P2/P3/P4/P24 都有提交，**P1 归会话**
+  （`settings/**`、`ipc.ts` 在制）。上一轮 §六 ③ 自己写下的下一步是「复核 P2/P3 的真机读数是否齐」
+  ⇒ 本轮取 **P2 的验收读数**（不占任何在制目录，只动 `e2e/fixtures` 与新增 spec + 证据档）。
+
+### 一 读数：演练第一次真的把应用升级了
+
+`47513395714` 的 arm64 / x64 两个作业都 completed/success（arm64 11:14:02Z→11:45:58Z）。作业自己的判据行：
+
+```
+[mac-upgrade] previous app reports {"name":"PureScience","version":"3.0.0", ...}
+[mac-upgrade] download() -> {"state":"ready","latest":"3.1.1","totalBytes":296191599,...}
+[mac-upgrade] on disk now: 3.1.1 (was 3.0.0, check saw 3.0.0)
+[mac-upgrade] relaunched reports {"name":"PureScience","version":"3.1.1", ...}
+macOS upgrade reading: passed from=3.0.0 to=3.1.1 relaunched="3.1.1" data=userData:kept storage:kept feed=offers 3.1.1
+```
+
+⇒ 上一轮「演练已接上」从「命令形状真跑过」升级成「**一次真实发版形状的原地升级真的装上了并重启到新版本**」，
+用户数据与本地存储都还在，更新 feed 也指向 3.1.1。**仍未证的一格**：这两条车道的 arming 步骤是发版作业
+在 build 成功后自己派发的 —— 那个 arm 只在**真实发版**时执行，下一次发版才是它的第一次。
+
+### 二 交付：P2 的验收格（缺陷形状进夹具 + 真窗口读数）
+
+- `e2e/fixtures/fake-opencode.mjs`：新增 `PURESCIENCE_E2E_OMIT_MESSAGE_ID=1` —— 省略
+  `agent_message_chunk.messageId`，与 hermes / deepseek-harness 同形；新增 `COALESCING_PROMPT` 与一段
+  330 字符答复（原来那条 55 字符的一句话答复分不出「一条消息」和「一片碎片」）。
+  **这是本轮最有价值的发现**：夹具一直发 `messageId`（claude-code 形状），所以任何 e2e 车道都不可能
+  撞见分片缺陷 —— 缺陷不是「没测」，是「夹具把要测的形状换掉了」。
+- `e2e/certification/transcript-coalescing.spec.ts`（新，进 P0 认证车道，约 12 s）：40 片、不带
+  `messageId`，读渲染层 `[data-message-id]` 节点，断言 `fragments=0`、`wholeReplyMessages=1`、
+  中位长度 ≥60；**重启后再读一遍**，证明落盘的也是这一条（不是渲染期内存假象）。
+- `docs/evidence/2026-12-05-transcript-coalescing-reading.md`：A/B 与两处仪器坑。
+
+### 三 A/B（真窗口，同一趟事件，只换一行）
+
+把 `workspace-events.ts` 的 `streamId` 换回修复前的 `createRuntimeStreamId(event)`、重编、同一 spec 再跑：
+
+| 项 | 修复前（`createRuntimeStreamId`） | 修复后（`resolveAssistantStreamId`） |
+| --- | --- | --- |
+| 消息节点数 | **41** | **2** |
+| 1–12 字符片段节点 | **39** | **0** |
+| 含完整答复的节点 | **0** | **1** |
+| 中位长度 | **9** | **226 / 232 / 245**（三趟） |
+
+修复前那趟连 `getByText('One agent turn lands in this transcript')` 都超时：40 片各占一个节点，
+任何一片都不是那句话。修复后 3/3 绿（`1 passed`，11.5 s / 12.1 s）。
+
+### 四 门禁
+
+见本轮提交前的门禁行（typecheck 0/0、改动文件 eslint、pre-push 8 段、`vitest run scripts/ci`）——
+以本轮推送前最后一次执行为准，写在提交信息里。
+
+### 五 边界（具名）
+
+1. **后端是夹具不是 hermes**：证的是「不带 `messageId` 的适配器」这一类形状 + 产品自己的分片合成器在真
+   窗口里的行为。真 hermes 会话修复后的读数**本轮没取**（修复前那一组 226 条 / 中位 2 仍在审计档）。
+2. `deepseek-harness` 本轮完全没跑（本机未装该后端）。
+3. P3 的验收格（失败活动 `rawOutput` 非空且含工具名、`Tool activity` 泛化标题清零）**仍缺真窗口读数** ——
+   `git grep` 在 `e2e/` 里除夹具外零命中，没有 spec 钉它。已具名，下一轮候选。
+4. 两条 lane 的 arming 见 §一 末段：真实发版前不许把「发版事件已接上」写成已证。
+
+### 六 下一轮第一步
+
+① P3 的验收格：夹具发 `tool_call` 且 `status: 'failed'`、不给任何输出与 title，读真窗口里的工具行
+   （标题应是工具名而不是「Tool activity」，失败原因非空且含工具名）；
+② 波 A 只剩 P1（会话在制）；P1 落定后按波 A 认证口径复核 3.2.0 的候选；
+③ `MIRROR_SYNC_HOOK` 仍未配置、两条车道的「谁派的」旧口径仍在，属发版窗口的事，不在无人在场时改。
+
+
 ## 三百八十二、本轮追加（执行器，2026-12-05 19:0x–）—— 发版事件在本仓库从不发生：两条依赖它的车道 0 条 run，P4 的预算从未被执行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

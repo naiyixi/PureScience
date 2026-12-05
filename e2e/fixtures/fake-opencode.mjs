@@ -48,6 +48,18 @@ plt.show()
 const REVIEWER_PROMPT_MARKER = 'You are reviewing turn:'
 const ARTIFACT_PROVENANCE_PROMPT = 'Create a provenance artifact.'
 const PDF_TABLE_PROMPT = 'Create a table PDF fixture.'
+// P2 acceptance, the shape the real adapters have: hermes and deepseek-harness never send `messageId`, so
+// every streamed chunk became its own transcript message (measured 2026-12-01: 226 messages for one hermes
+// turn, median 2 characters; 1257 for deepseek-harness). The fixture sends a `messageId` by default — like
+// claude-code — which is exactly why no spec ever caught it. `PURESCIENCE_E2E_OMIT_MESSAGE_ID=1` makes this
+// prompt answer the way those two adapters do, and the answer is a paragraph long enough that "median
+// message length" distinguishes one message from forty fragments.
+const COALESCING_PROMPT = 'Verify the transcript coalescing.'
+const COALESCING_REPLY =
+  'One agent turn lands in this transcript as a single message: the summary sentence that states the ' +
+  'result, the three findings the result rests on, the caveat that limits it, and the next step the ' +
+  'reader is expected to take. The adapter streamed those words in fragments of a few characters each; ' +
+  'the transcript is what a reader sees, so it keeps one message.'
 const PDF_PROSE_PROMPT = 'Create a prose PDF fixture.'
 const PDF_ROTATED_TABLE_PROMPT = 'Create a rotated table PDF fixture.'
 const PDF_REGION_PROMPT = 'Create a region drawing PDF.'
@@ -1021,6 +1033,9 @@ if (process.argv.includes('--version')) {
         .join('')
 
       let reply = 'Deterministic reply: Summarize the deterministic fixture.'
+      // The coalescing fixture answers with a paragraph: the assertion is about how many messages one
+      // turn becomes, and a one-line answer cannot tell "one message" from "one fragment".
+      if (prompt.includes(COALESCING_PROMPT)) reply = COALESCING_REPLY
       // The interrupted-turn fixture: the first send is never answered, so the spec can restart the
       // app while the turn is genuinely in flight. The continuation that arrives after the restart is
       // answered, and that answer is what the spec looks for.
@@ -1191,7 +1206,11 @@ if (process.argv.includes('--version')) {
           sessionId: context.params.sessionId,
           update: {
             sessionUpdate: 'agent_message_chunk',
-            messageId: replyMessageId,
+            // hermes and deepseek-harness omit this field entirely; the opt-in lets a spec run the app
+            // against that shape instead of only against the adapters that send one.
+            ...(process.env.PURESCIENCE_E2E_OMIT_MESSAGE_ID === '1'
+              ? {}
+              : { messageId: replyMessageId }),
             content: { type: 'text', text: step.text }
           }
         })
