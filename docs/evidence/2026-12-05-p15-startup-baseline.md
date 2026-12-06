@@ -396,3 +396,28 @@ pair2 cold=536 warm=302      pair4 cold=506 warm=284
 
 于是这条改动的诚实说法是：主进程那个 5.4 MB 的 chunk 求值少 205 ms（-40%，四对一致、缓存确认命中），
 但它落在端到端指标的噪声带以内，因此不计入 P15 判据。
+
+## 更正（2026-12-06）：那 5.4 MB 里没有第三方依赖
+
+前面「5.18 MB 的真实大头是 `js-tiktoken` ranks（≈3.26 MB）与 `jsdom`/`cssstyle`（≈2.4 MB）」
+这条归因**是错的**，错在测量对象：它来自 `npx esbuild src/main/ipc.ts --bundle --metafile=…`
+的 metafile，而那条命令把一切都打进来，测的是**源码图**，不是应用真正加载的产物。
+
+对**已构建产物**的核对：
+
+```
+$ grep -o 'require("[^"]*"' out/main/ipc-*.js | grep -E 'js-tiktoken|jsdom|openchemlib'
+require("js-tiktoken/lite")
+require("jsdom");                # 在改动之前就已经是 external require
+```
+
+二次确认：把 `context-usage-tracker.ts` 里的两个 `js-tiktoken/ranks/*` 默认导入换成空对象后重建，
+ipc chunk **5,439,868 → 5,439,694 字节（−174 B）**。也就是说 ranks 根本不在这块产物里
+（`electron-vite` 默认把包依赖外部化）。同理，把 `jsdom` 改成 `await import()` 后再建，
+chunk 只多出 10 KB（那是同期新增的图像生成代码），**改动已回退**——它省的不是这块产物的字节。
+
+结论修正：**5.4 MB 的启动 chunk 基本上是首方代码**（此前按模块统计：约 958 个首方模块、
+单文件最大 148 KB、平均 5.7 KB）。所以「把某个库改成懒加载」这条路在启动时间上不成立；
+剩下的杠杆只有对首方功能域做代码分割（整块推迟），或依赖 V8 编译缓存（已落地，隔离 −205 ms）。
+按 958 个模块的分布估算，逐个功能域推迟每组只省 50–150 ms，全做完约 300–400 ms——
+仍低于本机 ±800 ms 的端到端噪声带。这也是「P15 判据（可交互 −30%）在模块层面不可达」这一结论的实测依据。
