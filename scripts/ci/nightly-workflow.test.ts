@@ -72,4 +72,38 @@ describe('Nightly workflow', () => {
     expect(publishSteps()[verify]?.run).toContain('--tag nightly')
     expect(publishSteps()[verify]?.run).toContain('--directory artifacts')
   })
+
+  it('never deletes the previous page before the new one is verified', () => {
+    // Measured on run 47666194124 (2026-12-06): delete-then-create answered the create with
+    // `403 Resource not accessible by integration`, and testers were left with no nightly at all.
+    // So the delete is gone: `ensure` only creates when absent, and the tag/notes/assets move in
+    // `finalize`, which sits after the receipt gate and is skipped when the upload or gate failed.
+    const steps = publishSteps()
+    const deleting = steps.filter((step) => (step.run ?? '').includes('release delete'))
+    expect(deleting, 'the publish job must not delete the previous nightly release').toEqual([])
+
+    const ensure = stepIndex(
+      (step) => (step.run ?? '').includes('nightly-release.mjs ensure') === true
+    )
+    const publish = stepIndex(
+      (step) => step.uses?.startsWith('softprops/action-gh-release@') === true
+    )
+    const verify = stepIndex(
+      (step) => (step.run ?? '').includes('verify-published-assets.mjs') === true
+    )
+    const finalize = stepIndex(
+      (step) => (step.run ?? '').includes('nightly-release.mjs finalize') === true
+    )
+
+    expect(ensure, 'the release must exist before the upload runs').toBeGreaterThanOrEqual(0)
+    expect(ensure).toBeLessThan(publish)
+    expect(finalize, 'the tag must move only after the receipt gate').toBeGreaterThan(verify)
+    expect(steps[finalize]?.if).toBeUndefined()
+    expect(steps[finalize]?.run).toContain('--target "$GITHUB_SHA"')
+
+    // One writer for the page body: two of them let the page name a commit the tag does not point
+    // at when an upload fails halfway.
+    expect(steps[publish]?.with?.body).toBeUndefined()
+    expect(steps[publish]?.with?.target_commitish).toBeUndefined()
+  })
 })

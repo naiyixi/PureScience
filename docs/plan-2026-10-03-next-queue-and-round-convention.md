@@ -1,5 +1,55 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十八、本轮追加（执行器，2026-12-07 03:2x–）—— 夜间发布不再先删后建：403 只让作业红，不再让整页消失
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 6c1b66656`（会话，P15 启动闭包判据）；主检出仍在 `probe/upgrade-instrument-and-sweep`
+  @ `5eefd84eb`，**138 个路径**是会话在制 ⇒ 一个字节没碰；全部工作在 `/tmp/ps-nightly`（`6c1b66656` 的隔离工作树，
+  `node_modules` 软链主检出）。顺手把 §三百八十七 §四③ 点名要清的 `/tmp/ps-p11`（5.0 GB）与旧工作树 `/tmp/ps-exec`
+  删掉（磁盘当时只剩 3.1 GB，现在是 4.8 GB）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无「≥3 天无人动」项 ⇒ 取**上一轮自己写下的具名缺陷**
+  （§三百八十七 §四② 的 `Nightly` publish 403 + 破坏性的「先删后建」），不是重做任何已完成项。
+- 上一轮留下的第一件事「按 40 位 SHA 读 `47666194124` 终态」已完成：`Verify`+四平台 success，`publish` failure；
+  而 70 分钟后 `6c1b66656` 的同一车道 **success** ⇒ 403 不是代码差异，是不会自己消失的**设计缺陷**（见证据档）。
+
+### 一 交付（一笔）
+
+| 文件 | 内容 |
+| --- | --- |
+| `scripts/ci/nightly-release.mjs`（新） | `ensure`：页不存在才建，2s/4s/8s/16s 退避重试 5 次，**从不删除**；`finalize`：门禁过后才移 tag（`PATCH /git/refs/tags/nightly`，ref 丢了则 `POST` 重建）→ 写正文 → 按新回执删上一版资产；`--dry-run` 只打印计划 |
+| `.github/workflows/nightly.yml` | 删掉 `Reset nightly release`；加 `Ensure the nightly release exists`（上传前）与 `Move the nightly tag and drop stale assets`（门禁后，默认 `success()`）；softprops 的 `body`/`target_commitish` 移除（正文单一写者，页上写的提交不得与 tag 分家） |
+| `scripts/ci/nightly-release.test.ts`（新） | 11 例：幂等、404 才建、403 退避并重查存在性、预算耗尽按名红、剪枝只删回执外的、先移 tag 再删包、ref 404 重建、dry-run 零写、无回执具名拒 |
+| `scripts/ci/nightly-workflow.test.ts` | 新用例钉住：`release delete` 不得出现在 publish job；`ensure` 在 softprops 之前、`finalize` 在门禁之后；action 参数里不得再有 `body` |
+
+### 二 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 三个相关用例文件 | **21 passed**（3 files） |
+| `scripts/ci` 全目录 | **29 files / 338 passed** |
+| 变异（把 `Reset nightly release` 放回 YAML） | 新用例**当场红**（`must not delete the previous nightly release`），其余 4 条仍绿 |
+| 双 typecheck | **0 / 0** |
+| `ensure` 打真实仓库（只读） | `nightly already exists — left untouched`，exit 0；线上页零写入 |
+| `finalize --dry-run`（线上真实回执） | `10 expected, 0 stale` |
+| `finalize --dry-run`（合成下一版回执） | `10 expected, 8 stale`，点名的正是上一版 8 个安装包，两份回执不在删除名单 |
+
+### 三 边界（具名）
+
+1. **403 未定因**：同一 token 几秒前删除成功、同一 YAML 70 分钟后成功；候选是瞬时授权或「刚删同 tag 立刻重建」的
+   一致性，两者都未证实，本轮不假装证实；修法让两种机制都不再有破坏性后果。
+2. 失败保留路径由**单测 + 步骤顺序**证明，未在 GitHub 上真造 403（那正是要消灭的空页）。
+3. `finalize` 的线上写路径（PATCH ref / `release edit` / DELETE asset）**要到本轮 push 带起的 `Nightly` 才第一次真跑**；
+   红了按 40 位 SHA 读 publish job 日志当场修。
+4. 稳定版 `release.yml` 结构不同（tag 先定、正文由发版档提供），不并案。
+
+### 四 下一轮第一步
+
+① 按 40 位 SHA 读本轮 `Nightly` 的 publish job：`Ensure the nightly release exists` 应打印
+`already exists — left untouched`，`Move the nightly tag and drop stale assets` 应打印
+`10 expected … 8 stale` 并逐条 `dropped`；页上 tag 必须指向本轮提交、正文里的 sha 与 tag 一致（`gh release view nightly --json tagName,targetCommitish,body`）。
+② 之后回到队列：`notebook_state` 预算截断（要看 `src/main/notebook/mcp-server.ts` 是否已离开会话在制）或 P18 中文临床模板 v1。
+
 ## 三百八十七、本轮追加（执行器，2026-12-06 23:0x–）—— 目录监听把写入合并成一条事件时产出不再丢：P11 余项收口，真机三趟 `sealed=true`
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

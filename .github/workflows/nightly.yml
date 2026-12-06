@@ -71,12 +71,18 @@ jobs:
             cat SHA256SUMS.txt
           fi
 
-      # Delete the previous nightly release and its tag so the new one is a clean rolling snapshot
-      # pointing at the current commit (otherwise the tag would lag behind main).
-      - name: Reset nightly release
+      # Never delete the previous page first. Run 47666194124 (2026-12-06) did exactly that and the
+      # create step after it answered `403 Resource not accessible by integration`, leaving testers
+      # with no nightly at all. This step only creates the release when none exists (retrying the
+      # transient failures that produced that 403); an existing page is left exactly as it is, and
+      # the tag/notes/assets are moved by the final step only after the receipt gate has passed.
+      - name: Ensure the nightly release exists
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete nightly --cleanup-tag --yes || true
+        run: >-
+          node scripts/ci/nightly-release.mjs ensure
+          --tag nightly
+          --target "$GITHUB_SHA"
 
       - name: Publish nightly pre-release
         id: publish
@@ -84,18 +90,15 @@ jobs:
         # the whole batch. On run 47551863483 (2026-12-05) it logged `##[error]other side closed` while
         # eight of nine uploads finished — a red job, easily re-run, except the release kept a
         # SHA256SUMS.txt naming a .deb nobody could download. The step below is the gate instead.
+        # No `body` and no `target_commitish` here on purpose: the page body is written by
+        # `nightly-release.mjs`, which is also what moves the tag. Two writers would let the page
+        # name a commit the tag does not point at when an upload fails halfway.
         continue-on-error: true
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3
         with:
           tag_name: nightly
-          target_commitish: ${{ github.sha }}
           name: Nightly (latest main)
           prerelease: true
-          body: |
-            Automated build of the latest `main` (${{ github.sha }}).
-
-            ⚠️ Unstable pre-release. macOS builds are ad-hoc signed (not notarized): on first launch
-            right-click → Open, or run `xattr -dr com.apple.quarantine "<app>"`.
           files: |
             artifacts/*.dmg
             artifacts/*.zip
@@ -116,3 +119,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/ci/verify-published-assets.mjs --tag nightly --directory artifacts
+
+      # Only now does the page become the new snapshot: move the tag, write the notes for that
+      # commit, then drop the previous commit's installers. If the upload or the gate above failed,
+      # this step never runs and testers keep the previous page — the exact opposite of the
+      # delete-first order that cost run 47666194124 its release.
+      - name: Move the nightly tag and drop stale assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          node scripts/ci/nightly-release.mjs finalize
+          --tag nightly
+          --target "$GITHUB_SHA"
+          --directory artifacts
