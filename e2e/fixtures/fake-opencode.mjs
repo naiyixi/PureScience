@@ -502,6 +502,82 @@ const createProvenanceArtifact = async (sessionId) => {
   return `Artifact provenance verified for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}.`
 }
 
+// P11-余: the analysis sample driven through the app's own notebook channel, then graded as an Artifact
+// Version. The sample scripts live in the session workspace (the spec stages them there), a real python
+// kernel bound to the staged sample environment runs one, and the JSON the script wrote is attached with
+// the producing run — so the Version carries a recipe and `checkReproduction` can be asked about it.
+//
+// The cell changes into the sample directory before running: the scripts default to `data/<file>` relative
+// to their own directory, and the kernel's own cwd is the session data dir, not the sample.
+const ANALYSIS_SAMPLE_PROMPT = 'Run the analysis sample through the notebook.'
+const ANALYSIS_SAMPLE_RUN = join('samples', 'descriptive-stats')
+const ANALYSIS_SAMPLE_OUTPUT = join('outputs', 'descriptive.json')
+
+const runAnalysisSampleForArtifact = async (sessionId) => {
+  const route = sessionRoutes.get(sessionId)
+  if (!route?.cwd) {
+    throw new Error(`The fixture has no workspace cwd for ${sessionId}.`)
+  }
+  const base = join(route.cwd, ANALYSIS_SAMPLE_RUN)
+  const outcome = await withMcpClient(sessionId, 'purescience-notebook', async (client) => {
+    const execution = toolResult(
+      'notebook_execute',
+      await client.callTool({
+        name: 'notebook_execute',
+        arguments: {
+          language: 'python',
+          code: [
+            'import os, runpy, sys',
+            `base = ${JSON.stringify(base)}`,
+            'os.chdir(base)',
+            "sys.argv = ['analysis.py']",
+            "runpy.run_path(os.path.join(base, 'analysis.py'), run_name='__main__')"
+          ].join('\n')
+        }
+      })
+    )
+    const state = toolResult(
+      'notebook_state',
+      await client.callTool({ name: 'notebook_state', arguments: {} })
+    )
+    return { execution, recent: state.recentRuns ?? [] }
+  })
+  const runId =
+    outcome.execution?.runId ??
+    outcome.recent
+      .toReversed()
+      .find((candidate) => candidate.kernelKind === 'python' && candidate.status === 'completed')
+      ?.runId
+  if (!runId) {
+    throw new Error(
+      `The Notebook did not persist the analysis sample run (runs: ${JSON.stringify(
+        outcome.recent.map((entry) => [entry.kernelKind, entry.status])
+      )}).`
+    )
+  }
+  const stored = await withMcpClient(sessionId, 'purescience_artifacts', async (client) =>
+    toolResult(
+      'write_artifact_file',
+      await client.callTool({
+        name: 'write_artifact_file',
+        arguments: {
+          filename: 'descriptive.json',
+          mimeType: 'application/json',
+          source: { kind: 'localPath', path: join(base, ANALYSIS_SAMPLE_OUTPUT) },
+          producerRunId: runId
+        }
+      })
+    )
+  )
+  if (!stored.artifact?.version_id) {
+    throw new Error('The analysis sample output was stored without an Artifact Version.')
+  }
+  return (
+    `Analysis sample ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, ` +
+    `version ${stored.artifact.version_id}, run ${runId}.`
+  )
+}
+
 // A one-page PDF, built by hand so the fixture depends on no generator: pdf.js needs a catalog, one page
 // with a font and a content stream, and an xref table whose offsets are correct — which is exactly what
 // computing the offsets here guarantees. The page carries a picture and a caption under it, so the figure
@@ -1086,6 +1162,8 @@ if (process.argv.includes('--version')) {
           reply = await drawNotebookFigures(context.params.sessionId)
         } else if (prompt.includes(ARTIFACT_PROVENANCE_PROMPT)) {
           reply = await createProvenanceArtifact(context.params.sessionId)
+        } else if (prompt.includes(ANALYSIS_SAMPLE_PROMPT)) {
+          reply = await runAnalysisSampleForArtifact(context.params.sessionId)
         } else if (prompt.includes(PDF_PROSE_PROMPT)) {
           reply = await createPdfProseArtifact(context.params.sessionId)
         } else if (prompt.includes(PDF_ROTATED_TABLE_PROMPT)) {
