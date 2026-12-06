@@ -345,6 +345,13 @@ jobs:
       # collide, and so the merge step has a per-arch fallback for an arch whose zip it cannot see.
       # Pure rename of electron-builder's own file: the feed is not regenerated (no cert => the ad-hoc
       # signed bytes are final; with a cert, notarize-mac.yml overwrites this file from the stapled zip).
+      # Byte-level regression gate for cold start. Runs on one platform only: the JS bundle is
+      # platform-independent, and this is a ceiling on what a cold start must parse, not a timing.
+      - name: Enforce the startup closure budget
+        if: matrix.name == 'linux-x64'
+        shell: bash
+        run: node scripts/perf/startup-closure.mjs --check
+
       - name: Name the macOS update feed by architecture
         if: ${{ matrix.platform == 'mac' }}
         shell: bash

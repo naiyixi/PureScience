@@ -3,7 +3,7 @@
   "productName": "PureScience",
   "desktopName": "purescience.desktop",
   "version": "3.1.1",
-  "description": "PureScience — an open-source, model-agnostic AI workbench for scientific discovery.",
+  "description": "PureScience \u2014 an open-source, model-agnostic AI workbench for scientific discovery.",
   "main": "./out/main/index.js",
   "author": "zerolink",
   "license": "Apache-2.0",
@@ -61,7 +61,8 @@
     "build:win": "npm run build:web && electron-vite build && electron-builder --win",
     "stage-default-envs": "node scripts/stage-default-envs.mjs",
     "predev": "node scripts/dev-app-branding.cjs",
-    "hooks:install": "bash scripts/install-git-hooks.sh"
+    "hooks:install": "bash scripts/install-git-hooks.sh",
+    "perf:closure": "node scripts/perf/startup-closure.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.60.0",

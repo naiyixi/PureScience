@@ -80,7 +80,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
-| N24 | ⚠️ | 会话虚拟化 + 预览懒加载（| 会话虚拟化已落地（`WorkspaceMessageScroller` 的 `boundedRenderWindow`，窗口外条目折叠为占位骨架，预览按需挂载）；V8 编译缓存已上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）。判据「首次可交互 −30%（≤1979 ms）」实测不可达：隔离收益 −205 ms，端到端三对 +203/+810/+238 ms，落在本机 ±800 ms 噪声带；且 5.4 MB 启动 chunk 经产物核对全为首方代码（js-tiktoken / jsdom 均为 external require，库懒加载在启动时间上不成立——归因已更正）。待拍板：把判据换成可测代理指标（chunk 求值 ms + 长任务数），或投入首方功能域代码分割（估 300–400 ms，仍可能测不出）) | `docs/evidence/2026-12-05-p15-startup-baseline.md`、`src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx` | `node scripts/ci/capability-ledger-repros.mjs --json` |
+| N24 | ⚠️ | 会话虚拟化 + 预览懒加载（会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，当前 17,606,269 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B）、长任务数与 DOM 节点上限（替代不可测的 55fps）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带） | `docs/evidence/2026-12-05-p15-startup-baseline.md`、`scripts/perf/startup-closure.mjs`、`src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx` | `node scripts/perf/startup-closure.mjs --check` |
 | N25 | ❌ | K8s / HF Jobs / Ray 三后端 | P16 |
 | N28 | ❌ | 中文临床模板 v1 | P18 |
 | N29 | ❌ | 三条公共 benchmark 子集真跑 | P19 |

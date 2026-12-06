@@ -1,0 +1,8 @@
+{
+  "note": "Cold-start closure ceiling. Only ever lowered (--write-budget after a real win, at each wave end). tolerance absorbs ordinary feature growth: a wave-end pass must run --write-budget to ratchet it back down.",
+  "total": 17606269,
+  "main": 8069533,
+  "renderer": 8639777,
+  "assets": 896959,
+  "tolerance": 0.01
+}
