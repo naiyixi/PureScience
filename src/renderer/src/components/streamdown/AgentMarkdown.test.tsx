@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const streamdownHarness = vi.hoisted(() => ({
   shouldThrow: true,
   disallowedElements: undefined as readonly string[] | undefined,
-  components: undefined as Record<string, unknown> | undefined
+  components: undefined as Record<string, unknown> | undefined,
+  plugins: undefined as Record<string, unknown> | undefined
 }))
 
 vi.mock('@streamdown/code', () => ({ code: {} }))
@@ -17,14 +18,17 @@ vi.mock('streamdown', () => ({
   Streamdown: ({
     children,
     components,
-    disallowedElements
+    disallowedElements,
+    plugins
   }: PropsWithChildren<{
     components?: Record<string, unknown>
     disallowedElements?: readonly string[]
+    plugins?: Record<string, unknown>
   }>): React.JSX.Element => {
     if (streamdownHarness.shouldThrow) throw new Error('optimized Markdown chunk failed to load')
     streamdownHarness.components = components
     streamdownHarness.disallowedElements = disallowedElements
+    streamdownHarness.plugins = plugins
 
     return <div data-testid="rich-markdown">{children}</div>
   }
@@ -250,5 +254,17 @@ describe('AgentMarkdown renderer recovery', () => {
       )
     })
     expect(container.querySelector('[data-source-link-card]')).toBeNull()
+  })
+  it('hands the mermaid plugin to Streamdown once the lazy chunk resolves', async () => {
+    streamdownHarness.shouldThrow = false
+    streamdownHarness.plugins = undefined
+    await act(async () => {
+      root.render(<AgentMarkdown content={'```mermaid\ngraph TD;A-->B;\n```'} />)
+      // The plugin arrives through a dynamic import, so it lands one microtask after mount.
+      await Promise.resolve()
+    })
+
+    // Diagram rendering must survive being deferred: the plugin is present after the swap, not dropped.
+    expect(streamdownHarness.plugins).toMatchObject({ mermaid: {} })
   })
 })

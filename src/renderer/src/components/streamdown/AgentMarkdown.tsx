@@ -1,11 +1,18 @@
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 */
-import { Component, memo, useMemo, type ErrorInfo, type ReactNode } from 'react'
+import {
+  Component,
+  memo,
+  useEffect,
+  useMemo,
+  useState,
+  type ErrorInfo,
+  type ReactNode
+} from 'react'
 import { code } from '@streamdown/code'
 import { cjk } from '@streamdown/cjk'
 import { useLanguage } from '@/i18n'
 import { createMathPlugin } from '@streamdown/math'
-import { mermaid } from '@streamdown/mermaid'
-import { Streamdown, type Components, type LinkSafetyConfig } from 'streamdown'
+import { Streamdown, type Components, type DiagramPlugin, type LinkSafetyConfig } from 'streamdown'
 import 'katex/dist/katex.min.css'
 
 // Installed here rather than in main.tsx: this module only loads where markdown renders (workspace,
@@ -108,7 +115,26 @@ const MermaidErrorPanel = ({ chart, error, retry }: MermaidErrorPanelProps): Rea
 }
 
 const math = createMathPlugin({ singleDollarTextMath: true })
-const plugins = { code, math, mermaid, cjk } as const
+
+// The mermaid plugin drags the diagram renderers (mermaid + d3 + layout engines, ~1.5 MB) into whatever
+// chunk imports this module, and this module is on the first-paint path for every message. Almost no
+// message has a diagram, so it loads after mount instead: until it arrives a mermaid block renders
+// through the existing fallback, then the plugin is swapped in. Both plugin maps are module constants so
+// a re-render never hands Streamdown a new object identity for no reason.
+const basePlugins = { code, math, cjk } as const
+type MermaidPlugin = DiagramPlugin
+let mermaidPlugin: MermaidPlugin | undefined
+let mermaidLoad: Promise<MermaidPlugin> | undefined
+let pluginsWithMermaid: (typeof basePlugins & { mermaid: MermaidPlugin }) | undefined
+
+const loadMermaid = (): Promise<MermaidPlugin> =>
+  (mermaidLoad ??= import('@streamdown/mermaid').then((module) => {
+    mermaidPlugin = module.mermaid
+    return module.mermaid
+  }))
+
+const pluginsWithMermaidNow = (): typeof basePlugins & { mermaid: MermaidPlugin } =>
+  (pluginsWithMermaid ??= { ...basePlugins, mermaid: mermaidPlugin as MermaidPlugin })
 const mermaidOptions = {
   config: { theme: 'default' as const },
   errorComponent: MermaidErrorPanel
@@ -174,6 +200,20 @@ const RichAgentMarkdown = memo(
     // No-op unless a perf spec installed the bucket (see lib/perf/render-counter).
     countMarkdownRender(content.length)
     const renderedContent = useMemo(() => normalizeAgentMarkdown(content), [content])
+    // Starts false on purpose: the first paint must not wait for the diagram renderers. If a previous
+    // mount already loaded them the module-level cache makes this true immediately.
+    const [hasMermaid, setHasMermaid] = useState(mermaidPlugin !== undefined)
+    useEffect(() => {
+      if (hasMermaid) return
+      let cancelled = false
+      void loadMermaid().then(() => {
+        if (!cancelled) setHasMermaid(true)
+      })
+      return () => {
+        cancelled = true
+      }
+    }, [hasMermaid])
+    const plugins = hasMermaid ? pluginsWithMermaidNow() : basePlugins
 
     return (
       <div

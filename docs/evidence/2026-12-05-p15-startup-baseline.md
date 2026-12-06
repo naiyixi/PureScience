@@ -441,3 +441,25 @@ pdfjs 63 处 · mermaid 88 处 · katex 40 处 · three 25 处 · cytoscape 1 �
 
 **未做**：这里只记了入口 chunk 的构成与可行边界，没有改代码；判据仍按上面那条——单库 300–600 KB
 的推迟，折算到端到端大概率仍在 ±800 ms 噪声带内，需成组处理才可能越过。
+
+### 已落一笔：mermaid 插件改为挂载后加载（2026-12-06）
+
+`AgentMarkdown` 原先静态 `import { mermaid } from '@streamdown/mermaid'`，把这个模块的整条依赖链
+（mermaid 运行时 + d3 + 布局引擎）拖进渲染进程入口。现在改为挂载后再 `await import()`，到达前
+mermaid 代码块走既有 fallback，到达后把插件换进 `plugins`；两张插件表都是模块常量，
+重渲染不会给出新的对象身份。
+
+构建产物读数（同一台机器、同一条 `npm run build`）：
+
+```
+入口 index-*.js      9,884,984 → 8,636,036   （−1,248,948 B，−12.6%）
+新增 mermaid-*.js        29,550
+新增 index-Dl4K3OWX.js 1,230,252   （mermaid 的运行时依赖，按需加载）
+```
+
+测试：`components/streamdown` 36 passed，其中新增一例断言「插件换入后确实交给了 Streamdown」
+（防止懒加载把图形渲染悄悄丢掉）；`tsc -p tsconfig.web.json` = 0。
+
+**没有做的事**：没有量端到端首次可交互。渲染进程入口少解析 1.25 MB，方向是对的，
+但这台机器的端到端噪声带是 ±800 ms，单这一笔大概率仍测不出来——按协议不写「提升 X%」。
+katex（经 `katex/dist/katex.min.css` 与 `@streamdown/math`）与 pdfjs 仍在入口，是下一笔。
