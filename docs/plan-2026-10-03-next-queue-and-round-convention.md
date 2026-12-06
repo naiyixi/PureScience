@@ -1,5 +1,56 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十七、本轮追加（执行器，2026-12-06 23:0x–）—— 目录监听把写入合并成一条事件时产出不再丢：P11 余项收口，真机三趟 `sealed=true`
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = cabd6feb2`（P15 mermaid 挂载后加载），主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  **138 个路径是会话在制** ⇒ 一个字节没碰；本轮全部工作在 `/tmp/ps-exec`（上一轮遗留的两笔未推提交，
+  树在进轮时是干净的）。
+- 上一轮的两笔提交 `2786663d6` / `5deddd33c` 只在本地、第三趟真机没有判决（那趟随轮结束消失，`/tmp` 里
+  没有它的日志）⇒ 本轮第一件事就是重取判决，不是重做分析。
+- 队列：B 段（A7 / S3 / M2）与 §三百八十六 都指向 **P11 余项**（样例走应用自己的 notebook 通道）——
+  它同时带判据、且不撞会话在制的 `notebook/**`、`session-package/**`、`ipc.ts` 以外那批（本轮只碰
+  `src/main/notebook/working-file-observer.ts`，该文件不在在制清单里）。
+
+### 一 交付（rebase 到 `cabd6feb2`，两笔）
+
+| 提交 | 内容 |
+| --- | --- |
+| `31f79f3ca` | `working-file-observer.ts`：目录事件按文件展开（有界 `SnapshotBudget`，符号链接跳过、`ENOENT` → 空）；两条事件指向同一文件按 `path` 去重；`changedFiles.length === 0 \|\| budget.incomplete` 走全量 diff。新用例 `working-file-observer.directory-event.test.ts`（2 例） |
+| `f5887a7e9` | e2e：内核自己报 cwd（`print(os.getcwd())`）、样本 stage 到那个目录、产出路径由内核 stdout 给出；断言 `unsealedReasons` 不含 `producer-run-unidentified`；顺手清掉 fixture 里一个未使用常量、`--fix` 折行（这两处是 pre-push 当场拦下的，会在 CI `Verify` 翻红） |
+
+**口径纠正（写进代码注释与证据档）**：预算溢出**不报「短了 N 个」**——目录展开走到预算尽头时 `visit` 先
+`return`，`dropped` 没机会加，加起来仍是静默短名单；所以只置 `incomplete` 布尔并改走全量 diff（那份是
+「完整或具名 `limit-exceeded`」）。
+
+### 二 读数（本机现取，树 `f5887a7e9`）
+
+| 项 | 读数 |
+| --- | --- |
+| 变异（观察者退回 `cabd6feb2` 版） | 新用例 **1 failed / 1 passed**，`expected [ 'inputs/analysis.py' ] to deeply equal [ 'inputs/analysis.py', …(2) ]`；恢复后 **6 passed**（2 files） |
+| `src/main/notebook` 全目录 | **104 files passed / 1572 passed**（104 skipped，26.25 s） |
+| 双 typecheck | **0 / 0** |
+| `build:e2e` | ✓ 22.76 s |
+| 真机 e2e 三趟（rebase 后：两趟 + 改 lint 后一趟） | `sealed=true unsealed=(none)` ×3；`1 passed` 3.9m / 4.0m / 3.9m |
+| `pre-push-checks.sh` | 八段全过（含 4 文件 lint 0 problems） |
+
+### 三 边界（具名）
+
+1. 只有 macOS 真机读数；Windows/Linux 的监听合并形状未量。
+2. 目录展开有界（`maxChangedPaths`），溢出走全量 diff ⇒ 极端事件多一次全树扫描，正常路径不加扫描。
+3. **另立缺陷未修**：`notebook_state` 超字符预算后的最后一道序列化只留 identity 字段，`cwd`/`dataRoot`
+   在最需要时消失（`src/main/notebook/mcp-server.ts`，该文件在会话在制里 ⇒ 本轮不碰）。
+4. `workingFiles` 条数不报数（e2e per-test 根 teardown 即删，没有 run.json）；「封住」的判据是 recipe sealed。
+
+### 四 CI 与下一轮第一步
+
+① `Windows Full Test` @ `f5887a7e9` **success**（8/8 分片）；`Nightly`（`47666194124`）在写这一节时
+`Verify` 的 `Test (with coverage)` 仍在跑 ⇒ 下一轮第一件事是按 40 位 SHA
+`f5887a7e91dfc06d8a889d1a03db83508bf4f2ff` 读它的终态（含四个打包作业的 P0 读数），红了当场修；
+② 推送时 `cabd6feb2` 的 `Nightly`（`47659968917`）还在 pending，按并发组被本轮顶掉 — **点名，不算绿**；
+③ 下一单元候选：`notebook_state` 预算截断缺陷（要等 `mcp-server.ts` 离开在制清单）、或 P18 中文临床模板 v1。
+
 ## 三百八十六、本轮追加（执行器，2026-12-06 09:2x–）—— 稳定版发布也按它自己的清单核一遍：真页 v3.1.1 现取 17/17，缺的从同一目录有界重传
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
