@@ -9,8 +9,8 @@
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
     "verified": 18,
-    "partial": 9,
-    "missing": 7
+    "partial": 10,
+    "missing": 6
   },
   "items": [
     {
@@ -503,10 +503,14 @@
     {
       "id": "N24",
       "title": "会话虚拟化 + 预览懒加载",
-      "status": "missing",
+      "status": "partial",
       "plan": "P15",
-      "evidence": [],
-      "gap": "`previews/*.tsx` 无 `React.lazy`，全仓无虚拟列表符号；基线里的滚动帧率是测量，不是本项实现",
+      "evidence": [
+        "path:docs/evidence/2026-12-05-p15-startup-baseline.md",
+        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx",
+        "path:scripts/perf/ab-chunk-eval.sh"
+      ],
+      "gap": "会话虚拟化已落地（`WorkspaceMessageScroller` 的 `boundedRenderWindow`，窗口外条目折叠为占位骨架，预览按需挂载）；V8 编译缓存已上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）。判据「首次可交互 −30%（≤1979 ms）」实测不可达：隔离收益 −205 ms，端到端三对 +203/+810/+238 ms，落在本机 ±800 ms 噪声带；且 5.4 MB 启动 chunk 经产物核对全为首方代码（js-tiktoken / jsdom 均为 external require，库懒加载在启动时间上不成立——归因已更正）。待拍板：把判据换成可测代理指标（chunk 求值 ms + 长任务数），或投入首方功能域代码分割（估 300–400 ms，仍可能测不出）",
       "repro": [
         {
           "cmd": "grep -rIl 'React.lazy' src/renderer || echo 'zero hits'",
