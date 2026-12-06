@@ -115,4 +115,4 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/ci/verify-nightly-assets.mjs --tag nightly --directory artifacts
+        run: node scripts/ci/verify-published-assets.mjs --tag nightly --directory artifacts

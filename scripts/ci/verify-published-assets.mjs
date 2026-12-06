@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-// Verifies that a published nightly release actually carries every file its own receipt names.
+// Verifies that a published release actually carries every file the publish step promised.
 //
 // Why this exists (measured 2026-12-05, run 47551863483): `softprops/action-gh-release` uploads all
 // files in parallel and reports ONE error for the whole batch. That run logged `##[error]other side
@@ -9,20 +9,29 @@
 // recoverable (re-run, next nightly); a receipt that names a missing file is not — every download page,
 // every checksum verification and every mirror sync reads that receipt as truth.
 //
+// The stable `Release` lane uploads through the same action (`.github/workflows/release.yml`), so it has
+// the same hole and the same consequence. It also uploads files no receipt can describe — `version.json`
+// and the update feeds (`latest*.yml`, `*-mac.yml`) — and those are what a client polls to discover an
+// update at all. In release mode (`--require-published`) those literals are demanded by name: the publish
+// step writes them into the upload list, so a missing one is the pipeline failing to produce what it
+// promises, not an over-eager gate. `*.blockmap` is conditional (the notarized mac path drops them) and is
+// demanded only when it is in the artifacts directory.
+//
 // So the publish step is best-effort and THIS is the gate. It compares the release against the receipt
 // (name, size, and sha256 where the API reports a digest), re-uploads anything short from the same
 // artifacts directory the publish step used, and fails by name only when something is still missing.
 //
 // Usage:
-//   node scripts/ci/verify-nightly-assets.mjs --tag nightly --directory artifacts
-//   node scripts/ci/verify-nightly-assets.mjs --tag nightly --directory artifacts --no-repair
+//   node scripts/ci/verify-published-assets.mjs --tag nightly --directory artifacts
+//   node scripts/ci/verify-published-assets.mjs --tag v3.2.0 --directory artifacts --require-published
+//   node scripts/ci/verify-published-assets.mjs --tag nightly --directory artifacts --no-repair
 //   options: --repo <owner/name> (default $GITHUB_REPOSITORY or naiyixi/PureScience)
 //
 // Exit codes: 0 every expected asset is present and matches, 1 something is missing/does not match,
 // 2 usage error.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -32,6 +41,20 @@ const SUMS_FILE = 'SHA256SUMS.txt'
 // The two files the publish step uploads that SHA256SUMS.txt cannot describe (it is generated from the
 // installers before either exists). They are always required: without them a release has no receipt.
 export const REQUIRED_RECEIPTS = [SUMS_FILE, 'RELEASE-CERTIFICATION.json']
+
+// In release mode these literals are what `.github/workflows/release.yml` writes into the upload list
+// besides the installer globs. `version.json` is the manifest the public download page reads, and the
+// five feeds are what electron-updater polls; a release missing one of them is a release that cannot
+// announce itself. They are demanded even when the artifacts directory does not have them — "the build
+// never produced it" and "the upload dropped it" are both publish failures.
+export const REQUIRED_PUBLISHED = [
+  'version.json',
+  'latest.yml',
+  'latest-linux.yml',
+  'latest-mac.yml',
+  'arm64-mac.yml',
+  'x64-mac.yml'
+]
 
 // sha256sum format: `<64 hex>  <name>` (two spaces) or `<64 hex> *<name>` (binary marker).
 const SUMS_LINE = /^([0-9a-f]{64}) [ *](.+)$/
@@ -59,9 +82,29 @@ export const parseSums = (text) => {
 
 /**
  * @param {Map<string, string>} sums
+ * @param {string[]} extra names demanded beyond the receipt (release mode)
  * @returns {string[]}
  */
-export const expectedAssets = (sums) => [...new Set([...sums.keys(), ...REQUIRED_RECEIPTS])].sort()
+export const expectedAssets = (sums, extra = []) =>
+  [...new Set([...sums.keys(), ...REQUIRED_RECEIPTS, ...extra])].sort()
+
+/**
+ * The blockmaps present in the artifacts directory. Conditional by design: the notarized mac path
+ * re-emits the stapled dmg/zip and drops the pre-staple mac blockmaps, so demanding them everywhere
+ * would make a correctly published page read as incomplete. A blockmap that IS in the directory is one
+ * the publish glob (`artifacts/*.blockmap`) promised, so it is demanded.
+ * @param {string} directory
+ * @returns {string[]}
+ */
+export const conditionalBlockmaps = (directory) => {
+  try {
+    return readdirSync(directory)
+      .filter((name) => name.endsWith('.blockmap'))
+      .sort()
+  } catch {
+    return []
+  }
+}
 
 /**
  * Compares the release against the receipt.
@@ -181,6 +224,7 @@ export const parseRelease = (raw) => {
  *   directory: string,
  *   repo?: string,
  *   allowRepair?: boolean,
+ *   requirePublished?: boolean,
  *   run?: (command: string, args: string[]) => string,
  *   hashFile?: (path: string) => string,
  *   attempts?: number,
@@ -188,12 +232,13 @@ export const parseRelease = (raw) => {
  *   log?: (line: string) => void
  * }} options
  */
-export const verifyNightlyAssets = (options) => {
+export const verifyPublishedAssets = (options) => {
   const {
     tag,
     directory,
     repo = DEFAULT_REPO,
     allowRepair = true,
+    requirePublished = false,
     run = (command, args) => execFileSync(command, args, { encoding: 'utf8' }),
     hashFile = sha256OfFile,
     attempts = 3,
@@ -203,14 +248,31 @@ export const verifyNightlyAssets = (options) => {
 
   const fetchAssets = () => parseRelease(run('gh', ['api', `repos/${repo}/releases/tags/${tag}`]))
 
+  const label = tag === 'nightly' ? 'nightly assets' : 'release assets'
   const sums = readReceipt(directory)
-  const expected = expectedAssets(sums)
+  // Release mode also demands what the publish step writes into its upload list: the version manifest
+  // and the five update feeds. They have no receipt entry, so a silently dropped `latest.yml` would
+  // otherwise read as "nothing to verify" while every client polls a feed that is not there.
+  const extra = requirePublished ? [...REQUIRED_PUBLISHED, ...conditionalBlockmaps(directory)] : []
+  const expected = expectedAssets(sums, extra)
   const local = readArtifacts(directory, expected, hashFile)
 
   let assets = fetchAssets()
   let { problems, unverified } = planVerification({ expected, sums, local, assets })
+  // A promised file that is neither in the artifacts directory nor on the release was never produced:
+  // publishing cannot upload bytes that do not exist, so this is a named pipeline failure, not a repair.
+  // (If the release does have it and only the local directory does not, planVerification reports the
+  // digest as unverified — presence is still a reading, absence of local bytes is not a defect.)
+  const missingPromised = () =>
+    requirePublished
+      ? REQUIRED_PUBLISHED.filter((name) => !local.has(name) && !assets.has(name)).map((name) => ({
+          name,
+          reason: `the publish step uploads ${name}, but neither the artifacts directory nor the release has it`
+        }))
+      : []
+  problems = [...problems, ...missingPromised()].sort((a, b) => a.name.localeCompare(b.name))
   log(
-    `nightly assets: ${expected.length - problems.length}/${expected.length} verified from ${repo}@${tag}`
+    `${label}: ${expected.length - problems.length}/${expected.length} verified from ${repo}@${tag}`
   )
   for (const problem of problems) log(`  problem: ${problem.name} — ${problem.reason}`)
 
@@ -239,6 +301,7 @@ export const verifyNightlyAssets = (options) => {
     if (repaired.length > 0) {
       assets = fetchAssets()
       ;({ problems, unverified } = planVerification({ expected, sums, local, assets }))
+      problems = [...problems, ...missingPromised()].sort((a, b) => a.name.localeCompare(b.name))
     }
   }
 
@@ -255,7 +318,7 @@ export const verifyNightlyAssets = (options) => {
     return { ok: false, expected, problems, repaired, unverified }
   }
   log(
-    `nightly assets: ${expected.length}/${expected.length} present and matching${repaired.length > 0 ? ` (${repaired.length} re-uploaded)` : ''}`
+    `${label}: ${expected.length}/${expected.length} present and matching${repaired.length > 0 ? ` (${repaired.length} re-uploaded)` : ''}`
   )
   return { ok: true, expected, problems, repaired, unverified }
 }
@@ -274,6 +337,8 @@ const parseArgs = (argv) => {
       i += 1
     } else if (arg === '--no-repair') {
       out.repair = false
+    } else if (arg === '--require-published') {
+      out.requirePublished = true
     } else {
       console.error(`error: unknown option ${arg} (see the header of this file)`)
       process.exit(2)
@@ -289,11 +354,12 @@ const parseArgs = (argv) => {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const args = parseArgs(process.argv.slice(2))
   try {
-    const result = verifyNightlyAssets({
+    const result = verifyPublishedAssets({
       tag: args.tag,
       directory: args.directory,
       repo: args.repo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO,
-      allowRepair: args.repair !== false
+      allowRepair: args.repair !== false,
+      requirePublished: args.requirePublished === true
     })
     if (!result.ok) {
       console.error(

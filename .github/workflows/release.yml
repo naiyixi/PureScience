@@ -391,6 +391,11 @@ jobs:
       # full-zip updates in v1).
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3
+        # Best-effort on purpose (measured on the nightly lane, 47551863483): the action uploads the whole
+        # batch in parallel and reports ONE error for all of it — `##[error]other side closed` while eight
+        # of nine files landed. A red upload job is recoverable; a release page short one asset is what
+        # users download from. The gate is the verification step below, which runs even when this fails.
+        continue-on-error: true
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: PureScience ${{ inputs.release_tag || github.ref_name }}
@@ -410,6 +415,18 @@ jobs:
             artifacts/latest-linux.yml
             artifacts/*-mac.yml
             artifacts/*.blockmap
+
+      # 上传之后按「发布步骤自己承诺的文件」核一遍页面 —— 清单（SHA256SUMS.txt）点名的安装包逐个比
+      # name/size/sha256，另外点名 receipt 描述不了的 version.json 与五个 feed（它们是客户端发现更新的唯一入口）。
+      # 缺的从发布用的同一目录有界重传；仍缺则具名红。判据与 nightly 同一条，不新写第二份解析。
+      - name: Verify every published asset against its receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: >-
+          node scripts/ci/verify-published-assets.mjs
+          --tag "$RELEASE_TAG" --directory artifacts --require-published
 
       # The release page is where the "was the mac build notarized?" question is actually answered, and
       # the generated notes say nothing about it — a green notarize job is not evidence of a signed mac

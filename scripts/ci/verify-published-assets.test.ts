@@ -11,8 +11,8 @@ import {
   parseSums,
   planVerification,
   readReceipt,
-  verifyNightlyAssets
-} from './verify-nightly-assets.mjs'
+  verifyPublishedAssets
+} from './verify-published-assets.mjs'
 
 const sha256 = (contents: string): string => createHash('sha256').update(contents).digest('hex')
 
@@ -171,7 +171,7 @@ describe('nightly asset verification', () => {
     const uploads: string[][] = []
     const lines: string[] = []
 
-    const result = verifyNightlyAssets({
+    const result = verifyPublishedAssets({
       tag: 'nightly',
       directory,
       repo: 'naiyixi/PureScience',
@@ -213,7 +213,7 @@ describe('nightly asset verification', () => {
     const assets = fakeRelease(files, { omit: [missing] })
     let attempts = 0
 
-    const result = verifyNightlyAssets({
+    const result = verifyPublishedAssets({
       tag: 'nightly',
       directory,
       run: (command, args) => {
@@ -238,7 +238,7 @@ describe('nightly asset verification', () => {
     })
     const calls: string[] = []
 
-    const result = verifyNightlyAssets({
+    const result = verifyPublishedAssets({
       tag: 'nightly',
       directory,
       allowRepair: false,
@@ -260,5 +260,134 @@ describe('nightly asset verification', () => {
     expect(() => readReceipt(directory)).toThrow(
       /SHA256SUMS\.txt is missing from .*: the publish step/
     )
+  })
+})
+
+// A stable release uploads through the same action, and it also uploads files no receipt can describe:
+// the version manifest the download page reads and the five feeds a client polls for updates. Those are
+// the assets whose silent loss turns into "installed but never updates", so release mode demands them.
+const RELEASE_FEEDS = new Map([
+  ['version.json', '{"version":"3.2.0"}'],
+  ['latest.yml', 'version: 3.2.0'],
+  ['latest-linux.yml', 'version: 3.2.0'],
+  ['latest-mac.yml', 'version: 3.2.0'],
+  ['arm64-mac.yml', 'version: 3.2.0'],
+  ['x64-mac.yml', 'version: 3.2.0']
+])
+
+const releaseFiles = (extra: Map<string, string> = new Map()): Map<string, string> =>
+  withReceipts(new Map([...PUBLISHED, ...RELEASE_FEEDS, ...extra]))
+
+describe('release asset verification', () => {
+  it('demands the version manifest and all five feeds beside the receipted installers', () => {
+    const files = releaseFiles()
+    const directory = artifactsDirectory(files)
+    const assets = fakeRelease(files)
+    const lines: string[] = []
+
+    const result = verifyPublishedAssets({
+      tag: 'v3.2.0',
+      directory,
+      requirePublished: true,
+      run: () => releasePayload(assets),
+      log: (line) => lines.push(line)
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.expected).toEqual(
+      expect.arrayContaining([
+        'version.json',
+        'latest.yml',
+        'latest-linux.yml',
+        'latest-mac.yml',
+        'arm64-mac.yml',
+        'x64-mac.yml'
+      ])
+    )
+    expect(lines).toContain(
+      `release assets: ${result.expected.length}/${result.expected.length} present and matching`
+    )
+  })
+
+  it('re-uploads a dropped feed from the artifacts directory', () => {
+    const files = releaseFiles()
+    const directory = artifactsDirectory(files)
+    let assets = fakeRelease(files, { omit: ['latest.yml'] })
+    const uploads: string[][] = []
+
+    const result = verifyPublishedAssets({
+      tag: 'v3.2.0',
+      directory,
+      requirePublished: true,
+      run: (command, args) => {
+        if (command === 'gh' && args[0] === 'api') return releasePayload(assets)
+        uploads.push(args)
+        assets = fakeRelease(files)
+        return ''
+      },
+      onWait: () => undefined,
+      log: () => undefined
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.repaired).toEqual(['latest.yml'])
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0]).toContain(join(directory, 'latest.yml'))
+    expect(uploads[0]).toContain('v3.2.0')
+  })
+
+  it('fails by name when a promised file was never produced', () => {
+    const filesForBuild = new Map([...releaseFiles()])
+    filesForBuild.delete('latest.yml')
+    const directory = artifactsDirectory(filesForBuild)
+    const assets = fakeRelease(filesForBuild)
+
+    const result = verifyPublishedAssets({
+      tag: 'v3.2.0',
+      directory,
+      requirePublished: true,
+      run: () => releasePayload(assets),
+      log: () => undefined
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.problems).toContainEqual({
+      name: 'latest.yml',
+      reason:
+        'the publish step uploads latest.yml, but neither the artifacts directory nor the release has it'
+    })
+    expect(result.repaired).toEqual([])
+  })
+
+  it('demands a blockmap only when the artifacts directory produced one', () => {
+    const withBlockmap = releaseFiles(
+      new Map([['zerolink-purescience-3.2.0-win-x64-setup.exe.blockmap', 'blockmap']])
+    )
+    const withoutBlockmap = releaseFiles()
+
+    const directoryWith = artifactsDirectory(withBlockmap)
+    const directoryWithout = artifactsDirectory(withoutBlockmap)
+    const assetsWith = fakeRelease(withBlockmap)
+    const assetsWithout = fakeRelease(withoutBlockmap)
+
+    const first = verifyPublishedAssets({
+      tag: 'v3.2.0',
+      directory: directoryWith,
+      requirePublished: true,
+      run: () => releasePayload(assetsWith),
+      log: () => undefined
+    })
+    const second = verifyPublishedAssets({
+      tag: 'v3.2.0',
+      directory: directoryWithout,
+      requirePublished: true,
+      run: () => releasePayload(assetsWithout),
+      log: () => undefined
+    })
+
+    expect(first.ok).toBe(true)
+    expect(first.expected).toContain('zerolink-purescience-3.2.0-win-x64-setup.exe.blockmap')
+    expect(second.ok).toBe(true)
+    expect(second.expected).not.toContain('zerolink-purescience-3.2.0-win-x64-setup.exe.blockmap')
   })
 })

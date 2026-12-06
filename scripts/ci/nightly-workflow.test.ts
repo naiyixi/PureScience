@@ -64,7 +64,7 @@ describe('Nightly workflow', () => {
     expect(publish).toBeGreaterThanOrEqual(0)
     expect(publishSteps()[publish]?.['continue-on-error']).toBe(true)
 
-    const verify = stepIndex((step) => step.run?.includes('verify-nightly-assets.mjs') === true)
+    const verify = stepIndex((step) => step.run?.includes('verify-published-assets.mjs') === true)
     expect(verify, 'the publish job must verify the release against its receipt').toBeGreaterThan(
       publish
     )
