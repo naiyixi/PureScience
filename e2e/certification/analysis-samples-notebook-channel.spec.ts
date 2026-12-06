@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readFile, stat } from 'node:fs/promises'
+import { cp, readFile, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 import { expect } from '@playwright/test'
@@ -98,7 +98,11 @@ type Bridge = {
         workspaceCwd: string
         code: string
         language: 'python'
-      }) => Promise<{ status: string; runId?: string; text?: { stderr?: string } }>
+      }) => Promise<{
+        status: string
+        runId?: string
+        text?: { stdout?: string; stderr?: string }
+      }>
     }
     artifacts: {
       checkReproduction: (request: {
@@ -161,8 +165,30 @@ test('the analysis samples run through the app’s own notebook channel, and the
   expect(session?.id).toBeTruthy()
   if (!session?.id) return
   const sessionId = session.id
-  const workspaceCwd = session.cwd ?? join(app.storageRoot, 'analysis-workspace')
-  await mkdir(workspaceCwd, { recursive: true })
+  // The notebook's own data root is where the observer watches, and it is not the project workspace the
+  // session row names. Ask the kernel where it is instead of deriving the path: a probe cell prints its
+  // cwd, and the sample is staged there so the run can be seen writing its output.
+  const kernelCwd = await page.evaluate(
+    async ({ projectName, sessionId: id, cwd }) => {
+      const { api } = globalThis as unknown as Bridge
+      const probe = await api.notebook.execute({
+        projectName,
+        sessionId: id,
+        workspaceCwd: cwd,
+        code: 'import os\nprint(os.getcwd())',
+        language: 'python'
+      })
+      const lines = (probe.text?.stdout ?? '').trim().split('\n')
+      return lines[lines.length - 1] ?? ''
+    },
+    {
+      projectName: projectId,
+      sessionId,
+      cwd: session.cwd ?? join(app.storageRoot, 'analysis-workspace')
+    }
+  )
+  expect(kernelCwd, 'the kernel reported its own cwd').toBeTruthy()
+  console.log(`[samples] kernel cwd ${kernelCwd}`)
 
   // 1. Bind the staged sample environment the way the runtime strip does: register → enable → bind.
   const bound = await page.evaluate(
@@ -203,7 +229,7 @@ test('the analysis samples run through the app’s own notebook channel, and the
       })
       return { registered, runtimeId: runtime.runtimeId, interpreterPath: runtime.interpreterPath }
     },
-    { interpreter: SAMPLE_PY, projectName: projectId, sessionId, cwd: workspaceCwd }
+    { interpreter: SAMPLE_PY, projectName: projectId, sessionId, cwd: kernelCwd }
   )
   test.skip(bound.missing !== undefined, bound.missing ?? 'sample runtime could not be bound')
   console.log(`[samples] bound runtime ${bound.runtimeId} (${bound.interpreterPath})`)
@@ -211,7 +237,7 @@ test('the analysis samples run through the app’s own notebook channel, and the
   // 2. Stage the repo's samples inside the session workspace — the kernel's cwd resolution is the app's,
   //    not a path this spec invents per cell.
   for (const name of SAMPLES) {
-    await cp(join(REPO_ROOT, 'samples', name), join(workspaceCwd, 'samples', name), {
+    await cp(join(REPO_ROOT, 'samples', name), join(kernelCwd, 'samples', name), {
       recursive: true
     })
   }
@@ -228,10 +254,10 @@ test('the analysis samples run through the app’s own notebook channel, and the
           language: 'python'
         })
       },
-      { projectName: projectId, sessionId, cwd: workspaceCwd, code: cellFor(workspaceCwd, name) }
+      { projectName: projectId, sessionId, cwd: kernelCwd, code: cellFor(kernelCwd, name) }
     )
     expect(execution.status, `${name}: kernel run status`).toBe('completed')
-    return join(workspaceCwd, 'samples', name, 'outputs')
+    return join(kernelCwd, 'samples', name, 'outputs')
   }
 
   const readJson = async (path: string): Promise<Record<string, unknown>> =>
@@ -332,6 +358,12 @@ test('the analysis samples run through the app’s own notebook channel, and the
     `[samples] recipe sealed=${report.recipe?.sealed ?? '(unknown)'} ` +
       `unsealed=${(report.recipe?.unsealedReasons ?? []).join(',') || '(none)'} ` +
       `caveats=${(report.recipe?.caveats ?? []).join(',') || '(none)'}`
+  )
+  // The regression this spec was written for: the artifact's producer run is only identifiable when the
+  // observer recorded the files the cell wrote. A directory-coalesced watcher event used to lose them, and
+  // the recipe came back with exactly this reason — so it is asserted instead of only printed.
+  expect(report.recipe?.unsealedReasons ?? [], 'the producer run is identifiable').not.toContain(
+    'producer-run-unidentified'
   )
   console.log(
     `[samples] lock env=${report.environmentLock?.environment?.name ?? '(none)'} ` +

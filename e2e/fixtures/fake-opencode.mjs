@@ -5,10 +5,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { Readable, Writable } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 
 const VERSION = '1.0.0'
+// The repo this fixture ships in: a sample has to come from the checkout, and the kernel cannot see the
+// fixture's cwd, so the copy is driven by a path computed here.
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PERMISSION_PROMPT = 'Request fixture permission.'
 const PROVIDER_BRIDGE_PROMPT = 'Verify the provider bridge.'
 const NOTEBOOK_LIFECYCLE_PROMPT = 'Verify the notebook lifecycle.'
@@ -503,14 +507,16 @@ const createProvenanceArtifact = async (sessionId) => {
 }
 
 // P11-余: the analysis sample driven through the app's own notebook channel, then graded as an Artifact
-// Version. The sample scripts live in the session workspace (the spec stages them there), a real python
-// kernel bound to the staged sample environment runs one, and the JSON the script wrote is attached with
-// the producing run — so the Version carries a recipe and `checkReproduction` can be asked about it.
+// Version. The cell copies the sample from this checkout into the kernel's own cwd (its data root — the
+// only tree the working-file observer watches), runs it on the staged sample environment, and the JSON the
+// script wrote is attached with the producing run, so the Version carries a recipe and `checkReproduction`
+// can be asked about it.
 //
-// The cell changes into the sample directory before running: the scripts default to `data/<file>` relative
-// to their own directory, and the kernel's own cwd is the session data dir, not the sample.
+// The output path is not guessed: the kernel prints the absolute path it wrote, and that is the file
+// handed to the artifact tool. A path derived from `notebook_state` would be a guess — its compact
+// reply drops cwd/dataRoot when the history makes it exceed the tool budget (measured this round), and
+// the kernel's cwd is wherever the last cell left it, not necessarily the data root.
 const ANALYSIS_SAMPLE_PROMPT = 'Run the analysis sample through the notebook.'
-const ANALYSIS_SAMPLE_RUN = join('samples', 'descriptive-stats')
 const ANALYSIS_SAMPLE_OUTPUT = join('outputs', 'descriptive.json')
 
 const runAnalysisSampleForArtifact = async (sessionId) => {
@@ -518,7 +524,6 @@ const runAnalysisSampleForArtifact = async (sessionId) => {
   if (!route?.cwd) {
     throw new Error(`The fixture has no workspace cwd for ${sessionId}.`)
   }
-  const base = join(route.cwd, ANALYSIS_SAMPLE_RUN)
   const outcome = await withMcpClient(sessionId, 'purescience-notebook', async (client) => {
     const execution = toolResult(
       'notebook_execute',
@@ -527,11 +532,15 @@ const runAnalysisSampleForArtifact = async (sessionId) => {
         arguments: {
           language: 'python',
           code: [
-            'import os, runpy, sys',
-            `base = ${JSON.stringify(base)}`,
+            'import os, runpy, shutil, sys',
+            `src = ${JSON.stringify(join(REPO_ROOT, 'samples', 'descriptive-stats'))}`,
+            `base = os.path.join(os.getcwd(), ${JSON.stringify('p11-descriptive-stats')})`,
+            'shutil.copytree(src, base, dirs_exist_ok=True)',
             'os.chdir(base)',
             "sys.argv = ['analysis.py']",
-            "runpy.run_path(os.path.join(base, 'analysis.py'), run_name='__main__')"
+            "runpy.run_path(os.path.join(base, 'analysis.py'), run_name='__main__')",
+            'os.chdir(os.path.dirname(base))',
+            `print(os.path.join(base, ${JSON.stringify(ANALYSIS_SAMPLE_OUTPUT)}))`
           ].join('\n')
         }
       })
@@ -540,7 +549,8 @@ const runAnalysisSampleForArtifact = async (sessionId) => {
       'notebook_state',
       await client.callTool({ name: 'notebook_state', arguments: {} })
     )
-    return { execution, recent: state.recentRuns ?? [] }
+    const written = (execution.stdout ?? '').trim().split('\n').pop() ?? ''
+    return { execution, recent: state.recentRuns ?? [], written }
   })
   const runId =
     outcome.execution?.runId ??
@@ -555,6 +565,9 @@ const runAnalysisSampleForArtifact = async (sessionId) => {
       )}).`
     )
   }
+  if (!outcome.written) {
+    throw new Error('The kernel did not report the output path, so the artifact cannot be named.')
+  }
   const stored = await withMcpClient(sessionId, 'purescience_artifacts', async (client) =>
     toolResult(
       'write_artifact_file',
@@ -563,7 +576,10 @@ const runAnalysisSampleForArtifact = async (sessionId) => {
         arguments: {
           filename: 'descriptive.json',
           mimeType: 'application/json',
-          source: { kind: 'localPath', path: join(base, ANALYSIS_SAMPLE_OUTPUT) },
+          source: {
+            kind: 'localPath',
+            path: outcome.written
+          },
           producerRunId: runId
         }
       })
