@@ -74,7 +74,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径无 e2e，与四个后端互不回归无真机读数 | `src/shared/builtin-agent.ts` |
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
-| N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像生成没做（`image-generation` 仍只在 provider 能力表）；回退只支持文本版本（图像/二进制按 `not-text` 拒绝），单次上限 8 MB，界面未单独渲染「恢复自 vN」的链 | `docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/ipc.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |
+| N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像已能生成并落工件版本（同名再生成即新版本），回退已支持二进制（图像按字节还原）；仍缺：界面没有图像生成入口、预览面板不渲染图像版本（两版并排对比只能在文件层面），回退单次上限 8 MB，且没有向真实图像服务发过请求（本机 provider 不提供 images 端点） | `docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/provenance-repository.ts`、`src/main/connectors/image-generation-preview.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |
 
 ## 4. 未做（7）
 

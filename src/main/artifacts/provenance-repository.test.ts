@@ -594,6 +594,71 @@ describe('artifact provenance repository', () => {
     })
   })
 
+  it('puts an image Version’s bytes back when a restore writes a new Version', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'purescience-artifact-binary-restore-'))
+    const client = createProjectDbClient(storageRoot)
+    disconnect = () => client.$disconnect()
+    await ensureProjectSchema(client)
+    const repository = new ArtifactProvenanceRepository({
+      storageRoot,
+      getClient: () => Promise.resolve(client),
+      compatibilityRepository: new ArtifactRepository(storageRoot)
+    })
+
+    const png = createPngBytes('restored-image')
+    const generated = await repository.writeAppGeneratedVersion({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'artifact-session-1',
+      artifactRunId: 'artifact-run-1',
+      rootFrameId: 'root-frame-1',
+      agentFrameId: 'agent-frame-1',
+      messageBranchId: 'branch-1',
+      runtimeSegmentId: 'runtime-segment-1',
+      promptMessageId: 'prompt-1',
+      agentName: 'OpenCode',
+      filename: 'figure.png',
+      content: png.toString('base64'),
+      contentType: 'image/png',
+      encoding: 'base64'
+    })
+
+    // The Version on disk is the image itself — not the base64 text that names it.
+    await expect(readFile(generated.path)).resolves.toEqual(png)
+
+    // Run finalization itself is covered by its own cases; this test is about what a restore reads and
+    // writes, so the Version is published the way a finished turn would have left it. (A restore of a
+    // still-pending Version is refused by design — there is nothing settled to go back to.)
+    await client.artifactVersion.updateMany({
+      where: { id: generated.versionId },
+      data: { state: 'finalized' }
+    })
+    const recorded = await repository.readVersionContentForRestore(
+      { projectId: 'project-1', versionId: generated.versionId },
+      8 * 1024 * 1024
+    )
+    expect(recorded).toMatchObject({ state: 'read', encoding: 'base64', contentType: 'image/png' })
+    if (recorded.state !== 'read') throw new Error('expected a readable Version')
+
+    const restored = await repository.writeUserEditedVersion({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'artifact-session-1',
+      sourceVersionId: generated.versionId,
+      content: recorded.content,
+      contentType: 'image/png',
+      encoding: 'base64'
+    })
+
+    // Rollback for an image means these bytes come back unchanged; before this it was refused as `not-text`.
+    await expect(readFile(restored.path)).resolves.toEqual(png)
+    const reread = await repository.readVersionContentForRestore(
+      { projectId: 'project-1', versionId: restored.versionId },
+      8 * 1024 * 1024
+    )
+    expect(reread).toMatchObject({ state: 'read', encoding: 'base64' })
+  })
+
   it('resolves finalized native Versions in first-occurrence request order without paths', async () => {
     storageRoot = await mkdtemp(join(tmpdir(), 'purescience-artifact-version-descriptors-'))
     const client = createProjectDbClient(storageRoot)

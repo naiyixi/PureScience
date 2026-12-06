@@ -141,6 +141,7 @@ type ArtifactHandlerDependencies = {
     | 'getLineage'
     | 'writeUserEditedVersion'
     | 'readVersionContent'
+    | 'readVersionContentForRestore'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'
@@ -399,7 +400,9 @@ const createArtifactHandlers = (
     restoreVersion: async (request) => {
       if (!dependencies.provenance) throw new Error('Artifact Provenance is not configured.')
       const provenance = dependencies.provenance
-      const recorded = await provenance.readVersionContent(
+      // The restore reader, not the comparison one: putting an image Version back means writing its
+      // bytes, and the comparison reader declines binary by design.
+      const recorded = await provenance.readVersionContentForRestore(
         { projectId: request.projectId, versionId: request.versionId },
         RESTORE_MAX_BYTES
       )
@@ -410,7 +413,9 @@ const createArtifactHandlers = (
           appSessionId: request.appSessionId,
           artifactStorageSessionId: request.artifactStorageSessionId,
           sourceVersionId: request.versionId,
-          content: recorded.content
+          content: recorded.content,
+          encoding: recorded.encoding ?? 'utf8',
+          ...(recorded.contentType ? { contentType: recorded.contentType } : {})
         })
       // Same lock as an edit: a restore is a write on the session and must not race one.
       const version = dependencies.withSessionMutation
@@ -708,6 +713,7 @@ const registerArtifactIpcHandlers = (
     | 'getLineage'
     | 'writeUserEditedVersion'
     | 'readVersionContent'
+    | 'readVersionContentForRestore'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'

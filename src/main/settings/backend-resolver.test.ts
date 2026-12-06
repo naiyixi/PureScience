@@ -234,7 +234,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
     resolveClaudeExecutable: vi.fn(async () => '/runtime/claude'),
     resolveCodebuddyExecutable: vi.fn(async () => '/runtime/codebuddy'),
     resolveHermesExecutable: vi.fn(async () => '/runtime/hermes'),
-  resolveDeepSeekHarnessExecutable: vi.fn(async () => '/runtime/deepseek-harness'),
+    resolveDeepSeekHarnessExecutable: vi.fn(async () => '/runtime/deepseek-harness'),
     resolveOpencodeExecutable: vi.fn(async () => '/runtime/opencode'),
     resolveCodexExecutable: vi.fn(async () => '/runtime/codex-acp'),
     probeCodexNativeVersion: vi.fn(async () => '0.144.6'),
@@ -1273,8 +1273,8 @@ describe('AgentBackendResolver bridge predicates', () => {
 
     expect(instructions).toContain(
       testCase.frameworkId === 'claude-code'
-        ? 'Globally Enabled Connector Skills: `mcp-pubmed`, `mcp-literature`, `mcp-custom-chemistry`.'
-        : 'Globally Enabled Connector Skills: `mcp-pubmed`, `mcp-literature`.'
+        ? 'Globally Enabled Connector Skills: `mcp-pubmed, mcp-literature, mcp-custom-chemistry`.'
+        : 'Globally Enabled Connector Skills: `mcp-pubmed, mcp-literature`.'
     )
     expect(instructions).toContain('Allowed Specialist Skills for this session')
     if (testCase.frameworkId !== 'claude-code') {

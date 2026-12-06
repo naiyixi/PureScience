@@ -116,7 +116,11 @@ export function renderSkillDoc(connectorId: string): string {
 export function renderConnectorInstructions(skillNames: string[]): string {
   const enabledSkillNames = [...new Set(skillNames.filter((name) => /^mcp-[a-z0-9-]+$/.test(name)))]
   if (enabledSkillNames.length === 0) return ''
-  const availableSkills = enabledSkillNames.map((name) => `\`${name}\``).join(', ')
+  // One code span around the whole list rather than one per name: the baseline is read on every turn by
+  // every agent, and per-name backticks cost two bytes per connector for no information the list does not
+  // already carry. The size guard in `service.test.ts` is what surfaced this — 36 connectors had grown the
+  // baseline past its cap.
+  const availableSkills = `\`${enabledSkillNames.join(', ')}\``
 
   return (
     `# PureScience data connector conventions\n\n` +

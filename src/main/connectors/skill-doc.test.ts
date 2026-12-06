@@ -46,17 +46,19 @@ describe('renderConnectorInstructions', () => {
       'not-a-skill'
     ])
 
-    expect(md).toContain('Globally Enabled Connector Skills: `mcp-pubmed`, `mcp-literature`.')
+    expect(md).toContain('Globally Enabled Connector Skills: `mcp-pubmed, mcp-literature`.')
     expect(md).toContain('Allowed Specialist Skills for this session')
     expect(md).toContain('do not load or call any `mcp-*` skill absent from that list')
-    expect(md.match(/`mcp-pubmed`/g)).toHaveLength(1)
+    // Deduplicated: passed twice, listed once. Counted on the bare name because the list is a single
+    // code span now, not one span per name.
+    expect(md.match(/mcp-pubmed/g)).toHaveLength(1)
     expect(md).not.toContain('`mcp-openalex`')
   })
 
   it('includes canonical custom MCP Skill names in the global catalog', () => {
     const md = renderConnectorInstructions(['mcp-pubmed', 'mcp-custom-chemistry'])
 
-    expect(md).toContain('Globally Enabled Connector Skills: `mcp-pubmed`, `mcp-custom-chemistry`.')
+    expect(md).toContain('Globally Enabled Connector Skills: `mcp-pubmed, mcp-custom-chemistry`.')
   })
 })
 

@@ -15,12 +15,14 @@ const request = {
 }
 
 const build = (
-  readVersionContent: ReturnType<typeof vi.fn>,
+  readVersionContentForRestore: ReturnType<typeof vi.fn>,
   writeUserEditedVersion: ReturnType<typeof vi.fn>,
   withSessionMutation?: ReturnType<typeof vi.fn>
 ): ReturnType<typeof createArtifactHandlers> =>
   createArtifactHandlers({} as never, new ArtifactRunRegistry(), {
-    provenance: { readVersionContent, writeUserEditedVersion } as never,
+    // The restore handler reads through `readVersionContentForRestore`, which is the reader that can
+    // hand back binary bytes; the comparison reader still declines them.
+    provenance: { readVersionContentForRestore, writeUserEditedVersion } as never,
     ...(withSessionMutation ? { withSessionMutation: withSessionMutation as never } : {})
   })
 
@@ -41,7 +43,36 @@ describe('restoreVersion', () => {
       appSessionId: 'session-1',
       artifactStorageSessionId: 'artifact-session-1',
       sourceVersionId: 'version-2',
-      content: 'the text of version 2'
+      content: 'the text of version 2',
+      encoding: 'utf8'
+    })
+  })
+
+  it('restores an image Version by its base64 bytes and keeps its media type', async () => {
+    const writeUserEditedVersion = vi.fn().mockResolvedValue({ id: 'version-9' })
+    const handlers = build(
+      vi.fn().mockResolvedValue({
+        state: 'read',
+        content: 'iVBORw0KGgo=',
+        encoding: 'base64',
+        contentType: 'image/png'
+      }),
+      writeUserEditedVersion
+    )
+
+    // Before this, an image Version was refused outright (`not-text`) and rollback existed for text only.
+    await expect(handlers.restoreVersion(request)).resolves.toEqual({
+      status: 'restored',
+      version: { id: 'version-9' }
+    })
+    expect(writeUserEditedVersion).toHaveBeenCalledWith({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'artifact-session-1',
+      sourceVersionId: 'version-2',
+      content: 'iVBORw0KGgo=',
+      encoding: 'base64',
+      contentType: 'image/png'
     })
   })
 

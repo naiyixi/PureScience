@@ -717,6 +717,14 @@ const validateArtifactFinalizationProof = (
 
 const storageKey = (...segments: string[]): string => segments.join('/')
 
+// Media types whose Versions must travel as bytes. Everything else is read as text, which is what the
+// comparison reader has always done.
+const BINARY_MEDIA_TYPE =
+  /^(?:image\/|audio\/|video\/|application\/(?:pdf|zip|gzip|x-tar|octet-stream|vnd\.|x-))/
+
+const isBinaryMediaType = (contentType: string): boolean =>
+  BINARY_MEDIA_TYPE.test(contentType.toLowerCase())
+
 const resolveStorageKey = (root: string, key: string): string => {
   if (!key || isAbsolute(key) || key.includes('\\')) {
     throw new Error('Invalid provenance storage key.')
@@ -1471,6 +1479,57 @@ class ArtifactProvenanceRepository {
     }
   }
 
+  /**
+   * Reads a Version's bytes for a restore, which is the one caller that must be able to put a binary
+   * Version back. `readVersionContent` deliberately declines binary ("only for comparing content"), and
+   * that refusal is right for its callers — but a restore of an image needs the bytes, so it gets its
+   * own reader that names the encoding instead of pretending the file is text.
+   */
+  async readVersionContentForRestore(
+    request: { projectId: string; versionId: string },
+    limitBytes: number
+  ): Promise<
+    | { state: 'read'; content: string; encoding: 'utf8' | 'base64'; contentType?: string }
+    | { state: 'skipped'; reason: 'too-large' | 'unavailable' | 'read-failed' }
+  > {
+    const client = await this.options.getClient()
+    const version = await client.artifactVersion.findUnique({
+      where: { id: request.versionId },
+      include: { artifact: true }
+    })
+    if (!version || version.artifact.projectId !== request.projectId) {
+      return { state: 'skipped', reason: 'unavailable' }
+    }
+    if (Number(version.sizeBytes) > limitBytes) return { state: 'skipped', reason: 'too-large' }
+    try {
+      const bytes = await readFile(
+        resolveStorageKey(this.options.storageRoot, version.contentStorageKey)
+      )
+      const contentType = version.contentType ?? undefined
+      // A NUL byte is the cheap test, but it is not sufficient on its own: a small image whose compressed
+      // stream happens to avoid NUL would be reported as text and come back re-encoded as garbage. The
+      // media type recorded at write time is the authoritative label, so it decides first.
+      const binary =
+        bytes.subarray(0, 8192).includes(0) ||
+        (contentType !== undefined && isBinaryMediaType(contentType))
+      return binary
+        ? {
+            state: 'read',
+            content: bytes.toString('base64'),
+            encoding: 'base64',
+            ...(contentType ? { contentType } : {})
+          }
+        : {
+            state: 'read',
+            content: bytes.toString('utf8'),
+            encoding: 'utf8',
+            ...(contentType ? { contentType } : {})
+          }
+    } catch {
+      return { state: 'skipped', reason: 'read-failed' }
+    }
+  }
+
   private async syncAndVerifyFile(
     path: string,
     expectedChecksum: string,
@@ -1581,7 +1640,8 @@ class ArtifactProvenanceRepository {
   }
 
   /**
-   * Publishes a user-edited revision of an existing text Artifact Version. The edit becomes a NEW
+   * Publishes a user-edited (or restored) revision of an existing Artifact Version — text or binary,
+   * with `encoding` naming which. The revision becomes a NEW
    * immutable Version in the same lineage (versionNumber = max + 1): the previous version stays
    * navigable and the transcript provenance is untouched. The new version copies the frame/run
    * context of the edited (source) version so it hangs off the same session graph, but carries no
@@ -1595,6 +1655,11 @@ class ArtifactProvenanceRepository {
     sourceVersionId: string
     content: string
     contentType?: string
+    /**
+     * `'base64'` for a Version whose bytes are binary. A restore of an image has to write those bytes
+     * back unchanged; re-encoding base64 text as utf8 is how a "restored" image ends up unopenable.
+     */
+    encoding?: 'utf8' | 'base64'
   }): Promise<ArtifactVersionFile> {
     const projectId = assertSafeSegment(request.projectId, 'project id')
     const appSessionId = assertSafeSegment(request.appSessionId, 'app session id')
@@ -1618,7 +1683,8 @@ class ArtifactProvenanceRepository {
     const lineageId = source.artifactId
     const writeOperationId = `artifact-user-edit-${this.createId()}`
 
-    const contentChecksum = sha256(Buffer.from(request.content, 'utf8'))
+    const encoding = request.encoding ?? 'utf8'
+    const contentChecksum = sha256(Buffer.from(request.content, encoding))
     const writeRequestChecksum = sha256(
       canonicalJson({
         contentChecksum,
@@ -1639,7 +1705,7 @@ class ArtifactProvenanceRepository {
           filename: source.filename,
           mimeType: request.contentType,
           kind: 'plan',
-          source: { kind: 'inline', content: request.content, encoding: 'utf8' }
+          source: { kind: 'inline', content: request.content, encoding }
         },
         {},
         async (pendingFile, _sourceFileObservation, bindVersionRouting) => {

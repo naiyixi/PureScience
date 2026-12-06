@@ -455,9 +455,12 @@
         "path:src/renderer/src/pages/workspace/PreviewFileSurface.tsx",
         "path:src/renderer/src/pages/workspace/preview-file-item.ts",
         "path:e2e/certification/artifact-version-restore.spec.ts",
-        "path:docs/evidence/2026-12-05-artifact-version-restore.md"
+        "path:docs/evidence/2026-12-05-artifact-version-restore.md",
+        "path:docs/evidence/2026-12-06-p13-image-generation.md",
+        "path:src/main/connectors/image-generation-preview.ts",
+        "path:src/main/artifacts/provenance-repository.ts"
       ],
-      "gap": "图像生成没有实现（`image-generation` 仍只出现在 provider 能力表）；回退只支持文本版本（图像/二进制按 `not-text` 拒绝），单次上限 8 MB，且没有在界面上单独渲染「恢复自 vN」的链",
+      "gap": "图像已能生成并落工件版本（同名再生成即新版本），回退已支持二进制（图像按字节还原）；仍缺：界面没有图像生成入口、预览面板不渲染图像版本（两版并排对比只能在文件层面），回退单次上限 8 MB，且没有向真实图像服务发过请求（本机 provider 不提供 images 端点）",
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",
