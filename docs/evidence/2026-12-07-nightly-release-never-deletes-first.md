@@ -22,11 +22,24 @@
 同一条工作流的下一趟（run **47673272370**，head `6c1b66656`，70 分钟后，`nightly.yml` 逐字相同）`publish` **success**。
 因此这**不是代码差异**，而是「创建这一步可能被拒」——而删除先发生，于是被拒时代价是**整页消失**。
 
-**定因边界**：我**没有**把 403 定成唯一根因。可复现的事实只有三件：
-① 同一 token 在同一 job 里几秒前成功执行了 `gh release delete`（删除需要 `contents: write`，权限确实在）；
-② 同一段 YAML 之后又成功过；③ 被拒的是 `POST /repos/{owner}/{repo}/releases`。
-候选机制是「GitHub 侧瞬时授权/一致性」或「刚删掉同 tag 的 release 后立刻重建」；两者都未被证实，
-本轮也不假装证实。修法是让这两种机制都**不再有破坏性后果**。
+**定因（2026-12-07 受控对比，推翻本节初稿的「未定因」）**：同一 job `146246877187`（run `47691641685`，同一个
+token），日志逐行：
+
+```
+21:05:50  nightly release: nightly already exists — left untouched        ← ensure 正常
+21:05:51  ⚠️ Unexpected error fetching GitHub release for tag refs/heads/main:
+          HttpError: Resource not accessible by integration - …#update-a-release
+21:07:05  nightly release: 10 expected asset(s), 8 stale to drop           ← finalize 读回执
+21:07:06  nightly release: nightly → 6dcb17219…                           ← PATCH /git/refs/tags/nightly 成功
+21:07:07  nightly release: notes name the commit the tag now points at     ← gh release edit 成功
+21:07:08–21:07:10  8 条 dropped …                                         ← DELETE asset 成功
+```
+
+⇒ 被拒的那次请求**不是**「创建一个 release」，也不是 token 缺 `contents: write`：它自己写的是
+`fetching GitHub release for tag refs/heads/main`，即 action 没拿到 tag，就把 `github.ref`（`refs/heads/main`）
+当成 tag 去查/去更新，于是落在一条不存在的 release 上被拒。同一 token 76 秒后对同一条 release 的 PATCH/DELETE 全部成功。
+所以修法有两处：`target_commitish: ${{ github.sha }}` 必须留给 action（否则它一定按 `refs/heads/main` 找页），
+以及页的破坏性操作仍然只发生在 `finalize`（见 §2）。
 
 ## 2 改动（顺序即安全边界）
 
@@ -42,8 +55,9 @@
 两点设计取舍，写进代码注释也写在这里：
 
 1. **正文只有一个写者**。原先 softprops 的 `body`（带 `${{ github.sha }}`）会在**上传之前**把页改成新提交，
-   而资产可能还是旧的；现在 `body`/`target_commitish` 从 action 参数里删掉，正文由 `nightly-release.mjs`
-   在 `ensure`（创建时）与 `finalize`（成功后）写入。页上写的提交与 tag 指向的提交因此不可能分家。
+   而资产可能还是旧的；现在 `body` 从 action 参数里删掉，正文由 `nightly-release.mjs` 在 `ensure`（创建时）与
+   `finalize`（成功后）写入。`target_commitish` 则**必须留给 action**（见 §1 的定因：没有它，action 按
+   `refs/heads/main` 找页），它只决定「找哪条 release」，不改正文，所以不会造成第二个正文写者。
 2. **滚动页必须剪枝**。文件名逐提交带 `g<sha>`（如 `…-nightly.g6c1b666-mac-arm64.dmg`），「原地更新」若不清旧资产
    会让页面每次 push 涨 9 个包。`finalize` 以新回执为准，删掉回执没点名的资产；顺序是**先移 tag/写正文、后删旧包**
    ——剪枝失败只留下重复件（无害），反过来则会留下「页指向新提交、包却是旧的」。
@@ -62,10 +76,37 @@
 
 ## 4 边界（具名）
 
-1. **403 的根因未定**（见 §1）。本轮只保证「被拒不再毁页 + 重试」；若持续 403，job 会以具名原因红，页仍在。
+1. **403 的根因已定**（见 §1）：action 没有 `target_commitish` 时按 `refs/heads/main` 找页，请求落在不存在的
+   release 上被拒。修法让「找不到页」不再是破坏性的（`ensure` 先建、从不删），并把 tag 交还给 action。
 2. **失败保留路径是单测 + 步骤顺序证明的，不是在 GitHub 上真造一次 403 证明的**。真造需要对线上仓库反复删建，
    代价是被用户看见的空页——正是要消灭的东西，不做。
-3. **`finalize` 在真实 Actions 里的写路径（PATCH git ref / `gh release edit` / DELETE asset）本轮尚未有线上读数**，
-   它们会在本轮 push 带起的下一趟 `Nightly` 上首次真跑；若红，按 40 位 SHA 读 publish job 日志当场修。
+3. **`finalize` 的写路径已在线上真跑过**（见 §5 的读数）；本轮新增的「同一次 PATCH 里写 `target_commitish`」
+   与 publish job 的 `concurrency: nightly-publish` 还没有线上读数，首份样本是下一次 `Nightly`。
 4. 稳定版 `release.yml` 仍是 softprops 单写者（它的 `body` 由发版正文文件提供，tag 在发版前就已定死），
    本轮未改；那边的同款「删除先于确认」不存在，因此不并案。
+
+## 5 本轮补记（2026-12-07 07:1x）—— tag 交还给 action、两个写者串行、以及一条把 POST 找错的断言
+
+上一轮交付的版本在线上跑通了（run `47691641685`：`ensure` 打印 `already exists — left untouched`，
+`finalize` 打印 `10 expected / 8 stale` → `nightly → 6dcb17219…` → 8 条 `dropped`；发布页 10 个资产全部
+`g6dcb172`，正文与 `target_commitish` 都写着 `6dcb17219…`）。本轮补三处：
+
+| # | 改动 | 原因 |
+| --- | --- | --- |
+| 1 | `nightly.yml` 的 softprops 参数恢复 `target_commitish: ${{ github.sha }}` | §1 的定因：没有它，action 把 `refs/heads/main` 当 tag 去 update，必被拒 |
+| 2 | `finalize` 把「写正文」与「写 `target_commitish`」合成**一次** `PATCH /releases/{id}` | tag ref 与 release 字段是两次独立写入；分开写就有「页上的提交与 API 报的提交不一致」的窗口 |
+| 3 | publish job 加 `concurrency: {group: nightly-publish, cancel-in-progress: false}` | 两笔 push 同时构建完会互删对方的安装包（`finalize` 按自己的回执剪枝）；串行化，且**不**在传输中腰斩 |
+
+**一条测试自己的缺陷（不是实现的）**：`nightly-release.test.ts` 的 404 注入写的是
+`call.args.includes('git/refs/tags/nightly')`，而 `Array#includes` 比的是**整个元素**，ref 路径是一个完整元素
+（`repos/o/r/git/refs/tags/nightly`）⇒ 谓词恒假，`PATCH` 于是被当作成功，`POST` 从不发生，用例红在
+`post?.args` 是 `undefined`。改成 `call.args.some((arg) => arg.endsWith('/git/refs/tags/nightly'))` 后，
+注入只命中 ref 调用，`POST` 如期出现。**实现未改**。
+
+读数（本机现取，树 `6dcb17219` + 本轮改动）：`nightly-release.test.ts` + `nightly-workflow.test.ts`
+**2 files / 18 passed**；`scripts/ci` 全目录 **29 files / 339 passed**；双 typecheck **0 / 0**；
+`eslint --no-cache` 三个改动文件 **0 problem**；变异（摘掉 publish 的 `concurrency` 块）⇒
+`lets only one publish write the rolling release at a time` **当场红**，还原后 6 passed。
+
+边界：`target_commitish` 的 PATCH 与 `concurrency` 的串行**都要等下一趟 `Nightly` 才第一次真跑**
+（判据：日志里 `notes and target_commitish name the commit…`，以及两笔同时完成的 push 只有一条 publish 在写）。

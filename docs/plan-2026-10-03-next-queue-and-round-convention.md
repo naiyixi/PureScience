@@ -1,5 +1,79 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十九、本轮追加（执行器，2026-12-07 07:1x–）—— 403 定因落地：tag 交还给 action，两个 publish 串行，上一轮那条红用例是谓词写错
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 6dcb17219`（上一轮的夜间发布改造）。主检出仍在 `probe/upgrade-instrument-and-sweep`
+  @ `5eefd84eb`，**会话在制路径仍在**（`git status` 首屏即 20+ 个 `M`）⇒ **一个字节没碰**；
+  全部工作复用 `/tmp/ps-nightly`（`6dcb17219` 的隔离工作树，`node_modules` 软链主检出）。
+- 进轮 `gh run list` 现查**无在飞车道**（`Nightly` 47691641685 / `Windows Full Test` 47691641620 均已 success，
+  `Mirror feed check` 47700627425 success）⇒ 本轮推送不取消任何人的判决。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，A 段无「≥3 天无人动」项 ⇒ 取**上一轮自己写下的具名未办**
+  （§三百八十八 §四 的第 1–3 条：一条红断言、`target_commitish` 陈旧性、并发写同一页），不重做已完成项。
+- 进轮时 `/tmp/ps-nightly` 里留着上一轮**已改好但未提交**的四个文件（上一轮在提交后继续改、被轮末切断）——
+  本轮第一件事是**先跑绿再提交**，不是重写。
+
+### 一 403 的定因（现取日志，推翻 §三百八十八 §三① 的「未定因」）
+
+`Nightly` run **47691641685**（head `6dcb17219`，`push`）`publish` job `146246877187`，逐行：
+
+```
+21:05:50  nightly release: nightly already exists — left untouched
+21:05:51  ⚠️ Unexpected error fetching GitHub release for tag refs/heads/main:
+          HttpError: Resource not accessible by integration - …#update-a-release
+21:07:05  nightly release: 10 expected asset(s), 8 stale to drop
+21:07:06  nightly release: nightly → 6dcb17219…
+21:07:07  nightly release: notes name the commit the tag now points at
+21:07:08–21:07:10  8 条 dropped
+```
+
+⇒ 被拒的是「按 `refs/heads/main` 当 tag 去 update 一条 release」，**不是**创建、也不是 token 缺 `contents: write`
+（同一 token 76 秒后对同一条 release 的 PATCH/DELETE 全成功）。根因就是 action 拿不到 tag 时回落到 `github.ref`。
+
+### 二 交付（一笔，四个文件 + 两份 docs）
+
+| 文件 | 内容 |
+| --- | --- |
+| `.github/workflows/nightly.yml` | 恢复 `target_commitish: ${{ github.sha }}`（`body` 仍不给 action：正文单一写者）；publish job 加 `concurrency: {group: nightly-publish, cancel-in-progress: false}` |
+| `scripts/ci/nightly-release.mjs` | `finalize` 的「写正文」改为**一次** `PATCH /releases/{id}`，同时写 `body` 与 `target_commitish`（tag ref 与 release 字段是两次独立写入） |
+| `scripts/ci/nightly-release.test.ts` | 404 注入的谓词 `args.includes('git/refs/tags/nightly')` → `args.some((a) => a.endsWith('/git/refs/tags/nightly'))`；update 断言改为一次 PATCH 带两字段 |
+| `scripts/ci/nightly-workflow.test.ts` | 钉住 `target_commitish` 必须**在**、`body` 必须**不在**；新增「publish 串行且不腰斩」一条 |
+| `docs/evidence/2026-12-07-nightly-release-never-deletes-first.md` | §1 换成受控对比的定因、§2/§4 更正、新增 §5 本轮补记 |
+
+### 三 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 两个用例文件 | **2 files / 18 passed**（红了一整夜的 `recreates a missing tag` 现已绿） |
+| `scripts/ci` 全目录 | **29 files / 339 passed** |
+| 变异（摘掉 publish 的 `concurrency` 块） | 新用例**当场红**；还原后 6 passed |
+| 双 typecheck（node / web） | **0 / 0** |
+| `eslint --no-cache` 三个改动文件 | 0 problem |
+| 线上页现取（`gh release view nightly`） | 10 个资产全部 `g6dcb172`；`tagName=nightly`；`targetCommitish=6dcb17219…`；正文首行写同一 sha |
+
+**那条红断言的形状（值得记一笔）**：`Array#includes` 比的是整个元素，而 ref 路径是 `args` 里的**一个完整元素**
+（`repos/o/r/git/refs/tags/nightly`）⇒ 谓词恒假、`PATCH` 被当成成功、`POST` 从不发生。上一轮的判断（实现无误、
+谓词写错）成立，本轮把它改成按元素后缀匹配。
+
+### 四 边界（具名）
+
+1. **`target_commitish` 的 PATCH 与 publish 串行都还没有线上读数**：首份样本是下一次 `Nightly`。判据：
+   日志出现 `notes and target_commitish name the commit the tag now points at`；以及两笔构建同时完成时，
+   只有一条 publish 在写（另一条在 `pending` 等锁，日志带 `Waiting for a concurrency group`）。
+2. **串行只保护 publish，不保护「谁赢」**：两笔 push 串行后，后到的会把先到的资产剪掉——那是滚动页的正确语义
+   （页永远指向最新一次成功的构建），但「先到的那笔构建产物不再可下载」是设计内结果，不是缺陷。
+3. 并发键是**仓库级 job 组**（`nightly-publish`），不含 ref：`Nightly` 只有一条滚动页，这是有意的。
+4. 稳定版 `release.yml` 不并案（tag 先定、正文由发版档提供，没有「先删后建」）。
+
+### 五 下一轮第一步
+
+① 读本轮 push 带起的 `Nightly` 的 publish job：`Ensure…` 应打印 `already exists — left untouched`、
+`Move the nightly tag…` 应打印 `10 expected … 8 stale` 与 `notes and target_commitish name the commit…`；
+按 40 位 SHA 取，红了当场修。
+② 之后回到队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否已离开会话在制）
+或 P18 中文临床模板 v1。
+
 ## 三百八十八、本轮追加（执行器，2026-12-07 03:2x–）—— 夜间发布不再先删后建：403 只让作业红，不再让整页消失
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
@@ -36,8 +110,8 @@
 
 ### 三 边界（具名）
 
-1. **403 未定因**：同一 token 几秒前删除成功、同一 YAML 70 分钟后成功；候选是瞬时授权或「刚删同 tag 立刻重建」的
-   一致性，两者都未证实，本轮不假装证实；修法让两种机制都不再有破坏性后果。
+1. ~~**403 未定因**~~ → **已定因（见 §三百八十九 §一）**：action 没有 `target_commitish` 时按 `refs/heads/main` 找页，
+   请求落在不存在的 release 上被拒；同一 token 76 秒后对同一条 release 的写入全部成功。
 2. 失败保留路径由**单测 + 步骤顺序**证明，未在 GitHub 上真造 403（那正是要消灭的空页）。
 3. `finalize` 的线上写路径（PATCH ref / `release edit` / DELETE asset）**要到本轮 push 带起的 `Nightly` 才第一次真跑**；
    红了按 40 位 SHA 读 publish job 日志当场修。

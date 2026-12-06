@@ -234,8 +234,21 @@ export const finalizeNightlyRelease = (options) => {
   }
   log(`nightly release: ${tag} → ${target}`)
 
-  run('gh', ['release', 'edit', tag, '--repo', repo, '--notes', nightlyNotes(target)])
-  log('nightly release: notes name the commit the tag now points at')
+  // One update for the two fields the page is read by: the body names the commit, and
+  // `target_commitish` is what the API reports as that release's commit. The tag ref and that field
+  // are separate writes, so `finalize` writes both — the page and the API agree whichever of the two
+  // the ref move happens to follow.
+  run('gh', [
+    'api',
+    '--method',
+    'PATCH',
+    `repos/${repo}/releases/${release.id}`,
+    '-f',
+    `target_commitish=${target}`,
+    '-f',
+    `body=${nightlyNotes(target)}`
+  ])
+  log('nightly release: notes and target_commitish name the commit the tag now points at')
 
   for (const asset of stale) {
     run('gh', ['api', '--method', 'DELETE', `repos/${repo}/releases/assets/${asset.id}`])

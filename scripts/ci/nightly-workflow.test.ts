@@ -11,7 +11,10 @@ type Workflow = {
     schedule?: unknown
     workflow_dispatch?: unknown
   }
-  jobs?: Record<string, { steps?: Step[] }>
+  jobs?: Record<
+    string,
+    { steps?: Step[]; concurrency?: { group?: string; 'cancel-in-progress'?: boolean } }
+  >
 }
 
 type Step = {
@@ -102,8 +105,16 @@ describe('Nightly workflow', () => {
     expect(steps[finalize]?.run).toContain('--target "$GITHUB_SHA"')
 
     // One writer for the page body: two of them let the page name a commit the tag does not point
-    // at when an upload fails halfway.
+    // at when an upload fails halfway. `target_commitish` must stay, though — without it the action
+    // looked the release up as `refs/heads/main` and its update was refused (run 47691641685).
     expect(steps[publish]?.with?.body).toBeUndefined()
-    expect(steps[publish]?.with?.target_commitish).toBeUndefined()
+    expect(steps[publish]?.with?.target_commitish).toBe('${{ github.sha }}')
+  })
+
+  it('lets only one publish write the rolling release at a time', () => {
+    // Two pushes can finish building together; both would upload installers into the same release
+    // and each would prune the other's as stale. Serialized, never cancelled mid-upload.
+    expect(nightly.jobs?.publish?.concurrency?.group).toBe('nightly-publish')
+    expect(nightly.jobs?.publish?.concurrency?.['cancel-in-progress']).toBe(false)
   })
 })

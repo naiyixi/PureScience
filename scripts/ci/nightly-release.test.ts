@@ -189,11 +189,11 @@ describe('finalize', () => {
     })
 
     const patch = calls.findIndex((call) => call.args.includes('PATCH'))
-    const edit = calls.findIndex((call) => call.args.includes('edit'))
+    const update = calls.findIndex((call) => call.args.includes('repos/o/r/releases/7'))
     const drop = calls.findIndex((call) => call.args.includes('DELETE'))
     expect(patch).toBeGreaterThanOrEqual(0)
-    expect(edit).toBeGreaterThan(patch)
-    expect(drop).toBeGreaterThan(edit)
+    expect(update).toBeGreaterThan(patch)
+    expect(drop).toBeGreaterThan(update)
 
     expect(calls[patch].args).toEqual([
       'api',
@@ -205,7 +205,18 @@ describe('finalize', () => {
       '-F',
       'force=true'
     ])
-    expect(calls[edit].args[calls[edit].args.indexOf('--notes') + 1]).toContain(SHA)
+    // Moving the ref leaves `target_commitish` on the previous commit, so the release object is
+    // updated too — body and commitish in one call.
+    expect(calls[update].args).toEqual([
+      'api',
+      '--method',
+      'PATCH',
+      'repos/o/r/releases/7',
+      '-f',
+      `target_commitish=${SHA}`,
+      '-f',
+      `body=${nightlyNotes(SHA)}`
+    ])
     expect(calls[drop].args).toEqual(['api', '--method', 'DELETE', 'repos/o/r/releases/assets/10'])
     expect(result).toEqual({
       stale: ['zerolink-purescience-3.1.1-nightly.gdeadbee-mac-arm64.dmg'],
@@ -217,8 +228,10 @@ describe('finalize', () => {
 
   it('recreates a missing tag instead of failing a page whose assets are complete', () => {
     const directory = receiptDirectory(['a.zip'])
+    // `Array#includes` compares whole elements, and the ref path is one element of `args` — matching
+    // on the element, not on a substring, is what makes this handler answer only the ref call.
     const { calls, run } = recorder((call) =>
-      call.args.includes('PATCH') ? error404 : releasePayload
+      call.args.some((arg) => arg.endsWith('/git/refs/tags/nightly')) ? error404 : releasePayload
     )
 
     const result = finalizeNightlyRelease({
