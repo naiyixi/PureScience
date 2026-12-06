@@ -206,32 +206,99 @@ const observeFileContent = async (
   }
 }
 
-const resolveChangedFile = async (
+type SnapshotBudget = {
+  remaining: number
+  // Set the moment the walk stops early. A boolean rather than a count: once the budget is gone the
+  // walk no longer enumerates, so an exact shortfall number would be invented. The caller answers it
+  // with the full diff instead of handing over a list it already knows is short.
+  incomplete: boolean
+}
+
+const snapshotEntry = (
+  canonicalPath: string,
   dataRoot: string,
   logicalDataRoot: string,
   logicalSessionRoot: string,
-  candidatePath: string
-): Promise<SnapshotEntry | undefined> => {
+  metadata: { size: number; mtimeMs: number; ctimeMs: number }
+): SnapshotEntry => {
+  const logicalPath = resolve(logicalDataRoot, relative(dataRoot, canonicalPath))
+  return {
+    path: logicalPath,
+    relativePath: toPortableNotebookRelativePath(relative(logicalSessionRoot, logicalPath)),
+    kind: 'other',
+    size: metadata.size,
+    mtimeMs: metadata.mtimeMs,
+    ctimeMs: metadata.ctimeMs
+  }
+}
+
+// A watcher event names a path, and on macOS a burst of new files is routinely coalesced into ONE
+// event for the directory that now holds them (`rename: …/outputs` with no event per file). Treating a
+// directory as unresolvable therefore loses exactly the files a run just wrote — measured on the P11
+// sample: the same cell listed its two copied inputs and neither of its two outputs, which then made
+// the artifact's producer unidentifiable. A directory candidate is walked here (bounded, and still
+// compared against the run-start snapshot by the caller) instead of being dropped.
+const resolveChangedFiles = async (
+  dataRoot: string,
+  logicalDataRoot: string,
+  logicalSessionRoot: string,
+  candidatePath: string,
+  budget: SnapshotBudget
+): Promise<SnapshotEntry[]> => {
+  const entryFor = async (path: string): Promise<SnapshotEntry | undefined> => {
+    if (budget.remaining <= 0) {
+      budget.incomplete = true
+      return undefined
+    }
+    budget.remaining -= 1
+    return snapshotEntry(path, dataRoot, logicalDataRoot, logicalSessionRoot, await stat(path))
+  }
+
   try {
     const linkMetadata = await lstat(candidatePath)
-    if (linkMetadata.isSymbolicLink()) return undefined
+    if (linkMetadata.isSymbolicLink()) return []
 
     const canonicalPath = await realpath(candidatePath)
-    if (!isPathInside(dataRoot, canonicalPath)) return undefined
+    if (!isPathInside(dataRoot, canonicalPath)) return []
     const metadata = await stat(canonicalPath)
-    if (!metadata.isFile()) return undefined
-    const logicalPath = resolve(logicalDataRoot, relative(dataRoot, canonicalPath))
-
-    return {
-      path: logicalPath,
-      relativePath: toPortableNotebookRelativePath(relative(logicalSessionRoot, logicalPath)),
-      kind: 'other',
-      size: metadata.size,
-      mtimeMs: metadata.mtimeMs,
-      ctimeMs: metadata.ctimeMs
+    if (metadata.isFile()) {
+      const entry = await entryFor(canonicalPath)
+      return entry ? [entry] : []
     }
+    if (!metadata.isDirectory()) return []
+
+    const files: SnapshotEntry[] = []
+    const visit = async (directory: string): Promise<void> => {
+      if (budget.remaining <= 0) {
+        budget.incomplete = true
+        return
+      }
+      let entries
+      try {
+        entries = await readdir(directory, { withFileTypes: true })
+      } catch {
+        return
+      }
+      for (const entry of entries) {
+        if (budget.remaining <= 0) {
+          budget.incomplete = true
+          return
+        }
+        if (entry.isSymbolicLink()) continue
+        const child = join(directory, entry.name)
+        if (entry.isDirectory()) {
+          await visit(child)
+          continue
+        }
+        if (!entry.isFile()) continue
+        const resolved = await entryFor(child).catch(() => undefined)
+        if (resolved) files.push(resolved)
+      }
+    }
+    await visit(canonicalPath)
+    return files
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw error
   }
 }
@@ -525,15 +592,26 @@ const startWorkingFileObservation = async (
           return finishedResult
         }
         try {
-          const candidates = await Promise.all(
+          const budget: SnapshotBudget = { remaining: maxChangedPaths, incomplete: false }
+          const resolved = await Promise.all(
             Array.from(changedPaths)
               .sort((left, right) => left.localeCompare(right))
               .map((candidatePath) =>
-                resolveChangedFile(dataRoot, logicalDataRoot, logicalSessionRoot, candidatePath)
+                resolveChangedFiles(
+                  dataRoot,
+                  logicalDataRoot,
+                  logicalSessionRoot,
+                  candidatePath,
+                  budget
+                )
               )
           )
-          const changedFiles = candidates
-            .filter((file): file is SnapshotEntry => file !== undefined)
+          // The same file can arrive twice: its own event and an event for the directory holding it.
+          const byPath = new Map<string, SnapshotEntry>()
+          for (const entry of resolved.flat()) {
+            if (!byPath.has(entry.path)) byPath.set(entry.path, entry)
+          }
+          const changedFiles = Array.from(byPath.values())
             .filter((file) => {
               const previous = before.files.get(file.path)
               return (
@@ -550,10 +628,13 @@ const startWorkingFileObservation = async (
               size: file.size,
               mtimeMs: file.mtimeMs
             }))
-          if (changedFiles.length === 0) {
-            // macOS can deliver recursive watcher events after the bounded settle window. A full diff
-            // is reserved for the empty/no-op event path so correctness does not impose two tree scans
-            // on normal runs. Without it, "no changes" cannot be claimed — only "we did not see any".
+          // Two ways the event path yields less than the complete list: no file at all, or a directory
+          // event that expanded past the path budget (where the shortfall is only "there was more").
+          // Both take the full diff, which is bounded separately and is complete or names its failure —
+          // never a list that is quietly short. macOS can also deliver recursive events after the
+          // bounded settle window, which the same diff covers. It stays off the normal path so
+          // correctness does not impose two tree scans on every run.
+          if (changedFiles.length === 0 || budget.incomplete) {
             const after = await captureFallbackSnapshot(
               dataRoot,
               logicalDataRoot,
