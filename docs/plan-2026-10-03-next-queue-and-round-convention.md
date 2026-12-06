@@ -1,5 +1,64 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百八十六、本轮追加（执行器，2026-12-06 09:2x–）—— 稳定版发布也按它自己的清单核一遍：真页 v3.1.1 现取 17/17，缺的从同一目录有界重传
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 34cc6f127`（上一轮 nightly 资产核对）。主检出仍在
+  `probe/upgrade-instrument-and-sweep`、**138 个路径是会话在制**（`src/main/settings` 23、`renderer` 32、
+  `shared` 17、`session-package` 12、`ipc.ts`、`session-persistence` 4、`notebook` 2 …）⇒ **一个字节没碰**；
+  本轮全部工作在 `/tmp/ps-exec-1208`（基于 `origin/main`，node_modules 软链）。
+- 先收上一轮唯一的未决项：`Nightly 47579150978`（`34cc6f127`）终态 **success**，`publish` 作业
+  （`145886844429`）日志逐字 `nightly assets: 10/10 verified from naiyixi/PureScience@nightly` →
+  `nightly assets: 10/10 present and matching`。**新核对步骤第一次真跑就是绿的**，上一轮那条「还没有一趟
+  真机判决」结案。
+- 队列核对：B 段（A7 / S3 / M2）早已收口；P1–P24 里 P2–P4/P10/P11/P12/P14/P17/P23/P24 都有实现与读数，
+  P1/P5/P6/P7 落在会话在制，P15 是会话正在做的 perf 线，P13/P16/P18/P19 分别需要图像后端 / 真集群 /
+  新 UI 面 / benchmark 数据。**P11 余项（样例走应用自己的 notebook 通道）是唯一带判据、且不撞在制目录的
+  B/C 段残项**，但它要先把样例环境绑进应用（`/tmp/ps-p11/runtime` 5 GB 仍在盘上），体量不小。
+- 因此本轮先收**上一轮那类缺陷的另一半**：稳定版走同一个上传 action，却没有「发布后按清单核一遍」的门。
+  这不是新面，是同一条判据在用户真正下载的那条车道上的补全。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `scripts/ci/verify-published-assets.mjs`（`git mv` 自 `verify-nightly-assets.mjs`） | 一份解析两用。nightly 仍按 receipt；release 模式（`--require-published`）额外点名 receipt 描述不了的 `version.json` 与五个 feed，`*.blockmap` 只在目录真产出时要求。承诺文件「目录与页面都没有」⇒ 具名「从未产出」，不尝试修复 |
+| `.github/workflows/release.yml` | 上传降为 `continue-on-error: true`；新增 `Verify every published asset against its receipt`（`if: always()`），tag 取 `inputs.release_tag || github.ref_name` |
+| `.github/workflows/nightly.yml` | 只改脚本路径（同一判据，不写第二份解析） |
+| `scripts/ci/verify-published-assets.test.ts` | 原 11 例保留 + 4 例（承诺六个文件 / 丢的 feed 重传 / 从未产出具名红 / blockmap 条件） |
+| `scripts/ci/release-workflow.test.ts`（新） | 3 例钉住接线，并钉「门禁要求的每个字面量都真的在上传列表里」（`*-mac.yml` glob 也算） |
+| `docs/evidence/2026-12-06-release-asset-gate.md` | 读数与五条边界 |
+
+### 二 读数（本机现取）
+
+- **真页 v3.1.1**：只下小件（两份 receipt + `version.json` + 五个 feed + win blockmap，552 KB），
+  安装包摘要用 GitHub 自己算的 asset `digest` 与 receipt 逐条比 ⇒
+  `release assets: 17/17 verified` / `17/17 present and matching`，EXIT=0，无一行 `digest not verified`。
+- **变异**：`missingPromised` 置空 ⇒ verify 用例 1 failed / 14 passed；`release.yml` 去掉
+  `continue-on-error` ⇒ 工作流用例 1 failed / 2 passed；还原后 22 passed。
+- **门禁**：`vitest run scripts/ci` **28 files / 325 passed**；双 typecheck **0 / 0**；
+  `eslint --no-cache` 四文件 **0 error 0 warning**；`pre-push-checks.sh` 八段全过。
+
+### 三 边界（具名）
+
+1. 新核对在**稳定版真实发布**里还没跑过 —— 下一次发版是第一趟；判据是日志
+   `release assets: N/N present and matching`。
+2. 稳定版的修复路径只有单测：v3.1.1 是完整 17/17，没有可修的东西。nightly 的真实缺件修复上一轮已量过
+   （`re-uploaded … (attempt 1)` → 10/10）。
+3. 安装包字节没有本机重算，用的是 GitHub 存储后自己算的 digest —— 能抓「名字对、字节被截断」，
+   抓不到「GitHub digest 本身算错」。页面与清单一致也不等于能装能升级（那两件事归 Windows P0 与演练）。
+4. blockmap 是条件要求；「某版该有 mac blockmap 却没有」仍由 `scripts/verify-release.mjs` 的发布清单复核。
+
+### 四 下一轮第一步
+
+① 按 40 位 SHA 读本轮推送的 `Nightly` + `Windows Full Test`（本次改动含 `.github/**`，两条车道都会起），
+   红了当场修；
+② 下一单元首选 **P11 余项**（样例走应用自己的 notebook 通道：绑 `/tmp/ps-p11/runtime` →
+   `notebook:execute` 跑 `samples/*/analysis.py` → 导出案例包 → 读回同一级别）。开工前先重跑
+   `git status --short` 归类，避开 `notebook/**`、`session-package/**`、`ipc.ts` 这批在制路径；
+③ 其余候选按体量：P18（中文临床模板 v1，纯内容＋入口，可先做模板与证据）、P19（benchmark 子集，受网络约束）。
+
 ## 三百八十五、本轮追加（执行器，2026-12-06 01:5x–）—— P2/P3 推上 main（`bd22f03e1`）；P4 的告警路径第一次真走红：开单、去重、追平自动关，三步都在 Actions 里数出来
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
