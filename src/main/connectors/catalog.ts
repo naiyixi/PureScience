@@ -45,6 +45,17 @@ export const CONNECTOR_CATALOG: ConnectorMeta[] = [
     requiresNcbi: false
   },
   {
+    id: 'image',
+    domain: 'tools',
+    displayName: '图像生成',
+    description:
+      '用当前配置的 OpenAI 兼容服务按文字提示生成图像，并作为工件存入当前回合；同名复用会生成新的工件版本，可对比与回退。',
+    useWhen:
+      'Use when the user asks for an illustration, schematic, or figure to be drawn from a text description and saved into the project — the generated file lands as an Artifact in the current turn, and reusing the same filename produces a new Version that can be compared and rolled back.',
+    sources: ['Active provider'],
+    requiresNcbi: false
+  },
+  {
     id: 'rna-encori',
     domain: 'genomics',
     displayName: 'ENCORI',

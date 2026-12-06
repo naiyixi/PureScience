@@ -944,7 +944,7 @@ describe('ArtifactTurnOwner', () => {
 
   it('carries a binary encoding through to the writer, and leaves text writes on utf8', async () => {
     const dataRoot = await createRoot()
-    const writeAppGeneratedVersion = vi.fn(async () => artifactVersion())
+    const writeAppGeneratedVersion = vi.fn(async (_request: unknown) => artifactVersion())
     const owner = new ArtifactTurnOwner({
       dataRoot,
       repository: new ArtifactRepository(dataRoot),
@@ -973,6 +973,41 @@ describe('ArtifactTurnOwner', () => {
     // Text producers must not start sending the flag: an explicit 'utf8' would be harmless but noise, and
     // the repository treats an absent flag as utf8.
     expect(writeAppGeneratedVersion.mock.calls[1]?.[0]).not.toHaveProperty('encoding')
+    await owner.dispose(turn)
+  })
+
+  it('writes base64 content to disk as the bytes it encodes, not as text', async () => {
+    const dataRoot = await createRoot()
+    const owner = new ArtifactTurnOwner({
+      dataRoot,
+      repository: new ArtifactRepository(dataRoot),
+      runRegistry: new ArtifactRunRegistry(),
+      now: () => 1_700
+    })
+    const turn = await owner.open({
+      appSessionId: 'session-bytes',
+      artifactStorageSessionId: 'artifact-session-bytes',
+      projectId: 'project-bytes',
+      agentName: 'OpenCode'
+    })
+
+    // A 1x1 PNG. Under the old hard-coded utf8 encoding this file held 92 bytes of base64 text and
+    // opened as a corrupt image; the assertion is on the bytes, not on the round trip through a reader.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    )
+    const written = await owner.writeForActiveTurn('session-bytes', {
+      filename: 'figure.png',
+      content: png.toString('base64'),
+      mimeType: 'image/png',
+      encoding: 'base64'
+    })
+
+    const onDisk = await readFile(written.path)
+    expect(onDisk.equals(png)).toBe(true)
+    expect(onDisk.length).toBe(png.length)
+    expect(onDisk.subarray(0, 4).toString('latin1')).toBe(String.fromCharCode(0x89) + 'PNG')
     await owner.dispose(turn)
   })
 

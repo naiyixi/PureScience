@@ -131,6 +131,7 @@ import { waitForInitialConnectorRefresh } from './connector-reload'
 import { ApprovalBroker } from './connectors/approval-broker'
 import { McpClientManager } from './connectors/mcp-client-manager'
 import { isCustomMcpServerRouteSafe, toCustomMcpConfig } from './connectors/custom-mcp-bootstrap'
+import { createImageGenerationHandler } from './connectors/image-generation-preview'
 import { createMoleculePreviewHandler } from './connectors/molecule-preview'
 import { ALL_CONNECTOR_IDS } from './connectors/registry'
 import { ConnectorRuntimeSettingsProjection } from './connectors/runtime-settings-projection'
@@ -1462,6 +1463,15 @@ const createApplicationModules = async (
     // new Skill available on the next user turn without interrupting the importing tool call.
     onSkillsChanged: () => void runtimeRef.current?.requestSkillsReload()
   })
+  const imageGenerationHandler = createImageGenerationHandler({
+    resolveTarget: () => settingsService.resolveImageGenerationTarget(),
+    writer: {
+      writeArtifactForCurrentRun: (sessionId, input) => {
+        if (!runtimeRef.current) throw new Error('Artifact runtime is not initialized.')
+        return runtimeRef.current.writeArtifactForCurrentRun(sessionId, input)
+      }
+    }
+  })
   const moleculePreviewHandler = createMoleculePreviewHandler({
     writeArtifactForCurrentRun: (sessionId, input) => {
       if (!runtimeRef.current) throw new Error('Artifact runtime is not initialized.')
@@ -1503,7 +1513,10 @@ const createApplicationModules = async (
     },
     // The run comes from the notebook runtime's own state, not from the connector call's arguments.
     resolveActiveRunId: (sessionId) => notebookService.activeRunIdFor(sessionId),
-    localToolHandlers: { 'molecule/preview_molecule': moleculePreviewHandler },
+    localToolHandlers: {
+      'molecule/preview_molecule': moleculePreviewHandler,
+      'image/generate_image': imageGenerationHandler
+    },
     subAgent: (request) =>
       subAgentRef.current
         ? subAgentRef.current(request)

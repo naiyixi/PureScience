@@ -1062,6 +1062,30 @@ class SettingsService {
     return { url, model, ...(resolved.key ? { key: resolved.key } : {}) }
   }
 
+  /**
+   * The images endpoint an app-side generation call should use: the active provider's base URL plus the
+   * decrypted key. No model is chosen here — image models are not chat models, and guessing one would
+   * send a name the endpoint does not serve.
+   */
+  async resolveImageGenerationTarget(): Promise<{ url: string; key?: string } | undefined> {
+    const settings = await this.repository.getSettings()
+    const providerId = settings.activeProviderId
+    if (!providerId) return undefined
+
+    const stored = settings.providers.find((provider) => provider.id === providerId)
+    if (!stored) return undefined
+
+    const model = this.providers.resolveActiveModel(stored, settings.activeModel)
+    const resolved = this.providers.resolveProvider(stored, model)
+    const baseUrl = (resolved.openaiBaseUrl ?? resolved.baseUrl)?.replace(/\/+$/, '')
+    if (!baseUrl) return undefined
+
+    return {
+      url: /\/images\/generations$/.test(baseUrl) ? baseUrl : `${baseUrl}/images/generations`,
+      ...(resolved.key ? { key: resolved.key } : {})
+    }
+  }
+
   // The protection level a surface will run at, resolved from live capability plus settings. Used by
   // the notebook runtime to stamp run evidence, so the level a user reads here is the level a run
   // recorded.
