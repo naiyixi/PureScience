@@ -1352,6 +1352,8 @@ class AcpRuntime {
       filename: string
       content: string
       mimeType?: string
+      // 'base64' carries binary producers (generated images); text stays utf8.
+      encoding?: 'utf8' | 'base64'
     }
   ): Promise<ArtifactFile> {
     if (!this.artifactTurns) {

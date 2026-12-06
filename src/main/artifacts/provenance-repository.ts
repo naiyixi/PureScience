@@ -178,6 +178,9 @@ export type WriteAppGeneratedArtifactVersionRequest = Omit<
   content: string
   contentType?: string
   kind?: 'plan'
+  // Generated images travel as base64; every text producer stays on utf8. The pending-file transaction
+  // already decodes base64, so the only thing that was missing was carrying the flag this far.
+  encoding?: 'utf8' | 'base64'
 }
 
 type PersistedVersionFileRecord = {
@@ -1525,7 +1528,7 @@ class ArtifactProvenanceRepository {
   async writeAppGeneratedVersion(
     request: WriteAppGeneratedArtifactVersionRequest
   ): Promise<ArtifactVersionFile> {
-    const { content, kind, ...versionRequest } = request
+    const { content, kind, encoding, ...versionRequest } = request
     const writeOperationId = `artifact-app-write-${this.createId()}`
 
     return this.compatibilityRepository.withPendingFileTransaction(
@@ -1536,7 +1539,7 @@ class ArtifactProvenanceRepository {
         filename: request.filename,
         mimeType: request.contentType,
         kind,
-        source: { kind: 'inline', content, encoding: 'utf8' }
+        source: { kind: 'inline', content, encoding: encoding ?? 'utf8' }
       },
       {},
       async (pendingFile, _sourceFileObservation, bindVersionRouting) => {

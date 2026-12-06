@@ -942,6 +942,40 @@ describe('ArtifactTurnOwner', () => {
     expect(owner.snapshot(turn).phase).toBe('disposed')
   })
 
+  it('carries a binary encoding through to the writer, and leaves text writes on utf8', async () => {
+    const dataRoot = await createRoot()
+    const writeAppGeneratedVersion = vi.fn(async () => artifactVersion())
+    const owner = new ArtifactTurnOwner({
+      dataRoot,
+      repository: new ArtifactRepository(dataRoot),
+      runRegistry: new ArtifactRunRegistry(),
+      provenance: { listRunVersions: vi.fn(async () => []), writeAppGeneratedVersion },
+      now: () => 1_700
+    })
+    const turn = await owner.open({
+      appSessionId: 'session-image',
+      artifactStorageSessionId: 'artifact-session-image',
+      projectId: 'project-image',
+      agentName: 'OpenCode'
+    })
+
+    // A generated PNG arrives as base64; dropping the flag here would write the base64 text into a .png
+    // and the artifact would open as a corrupt image.
+    await owner.writeForActiveTurn('session-image', {
+      filename: 'figure.png',
+      content: Buffer.from('fake-png').toString('base64'),
+      mimeType: 'image/png',
+      encoding: 'base64'
+    })
+    await owner.writeForActiveTurn('session-image', { filename: 'notes.txt', content: 'plain' })
+
+    expect(writeAppGeneratedVersion.mock.calls[0]?.[0]).toMatchObject({ encoding: 'base64' })
+    // Text producers must not start sending the flag: an explicit 'utf8' would be harmless but noise, and
+    // the repository treats an absent flag as utf8.
+    expect(writeAppGeneratedVersion.mock.calls[1]?.[0]).not.toHaveProperty('encoding')
+    await owner.dispose(turn)
+  })
+
   it('refuses a write that names no session, and a handle it never issued', async () => {
     const dataRoot = await createRoot()
     const owner = new ArtifactTurnOwner({

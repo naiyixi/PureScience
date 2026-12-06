@@ -38,6 +38,8 @@ type ArtifactTurnWriteInput = {
   content: string
   mimeType?: string
   kind?: 'plan'
+  // 'base64' for binary producers (generated images). Text producers must not set it.
+  encoding?: 'utf8' | 'base64'
 }
 
 type ArtifactTurnPublication = {
@@ -312,7 +314,8 @@ class ArtifactTurnOwner {
           filename: input.filename,
           content: input.content,
           contentType: input.mimeType,
-          kind: input.kind
+          kind: input.kind,
+          ...(input.encoding ? { encoding: input.encoding } : {})
         })
       : this.options.repository.writePendingFile({
           projectName: turn.projectId,
@@ -321,7 +324,11 @@ class ArtifactTurnOwner {
           filename: input.filename,
           mimeType: input.mimeType,
           kind: input.kind,
-          source: { kind: 'inline', content: input.content, encoding: 'utf8' }
+          source: {
+            kind: 'inline',
+            content: input.content,
+            encoding: input.encoding ?? 'utf8'
+          }
         })
 
     turn.inFlightAppWrites.add(write)
