@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Measures the bytes a cold start actually parses: everything reachable from the main-process entry and
-// the renderer document through *static* edges only. Dynamic imports are deferred by definition, so they
-// are excluded — that is the whole point of the budget (moving a library into a lazy chunk is a real win,
-// moving a first-paint dependency there is a regression the byte count cannot see, which is why the
-// release checklist still requires one real first-screen run per wave).
+// Measures the static load graph: every byte reachable from the main-process entry and the renderer
+// document through written-down edges. Dynamic `import()` is excluded because the build really does defer
+// it; a `require()` sitting inside a function body is *included*, which makes this a deliberate upper
+// bound rather than a literal cold-start parse count (telling nesting depth apart in minified output is
+// not reliable, and a guard that can be satisfied by wrapping a require in a function would be worthless).
+// So the rule this enforces is exact: wire something eagerly and the number grows; defer it through
+// `import()` and it shrinks. The byte count still cannot see a first-paint dependency moved into a lazy
+// chunk, which is why the release checklist keeps one real first-screen run per wave.
 //
 // Usage:
 //   node scripts/perf/startup-closure.mjs                # print the reading
@@ -84,13 +87,13 @@ if (args.has('--json')) {
   process.stdout.write(`${JSON.stringify(read, null, 2)}\n`)
 } else {
   console.log(
-    `main closure      ${read.main.chunks} chunks  ${read.main.bytes} B  (${mb(read.main.bytes)})`
+    `main graph        ${read.main.chunks} chunks  ${read.main.bytes} B  (${mb(read.main.bytes)})`
   )
   console.log(
-    `renderer closure  ${read.renderer.chunks} chunks  ${read.renderer.bytes} B  (${mb(read.renderer.bytes)})`
+    `renderer graph  ${read.renderer.chunks} chunks  ${read.renderer.bytes} B  (${mb(read.renderer.bytes)})`
   )
-  console.log(`renderer assets   ${read.rendererAssetsBytes} B  (${mb(read.rendererAssetsBytes)})`)
-  console.log(`TOTAL             ${read.total} B  (${mb(read.total)})`)
+  console.log(`assets         ${read.rendererAssetsBytes} B  (${mb(read.rendererAssetsBytes)})`)
+  console.log(`TOTAL         ${read.total} B  (${mb(read.total)})`)
 }
 
 if (args.has('--write-budget')) {
