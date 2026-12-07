@@ -1,5 +1,84 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十一、本轮追加（执行器，2026-12-07 16:3x–）—— P18 中文临床文档模板 v1 落地：空白骨架 + 离线结构校验（接上一轮断点）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = aa97e86a8`（上一轮 docs 判决）。主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  `git status` 138 个会话在制路径 ⇒ **主树一个字节没碰**；全部工作复用 `/tmp/ps-nightly`
+  （上一轮遗留的**未提交**实现原样接上，没有重写已完成部分）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无「≥3 天无人动」项 ⇒ 本轮取上一轮
+  §三百九十 §六 ② 的 P18（中文临床模板 v1），它不在任何已完成清单里。
+- 进轮两条车道都 completed ⇒ 本轮推送不取消任何人的判决（推送后 `Nightly` 47781281248 /
+  `Windows Full Test` 47781280932 由本笔新建，见 §四）。
+
+### 一 交付（`dce48aa43`，已推 main）
+
+| 路径 | 内容 |
+| --- | --- |
+| `resources/skills/zh-clinical-documents/SKILL.md` | 技能正文；中英双语 description（zh 不是 en 的复制）；边界单独一节 |
+| `…/templates/01-protocol.md` | 临床研究方案，SPIRIT 2013 分组，**16 章** |
+| `…/templates/02-ethics-submission.md` | 伦理送审材料常见要件，**11 章** |
+| `…/templates/03-statistical-analysis-plan.md` | 统计分析计划，E9(R1) 估计目标五要素逐项留位，**14 章** |
+| `…/templates/04-case-series.md` | 病例系列报告，CARE 清单，**12 章** |
+| `…/templates/contract.json` | **结构契约唯一来源**：章节清单 + 最少引文数；脚本与守卫都读这一份 |
+| `…/scripts/render_template.py` | 纯 stdlib、离线：`--list` / `--check` / `--template … --set … --out … [--strict]` |
+| `…/references/standards.md` | 每份骨架按哪份公开框架排、**未覆盖什么**（不冒充合规结论） |
+| `resources/skills/manifest.json` | 新增一行：`source: featured`，无 `thirdParty` |
+| `src/main/skills/zh-clinical-documents.test.ts` | 守卫：注册表可见、双语描述不同、章节齐全、占位形状合法、引文数达标 |
+| `docs/evidence/2026-12-07-zh-clinical-document-templates.md` | 读数与边界落档 |
+
+### 二 本机现取读数
+
+| 判据 | 读数 |
+| --- | --- |
+| `--check` | `16/16 · 74 字段 · 11 引文` / `11/11 · 53 · 7` / `14/14 · 59 · 8` / `12/12 · 46 · 11`，`✓ 结构契约满足`，EXIT=0 |
+| 渲染四份骨架 | 146 / 94 / 124 / 97 行，EXIT=0（四份各落一份文件） |
+| `--strict`（protocol，未填任何字段） | **EXIT=2**，逐个具名 **60 个**未填必填字段；占位原样留在成稿里 |
+| 变异：删「## 七、风险与受益评估」+ 把 `{{cite:背景-综述}}` 改坏 | `--check` **EXIT=1**，逐条具名（`第 26 行占位写法不合法` / `缺少必备章节「## 七、风险与受益评估」`），概要 `章节 10/11`、`引文 10` |
+| 同一变异下的守卫 | **2 failed / 3 passed**；还原后 **5 passed** |
+| `src/main/skills` 全目录 | **26 files / 324 passed** |
+| typecheck node / web | **0 / 0**（node 裸跑会 V8 堆上限 abort 134 —— 与既有记录一致，`NODE_OPTIONS=--max-old-space-size=8192` 后 0，非类型错） |
+| `eslint --no-cache` 改动测试文件 | 0 problems |
+
+### 三 边界（具名）
+
+1. **入口是应用自带技能目录**，不是新 UI 面：Settings 技能面板可见、agent 可加载；没有为此新增渲染层界面。
+2. **「产出可直接改的文档」由脚本落文件证明**，不由模型跑通证明 —— 一次真机「用户从技能到成稿」的
+   完整链路（应用内点开技能 → 模型起草 → 打开成稿）本轮**没取读数**，具名留在这里。
+3. **`--check` 只验结构**：章节在不在、占位语法对不对、引文数够不够；不验内容、不联网核指南版本。
+4. **引文是占位**（`{{cite:键}}` 原样保留）：真实条目由作者挂，骨架里不写条目编号。
+5. **不做医学判断**：无剂量、无入排取值、无样本量数值、无统计结论、无合规结论；成稿必须经具备资质的
+   研究者、统计学家与伦理委员会复核。
+
+### 四 本次 push 的判决（现取，`dce48aa43a44f106a988104e419cd7a18b7a6fe0`）
+
+> 本节写于 2026-12-07 18:5x：本笔是 skills 资源 + 一份 guard，`Verify` 与两条 P0 已给判决；
+> `macos-x64` 红在基础设施，`publish` 随之 skipped ⇒ 已按 `workflow_dispatch` 另起一整条回读（见下表末行）。
+
+| 项 | 读数 |
+| --- | --- |
+| `Nightly` run **47781281248**（push 触发） | `Verify`（lint + typecheck + test + package）**success**；`Build macos-arm64` / `linux-x64` / `windows-x64` **success**；`Build macos-x64` **failure**；`publish` **skipped** |
+| Windows P0（job `146507832988`，步 16） | **`electron P0 reading: passed`**；`134 passed (1.0h)` / `17 skipped` / **0 failed** / `1 flaky`（`artifact-version-restore.spec.ts:17` 的 retry #1 后通过） |
+| macOS arm64 P0（job `146507832818`） | **`electron P0 reading: passed`**；`134 passed (53.8m)` / `3 flaky` / 0 failed |
+| `Build macos-x64` **定因（不是产品缺陷）** | job `146507834985`：`started 09:52:29Z` → `10:38:30Z`，注解原文 **「The hosted runner lost communication with the server.」**，日志 `BlobNotFound`、步骤表停在 Install dependencies ⇒ hosted runner 掉线，属基础设施 |
+| `Windows Full Test` run **47781280932** | **success**（8/8 分片全 success） |
+| 回读派发 | `gh workflow run Nightly --ref main` → run **47802816261**（`workflow_dispatch`，head `dce48aa43`）在判；**判决由下一轮按 40 位 SHA 现取补齐**（不重跑单个 job，避免同名产物） |
+
+Windows 闸门连续数：上一趟 1/3，本趟 windows P0 仍是 `passed` ⇒ **2/3**（判据是那行读数，不是作业结论）。
+`macos-x64` 这一格不占闸门（它是打包平台，不是 P0 读数），但**它红 ⇒ publish 未跑**，所以本轮没有
+「nightly 页指向 dce48aa43」这个读数 —— 具名留在下一轮。
+
+### 五 下一轮第一步
+
+⓪ 先按 40 位 SHA 现取回读 run **47802816261** 的终态（`Nightly` 整条 + `publish` 是否把 nightly 页指到
+`dce48aa4…`）；若仍是 `macos-x64` runner 掉线，按同一形状再 dispatch 一次，不重跑单个 job、不改本笔代码。
+① 若 §四 的红落在本笔改动上，当场修（不重跑单个 job）；红了先看是否 `src/main/skills` 或技能目录相关。
+② 回队列：上一轮自己写下的 `renderer-failure-gate` 判红（`specialist:get-handoff-events lease disposed` /
+`compute:jobs:list` / `specialist:list No handler`）—— 先在本机复现再决定是「关窗取消在飞查询」还是
+「门只判窗口存活期」；`notebook_state` 预算截断若 `src/main/notebook/mcp-server.ts` 已离开会话在制则取它。
+③ 稳定版 `release.yml` 的 `target_commitish` 仍取 `main`（见 §三百八十九），可作一格小件。
+
 ## 三百九十、本轮追加（执行器，2026-12-07 11:0x–）—— 关窗那三条回声：读不到就保持原状态，门继续判红
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
@@ -5604,6 +5683,12 @@ Build/notarize-mac/publish 全 skipped ⇒ **连发布页都没有**，同一批
 8. ~~**面板"确认前"中间态的 DOM 读数**（R2-U4 遗留）~~ ✅ **已取（会话，v1.81.0 的 V7）**：「只选一侧」`{target:"", label:"Choose a journal…", confirmDisabled:true, reportedResults:0}`、「两侧选齐未确认」`{source:"Nature Communications", target:"Nature", confirmDisabled:false, reportedResults:0}`、**`library before confirm: {journals:2, aliases:0}`** ⇒ 点亮 ≠ 写入。同批修掉 spec 里「一个格子只印一个数字」的过时注释。读数见 `docs/evidence/2026-10-03-r2-u4-journal-alias-merge.md` §4。
 9. ~~**i18n 键控遗留**~~ ✅ **已交付（会话，v1.81.0 的 V14a/V14b，IC5 全闭）**：专才面板（`Built-in · Version`、`Full access`/`Selected capabilities`、`Up to …`、3 条删除失败文案）、专才编辑器 `Icon`/`Color`、技能上传 `Drop to upload`、存储迁移弹窗与存储面板全部改走 `t()`；另扫出并修掉 `SpecialistDeleteDetail.tsx` 同款三元式。新增 26 键 × 9 语（各 3528 键、覆盖率 100%、zh ≠ en）；断言 EN 文本的既有渲染测试未受影响（en 值逐字未变）。
    ⚠️ 这条只存在于**那份永不推送的本地档**里：不并进本队列就会被忘掉。
+
+**中文临床文档模板 v1（执行器，2026-12-07，§三百九十一，`dce48aa43`）**——四份空白骨架
+（SPIRIT 2013 方案 / 送审要件 / ICH E9(R1) 统计计划 / CARE 病例系列）+ `render_template.py` 离线结构校验
+（`--list/--check/--template/--strict`），`templates/contract.json` 为唯一契约来源，守卫
+`src/main/skills/zh-clinical-documents.test.ts`；**这一条不许重做**（骨架不含取值、`--check` 只验结构）。
+未取的读数：应用内「技能 → 成稿」一次完整真机链路（具名在 §三百九十一 §三 2）。
 
 ### B. 大件（每件需要多轮；排在 A 之后，单独立项推进）
 
