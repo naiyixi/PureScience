@@ -1,0 +1,45 @@
+# 已知限制复核台账（每版一次，逐条对到能力台账）
+
+> 这份文件回答的是**这一版有没有逐条看过还没做完的能力**。范围由 `docs/capability-ledger.json` 决定：
+> 里面状态为 ⚠️ 部分 / ❌ 未做的条目，在这里一条不多、一条不少。机器可读的同一份数据在
+> `docs/known-limitations.json`，两者由 `scripts/ci/known-limitations.test.ts` 钉在一起；
+> 发布前的门禁是 `node scripts/ci/known-limitations.mjs --version <版本>`（`release.yml` 的
+> `Release preflight` 里跑）——没过就不发。
+>
+> 三种结论：**未变**（这一版没有改动它，说明里写这次看到了什么）、**收窄**（缺口变小了，写清小在哪）、
+> **已修**（必须给出提交，并把能力台账同时改成 ✅ —— 修了却让台账继续写「部分」是矛盾，不是修）。
+> 同一版 CHANGELOG 里的「已知限制复核」块必须逐条一致；发布页正文由 CHANGELOG 生成，所以这一条
+> 同时保证页面与 CHANGELOG 说同一件事。
+>
+> 本轮复核：**v3.1.1 · 2026-12-08**，针对 v3.1.1 之后的 main（`b8b768bf8`）。这是补记，
+> 不是发布当天的复核 —— 那一版发布时没有这份台账。
+
+## 一、本轮复核
+
+| id | 已知限制 | 结论 | 这次看到什么 | 依据 |
+| --- | --- | --- | --- | --- |
+| N5 | 自研 Agent 跨 prompt 不携带会话历史 | 未变 | `builtinTurn` 仍只把当轮 `promptText` 递下去（`src/main/acp/runtime.ts:160`） | `docs/capability-ledger.json` |
+| N6 | 最小工具集没有 `fetch` | 未变 | `src/main/agent-runtime/tools.ts` 仍注册 9 个工具，没有 `fetch` | `docs/capability-ledger.json` |
+| N7 | Provider 直连没有一次真实请求的读数 | 未变 | 仍只有注入 fetch 的单测；补这条读数要一次真 key，本机没有，按「未复核」记 | `docs/capability-ledger.json` |
+| N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产仍传 `createScopedWorkspaceGate(cwd)`，三档与 `ApprovalRequester` 仍无调用方 | `docs/capability-ledger.json` |
+| N9 | 用量统计从产生到展示仍断在提供方那一端 | 未变 | 提供方不请求/不解析 usage、agent 不传 ledger、runner 无 usage 分支 | `docs/capability-ledger.json` |
+| N10 | 内建运行时灰度开关打开后没有真机路径读数 | 未变 | `e2e/certification` 里与内建有关的仍只有 `builtin-agent-cancel.spec.ts` | `docs/capability-ledger.json` |
+| N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | `importAnyway` / `proceedUnverified` 零命中 | `docs/capability-ledger.json` |
+| N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | `prisma/schema.prisma` 仍无复现等级列；R3 仍被 `no-third-party-attestation` 挡住 | `docs/capability-ledger.json` |
+| N22 | 图像生成没有界面入口，图像版本不能并排对比 | 未变 | 渲染层 `generateImage` / `imageGeneration` 零命中；对比仍只在文件层面 | `docs/capability-ledger.json` |
+| N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 12-06 上移为「部分」后无改动；判据仍缺读数 | `docs/capability-ledger.json` |
+| N25 | K8s / HF Jobs / Ray 三后端不存在 | 未变 | `grep -rl 'hf-jobs' src` 零命中 | `docs/capability-ledger.json` |
+| N28 | 中文临床文档模板：应用内「技能 → 成稿」这条链路没有真机读数 | 收窄 | 四份模板 + 离线结构校验落地；草稿引文占位在真窗口有了核验入口（`1 passed`）。仍未取：应用内从技能到成稿的完整链路 | `resources/skills/zh-clinical-documents/templates/contract.json`、`docs/evidence/2026-12-08-draft-citation-check.md` |
+| N29 | 三条公共 benchmark 子集没有真跑 | 未变 | 全仓（除本台账自身）`LitQA` / `CORE-Bench` 零命中 | `docs/capability-ledger.json` |
+| N30 | 离线安装包与内网升级不存在 | 未变 | `airgap` / `air-gapped` 在 `src`、`scripts`、`.github` 零命中 | `docs/capability-ledger.json` |
+| N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与基线分 | `docs/capability-ledger.json` |
+| N32 | 全链路验收没有一次贯通读数 | 未变 | 分段能力仍未接成一条，贯通读数依旧不存在 | `docs/capability-ledger.json` |
+
+合计：**16 条** —— 15 未变 · 1 收窄 · 0 已修。没有一条在这一版被修掉，所以没有一条该从对外文案里消失。
+
+## 二、这一栏不做什么
+
+- 不判断「这条限制重不重要」，也不排优先级 —— 那是排期档与 issue 台账的事；
+- 不证明复核者读懂了代码：`未变` 需要写出这次看到的读数，`已修` 需要提交且台账同步，但「看得够不够细」
+  机器判不了，也不假装能判；
+- 不用「0」表示没测：N7 这种拿不到读数的格写「未复核」并写明原因。

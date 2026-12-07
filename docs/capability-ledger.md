@@ -28,11 +28,11 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
 | ✅ 已验收 | **18** | 13 | +5：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数 |
-| ⚠️ 部分 | **10** | 10 | 0（12-06：N24 由「未做」上移为「部分」——会话虚拟化与 V8 缓存已落地，判据未达） |
-| ❌ 未做 | **6** | 11 | −5（同上；N24 已上移） |
+| ⚠️ 部分 | **11** | 10 | +1（12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板与引文占位核验落地，「技能→成稿」入口仍缺读数） |
+| ❌ 未做 | **5** | 11 | −6（同上；N24、N28 已上移） |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 18 项已验收 / 10 项部分 / 6 项未做**（截至 2026-12-06）。
+对外口径：**「名义 3.0」= 18 项已验收 / 11 项部分 / 5 项未做**（截至 2026-12-08）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
@@ -82,7 +82,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | --- | --- | --- | --- |
 | N24 | ⚠️ | 会话虚拟化 + 预览懒加载（会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，当前 17,606,269 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B）、长任务数与 DOM 节点上限（替代不可测的 55fps）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带） | `docs/evidence/2026-12-05-p15-startup-baseline.md`、`scripts/perf/startup-closure.mjs`、`src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx` | `node scripts/perf/startup-closure.mjs --check` |
 | N25 | ❌ | K8s / HF Jobs / Ray 三后端 | P16 |
-| N28 | ❌ | 中文临床模板 v1 | P18 |
+| N28 | ⚠️ | 中文临床模板 v1（四份模板与离线结构校验已落地；草稿引文占位在真窗口有核验入口；仍缺应用内「技能→成稿」的完整链路读数） | `resources/skills/zh-clinical-documents/SKILL.md`、`docs/evidence/2026-12-08-draft-citation-check.md` | `python3 resources/skills/zh-clinical-documents/scripts/render_template.py --check` |
 | N29 | ❌ | 三条公共 benchmark 子集真跑 | P19 |
 | N30 | ❌ | 离线安装包 + 内网升级 | P20 |
 | N31 | ❌ | 中文临床 benchmark 公开 | P21 |

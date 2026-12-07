@@ -9,8 +9,8 @@
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
     "verified": 18,
-    "partial": 10,
-    "missing": 6
+    "partial": 11,
+    "missing": 5
   },
   "items": [
     {
@@ -579,15 +579,23 @@
     {
       "id": "N28",
       "title": "中文临床模板 v1（方案 / 伦理 / 统计分析计划 / 病例系列）",
-      "status": "missing",
+      "status": "partial",
       "plan": "P18",
-      "evidence": [],
-      "gap": "四个模板名在 `src` 零命中（只有无关 i18n 词条）",
+      "evidence": [
+        "path:resources/skills/zh-clinical-documents/SKILL.md",
+        "path:docs/evidence/2026-12-08-draft-citation-check.md"
+      ],
+      "gap": "四份模板（方案 16 章 / 伦理 11 / 统计分析计划 14 / 病例系列 12）与离线结构校验已落地（resources/skills/zh-clinical-documents，`--check` 四份全过）；草稿里的 `{{cite:键}}` 在真窗口有了核验入口（e2e/certification/draft-citation-check.spec.ts，1 passed：3 处占位 / 2 键 → 1 linked · 1 not linked）。仍缺：应用内「技能 → 成稿」的完整链路没有真机读数（只证明了脚本与预览，没证明从技能打开到模型成稿的入口）",
       "repro": [
         {
-          "cmd": "grep -rIl '统计分析计划' src || echo 'zero hits'",
+          "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
           "kind": "offline",
-          "expect": "zero hits"
+          "expect": "^1[0-9]$"
+        },
+        {
+          "cmd": "grep -c 'zh-clinical-documents' resources/skills/manifest.json",
+          "kind": "offline",
+          "expect": "^[1-9]$"
         }
       ]
     },

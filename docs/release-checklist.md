@@ -11,6 +11,7 @@
 | 2 | 类型检查（两个 project 都跑） | `NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit -p tsconfig.node.json --composite false`（web 换 `tsconfig.web.json`） | **退出码 0**；不要接 `\| grep` / `\| tail`，管道会吞掉 exit 134 |
 | 3 | 全量测试 | `npx vitest run` | 0 failed |
 | 4 | CHANGELOG / package.json / README 版本号 | 三处同版本 | 少一处 `Release preflight` 会拦 |
+| 4b | 已知限制逐条复核到这一版 | `node scripts/ci/known-limitations.mjs --version <版本>` | 退出码 0；CHANGELOG 的「已知限制复核」块与 `docs/known-limitations.json` 逐条一致（`Release preflight` 也会跑，没过不发） |
 | 5 | `main` 与 tag 同一次 push | `git push origin HEAD:main` 后 `git tag -f` + `git push -f origin <tag>` | 分两次推会出现 tag 指向没有提交的分支 |
 
 ## 1. tag 之后（等 CI）

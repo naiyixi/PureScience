@@ -90,6 +90,25 @@ describe('Release workflow', () => {
     expect(verify?.env?.RELEASE_TAG).toBe('${{ inputs.release_tag || github.ref_name }}')
   })
 
+  it('gates a release on the known-limitations review for that exact version', () => {
+    // Issue #66: the page and the CHANGELOG must say the same thing about what is not done, and every
+    // open limitation must have been looked at for this version. The check is a script, so the wiring
+    // is what this case pins: it runs in preflight (before any build), on the tag being released, and
+    // it never falls back to a branch name.
+    const steps = release.jobs?.['release-preflight']?.steps ?? []
+    const gate = steps.find((step) => step.run?.includes('known-limitations.mjs') === true)
+    expect(gate, 'the known-limitations gate must run in preflight').toBeDefined()
+    expect(gate?.run).toContain('node scripts/ci/known-limitations.mjs --version "$version"')
+    expect(gate?.run).toContain('version="${{ inputs.release_tag }}"')
+    expect(gate?.run).toContain('version="$GITHUB_REF_NAME"')
+    expect(String(gate?.if)).toContain("startsWith(github.ref, 'refs/tags/')")
+    expect(String(gate?.if)).toContain("inputs.release_tag != ''")
+    // A gate that would run on a branch dispatch could never pass (no tag, no version).
+    expect(String(gate?.if)).not.toMatch(/^\s*always\(\)/)
+    // And it must not be satisfied by the default branch, which is what it replaced.
+    expect(String(gate?.run)).not.toMatch(/--version\s+(main|master)\b/)
+  })
+
   it('names a commit in the release record instead of the default branch', () => {
     // Measured 2026-12-07: v3.0.0 and v3.1.1 both record `target_commitish=main` although their tags
     // are different commits (c1dade302 / fbf0d79e9). The default branch moves, so the record cannot say

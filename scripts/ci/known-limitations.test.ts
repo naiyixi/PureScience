@@ -1,0 +1,217 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  commitIsAncestor,
+  normaliseVersion,
+  parseChangelogReview,
+  reviewLimitations
+} from './known-limitations.mjs'
+
+const root = join(import.meta.dirname, '..', '..')
+const read = (relative: string): string => readFileSync(join(root, relative), 'utf8')
+type Ledger = {
+  items: {
+    id: string
+    limitation: string
+    verdict: string
+    reviewedAt: string
+    reviewedOn: string
+    note: string
+    evidence: string[]
+    fixedBy?: { commit: string }
+  }[]
+}
+type Capabilities = { items: { id: string; status: string }[] }
+const limitations = (): Ledger => JSON.parse(read('docs/known-limitations.json')) as Ledger
+const capabilities = (): Capabilities =>
+  JSON.parse(read('docs/capability-ledger.json')) as Capabilities
+const changelog = (): string => read('CHANGELOG.md')
+
+const judge = (
+  overrides: Record<string, unknown> = {}
+): { ok: boolean; errors: string[]; counts: Record<string, number> } =>
+  reviewLimitations({
+    limitations: limitations(),
+    capabilities: capabilities(),
+    version: '3.1.1',
+    changelog: changelog(),
+    exists: () => true,
+    isAncestor: () => true,
+    ...overrides
+  } as never)
+
+// The review ledger exists because a released CHANGELOG sentence written from memory let a fixed
+// limitation keep printing and an unreviewed one keep shipping. These cases pin each way that can
+// happen — and the one thing the checker must not do: pass a release whose limitations were never
+// looked at.
+describe('the shipped review ledger', () => {
+  it('covers exactly the capabilities the capability ledger calls partial or missing', () => {
+    const open = capabilities()
+      .items.filter((item: { status: string }) => item.status !== 'verified')
+      .map((item: { id: string }) => item.id)
+      .sort()
+    const reviewed = limitations()
+      .items.map((item: { id: string }) => item.id)
+      .sort()
+    expect(reviewed).toEqual(open)
+    expect(reviewed.length).toBe(16)
+  })
+
+  it('passes for the version it was written for, with real commits resolved from this repository', () => {
+    const result = reviewLimitations({
+      limitations: limitations(),
+      capabilities: capabilities(),
+      version: '3.1.1',
+      changelog: changelog(),
+      exists: (relative: string): boolean => {
+        try {
+          read(relative)
+          return true
+        } catch {
+          return false
+        }
+      },
+      isAncestor: (commit: string): boolean => commitIsAncestor(commit, root)
+    } as never)
+    expect(result.errors).toEqual([])
+    expect(result.ok).toBe(true)
+    expect(result.counts).toEqual({ unchanged: 15, narrowed: 1, fixed: 0 })
+  })
+
+  it('matches the human-readable table row for row', () => {
+    const markdown = read('docs/known-limitations.md')
+    const rows = new Map<string, string>()
+    for (const line of markdown.split('\n')) {
+      const row = line.match(/^\| (N\d+) \| [^|]+ \| (未变|收窄|已修) \|/)
+      if (row) rows.set(row[1], row[2])
+    }
+    const ledger = limitations().items as { id: string; verdict: string }[]
+    const label: Record<string, string> = { unchanged: '未变', narrowed: '收窄', fixed: '已修' }
+    expect([...rows.keys()].sort()).toEqual(ledger.map((item) => item.id).sort())
+    for (const item of ledger) expect(rows.get(item.id), item.id).toBe(label[item.verdict])
+    expect(markdown).toContain('15 未变 · 1 收窄 · 0 已修')
+  })
+
+  it('agrees with the CHANGELOG block the release page is composed from', () => {
+    const block = parseChangelogReview(changelog(), '3.1.1')
+    expect(block).not.toBeNull()
+    expect(block?.date).toBe('2026-12-08')
+    expect(block?.rows.size).toBe(16)
+    expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(1)
+  })
+})
+
+describe('reviewLimitations refuses a release that has not reviewed its limitations', () => {
+  const withItem = (patch: Record<string, unknown>, index = 0): Ledger => {
+    const ledger = limitations()
+    ledger.items[index] = { ...ledger.items[index], ...patch }
+    return ledger
+  }
+  const firstError = (result: { errors: string[] }): string => result.errors[0] ?? ''
+
+  it('names a row reviewed for a different version', () => {
+    const result = judge({ limitations: withItem({ reviewedAt: '3.1.0' }) })
+    expect(result.ok).toBe(false)
+    expect(result.errors.join('\n')).toContain('N5 was reviewed at v3.1.0, not v3.1.1')
+  })
+
+  it('refuses an `已修` with no commit, and one whose commit is not on this tree', () => {
+    const missing = judge({ limitations: withItem({ verdict: 'fixed', verified: true }) })
+    expect(missing.errors.join('\n')).toContain(
+      'N5 is fixed without naming the commit that fixed it'
+    )
+    const offTree = judge({
+      limitations: withItem({ verdict: 'fixed', fixedBy: { commit: 'deadbee' } }),
+      isAncestor: () => false
+    })
+    expect(offTree.errors.join('\n')).toContain('not an ancestor of this tree')
+  })
+
+  it('refuses a fix the capability ledger still calls partial', () => {
+    const result = judge({
+      limitations: withItem({ verdict: 'fixed', fixedBy: { commit: 'b8b768b' } })
+    })
+    expect(result.errors.join('\n')).toContain('the capability ledger still says partial')
+  })
+
+  it('refuses a row for a capability that is already verified', () => {
+    const ledger = limitations()
+    ledger.items.push({
+      id: 'N1',
+      limitation: '已经验收的能力不该继续以限制出现',
+      verdict: 'unchanged',
+      reviewedAt: '3.1.1',
+      reviewedOn: '2026-12-08',
+      note: 'a row that must be rejected',
+      evidence: ['path:docs/capability-ledger.json']
+    })
+    const result = judge({ limitations: ledger })
+    expect(result.errors.join('\n')).toContain('the capability ledger calls it verified')
+  })
+
+  it('refuses to leave an open capability unreviewed', () => {
+    const ledger = limitations()
+    ledger.items = ledger.items.filter((item: { id: string }) => item.id !== 'N32')
+    const result = judge({ limitations: ledger })
+    expect(result.errors.join('\n')).toContain(
+      'N32 is missing in the capability ledger, but this release did not review it'
+    )
+  })
+
+  it('refuses a duplicate id', () => {
+    const ledger = limitations()
+    ledger.items.push({ ...ledger.items[0] })
+    expect(firstError(judge({ limitations: ledger }))).toContain('N5 has two review rows')
+  })
+
+  it('refuses evidence paths that are not in the tree', () => {
+    const result = judge({ exists: () => false })
+    expect(result.errors.join('\n')).toContain('does not exist')
+  })
+
+  it('refuses a CHANGELOG without the review block, and one that disagrees', () => {
+    const without = changelog().replace(/### 已知限制复核[\s\S]*?\n## v3\.1\.0/, '\n## v3.1.0')
+    expect(judge({ changelog: without }).errors.join('\n')).toContain(
+      'CHANGELOG.md has no 已知限制复核 block for v3.1.1'
+    )
+    const disagreeing = changelog().replace('- N6：未变', '- N6：收窄')
+    expect(judge({ changelog: disagreeing }).errors.join('\n')).toContain(
+      'CHANGELOG says N6 is narrowed, the ledger says unchanged'
+    )
+    const redated = changelog().replace('（v3.1.1 · 2026-12-08）', '（v3.1.1 · 2026-12-09）')
+    expect(judge({ changelog: redated }).errors.join('\n')).toContain(
+      'CHANGELOG dates the review 2026-12-09, N5 says 2026-12-08'
+    )
+  })
+})
+
+describe('parseChangelogReview', () => {
+  it('reads a fix commit and stops at the next heading', () => {
+    const text = [
+      '## v9.9.9',
+      '',
+      '### 已知限制复核（v9.9.9 · 2026-01-02）',
+      '',
+      '- N5：已修 abc1234 —— fixed somewhere',
+      '- N6：未变 —— still there',
+      '',
+      '### 读数',
+      '- N7：未变 —— outside the block'
+    ].join('\n')
+    const block = parseChangelogReview(text, 'v9.9.9')
+    expect(block?.rows.get('N5')).toEqual({ verdict: 'fixed', commit: 'abc1234' })
+    expect(block?.rows.has('N7')).toBe(false)
+  })
+
+  it('does not treat a version prefix as a match', () => {
+    expect(parseChangelogReview('## v3.1.10\n', '3.1.1')).toBeNull()
+  })
+
+  it('normalises the v prefix', () => {
+    expect(normaliseVersion('v3.1.1')).toBe('3.1.1')
+    expect(normaliseVersion(' 3.1.1 ')).toBe('3.1.1')
+  })
+})

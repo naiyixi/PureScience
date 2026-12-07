@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "title": "已知限制复核台账（每条未验收能力，每个版本复核一次）",
+  "basis": "docs/capability-ledger.json",
+  "rule": "范围 = 能力台账里状态为 partial / missing 的全部条目，一条不多一条不少。每版发布前逐条复核：未变要有说明，收窄要写缺口怎么变小，已修要给出提交并同时把能力台账改为 verified。同一版 CHANGELOG 的「已知限制复核」块必须逐条相同 —— 发布页正文由 CHANGELOG 生成，所以这一条同时保证页面与 CHANGELOG 一致。",
+  "items": [
+    {
+      "id": "N5",
+      "limitation": "自研 Agent 跨 prompt 不携带会话历史",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`builtinTurn` 工厂仍只把当轮 `promptText` 递下去（`src/main/acp/runtime.ts:160`），没有历史参数；与 12-03 审计同一形状，本轮无改动。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N6",
+      "limitation": "最小工具集没有 `fetch`",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`src/main/agent-runtime/tools.ts` 仍注册 9 个工具（read / write / edit / repo_map / undo / verify / list / search / shell），`fetch` 不在其中。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N7",
+      "limitation": "Provider 直连没有一次真实请求的读数",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "仍只有注入 fetch 的单测；要补这条读数需要一次真实的供应商 key，本机没有 —— 这一格按「未复核」记，不写成 0 也不写成通过。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N8",
+      "limitation": "生产组合的计划与审批档位没接线（只判路径）",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "生产仍传 `createScopedWorkspaceGate(cwd)`；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方，shell / verify 直接放行。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N9",
+      "limitation": "用量统计从产生到展示仍断在提供方那一端",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "提供方不请求/不解析 usage、agent 不传 ledger、runner 的 switch 没有 usage 分支 —— 三处与 12-03 一致。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N10",
+      "limitation": "内建运行时的灰度开关打开后没有真机路径读数",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`e2e/certification` 里与内建有关的仍只有 `builtin-agent-cancel.spec.ts` 一条（取消）；「与四个后端互切、互不回归」没有真机读数。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N13",
+      "limitation": "导入侧没有「验签失败仍可选未验证姿态导入」",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`grep -rn 'importAnyway\\|proceedUnverified' src` 零命中；伪造签名仍硬拒，未签名放行并记录。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N16",
+      "limitation": "R0–R3 复现分级不落库，R3 永不可达",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`prisma/schema.prisma` 仍无复现等级列，`reproducibility-service.ts` 每次按需算；R3 仍被 `no-third-party-attestation` 挡住。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N22",
+      "limitation": "图像生成没有界面入口，图像版本不能并排对比",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "渲染层仍无图像生成入口（`generateImage` / `imageGeneration` 零命中）；两版并排对比仍只在文件层面。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N24",
+      "limitation": "会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数）",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "12-06 已把这一格从「未做」上移为「部分」（虚拟化窗口与 V8 缓存落地）；自那以后无改动，判据（长任务数 / DOM 节点上限）仍缺读数。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N25",
+      "limitation": "K8s / HF Jobs / Ray 三后端不存在",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`grep -rl 'hf-jobs' src` 零命中，与 12-03 一致。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N28",
+      "limitation": "中文临床文档模板：应用内「技能 → 成稿」这条链路没有真机读数",
+      "verdict": "narrowed",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "缺口比 12-03 小了一块：四份模板与离线结构校验已落地（`resources/skills/zh-clinical-documents`），草稿引文占位在真窗口里有了核验入口（`e2e/certification/draft-citation-check.spec.ts`，1 passed）。仍未取的读数：在应用内从技能打开到模型成稿、再到打开成稿的完整链路 —— 本机只证明了脚本与预览，没有证明入口。",
+      "evidence": [
+        "path:resources/skills/zh-clinical-documents/templates/contract.json",
+        "path:docs/evidence/2026-12-08-draft-citation-check.md"
+      ]
+    },
+    {
+      "id": "N29",
+      "limitation": "三条公共 benchmark 子集没有真跑（LitQA / CORE-Bench / Biomni）",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "全仓（除本台账自身）`LitQA` / `CORE-Bench` 零命中；仓里的 `sci-bench` 是自建基准，不替代这一项。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N30",
+      "limitation": "离线安装包与内网升级不存在",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "`airgap` / `air-gapped` 在 `src`、`scripts`、`.github` 零命中。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N31",
+      "limitation": "中文临床 benchmark 未公开（无脱敏数据 / 判分脚本 / 基线分）",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "仍无脱敏数据集、判分脚本与基线分数；本轮只动了模板与占位核验，不涉及这一项。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    },
+    {
+      "id": "N32",
+      "limitation": "全链路验收没有一次贯通读数",
+      "verdict": "unchanged",
+      "reviewedAt": "3.1.1",
+      "reviewedOn": "2026-12-08",
+      "note": "分段能力里 N30（断网安装）与 N20 之外的环节仍未接成一条；贯通读数依旧不存在。",
+      "evidence": ["path:docs/capability-ledger.json"]
+    }
+  ]
+}
