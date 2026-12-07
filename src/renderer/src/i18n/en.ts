@@ -3130,6 +3130,21 @@ export const en: Record<ZhKey, string> = {
   'preview.csvHiddenColumns': '{count} more columns hidden in this preview',
   'preview.csvColumnLabel': 'Column {index}',
   'preview.csvMoreColumnsShort': '+{count} more',
+  // Draft citation placeholders (`{{cite:key}}`) in a document preview: what the skeleton left for its
+  // author, and — after a press — what the project's own library says about each key.
+  'draftCitations.summary': '{count} citation placeholders · {keys} keys',
+  'draftCitations.check': 'Check against library',
+  'draftCitations.recheck': 'Check again',
+  'draftCitations.linked': 'Linked',
+  'draftCitations.unlinked': 'Not linked',
+  'draftCitations.linkedSummary': '{linked} linked · {unlinked} not linked',
+  'draftCitations.occurrences': '{count}×',
+  'draftCitations.error': 'The library could not be read: {message}',
+  'draftCitations.noProject':
+    'This file is outside a project, so there is no library to check against.',
+  'draftCitations.malformed': 'Malformed placeholder on line {line}',
+  'draftCitations.showDetails': 'Show citation details',
+  'draftCitations.hideDetails': 'Hide citation details',
   'preview.loadingFasta': 'Preparing sequence',
   'preview.loadingHtml': 'Preparing document',
   'preview.loadingImage': 'Preparing image',

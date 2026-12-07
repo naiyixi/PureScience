@@ -72,6 +72,21 @@ const PDF_ROTATED_TABLE_PROMPT = 'Create a rotated table PDF fixture.'
 const PDF_REGION_PROMPT = 'Create a region drawing PDF.'
 const PDF_ANNOTATED_PROMPT = 'Create an annotated PDF fixture.'
 const DOCX_TABLE_PROMPT = 'Create a table DOCX fixture.'
+// A markdown draft in the shape the clinical-document skill leaves behind: `{{cite:key}}` placeholders,
+// one of which names a library record the spec seeds (`Chen2024`, the key the app's own
+// FirstAuthorYear rule generates) and one that names nothing (`背景-综述` — a topic label an author has
+// not replaced yet). Three placeholders, two keys, so the counts in the strip are not all the same number.
+const DRAFT_CITATIONS_PROMPT = 'Create a clinical draft fixture.'
+const DRAFT_CITATIONS_MARKDOWN = [
+  '# 临床研究方案（草稿）',
+  '',
+  '## 一、背景',
+  '现有证据见 {{cite:Chen2024}}；适应证负担见 {{cite:背景-综述}}。',
+  '',
+  '## 二、方法',
+  '设计参考既往队列 {{cite:Chen2024}}。',
+  ''
+].join('\n')
 const CSV_SMALL_PROMPT = 'Create a small CSV fixture.'
 const CSV_LARGE_PROMPT = 'Create a large CSV fixture.'
 // The third size point: the first two go in through the MCP channel as inline content, and a 20.5 MiB inline
@@ -792,6 +807,26 @@ const createCsvArtifact = async (sessionId, filename, dataRows, label) =>
     return `${label} CSV ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${bytes} bytes.`
   })
 
+const createDraftCitationsArtifact = async (sessionId) =>
+  withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
+    const stored = toolResult(
+      'write_artifact_file',
+      await client.callTool({
+        name: 'write_artifact_file',
+        arguments: {
+          filename: 'clinical-draft.md',
+          mimeType: 'text/markdown',
+          encoding: 'utf8',
+          content: DRAFT_CITATIONS_MARKDOWN
+        }
+      })
+    )
+    if (!stored.artifact?.artifact_id || !stored.artifact.version_id) {
+      throw new Error('The clinical draft artifact was not stored with a Version.')
+    }
+    return `Clinical draft ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}.`
+  })
+
 // The app only imports localPath sources from the roots it advertises to its own artifact server
 // (`PURESCIENCE_ARTIFACT_ALLOWED_IMPORT_ROOTS`, the session workspace and the notebook data dir). Reading that
 // list from the routing table is the honest way for a fixture to place a file: guessing a path outside them
@@ -1192,6 +1227,8 @@ if (process.argv.includes('--version')) {
           reply = await createPdfAnnotatedArtifact(context.params.sessionId)
         } else if (prompt.includes(DOCX_TABLE_PROMPT)) {
           reply = await createDocxTableArtifact(context.params.sessionId)
+        } else if (prompt.includes(DRAFT_CITATIONS_PROMPT)) {
+          reply = await createDraftCitationsArtifact(context.params.sessionId)
         } else if (prompt.includes(CSV_HUGE_PROMPT)) {
           reply = await createHugeCsvArtifact(
             context.params.sessionId,

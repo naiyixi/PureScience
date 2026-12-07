@@ -4,6 +4,7 @@ import { PreviewErrorCard, PreviewLoadingContent } from '../PreviewFallback'
 import type { PreviewFileRendererProps } from '../preview-types'
 import { usePreviewFileContent } from '../usePreviewFileContent'
 import { SourcePreviewContent } from './SourcePreview'
+import { DraftCitationCheck } from './DraftCitationCheck'
 import { useLanguage } from '@/i18n'
 
 export const MarkdownPreviewRenderer = ({ item }: PreviewFileRendererProps): React.JSX.Element => {
@@ -27,8 +28,11 @@ export const MarkdownPreviewRenderer = ({ item }: PreviewFileRendererProps): Rea
   }
 
   return (
-    <div className="size-full overflow-auto bg-bg-10 p-4">
-      <AgentMarkdown content={state.preview.content} />
+    <div className="flex size-full flex-col overflow-hidden bg-bg-10">
+      <DraftCitationCheck content={state.preview.content} projectId={item.projectId} />
+      <div className="min-h-0 flex-1 overflow-auto p-4">
+        <AgentMarkdown content={state.preview.content} />
+      </div>
     </div>
   )
 }
