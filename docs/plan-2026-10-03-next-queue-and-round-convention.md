@@ -50,7 +50,7 @@
 | 变异（摘掉 publish 的 `concurrency` 块） | 新用例**当场红**；还原后 6 passed |
 | 双 typecheck（node / web） | **0 / 0** |
 | `eslint --no-cache` 三个改动文件 | 0 problem |
-| 线上页现取（`gh release view nightly`） | 10 个资产全部 `g6dcb172`；`tagName=nightly`；`targetCommitish=6dcb17219…`；正文首行写同一 sha |
+| 线上页现取（`gh release view nightly`，本轮 push **前**的读数） | 10 个资产全部 `g6dcb172`；`tagName=nightly`；`targetCommitish=6dcb17219…`；正文首行写同一 sha（push 后的读数见 §六） |
 
 **那条红断言的形状（值得记一笔）**：`Array#includes` 比的是整个元素，而 ref 路径是 `args` 里的**一个完整元素**
 （`repos/o/r/git/refs/tags/nightly`）⇒ 谓词恒假、`PATCH` 被当成成功、`POST` 从不发生。上一轮的判断（实现无误、
@@ -73,6 +73,25 @@
 按 40 位 SHA 取，红了当场修。
 ② 之后回到队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否已离开会话在制）
 或 P18 中文临床模板 v1。
+
+### 六 本轮 push 的实际判决（现取，`23acfd1eda6b9ac773c471e427eefd8b3b04a493`）
+
+| 项 | 读数 |
+| --- | --- |
+| `Nightly` run **47714923240** | **success**；`Verify` success（23:22→23:44Z）、四个平台 build success、`publish`（job **146317801413**）success 00:41:06→00:41:39 |
+| `publish` 日志逐行 | `nightly release: nightly already exists — left untouched`（00:41:06）→ `10 expected asset(s), 8 stale to drop` → `nightly → 23acfd1ed…`（00:41:34）→ **`notes and target_commitish name the commit the tag now points at`**（00:41:35，本轮新代码的首次真跑）→ 8 条 `dropped` |
+| softprops 那一步 | 这次**没有 403**：日志里直接是 `⬆️ Uploading …`，没有上一轮那行 `fetching GitHub release for tag refs/heads/main` ⇒ 恢复 `target_commitish` 拿掉了「按分支找页」那条路 |
+| 页面回读（`gh release view nightly`） | `tagName=nightly`、`targetCommitish=23acfd1eda6b…`、10 个资产全部 `g23acfd1`、正文写同一个 sha |
+| `Windows Full Test` run **47714923128** | **success**（8/8 分片） |
+| Windows P0（job **146293458868**） | 读数是 **`failed`**：`1 failed`（`storage-migration.spec.ts:37`，`AggregateError: Renderer emitted errors`）+ `3 flaky`，`131 passed (47.2m)` ⇒ **Windows 闸门重新归零**（见下，不是本轮改动引入） |
+
+**P0 那条红不归本轮**（两条独立判据）：① `git diff --name-only 6dcb17219 23acfd1ed` 里 **`src/` 与 `e2e/`
+一个文件都没有**（只有 workflow、`scripts/ci` 与 docs）⇒ P0 跑的应用树与上一趟 `passed` 完全相同；
+② 上一趟（`6dcb17219`，job 146222360972）`135 passed` 且日志里 `pageerror` **0 次**。失败内容是三条
+**关窗回声**（`[renderer pageerror] Error invoking remote method 'specialist:get-handoff-events': … lease registry is
+disposed` / `'compute:jobs:list'` 与 `'specialist:list'` 均 `No handler registered`），被 `fixtures/renderer-failure-gate.ts`
+的 `assertNoFailures()` 判红。**下一单元候选（具名）**：窗口关闭/换根期间渲染层仍在轮询，回声撞上失败门 ——
+要么在关闭前取消在飞的查询，要么让门只对「窗口存活期」的错误判红（二选一要先有本机可复现的读数）。
 
 ## 三百八十八、本轮追加（执行器，2026-12-07 03:2x–）—— 夜间发布不再先删后建：403 只让作业红，不再让整页消失
 
