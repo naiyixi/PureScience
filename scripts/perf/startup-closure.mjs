@@ -93,8 +93,38 @@ function rendererEntry() {
   return match ? join(rendererDir, match[1]) : undefined
 }
 
+/** The launcher's own dynamic imports: the two modules it awaits before the app exists. */
+function startupRoots() {
+  return ['app-startup-', 'single-instance-']
+    .map((prefix) =>
+      readdirSync(mainDir).find((name) => name.startsWith(prefix) && name.endsWith('.js'))
+    )
+    .filter((name) => name !== undefined)
+    .map((name) => join(mainDir, name))
+}
+
+/** Walks from several roots at once, deduplicating what they share. */
+function walkAll(entries, edges) {
+  const seen = new Set()
+  const queue = entries.filter((entry) => existsSync(entry))
+  let bytes = 0
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (seen.has(file)) continue
+    seen.add(file)
+    try {
+      bytes += statSync(file).size
+    } catch {
+      continue
+    }
+    queue.push(...edges(file))
+  }
+  return { chunks: seen.size, bytes }
+}
+
 const read = {
   main: walk(join(mainDir, 'index.js'), allEdges),
+  mainStartup: walkAll(startupRoots(), allEdges),
   renderer: walk(rendererEntry(), staticEdges),
   // Assets the document itself pulls in (CSS, fonts, wasm) count toward a cold start too.
   rendererAssetsBytes: existsSync(join(rendererDir, 'assets'))
@@ -113,6 +143,9 @@ if (args.has('--json')) {
 } else {
   console.log(
     `main reachable     ${read.main.chunks} chunks  ${read.main.bytes} B  (${mb(read.main.bytes)})`
+  )
+  console.log(
+    `  \u2514 launcher     ${read.mainStartup.chunks} chunks  ${read.mainStartup.bytes} B  (${mb(read.mainStartup.bytes)})  <- the two modules index.js awaits; the weight arrives through their injected deps, not here`
   )
   console.log(
     `renderer closure ${read.renderer.chunks} chunks  ${read.renderer.bytes} B  (${mb(read.renderer.bytes)})`
