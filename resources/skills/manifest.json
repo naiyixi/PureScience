@@ -2220,6 +2220,12 @@
       "updatedAt": "2026-11-16T00:00:00.000Z",
       "thirdParty": "第三方科研技能集合",
       "license": "MIT"
+    },
+    {
+      "id": "zh-clinical-documents",
+      "name": "中文临床文档模板",
+      "source": "featured",
+      "updatedAt": "2026-12-07T00:00:00.000Z"
     }
   ]
 }
