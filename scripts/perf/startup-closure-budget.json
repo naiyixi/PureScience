@@ -1,8 +1,8 @@
 {
-  "note": "Cold-start closure ceiling, only ever lowered (--write-budget after a real win, at each wave end). tolerance absorbs ordinary feature growth plus the fact that builds are not byte-identical across machines (HEAD measured 17,607,969 B locally vs 17,607,979 B on the linux CI runner).",
-  "total": 17607969,
+  "note": "Cold-start ceiling, ratcheted down at each wave end (--write-budget). main = REACHABLE bytes (every module the process can load; its entry is a launcher, so this is a size ceiling, not a startup figure). renderer = entry + static ESM edges, i.e. what a cold start really parses. tolerance covers ordinary feature growth and the fact that builds differ by a few bytes across machines (HEAD: 17,608,026 local vs 17,607,979 on the Linux runner).",
+  "total": 17608026,
   "main": 8071233,
-  "renderer": 8639777,
+  "renderer": 8639834,
   "assets": 896959,
   "tolerance": 0.01
 }

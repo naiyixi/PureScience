@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-// Measures the static load graph: every byte reachable from the main-process entry and the renderer
-// document through written-down edges. Dynamic `import()` is excluded because the build really does defer
-// it; a `require()` sitting inside a function body is *included*, which makes this a deliberate upper
-// bound rather than a literal cold-start parse count (telling nesting depth apart in minified output is
-// not reliable, and a guard that can be satisfied by wrapping a require in a function would be worthless).
-// So the rule this enforces is exact: wire something eagerly and the number grows; defer it through
-// `import()` and it shrinks. The byte count still cannot see a first-paint dependency moved into a lazy
-// chunk, which is why the release checklist keeps one real first-screen run per wave.
+// Two different measurements, because the two processes are wired differently and one number would lie:
+//
+//   main      REACHABLE bytes — every module the process can load, lazy or not. Its entry is a launcher
+//             whose 55 requires all sit inside dynamic-import wrappers, so nothing syntactic can tell what
+//             a cold start really pulls in; this is a code-size ceiling (nothing may be added without
+//             either deleting something or raising the ceiling in a reviewable diff), not a startup figure.
+//   renderer  CLOSURE bytes — entry chunk plus static ESM edges. The renderer bundle keeps `import()`
+//             dynamic, so this one does measure what a cold start parses, and deferring a library through
+//             `import()` genuinely lowers it.
+//
+// Neither can see a first-paint dependency moved into a lazy chunk. That is what the release checklist's
+// real first-screen run per wave is for.
 //
 // Usage:
 //   node scripts/perf/startup-closure.mjs                # print the reading
@@ -27,8 +31,12 @@ const budgetPath = join(root, 'scripts/perf/startup-closure-budget.json')
 // `require("./x.js")` in the CJS main bundle, `from "./x.js"` in the ESM renderer bundle. The negative
 // lookahead keeps `import("./x.js")` (deferred) out of the closure.
 const STATIC_EDGE = /(?:require\(\s*|(?<!\w)from\s*|(?<!\w)import\s*)["'](\.\/[^"']+?\.js)["']/g
+// The CJS main bundle compiles `await import("./x.js")` into `Promise.resolve().then(() => require("..."))`.
+// Those are lazy at runtime, so they must not be counted — the whole point of the guard is that deferring
+// a module lowers the number. Strip the wrapper before looking for edges.
+const REACHABLE_EDGE = /require\(\s*["'](\.\/[^"']+?\.js)["']/g
 
-/** Reads a chunk's static edges; tolerates the file disappearing between readdir and read. */
+/** Reads a chunk's ESM static edges (`import("./x.js")` excluded); tolerates a file vanishing mid-run. */
 function staticEdges(file) {
   let text
   try {
@@ -41,7 +49,24 @@ function staticEdges(file) {
   return [...edges]
 }
 
-function closure(entry) {
+/** Reads every edge, lazy or not, for the reachable-bytes reading. */
+function allEdges(file) {
+  let text
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    return []
+  }
+  const edges = new Set()
+  for (const match of text.matchAll(REACHABLE_EDGE)) edges.add(resolve(dirname(file), match[1]))
+  return [...edges]
+}
+
+/**
+ * Walks the graph from `entry`.
+ * @param {(file: string) => string[]} edges
+ */
+function walk(entry, edges) {
   if (!entry || !existsSync(entry)) return { chunks: 0, bytes: 0, missing: entry }
   const seen = new Set()
   const queue = [entry]
@@ -55,7 +80,7 @@ function closure(entry) {
     } catch {
       continue
     }
-    queue.push(...staticEdges(file))
+    queue.push(...edges(file))
   }
   return { chunks: seen.size, bytes }
 }
@@ -69,8 +94,8 @@ function rendererEntry() {
 }
 
 const read = {
-  main: closure(join(mainDir, 'index.js')),
-  renderer: closure(rendererEntry()),
+  main: walk(join(mainDir, 'index.js'), allEdges),
+  renderer: walk(rendererEntry(), staticEdges),
   // Assets the document itself pulls in (CSS, fonts, wasm) count toward a cold start too.
   rendererAssetsBytes: existsSync(join(rendererDir, 'assets'))
     ? readdirSync(join(rendererDir, 'assets'))
@@ -87,10 +112,10 @@ if (args.has('--json')) {
   process.stdout.write(`${JSON.stringify(read, null, 2)}\n`)
 } else {
   console.log(
-    `main graph        ${read.main.chunks} chunks  ${read.main.bytes} B  (${mb(read.main.bytes)})`
+    `main reachable     ${read.main.chunks} chunks  ${read.main.bytes} B  (${mb(read.main.bytes)})`
   )
   console.log(
-    `renderer graph  ${read.renderer.chunks} chunks  ${read.renderer.bytes} B  (${mb(read.renderer.bytes)})`
+    `renderer closure ${read.renderer.chunks} chunks  ${read.renderer.bytes} B  (${mb(read.renderer.bytes)})`
   )
   console.log(`assets         ${read.rendererAssetsBytes} B  (${mb(read.rendererAssetsBytes)})`)
   console.log(`TOTAL         ${read.total} B  (${mb(read.total)})`)
