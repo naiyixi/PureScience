@@ -91,8 +91,14 @@ const useSpecialistStore = create<SpecialistStore>((set) => ({
       set({ items: [], isLoaded: true })
       return
     }
-    const items = await window.api.specialist.list()
-    set({ items, isLoaded: true })
+    try {
+      const items = await window.api.specialist.list()
+      set({ items, isLoaded: true })
+    } catch {
+      // A failed catalog read (main process closing or restarting) keeps the store unloaded so the
+      // next mount retries. Left uncaught this rejection is an unhandled rejection, which the Electron
+      // E2E gate reports as a renderer pageerror when a window closes mid-read.
+    }
   },
 
   create: async (input: CreateSpecialistInput) => {

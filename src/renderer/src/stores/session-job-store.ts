@@ -37,9 +37,20 @@ export const useSessionJobStore = create<SessionJobStore>((set, get) => ({
   // Fetches all jobs for `sessionId` from the main process and replaces the current map.
   // Multiple concurrent calls are safe — the last one wins (state is plain data).
   hydrate: async (sessionId) => {
-    const jobs = await window.api.compute.jobsList({ sessionId })
-    const jobsById = new Map(jobs.map((j) => [j.job_id, j]))
-    set({ jobsById, hydratedSessionId: sessionId, isLoaded: true })
+    try {
+      const jobs = await window.api.compute.jobsList({ sessionId })
+      set({
+        jobsById: new Map(jobs.map((j) => [j.job_id, j])),
+        hydratedSessionId: sessionId,
+        isLoaded: true
+      })
+    } catch {
+      // The read is observational: "the main process did not answer" (window closing, app quitting,
+      // root restart) is a reading, not an error to put on screen. Leave the store un-hydrated so the
+      // next mount retries, instead of turning the rejection into an unhandled rejection — which the
+      // Electron E2E gate counts as a renderer pageerror at shutdown.
+      return
+    }
   },
 
   // Upserts a single job received via broadcast. Works even if the store has not been hydrated yet

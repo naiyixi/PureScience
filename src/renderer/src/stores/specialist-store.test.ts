@@ -25,6 +25,19 @@ describe('specialist store catalog', () => {
     await expect(useSpecialistStore.getState().load()).resolves.toBeUndefined()
     expect(useSpecialistStore.getState()).toMatchObject({ items: [], isLoaded: true })
   })
+
+  it('keeps the catalog unloaded when the read rejects, so the rejection is not an unhandled one', async () => {
+    // Closing the window removes the handler while the read is in flight; the store must absorb that
+    // rejection (and stay unloaded so the next mount retries) instead of raising a page error.
+    setSpecialistApi({
+      list: vi
+        .fn()
+        .mockRejectedValue(new Error("Error invoking remote method 'specialist:list': No handler"))
+    })
+
+    await expect(useSpecialistStore.getState().load()).resolves.toBeUndefined()
+    expect(useSpecialistStore.getState()).toMatchObject({ items: [], isLoaded: false })
+  })
 })
 
 describe('specialist store package export', () => {

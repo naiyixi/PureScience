@@ -100,7 +100,15 @@ class IpcHandoffLifecycleClient implements HandoffLifecycleEventSource {
     const api = this.getApi()
     if (!api) return
 
-    const retained = await api.getHandoffEvents(sessionId)
+    let retained: readonly CompletionHandoffLifecycleEvent[]
+    try {
+      retained = await api.getHandoffEvents(sessionId)
+    } catch {
+      // A retained-snapshot read that the main process cannot answer (window closing, app quitting)
+      // keeps whatever was already merged: the projection is observational, and a rejection here
+      // becomes an unhandled rejection the Electron E2E gate counts as a renderer pageerror.
+      return
+    }
     this.merge(sessionId, retained.map(toHandoffEvent))
   }
 

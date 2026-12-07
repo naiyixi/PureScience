@@ -78,4 +78,25 @@ describe('IPC handoff lifecycle client', () => {
     onChanged?.({ ...event(1, 'awaiting-approval'), removed: true })
     expect(client.getEvents('session-1')).toEqual([])
   })
+
+  it('keeps the retained snapshot when the read rejects as the window closes', async () => {
+    // A window that closes mid-read gets `Application caller lease registry is disposed.` back from
+    // main. The projection must absorb that: the last merged snapshot stays, no rejection escapes.
+    const api = {
+      getHandoffEvents: vi.fn(async () => [event(1, 'switching')]),
+      retryHandoff: vi.fn(async () => undefined),
+      onHandoffLifecycleEvent: vi.fn(() => () => undefined)
+    }
+    const client = new IpcHandoffLifecycleClient(() => api)
+    await client.load('session-1')
+
+    api.getHandoffEvents.mockRejectedValueOnce(
+      new Error(
+        "Error invoking remote method 'specialist:get-handoff-events': lease registry is disposed"
+      )
+    )
+    await expect(client.load('session-1')).resolves.toBeUndefined()
+
+    expect(client.getEvents('session-1').map((item) => item.sequence)).toEqual([1])
+  })
 })

@@ -64,6 +64,25 @@ describe('session job store — hydrate', () => {
     expect(state.jobsById.has('new')).toBe(true)
     expect(state.hydratedSessionId).toBe('sess-2')
   })
+
+  it('stays un-hydrated when the read rejects, so the rejection is not an unhandled one', async () => {
+    // The shape a closing window produces: main has already dropped the handler, the renderer's
+    // last hydrate call rejects. Hydrate must resolve and leave the store unloaded for a later retry.
+    setJobsApi({
+      jobsList: vi
+        .fn()
+        .mockRejectedValue(
+          new Error("Error invoking remote method 'compute:jobs:list': No handler")
+        )
+    })
+
+    await expect(useSessionJobStore.getState().hydrate('sess-1')).resolves.toBeUndefined()
+
+    const state = useSessionJobStore.getState()
+    expect(state.isLoaded).toBe(false)
+    expect(state.hydratedSessionId).toBeUndefined()
+    expect(state.jobsById.size).toBe(0)
+  })
 })
 
 describe('session job store — applyUpdate', () => {
