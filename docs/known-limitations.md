@@ -29,7 +29,7 @@
 | N22 | 图像生成没有界面入口，图像版本不能并排对比 | 未变 | 渲染层 `generateImage` / `imageGeneration` 零命中；对比仍只在文件层面 | `docs/capability-ledger.json` |
 | N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 12-06 上移为「部分」后无改动；判据仍缺读数 | `docs/capability-ledger.json` |
 | N25 | K8s / HF Jobs / Ray 三后端不存在 | 未变 | `grep -rl 'hf-jobs' src` 零命中 | `docs/capability-ledger.json` |
-| N28 | 中文临床文档模板：应用内「技能 → 成稿」这条链路没有真机读数 | 收窄 | 四份模板 + 离线结构校验落地；草稿引文占位在真窗口有了核验入口（`1 passed`）。仍未取：应用内从技能到成稿的完整链路 | `resources/skills/zh-clinical-documents/templates/contract.json`、`docs/evidence/2026-12-08-draft-citation-check.md` |
+| N28 | 中文临床文档模板：真实模型读技能正文并写成稿这一步没有读数（应用内链路已有真窗口读数） | 收窄 | 应用内「技能 → 成稿」入口在真窗口读出（`skill-to-draft.spec.ts` `1 passed`：`/` 选技能 → chip → 该回合提示带技能名 → 成稿是模板本身 16 章 / 11 处占位 / 6 键，核验 0 linked · 6 not linked）。仍缺真实模型的一次读数（夹具提供方，需真 key） | `resources/skills/zh-clinical-documents/templates/contract.json`、`docs/evidence/2026-12-08-draft-citation-check.md`、`e2e/certification/skill-to-draft.spec.ts` |
 | N29 | 三条公共 benchmark 子集没有真跑 | 未变 | 全仓（除本台账自身）`LitQA` / `CORE-Bench` 零命中 | `docs/capability-ledger.json` |
 | N30 | 离线安装包与内网升级不存在 | 未变 | `airgap` / `air-gapped` 在 `src`、`scripts`、`.github` 零命中 | `docs/capability-ledger.json` |
 | N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与基线分 | `docs/capability-ledger.json` |

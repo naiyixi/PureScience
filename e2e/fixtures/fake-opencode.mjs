@@ -3,7 +3,7 @@
 import * as acp from '@agentclientprotocol/sdk'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { Readable, Writable } from 'node:stream'
@@ -77,6 +77,18 @@ const DOCX_TABLE_PROMPT = 'Create a table DOCX fixture.'
 // FirstAuthorYear rule generates) and one that names nothing (`背景-综述` — a topic label an author has
 // not replaced yet). Three placeholders, two keys, so the counts in the strip are not all the same number.
 const DRAFT_CITATIONS_PROMPT = 'Create a clinical draft fixture.'
+// The clinical-document skill's own draft: the artifact is the SHIPPED template file, read here at answer
+// time — not a hand-written stand-in. That is what lets a spec compare what the app shows a reader against
+// the file the skill actually ships (16 chapters, 11 `{{cite:key}}` placeholders over 6 distinct keys).
+const SKILL_DRAFT_PROMPT = 'Draft a protocol from the clinical skill.'
+const CLINICAL_PROTOCOL_TEMPLATE = resolve(
+  REPO_ROOT,
+  'resources',
+  'skills',
+  'zh-clinical-documents',
+  'templates',
+  '01-protocol.md'
+)
 const DRAFT_CITATIONS_MARKDOWN = [
   '# 临床研究方案（草稿）',
   '',
@@ -827,6 +839,27 @@ const createDraftCitationsArtifact = async (sessionId) =>
     return `Clinical draft ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}.`
   })
 
+const createSkillTemplateArtifact = async (sessionId) =>
+  withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
+    const content = readFileSync(CLINICAL_PROTOCOL_TEMPLATE, 'utf8')
+    const stored = toolResult(
+      'write_artifact_file',
+      await client.callTool({
+        name: 'write_artifact_file',
+        arguments: {
+          filename: 'protocol-draft.md',
+          mimeType: 'text/markdown',
+          encoding: 'utf8',
+          content
+        }
+      })
+    )
+    if (!stored.artifact?.artifact_id || !stored.artifact.version_id) {
+      throw new Error('The skill draft artifact was not stored with a Version.')
+    }
+    return `Skill draft ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${Buffer.byteLength(content, 'utf8')} bytes.`
+  })
+
 // The app only imports localPath sources from the roots it advertises to its own artifact server
 // (`PURESCIENCE_ARTIFACT_ALLOWED_IMPORT_ROOTS`, the session workspace and the notebook data dir). Reading that
 // list from the routing table is the honest way for a fixture to place a file: guessing a path outside them
@@ -1196,6 +1229,15 @@ if (process.argv.includes('--version')) {
         reply = CONTINUED_TURN_REPLY
       }
       agentLog(`session.prompt ${context.params.sessionId}: ${prompt.slice(0, 90)}`)
+      // What the app handed this agent for THIS turn, as one structured line: which skills travelled with it,
+      // and the tail of the request text. The prompt itself opens with the app's answer-language requirement,
+      // so a 90-character prefix can never show whether a picked skill came along. `skills=(none)` is logged
+      // too — "no line at all" and "no skill" must not look alike.
+      const requestTail = (prompt.split('\n').filter((line) => line.trim()).pop() ?? '').slice(-60)
+      const skillsForTurn = /Use the following skill\(s\) for this task: ([^\n.]*)/.exec(prompt)
+      agentLog(
+        `turn -> ${context.params.sessionId}: skills=${skillsForTurn ? skillsForTurn[1] : '(none)'} tail=${requestTail}`
+      )
       try {
         if (prompt.includes(RICH_MARKDOWN_PROMPT)) {
           reply = RICH_MARKDOWN_REPLY
@@ -1229,6 +1271,8 @@ if (process.argv.includes('--version')) {
           reply = await createDocxTableArtifact(context.params.sessionId)
         } else if (prompt.includes(DRAFT_CITATIONS_PROMPT)) {
           reply = await createDraftCitationsArtifact(context.params.sessionId)
+        } else if (prompt.includes(SKILL_DRAFT_PROMPT)) {
+          reply = await createSkillTemplateArtifact(context.params.sessionId)
         } else if (prompt.includes(CSV_HUGE_PROMPT)) {
           reply = await createHugeCsvArtifact(
             context.params.sessionId,

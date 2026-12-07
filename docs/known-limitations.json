@@ -11,7 +11,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`builtinTurn` 工厂仍只把当轮 `promptText` 递下去（`src/main/acp/runtime.ts:160`），没有历史参数；与 12-03 审计同一形状，本轮无改动。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N6",
@@ -20,7 +22,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`src/main/agent-runtime/tools.ts` 仍注册 9 个工具（read / write / edit / repo_map / undo / verify / list / search / shell），`fetch` 不在其中。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N7",
@@ -29,7 +33,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "仍只有注入 fetch 的单测；要补这条读数需要一次真实的供应商 key，本机没有 —— 这一格按「未复核」记，不写成 0 也不写成通过。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N8",
@@ -38,7 +44,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "生产仍传 `createScopedWorkspaceGate(cwd)`；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方，shell / verify 直接放行。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N9",
@@ -47,7 +55,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "提供方不请求/不解析 usage、agent 不传 ledger、runner 的 switch 没有 usage 分支 —— 三处与 12-03 一致。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N10",
@@ -56,7 +66,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`e2e/certification` 里与内建有关的仍只有 `builtin-agent-cancel.spec.ts` 一条（取消）；「与四个后端互切、互不回归」没有真机读数。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N13",
@@ -65,7 +77,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`grep -rn 'importAnyway\\|proceedUnverified' src` 零命中；伪造签名仍硬拒，未签名放行并记录。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N16",
@@ -74,7 +88,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`prisma/schema.prisma` 仍无复现等级列，`reproducibility-service.ts` 每次按需算；R3 仍被 `no-third-party-attestation` 挡住。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N22",
@@ -83,7 +99,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "渲染层仍无图像生成入口（`generateImage` / `imageGeneration` 零命中）；两版并排对比仍只在文件层面。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N24",
@@ -92,7 +110,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "12-06 已把这一格从「未做」上移为「部分」（虚拟化窗口与 V8 缓存落地）；自那以后无改动，判据（长任务数 / DOM 节点上限）仍缺读数。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N25",
@@ -101,18 +121,22 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`grep -rl 'hf-jobs' src` 零命中，与 12-03 一致。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N28",
-      "limitation": "中文临床文档模板：应用内「技能 → 成稿」这条链路没有真机读数",
+      "limitation": "中文临床文档模板：真实模型读技能正文并写成稿这一步没有读数（应用内链路已有真窗口读数）",
       "verdict": "narrowed",
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
-      "note": "缺口比 12-03 小了一块：四份模板与离线结构校验已落地（`resources/skills/zh-clinical-documents`），草稿引文占位在真窗口里有了核验入口（`e2e/certification/draft-citation-check.spec.ts`，1 passed）。仍未取的读数：在应用内从技能打开到模型成稿、再到打开成稿的完整链路 —— 本机只证明了脚本与预览，没有证明入口。",
+      "note": "缺口再小一块：应用内「技能 → 成稿」的入口在真窗口里读出来了（`e2e/certification/skill-to-draft.spec.ts`，1 passed：`/` 弹出 中文临床文档模板 → 选中为 `data-skill-id` chip → 该回合到 agent 的提示带 `Use the following skill(s) for this task: zh-clinical-documents`，无 chip 的对照回合为 `(none)` → 成稿就是技能自带的模板文件，16 章 / 11 处占位 / 6 键，条带 11/6，核验 0 linked · 6 not linked）。仍缺：真实模型读技能正文并写成稿的一次读数 —— 本条用例的提供方是 E2E 夹具，需要真 key；本机没有，写原因不写 0。",
       "evidence": [
         "path:resources/skills/zh-clinical-documents/templates/contract.json",
-        "path:docs/evidence/2026-12-08-draft-citation-check.md"
+        "path:docs/evidence/2026-12-08-draft-citation-check.md",
+        "path:e2e/certification/skill-to-draft.spec.ts",
+        "path:docs/evidence/2026-12-08-skill-to-draft-chain.md"
       ]
     },
     {
@@ -122,7 +146,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "全仓（除本台账自身）`LitQA` / `CORE-Bench` 零命中；仓里的 `sci-bench` 是自建基准，不替代这一项。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N30",
@@ -131,7 +157,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "`airgap` / `air-gapped` 在 `src`、`scripts`、`.github` 零命中。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N31",
@@ -140,7 +168,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "仍无脱敏数据集、判分脚本与基线分数；本轮只动了模板与占位核验，不涉及这一项。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     },
     {
       "id": "N32",
@@ -149,7 +179,9 @@
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
       "note": "分段能力里 N30（断网安装）与 N20 之外的环节仍未接成一条；贯通读数依旧不存在。",
-      "evidence": ["path:docs/capability-ledger.json"]
+      "evidence": [
+        "path:docs/capability-ledger.json"
+      ]
     }
   ]
 }

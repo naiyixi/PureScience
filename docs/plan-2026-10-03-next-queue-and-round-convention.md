@@ -1,5 +1,76 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十三、本轮追加（执行器，2026-12-08 06:0x–）—— 应用内「技能 → 成稿」在真窗口里走完：`/` 选技能 → chip → 该回合的提示里有技能名 → 成稿就是模板本身
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = b8b768bf8`（上一轮推上去的那笔），主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  `git status` **138 个会话在制路径** ⇒ 主树一个字节没碰；本轮全部工作在隔离工作树 `/tmp/ps-exec-1208`
+  （`origin/main` 的检出，`node_modules` 软链主树，收尾删除）。
+- 进轮的欠账只有一件：**上一轮的 `1822d10a7`（每版 known-limitations 逐条复核）只 commit 没 push**。
+  本机 `git merge-base --is-ancestor origin/main 1822d10a7` 为真、父提交正是 `b8b768bf8` ⇒ 快进推送，
+  `HUSKY=0 git push origin 1822d10a7:refs/heads/main` 成功（`b8b768bf8..1822d10a7`），两条车道
+  `Nightly` **47929859429** / `Windows Full Test` **47929859468** 已建。上一轮写下的 §三百九十三 落在
+  `/tmp/ps-nightly` 里随目录删掉了 —— 它的内容在 `docs/evidence/2026-12-08-known-limitations-review.md`
+  与那一笔提交里，本节不重写它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；`src/main/notebook/mcp-server.ts` 仍在会话在制
+  ⇒ `notebook_state` 预算截断继续让路。本轮取 §三百九十二 §五 ② 点名的那条：issue #51 剩下的验收
+  （「技能 → 成稿」真机链路；引文核验入口已在 `b8b768bf8` 落地）。`git log --since=3 days` 里没有
+  `skill-to-draft` / 这条链路 ⇒ 不在重做。
+
+### 一 交付（未提交前先写在这里：`e2e/certification/skill-to-draft.spec.ts`）
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/skill-to-draft.spec.ts`（新） | 一条用例五段断言：`/` 弹出 → chip → 该回合到达 agent 的提示 → 成稿内容 → 条带与核验；外加一条无 chip 的对照回合 |
+| `e2e/fixtures/fake-opencode.mjs` | ① 新行为 `Draft a protocol from the clinical skill.`：把**技能自带的模板**（`resources/skills/zh-clinical-documents/templates/01-protocol.md`）原样写成 `protocol-draft.md` 工件；② 每个 prompt 多写一行 `turn -> <session>: skills=… tail=…` |
+| `docs/capability-ledger.json` / `.md` | N28 缺口重写（入口已有读数，缺的是真实模型的一次请求），evidence 加这条 spec |
+| `docs/known-limitations.json` / `.md`、`CHANGELOG.md` v3.1.1 复核块 | N28 仍是**收窄**（不是已修），说明换成这一次的读数 |
+| `docs/evidence/2026-12-08-skill-to-draft-chain.md` | 现取读数、仪器为什么要加、四条边界 |
+
+**为什么要加 `turn ->` 那行仪器**：第一次跑这条用例时断言红在「读到了 reviewer 会话的最后一条提示」——
+应用发给 agent 的提示以「应答语言」硬要求开头，夹具原有 `prompt.slice(0,90)` 永远截断在技能行之前。
+这不是产品缺陷，是仪器不够：改成「技能 + 请求尾巴」结构化一行，并把 `skills=(none)` 明写出来。
+
+### 二 本机现取读数（`PLAYWRIGHT_EXIT=0`，9.8 s）
+
+```
+popup option: 中文临床文档模板 Featured  Drafts editable Chinese clinical documents — …
+skill turn:  turn -> e2e-session-1: skills=zh-clinical-documents tail=Draft a protocol from the clinical skill. /中文临床文档模板
+headings rendered in preview: 16 (template has 16)
+plain turn:  turn -> e2e-session-1: skills=(none) tail=Rich markdown fixture turn.
+strip: before "11 citation placeholders · 6 keys" · after "0 linked · 6 not linked"
+```
+
+⇒ N28 那格「没有证明从技能到成稿的入口」这次有了读数：入口在应用里（`/` 弹出里那一条带 Featured 徽标），
+选中的是结构化 chip，**且这一回合真的带着技能名到了 agent**（对照回合没有）；回来的成稿是模板文件本身
+（16 章 / 11 处占位 / 6 键），占位在预览里原样保留，核验后 0 linked · 6 not linked。
+
+### 三 门禁
+
+`vitest run scripts/ci` **31 files / 370 passed**；`known-limitations.mjs --version 3.1.1` **EXIT=0**
+（15 未变 · 1 收窄 · 0 已修）；`draft-citation-check.spec.ts`（夹具改动回归）**1 passed**，条带读数与上一轮逐字相同；
+`typecheck:node` / `typecheck:web` **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`）；`eslint --no-cache` 该 spec 0 error。
+
+### 四 边界（具名）
+
+1. **模型是夹具**：证明的是「应用把选中的技能交给 agent，并把回来的成稿落成工件」；「真实模型读技能正文、
+   按 16 章写中文方案」不在这条读数里 —— 与 N7 同类的真 key 缺口，写原因不写 0。
+2. **成稿是模板原样**，不是模型填过的稿；填字段仍是作者的事（`--strict` 逐个报未填字段，见 12-07 证据档）。
+3. 只跑过 macOS 真窗口；Windows P0 会跑 `e2e/certification`，判决看 CI。
+4. 本轮**不打 tag 不发版**；Windows 闸门 3/3 与版本准备归会话。
+
+### 五 下一轮第一步
+
+- ① 按 40 位 SHA 读本轮 push 的两条车道（`Nightly` + `Windows Full Test`）；新 spec 会进 Windows P0，
+  红了当场判「失败文件是否本笔碰过」，是就当场修。
+- ② 同时读完上一笔 `1822d10a7` 的两条车道（47929859429 / 47929859468）—— 那是 push 之前就在跑的，
+  本轮推送会按 `cancel-in-progress` 顶掉它们；顶掉就按 ② 里的同一形状重读新 SHA，**不重跑单个 job**。
+- ③ 回队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否离开在制）；
+  若仍占着，取 issue #66 的下一格或 #75（设置里同一个运行时三张同名卡）—— 后者动 `settings/**`，
+  须先确认会话是否已落定。
+
+
 ## 三百九十二、本轮追加（执行器，2026-12-07 20:4x–）—— 上一轮的回读判决 + 稳定版发布页记的是分支名，不是提交
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

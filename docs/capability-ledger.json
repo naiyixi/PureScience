@@ -583,9 +583,10 @@
       "plan": "P18",
       "evidence": [
         "path:resources/skills/zh-clinical-documents/SKILL.md",
-        "path:docs/evidence/2026-12-08-draft-citation-check.md"
+        "path:docs/evidence/2026-12-08-draft-citation-check.md",
+        "path:e2e/certification/skill-to-draft.spec.ts"
       ],
-      "gap": "四份模板（方案 16 章 / 伦理 11 / 统计分析计划 14 / 病例系列 12）与离线结构校验已落地（resources/skills/zh-clinical-documents，`--check` 四份全过）；草稿里的 `{{cite:键}}` 在真窗口有了核验入口（e2e/certification/draft-citation-check.spec.ts，1 passed：3 处占位 / 2 键 → 1 linked · 1 not linked）。仍缺：应用内「技能 → 成稿」的完整链路没有真机读数（只证明了脚本与预览，没证明从技能打开到模型成稿的入口）",
+      "gap": "四份模板（方案 16 章 / 伦理 11 / 统计分析计划 14 / 病例系列 12）与离线结构校验已落地（resources/skills/zh-clinical-documents，`--check` 四份全过）；草稿里的 `{{cite:键}}` 在真窗口有了核验入口（e2e/certification/draft-citation-check.spec.ts，1 passed：3 处占位 / 2 键 → 1 linked · 1 not linked）；应用内「技能 → 成稿」的入口也在真窗口读出来了（e2e/certification/skill-to-draft.spec.ts，1 passed：创作器 `/` 弹出 中文临床文档模板 → 选中的是 `data-skill-id` 结构化 chip → 该回合到达 agent 的提示里带 `Use the following skill(s) for this task: zh-clinical-documents`（同一条用例的无 chip 对照回合为 (none)）→ 回来的成稿是技能自带的模板文件本身（16 章、11 处引文占位 6 键），预览里占位原样保留，条带读数 11/6，核验后 0 linked · 6 not linked）。仍缺：真实模型读技能正文并写成稿的一次读数（E2E 的提供方是夹具，需真 key）",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
