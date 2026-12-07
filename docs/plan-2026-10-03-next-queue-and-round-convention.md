@@ -1,5 +1,76 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十二、本轮追加（执行器，2026-12-07 20:4x–）—— 上一轮的回读判决 + 稳定版发布页记的是分支名，不是提交
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = d5a97e6ba`；主检出仍在 `probe/upgrade-instrument-and-sweep`、`git status` **138 个会话在制路径**
+  ⇒ 主树一个字节没碰；全部工作复用隔离工作树 `/tmp/ps-nightly`（`d5a97e6ba`，`node_modules` 软链主检出）。
+- 进轮 `gh run list`：`Nightly` 47802816261 / 上一笔 47781281248 均 completed，无在飞车道 ⇒ 本轮推送不取消任何判决。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无「≥3 天无人动」项；`src/main/notebook/mcp-server.ts`
+  **仍在会话在制**（`notebook_state` 预算截断这只得继续让路）⇒ 取上一轮 §三百九十一 §五 ③ 自己写下的小件：
+  稳定版 `release.yml` 的 `target_commitish`。`git log --since=3 days` 无这条修复 ⇒ 不在重做。
+
+### 一 上一轮回读（现取，`dce48aa43a44f106a988104e419cd7a18b7a6fe0`）
+
+| 项 | 读数 |
+| --- | --- |
+| 回读派发 run **47802816261**（`workflow_dispatch`，head `dce48aa43`） | **success**；`Verify` + 四平台 `Build` + `publish`（job `146629127530`）全 success |
+| `gh release view nightly` | `tagName=nightly`、**`targetCommitish=dce48aa43a44f106a988104e419cd7a18b7a6fe0`**、10 个资产全部 `zerolink-purescience-3.1.1-nightly.gdce48aa-*` ⇒ **nightly 页已指向 `dce48aa4`**（上一轮缺的那条读数补上了） |
+| 同一跑的 Windows P0（job `146583001913`，日志 `12:21:05Z`） | **`electron P0 reading: passed`** |
+| `node scripts/windows-gate-streak.mjs --need 3 --limit 4 --json` | **`streak: 3`、`satisfied: true`**；credited = `47802816261` / `47781281248` / `47739201473`，最近一次 failed 是 `47714923240` ⇒ **Windows 发版闸门已是 3/3** |
+
+⇒ §三百九十一 的两条尾巴（publish 判决、P0 连续数）**都已结案**；这一轮开始没有「先补上一轮」的欠账。
+
+### 二 交付：发布页记录的必须是提交，不是分支
+
+**缺口（线上现取）**：`v3.0.0` 与 `v3.1.1` 的 `target_commitish` 都是 `main`，而两个标签分别是
+`c1dade302…` 与 `0f77bf704…` ⇒ 这个字段回答不了「发布了什么」；`nightly` 已写提交（§三百八十九 的收尾），
+差距只在本工作流从没给值。
+
+| 文件 | 改动 |
+| --- | --- |
+| `scripts/ci/release-record-commit.mjs`（新） | `resolve`：`/commits/{tag}` 解析标签（该端点把附注标签解到提交；`/git/refs/tags/{tag}` 只会给标签对象的 sha），标签不存在则回落「本次构建的提交」；`verify`：回读发布页与标签提交，分支名单独具名 |
+| `.github/workflows/release.yml` | 上传前 `Resolve the commit the release must name`（`id: release-commit`）；上传 action 加 `target_commitish: ${{ steps.release-commit.outputs.sha }}`；作业**末尾**加回读门（`if: always()`，在正文/签名披露/两条下游 dispatch 之后） |
+| `scripts/ci/release-record-commit.test.ts`（新） | 13 例：附注标签解引用、404 才算「标签不存在」、403 不许当 404、分支名与错提交分别具名、缺标签不比较 |
+| `scripts/ci/release-workflow.test.ts` | +2 例：`target_commitish` 必须来自 `steps.release-commit.outputs.sha`（禁 `ref_name`/`main`）；回读门在签名披露之后且 `if: always()` |
+| `docs/evidence/2026-12-07-release-record-names-a-commit.md` | 三次线上读数 + 三个草稿探测 + 修法与边界 |
+
+**先量再改（受控探测，三次草稿 Release，全部按 id 删净）**：给值时两种路径都原样存下（标签已存在 / 由发布
+创建，均回 `c1dade302…`）；不给值时回 `main`。⇒ 回读门可以判红，值是我们给的。收尾现查：草稿 `drafts=0`、
+`git/refs/tags` 无 `probe-` 引用。
+
+### 三 本机现取读数
+
+| 项 | 读数 |
+| --- | --- |
+| `resolve --tag v3.1.1` | `0f77bf704e4ac091508258d431ad9a9d88f8b575 (tag)`，EXIT=0（标签对象是 `fbf0d79e9`，没有被当成提交） |
+| `verify --tag v3.1.1`（修复前的线上页） | EXIT=**1**，`::error::the release records the ref "main", not a commit — … (the tag points at 0f77bf704e…)` |
+| 两个用例文件 | 2 files / **18 passed** |
+| `vitest run scripts/ci` | 30 files / **354 passed** |
+| 变异（`target_commitish` 改回 `main`） | 工作流 1 failed / 4 passed；还原后 5 passed |
+| 变异（`judgeReleaseRecord` 恒 ok） | 脚本 5 failed / 8 passed；还原后 13 passed |
+| `eslint --no-cache` 三文件 | 0 error / 0 warning |
+| 双 typecheck（node / web） | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`） |
+
+### 四 边界（具名）
+
+1. **工作流两步都还没有 CI 读数**：`release.yml` 只在 `v*` tag 或带 `release_tag` 的 dispatch 上跑，
+   下一版稳定发布是第一趟；判据是日志里 `release record: <tag> resolves to <sha>` 与
+   `release record: the record names the tag's commit <sha>` 两行。
+2. **判红在资产已发出之后**：门不阻止发布，只阻止「记录错了还算成功」；不重跑单个 job 的纪律不受影响。
+3. 探测只用草稿 Release，没有 PATCH 任何已发布页面；「已发布页面 PATCH 后的字段形状」不在本轮读数内。
+4. 只补稳定版写入路径；nightly 的读法（`finalize` 一次 PATCH 写 body + target_commitish）不变。
+5. `notebook_state` 预算截断仍未开工（`mcp-server.ts` 在会话在制），继续让路。
+
+### 五 下一轮第一步
+
+- ① 读本轮 push 的两条车道（按 40 位 SHA：`Nightly` + `Windows Full Test`）；`Nightly` 只验 `.github/**` 不红，
+  发布记录门**不会**在这条车道上跑（它不是 `v*` tag）—— 那两步的第一趟真跑在下一版稳定发布。
+- ② 回队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否离开在制）；
+  若仍占着，取 issue #51 剩下的验收（「技能 → 成稿」真机链路 / 引文核验入口），或 P19 benchmark 子集（受网络约束）。
+- ③ Windows 闸门已 3/3，发版前置只差会话那边的版本准备；执行器不打 tag、不发版。
+
 ## 三百九十一、本轮追加（执行器，2026-12-07 16:3x–）—— P18 中文临床文档模板 v1 落地：空白骨架 + 离线结构校验（接上一轮断点）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
@@ -5689,6 +5760,11 @@ Build/notarize-mac/publish 全 skipped ⇒ **连发布页都没有**，同一批
 （`--list/--check/--template/--strict`），`templates/contract.json` 为唯一契约来源，守卫
 `src/main/skills/zh-clinical-documents.test.ts`；**这一条不许重做**（骨架不含取值、`--check` 只验结构）。
 未取的读数：应用内「技能 → 成稿」一次完整真机链路（具名在 §三百九十一 §三 2）。
+
+**稳定版发布记录必须写提交（执行器，2026-12-07，§三百九十二）**——`scripts/ci/release-record-commit.mjs`
+（`resolve`/`verify`）+ `release.yml` 上传前解析、上传时 `target_commitish`、作业末尾回读门；
+13+2 例守卫。**这一条不许重做**；唯一未取的读数是下一版稳定发布的第一趟日志
+（`release record: … resolves to …` / `the record names the tag's commit …`，见证据档 §五 1）。
 
 ### B. 大件（每件需要多轮；排在 A 之后，单独立项推进）
 

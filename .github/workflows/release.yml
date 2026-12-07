@@ -389,6 +389,21 @@ jobs:
       # `*-mac.yml` covers the merged latest-mac.yml (the file the app polls) plus the per-arch
       # arm64/x64-mac.yml intermediates it was built from. Blockmaps are win/linux only (mac does
       # full-zip updates in v1).
+      # The release page records which commit it shipped in `target_commitish`. Left unset, GitHub
+      # fills that field with the default branch's name: measured 2026-12-07, v3.0.0 and v3.1.1 both
+      # answer `main` although their tags are two different commits (c1dade302 / fbf0d79e9). A branch
+      # moves, so the record cannot say what shipped. Name the commit instead — the tag's own commit
+      # when it exists, or the commit this run is building when the release has to create the tag.
+      # The post-publish gate at the end of this job reads the value back and fails closed on a ref.
+      - name: Resolve the commit the release must name
+        id: release-commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: >-
+          node scripts/ci/release-record-commit.mjs resolve
+          --tag "$RELEASE_TAG" --head "$GITHUB_SHA"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3
         # Best-effort on purpose (measured on the nightly lane, 47551863483): the action uploads the whole
@@ -398,6 +413,8 @@ jobs:
         continue-on-error: true
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
+          # Not the commitish default (the default branch): the record must name a commit.
+          target_commitish: ${{ steps.release-commit.outputs.sha }}
           name: PureScience ${{ inputs.release_tag || github.ref_name }}
           draft: false
           prerelease: false
@@ -540,3 +557,16 @@ jobs:
           echo "Recover by hand: gh workflow run macos-upgrade-smoke.yml -f previous_tag=$PREVIOUS -f next_version=$VERSION -f simulate_tag=v$VERSION"
           echo "Do NOT re-run this job: it would upload the release assets a second time."
           exit 1
+
+      # Last, so the page is complete (notes + signing disclosure written, both lanes armed) before
+      # this judges it. Fails closed on a ref name: `main` is the value the release API fills in when
+      # nobody names a commit, and it is what v3.0.0/v3.1.1 recorded. `always()` because a wrong record
+      # is still wrong when an earlier step in this job went red for an unrelated reason — and this is
+      # the reading a later release audit will look for.
+      - name: The release record must name the tag's commit, not a branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: >-
+          node scripts/ci/release-record-commit.mjs verify --tag "$RELEASE_TAG"

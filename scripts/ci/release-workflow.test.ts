@@ -8,6 +8,7 @@ import { REQUIRED_PUBLISHED } from './verify-published-assets.mjs'
 
 type Step = {
   name?: string
+  id?: string
   if?: string
   run?: string
   uses?: string
@@ -87,5 +88,49 @@ describe('Release workflow', () => {
     // github.ref_name alone would verify (and repair) the wrong page on a dispatch.
     const verify = publishSteps().find((step) => step.run?.includes('verify-published-assets.mjs'))
     expect(verify?.env?.RELEASE_TAG).toBe('${{ inputs.release_tag || github.ref_name }}')
+  })
+
+  it('names a commit in the release record instead of the default branch', () => {
+    // Measured 2026-12-07: v3.0.0 and v3.1.1 both record `target_commitish=main` although their tags
+    // are different commits (c1dade302 / fbf0d79e9). The default branch moves, so the record cannot say
+    // what shipped. The field must come from the resolver step, and that step must read the tag's own
+    // commit (falling back to the built commit only when the release has to create the tag).
+    const upload = publishSteps().find((step) =>
+      step.uses?.startsWith('softprops/action-gh-release@')
+    )
+    expect(upload?.with?.target_commitish).toBe('${{ steps.release-commit.outputs.sha }}')
+    expect(String(upload?.with?.target_commitish)).not.toMatch(
+      /ref_name|inputs\.release_tag|^main$/
+    )
+
+    const resolver = stepIndex(
+      (step) => step.run?.includes('release-record-commit.mjs resolve') === true
+    )
+    expect(resolver, 'the resolver must run').toBeGreaterThanOrEqual(0)
+    expect(resolver, 'the resolver must run before the upload names the commit').toBeLessThan(
+      stepIndex((step) => step.uses?.startsWith('softprops/action-gh-release@') === true)
+    )
+    const resolveStep = publishSteps()[resolver]
+    expect(resolveStep?.id).toBe('release-commit')
+    expect(resolveStep?.env?.GH_TOKEN).toBe('${{ github.token }}')
+    expect(resolveStep?.env?.RELEASE_TAG).toBe('${{ inputs.release_tag || github.ref_name }}')
+    expect(resolveStep?.run).toContain('--head "$GITHUB_SHA"')
+  })
+
+  it('reads the record back after the page is complete and fails on a ref name', () => {
+    const disclosure = stepIndex(
+      (step) => step.run?.includes('mac-signing-status.mjs disclose') === true
+    )
+    const judge = stepIndex(
+      (step) => step.run?.includes('release-record-commit.mjs verify') === true
+    )
+    expect(judge, 'the record gate must run').toBeGreaterThanOrEqual(0)
+    expect(judge, 'the page must be written (notes + signing) before it is judged').toBeGreaterThan(
+      disclosure
+    )
+    const judgeStep = publishSteps()[judge]
+    expect(judgeStep?.if).toBe('always()')
+    expect(judgeStep?.run).toContain('--tag "$RELEASE_TAG"')
+    expect(judgeStep?.env?.RELEASE_TAG).toBe('${{ inputs.release_tag || github.ref_name }}')
   })
 })
