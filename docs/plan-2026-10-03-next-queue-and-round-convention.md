@@ -1,5 +1,89 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十、本轮追加（执行器，2026-12-07 11:0x–）—— 关窗那三条回声：读不到就保持原状态，门继续判红
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = bc3c319b4`（上一轮 docs 判决）。主检出仍在 `probe/upgrade-instrument-and-sweep`
+  @ `5eefd84eb`，会话在制路径仍在（`git status` 138 个）⇒ **一个字节没碰**；全部工作复用
+  `/tmp/ps-nightly`（`bc3c319b4` 的隔离工作树，`node_modules` 软链主检出）。
+- 进轮 `gh run list` 现查无在飞车道（`Nightly` 47714923240 / `Windows Full Test` 47714923128 均 completed）
+  ⇒ 本轮推送不取消任何人的判决。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无「≥3 天无人动」项 ⇒ 取上一轮
+  §三百八十九 §六 自己具名立案的单元（Windows P0 的关窗回声）。`git grep` 三处仍是裸 `await`、
+  `git log --since=3 days` 无这条修复 ⇒ 不在重做。
+
+### 一 读数（现取 `gh api .../actions/jobs/146293458868/logs`）
+
+`Nightly` run **47714923240** 的 `build / Build windows-x64`：P0 结算 `failed`（`1 failed`，`131 passed (47.2m)`），
+失败点是夹具的失败门在 `ElectronAppHarness.dispose` 处抛出（`storage-migration.spec.ts:37`，两处
+`00:18:14` / `00:19:49`）。三条 pageerror 各自点名通道：
+
+```
+specialist:get-handoff-events → Application caller lease registry is disposed.
+compute:jobs:list              → No handler registered
+specialist:list                → No handler registered
+```
+
+三条都是 `void` 起的观测性读取：窗口关闭时主进程先撤调用方租约与 IPC 处理器，渲染层最后一次读的
+拒绝没有接收方 ⇒ 未处理 rejection ⇒ `pageerror` ⇒ 门判红。测试体本身没有断言失败。
+
+### 二 交付（`300672c69`，已推 main）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/renderer/src/stores/session-job-store.ts` | `hydrate` 的读包 try/catch：读不到就保持未 hydrate（`isLoaded=false`、`hydratedSessionId` 空），下一次挂载重读 |
+| `src/renderer/src/stores/specialist-store.ts` | `load` 的读包 try/catch：读不到就保持未加载，下一次挂载/目录变更重读 |
+| `src/renderer/src/pages/workspace/handoff-lifecycle-source.ts` | `IpcHandoffLifecycleClient.load` 的读包 try/catch：已合并的快照原样保留（投影只读，不清空） |
+| 三份用例 | 各一条「读 reject ⇒ 仍 resolve 且状态不变」的断言（钉住「拒绝不许逃出去」） |
+| `docs/evidence/2026-12-07-renderer-shutdown-echoes.md` | 现取日志、三处调用形状、修法与边界 |
+
+**不改门**：门继续对窗口存活期的任何 `pageerror` 判红 —— 修的是「产品不该产生未处理 rejection」，
+不是「门不该看见它」。真断链（处理器缺失但窗口还活着）仍会被抓到。
+
+### 三 判据（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 三个用例文件 | **3 files / 20 passed**（新增 3 例） |
+| 变异（三个实现退回原样、只留新用例） | **3 failed / 17 passed** —— 三条断言真的在守这件事 |
+| `src/renderer/src/pages/workspace` + `App.test.tsx` + `RemoteJobBadge.render.test.tsx` | **183 files / 1994 passed** |
+| 双 typecheck（node / web） | **0 / 0** |
+| `eslint --no-cache` 六个改动文件 | **0 error / 0 warning** |
+| 本机 e2e `playwright test e2e/certification/storage-migration.spec.ts`（修复后构建） | **3 passed (45.5s)**；**修复前同一份 spec 也是 3 passed** ⇒ macOS 复现不出这条 Windows 回声（如实记：本机不是复现环境） |
+
+### 四 边界（具名）
+
+1. **本机不复现**：修复前 macOS 上同一份 spec 3 passed。所以「修好」的唯一判据是下一次 Windows P0 的
+   `pageerror` 计数为 0（本次 push 的 `Nightly` windows-x64 那一格，读数见 §五）。
+2. 只修了门点名的三个通道；渲染层还有别的 `void` 读（`notebook:state` 一族等），若下一趟 Windows P0
+   再点名，按同一形状补，不预先改动未观测到的通道。
+3. 不把门改成「关窗后不判红」：那会让关窗期真正的缺陷（例如本该完成的持久化冲刷）一起失声。
+
+### 五 本次 push 的判决（现取，`300672c69718b341d57d80ac53f19b6d2fa72e6c`）
+
+> 本节由 2026-12-07 14:1x 那一轮补写：上一轮把代码推了（`300672c69`）但这一节只留在 `/tmp/ps-nightly`
+> 的工作树里、没有提交（`origin/main` 当时只有代码那一笔）⇒ 判决由本轮按 40 位 SHA 现取补齐，不靠回忆。
+
+| 项 | 读数 |
+| --- | --- |
+| `Nightly` run **47739201473** | **success**：`Verify`、四平台 build、`publish`（job `146403475129`）全 success |
+| `publish` 日志逐行 | `nightly assets: 10/10 verified from naiyixi/PureScience@nightly` → `10/10 present and matching` → `10 expected asset(s), 8 stale to drop` → `nightly → 300672c69718…` → `notes and target_commitish name the commit the tag now points at` |
+| Windows P0（job **146374533744**，日志 `04:07:51Z`） | **`electron P0 reading: passed`**；`135 passed (39.2m)` / `17 skipped` / **0 failed / 0 flaky** |
+| 同一份日志里 `renderer pageerror` 计数 | **0**（上一趟是 3 条，逐条正是门点名的三个通道） |
+| `storage-migration` 三条用例 | `:37` / `:74` / `:117` 三条在 `04:04:39`–`04:05:15` 全部跑完并通过（上一趟红的正是 `:37`） |
+| `Windows Full Test` run **47739201412** | **success**（8/8 分片） |
+
+⇒ §四 第 1 条要求的那条判据（「修好」的唯一判据是 Windows P0 的 `pageerror` 计数为 0）**已取到 0**，
+本机不复现这件事因此不再是缺口。Windows 闸门连续数从上一趟的 0/3 起算，本趟是 **1/3**（判据是那行读数，
+不是作业结论；还差两趟才满足发版前置）。
+
+### 六 下一轮第一步
+
+① 若 §五 的 Windows P0 仍红，先按新的通道名补同一形状（不重跑单个 job）；若已绿，闸门记 1/3。
+② 回队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否已离开会话在制）
+或 P18 中文临床模板 v1。
+
 ## 三百八十九、本轮追加（执行器，2026-12-07 07:1x–）—— 403 定因落地：tag 交还给 action，两个 publish 串行，上一轮那条红用例是谓词写错
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
