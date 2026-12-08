@@ -49,6 +49,19 @@ const child = spawn(plan.file ?? '/bin/sh', args, …)   // ← Windows 上也 s
 | lint | 六个改动文件 `eslint --no-cache` **0 problem** |
 | `build:e2e` | ✓ built in 22.78s |
 
+### 复跑（本机现取，2026-12-09 04:15 CST，同一棵树 `d3765a13b`）
+
+```
+[builtin-tool] first row detail: … wrote 36 bytes to agent-note.csv
+[builtin-tool] failed row: purebio · read Failed
+[builtin-tool] edited bytes=36 equals="true"
+[builtin-tool] search result to the model: agent-note.csv:3: treated,3
+[builtin-tool] list result to the model: agent-note.csv\t36
+[builtin-tool] shell result to the model: "exit 0\nstdout:\n36"
+[builtin-tool] shell row: purebio · shell
+  1 passed (22.8s)
+```
+
 ### 变异证据（证明断言活着，不是摆设）
 
 | 变异 | 结果 |
@@ -85,8 +98,31 @@ Tests  2 failed | 2475 passed | 37 skipped (2514)
 1. **Windows 上没有 fence，只有 shell**：`kind: 'none'` 不变，`description` 逐字写
    `no process sandbox on win32: the command runs through <comspec>, and the permission gate is the only fence`。
    这一格不是「Windows 也有沙箱」，是「Windows 至少能执行」。真正的 fence（AppContainer / Job Object 之类）不在本单元。
-2. **Windows 读数的第一份已经拿到**（见 §三 末）：三条 win32 真机用例在 `Windows Full Test` 上全绿；
-   六回合 spec 的 win32 分支仍等 Nightly 的 P0 车道，落地后再追加，不在读数前写通过。
+2. **Windows 上六回合 spec 的 shell 回合已经拿到真机读数**（2026-12-08T18:32Z，`d3765a13b`）：
+
+   `Nightly` run `48122907204`，head `d3765a13b2de2e3f8184843ab204bc7c2a8a987d`，
+   `build / Build windows-x64`（job `147695356396`）= **success**；预热三份归档（`sha256 ok`）；P0 逐字：
+
+   ```
+     18 skipped
+     142 passed (1.2h)
+   electron P0 reading: passed
+   ```
+
+   第 6 回合在 Windows 上逐字（`%~zI` 走 `cmd.exe /d /s /c`）：
+
+   ```
+   [builtin-tool] list result to the model: agent-note.csv	36
+   [builtin-tool] shell result to the model: "exit 0\nstdout:\n36"
+   [builtin-tool] shell row: purebio · shell
+   ```
+
+   ⇒ **exit 0，读到的字节数与磁盘一致（36），不是 127、也不是空**。同一 head 的 `Windows Full Test`
+   （run `48122906821`）**8/8 分片 success**，`defbf4af6` 上那两条红（windows_sensitive 未登记、POSIX 探针
+   EFTYPE）在 `d3765a13b` 已修掉。这是 **1/1 份**读数，Windows 闸门要 3 份才满足，本单元不声称闸门状态变化。
+   同一 run 的 `Build macos-x64`（job `147695356665`）红在 `Install dependencies`，注释逐字
+   `The hosted runner lost communication with the server…`、日志 API 回 `BlobNotFound`（正文取不到）⇒
+   按 runner 基础设施掉线定性，不据此改代码；`macos-arm64` 同一步骤 success，其 P0 读数本单元写入时未出。
 3. **`verbatim: true` 只对 cmd.exe 的引号语义负责**：node 默认会把参数里的 `"` 转义成 `\"`，cmd 不认；
    `windowsVerbatimArguments` 让命令按原样进命令行。代价是调用方不能再依赖 node 的自动加引号——这是 cmd 的语义，
    不是本模块的疏忽。
