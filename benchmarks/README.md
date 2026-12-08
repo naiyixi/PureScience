@@ -19,6 +19,32 @@ without spending tokens.
 - **Digest**: `sha256 f2aa69da0f78023342aeb977d774eae6f08f88f1819a74e2c1e725769b2701f6`
 - **Item shape**: `{id, exam_type, exam_class, exam_subject, question, options, answer}`.
 
+## `pubmedqa-30.jsonl`
+
+- **Source**: [pubmedqa/pubmedqa](https://github.com/pubmedqa/pubmedqa) — `data/ori_pqal.json` (1,000 items,
+  downloaded 2026-12-08). **License**: MIT per that repository.
+- **Subset rule**: deterministic and label-stratified — the first **10 items per `final_decision`**
+  (`yes` / `no` / `maybe`) in file order → 30 items. PubMedQA's natural test distribution is heavily
+  "yes"; stratifying on purpose makes the score *harder* than the benchmark's own distribution, so this
+  number is **not** comparable to published PubMedQA accuracy.
+- **Prompt shape**: question + concatenated contexts truncated to 4,000 characters with an explicit
+  truncation marker, then `Is the answer yes, no, or maybe?`. Options are `A=yes, B=no, C=maybe`.
+- **Result (2026-12-08, `deepseek-chat`, one run)**: **17/30 = 56.7 %** — per option: yes **10/10**,
+  no **5/10**, maybe **2/10**. The model answers "yes" reliably and "maybe" almost never, which is the
+  interesting part and the reason the per-option table is reported.
+- Log: `docs/bench-runs/2026-12-08-pubmedqa-30.jsonl`.
+
+## `mmlu-college-biology-30.jsonl`
+
+- **Source**: MMLU (`cais/mmlu`, config `college_biology`, `test` split) read through the HuggingFace
+  datasets-server rows API, 2026-12-08. **License**: MIT (MMLU).
+- **Subset rule**: the first **30 rows** of that split, in dataset order.
+- **Result (2026-12-08, `deepseek-chat`, one run)**: **29/30 = 96.7 %**.
+- Log: `docs/bench-runs/2026-12-08-mmlu-college-biology-30.jsonl`.
+- Caveat that belongs next to the number: college-level biology multiple choice is close to the ceiling
+  for current frontier models, so a 30-item slice at 96.7 % mostly says "this subject is easy", not
+  "the model is at 96.7 % on MMLU".
+
 ## Running it
 
 ```bash

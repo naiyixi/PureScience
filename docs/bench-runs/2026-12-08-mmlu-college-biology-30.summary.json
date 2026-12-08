@@ -1,0 +1,41 @@
+{
+  "bench": "mmlu-college-biology",
+  "runner": "public-benchmark-runner/1",
+  "itemsFile": {
+    "path": "benchmarks/mmlu-college-biology-30.jsonl",
+    "sha256": "354b836bd5f365eb7f6f5c3ac0064df421a1883d8263298d926475a01880d865",
+    "available": 30
+  },
+  "subset": 30,
+  "endpointHost": "api.deepseek.com",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-08T11:50:28.591Z",
+  "selfRun": true,
+  "note": "Self-run subset for acceptance. Not an official benchmark result and not a ranking.",
+  "finishedAt": "2026-12-08T11:50:45.166Z",
+  "total": 30,
+  "correct": 29,
+  "accuracy": 0.9666666666666667,
+  "unparseable": 0,
+  "perOption": {
+    "C": {
+      "total": 12,
+      "correct": 12
+    },
+    "A": {
+      "total": 8,
+      "correct": 7
+    },
+    "B": {
+      "total": 4,
+      "correct": 4
+    },
+    "D": {
+      "total": 6,
+      "correct": 6
+    }
+  },
+  "wrong": [
+    "mmlu-college_biology-004"
+  ]
+}

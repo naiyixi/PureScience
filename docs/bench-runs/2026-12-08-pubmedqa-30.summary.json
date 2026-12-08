@@ -1,0 +1,49 @@
+{
+  "bench": "pubmedqa",
+  "runner": "public-benchmark-runner/1",
+  "itemsFile": {
+    "path": "benchmarks/pubmedqa-30.jsonl",
+    "sha256": "2dc94707cb74f0c23e4534ae2a36c45de9856c4b5d709f260da8b641d523a2f7",
+    "available": 30
+  },
+  "subset": 30,
+  "endpointHost": "api.deepseek.com",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-08T11:47:48.654Z",
+  "selfRun": true,
+  "note": "Self-run subset for acceptance. Not an official benchmark result and not a ranking.",
+  "finishedAt": "2026-12-08T11:48:02.602Z",
+  "total": 30,
+  "correct": 17,
+  "accuracy": 0.5666666666666667,
+  "unparseable": 0,
+  "perOption": {
+    "A": {
+      "total": 10,
+      "correct": 10
+    },
+    "B": {
+      "total": 10,
+      "correct": 5
+    },
+    "C": {
+      "total": 10,
+      "correct": 2
+    }
+  },
+  "wrong": [
+    "pubmedqa-16418930",
+    "pubmedqa-26852225",
+    "pubmedqa-18847643",
+    "pubmedqa-10966943",
+    "pubmedqa-18534072",
+    "pubmedqa-26037986",
+    "pubmedqa-24183388",
+    "pubmedqa-20082356",
+    "pubmedqa-26606599",
+    "pubmedqa-25277731",
+    "pubmedqa-17179167",
+    "pubmedqa-18235194",
+    "pubmedqa-17489316"
+  ]
+}
