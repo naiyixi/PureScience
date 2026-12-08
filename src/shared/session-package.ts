@@ -90,7 +90,24 @@ export type SessionPackageManifest = {
    * 「声明 vs 重算」。老包没有这一段，接收端读作 `not-recorded`。
    */
   toolReadings?: SessionPackageToolReadings
+  /**
+   * 谁在什么授权下做的这件事：跑这个会话的模型，以及人对计划给出的那次审批。
+   *
+   * 为什么单独一段而不是塞进 `session`：`session` 描述的是"记录属于谁"，这一段描述的是"谁决定的"。
+   * 审计一页纸要回答的六项里，这两项原先只能靠接收方去猜（清单里根本没有），而两份事实都在会话文档里
+   * 躺着：`agentModel` 与 `runtimeContext.plan.approval`。缺席时（老包、或会话确实没记）不写这一段，
+   * 一页纸按 `not-recorded` 逐条点出，而不是留白让人误读成"没问题"。
+   */
+  origin?: SessionPackageOrigin
   notes: SessionPackageNoteCode[]
+}
+
+/** 一个会话的来处里"人做的决定"那一半。字段都可缺席，缺席即没记录，不等于没有发生。 */
+export type SessionPackageOrigin = {
+  /** 这一轮跑在哪个模型上（会话文档的 `agentModel`：最近一次运行时的选择）。 */
+  model?: string
+  /** 计划审批的终态。`pending` 也是事实：计划还没被拍板过。 */
+  planApproval?: 'pending' | 'approved' | 'rejected'
 }
 
 /** The one assertion every manifest must carry. Kept as a value so producers cannot vary it. */

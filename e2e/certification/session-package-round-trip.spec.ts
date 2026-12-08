@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -194,6 +195,28 @@ test('a session package can be produced from the UI and read back', async ({ app
   )
   expect(imported.result.ok).toBe(true)
   expect(imported.arrived).toBe(true)
+
+  // 5. P6：把这份包交给**独立校验器**（就是文档让接收方跑的那个脚本），一页纸必须回答六件事。
+  //    这里是同一台机器上的子进程，不是产品代码：脚本只 import node: 内置模块，跑得通就说明第三方能跑。
+  const audit = execFileSync(
+    process.execPath,
+    [join(process.cwd(), 'scripts/verify-session-package.mjs'), destination, '--markdown'],
+    { encoding: 'utf8' }
+  )
+  const six = audit
+    .split('\n')
+    .filter((line) => /^[1-6]\. \*\*/.test(line))
+    .join('\n')
+  console.log(`[p6] audit page, six questions:\n${six}`)
+  expect(audit).toContain('## The six questions')
+  expect(audit).toContain('Record vs bytes: **intact**')
+  for (const index of [1, 2, 3, 4, 5, 6]) expect(audit).toContain(`\n${index}. **`)
+  // 模型与审批来自会话文档；这一条断言的是"页面对这两项给出了答案"（哪怕是 not recorded），
+  // 而不是"这个假会话正好有模型" —— 后者是别的 spec 的命题。
+  expect(audit).toMatch(/3\. \*\*Which model\*\* — (not recorded|.+)\./)
+  expect(audit).toMatch(
+    /6\. \*\*Approvals\*\* — plan approval: (pending|approved|rejected|not recorded);/
+  )
 
   rmSync(destination, { force: true })
 })

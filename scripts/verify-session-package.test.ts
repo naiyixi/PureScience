@@ -62,6 +62,7 @@ const manifest = (): SessionPackageManifest =>
 
 const buildPackage = (options: {
   sign: boolean
+  origin?: { model?: string; planApproval?: 'pending' | 'approved' | 'rejected' }
 }): { bytes: Uint8Array; manifest: SessionPackageManifest } => {
   const transcript = strToU8('{"role":"user","text":"hi"}\n')
   const figure = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
@@ -79,6 +80,8 @@ const buildPackage = (options: {
       bytes: figure.length
     }
   ]
+
+  if (options.origin) base.origin = options.origin
 
   let files = new Map<string, Uint8Array>([
     [SESSION_PACKAGE_MANIFEST_PATH, strToU8(`${JSON.stringify(base, null, 2)}\n`)],
@@ -201,6 +204,38 @@ describe('standalone package verifier', () => {
     expect(stdout).toContain('That the run would **reproduce**')
     expect(stdout).toContain('not a second execution')
     expect(stdout).toContain('That the analysis, figures or conclusions are **correct**')
+  })
+
+  it('answers the six questions, including the model and the plan approval', async () => {
+    const { bytes } = buildPackage({
+      sign: true,
+      origin: { model: 'claude-sonnet-4.5', planApproval: 'approved' }
+    })
+    const path = await writePackage(bytes)
+
+    const { stdout } = await run('node', [verifier, path, '--markdown'])
+
+    // P6: 一页纸要能回答六件事。前四项原先就有，模型与审批是本轮补的 —— 它们来自会话文档，
+    // 不是从消息里再猜一遍。
+    expect(stdout).toContain('## The six questions')
+    expect(stdout).toContain('1. **Who** — Able <able@lab>; session `s1` in project `p1`.')
+    expect(stdout).toContain('2. **When** — exported 2026-11-29T10:00:00.000Z')
+    expect(stdout).toContain('3. **Which model** — claude-sonnet-4.5.')
+    expect(stdout).toContain('4. **What ran** — 1 messages carried, not recorded.')
+    expect(stdout).toContain('5. **Production hashes** — 2 files declared below')
+    expect(stdout).toContain('6. **Approvals** — plan approval: approved;')
+  })
+
+  it('says a fact was not recorded instead of leaving the line blank', async () => {
+    // 老包没有 `origin` 段。空白会被读成"没问题"，"我们没记"是相反的结论，必须写出来。
+    const { bytes } = buildPackage({ sign: false })
+    const path = await writePackage(bytes)
+
+    const { stdout } = await run('node', [verifier, path, '--markdown'])
+
+    expect(stdout).toContain('3. **Which model** — not recorded.')
+    expect(stdout).toContain('6. **Approvals** — plan approval: not recorded;')
+    expect(stdout).toContain('not carried by this package')
   })
 
   it('names the signature file it writes so the reader knows what to look for', () => {

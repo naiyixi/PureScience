@@ -11,7 +11,8 @@ import {
   type SessionPackageEntry,
   type SessionPackageManifest,
   type SessionPackageMode,
-  type SessionPackageNoteCode
+  type SessionPackageNoteCode,
+  type SessionPackageOrigin
 } from '../../shared/session-package'
 import { deriveSessionPackageUsage } from '../../shared/session-package-usage'
 import { SIGNATURE_FILE_NAME, signSessionManifest, type PackageSigner } from './signing'
@@ -75,6 +76,10 @@ export type SessionPackageInput = {
     file?: SessionPackageFile
     summary: SessionPackageToolReadings
   }
+  /**
+   * 谁决定的：模型与计划审批。两者都来自会话文档，不是从消息里再猜一遍；都没记时整段不写。
+   */
+  origin?: SessionPackageOrigin
   maxFileBytes?: number
 }
 
@@ -258,6 +263,9 @@ export const createSessionPackage = (
     assertion: { ...SESSION_PACKAGE_ASSERTION },
     ...(usage ? { usage } : {}),
     toolReadings,
+    // Both facts come from the session document. An empty origin is left out entirely, so a package whose
+    // session never recorded a model does not gain a section that says nothing.
+    ...(input.origin && Object.keys(input.origin).length > 0 ? { origin: input.origin } : {}),
     notes
   }
 

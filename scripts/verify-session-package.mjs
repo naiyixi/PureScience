@@ -253,6 +253,41 @@ export const renderAudit = (report, context) => {
     `- Authorship: **${report.signature.status}** — ${signed}${report.signature.status === 'valid' ? `, signed ${report.signature.signedAt} (key ${report.signature.keyId})` : ''}.`
   )
   lines.push('')
+  // The six questions a reader actually asks of a record, answered one line each. Anything the package does
+  // not carry is spelled `not recorded` rather than left blank: a blank reads as "fine", and "we did not
+  // record it" is the opposite claim. `origin` is optional — packages written before it existed have no such
+  // section, and those two lines then say so instead of inventing a model or an approval.
+  const origin = manifest.origin ?? {}
+  const model = typeof origin.model === 'string' && origin.model ? origin.model : 'not recorded'
+  const approval =
+    origin.planApproval === 'approved' ||
+    origin.planApproval === 'rejected' ||
+    origin.planApproval === 'pending'
+      ? origin.planApproval
+      : 'not recorded'
+  const toolRows =
+    manifest.toolReadings && manifest.toolReadings.state === 'included'
+      ? `${manifest.toolReadings.rows} tool calls recorded`
+      : manifest.toolReadings && manifest.toolReadings.state === 'absent:no-tool-calls'
+        ? 'no tool calls in this session'
+        : 'not recorded'
+  lines.push('## The six questions')
+  lines.push('')
+  lines.push(
+    `1. **Who** — ${signed}; session \`${manifest.session?.id ?? 'unknown'}\` in project \`${manifest.session?.projectId ?? 'unknown'}\`.`
+  )
+  lines.push(`2. **When** — exported ${manifest.exportedAt ?? 'unknown'}, audited ${now}.`)
+  lines.push(`3. **Which model** — ${model}.`)
+  lines.push(`4. **What ran** — ${manifest.counts?.messages ?? 0} messages carried, ${toolRows}.`)
+  lines.push(
+    `5. **Production hashes** — ${report.checks.length} files declared below, each with the digest the manifest names.`
+  )
+  lines.push(
+    `6. **Approvals** — plan approval: ${approval}; tool-permission decisions and Notebook run-risk receipts are ${
+      origin.notebookRisk ? 'summarised in the manifest' : 'not carried by this package'
+    }.`
+  )
+  lines.push('')
   lines.push('## What was checked')
   lines.push('')
   lines.push('| File | Bytes as declared | Result |')

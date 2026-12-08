@@ -83,6 +83,21 @@ describe('session package export', () => {
     expect(entries['files/figures/figA.png']).toBeUndefined()
   })
 
+  it('carries who decided — the model and the plan approval — and omits the section when nothing is known', () => {
+    const carried = createSessionPackage(
+      input({ origin: { model: 'claude-sonnet-4.5', planApproval: 'approved' } }),
+      'full'
+    )
+    expect(carried.manifest.origin).toEqual({
+      model: 'claude-sonnet-4.5',
+      planApproval: 'approved'
+    })
+
+    // 什么都没记时不留一个空段：空段在读者的眼里等于"这半边没问题"，而事实是"没记录"。
+    const absent = createSessionPackage(input({ origin: {} }), 'full')
+    expect(absent.manifest.origin).toBeUndefined()
+  })
+
   it('pins the manifest to the source party so an import can never claim local verification', () => {
     const { archive, manifest } = createSessionPackage(input(), 'essential')
     const parsed = JSON.parse(

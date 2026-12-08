@@ -116,6 +116,14 @@ export const exportSessionPackage = async (
       })) ?? [])
     : []
 
+  // Who decided: the model the run was on, and the terminal state of the plan's approval. Both are facts
+  // already in the session document — the audit page used to have no way to answer either (P6).
+  const planApproval = loaded.session.runtimeContext?.plan?.approval
+  const origin = {
+    ...(loaded.session.agentModel ? { model: loaded.session.agentModel } : {}),
+    ...(planApproval ? { planApproval } : {})
+  }
+
   const { archive, manifest } = createSessionPackage(
     {
       session: {
@@ -123,6 +131,7 @@ export const exportSessionPackage = async (
         title: loaded.session.title,
         projectId: loaded.session.projectId
       },
+      ...(Object.keys(origin).length > 0 ? { origin } : {}),
       appVersion: ports.appVersion,
       exportedAt: (ports.now?.() ?? new Date()).toISOString(),
       ...(ports.signer ? { signer: ports.signer } : {}),

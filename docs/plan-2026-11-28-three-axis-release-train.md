@@ -27,7 +27,7 @@
 | P3 | 失败活动自述原因 + 工具名映射 | 本轮审计 | M | 失败活动 `rawOutput` 非空且含工具名；`Tool activity` 泛化标题清零 |
 | P4 | 镜像 feed 自动化：发版后自动切指针，失败即报警 | N34 缺口 | M | 发版后指针在预算内 = 新版本（实测 38.5 分钟，见 D5）；超预算开去重 issue；6 小时漂移采样；`scripts/check-feed-pointer.sh` 可复跑 |
 | P5 | 导入侧强制验签（可选「以未验证姿态导入」，状态全程可见） | N13 | M | 篡改包导入被拦；未验证态在 UI 与报告都可见 |
-| P6 | 审计一页纸导出（谁/何时/哪个模型/跑了什么/产物哈希/审批） | N14 | M | 导出的单页含六项且与真会话一致 |
+| ~~P6~~ | ✅ **2026-12-08 实测**：清单新增 `origin{model, planApproval}`（取自会话文档），一页纸新增"六个问题"六条；真窗口导出 + 独立校验器子进程读到 `3. Which model — e2e-model`、`6. Approvals — plan approval: not recorded`（另两类审批明确写出未随包）。见 `docs/evidence/2026-12-08-p6-audit-page-six-facts.md` | N14 | M | 六项齐；tool-permission/Notebook 风险回执未随包已被页面点名（另立案） |
 | ~~P7~~ | ✅ **2026-12-08 实测**：隔离目录 + `env -i` 跑 `docs/verifying-a-record.md`；应用自导出的 2,500 字节包 `--json`/`--markdown` 双 exit=0、签名 valid；案例包 exit=0、改一字节 exit=1、非包 exit=2。见 `docs/evidence/2026-12-08-p7-standalone-verifier.md` | N15 | S | 已满足（等价 CLI 入口本轮未跑，已在证据里点名） |
 | P8 | 环境 lock 导出 / 还原 | N17 | L | 另一台机器还原成功；缺依赖时明确「不可还原」 |
 | P9 | R1 判定器 | N18 | M | 环境可重建 → R1 徽标真实；不可重建 → 给缺项清单 |
