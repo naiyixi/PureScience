@@ -273,6 +273,8 @@ test('a built-in turn writes a real file through its own tool, and a failed call
     console.log(`[builtin-tool] first row detail: ${wrote.details.slice(0, 160)}`)
     expect(wrote.details).toContain(FILE_NAME)
     expect(wrote.details).toMatch(/wrote/i)
+    // A successful call must not wear the failure badge — otherwise the word would say nothing.
+    expect(wrote.row).not.toContain('Failed')
 
     // --- turn 2: a failing tool call names the path and the reason --------------------------------------
     await send(PROMPT_READ, FINAL_FAILURE, 1)
@@ -291,12 +293,12 @@ test('a built-in turn writes a real file through its own tool, and a failed call
     const failed = await openLastToolRow(page)
     console.log(`[builtin-tool] failed row: ${failed.row}`)
     console.log(`[builtin-tool] failed row detail: ${failed.details.slice(0, 200)}`)
-    // The row names the tool that failed (the subtitle), and its panel carries the same named reason the
-    // model received. What the row does NOT carry is the word "failed": for a built-in activity the label is
-    // the provider (`purebio`) and the status is conveyed by the icon alone, so a reader who does not open
-    // the row cannot tell a failed call from a successful one. That is recorded as a named gap in
-    // docs/evidence/2026-12-08-builtin-tool-turn.md rather than asserted as if it were there.
+    // The row names the tool that failed (the subtitle), its panel carries the same named reason the model
+    // received, and the row itself carries the word "failed" — for a built-in activity the label is the
+    // provider (`purebio`), so before this assertion existed the status was conveyed by the icon alone and a
+    // reader who did not open the row could not tell a failed call from a successful one.
     expect(failed.row).toContain('read')
+    expect(failed.row).toContain('Failed')
     expect(failed.details).toContain('missing-note.csv')
     expect(failed.details).toMatch(/ENOENT|no such file/i)
   } finally {

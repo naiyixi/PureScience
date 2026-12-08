@@ -162,6 +162,63 @@ describe('WorkspaceToolDetailsRow', () => {
     expect(container.querySelector('[data-testid="tool-output-image"]')).not.toBeNull()
   })
 
+  it('says a failed call failed in the row itself, not only in its icon', async () => {
+    const failed = createActivity({
+      id: 'tool-failed',
+      providerToolName: 'purebio',
+      toolKind: 'read',
+      title: 'read',
+      status: 'failed',
+      rawInput: { path: 'missing-note.csv' },
+      rawOutput: '[tool] tool "read" failed: Error — ENOENT'
+    })
+    root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <WorkspaceToolDetailsRow
+          activity={failed}
+          details={buildToolActivityDetails(failed)!}
+          isExpanded={false}
+          onToggle={vi.fn()}
+        />
+      )
+    })
+    const badge = container.querySelector('[data-testid="tool-failure-badge"]')
+    expect(badge?.textContent).toBe('Failed')
+    // The badge is part of the button's accessible name, so a screen reader hears it without expanding.
+    expect(container.querySelector('[data-testid="tool-chip"]')?.textContent).toContain('Failed')
+
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
+
+    // A completed call must not grow the same badge: the word has to mean something.
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    const completed = createActivity({
+      id: 'tool-ok',
+      providerToolName: 'purebio',
+      toolKind: 'read',
+      title: 'read',
+      status: 'completed',
+      rawInput: { path: 'present.csv' },
+      toolContent: [{ type: 'content', content: { type: 'text', text: 'condition,value' } }]
+    })
+    root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <WorkspaceToolDetailsRow
+          activity={completed}
+          details={buildToolActivityDetails(completed)!}
+          isExpanded={false}
+          onToggle={vi.fn()}
+        />
+      )
+    })
+    expect(container.querySelector('[data-testid="tool-failure-badge"]')).toBeNull()
+  })
+
   it('renders a non-image, non-JSON tool output as a code section', async () => {
     const activity = createActivity({
       providerToolName: 'Bash',

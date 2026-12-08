@@ -58,13 +58,15 @@ cwd=/var/folders/.../purescience-electron-e2e-HDva8A/storage/PureScience-DEV/wor
    不证明某家真厂商对 `tools` 的处理。真厂商的一次真工具调用不在本读数内。
 2. **只跑了两条工具路径**：`write` 成功、`read` 失败。`shell` / `verify` / `search` / `edit` / `undo` / `repo_map`
    在真窗口里没有读数（它们有单测；`shell` 还受沙箱计划约束）。
-3. **失败行没有「失败」字样**：界面上这一行的标签是提供方名（`purebio`），副标题是工具名（`read`），
+3. **失败行没有「失败」字样**：本档落笔时这一行的标签是提供方名（`purebio`），副标题是工具名（`read`），
    状态只由图标表达；不展开就分不出成功与失败（展开后的 Output 里才有那句原因）。
-   这是本轮实测出来的 UI 缺口，**本轮没有修**（渲染层 i18n 正在会话手上，新增文案须九语同步，另立单元）。
+   **该缺口已于同日收口**：行右侧新增 `失败 / Failed` 徽标，真窗口读数与复跑命令见
+   `docs/evidence/2026-12-08-tool-failure-badge.md`。
 4. **不是「断网机器全新安装」那一段**：W1 的波次验收要的是「断网 → 全新安装 → 读 CSV → 写脚本 → 出图」；
    本单元只补「工具回合」这一格。
-5. **Windows 未取**：本机是 macOS。该 spec 进 `e2e/certification` 后由 P0 车道在 Windows/macOS 上跑，
-   那才是跨平台读数；本档不把 macOS 的结果外推。
+5. **Windows 读数（后补）**：`c37595e06` 的 P0 车道已跑过——`build / Build windows-x64`
+  （job `147372845447`）日志逐字 `electron P0 reading: passed`，汇总 `139 passed (53.8m)`、`retry #` 计数 0，
+  本 spec 在 `[11/156]` 位跑完（10:18:59Z→10:19:25Z，约 25 s）。macOS 那半仍是本机读数。
 
 ## 五 复跑命令
 

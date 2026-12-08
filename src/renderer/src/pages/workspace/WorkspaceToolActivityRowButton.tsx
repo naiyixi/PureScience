@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useLanguage } from '@/i18n'
 import type { ToolActivity } from '@/stores/session-store'
 
 import { WorkspaceActivityIcon } from './WorkspaceActivityIcon'
@@ -38,6 +39,7 @@ const WorkspaceToolActivityRowButton = ({
 }: WorkspaceToolActivityRowButtonProps): React.JSX.Element => {
   const isActive = isActivityActive(activity)
   const detailsDomId = createRowDetailsDomId(activity.id)
+  const { t } = useLanguage()
 
   return (
     <>
@@ -65,6 +67,14 @@ const WorkspaceToolActivityRowButton = ({
             </>
           ) : null}
         </span>
+        {activity.status === 'failed' ? (
+          <span
+            className="mt-0.5 shrink-0 whitespace-nowrap rounded bg-danger-000/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger-000 md:mt-0"
+            data-testid="tool-failure-badge"
+          >
+            {t('ws.messageFailed')}
+          </span>
+        ) : null}
         {metaLabel ? (
           <span className="mt-0.5 shrink-0 whitespace-nowrap text-[12px] tabular-nums text-text-100 md:mt-0">
             {metaLabel}

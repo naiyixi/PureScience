@@ -1,5 +1,56 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十六、本轮追加（执行器，2026-12-08 19:4x–）—— 失败的工具行自己说出「失败」：真窗口读出 `purebio · read Failed`，成功行 `purebio · write`（接 §三百九十五 §三③）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = e6821746c`（会话 18:29–18:43 三笔 P20a/P16-ray/P19-P21）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`、`git status` **138 个会话在制路径**（含九份 i18n、`src/main/settings/**`、
+  `session-package/**`、`src/main/ipc.ts`）⇒ 主树一个字节没碰，本轮全部工作在 `/tmp/ps-exec-1208c` 隔离工作树（收尾删）。
+- 先收 §三百九十五 §四① 的判决：`c37595e06` 的 `build / Build windows-x64`（job `147372845447`）日志逐字
+  `electron P0 reading: passed`，汇总 **`139 passed (53.8m)`**、`retry #` **0**，新 spec 在 `[11/156]` 位
+  10:18:59Z→10:19:25Z 跑完（约 25 s）⇒ 工具回合那条 spec 在 Windows P0 首跑过。
+  同一提交的 `Nightly` 仍在跑 macos-x64，本轮推送会按同 ref 并发把它取消（点名，不写成「它绿了」）。
+- 取 §三百九十五 §三③ 自己立的那格（失败行没有「失败」字样）。i18n 文件在会话在制 ⇒ 本单元**不新增词条**，
+  改用既有 `ws.messageFailed`（九份都在，`zh: 失败` ≠ `en: Failed`），所以不必碰会话的九份 i18n。
+- 「已完成（别再重做）」核对：P3（失败活动自述原因 + 工具名映射）已 ✅，本轮不重写它；`WorkspaceToolActivityRow`
+  的紧凑行本来就渲染 `Tool failed: <tool>` ⇒ 只补带详情面板的那条行。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/renderer/src/pages/workspace/WorkspaceToolActivityRowButton.tsx` | `status === 'failed'` 时在行右侧（`metaLabel` 前）渲染徽标 `data-testid="tool-failure-badge"`，文案 `t('ws.messageFailed')`；徽标在按钮内 ⇒ 进入可访问名 |
+| `WorkspaceToolDetailsRow.render.test.tsx` | +1 例：失败活动有徽标且按钮文本含 `Failed`；同例再渲染 completed 活动断言无徽标 |
+| `e2e/certification/builtin-agent-tool-turn.spec.ts` | 失败行断言 `Failed`、成功行断言**不带** `Failed`（原来那段「本行没有 failed 字样」的注释同步改写） |
+| `docs/evidence/2026-12-08-builtin-tool-turn.md` | §四③ 改为「已收口」并指向新证据；§四⑤ 补上 Windows P0 读数（原先写「未取」） |
+| `docs/evidence/2026-12-08-tool-failure-badge.md`（新） | 改前/改后真窗口原文、变异、182/1949 与双 typecheck 读数、四条边界 |
+
+### 二 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 新用例 | 该文件 **4 passed** |
+| 变异 | 徽标条件改 `false &&` ⇒ **1 failed**（`expected null to be 'Failed'`），还原后 4 passed |
+| 工作区目录 | `src/renderer/src/pages/workspace` **182 files / 1949 passed**（172.1 s） |
+| 双 typecheck | web **0** / node **0** |
+| lint | 三个改动文件 `--no-cache` **0** |
+| `build:e2e` | ✓ 1m 35s |
+| **真窗口** | 成功行 `purebio · write`；失败行 **`purebio · read Failed`**；`1 passed (2.1m)`，Output 仍是那句 `[tool] tool "read" failed: … ENOENT …` |
+
+### 三 边界（具名）
+
+1. 只覆盖带详情面板的那条行（built-in / MCP / Bash）；网页搜索行与紧凑行未逐条量（紧凑行已有 `Tool failed: …`）。
+2. 徽标的**对比度没有量**（AA 读数要位图像素或捕获侧样式，与 #79/#80 同一条口径）；本轮只证明文字随状态出现。
+3. 本机窗口语言是 English；其它八语只有词典来源，没有窗口读数。
+4. 状态来源不变（事件里的 `status: 'failed'`），本单元不改任何判定。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔 `Nightly`（P0 里该 spec 的第二次 Windows 读数）+ `Windows Full Test`；
+- ② 下一候选：W1 #33 灰度开关真机切后端回归（要动 `settings/**`，须等会话落定）／#32 的上下文压缩真窗口读数／
+  P19 余下两个 benchmark 子集（`benchmarks/` 与会话路径不相交，可与 W1 并行）。
+
 ## 三百九十五、本轮追加（执行器，2026-12-08 17:2x–）—— 自研运行时的工具回合第一次在真窗口跑完：写到会话工作区 36 字节、失败调用自报 ENOENT（接 §三百九十四 的下一格）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
