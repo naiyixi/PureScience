@@ -256,7 +256,9 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     checkpoints,
     search: options.search ?? createRegexSearch(fs, options.root),
     ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand }),
-    ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage })
+    ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage }),
+    // The model writes the command, so the description has to name the shell it actually runs through.
+    ...(sandbox.shell === undefined ? {} : { shellLabel: sandbox.shell.file })
   })
 
   const registry = new ToolRegistry(gate)

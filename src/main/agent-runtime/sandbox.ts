@@ -8,7 +8,9 @@
 //             profile below is deny-by-default with explicit allowances, and `mach-lookup` is left open
 //             because node and git use it constantly);
 //  * Linux  — `bubblewrap` when it is installed;
-//  * other  — no fence. The result says so, and nothing in this module pretends otherwise.
+//  * Windows — no fence, but a real shell: `%ComSpec%` (cmd.exe). Spawning `/bin/sh` there used to make
+//              every command come back as exit 127.
+// The shell is not the fence: a platform can have one without the other, and the description says which.
 //
 // Nothing here claims a sandbox is a security boundary against a determined attacker on the same machine.
 // It removes the accident, not the adversary.
@@ -18,12 +20,24 @@ import type { ShellRunResult } from './tools'
 
 export type SandboxKind = 'seatbelt' | 'bubblewrap' | 'none'
 
+// Which shell actually interprets the command. On POSIX that is `/bin/sh -lc`; on Windows it is the
+// command processor the machine already has, because spawning `/bin/sh` there returned exit 127 for every
+// command and the tool reported a failure the model could not do anything about.
+export type SandboxShell = {
+  file: string
+  args: string[]
+  // cmd.exe wants the command line verbatim: node's default quoting escapes `"` with `\`, which cmd does
+  // not understand.
+  verbatim?: boolean
+}
+
 export type SandboxPlan = {
   kind: SandboxKind
   // Human-readable, and shown to the user: the tool result says which fence was in place.
   description: string
   file?: string
   args?: string[]
+  shell?: SandboxShell
 }
 
 export type SandboxOptions = {
@@ -34,6 +48,9 @@ export type SandboxOptions = {
   // Extra read-only roots. Reading is allowed broadly by default; this exists for a future tighter profile.
   readablePaths?: string[]
   platform?: NodeJS.Platform
+  // The Windows command processor. Injectable so the choice can be asserted off-Windows; defaults to the
+  // machine's own %ComSpec%.
+  windowsComspec?: string
   // Explicitly off. Distinct from "this platform has no fence": the caller chose not to have one.
   disabled?: boolean
 }
@@ -72,13 +89,33 @@ export const buildSeatbeltProfile = (options: SandboxOptions): string => {
 }
 
 export const planSandbox = (options: SandboxOptions): SandboxPlan => {
+  const platform = options.platform ?? process.platform
+  // The shell is chosen even when the fence is off: "sandbox disabled" must not mean "no shell", which is
+  // what Windows got when the runner fell back to `/bin/sh`.
+  const windowsShell: SandboxShell | undefined =
+    platform === 'win32'
+      ? {
+          file: options.windowsComspec ?? process.env.ComSpec ?? 'cmd.exe',
+          args: ['/d', '/s', '/c'],
+          verbatim: true
+        }
+      : undefined
   if (options.disabled === true) {
     return {
       kind: 'none',
-      description: 'sandbox disabled by configuration: the permission gate is the only fence'
+      description: 'sandbox disabled by configuration: the permission gate is the only fence',
+      ...(windowsShell ? { shell: windowsShell } : {})
     }
   }
-  const platform = options.platform ?? process.platform
+  if (windowsShell) {
+    // No fence on Windows, but a real shell: `%ComSpec%` (cmd.exe) is guaranteed to be there, while
+    // `/bin/sh` is not — the previous code spawned the latter and every command came back as exit 127.
+    return {
+      kind: 'none',
+      description: `no process sandbox on win32: the command runs through ${windowsShell.file}, and the permission gate is the only fence`,
+      shell: windowsShell
+    }
+  }
   if (platform === 'darwin') {
     const profile = buildSeatbeltProfile(options)
     return {
@@ -125,6 +162,8 @@ export type SandboxedShellOptions = SandboxOptions & {
   timeoutMs?: number
 }
 
+const POSIX_SHELL: SandboxShell = { file: '/bin/sh', args: ['-lc'] }
+
 // A `runShell` implementation that the workspace tools can be handed directly.
 export const createSandboxedShellRunner = (
   options: SandboxedShellOptions
@@ -132,12 +171,19 @@ export const createSandboxedShellRunner = (
   return (command, context) =>
     new Promise<ShellRunResult>((resolve) => {
       const plan = planSandbox({ ...options, workdir: context.cwd })
+      const shell = plan.shell ?? POSIX_SHELL
+      // With a fence the command goes through the fence binary, which then execs the shell. Without one it
+      // goes straight to the shell — on Windows that is cmd.exe, not /bin/sh.
+      const file = plan.kind === 'none' ? shell.file : (plan.file ?? shell.file)
       const args =
-        plan.kind === 'none' ? ['-lc', command] : [...(plan.args ?? []), '/bin/sh', '-lc', command]
-      const child = spawn(plan.file ?? '/bin/sh', args, {
+        plan.kind === 'none'
+          ? [...shell.args, command]
+          : [...(plan.args ?? []), shell.file, ...shell.args, command]
+      const child = spawn(file, args, {
         cwd: context.cwd,
         env: { ...process.env },
-        stdio: ['ignore', 'pipe', 'pipe']
+        stdio: ['ignore', 'pipe', 'pipe'],
+        ...(shell.verbatim === true ? { windowsVerbatimArguments: true } : {})
       })
 
       let stdout = ''

@@ -49,6 +49,9 @@ export type WorkspaceToolOptions = {
   // provided — a tool that can never succeed is worse than a missing one, because the model will keep
   // trying it.
   generateImage?: (arguments_: Record<string, unknown>) => Promise<GeneratedImages>
+  // Which shell the wired backend actually runs. Named in the tool description because the model writes the
+  // command: on Windows `rm -rf` is not a command, and pretending otherwise costs a turn and a wrong answer.
+  shellLabel?: string
 }
 
 // What a generated image call hands back: the artifacts it created, never the pixels — the file is
@@ -745,7 +748,9 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
 
   const shell: ToolSpec = {
     name: 'shell',
-    description: 'Run a shell command in the workspace root',
+    description:
+      'Run a shell command in the workspace root' +
+      (options.shellLabel ? ` (the shell is ${options.shellLabel})` : ''),
     requiredArguments: ['command'],
     run: async (arguments_): Promise<ToolOutput> => {
       const command = requireString(arguments_, 'command')

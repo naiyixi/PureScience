@@ -168,6 +168,20 @@ describe('workspace tools', () => {
     await expect(run('shell', { command: 'ls' })).rejects.toThrow(/shell is not available/)
   })
 
+  it('names the shell the backend runs, so the model writes commands for it', () => {
+    // On Windows the shell is cmd.exe: a model told only "run a shell command" writes `rm -rf` and spends a
+    // turn discovering it is not a command there.
+    const named = tools({
+      runShell: async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }),
+      shellLabel: 'C:\\Windows\\System32\\cmd.exe'
+    })
+    expect(named.get('shell')!.description).toContain('C:\\Windows\\System32\\cmd.exe')
+    const unnamed = tools({
+      runShell: async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false })
+    })
+    expect(unnamed.get('shell')!.description).toBe('Run a shell command in the workspace root')
+  })
+
   it('offers no image tool when the composition root wired no image seam', async () => {
     // A tool that can only fail teaches the model to keep trying it. The absence has to be at registration
     // time, not an error at call time.

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -62,11 +62,37 @@ describe('planSandbox', () => {
     )
   })
 
-  it('admits there is no fence on a platform that has none', () => {
-    const plan = planSandbox(options({ platform: 'win32' }))
+  it('admits there is no fence on Windows, and still gives the command a real shell', () => {
+    const plan = planSandbox(
+      options({ platform: 'win32', windowsComspec: 'C:\\Windows\\System32\\cmd.exe' })
+    )
     expect(plan.kind).toBe('none')
     expect(plan.description).toContain('no process sandbox on win32')
+    expect(plan.description).toContain('cmd.exe')
+    // No fence binary, but the shell is named: spawning `/bin/sh` there returned exit 127 for every command.
     expect(plan.file).toBeUndefined()
+    expect(plan.shell).toEqual({
+      file: 'C:\\Windows\\System32\\cmd.exe',
+      args: ['/d', '/s', '/c'],
+      verbatim: true
+    })
+  })
+
+  it('keeps the Windows shell when the fence is switched off', () => {
+    const plan = planSandbox(
+      options({ platform: 'win32', windowsComspec: 'cmd.exe', disabled: true })
+    )
+    expect(plan.description).toContain('sandbox disabled')
+    expect(plan.shell?.file).toBe('cmd.exe')
+  })
+
+  it('defaults the Windows shell to the machine own ComSpec', () => {
+    const plan = planSandbox(options({ platform: 'win32', windowsComspec: undefined }))
+    expect(plan.shell?.file).toBe(process.env.ComSpec ?? 'cmd.exe')
+  })
+
+  it('leaves the POSIX default in place off Windows', () => {
+    expect(planSandbox(options()).shell).toBeUndefined()
   })
 })
 
@@ -118,5 +144,88 @@ describe.skipIf(process.platform !== 'darwin')('seatbelt, for real', () => {
 
     expect(result.timedOut).toBe(true)
     expect(result.exitCode).toBe(124)
+  })
+})
+
+// The Wiring test runs everywhere: it proves the runner hands the command to the shell the plan chose,
+// instead of hardcoding /bin/sh (which is exactly what made every Windows command exit 127).
+describe('the runner runs what the plan chose', () => {
+  let workdir = ''
+
+  beforeEach(async () => {
+    workdir = await mkdtemp(join(tmpdir(), 'ps-sandbox-wire-'))
+  })
+
+  afterEach(async () => {
+    await rm(workdir, { recursive: true, force: true })
+  })
+
+  it('passes the command to the planned shell, in that shell own argument shape', async () => {
+    const probe = join(workdir, 'probe-shell.sh')
+    await writeFile(
+      probe,
+      '#!/bin/sh\nprintf "argc=%s flag1=%s flag2=%s flag3=%s command=%s\\n" "$#" "$1" "$2" "$3" "$4"\n',
+      {
+        encoding: 'utf8',
+        mode: 0o755
+      }
+    )
+
+    const runner = createSandboxedShellRunner({
+      workdir,
+      timeoutMs: 30_000,
+      platform: 'win32',
+      windowsComspec: probe
+    })
+    const result = await runner('echo hi', { cwd: workdir })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout.trim()).toBe('argc=4 flag1=/d flag2=/s flag3=/c command=echo hi')
+  })
+})
+
+// The Windows lane. These run on the Windows runner only — which is exactly where the old code returned
+// exit 127 for every command, and where a passing unit test is the first real reading.
+describe.skipIf(process.platform !== 'win32')('cmd.exe, for real', () => {
+  let workdir = ''
+
+  beforeEach(async () => {
+    workdir = await mkdtemp(join(tmpdir(), 'ps-sandbox-win-'))
+  })
+
+  afterEach(async () => {
+    await rm(workdir, { recursive: true, force: true })
+  })
+
+  it('runs a command through the Windows shell', async () => {
+    const runner = createSandboxedShellRunner({ workdir, timeoutMs: 30_000 })
+
+    const result = await runner('echo hello-windows', { cwd: workdir })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain('hello-windows')
+  })
+
+  it('reports a non-zero exit as the command exit, not as a missing shell', async () => {
+    const runner = createSandboxedShellRunner({ workdir, timeoutMs: 30_000 })
+
+    const result = await runner('exit /b 3', { cwd: workdir })
+
+    expect(result.exitCode).toBe(3)
+    expect(result.exitCode).not.toBe(127)
+  })
+
+  it('counts a file bytes with a cmd builtin — the reading the certification turn asserts', async () => {
+    await writeFile(
+      join(workdir, 'agent-note.csv'),
+      'condition,value\ncontrol,1\ntreated,3\n',
+      'utf8'
+    )
+    const runner = createSandboxedShellRunner({ workdir, timeoutMs: 30_000 })
+
+    const result = await runner('for %I in (agent-note.csv) do @echo %~zI', { cwd: workdir })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout.trim()).toBe('36')
   })
 })

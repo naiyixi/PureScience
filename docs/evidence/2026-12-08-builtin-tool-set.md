@@ -98,8 +98,8 @@ Test Files  1 failed (1)
 1. **`shell` 在 Windows 上没有 POSIX shell**：运行器 `spawn('/bin/sh', ['-lc', …])`（`sandbox.ts`，`platform !== 'darwin'|'linux'` 时
    走 `kind: 'none'` 但仍用 `/bin/sh`）。`/bin/sh` 在 Windows runner 上不存在 ⇒ 调用回来是 `exit 127`，
    不是字节数。spec 对 `win32` **断言这个具名失败**（`/^exit (127|1|2)/`）并在日志里写明「no POSIX shell backend」，
-   **不把它写成通过**。这一格是产品缺口，不是测量手段问题：**待办——Windows 下用 `cmd.exe /d /s /c`（或 `powershell -Command`），
-   由 P0 车道取 Windows 读数**。
+   **不把它写成通过**。这一格是产品缺口，不是测量手段问题。→ **已由 `docs/evidence/2026-12-09-builtin-shell-windows.md` 补掉**
+   （Windows 走 `%ComSpec%` + `cmd.exe /d /s /c`，spec 两平台都断言真实字节数；Windows 读数为 CI 车道）。
 2. **`verify` / `undo` / `repo_map` 仍无真窗口读数**（有单测）。`verify` 需要一条 workspace 检查命令；
    `undo` 需要「先改后撤」的两回合；`repo_map` 是纯读。留给下一格。
 3. **`fetch` 不在实现里**：#29 的清单写了 `fetch`，但 `createWorkspaceTools` 注册表里没有这个工具

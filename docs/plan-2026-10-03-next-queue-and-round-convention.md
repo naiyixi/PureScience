@@ -1,5 +1,56 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十八、本轮追加（执行器，2026-12-09 01:3x–）—— Windows 上 `shell` 不再是 exit 127：接 `%ComSpec%`，两个平台都断言真实字节数（收 §三百九十七 §三①）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 57ac7fa06`（会话 P16-wire Ray 面板读数）；主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  `git status` **138 个会话在制路径** ⇒ 主树一个字节没碰，本轮全部工作在 `/tmp/ps-exec-1209` 隔离工作树。
+- 先收上一轮的判决：`2370089eb` 的 `Nightly`（run `48092582309`）**`cancelled`** —— `build / Verify` 在
+  15:36:42Z 被会话的下一笔推送（`2e40f7159`）按 `cancel-in-progress` 顶掉，`Build ${{ matrix.name }}` 与 `publish`
+  都 skipped ⇒ **六回合 spec 的 Windows P0 读数没取到**（`Windows Full Test` `48092582290` 是 success，
+  它跑的是单测分片，不含 P0）。这不是「本轮红了」，是「那一趟没跑到」；读数由本轮这一笔的 Nightly 给。
+- 队列核对：B 段三件（A7 ✅ / S3 ✅ 含 S4 / M2 ⛔ 卡产品决定）仍耗尽；#29 的剩余缺口是上一轮自己具名的那三条，
+  本轮取第一条（Windows shell），`verify` / `undo` / `repo_map` 的真窗口回合留给下一格。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/agent-runtime/sandbox.ts` | `SandboxShell { file, args, verbatim? }` + `SandboxPlan.shell`；`win32` 走 `%ComSpec%`（可注入 `windowsComspec`）+ `['/d','/s','/c']` + `verbatim`；`disabled` 也保留 shell；运行器改为「按 plan 选的 shell 跑」，fence 存在时仍是 `fence … /bin/sh -lc cmd` |
+| `src/main/agent-runtime/tools.ts` | `shellLabel`；`shell` 描述在具名时写 `(the shell is …)`——模型写命令，得知道是哪个 shell |
+| `src/main/agent-runtime/assemble.ts` | `shellLabel` 取自 `sandbox.shell.file`（描述与执行同一来源） |
+| `src/main/agent-runtime/sandbox.test.ts` | win32 计划形状 / disabled 仍带 shell / `%ComSpec%` 默认 / 非 Windows 无 shell / **全平台接线用例**（探针 shell 收到 `argc=4 /d /s /c <cmd>`）/ `skipIf(win32)` 真机三条（echo、`exit /b 3`、`%~zI`=36） |
+| `src/main/agent-runtime/tools.test.ts` | 具名 shell 进描述、未接线保持原文 |
+| `e2e/certification/builtin-agent-tool-turn.spec.ts` | 回合 6 命平台化（win32 `for %I in (…) do @echo %~zI`、其他 `wc -c`）；两平台都断言 `exit 0` + 真实字节数 + 行不带 `Failed` |
+| `docs/evidence/2026-12-09-builtin-shell-windows.md`（新） | 缺陷形状、修法表、macOS 读数、变异、五条边界（含「Windows 无 fence」「读数是 CI 车道给的」） |
+
+### 二 读数（本机现取，macOS）
+
+- 六回合 spec：`1 passed (20.0s)`；回合 6 `"exit 0\nstdout:\n36"`、行 `purebio · shell`（不带 `Failed`）。
+- `src/main/agent-runtime` **169 passed / 3 skipped**（三条 win32 真机用例按设计在 macOS 跳过）。
+- 契约 pin（`renderer-contract-catalog` / `renderer-surface-inventory` / `application-command-composition`）**16 passed**。
+- 变异：运行器硬回 `/bin/sh` ⇒ 接线用例 **1 failed**；win32 `args` 改成 `['-lc']` ⇒ **2 failed**；还原皆绿。
+- 双 typecheck **0 / 0**；六文件 `eslint --no-cache` **0**；`build:e2e` ✓ 22.78s。
+
+### 三 边界（具名）
+
+1. **Windows 仍没有 fence**：`kind: 'none'` 不变，描述逐字写「the command runs through <comspec>, and the permission
+   gate is the only fence」。本单元只补「能执行」，不宣称有隔离。
+2. **Windows 读数尚未落地**：本机是 macOS，`cmd.exe` 跑不了。Windows Full Test 会跑那三条 win32 单测，
+   Nightly 的 P0 会跑六回合 spec 的 win32 分支 —— 两处都要按 40 位 SHA 读，落地后追加到证据档，不在读数前写通过。
+3. `verbatim: true` 是 cmd 的引号语义（node 默认 `\"` 转义 cmd 不认）；代价是命令按原样进命令行、不靠 node 加引号。
+4. PowerShell 不自动兜底（`%ComSpec%` 一定是 cmd.exe）；要 PS 语法得另开明确入口。
+5. `verify` / `undo` / `repo_map` 仍只有单测；`fetch` 仍不存在。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔的 `Windows Full Test`（`sandbox.test.ts` 三条 win32 用例 = 第一份真机读数）与
+  `Nightly` 的 `build / Build windows-x64`（六回合 spec 的 win32 分支应读 `exit 0` + `36`）；红了先按
+  「失败文件是否本批碰过」定性，再决定是不是 `%~zI` 在 runner 的路径语义问题。
+- ② 下一候选：`verify` / `undo` 的真窗口回合（同一支 spec 再加两回合；`verify` 需一条 workspace 检查命令）／
+  #32 上下文压缩真窗口／#33 灰度开关（仍等会话的 `settings/**` 落定）。
+
 ## 三百九十七、本轮追加（执行器，2026-12-08 22:4x–00:0x）—— 最小工具集在真窗口里补齐：edit 改到磁盘、search 搜到改后的字节、list 报出真实体积；读数抓到 `list` 永远 0 字节的缺陷并修掉（接 §三百九十六 §四②）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

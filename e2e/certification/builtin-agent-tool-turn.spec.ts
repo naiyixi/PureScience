@@ -41,6 +41,11 @@ const PROMPT_SEARCH = 'Search the workspace for "treated".'
 const PROMPT_LIST = 'List the workspace files.'
 const PROMPT_SHELL = 'Count the bytes of agent-note.csv with the shell.'
 
+// The shell is whatever the machine actually has: cmd.exe on Windows, /bin/sh elsewhere. Asking for `wc`
+// on a Windows runner would be testing a command that is not there; `%~zI` is cmd's builtin byte count.
+const SHELL_COMMAND =
+  process.platform === 'win32' ? `for %I in (${FILE_NAME}) do @echo %~zI` : `wc -c < ${FILE_NAME}`
+
 // One call per fresh prompt, in order. The first two were the original reading; the rest close the gap the
 // earlier evidence named — `list`, `search`, `edit` and `shell` had unit coverage but no reading from a
 // real window, so "the minimal tool set works" was an inference rather than an observation.
@@ -54,7 +59,7 @@ const TOOL_CALLS: Array<{ id: string; name: string; arguments: Record<string, un
   },
   { id: 'call-search-1', name: 'search', arguments: { pattern: 'treated', path: '.' } },
   { id: 'call-list-1', name: 'list', arguments: { path: '.' } },
-  { id: 'call-shell-1', name: 'shell', arguments: { command: `wc -c < ${FILE_NAME}` } }
+  { id: 'call-shell-1', name: 'shell', arguments: { command: SHELL_COMMAND } }
 ]
 
 const ANSWERS = [
@@ -402,17 +407,11 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
     const shellRow = await openLastToolRow(page)
     console.log(`[builtin-tool] shell row: ${shellRow.row}`)
     expect(shellRow.row).toContain('shell')
-    if (process.platform === 'win32') {
-      // Named gap, not a pass: the runner spawns `/bin/sh`, which does not exist on a Windows runner,
-      // so the call comes back as a named exit rather than a byte count. The evidence file records this;
-      // the spec asserts what actually happens instead of pretending the tool worked there.
-      expect(shellText).toMatch(/^exit (127|1|2)/)
-      console.log('[builtin-tool] shell on win32: no POSIX shell backend — recorded as a named gap')
-    } else {
-      expect(shellText).toContain('exit 0')
-      expect(shellText).toContain(String(Buffer.byteLength(EDITED, 'utf8')))
-      expect(shellRow.row).not.toContain('Failed')
-    }
+    // Same assertion on both platforms now: the runner picks cmd.exe on Windows and /bin/sh elsewhere, so
+    // "the shell tool reports the byte count" is a claim about the tool, not about POSIX being present.
+    expect(shellText).toContain('exit 0')
+    expect(shellText).toContain(String(Buffer.byteLength(EDITED, 'utf8')))
+    expect(shellRow.row).not.toContain('Failed')
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }
