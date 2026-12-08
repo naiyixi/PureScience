@@ -260,7 +260,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'draftCitations.linkedSummary': '紐付け済み {linked} · 未紐付け {unlinked}',
   'draftCitations.occurrences': '{count} 回',
   'draftCitations.error': '文献ライブラリを読み取れませんでした：{message}',
-  'draftCitations.noProject': 'このファイルはプロジェクト外にあるため、照合できる文献ライブラリがありません。',
+  'draftCitations.noProject':
+    'このファイルはプロジェクト外にあるため、照合できる文献ライブラリがありません。',
   'draftCitations.malformed': '{line} 行目のプレースホルダーが不正です',
   'draftCitations.showDetails': '引用の詳細を表示',
   'draftCitations.hideDetails': '引用の詳細を隠す',
@@ -4112,6 +4113,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'artifactCompare.noChanges': 'これらのバージョンに違いはありません',
   'artifactCompare.loadFailed': '比較するバージョンの内容を読み込めませんでした。',
   'artifactCompare.tooLarge': 'バージョンが大きすぎてプレビューで比較できません。',
+  'artifactCompare.imageIdentical': '同一のバイト列',
+  'artifactCompare.imageDifferent': '異なるバイト列',
   'previewFile.chooseVersion': '成果物のバージョンを選択',
   'renameSession.purposePlaceholder': 'このセッションは何についてのものか（任意）',
   'wsMessage.conversation': '会話',

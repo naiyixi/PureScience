@@ -4037,6 +4037,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'artifactCompare.noChanges': '이 버전들 사이에 차이가 없습니다',
   'artifactCompare.loadFailed': '비교할 버전 내용을 불러오지 못했습니다.',
   'artifactCompare.tooLarge': '버전이 너무 커서 미리보기에서 비교할 수 없습니다.',
+  'artifactCompare.imageIdentical': '동일한 바이트',
+  'artifactCompare.imageDifferent': '다른 바이트',
   'previewFile.chooseVersion': '산출물 버전 선택',
   'renameSession.purposePlaceholder': '이 세션이 무엇에 관한 것인지(선택 사항)',
   'wsMessage.conversation': '대화',

@@ -4155,6 +4155,8 @@ export const en: Record<ZhKey, string> = {
   'artifactCompare.noChanges': 'No differences between these versions',
   'artifactCompare.loadFailed': 'Could not load the version contents for comparison.',
   'artifactCompare.tooLarge': 'A version is too large to compare in the preview.',
+  'artifactCompare.imageIdentical': 'Identical bytes',
+  'artifactCompare.imageDifferent': 'Different bytes',
   'previewFile.chooseVersion': 'Select artifact version',
   'renameSession.purposePlaceholder': 'What this session is about (optional)',
   'wsMessage.conversation': 'Conversation',

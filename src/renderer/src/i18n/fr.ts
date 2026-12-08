@@ -4220,6 +4220,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'artifactCompare.noChanges': 'Aucune différence entre ces versions',
   'artifactCompare.loadFailed': 'Impossible de charger les contenus pour la comparaison.',
   'artifactCompare.tooLarge': 'Une version est trop volumineuse pour être comparée dans l’aperçu.',
+  'artifactCompare.imageIdentical': 'Octets identiques',
+  'artifactCompare.imageDifferent': 'Octets différents',
   'previewFile.chooseVersion': 'Sélectionner une version d’artefact',
   'renameSession.purposePlaceholder': 'Le sujet de cette session (facultatif)',
   'wsMessage.conversation': 'Conversation',

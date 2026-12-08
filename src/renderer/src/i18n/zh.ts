@@ -3871,6 +3871,8 @@ export const zh = {
   'artifactCompare.noChanges': '这些版本之间没有差异',
   'artifactCompare.loadFailed': '读取版本内容失败，无法对比。',
   'artifactCompare.tooLarge': '版本过大，无法在预览中对比。',
+  'artifactCompare.imageIdentical': '字节相同',
+  'artifactCompare.imageDifferent': '字节不同',
   'previewFile.chooseVersion': '选择产物版本',
   'renameSession.purposePlaceholder': '这个会话是关于什么的（可选）',
   'wsMessage.conversation': '对话',

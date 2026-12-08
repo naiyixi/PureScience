@@ -3799,6 +3799,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'artifactCompare.noChanges': '這些版本之間沒有差異',
   'artifactCompare.loadFailed': '讀取版本內容失敗，無法比較。',
   'artifactCompare.tooLarge': '版本過大，無法在預覽中比較。',
+  'artifactCompare.imageIdentical': '位元組相同',
+  'artifactCompare.imageDifferent': '位元組不同',
   'previewFile.chooseVersion': '選擇產物版本',
   'renameSession.purposePlaceholder': '這個對話是關於什麼的（可選）',
   'wsMessage.conversation': '對話',

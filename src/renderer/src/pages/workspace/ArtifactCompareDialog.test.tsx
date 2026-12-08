@@ -241,3 +241,101 @@ describe('ArtifactCompareDialog', () => {
     expect(document.body.textContent).toContain('A version is too large to compare in the preview.')
   })
 })
+
+describe('image versions', () => {
+  const imageVersions: ArtifactVersionDescriptor[] = [
+    {
+      id: 'image-version-1',
+      versionId: 'image-version-1',
+      artifactId: 'artifact-image',
+      versionNumber: 1,
+      checksum: 'aaaa1111bbbb',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      state: 'finalized',
+      projectName: 'project-1',
+      sessionId: 'session-1',
+      runId: 'artifact-run-1',
+      name: 'figure.png',
+      mimeType: 'image/png',
+      size: 70,
+      mtimeMs: 1000
+    },
+    {
+      id: 'image-version-2',
+      versionId: 'image-version-2',
+      artifactId: 'artifact-image',
+      versionNumber: 2,
+      checksum: 'cccc2222dddd',
+      createdAt: '2026-12-02T10:00:00.000Z',
+      state: 'finalized',
+      projectName: 'project-1',
+      sessionId: 'session-1',
+      runId: 'artifact-run-1',
+      name: 'figure.png',
+      mimeType: 'image/png',
+      size: 84,
+      mtimeMs: 2000
+    }
+  ]
+
+  const renderImages = async (
+    overrides: Partial<ArtifactVersionDescriptor> = {}
+  ): Promise<void> => {
+    const rendered = imageVersions.map((version) => ({ ...version, ...overrides }))
+    await act(async () => {
+      root.render(
+        <ArtifactCompareDialog
+          open
+          name="figure.png"
+          projectId="project-1"
+          sessionId="session-1"
+          artifactId="artifact-image"
+          versions={rendered}
+          onClose={vi.fn()}
+        />
+      )
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+  }
+
+  // A picture diffed as text reads as "every line changed" for two identical images; the branch has to
+  // read bytes and render them, which is what these two cases pin down.
+  it('shows two images side by side and calls differing bytes different', async () => {
+    readPreview.mockImplementation(async (request: { path: string }) => ({
+      content: request.path.includes('image-version-1') ? 'BASE64A' : 'BASE64B',
+      encoding: 'base64',
+      size: request.path.includes('image-version-1') ? 70 : 84,
+      truncated: false,
+      offset: 0
+    }))
+
+    await renderImages()
+
+    expect(document.body.querySelector('[data-testid="compare-image-pair"]')).not.toBeNull()
+    const base = document.body.querySelector<HTMLImageElement>('[data-testid="compare-image-base"]')
+    const target = document.body.querySelector<HTMLImageElement>(
+      '[data-testid="compare-image-target"]'
+    )
+    expect(base?.src).toBe('data:image/png;base64,BASE64A')
+    expect(target?.src).toBe('data:image/png;base64,BASE64B')
+    expect(document.body.textContent).toContain('Different bytes')
+    // The text path must not run for images at all.
+    expect(document.body.querySelector('[data-testid="compare-diff"]')).toBeNull()
+  })
+
+  it('says identical when the two images carry the same checksum', async () => {
+    readPreview.mockResolvedValue({
+      content: 'SAME',
+      encoding: 'base64',
+      size: 70,
+      truncated: false,
+      offset: 0
+    })
+
+    await renderImages({ checksum: 'same-checksum' })
+
+    expect(document.body.textContent).toContain('Identical bytes')
+  })
+})

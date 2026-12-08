@@ -4122,6 +4122,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'artifactCompare.noChanges': 'Различий между этими версиями нет',
   'artifactCompare.loadFailed': 'Не удалось загрузить содержимое версий для сравнения.',
   'artifactCompare.tooLarge': 'Версия слишком велика для сравнения в предпросмотре.',
+  'artifactCompare.imageIdentical': 'Идентичные байты',
+  'artifactCompare.imageDifferent': 'Разные байты',
   'previewFile.chooseVersion': 'Выбрать версию артефакта',
   'renameSession.purposePlaceholder': 'О чём эта сессия (необязательно)',
   'wsMessage.conversation': 'Диалог',
