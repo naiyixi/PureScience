@@ -96,7 +96,29 @@ export const buildEnvironmentLock = (
 
   // A package whose version is unknown cannot be installed by version, so the lock records only the ones
   // that can be — and says how many it dropped through the gap below rather than silently shrinking.
-  const packages = environment.packages
+  //
+  // What counts as a package, though, is not "everything the capture saw": a kernel also reports the
+  // MODULES it has loaded (`python-kernel-modules` / `r-session-info`). A module is not an installable
+  // unit — it has no version, nobody installed it by name, and no lock can rebuild it. Counting those as
+  // "packages with unknown versions" made every session that imported anything end up with
+  // `package-version-missing`, which capped the reproduction grade at R0 no matter how good the capture
+  // was (measured on the three analysis samples, 2026-12-08). An entry is an installable candidate when it
+  // carries a version, or when an installed-inventory scan — not the kernel's module list — reported it.
+  const inventoryScanSources: ReadonlySet<string> = new Set([
+    'python-importlib-metadata',
+    'r-installed-packages'
+  ])
+  const fromInventoryScan = (entry: (typeof environment.packages)[number]): boolean =>
+    (entry.evidenceSources ?? []).some((source) => inventoryScanSources.has(source))
+  // Records written before the evidence sources were carried through have no field at all. Absent means
+  // "we cannot tell", not "it came from the kernel" — those keep their gap, so the older a record is the
+  // more conservative it reads.
+  const knowsItsEvidence = (entry: (typeof environment.packages)[number]): boolean =>
+    (entry.evidenceSources ?? []).length > 0
+  const installable = environment.packages.filter(
+    (entry) => Boolean(entry.version) || !knowsItsEvidence(entry) || fromInventoryScan(entry)
+  )
+  const packages = installable
     .filter((entry): entry is { name: string; version: string; versionStatus: string } =>
       Boolean(entry.version)
     )
@@ -104,7 +126,7 @@ export const buildEnvironmentLock = (
     .sort(byName)
 
   if (packages.length === 0) gaps.push('no-packages-recorded')
-  else if (packages.length < environment.packages.length) gaps.push('package-version-missing')
+  else if (packages.length < installable.length) gaps.push('package-version-missing')
 
   return {
     schemaVersion: ENVIRONMENT_LOCK_SCHEMA_VERSION,

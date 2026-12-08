@@ -204,8 +204,15 @@ describe('buildSealedReproducibilityRecipe', () => {
       }
     ])
     expect(recipe.environment?.captureStatus).toBe('complete')
+    // The evidence sources ride along: the lock needs them to tell an installed distribution apart from a
+    // module the kernel imported (2026-12-08).
     expect(recipe.environment?.packages).toEqual([
-      { name: 'pandas', version: '2.3.1', versionStatus: 'known' }
+      {
+        name: 'pandas',
+        version: '2.3.1',
+        versionStatus: 'known',
+        evidenceSources: ['python-importlib-metadata']
+      }
     ])
     expect(recipe.execution?.runs).toHaveLength(1)
   })

@@ -813,6 +813,14 @@ class EnvironmentStateTracker {
         runStart.fingerprint && endFingerprint && runStart.fingerprint !== endFingerprint
       )
 
+      // A cached inventory is only reused when the binding says `clean`, its checksum is present, the end
+      // fingerprint still equals the run-start fingerprint and nothing changed mid-run — i.e. the reuse is
+      // the STRONGEST evidence available, not a shortcut. `captureInventory` is the only writer of those
+      // inventories, so a reused one is by construction the product of a full scan. Before 2026-12-08,
+      // `complete` required `inventorySource === 'full-scan'`, which made the SECOND capture of an unchanged
+      // environment permanently partial: one session, two runs, and the reproduction grade could never reach
+      // R1 again. The document still says `source: 'cache-reused'` — the reuse stays visible.
+      let inventoryReusedFromVerifiedCache = false
       if (
         cache.state === 'clean' &&
         cache.inventoryChecksum &&
@@ -820,6 +828,7 @@ class EnvironmentStateTracker {
         !environmentChangedDuringRun
       ) {
         inventory = await this.readInventory(target, cache.inventoryChecksum).catch(() => undefined)
+        inventoryReusedFromVerifiedCache = inventory !== undefined
       }
       if (!inventory) {
         inventorySource = 'full-scan'
@@ -839,15 +848,17 @@ class EnvironmentStateTracker {
       }
 
       const packages = mergePackages(inventory?.packages ?? [], live?.packages ?? [])
+      const inventoryBackedByFullScan =
+        inventorySource === 'full-scan' || inventoryReusedFromVerifiedCache
       if (environmentChangedDuringRun) {
         warnings.push('environment-changed-during-run')
-      } else if (!fingerprintStable || inventorySource === 'cache-reused') {
+      } else if (!fingerprintStable || !inventoryBackedByFullScan) {
         warnings.push('inventory-cache-best-effort')
       }
       const complete = Boolean(
         inventory &&
         live &&
-        inventorySource === 'full-scan' &&
+        inventoryBackedByFullScan &&
         fingerprintStable &&
         !environmentChangedDuringRun
       )
@@ -859,7 +870,7 @@ class EnvironmentStateTracker {
         installedInventory: {
           capturedAt: inventory?.capturedAt ?? capturedAt,
           source: inventorySource,
-          validation: inventory && inventorySource === 'full-scan' ? 'full-scan' : 'best-effort'
+          validation: inventory && inventoryBackedByFullScan ? 'full-scan' : 'best-effort'
         },
         kernelKind: target.language,
         environmentName: target.environmentName,

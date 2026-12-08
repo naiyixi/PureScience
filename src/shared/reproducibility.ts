@@ -81,7 +81,16 @@ export type ReproducibilityRecipeEnvironment = {
   platform?: string
   architecture?: string
   packageCount: number
-  packages: Array<{ name: string; version?: string; versionStatus: string }>
+  packages: Array<{
+    name: string
+    version?: string
+    versionStatus: string
+    /**
+     * 哪几个探针看见了这一条（`python-importlib-metadata` 是已安装清单，`python-kernel-modules` 是内核
+     * 加载的模块）。旧记录没有这个字段——缺席不等于"没有证据来源"，读侧必须把它当作"不知道"而不是"没有"。
+     */
+    evidenceSources?: readonly string[]
+  }>
   captureStatus: string
   warnings: string[]
 }
@@ -370,7 +379,11 @@ export const buildSealedReproducibilityRecipe = (
       packages: environmentEvidence.packages.map((entry) => ({
         name: entry.name,
         ...(entry.version ? { version: entry.version } : {}),
-        versionStatus: entry.version_status
+        versionStatus: entry.version_status,
+        // Carried through so the lock can tell an installed distribution apart from a module the kernel
+        // happened to import (2026-12-08). Dropping it here is what made every capture look like it had
+        // "packages with unknown versions".
+        ...(entry.evidence_sources.length > 0 ? { evidenceSources: entry.evidence_sources } : {})
       })),
       captureStatus: environmentEvidence.capture_status,
       warnings: environmentEvidence.warnings ?? []

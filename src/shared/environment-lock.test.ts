@@ -45,13 +45,70 @@ describe('environment lock', () => {
       platform: undefined,
       packages: [
         { name: 'numpy', version: '2.1.0', versionStatus: 'known' },
-        // 版本未知的包装不回来——它不能混进"能按版本还原"的清单里。
-        { name: 'some-private-wheel', versionStatus: 'unknown' }
+        // 版本未知的包装不回来——它不能混进"能按版本还原"的清单里。它确实是从已安装清单里扫出来的，
+        // 所以这条缺口是真的：重建时不知道装哪一版。
+        {
+          name: 'some-private-wheel',
+          versionStatus: 'unknown',
+          evidenceSources: ['python-importlib-metadata']
+        }
       ]
     })
 
     expect(lock.packages).toEqual([{ name: 'numpy', version: '2.1.0' }])
     expect(lock.gaps).toEqual(['capture-incomplete', 'platform-missing', 'package-version-missing'])
+  })
+
+  it("does not count the kernel's loaded modules as packages with unknown versions", () => {
+    // A kernel reports the modules it imported. They have no version and no lock can rebuild them, so they
+    // are not a gap in the environment — 2026-12-08: counting them made every session that imported
+    // anything report `package-version-missing`, which kept the reproduction grade at R0.
+    const lock = build({
+      ...complete,
+      packages: [
+        { name: 'numpy', version: '2.1.0', versionStatus: 'known' },
+        {
+          name: 'sitecustomize',
+          versionStatus: 'unavailable',
+          evidenceSources: ['python-kernel-modules']
+        }
+      ]
+    })
+
+    expect(lock.packages).toEqual([{ name: 'numpy', version: '2.1.0' }])
+    expect(lock.gaps).toEqual([])
+  })
+
+  it('keeps the gap for a record that does not say where an entry came from', () => {
+    // Old recipes carry no evidence sources. Silence is not "it was only a module" — it is "we cannot
+    // tell", so the conservative reading (a package we cannot pin) is what an old record gets.
+    const lock = build({
+      ...complete,
+      packages: [
+        { name: 'numpy', version: '2.1.0', versionStatus: 'known' },
+        { name: 'who-knows', versionStatus: 'unknown' }
+      ]
+    })
+
+    expect(lock.packages).toEqual([{ name: 'numpy', version: '2.1.0' }])
+    expect(lock.gaps).toEqual(['package-version-missing'])
+  })
+
+  it('still names a module-shaped entry that an inventory scan reported as a real package', () => {
+    const lock = build({
+      ...complete,
+      packages: [
+        { name: 'numpy', version: '2.1.0', versionStatus: 'known' },
+        {
+          name: 'local-build',
+          versionStatus: 'unavailable',
+          evidenceSources: ['python-importlib-metadata', 'python-kernel-modules']
+        }
+      ]
+    })
+
+    expect(lock.packages).toEqual([{ name: 'numpy', version: '2.1.0' }])
+    expect(lock.gaps).toEqual(['package-version-missing'])
   })
 
   it('exports an empty lock that says nothing was captured rather than no lock at all', () => {

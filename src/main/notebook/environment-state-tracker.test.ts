@@ -405,12 +405,18 @@ describe('EnvironmentStateTracker', () => {
     expect(inspectInstalled).toHaveBeenCalledOnce()
     expect(first.manifest.installedInventory.source).toBe('full-scan')
     expect(second.manifest.installedInventory.source).toBe('cache-reused')
+    // 2026-12-08: reusing a VERIFIED inventory is complete evidence. The reuse happens only on a `clean`
+    // binding whose checksum is present, with the end fingerprint still equal to the run-start one and
+    // nothing changed mid-run — and `captureInventory` is the only writer of those documents, so a reused
+    // one is by construction a full scan. Before this, the second capture of an unchanged environment was
+    // permanently `partial`, which capped the reproduction grade at R0 for every run after the first. The
+    // document still says `source: 'cache-reused'` — the reuse itself stays visible.
     expect(second.manifest).toMatchObject({
-      complete: false,
-      captureStatus: 'partial',
-      installedInventory: { validation: 'best-effort' }
+      complete: true,
+      captureStatus: 'complete',
+      installedInventory: { source: 'cache-reused', validation: 'full-scan' }
     })
-    expect(second.manifest.warnings).toContain('inventory-cache-best-effort')
+    expect(second.manifest.warnings ?? []).not.toContain('inventory-cache-best-effort')
     expect(first.manifest).toMatchObject({ platform: 'linux', architecture: 'aarch64' })
     expect(second.manifest.packages).toEqual(
       expect.arrayContaining([

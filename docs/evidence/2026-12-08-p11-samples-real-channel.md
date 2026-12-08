@@ -66,7 +66,61 @@ PURESCIENCE_E2E_SAMPLE_PY=/Users/totota/.purescience/runtime/envs/default-python
 | 项 | 内容 | 下一步判据 |
 | --- | --- | --- |
 | P11-R1a | `sessionPackageOwnerDeps` 补 `readEnvironment`（把会话绑定的环境锁读出来交给导包），`environment.json` 落包 | 复跑读到 `package carries environment.json: true` |
-| P11-R1b | `complete` 不再因为 `cache-reused` 就判 partial：缓存来自上一轮 full-scan 且指纹稳定时算 complete，`installedInventory.source` 仍如实写 `cache-reused` | 同一会话里第二个样例捕获读到 `captureStatus=complete`，`gaps` 不含 `capture-incomplete` |
-| P11-R1c | lock 的 `package-version-missing`：外部解释器的 pip 包版本要能读出来 | lock gaps 为空 |
+| ~~P11-R1b~~ | ✅ **已修（2026-12-08）** `environment-state-tracker.ts` `captureCompletedRun`：已验证缓存复用算 full-scan 证据 | 复跑读数见下 |
+| ~~P11-R1c~~ | ✅ **已修（2026-12-08）** `shared/environment-lock.ts`：内核加载的模块不算"版本未知的包" | 复跑读数见下 |
 
-三项都落之后，同一 spec 应读到 `grade=R1`（或更高）。在此之前 R1 不算达成，`grade=R0` 就是当前真值。
+## R1b / R1c 修完后的实机复跑（2026-12-08）
+
+```
+npx playwright test e2e/certification/analysis-samples-notebook-channel.spec.ts
+[samples] descriptive: rows=150, setosa petal mean=1.462, sd=0.1737, n=50
+[samples] differential-expression: significant=27/30, top=worst perimeter log2=0.7003
+[samples] survival-analysis: logrank chi2=10.3267, p=0.0013111645203554897, cox c-index=0.6371 (n=227)
+[samples] descriptive re-run byte-identical: 2090 bytes
+[samples] grade=R1 reached=R0,R1 gaps=re-execution-failed verdict=inconclusive evidence=app-reexecution
+[samples] recipe sealed=true unsealed=(none) caveats=environment-inventory-cache-reused
+[samples] lock env=default-python gaps=(none)
+[samples] package carries environment.json: false
+  1 passed (4.4m)
+```
+
+- **`grade=R0` → `grade=R1`**，`lock gaps=(none)`：R1 判据达成；
+- 剩下的 `re-execution-failed` 是 **R2 的门槛**（应用自己隔离重跑没有复现出同一结果），如实记录，不掩盖；
+- `caveats=environment-inventory-cache-reused` 仍在：复用了已验证清单这件事实照样写在记录里；
+- `package carries environment.json: false` **仍未修**（R1a）。
+
+### 两处代码改动（带单测）
+
+1. `src/main/notebook/environment-state-tracker.ts` `captureCompletedRun`：`complete` 原先要求
+   `inventorySource === 'full-scan'`，导致同一会话里第二个捕获必然 partial。现在改为
+   `inventorySource === 'full-scan' || inventoryReusedFromVerifiedCache`，并新增
+   `inventoryBackedByFullScan` 同时决定 `validation` 与 `inventory-cache-best-effort` 警告；
+   `installedInventory.source` 仍如实写 `cache-reused`（复用这件事不隐藏）。
+   单测 `environment-state-tracker.test.ts` 的"reuses immutable installed inventory…"随之从
+   `complete:false/partial/best-effort` 改为 `complete:true/full-scan`，并保留"环境在运行中变化 ⇒
+   强制重扫 + partial"那条（没有放宽成谁都算完整）。
+2. `src/shared/environment-lock.ts` `buildEnvironmentLock`：可安装候选 = 有版本，或由**已安装清单扫描**
+   （`python-importlib-metadata` / `r-installed-packages`）报出来的条目；内核加载的模块
+   （`python-kernel-modules` / `r-session-info`，无版本）不再制造 `package-version-missing`。
+
+   **这条改动第一版差点写成假修**：`ReproducibilityRecipeEnvironment.packages` 的类型里没有
+   `evidenceSources`，配方映射时把它们丢掉了，于是"区分模块与包"的依据在锁里根本不存在——那样一来
+   任何无版本条目都会被当成模块，缺口永远不再报，等于把缺口删了。`tsc` 立刻报错（`TS2353`）才露出来。
+   改成：`ReproducibilityRecipeEnvironment.packages` 补可选 `evidenceSources`，`reproducibility.ts`
+   映射时透传；旧记录（没有这个字段）按"不知道来源"处理，**继续报缺口**，只有明确写着"只被内核模块列表
+   见过"的条目才不算包。三条单测分别锁住：模块不算缺口 / 清单也见过的照旧算 / 老记录照旧算。
+
+最终实机复跑（改全之后，`build:e2e` 重建）：
+
+```
+[samples] grade=R1 reached=R0,R1 gaps=re-execution-failed verdict=inconclusive evidence=app-reexecution
+[samples] recipe sealed=true unsealed=(none) caveats=environment-inventory-cache-reused
+[samples] lock env=default-python gaps=(none)
+[samples] package carries environment.json: false
+  1 passed (5.1m)
+```
+
+即：缺口消失不是因为看不见，而是因为那些无版本条目确实只是内核加载过的模块。
+
+回归：`vitest run src/main/notebook src/main/artifacts src/shared/environment-lock.test.ts src/shared/reproduction-grade.test.ts`
+→ **1908+ 通过**（notebook 全量 129 文件 / 1908 用例）。
