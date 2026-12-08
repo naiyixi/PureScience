@@ -4106,10 +4106,6 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Diese Version wurde ohne eine anwendbare Prüferprüfung erzeugt.',
   'ws.versionUnavailable': 'Version nicht verfügbar',
   'ws.waitForActivityBeforeCompacting': 'Warten Sie, bis die aktuelle Agentaktivität beendet ist.',
-  'ws.toolFailure.turn-failed': 'Der Durchlauf ist gescheitert, bevor das Werkzeug antwortete',
-  'ws.toolFailure.turn-interrupted':
-    'Der Durchlauf wurde unterbrochen, bevor das Werkzeug antwortete',
-  'ws.toolFailure.session-reset': 'Die Sitzung wurde zurückgesetzt, bevor das Werkzeug antwortete',
   'ws.webPreviewOpenExternal': 'Im Systembrowser öffnen',
   'ws.webPreviewUnsupported':
     'In der App können nur HTTP(S)-Links in der Vorschau angezeigt werden.',

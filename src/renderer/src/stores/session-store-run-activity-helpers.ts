@@ -105,26 +105,12 @@ export const completeOpenActivities = (
       : activity
   )
 
-/**
- * Marks every still-open activity failed, and says why.
- *
- * The reason matters more than the mark: an adapter that dies mid-call leaves a red row with no
- * explanation, and a reader cannot tell a cancelled turn from a provider error from a tool crash.
- * The reason is only attached to activities this call actually closes, so one recorded earlier is
- * never overwritten by a later sweep.
- */
 export const failOpenActivities = (
-  activities: ToolActivity[] | undefined,
-  failureReason?: ToolActivity['failureReason']
+  activities: ToolActivity[] | undefined
 ): ToolActivity[] | undefined =>
   activities?.map((activity) =>
     activity.status === 'pending' || activity.status === 'in_progress'
-      ? {
-          ...activity,
-          status: 'failed',
-          updatedAt: Date.now(),
-          ...(failureReason ? { failureReason } : {})
-        }
+      ? { ...activity, status: 'failed', updatedAt: Date.now() }
       : activity
   )
 

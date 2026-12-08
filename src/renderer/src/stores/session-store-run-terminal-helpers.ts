@@ -214,9 +214,7 @@ export const projectFailedRun = (
 ): ChatSession => {
   const now = Date.now()
   const messages = failStreamingMessages(session.messages, now)
-  // The turn's own error text is the only thing that can explain the red rows: without it the reader
-  // sees a failed tool call and no reason.
-  const activities = failOpenActivities(session.activities, { code: 'turn-failed', detail: error })
+  const activities = failOpenActivities(session.activities)
   const activityGroups = completeOpenActivityGroups(session.activityGroups, now)
   let conversationGraph: NonNullable<PersistedChatSession['conversationGraph']>
   try {
@@ -267,7 +265,7 @@ export const projectCompactionStarted = (
     errorReportable: undefined,
     compacting: true,
     messages: failStreamingMessages(session.messages),
-    activities: failOpenActivities(session.activities, { code: 'session-reset' }),
+    activities: failOpenActivities(session.activities),
     activityGroups: completeOpenActivityGroups(session.activityGroups, Date.now()),
     updatedAt: Date.now()
   }
@@ -298,7 +296,7 @@ export const projectDisconnectedSession = (session: ChatSession, error: string):
   error,
   errorReportable: undefined,
   messages: failStreamingMessages(session.messages),
-  activities: failOpenActivities(session.activities, { code: 'turn-interrupted', detail: error }),
+  activities: failOpenActivities(session.activities),
   activityGroups: completeOpenActivityGroups(session.activityGroups, Date.now()),
   updatedAt: Date.now()
 })
