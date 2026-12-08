@@ -40,6 +40,8 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 
 ## 还没复跑的（不要读成已做，也不要读成未做）
 
-P6 审计一页纸、P7 公钥公开用法、P11-R1（案例包带上外部解释器的锁）、P13 图像生成 UI 面、P14 OTLP、
+P6 审计一页纸、P7 公钥公开用法、P11-R1（案例包带上外部解释器的锁）、
+P13 图像生成与两版对比（回退这半已有读数：`artifact-version-restore.spec.ts` 20.0s，
+见 `2026-12-08-p13-artifact-restore-reading.md`）、P14 OTLP、
 P16 作业侧（K8s/HF/Ray 各一个真作业）、P19 benchmark 子集、P20 离线安装包、
 P21 中文临床 benchmark、P22 全链路验收。
