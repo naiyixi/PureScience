@@ -418,9 +418,16 @@ test('the analysis samples run through the app’s own notebook channel, and the
   // files, not project files, so they are not expected in the archive — three was my wrong guess, and the
   // package was right.
   expect(preview.described.counts.files).toBeGreaterThanOrEqual(1)
-  // "Carries the environment" is measured rather than assumed: either `environment.json` is in the archive,
-  // or the package names by note why it is not. A silent absence is the one outcome this test refuses.
+  // "Carries the environment" is measured rather than assumed. Until 2026-12-08 the exporter had no
+  // producer for the lock, so every full package said `environment-lock-unavailable`; the port now reads
+  // the session's own lock off its most recent artifact Version. A session that ran an artifact with a
+  // captured environment must therefore carry it — the archive entry itself is the assertion.
   const environmentCarried = !notes.includes('environment-lock-unavailable')
   console.log(`[samples] package carries environment.json: ${environmentCarried}`)
-  expect(environmentCarried || notes.length > 0).toBe(true)
+  expect(notes).not.toContain('environment-lock-unavailable')
+  expect(environmentCarried).toBe(true)
+  // The archive's own central directory: the entry name is written there verbatim, so this reads the file
+  // that was actually written rather than the note that described it.
+  const archiveBytes = await readFile(destination)
+  expect(archiveBytes.includes(Buffer.from('environment.json'))).toBe(true)
 })

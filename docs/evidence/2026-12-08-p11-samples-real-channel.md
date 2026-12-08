@@ -65,7 +65,7 @@ PURESCIENCE_E2E_SAMPLE_PY=/Users/totota/.purescience/runtime/envs/default-python
 
 | 项 | 内容 | 下一步判据 |
 | --- | --- | --- |
-| P11-R1a | `sessionPackageOwnerDeps` 补 `readEnvironment`（把会话绑定的环境锁读出来交给导包），`environment.json` 落包 | 复跑读到 `package carries environment.json: true` |
+| ~~P11-R1a~~ | ✅ **已修（2026-12-08）** 见下 | 复跑读到 `package carries environment.json: true` |
 | ~~P11-R1b~~ | ✅ **已修（2026-12-08）** `environment-state-tracker.ts` `captureCompletedRun`：已验证缓存复用算 full-scan 证据 | 复跑读数见下 |
 | ~~P11-R1c~~ | ✅ **已修（2026-12-08）** `shared/environment-lock.ts`：内核加载的模块不算"版本未知的包" | 复跑读数见下 |
 
@@ -121,6 +121,39 @@ npx playwright test e2e/certification/analysis-samples-notebook-channel.spec.ts
 ```
 
 即：缺口消失不是因为看不见，而是因为那些无版本条目确实只是内核加载过的模块。
+
+## R1a：环境锁进包（同样是"两层都没接"，不是一层）
+
+第一版只在 `ipc.ts` 的 `sessionPackageOwnerDeps` 里加了 `readEnvironment`，实机复跑**仍然**
+`environment-lock-unavailable`。原因：`SessionPackageOwnerDeps` 这个类型里本来就没有这个字段，而
+`owner.ts` 拼 `ports` 时也从不转发它——`ipc` 多给的那个键被当作无关属性丢掉了（对象字面量赋给未标注
+的变量，TS 的 excess-property 检查不触发，所以编译期也不报）。**同一个"读侧字段没有生产者"在配方层和
+owner 层各出现了一次。**
+
+改动：
+1. `session-package/owner.ts`：`SessionPackageOwnerDeps` 增加 `readEnvironment?`，并在拼 `ports` 时
+   `...(deps.readEnvironment ? { readEnvironment: () => deps.readEnvironment!(fileRequest) } : {})`；
+2. `ipc.ts`：提供真实生产者——读会话文档里**最近的、带 artifactId/versionId 的工件版本**，取它的
+   provenance 重建 sealed recipe，再用 `buildEnvironmentLock` 建成锁；返回体在锁上附
+   `producedBy: { artifactId, versionId, versionNumber }`，让接收方知道这份环境是从哪个版本来的。
+   会话还没有可指的版本时返回 `undefined`，包照旧记 `environment-lock-unavailable` —— 不编一个环境。
+3. spec 收紧：从"有就带、没有就要有 note"改成 **必须带**，并读归档文件本身
+   （`archiveBytes.includes('environment.json')`，zip 中央目录里就是明文），不再只看 note。
+
+实机：
+```
+[samples] grade=R1 reached=R0,R1 gaps=re-execution-failed verdict=inconclusive evidence=app-reexecution
+[samples] lock env=default-python gaps=(none)
+[samples] package: 7845 bytes, mode=full, messages=4, files=1, notes=reproduction-outputs-unavailable
+[samples] package carries environment.json: true
+  1 passed (4.9m)
+```
+包体积 4081 → **7845 字节**（锁真的进去了），note 只剩 `reproduction-outputs-unavailable`。
+
+## 还剩的同族缺口（下一个）
+
+`reproduction-outputs-unavailable`：`SessionPackagePorts.readReproductionOutputs` 同样没人提供
+（owner 与 ipc 两层），所以包里不含重跑输出。它和 R2 的证据是同一批材料，单独立案，不混进 R1a。
 
 回归：`vitest run src/main/notebook src/main/artifacts src/shared/environment-lock.test.ts src/shared/reproduction-grade.test.ts`
 → **1908+ 通过**（notebook 全量 129 文件 / 1908 用例）。

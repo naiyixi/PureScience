@@ -46,6 +46,14 @@ export type SessionPackageOwnerDeps = {
       projectId: string
     }) => Promise<{ files: readonly SessionPackageFile[]; unreadable: readonly string[] }>
   }
+  /**
+   * 这个会话的环境锁。`full` 包会把它写成 `environment.json`；缺席时包会记
+   * `environment-lock-unavailable` —— 缺口被点出来，而不是猜一个环境填进去。
+   *
+   * 2026-12-08 之前这里连字段都没有：`service.ts` 里 `ports.readEnvironment?.(…)` 是一次可选调用，
+   * owner 与 ipc 两层都没人提供，于是每个 full 包都声称"锁不可用"，而应用其实早就能自己建这份锁。
+   */
+  readEnvironment?: (request: { projectId: string; sessionId: string }) => Promise<unknown>
   appVersion: string
   /**
    * 本机签名身份，惰性取。缺席 = 这台机器没有身份可用，此时导出未签名包而不是失败：
@@ -115,6 +123,9 @@ export const createSessionPackageOwner = (
         return deps.listEvidence(reviews.map((review) => review.id))
       },
       listCitations: () => deps.listReferences(request.projectId),
+      ...(deps.readEnvironment
+        ? { readEnvironment: () => deps.readEnvironment!(fileRequest) }
+        : {}),
       // Counting is free; reading is not. Essential packages name how many files they left behind.
       countFiles: () => deps.files.countFiles(fileRequest),
       listFiles: () => deps.files.listFiles(fileRequest),

@@ -93,6 +93,8 @@ import type {
   ArtifactReproducibilityCheckRequest,
   ArtifactReproducibilityReport
 } from '../shared/reproducibility'
+import { buildSealedReproducibilityRecipe } from '../shared/reproducibility'
+import { buildEnvironmentLock } from '../shared/environment-lock'
 import { createArtifactReproducibilityService } from './artifacts/reproducibility-service'
 import { createReproductionFileObserver } from './artifacts/reproduction-file-observer'
 import { runSealedRecipeReplay } from './artifacts/reproducibility-replay-runner'
@@ -4041,6 +4043,49 @@ const createApplicationModules = async (
       return 'attachments' in result ? result.attachments : []
     },
     listReferences: (projectId) => referencesIpcModule.handlers.list(projectId),
+    // Which environment does a session own? The one its most recent artifact Version was produced in: that
+    // is where the numbers came from, and it is the only one a receiver can rebuild. A session with no
+    // Version to point at has no environment to name, and the package then says
+    // `environment-lock-unavailable` instead of inventing one. Until 2026-12-08 nothing supplied this port
+    // at all, so every full package claimed the lock was unavailable while the app itself could already
+    // build it (see docs/evidence/2026-12-08-p11-samples-real-channel.md).
+    readEnvironment: async ({ projectId, sessionId }) => {
+      const loaded = await sessionRepository.loadSessionWithDiagnostics(projectId, sessionId)
+      if (loaded.status !== 'found') return undefined
+      const versions = [...(loaded.session.artifacts ?? [])]
+        .filter((artifact) => Boolean(artifact.artifactId) && Boolean(artifact.versionId))
+        .sort((left, right) => (left.versionNumber ?? 0) - (right.versionNumber ?? 0))
+      const latest = versions.at(-1)
+      if (!latest?.artifactId || !latest.versionId) return undefined
+      const provenance = await artifactProvenanceRepository.getVersionProvenance(
+        {
+          projectId,
+          appSessionId: sessionId,
+          artifactId: latest.artifactId,
+          versionId: latest.versionId
+        },
+        {
+          execution: false,
+          messages: false,
+          review: false,
+          readings: false,
+          structureObservations: false
+        }
+      )
+      if (!provenance) return undefined
+      const recipe = buildSealedReproducibilityRecipe(provenance)
+      if (!recipe.environment) return undefined
+      // The lock already names its own gaps, so a partial capture travels as a partial lock rather than
+      // being withheld: a named gap is more useful to the receiver than a missing file.
+      return {
+        ...buildEnvironmentLock(recipe, new Date().toISOString()),
+        producedBy: {
+          artifactId: latest.artifactId,
+          versionId: latest.versionId,
+          versionNumber: latest.versionNumber ?? null
+        }
+      }
+    },
     files: (() => {
       // A session's files live in the project's file catalog, tagged with the session they belong to —
       // NOT in the session document, which carries none.
