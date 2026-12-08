@@ -47,6 +47,7 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P11-R1c | `shared/environment-lock.ts` | ✓ 内核加载的模块不再算"版本未知的包" |
 | P11-R1a | `session-package/owner.ts` + `ipc.ts` | ✓ 环境锁进包，`carries environment.json: true`（4081→7845 字节） |
 | P20a 坏包被拒 | `update-manual-install.spec.ts` 26.7s | ✓ `state=error reason=integrity`、无 ready、目标与 `.part` 均未落盘、日志 failures=1；并把"无法确定原因"改成完整性句子（9 语言）。见 `2026-12-08-p20-corrupt-package-refused.md` |
+| P19-part / P21-part | `scripts/bench/public-benchmark-runner.mjs` + CMB 30 题三轮 | ✅ 28/26/27 得 86.7–93.3%；日志含请求/响应原文、离线可复算；单测 2 例。⚠️ "同一基线分"不成立（2 题摆动），对外报区间。见 `2026-12-08-p19-p21-cmb-baseline.md` |
 | P16-ray | `compute/ray-runner.ts` + gated 集成测试 | ✅ ray 2.61.0（隔离 env、清华镜像）+ 本机集群；真作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、产物 `rows=150` 按绝对路径读回（15.6s）；单测 8 例。见 `2026-12-08-p16-ray-real-job.md` |
 | P16 K8s/HF | — | ⛔ 仍为 0：无 k8s/hf 代码，kind/HF token 未就绪。见 `2026-12-08-p16-job-backends-absent.md` |
 | P14 OTLP tracing | `otlp-collector-spans.spec.ts` 45.1s | ✓ 1 次 `POST /v1/traces`、3 span 同 trace（`acp.turn`/`gen_ai.chat`/`tool.fetch`），usage 1200/340。见 `2026-12-08-p14-otlp-collector-spans.md` |

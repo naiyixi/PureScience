@@ -1,0 +1,48 @@
+{
+  "bench": "cmb-exam-test-choice",
+  "runner": "public-benchmark-runner/1",
+  "itemsFile": {
+    "path": "benchmarks/cmb-exam-test-choice-30.jsonl",
+    "sha256": "f2aa69da0f78023342aeb977d774eae6f08f88f1819a74e2c1e725769b2701f6",
+    "available": 30
+  },
+  "subset": 30,
+  "endpointHost": "api.deepseek.com",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-08T10:42:00.104Z",
+  "selfRun": true,
+  "note": "Self-run subset for acceptance. Not an official benchmark result and not a ranking.",
+  "finishedAt": "2026-12-08T10:42:15.293Z",
+  "total": 30,
+  "correct": 26,
+  "accuracy": 0.8666666666666667,
+  "unparseable": 0,
+  "perOption": {
+    "D": {
+      "total": 7,
+      "correct": 7
+    },
+    "A": {
+      "total": 5,
+      "correct": 4
+    },
+    "E": {
+      "total": 4,
+      "correct": 4
+    },
+    "C": {
+      "total": 8,
+      "correct": 7
+    },
+    "B": {
+      "total": 6,
+      "correct": 4
+    }
+  },
+  "wrong": [
+    "cmb-00002",
+    "cmb-00006",
+    "cmb-03604",
+    "cmb-08006"
+  ]
+}
