@@ -56,14 +56,37 @@ const child = spawn(plan.file ?? '/bin/sh', args, …)   // ← Windows 上也 s
 | 运行器里 `plan.kind === 'none'` 分支硬回 `/bin/sh`（即修前的行为） | `sandbox.test.ts` **1 failed / 13 passed / 3 skipped**，红的正是接线用例（探针没收到 `/d /s /c`） |
 | win32 计划的 `args: ['/d','/s','/c']` 改成 `['-lc']` | **2 failed**（win32 计划形状、接线用例）；还原后 14 passed / 3 skipped |
 
+### Windows 车道的第一份读数（`defbf4af6`，`Windows Full Test` run `48121219833` 分片 8/8）
+
+```
+Tests  2 failed | 2475 passed | 37 skipped (2514)
+  FAIL  scripts/ci/classify-pr-changes.test.ts > covers every production source file with an explicit Windows runtime signal
+        AssertionError: expected [ 'src/main/agent-runtime/sandbox.ts' ] to deeply equal []
+  FAIL  src/main/agent-runtime/sandbox.test.ts > the runner runs what the plan chose > passes the command …
+        Error: spawn EFTYPE
+```
+
+**本单元要的那条读数过了**：`cmd.exe, for real` 三条真机用例在 Windows runner 上全绿 ——
+`echo hello-windows` 退出 0、`exit /b 3` 回报 3（不是 127）、`%~zI` 对 36 字节文件报 `36`。
+即 `shell` 在 Windows 上真的执行了，且与磁盘字节数一致。
+
+两条红都是本笔自己带出来的，不是产品缺陷：
+
+1. `sandbox.ts` 现在含 `'win32'` 字面量 ⇒ 仓里的变更分类器要求这类文件登记进 `windows_sensitive`
+   （`scripts/ci/change-impact.json`）。已登记——副作用是以后改这个文件会带起 Windows e2e 车道，这正是想要的。
+2. 接线用例的探针是 `#!/bin/sh` 脚本，Windows 不能 exec（`spawn EFTYPE`）。该用例改为 POSIX 专用
+   （`skipIf(process.platform === 'win32')`），Windows 侧由上面三条真机用例承担同样的证明。
+
+修后本机复跑：`classify-pr-changes` + `sandbox` = 55 passed / 3 skipped；`check-ci-integrity` +
+`ci-integrity-workflow` = 41 passed。
+
 ## 四 边界（具名）
 
 1. **Windows 上没有 fence，只有 shell**：`kind: 'none'` 不变，`description` 逐字写
    `no process sandbox on win32: the command runs through <comspec>, and the permission gate is the only fence`。
    这一格不是「Windows 也有沙箱」，是「Windows 至少能执行」。真正的 fence（AppContainer / Job Object 之类）不在本单元。
-2. **Windows 上的读数是 CI 车道给的，不是本机**：本单元在 macOS 上无法执行 `cmd.exe`。Windows Full Test 会跑
-   `sandbox.test.ts` 的三条 win32 真机用例（`echo` / `exit /b 3` / `%~zI` == 36）；Nightly 的 P0 车道会跑六回合
-   spec 的 win32 分支。**这两处读数在本轮提交时尚未落地**，落地后在本文追加，不在读数前写「通过」。
+2. **Windows 读数的第一份已经拿到**（见 §三 末）：三条 win32 真机用例在 `Windows Full Test` 上全绿；
+   六回合 spec 的 win32 分支仍等 Nightly 的 P0 车道，落地后再追加，不在读数前写通过。
 3. **`verbatim: true` 只对 cmd.exe 的引号语义负责**：node 默认会把参数里的 `"` 转义成 `\"`，cmd 不认；
    `windowsVerbatimArguments` 让命令按原样进命令行。代价是调用方不能再依赖 node 的自动加引号——这是 cmd 的语义，
    不是本模块的疏忽。

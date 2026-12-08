@@ -32,13 +32,18 @@
 - 契约 pin（`renderer-contract-catalog` / `renderer-surface-inventory` / `application-command-composition`）**16 passed**。
 - 变异：运行器硬回 `/bin/sh` ⇒ 接线用例 **1 failed**；win32 `args` 改成 `['-lc']` ⇒ **2 failed**；还原皆绿。
 - 双 typecheck **0 / 0**；六文件 `eslint --no-cache` **0**；`build:e2e` ✓ 22.78s。
+- **Windows 第一份读数**（`Windows Full Test` run `48121219833` 分片 8/8）：`2475 passed | 2 failed`，
+  其中 `cmd.exe, for real` 三条真机用例全绿（`echo` / `exit /b 3` → 3 而不是 127 / `%~zI` == 36）——
+  `shell` 在 Windows 上真的执行了。两条红是本笔自己带出来的：`sandbox.ts` 含 `'win32'` 字面量就要登记进
+  `scripts/ci/change-impact.json` 的 `windows_sensitive`（已登记）；接线用例的 `#!/bin/sh` 探针在 Windows 上
+  `spawn EFTYPE`（改为 POSIX 专用，Windows 由三条真机用例证明）。修后本机复跑 55 passed / 3 skipped、41 passed。
 
 ### 三 边界（具名）
 
 1. **Windows 仍没有 fence**：`kind: 'none'` 不变，描述逐字写「the command runs through <comspec>, and the permission
    gate is the only fence」。本单元只补「能执行」，不宣称有隔离。
-2. **Windows 读数尚未落地**：本机是 macOS，`cmd.exe` 跑不了。Windows Full Test 会跑那三条 win32 单测，
-   Nightly 的 P0 会跑六回合 spec 的 win32 分支 —— 两处都要按 40 位 SHA 读，落地后追加到证据档，不在读数前写通过。
+2. **Windows 读数分两段取**：单测段已落地（三条真机用例全绿，见 §二）；六回合 spec 的 win32 分支仍等
+   Nightly 的 `build / Build windows-x64`，落地后再追加到证据档，不在读数前写通过。
 3. `verbatim: true` 是 cmd 的引号语义（node 默认 `\"` 转义 cmd 不认）；代价是命令按原样进命令行、不靠 node 加引号。
 4. PowerShell 不自动兜底（`%ComSpec%` 一定是 cmd.exe）；要 PS 语法得另开明确入口。
 5. `verify` / `undo` / `repo_map` 仍只有单测；`fetch` 仍不存在。

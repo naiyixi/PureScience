@@ -147,9 +147,10 @@ describe.skipIf(process.platform !== 'darwin')('seatbelt, for real', () => {
   })
 })
 
-// The Wiring test runs everywhere: it proves the runner hands the command to the shell the plan chose,
-// instead of hardcoding /bin/sh (which is exactly what made every Windows command exit 127).
-describe('the runner runs what the plan chose', () => {
+// The wiring test runs on POSIX only: its probe is a `#!/bin/sh` script, and Windows cannot exec that
+// (`spawn EFTYPE`). What it proves — the command reaching the planned shell with that shell's own argument
+// shape — is proven on Windows by the real `cmd.exe` cases below instead.
+describe.skipIf(process.platform === 'win32')('the runner runs what the plan chose', () => {
   let workdir = ''
 
   beforeEach(async () => {
