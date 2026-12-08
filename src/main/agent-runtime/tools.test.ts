@@ -167,4 +167,69 @@ describe('workspace tools', () => {
   it('names a missing shell backend instead of failing obscurely', async () => {
     await expect(run('shell', { command: 'ls' })).rejects.toThrow(/shell is not available/)
   })
+
+  it('offers no image tool when the composition root wired no image seam', async () => {
+    // A tool that can only fail teaches the model to keep trying it. The absence has to be at registration
+    // time, not an error at call time.
+    const specs = createWorkspaceTools({ root, fs: nodeFs })
+    expect(specs.map((spec) => spec.name)).not.toContain('generate_image')
+  })
+
+  it('returns the artifacts of a generated image, never the bytes', async () => {
+    const calls: Array<Record<string, unknown>> = []
+    const result = await run(
+      'generate_image',
+      { prompt: '  a red panda on a lab bench  ', filename: 'panda' },
+      {
+        generateImage: async (arguments_) => {
+          calls.push(arguments_)
+          return {
+            images: [{ artifact_id: 'a1', filename: 'panda.png', mime_type: 'image/png' }],
+            model: 'img-model'
+          }
+        }
+      }
+    )
+
+    // The prompt reaches the seam trimmed, and the caller's own arguments are not dropped.
+    expect(calls[0]).toMatchObject({ prompt: 'a red panda on a lab bench', filename: 'panda' })
+    expect(result.text).toBe('saved panda.png')
+    expect(result.meta).toMatchObject({ model: 'img-model' })
+    // No base64 in the transcript: the image is an artifact the window renders.
+    expect(JSON.stringify(result)).not.toMatch(/[A-Za-z0-9+/]{200,}/)
+  })
+
+  it('counts the images when one call produces several', async () => {
+    const result = await run(
+      'generate_image',
+      { prompt: 'four quadrants', count: 4 },
+      {
+        generateImage: async () => ({
+          images: [
+            { artifact_id: 'a1', filename: 'q-1.png', mime_type: 'image/png' },
+            { artifact_id: 'a2', filename: 'q-2.png', mime_type: 'image/png' }
+          ]
+        })
+      }
+    )
+
+    expect(result.text).toBe('saved 2 images (q-1.png, q-2.png)')
+  })
+
+  it('refuses an empty prompt before calling the vendor', async () => {
+    let called = false
+    await expect(
+      run(
+        'generate_image',
+        { prompt: '   ' },
+        {
+          generateImage: async () => {
+            called = true
+            return { images: [] }
+          }
+        }
+      )
+    ).rejects.toThrow(/prompt/)
+    expect(called).toBe(false)
+  })
 })

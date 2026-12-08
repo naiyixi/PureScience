@@ -20,7 +20,7 @@ import type { CancellationToken } from './cancellation'
 import { createWorkspaceGate, type ApprovalRequester, type PermissionTier } from './gate'
 import { OpenAiCompatibleProvider } from './openai-provider'
 import { createSandboxedShellRunner, planSandbox, type SandboxPlan } from './sandbox'
-import { createWorkspaceTools, type FsLike } from './tools'
+import { createWorkspaceTools, type FsLike, type WorkspaceToolOptions } from './tools'
 import { ToolRegistry, type ToolGate, type ToolSpec } from './tool-registry'
 import { AgentRuntime } from './turn-loop'
 import type { AgentMessage, TurnEvent } from './types'
@@ -62,6 +62,10 @@ export type PureBioAgentOptions = {
   systemPrompt?: string
   ledger?: UsageLedger
   now?: () => number
+  // The image-generation seam, provided by the composition root: it needs the user's provider target and
+  // the artifact writer, neither of which this module owns. Absent ⇒ the `generate_image` tool is simply
+  // not registered (a tool that can only fail costs the model turns).
+  generateImage?: WorkspaceToolOptions['generateImage']
 }
 
 export type PureBioAgent = {
@@ -244,7 +248,8 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     runShell,
     checkpoints,
     search: options.search ?? createRegexSearch(fs, options.root),
-    ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand })
+    ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand }),
+    ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage })
   })
 
   const registry = new ToolRegistry(gate)

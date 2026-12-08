@@ -44,6 +44,15 @@ export type WorkspaceToolOptions = {
   // The workspace's own check command (typecheck, lint, tests). Deliberately not defaulted: a tool that
   // guesses how to check a project is a tool that reports "all clear" for a project it never ran.
   verifyCommand?: string
+  // Generates an image and stores it as an artifact of the current run. Wired by the composition root
+  // (which owns the provider target and the artifact writer); the tool exists ONLY when this is
+  // provided — a tool that can never succeed is worse than a missing one, because the model will keep
+  // trying it.
+  generateImage?: (arguments_: Record<string, unknown>) => Promise<{
+    images: Array<{ artifact_id: string; filename: string; mime_type: string }>
+    model?: string
+    revised_prompt?: string
+  }>
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000
@@ -755,7 +764,46 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
-  return [read, write, edit, undo, list, repoMap, search, shell, verify]
+  const tools: ToolSpec[] = [read, write, edit, undo, list, repoMap, search, shell, verify]
+
+  if (options.generateImage) {
+    const generateImage = options.generateImage
+    // The result names the artifacts, never the bytes: the image is already an artifact of this run, and
+    // putting base64 in the transcript would cost the context window for something the window renders.
+    tools.push({
+      name: 'generate_image',
+      description:
+        'Generate an image from a prompt and store it as an artifact of this run ' +
+        '(returns artifact ids and filenames)',
+      requiredArguments: ['prompt'],
+      // Image generation is a network round-trip plus a vendor queue: the workspace tools' default budget
+      // is far too short for it.
+      defaultTimeoutMs: 180_000,
+      run: async (arguments_): Promise<ToolOutput> => {
+        const prompt = requireString(arguments_, 'prompt').trim()
+        if (!prompt) {
+          throw new AgentRuntimeError('tool', 'argument "prompt" must not be empty', {
+            detail: 'describe the image to generate'
+          })
+        }
+        const saved = await generateImage({ ...arguments_, prompt })
+        const names = saved.images.map((image) => image.filename)
+        return {
+          text:
+            saved.images.length === 1
+              ? `saved ${names[0]}`
+              : `saved ${saved.images.length} images (${names.join(', ')})`,
+          meta: {
+            images: saved.images,
+            ...(saved.model ? { model: saved.model } : {}),
+            ...(saved.revised_prompt ? { revised_prompt: saved.revised_prompt } : {})
+          }
+        }
+      }
+    })
+  }
+
+  return tools
 }
 
 export const workspaceJoin = (root: string, relativePath: string): string =>
