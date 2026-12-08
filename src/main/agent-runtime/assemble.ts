@@ -62,6 +62,10 @@ export type PureBioAgentOptions = {
   contextLimitMessages?: number
   systemPrompt?: string
   ledger?: UsageLedger
+  // A store that outlives this agent. The composition root builds one agent per turn, so a store created
+  // inside this module would forget every write when the turn ended — and `undo` in the next turn would
+  // answer "nothing to undo". Absent ⇒ a fresh store, which is what a one-off run wants.
+  checkpoints?: CheckpointStore
   now?: () => number
   // The image-generation seam, provided by the composition root: it needs the user's provider target and
   // the artifact writer, neither of which this module owns. Absent ⇒ the `generate_image` tool is simply
@@ -221,7 +225,7 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
   }
 
   const fs = options.fs ?? createNodeFileSystem()
-  const checkpoints = new CheckpointStore()
+  const checkpoints = options.checkpoints ?? new CheckpointStore()
   const sandbox: SandboxPlan =
     options.sandbox?.disabled === true
       ? {

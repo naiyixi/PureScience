@@ -15,12 +15,16 @@ import { createProject } from './helpers'
 // a packaged-style window. This spec produces that reading.
 //
 // The provider is a stub because no real vendor will emit a fixed tool call on demand; everything between
-// the request and the rendered row is the app's own code. Two calls:
-//
+// the request and the rendered row is the app's own code. Nine calls, each in its own prompt:
+
 //   1. `write agent-note.csv` succeeds. The bytes are then read from the session's own workspace directory
 //      in the test process and compared with what the tool claimed to write — the "real data" half.
 //   2. `read missing-note.csv` fails. The reason the model receives, and the row the reader opens, must name
 //      the path and the errno — not just a category.
+//   3–6. `edit`, `search`, `list` and `shell` act on that same file; `shell` is the platform's own shell.
+//   7–9. `write prepare.py`, `repo_map`, then `undo` in a *later* turn. The last one is not a formality: an
+//      agent is built per turn, so an undo store that lives inside the agent forgets the write and answers
+//      "nothing to undo". The assertion is on the file the undo removed.
 //
 // The workspace is the app's own per-session folder (`…/workspaces/<sessionId>`); this spec reads it from
 // the runtime's own state and never writes into the user's home.
@@ -34,12 +38,21 @@ const FINAL_EDITED = 'The edit tool changed the row.'
 const FINAL_SEARCHED = 'The search tool found the edited line.'
 const FINAL_LISTED = 'The list tool showed the files.'
 const FINAL_SHELLED = 'The shell tool reported the byte count.'
+const FINAL_PREPARED = 'The second file is in the workspace.'
+const FINAL_MAPPED = 'The repo map outlines the new file.'
+const FINAL_UNDONE = 'The undo removed the file the earlier turn wrote.'
 const PROMPT_WRITE = 'Write the table into this workspace.'
 const PROMPT_READ = 'Read missing-note.csv for me.'
 const PROMPT_EDIT = 'Change treated 2 to 3 in the table.'
 const PROMPT_SEARCH = 'Search the workspace for "treated".'
 const PROMPT_LIST = 'List the workspace files.'
 const PROMPT_SHELL = 'Count the bytes of agent-note.csv with the shell.'
+const PROMPT_PREPARE = 'Write a small analysis script next to the table.'
+const PROMPT_MAP = 'Outline the workspace so I can find the function.'
+const PROMPT_UNDO = 'Undo that last file, I did not want it.'
+
+// A file with a declaration, so `repo_map` has something to outline. The bytes are compared on disk.
+const SCRIPT = 'def prepare(table):\n    return table\n'
 
 // The shell is whatever the machine actually has: cmd.exe on Windows, /bin/sh elsewhere. Asking for `wc`
 // on a Windows runner would be testing a command that is not there; `%~zI` is cmd's builtin byte count.
@@ -59,7 +72,10 @@ const TOOL_CALLS: Array<{ id: string; name: string; arguments: Record<string, un
   },
   { id: 'call-search-1', name: 'search', arguments: { pattern: 'treated', path: '.' } },
   { id: 'call-list-1', name: 'list', arguments: { path: '.' } },
-  { id: 'call-shell-1', name: 'shell', arguments: { command: SHELL_COMMAND } }
+  { id: 'call-shell-1', name: 'shell', arguments: { command: SHELL_COMMAND } },
+  { id: 'call-write-2', name: 'write', arguments: { path: 'prepare.py', content: SCRIPT } },
+  { id: 'call-map-1', name: 'repo_map', arguments: { query: 'prepare' } },
+  { id: 'call-undo-1', name: 'undo', arguments: { steps: 1 } }
 ]
 
 const ANSWERS = [
@@ -68,7 +84,10 @@ const ANSWERS = [
   FINAL_EDITED,
   FINAL_SEARCHED,
   FINAL_LISTED,
-  FINAL_SHELLED
+  FINAL_SHELLED,
+  FINAL_PREPARED,
+  FINAL_MAPPED,
+  FINAL_UNDONE
 ]
 
 type ProbeServer = {
@@ -227,9 +246,9 @@ const openLastToolRow = async (
   return { row, details: await readLastToolDetails(page) }
 }
 
-// Six turns instead of two: each turn is a real request/stream/tool round trip, so the budget has to fit
-// three times the work the first reading did.
-test.setTimeout(420_000)
+// Nine turns instead of two: each turn is a real request/stream/tool round trip, so the budget has to fit
+// the whole set. The undo turn is what makes the cross-turn checkpoint store observable.
+test.setTimeout(480_000)
 
 test('a built-in turn writes a real file through its own tool, and the minimal tool set acts on it', async ({
   app
@@ -412,6 +431,49 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
     expect(shellText).toContain('exit 0')
     expect(shellText).toContain(String(Buffer.byteLength(EDITED, 'utf8')))
     expect(shellRow.row).not.toContain('Failed')
+
+    // --- turn 7: a second file with a declaration, so the map has something to outline ----------------
+    await send(PROMPT_PREPARE, FINAL_PREPARED, 6)
+    const afterPrepare = toolTurns(probe.requests())
+    const preparedText = toolResultText(afterPrepare, 'call-write-2')
+    console.log(`[builtin-tool] second write to the model: ${preparedText}`)
+    expect(preparedText).toBe(`wrote ${Buffer.byteLength(SCRIPT)} bytes to prepare.py`)
+    expect(await readFile(join(sessionCwd, 'prepare.py'), 'utf8')).toBe(SCRIPT)
+    const prepareRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] second write row: ${prepareRow.row}`)
+    expect(prepareRow.row).toContain('write')
+    expect(prepareRow.row).not.toContain('Failed')
+
+    // --- turn 8: repo_map names the declaration it just wrote, with its line --------------------------
+    await send(PROMPT_MAP, FINAL_MAPPED, 7)
+    const afterMap = toolTurns(probe.requests())
+    const mapText = toolResultText(afterMap, 'call-map-1')
+    console.log(`[builtin-tool] map result to the model: ${mapText.slice(0, 300)}`)
+    expect(mapText).toContain('repo_map:')
+    expect(mapText).toContain('prepare.py:1 prepare')
+    const mapRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] map row: ${mapRow.row}`)
+    expect(mapRow.row).toContain('repo_map')
+    expect(mapRow.row).not.toContain('Failed')
+
+    // --- turn 9: undo runs in a later turn than the write, and removes the file that turn created -----
+    //
+    // This is the reading that matters: an agent is built per turn, so a checkpoint store created inside
+    // the agent forgot the write as soon as turn 7 ended and this turn answered "nothing to undo". The
+    // assertion is on the file, not only on the sentence.
+    await send(PROMPT_UNDO, FINAL_UNDONE, 8)
+    const afterUndo = toolTurns(probe.requests())
+    const undoText = toolResultText(afterUndo, 'call-undo-1')
+    console.log(`[builtin-tool] undo result to the model: ${JSON.stringify(undoText)}`)
+    expect(undoText).toContain('undid 1 change(s)')
+    expect(undoText).toContain('prepare.py — removed')
+    await expect(readFile(join(sessionCwd, 'prepare.py'), 'utf8')).rejects.toThrow(/ENOENT/)
+    // The earlier file is untouched: one step means one change, not "revert the session".
+    expect(await readFile(join(sessionCwd, FILE_NAME), 'utf8')).toBe(EDITED)
+    const undoRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] undo row: ${undoRow.row}`)
+    expect(undoRow.row).toContain('undo')
+    expect(undoRow.row).not.toContain('Failed')
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

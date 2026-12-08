@@ -28,6 +28,7 @@ import type { PermissionGrantRegistry } from '../permission-grants/registry'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createPureBioAgent } from '../agent-runtime/assemble'
+import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
 import {
   buildSpecialistIdentityAppend,
@@ -297,6 +298,9 @@ const createAcpRuntime = ({
       .catch((error) => log.warn('inbox record failed', errorLogFields(error)))
   }
 
+  // One turn is one agent; undo has to survive that boundary (see builtin-checkpoints.ts for why).
+  const builtinCheckpointStores = createBuiltinCheckpointStores()
+
   return new AcpRuntimeCoordinator(
     (runtimeCallbacks, permissionGrantStore) => {
       const selection = settingsService.captureActiveAgentBackendSelection()
@@ -367,6 +371,7 @@ const createAcpRuntime = ({
               model: target.model
             },
             gate: createScopedWorkspaceGate(cwd),
+            checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
             ...(generateImage ? { generateImage } : {})
           })
           return agent

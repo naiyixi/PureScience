@@ -1,9 +1,10 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
 import { CancellationToken } from './cancellation'
+import { CheckpointStore } from './checkpoints'
 import type { TurnEvent } from './types'
 
 // What assembly owes the caller:
@@ -209,6 +210,33 @@ describe('createPureBioAgent', () => {
     const text = typeof found === 'string' ? found : found.text
     expect(text).not.toContain('huge.txt')
     expect(text).toMatch(/no matches/i)
+  })
+
+  it('carries a checkpoint store across turns, so undo can restore an earlier turn’s write', async () => {
+    const store = new CheckpointStore()
+    const context = { token: { cancelled: false } as never, turn: 1 }
+
+    // Turn 1 writes a file through one agent, then that agent is dropped — the composition root builds one
+    // per turn.
+    const first = build({ checkpoints: store })
+    const wrote = await first.tools
+      .find((tool) => tool.name === 'write')!
+      .run({ path: 'carried.txt', content: 'one\n' }, context)
+    expect(typeof wrote === 'string' ? wrote : wrote.text).toContain('wrote 4 bytes')
+
+    // Turn 2 is a different agent; with a store created per agent it answered "nothing to undo" — the tool
+    // looked broken while the record it needed had been dropped with the previous agent.
+    const second = build({ checkpoints: store })
+    const undone = await second.tools.find((tool) => tool.name === 'undo')!.run({}, context)
+    const undoneText = typeof undone === 'string' ? undone : undone.text
+    expect(undoneText).toContain('undid 1 change(s)')
+    expect(undoneText).toContain('carried.txt — removed')
+    await expect(readFile(join(root, 'carried.txt'), 'utf8')).rejects.toThrow(/ENOENT/)
+
+    // The same second turn with a fresh store cannot see it, which is the shape of the defect this fixes.
+    const isolated = build()
+    const nothing = await isolated.tools.find((tool) => tool.name === 'undo')!.run({}, context)
+    expect(typeof nothing === 'string' ? nothing : nothing.text).toBe('nothing to undo')
   })
 
   it('says which fence is in place, including when there is none', () => {
