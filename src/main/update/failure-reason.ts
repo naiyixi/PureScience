@@ -132,6 +132,12 @@ export const describeUpdateFailureReason = (error: unknown): UpdateFailureReason
   try {
     const chain = errorChain(error)
 
+    // Integrity first: the bytes proved wrong. This is not a transport family at all — the download
+    // succeeded and the FILE was refused — and classifying it as `unknown` (what the token/egress
+    // tables would do) tells the reader the app could not name the cause when it can, precisely.
+    if (chain.some((entry) => readString(entry, 'name') === 'DownloadChecksumError'))
+      return 'integrity'
+
     // An HTTP answer is the most specific thing an error can carry: the server was reached and said no.
     if (chain.some((entry) => readHttpStatus(entry) !== null)) return 'http'
 

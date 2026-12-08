@@ -1525,6 +1525,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '업데이트 서버의 인증서가 승인되지 않아 아무것도 내려받지 않았습니다. 시스템 시각이나 HTTPS를 검사하는 프록시를 확인하세요.',
   'update.failure.http':
     '업데이트 서버가 오류로 응답했습니다. 잠시 후 다시 시도하거나 설치 파일을 직접 내려받으세요.',
+  'update.failure.integrity':
+    '내려받은 설치 파일이 업데이트 매니페스트의 다이제스트와 일치하지 않아 아무것도 설치되지 않았습니다. 다시 시도하거나 설치 파일을 직접 내려받으세요.',
   'update.failure.unknown':
     '업데이트가 실패했지만 이 앱은 원인을 밝히지 못했습니다. 다시 시도하거나 설치 파일을 직접 내려받으세요.',
   'update.failure.detailLabel': '세부 정보',

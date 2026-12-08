@@ -1579,6 +1579,8 @@ export const es: Partial<Record<ZhKey, string>> = {
     'No se aceptó el certificado del servidor de actualizaciones, así que no se descargó nada. Comprueba la hora del sistema o algún proxy que inspeccione HTTPS.',
   'update.failure.http':
     'El servidor de actualizaciones respondió con un error. Vuelve a intentarlo más tarde o descarga el instalador manualmente.',
+  'update.failure.integrity':
+    'El instalador recibido no coincide con el resumen del manifiesto de actualización, así que no se instaló nada. Vuelve a intentarlo o descarga el instalador manualmente.',
   'update.failure.unknown':
     'La actualización falló y esta aplicación no pudo determinar la causa. Vuelve a intentarlo o descarga el instalador manualmente.',
   'update.failure.detailLabel': 'Detalles',

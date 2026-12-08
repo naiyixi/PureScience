@@ -100,6 +100,9 @@ const MAC_MANUAL_NOTE =
 
 // The sentence a Chinese reader gets for a closed connection, copied from the dictionary on purpose (the
 // same rule as the three sentences above: this spec is about what the reader sees).
+const INTEGRITY_EN =
+  'The installer that arrived does not match the digest in the update manifest, so nothing was installed. Try again, or download the installer manually.'
+
 const FAILURE_RESET_ZH = '与更新服务器的连接在传输完成前被中断。请重试——下载会从头开始。'
 
 test.skip(process.platform !== 'darwin', 'the ad-hoc replacement note is a macOS promise')
@@ -290,6 +293,62 @@ test('a failed download names the cause in the reader’s language instead of pr
 
   console.log(
     `[update-cert] state=error reason=reset tokenOnScreen=${'no'} sentence=${'zh'} dialog=有可用更新`
+  )
+
+  await rm(dirname(target), { recursive: true, force: true })
+})
+
+// P20: a package that does not match the manifest's digest must be refused, and the reader must be told
+// that nothing was installed — not handed "this app could not name the cause". The bytes served here are
+// the real artifact; only the digest the manifest pins is wrong, which is exactly the corrupted-mirror
+// case (or a truncated upload) an offline/intranet install has to survive.
+test('a package that does not match the manifest digest is refused and named', async ({ app }) => {
+  const page = await app.completeOnboarding()
+  const launchLogPath = app.currentLaunchLogPath
+  expect(launchLogPath).toBeTruthy()
+  const logPath = launchLogPath as string
+  const host = ARTIFACTS[hostArtifactKey()]
+  const target = join(app.storageRoot, 'update-cert-integrity', host.file)
+  await mkdir(dirname(target), { recursive: true })
+
+  const WRONG_DIGEST = sha256Of(Buffer.from('bytes that are not the installer'))
+  await app.stubUpdateManifest(manifestWith(WRONG_DIGEST), [
+    { fileName: host.file, base64: ARTIFACT_BYTES.toString('base64') }
+  ])
+  await app.stubSaveDialog(target)
+
+  await page.getByRole('button', { name: 'Model settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('button', { name: 'General', exact: true })
+    .click()
+  const checkNow = settings.getByRole('button', { name: 'Check now' })
+  await expect(checkNow).toBeEnabled({ timeout: 60_000 })
+  await checkNow.click()
+  const updateButton = settings.getByRole('button', { name: `Update to ${RELEASE_VERSION}` })
+  await expect(updateButton).toBeVisible({ timeout: 30_000 })
+  await updateButton.click()
+
+  const dialog = page.getByRole('dialog', { name: 'Update available' })
+  await expect(dialog).toBeVisible()
+  const downloadButton = dialog.getByRole('button', { name: /^Download update/ })
+  await expect(downloadButton).toBeEnabled()
+  await downloadButton.click()
+
+  const alert = dialog.getByRole('alert')
+  await expect(alert).toBeVisible({ timeout: 100_000 })
+  await expect(alert).toContainText(INTEGRITY_EN)
+  // Nothing reached `ready`, nothing was written, and no installer can be opened.
+  await expect(dialog.getByTestId('update-ready-hint')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Open installer' })).toHaveCount(0)
+  await expect(readFile(target)).rejects.toThrow()
+  await expect(readFile(`${target}.part`)).rejects.toThrow()
+
+  const failures = updateFailureLines(await launchLogLines(logPath))
+  expect(failures.length).toBeGreaterThan(0)
+  console.log(
+    `[update-cert] state=error reason=integrity digest=${WRONG_DIGEST.slice(0, 12)} served=${sha256Of(ARTIFACT_BYTES).slice(0, 12)} wrote=none failures=${failures.length}`
   )
 
   await rm(dirname(target), { recursive: true, force: true })

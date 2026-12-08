@@ -1592,6 +1592,8 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Das Zertifikat des Update-Servers wurde nicht akzeptiert, daher wurde nichts heruntergeladen. Prüfen Sie die Systemzeit oder einen Proxy, der HTTPS entschlüsselt.',
   'update.failure.http':
     'Der Update-Server hat mit einem Fehler geantwortet. Versuchen Sie es später erneut oder laden Sie das Installationspaket manuell herunter.',
+  'update.failure.integrity':
+    'Der heruntergeladene Installer stimmt nicht mit dem Digest im Update-Manifest überein, daher wurde nichts installiert. Versuche es erneut oder lade den Installer manuell herunter.',
   'update.failure.unknown':
     'Das Update ist fehlgeschlagen, und diese App konnte die Ursache nicht benennen. Versuchen Sie es erneut oder laden Sie das Installationspaket manuell herunter.',
   'update.failure.detailLabel': 'Details',

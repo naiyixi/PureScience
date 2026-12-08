@@ -2854,6 +2854,8 @@ export const en: Record<ZhKey, string> = {
     'The certificate of the update server was not accepted, so nothing was downloaded. Check the system clock, or a proxy that inspects HTTPS.',
   'update.failure.http':
     'The update server answered with an error. Try again later, or download the installer manually.',
+  'update.failure.integrity':
+    'The installer that arrived does not match the digest in the update manifest, so nothing was installed. Try again, or download the installer manually.',
   'update.failure.unknown':
     'The update failed, and this app could not name the cause. Try again, or download the installer manually.',
   'update.failure.detailLabel': 'Details',

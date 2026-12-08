@@ -2651,6 +2651,8 @@ export const zh = {
   'update.failure.tls':
     '没有接受更新服务器的证书，因此没有下载任何内容。请检查系统时间，或会拦截 HTTPS 的代理。',
   'update.failure.http': '更新服务器返回了错误。请稍后重试，或手动下载安装包。',
+  'update.failure.integrity':
+    '下载到的安装包与更新清单里记录的不一致，因此没有安装任何东西。请重试，或手动下载安装包。',
   'update.failure.unknown': '更新失败，本应用无法确定原因。请重试，或手动下载安装包。',
   'update.failure.detailLabel': '详情',
   'update.applyNote':

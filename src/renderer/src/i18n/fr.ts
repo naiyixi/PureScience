@@ -1591,6 +1591,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Le certificat du serveur de mise à jour n’a pas été accepté, rien n’a donc été téléchargé. Vérifiez l’horloge du système ou un proxy qui inspecte HTTPS.',
   'update.failure.http':
     'Le serveur de mise à jour a répondu par une erreur. Réessayez plus tard ou téléchargez l’installateur manuellement.',
+  'update.failure.integrity':
+    "L'installateur reçu ne correspond pas à l'empreinte du manifeste de mise à jour : rien n'a été installé. Réessayez ou téléchargez l'installateur manuellement.",
   'update.failure.unknown':
     'La mise à jour a échoué et cette application n’a pas pu en déterminer la cause. Réessayez ou téléchargez l’installateur manuellement.',
   'update.failure.detailLabel': 'Détails',

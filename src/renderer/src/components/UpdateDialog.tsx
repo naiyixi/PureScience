@@ -42,6 +42,7 @@ const FAILURE_KEYS = {
   reset: 'update.failure.reset',
   tls: 'update.failure.tls',
   http: 'update.failure.http',
+  integrity: 'update.failure.integrity',
   unknown: 'update.failure.unknown'
 } as const satisfies Record<UpdateFailureReason, string>
 

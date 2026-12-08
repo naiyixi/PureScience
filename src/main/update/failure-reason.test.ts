@@ -55,6 +55,19 @@ describe('describeUpdateFailureReason', () => {
     })
   }
 
+  it('names a refused download by what happened rather than "unknown"', () => {
+    // A digest mismatch is not a transport family: the network was fine and the file was refused.
+    // Before this mapping existed the reader was told the app "could not name the cause".
+    const refused = new Error('checksum')
+    refused.name = 'DownloadChecksumError'
+    expect(describeUpdateFailureReason(refused)).toBe('integrity')
+
+    // The same error wrapped by a retry/submit layer must still be named.
+    expect(describeUpdateFailureReason(new Error('download failed', { cause: refused }))).toBe(
+      'integrity'
+    )
+  })
+
   it('never throws on an error whose fields throw when read', () => {
     const hostile = Object.defineProperty({}, 'message', {
       get() {

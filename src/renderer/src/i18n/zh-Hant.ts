@@ -1445,6 +1445,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'update.failure.tls':
     '未接受更新伺服器的憑證，因此沒有下載任何內容。請檢查系統時間，或會攔截 HTTPS 的代理。',
   'update.failure.http': '更新伺服器回傳了錯誤。請稍後重試，或手動下載安裝檔。',
+  'update.failure.integrity':
+    '下載到的安裝檔與更新清單中記錄的不一致，因此沒有安裝任何東西。請重試，或手動下載安裝檔。',
   'update.failure.unknown': '更新失敗，本應用程式無法判斷原因。請重試，或手動下載安裝檔。',
   'update.failure.detailLabel': '詳情',
   'update.applyNote':

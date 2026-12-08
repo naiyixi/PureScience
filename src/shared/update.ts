@@ -32,6 +32,10 @@ export type UpdateFailureReason =
   | 'reset'
   | 'tls'
   | 'http'
+  // The bytes arrived but did not match the digest the manifest pins. Distinct from every transport
+  // reason above: the network was fine, and the file was refused — telling the reader "unknown cause"
+  // here hides the one fact they need (nothing was installed).
+  | 'integrity'
   | 'unknown'
 
 // The single status the main process broadcasts and the renderer store mirrors.

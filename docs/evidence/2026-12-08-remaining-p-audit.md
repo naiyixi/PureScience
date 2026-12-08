@@ -46,6 +46,8 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P11-R1b | `environment-state-tracker.ts` | ✓ 修掉"第二次捕获必 partial"的自锁，见 `2026-12-08-p11-samples-real-channel.md` |
 | P11-R1c | `shared/environment-lock.ts` | ✓ 内核加载的模块不再算"版本未知的包" |
 | P11-R1a | `session-package/owner.ts` + `ipc.ts` | ✓ 环境锁进包，`carries environment.json: true`（4081→7845 字节） |
+| P20a 坏包被拒 | `update-manual-install.spec.ts` 26.7s | ✓ `state=error reason=integrity`、无 ready、目标与 `.part` 均未落盘、日志 failures=1；并把"无法确定原因"改成完整性句子（9 语言）。见 `2026-12-08-p20-corrupt-package-refused.md` |
+| P16 作业后端 | — | ⛔ 代码事实：K8s/HF/Ray **一个都没有**（`grep k8s|kubernetes|hf-jobs|ray-cluster` 空、`ray` 未安装）；现有 SSH/SCP 作业系统有取消读数。见 `2026-12-08-p16-job-backends-absent.md` |
 | P14 OTLP tracing | `otlp-collector-spans.spec.ts` 45.1s | ✓ 1 次 `POST /v1/traces`、3 span 同 trace（`acp.turn`/`gen_ai.chat`/`tool.fetch`），usage 1200/340。见 `2026-12-08-p14-otlp-collector-spans.md` |
 | P6 审计一页纸六项 | `session-package-round-trip.spec.ts` 43.4s + 独立校验器子进程 | ✓ 一页纸六条：谁/何时/**e2e-model**/2 条消息无工具调用/4 个文件哈希/计划审批 `not recorded` 并明说另两类审批未随包。见 `2026-12-08-p6-audit-page-six-facts.md` |
 | P7 公钥与校验器公开用法 | 隔离目录 + `env -i` 跑 `docs/verifying-a-record.md` 的两条命令 | ✓ 应用自己导出的 2,500 字节包：`--json` exit=0、`--markdown` 一页纸 exit=0、签名 `valid — totota (key 13023af3…)`；案例包 exit=0；改一字节 exit=1；非包 exit=2。见 `2026-12-08-p7-standalone-verifier.md` |
