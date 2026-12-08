@@ -37,7 +37,7 @@
 | P13 | 图像生成与编辑（落工件版本、可对比回退） | N22 | L | 两个版本可对比并回退 |
 | P13a | ✅ **对比 + 回退有读数**：回退 `artifact-version-restore.spec.ts` 20.0s（v1→v2→恢复到 v3，checksum 与 v1 同）；对比补上图片分支（原先对 PNG 走行 diff，两张相同的图也报"全变了"），单测 2 例 + 9 语言词条。见 `docs/evidence/2026-12-08-p13-image-compare-and-generation-reachability.md` | N22 | M | 图片对比只有单测，真窗口等 P13b |
 | P13b | ⛔ **生成侧无路可达**（不是没测）：ACP 不给 agent 连接器工具（`acp/*` 零处 `ConnectorService`）；`notebook_execute` 的 language 只收 python/r，而 `host.mcp` 只在 repl 内核；`writeArtifactForCurrentRun` 无活跃回合即抛错（`acp/runtime.ts:1363`）。修法二选一：A 给会话加 `purescience_connectors` MCP 服务器（推荐）；B 允许 repl 单元格并把写工件放宽到"会话最近一次运行"。验收：真窗口里 agent 同 filename 连调两次 → v1/v2，再用本轮的对比 UI 读数 | N22 | L | 未开始（改产品，不改测试） |
-| P14 | OTLP/HTTP tracing（turn / model / tool 三类 span） | N23 | M | 自托管 collector 收到 span |
+| ~~P14~~ | ✅ **2026-12-08 实机**：`otlp-collector-spans.spec.ts` 45.1s —— spec 内的 `node:http` collector 收到 1 次 `POST /v1/traces`，3 个 span（`acp.turn` / `gen_ai.chat` / `tool.fetch`）**同一 traceId**，usage 属性 input=1200 output=340。首轮只到 `acp.turn` 的原因是假后端不报工具/用量，补 fixture seam 后到齐。见 `docs/evidence/2026-12-08-p14-otlp-collector-spans.md` | N23 | M | 已满足（未接真 Jaeger/Tempo，未覆盖重试/flush） |
 | P15 | 会话虚拟化 + 预览懒加载 | N24 | M | **启动闭包字节单向下降**（渲染进程闭包 + 主进程可触达字节，`scripts/perf/startup-closure.mjs`，CI 守卫）、**主进程 chunk 求值 ≤350 ms**（隔离 A/B，逐对交替）、**长任务数与 DOM 节点上限**（替代 55fps）；原定「首次可交互 −30%」与「滚动 ≥55fps」本机不可测，2026-12-06 改判（见 `docs/evidence/2026-12-05-p15-startup-baseline.md`） |
 | P16 | K8s / HF Jobs / Ray 三后端 | N25 | L | 各一个真作业跑完并回取产物 |
 | P17 | Notebook 内存准入收口（实现已在，缺实机读数） | N27 | S | 超阈值显式告警 + 确认，有实机读数 |
