@@ -78,7 +78,7 @@ describe('the shipped review ledger', () => {
     } as never)
     expect(result.errors).toEqual([])
     expect(result.ok).toBe(true)
-    expect(result.counts).toEqual({ unchanged: 15, narrowed: 1, fixed: 0 })
+    expect(result.counts).toEqual({ unchanged: 13, narrowed: 3, fixed: 0 })
   })
 
   it('matches the human-readable table row for row', () => {
@@ -92,7 +92,7 @@ describe('the shipped review ledger', () => {
     const label: Record<string, string> = { unchanged: '未变', narrowed: '收窄', fixed: '已修' }
     expect([...rows.keys()].sort()).toEqual(ledger.map((item) => item.id).sort())
     for (const item of ledger) expect(rows.get(item.id), item.id).toBe(label[item.verdict])
-    expect(markdown).toContain('15 未变 · 1 收窄 · 0 已修')
+    expect(markdown).toContain('13 未变 · 3 收窄 · 0 已修')
   })
 
   it('agrees with the CHANGELOG block the release page is composed from', () => {
@@ -100,7 +100,7 @@ describe('the shipped review ledger', () => {
     expect(block).not.toBeNull()
     expect(block?.date).toBe('2026-12-08')
     expect(block?.rows.size).toBe(16)
-    expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(1)
+    expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(3)
   })
 })
 

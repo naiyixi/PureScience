@@ -22,8 +22,8 @@
 | N6 | 最小工具集没有 `fetch` | 未变 | `src/main/agent-runtime/tools.ts` 仍注册 9 个工具，没有 `fetch` | `docs/capability-ledger.json` |
 | N7 | Provider 直连没有一次真实请求的读数 | 未变 | 仍只有注入 fetch 的单测；补这条读数要一次真 key，本机没有，按「未复核」记 | `docs/capability-ledger.json` |
 | N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产仍传 `createScopedWorkspaceGate(cwd)`，三档与 `ApprovalRequester` 仍无调用方 | `docs/capability-ledger.json` |
-| N9 | 用量统计从产生到展示仍断在提供方那一端 | 未变 | 提供方不请求/不解析 usage、agent 不传 ledger、runner 无 usage 分支 | `docs/capability-ledger.json` |
-| N10 | 内建运行时灰度开关打开后没有真机路径读数 | 未变 | `e2e/certification` 里与内建有关的仍只有 `builtin-agent-cancel.spec.ts` | `docs/capability-ledger.json` |
+| N9 | 用量统计只剩累积 ledger 没人读（请求到界面已接通） | 收窄 | 三处断点接成一条链：请求带 `stream_options.include_usage`、runner 按模型步累加、stop 事件带 `turnUsage`；真窗口 `builtin-agent-usage.spec.ts` **1 passed**，弹层读数 1,234 in / 56 out / 1,290 total。仍缺跨回合累积视图的读者（`UsageLedger` 仍未接线） | `e2e/certification/builtin-agent-usage.spec.ts`、`docs/evidence/2026-12-08-builtin-turn-usage.md` |
+| N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 收窄 | 开关打开后的窗口路径已有读数：`builtin-agent-usage.spec.ts` 把 builtin 置 100% 后在真窗口跑完一回合并读出用量（1 passed）。仍缺「与四个外部后端互切、互不回归」的矩阵读数 | `e2e/certification/builtin-agent-usage.spec.ts` |
 | N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | `importAnyway` / `proceedUnverified` 零命中 | `docs/capability-ledger.json` |
 | N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | `prisma/schema.prisma` 仍无复现等级列；R3 仍被 `no-third-party-attestation` 挡住 | `docs/capability-ledger.json` |
 | N22 | 图像生成没有界面入口，图像版本不能并排对比 | 未变 | 渲染层 `generateImage` / `imageGeneration` 零命中；对比仍只在文件层面 | `docs/capability-ledger.json` |
@@ -35,7 +35,7 @@
 | N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与基线分 | `docs/capability-ledger.json` |
 | N32 | 全链路验收没有一次贯通读数 | 未变 | 分段能力仍未接成一条，贯通读数依旧不存在 | `docs/capability-ledger.json` |
 
-合计：**16 条** —— 15 未变 · 1 收窄 · 0 已修。没有一条在这一版被修掉，所以没有一条该从对外文案里消失。
+合计：**16 条** —— 13 未变 · 3 收窄 · 0 已修。没有一条在这一版被修掉，所以没有一条该从对外文案里消失。
 
 ## 二、这一栏不做什么
 

@@ -47,8 +47,8 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 - N6：未变 —— 工具仍是 9 个，没有 `fetch`。
 - N7：未变 —— 仍只有注入 fetch 的单测，本机没有真 key 可发一次真请求。
 - N8：未变 —— 生产仍只判路径，三档审批仍无调用方。
-- N9：未变 —— 用量从提供方到界面仍是断的。
-- N10：未变 —— 内建运行时的窗口路径仍只有取消一条 e2e。
+- N9：收窄 —— 用量从请求接到界面：`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`，真窗口读数 Input 1,234 / Output 56 / Total 1,290（`builtin-agent-usage.spec.ts`，1 passed）；仍缺跨回合累积视图的读者。
+- N10：收窄 —— 开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts`：builtin 置 100% 后真窗口跑完一回合）；仍缺与四个外部后端互切的矩阵读数。
 - N13：未变 —— 仍没有「验签失败也可以未验证姿态导入」。
 - N16：未变 —— 复现分级仍不落库，R3 仍不可达。
 - N22：未变 —— 图像生成仍没有界面入口，图像版本仍不能并排对比。

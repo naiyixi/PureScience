@@ -1157,6 +1157,10 @@ class AcpRuntime {
           ...(request.provenanceContext?.promptMessageId
             ? { promptMessageId: request.provenanceContext.promptMessageId }
             : {}),
+          // Same field the ACP path fills from the provider's PromptResponse. It is what the renderer's
+          // usage line reads; leaving it out is why a built-in turn showed "usage unavailable" for every
+          // message even when the provider had reported totals.
+          ...(result.turnUsage === undefined ? {} : { turnUsage: result.turnUsage }),
           title: 'Prompt stopped',
           text: result.stopReason
         })

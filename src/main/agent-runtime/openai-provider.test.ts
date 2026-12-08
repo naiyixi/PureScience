@@ -139,6 +139,66 @@ describe('OpenAiCompatibleProvider', () => {
     expect(failure).toMatchObject({ kind: 'transport', retryable: true })
   })
 
+  it('asks the vendor for a usage chunk, because a stream without it reports no tokens at all', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(streamOf([sse({ content: 'hi' }), sse({}, { finish_reason: 'stop' })]), {
+          status: 200
+        })
+    )
+
+    await collect(providerWith(fetchImpl as unknown as typeof fetch))
+
+    const [, init] = (fetchImpl as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[0]
+    const body = JSON.parse(String(init.body)) as { stream_options?: { include_usage?: boolean } }
+    expect(body.stream_options).toEqual({ include_usage: true })
+  })
+
+  it('drops the field and retries when a vendor rejects stream_options by name', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const asked = /stream_options/.test(String(init.body))
+      if (asked) {
+        return new Response(
+          '{"error":{"message":"Unrecognized request argument supplied: stream_options"}}',
+          { status: 400 }
+        )
+      }
+      return new Response(streamOf([sse({ content: 'hi' }), sse({}, { finish_reason: 'stop' })]), {
+        status: 200
+      })
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const deltas = await collect(providerWith(fetchImpl as unknown as typeof fetch))
+
+      expect(deltas[0]).toEqual({ kind: 'text', text: 'hi' })
+      const calls = (fetchImpl as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+        .calls
+      expect(calls).toHaveLength(2)
+      expect(String(calls[0]![1].body)).toContain('stream_options')
+      expect(String(calls[1]![1].body)).not.toContain('stream_options')
+      // The fallback has to leave a trace: a turn whose usage is unknown should be explainable later.
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('rejected stream_options'))
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('still surfaces a 400 that does not name the field instead of retrying it', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response('{"error":{"message":"model not found"}}', { status: 400 })
+    )
+
+    const failure = await collect(providerWith(fetchImpl as unknown as typeof fetch)).catch(
+      (error: unknown) => error
+    )
+
+    expect(failure).toMatchObject({ kind: 'provider', retryable: false })
+    if (failure instanceof Error) expect(failure.message).toContain('HTTP 400')
+    expect((fetchImpl as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(1)
+  })
+
   it('turns an aborted request into a cancel, not a network error', async () => {
     const token = new CancellationToken()
     const fetchImpl = vi.fn(

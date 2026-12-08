@@ -1,4 +1,4 @@
-import type { AcpRuntimeEvent } from '../../shared/acp'
+import type { AcpRuntimeEvent, AcpTurnTokenUsage } from '../../shared/acp'
 import { isCancellation, type CancellationToken } from '../agent-runtime/cancellation'
 import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
@@ -36,6 +36,9 @@ export type BuiltinTurnResult = {
   text: string
   toolCalls: number
   failure?: string
+  // Whole-turn token totals, when the provider actually reported them. Absent is "unknown", never zero:
+  // the reader's usage line prints "unavailable" for an absent report, and a zero would read as free.
+  turnUsage?: AcpTurnTokenUsage
 }
 
 // Tool results are shown to the reader, not archived: the transcript keeps the tool's name and status, and
@@ -54,6 +57,44 @@ export const runBuiltinTurn = async ({
   let failure: string | undefined
   let stopReason: BuiltinTurnResult['stopReason'] = 'end_turn'
   const started = new Map<string, string>()
+  // Usage arrives once per model step, so a turn with two tool rounds reports two samples; the reader sees
+  // one line per message, which is the sum. `reported` counts the fields a vendor actually sent: a vendor
+  // that never sends input tokens must not produce `inputTokens: 0`.
+  const usage = {
+    samples: 0,
+    input: 0,
+    output: 0,
+    cached: 0,
+    reportedInput: false,
+    reportedOutput: false
+  }
+  const recordUsage = (sample: {
+    inputTokens?: number
+    outputTokens?: number
+    cachedInputTokens?: number
+  }): void => {
+    usage.samples += 1
+    if (sample.inputTokens !== undefined) {
+      usage.input += sample.inputTokens
+      usage.reportedInput = true
+    }
+    if (sample.outputTokens !== undefined) {
+      usage.output += sample.outputTokens
+      usage.reportedOutput = true
+    }
+    if (sample.cachedInputTokens !== undefined) usage.cached += sample.cachedInputTokens
+  }
+  const turnUsage = (): AcpTurnTokenUsage | undefined => {
+    // Both halves are required for a per-message total to mean anything: reporting `0 in / 45 out` for a
+    // vendor that only sends completion tokens would be a fabricated half-truth.
+    if (!usage.reportedInput || !usage.reportedOutput) return undefined
+    return {
+      inputTokens: usage.input,
+      cacheTokens: usage.cached,
+      outputTokens: usage.output,
+      turnCount: usage.samples
+    }
+  }
 
   const handle = (event: TurnEvent): void => {
     switch (event.kind) {
@@ -120,6 +161,11 @@ export const runBuiltinTurn = async ({
       case 'cancelled':
         stopReason = 'cancelled'
         break
+      case 'usage':
+        // Recorded, not published: the reader's usage line is bound to the message when the turn stops, so
+        // publishing a per-step chunk would render several lines for one answer.
+        recordUsage(event.usage)
+        break
       default:
         break
     }
@@ -149,10 +195,12 @@ export const runBuiltinTurn = async ({
     }
   }
 
+  const totals = turnUsage()
   return {
     stopReason,
     text,
     toolCalls,
-    ...(failure === undefined ? {} : { failure })
+    ...(failure === undefined ? {} : { failure }),
+    ...(totals === undefined ? {} : { turnUsage: totals })
   }
 }

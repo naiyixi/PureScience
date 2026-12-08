@@ -144,12 +144,12 @@
       "evidence": [
         "path:src/main/agent-runtime/openai-provider.ts"
       ],
-      "gap": "只有注入 fetch 的单测；没有一次对真实 provider 的调用读数（缺真 key 的一次请求）",
+      "gap": "只有注入 fetch 的单测（含 12-08 的 SSE 桩：请求/解析/读数三段）；没有一次对真实 provider 的调用读数（缺真 key 的一次请求）",
       "repro": [
         {
-          "cmd": "grep -c \"usage\\|stream_options\" src/main/agent-runtime/openai-provider.ts || true",
-          "kind": "offline",
-          "expect": "^0$"
+          "cmd": "curl -sS -H \"authorization: Bearer $PURESCIENCE_PROVIDER_KEY\" -H 'content-type: application/json' https://api.deepseek.com/chat/completions -d '{\"model\":\"deepseek-chat\",\"stream\":true,\"stream_options\":{\"include_usage\":true},\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}'",
+          "kind": "network",
+          "expect": "\"usage\""
         }
       ]
     },
@@ -177,13 +177,16 @@
       "plan": "P1",
       "evidence": [
         "path:src/main/agent-runtime/compaction.ts",
-        "path:src/main/agent-runtime/usage.ts"
+        "path:src/main/agent-runtime/usage.ts",
+        "path:e2e/certification/builtin-agent-usage.spec.ts",
+        "path:docs/evidence/2026-12-08-builtin-turn-usage.md"
       ],
-      "gap": "压缩成立；用量从产生到展示都断：provider 不请求/解析 usage、agent 未传 ledger、runner 的 switch 没有 usage 分支",
+      "gap": "压缩成立；用量已从请求接到界面：请求带 stream_options.include_usage、runner 按模型步累加、stop 事件带 turnUsage（真窗口读数 1,234 in / 56 out / 1,290 total）；剩「累积 ledger 仍无读者」，跨回合累计视图暂由设置页按 message.turnUsage 求和",
       "repro": [
         {
-          "cmd": "grep -n \"case '\" src/main/acp/builtin-turn-runner.ts",
-          "kind": "offline"
+          "cmd": "grep -n \"case 'usage'\" src/main/acp/builtin-turn-runner.ts",
+          "kind": "offline",
+          "expect": "case 'usage'"
         }
       ]
     },
@@ -193,9 +196,10 @@
       "status": "partial",
       "plan": "P1",
       "evidence": [
-        "path:src/shared/builtin-agent.ts"
+        "path:src/shared/builtin-agent.ts",
+        "path:e2e/certification/builtin-agent-usage.spec.ts"
       ],
-      "gap": "「默认关」成立；开关打开后的窗口路径没有 e2e，「与四个后端可切换、互不回归」缺真机读数",
+      "gap": "「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts`：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；剩「与四个外部后端可切换、互不回归」的矩阵读数",
       "repro": [
         {
           "cmd": "grep -n \"DEFAULT_BUILTIN_AGENT\" src/shared/builtin-agent.ts",

@@ -70,8 +70,8 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N6 | ⚠️ | 最小工具集 | 计划点名的 `fetch` 不存在（实际 9 个：read/write/edit/repo_map/undo/verify/list/search/shell） | `src/main/agent-runtime/tools.ts` |
 | N7 | ⚠️ | Provider 直连 | 只有注入 fetch 的单测，没有一次真实 provider 调用读数 | `src/main/agent-runtime/openai-provider.ts` |
 | N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
-| N9 | ⚠️ | 上下文压缩 + 用量 | 压缩成立；用量从产生到展示都断（provider 不请求 usage、agent 未传 ledger、runner 无 usage 分支） | `src/main/agent-runtime/compaction.ts`、`usage.ts` |
-| N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径无 e2e，与四个后端互不回归无真机读数 | `src/shared/builtin-agent.ts` |
+| N9 | ⚠️ | 上下文压缩 + 用量 | 压缩成立；用量已从请求接到界面（`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`，真窗口 1,234 in / 56 out / 1,290 total）；剩累积 ledger 无读者 | `src/main/agent-runtime/compaction.ts`、`usage.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
+| N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts` 真窗口一回合）；剩四后端互不回归的矩阵读数 | `src/shared/builtin-agent.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 | N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像已能生成并落工件版本（同名再生成即新版本），回退已支持二进制（图像按字节还原）；仍缺：界面没有图像生成入口、预览面板不渲染图像版本（两版并排对比只能在文件层面），回退单次上限 8 MB，且没有向真实图像服务发过请求（本机 provider 不提供 images 端点） | `docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/provenance-repository.ts`、`src/main/connectors/image-generation-preview.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |

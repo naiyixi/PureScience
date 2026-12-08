@@ -158,4 +158,44 @@ describe('runBuiltinTurn', () => {
 
     expect(published[0]).toMatchObject({ kind: 'compaction', text: 'budget' })
   })
+
+  it('sums the provider’s per-step usage into one whole-turn total', async () => {
+    // A tool round is a second model step, so a two-step turn reports twice; the message carries one line.
+    const { published, result } = await collect([
+      { kind: 'text-delta', turn: 1, text: 'checking' },
+      {
+        kind: 'usage',
+        turn: 1,
+        usage: { inputTokens: 120, outputTokens: 30, cachedInputTokens: 100 }
+      },
+      {
+        kind: 'usage',
+        turn: 2,
+        usage: { inputTokens: 200, outputTokens: 40, cachedInputTokens: 150 }
+      }
+    ])
+
+    expect(result.turnUsage).toEqual({
+      inputTokens: 320,
+      cacheTokens: 250,
+      outputTokens: 70,
+      turnCount: 2
+    })
+    // The per-step chunks must not reach the transcript as their own events — one answer, one usage line.
+    expect(published.map((event) => event.kind)).toEqual(['message'])
+  })
+
+  it('leaves usage absent when the provider reports none, rather than recording zero', async () => {
+    const { result } = await collect([{ kind: 'run-finished', runId: 'r1', turns: 1, at: 0 }])
+
+    expect(result.turnUsage).toBeUndefined()
+    expect('turnUsage' in result).toBe(false)
+  })
+
+  it('does not invent the half a vendor never reports', async () => {
+    // Completion tokens alone cannot be turned into a total: `0 in / 45 out` would read as free input.
+    const { result } = await collect([{ kind: 'usage', turn: 1, usage: { outputTokens: 45 } }])
+
+    expect(result.turnUsage).toBeUndefined()
+  })
 })

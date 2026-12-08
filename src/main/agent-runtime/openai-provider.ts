@@ -27,6 +27,10 @@ export type OpenAiCompatibleProviderOptions = {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   extraHeaders?: Record<string, string>
+  // Ask the vendor to end the stream with a usage chunk (`stream_options.include_usage`). On by default:
+  // without it an OpenAI-compatible vendor sends no token counts at all, so every turn reads "unknown" in
+  // the usage panel. A vendor that rejects the field is handled below instead of being a permanent loss.
+  streamUsage?: boolean
 }
 
 const DEFAULT_TIMEOUT_MS = 300_000
@@ -79,43 +83,58 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
     const timer = setTimeout(() => controller.abort(), timeoutMs)
 
     try {
-      const response = await fetchImpl(
-        `${this.options.baseUrl.replace(/\/$/, '')}/chat/completions`,
-        {
+      const payload = {
+        model: this.options.model,
+        stream: true,
+        messages: toOpenAiMessages(request.messages),
+        ...(request.tools.length === 0
+          ? {}
+          : {
+              tools: request.tools.map((tool) => ({
+                type: 'function',
+                function: { name: tool.name, description: tool.description }
+              })),
+              tool_choice: 'auto'
+            })
+      }
+      const send = (askForUsage: boolean): Promise<Response> =>
+        fetchImpl(`${this.options.baseUrl.replace(/\/$/, '')}/chat/completions`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
             authorization: `Bearer ${this.options.apiKey}`,
             ...this.options.extraHeaders
           },
-          body: JSON.stringify({
-            model: this.options.model,
-            stream: true,
-            messages: toOpenAiMessages(request.messages),
-            ...(request.tools.length === 0
-              ? {}
-              : {
-                  tools: request.tools.map((tool) => ({
-                    type: 'function',
-                    function: { name: tool.name, description: tool.description }
-                  })),
-                  tool_choice: 'auto'
-                })
-          }),
+          // Only the OpenAI-compatible streaming extension reports token counts at all; a stream without it
+          // ends at `[DONE]` and the whole turn's usage is unknown. The fallback just below keeps a vendor
+          // that rejects the field from turning this request into a failed turn.
+          body: JSON.stringify(
+            askForUsage ? { ...payload, stream_options: { include_usage: true } } : payload
+          ),
           signal: controller.signal
-        }
-      )
+        })
 
-      if (!response.ok) {
+      const rejected = async (response: Response, body: string): Promise<AgentRuntimeError> =>
+        new AgentRuntimeError('provider', `${this.options.name} answered HTTP ${response.status}`, {
+          detail: body || '(empty body)',
+          retryable: response.status === 408 || response.status === 429 || response.status >= 500
+        })
+
+      const askedForUsage = this.options.streamUsage !== false
+      let response = await send(askedForUsage)
+      if (!response.ok && askedForUsage && (response.status === 400 || response.status === 422)) {
+        // Two vendors in this market parse the body strictly and answer 400 to a field they do not know.
+        // Asking for usage must not cost the turn: the body has to *name* the field before it is dropped,
+        // so a genuine 400 (bad model, bad key format) still surfaces the vendor's own words.
         const body = await readLimited(response)
-        throw new AgentRuntimeError(
-          'provider',
-          `${this.options.name} answered HTTP ${response.status}`,
-          {
-            detail: body || '(empty body)',
-            retryable: response.status === 408 || response.status === 429 || response.status >= 500
-          }
+        if (!/stream[_-]?options|include_usage/i.test(body)) throw await rejected(response, body)
+        console.warn(
+          `${this.options.name} rejected stream_options (HTTP ${response.status}) — retrying without token usage`
         )
+        response = await send(false)
+        if (!response.ok) throw await rejected(response, await readLimited(response))
+      } else if (!response.ok) {
+        throw await rejected(response, await readLimited(response))
       }
 
       const stream = response.body

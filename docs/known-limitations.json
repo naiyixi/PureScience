@@ -50,23 +50,27 @@
     },
     {
       "id": "N9",
-      "limitation": "用量统计从产生到展示仍断在提供方那一端",
-      "verdict": "unchanged",
+      "limitation": "用量统计只剩累积 ledger 没人读（请求到界面已接通）",
+      "verdict": "narrowed",
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
-      "note": "提供方不请求/不解析 usage、agent 不传 ledger、runner 的 switch 没有 usage 分支 —— 三处与 12-03 一致。",
+      "note": "三处断点已接成一条链：请求带 stream_options.include_usage、runner 按模型步累加、stop 事件带 turnUsage；真窗口读数 1,234 in / 56 out / 1,290 total。仍缺跨回合累积 ledger 的读者。",
       "evidence": [
-        "path:docs/capability-ledger.json"
+       "path:e2e/certification/builtin-agent-usage.spec.ts",
+       "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
+       "path:docs/capability-ledger.json"
       ]
     },
     {
       "id": "N10",
-      "limitation": "内建运行时的灰度开关打开后没有真机路径读数",
-      "verdict": "unchanged",
+      "limitation": "内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数",
+      "verdict": "narrowed",
       "reviewedAt": "3.1.1",
       "reviewedOn": "2026-12-08",
-      "note": "`e2e/certification` 里与内建有关的仍只有 `builtin-agent-cancel.spec.ts` 一条（取消）；「与四个后端互切、互不回归」没有真机读数。",
+      "note": "开关打开后的窗口路径已有读数：`builtin-agent-usage.spec.ts` 把 builtin 置 100% 后在真窗口跑完一回合并读出用量。仍缺「与四个外部后端互切、互不回归」的矩阵读数。",
       "evidence": [
+        "path:e2e/certification/builtin-agent-usage.spec.ts",
+        "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
         "path:docs/capability-ledger.json"
       ]
     },

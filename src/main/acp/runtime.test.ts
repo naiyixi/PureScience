@@ -20487,6 +20487,46 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     expect(stop[0]?.text).toBe('end_turn')
   })
 
+  it('carries the provider’s token totals on that stop event', async () => {
+    // The renderer's usage line reads `turnUsage` off the stop event — the same field the ACP path fills.
+    // A built-in turn that ends without it shows "usage unavailable" for a turn the provider measured.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-usage'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async () => ({
+        async *run() {
+          yield { kind: 'text-delta', turn: 1, text: 'ok' }
+          yield { kind: 'usage', turn: 1, usage: { inputTokens: 123, outputTokens: 45 } }
+        }
+      })
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    await runtime.sendPrompt({ sessionId: session.sessionId, text: 'go' })
+
+    const stop = events.filter((event) => event.kind === 'stop')
+    expect(stop).toHaveLength(1)
+    expect(stop[0]?.turnUsage).toEqual({
+      inputTokens: 123,
+      cacheTokens: 0,
+      outputTokens: 45,
+      turnCount: 1
+    })
+  })
+
   it('cancels a built-in turn when the stop control is used, instead of doing nothing', async () => {
     // Measured on 2026-12-02: the stop control on a built-in session was a no-op — `cancelPrompt` only
     // knew how to tell an ACP connection, and a built-in turn has none. This pins the wiring: the call

@@ -1,5 +1,70 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十四、本轮追加（执行器，2026-12-08 13:1x–）—— 自研运行时的用量从请求接到界面：真窗口读出厂商报的 1,234 in / 56 out / 1,290 total（接上午断点）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 82a772b53`（会话今日 12:36–13:10 落的 12 笔，全是 P 项认证收口：P8 红在断言不在产品、
+  P12/P16 真窗口跑绿等）。主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，本文件在那里是旧版）、
+  `git status` **138 个会话在制路径** ⇒ **主树一个字节没碰**；本轮全部工作在隔离工作树 `/tmp/ps-exec-1208`
+  （`b8131db38` 的检出，`node_modules` 软链主树，收尾只留证据档与提交）。
+- 接的断点：上午那一轮把 N9 的用量三段（请求 / 累加 / 出口）接通、真窗口也跑绿，**但只到「未提交」就到点**
+  （上一轮汇报 §三 ①：后台 `vitest src/main/acp src/main/agent-runtime` 仍在跑、commit/push 与本节都还没写）。
+  现取 `git log --oneline origin/main --since=6h` 里没有 usage / `stream_options` 这笔 ⇒ **不在重做**；
+  `git log HEAD..origin/main -- src/main/acp src/main/agent-runtime/openai-provider.ts docs/capability-ledger.json
+  docs/known-limitations.json CHANGELOG.md scripts/ci/known-limitations.test.ts` **为空** ⇒ 会话 12 笔与我的路径不相交。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；`src/main/notebook/mcp-server.ts` 仍在会话在制 ⇒
+  `notebook_state` 预算截断继续让路。
+
+### 一 交付（在 `b8131db38` 上做完、rebase 到 `82a772b53` 后成为 `763d47b9f`）
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/agent-runtime/openai-provider.ts` | 流式请求带 `stream_options.include_usage`（`streamUsage` 选项，缺省开）；厂商 **400/422 且正文点名该字段**时去掉字段重试一次并 `console.warn` 留痕，不点名的 400 原样抛出（不吞厂商自己的话） |
+| `src/main/acp/builtin-turn-runner.ts` | `usage` 事件按模型步累加 → 回合级 `AcpTurnTokenUsage`（`turnCount` = 步数）；**只报一半（只有 completion）时不给 `turnUsage`**，不编 `0 in` |
+| `src/main/acp/runtime.ts` | `stop` 事件写 `turnUsage`（与 ACP 路径同一字段，渲染层 `finishRun` 已消费 ⇒ 零新通道、零新文案） |
+| 三个单测文件 | 3 + 3 + 1 例：400 点名才重试 / 不点名只发一次；两模型步求和 `320/250/70`（2 步）；只报一半不写 `turnUsage`；stop 事件带 `123 in / 45 out / cache 0 / 1 步` |
+| `e2e/certification/builtin-agent-usage.spec.ts`（新） | 一条用例三段读数：应用**真的发出去的请求体**里有没有那个字段 → 读数药丸是「available」还是「unavailable」 → 弹层数字是不是桩报的 |
+| `docs/capability-ledger.{md,json}`、`docs/known-limitations.{md,json}`、`CHANGELOG.md` v3.1.1 复核块 | N9 / N10 从「未变」改**收窄**并重写缺口（N9 只剩累积 ledger 无读者；N10 只剩四后端互切矩阵）；N7 的 repro 改成真 key 复现命令（旧 repro 靠「`openai-provider.ts` 里 usage 零命中」当代理，本笔必然把它打红） |
+| `docs/evidence/2026-12-08-builtin-turn-usage.md` | 三个断点的原始读数、真窗口读数、变异、四条边界 |
+
+### 二 现取读数（全部在被推送的那棵树上取）
+
+```
+[builtin-usage] request stream_options={"include_usage":true}
+ aria="Token usage for this response"
+ popover="Usage | 1 turn | Input | 1,234 | Cache | 0 | Output | 56 | Total | 1,290 | Agent: OpenCode | Model: probe-model"
+✓ 1 passed (33.5s)     ← rebase 后重新 build:e2e 再跑
+```
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口（`playwright test e2e/certification/builtin-agent-usage.spec.ts`） | **1 passed（33.5 s）**；`build:e2e` 先用 `EXIT=0`（1m 6s） |
+| 定向单测 | `src/main/acp/{builtin-turn-runner,runtime}.test.ts` + `src/main/agent-runtime/openai-provider.test.ts` = **3 files / 474 passed**（12.5 s，格式化后复跑 14.0 s 仍 474） |
+| `vitest run scripts/ci` | **31 files / 370 passed** |
+| `known-limitations.mjs --version 3.1.1` | **EXIT=0**：`13 未变 · 3 收窄 · 0 已修` |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（node 侧 `NODE_OPTIONS=--max-old-space-size=8192`） |
+| `eslint --no-cache` 七个改动文件 | 先 7 warning（全是 prettier 折行）→ `--fix` 后 **0 error / 0 warning** |
+| 变异（请求侧，上一跑在 rebase 前的同一段代码上做） | `const askedForUsage = false` ⇒ 红在第一段断言：`Expected {"include_usage": true} / Received undefined`（10.7 s）；还原后 `1 passed` |
+
+### 三 边界（具名）
+
+1. **提供方是 spec 自起的 SSE 桩**（真 OpenAI 帧形 `choices: []` + `usage`）：证明的是「应用请求用量 → 解析 → 落到消息读数」；
+   **真厂商的一次真请求不在这条读数内** —— 与 N7 同类的真 key 缺口，写原因不写 0。
+2. **只做了请求侧一处变异**；累加与出口两段由 7 例单测钉住，没有做第二处变异（那是另一趟构建 + 一趟真窗口）。
+3. **累积 `UsageLedger` 仍无读者**：跨回合累计视图目前靠设置页按 `message.turnUsage` 求和 ⇒ N9 记为**收窄**，
+   **不是已验收**；台账里不许写成 ✅。
+4. 真窗口只在 macOS 上跑过；Windows P0 会跑 `e2e/certification`，判决看 CI 车道作业。
+5. 本轮**不打 tag、不发版**（Windows 闸门 3/3 与版本准备归会话）。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本轮 push 的两条车道（`Nightly` + `Windows Full Test`）；新 spec 进 Windows P0，
+  红了当场判「失败文件是否本笔碰过」，是就当场修。
+- ② 回队列：`notebook_state` 预算截断（先看 `src/main/notebook/mcp-server.ts` 是否离开在制）；仍占着就取
+  issue #66 的下一格或 #75（设置里同一个运行时三张同名卡，动 `settings/**` 前先确认会话已落定）。
+- ③ 累积 ledger 的读者（跨回合用量视图）仍具名未做 —— 它是 N9 从「收窄」走到 ✅ 的唯一剩余项，需先定产品形态。
+
 ## 三百九十三、本轮追加（执行器，2026-12-08 06:0x–）—— 应用内「技能 → 成稿」在真窗口里走完：`/` 选技能 → chip → 该回合的提示里有技能名 → 成稿就是模板本身
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
