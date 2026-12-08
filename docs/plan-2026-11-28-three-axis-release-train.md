@@ -70,6 +70,16 @@
 7. 有 Release 页的 tag 永不删除；
 8. 每项交付附 `docs/evidence/` 记录（命令 + 输出 + 读数）。
 
+## 3.5 进度快照（2026-12-08，只记已逐条核对过的）
+
+波 A：P3 ✅ 已验收（真窗口 1 passed，行写工具名 + Output 写原因 + 重启后仍在）、
+P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P24 ✅ 台账与清单在；
+**P1 未开工**（`AgentFrameworkId` 仍无 `builtin`）、**P2 已验收**（`lib/acp/stream-segments.ts`，
+真窗口 medianLength=225、fragments=0、重启后一致）。
+
+> 这两条（P2/P3）先前被我当成未做，是因为只在 `src/main` 里搜。机制的落点在
+> `src/renderer/src/lib/acp/` 与 `src/main/acp/runtime-events.ts`——判断前要看这四处 + `e2e/certification/`。
+
 ## 4. 风险与降级
 
 | 风险 | 触发 | 降级 |
