@@ -4093,6 +4093,9 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Cette version a été générée sans audit applicable d’un réviseur.',
   'ws.versionUnavailable': 'Version indisponible',
   'ws.waitForActivityBeforeCompacting': 'Attendez la fin de l’activité en cours de l’agent.',
+  'ws.toolFailure.turn-failed': "Le tour a échoué avant que l'outil ne réponde",
+  'ws.toolFailure.turn-interrupted': "Le tour a été interrompu avant que l'outil ne réponde",
+  'ws.toolFailure.session-reset': "La session a été réinitialisée avant que l'outil ne réponde",
   'ws.webPreviewOpenExternal': 'Ouvrir dans le navigateur du système',
   'ws.webPreviewUnsupported':
     'Seuls les liens HTTP(S) peuvent être prévisualisés dans l’application.',

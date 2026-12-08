@@ -260,7 +260,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'draftCitations.linkedSummary': '紐付け済み {linked} · 未紐付け {unlinked}',
   'draftCitations.occurrences': '{count} 回',
   'draftCitations.error': '文献ライブラリを読み取れませんでした：{message}',
-  'draftCitations.noProject': 'このファイルはプロジェクト外にあるため、照合できる文献ライブラリがありません。',
+  'draftCitations.noProject':
+    'このファイルはプロジェクト外にあるため、照合できる文献ライブラリがありません。',
   'draftCitations.malformed': '{line} 行目のプレースホルダーが不正です',
   'draftCitations.showDetails': '引用の詳細を表示',
   'draftCitations.hideDetails': '引用の詳細を隠す',
@@ -3990,6 +3991,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.versionUnavailable': 'バージョンを利用できません',
   'ws.waitForActivityBeforeCompacting':
     '現在のエージェントアクティビティが終了するまで待ってください。',
+  'ws.toolFailure.turn-failed': 'ツールが応答する前にターンが失敗しました',
+  'ws.toolFailure.turn-interrupted': 'ツールが応答する前にターンが中断されました',
+  'ws.toolFailure.session-reset': 'ツールが応答する前にセッションがリセットされました',
   'ws.webPreviewOpenExternal': 'システムブラウザで開く',
   'ws.webPreviewUnsupported': 'アプリ内でプレビューできるのは HTTP(S) リンクのみです。',
   'ws.whatWillYouResearch': 'PureScience で何を研究しますか？',

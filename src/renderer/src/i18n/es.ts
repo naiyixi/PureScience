@@ -4069,6 +4069,10 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Esta versión se generó sin una auditoría de revisor aplicable.',
   'ws.versionUnavailable': 'Versión no disponible',
   'ws.waitForActivityBeforeCompacting': 'Espera a que termine la actividad actual del agente.',
+  'ws.toolFailure.turn-failed': 'El turno falló antes de que la herramienta respondiera',
+  'ws.toolFailure.turn-interrupted':
+    'El turno se interrumpió antes de que la herramienta respondiera',
+  'ws.toolFailure.session-reset': 'La sesión se reinició antes de que la herramienta respondiera',
   'ws.webPreviewOpenExternal': 'Abrir en el navegador del sistema',
   'ws.webPreviewUnsupported': 'Solo los enlaces HTTP(S) pueden previsualizarse en la aplicación.',
   'ws.whatWillYouResearch': '¿Qué te gustaría investigar en PureScience?',

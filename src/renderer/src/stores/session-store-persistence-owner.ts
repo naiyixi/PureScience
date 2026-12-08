@@ -54,6 +54,13 @@ export type ToolActivity = {
   rawOutput?: unknown
   terminalOutput?: string
   terminalExitCode?: number | null
+  // Why this activity ended without an answer. Adapters only report the tool call, so a failed turn
+  // used to leave a red row that said nothing; the code is localized where it is read and `detail`
+  // carries whatever the turn actually said (cancellation reason, provider error text).
+  failureReason?: {
+    code: 'turn-failed' | 'turn-interrupted' | 'session-reset'
+    detail?: string
+  }
   createdAt: number
   updatedAt: number
 }
