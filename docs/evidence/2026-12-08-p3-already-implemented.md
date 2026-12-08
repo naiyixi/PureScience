@@ -20,11 +20,24 @@ P3「失败活动自述原因 + 工具名映射」**代码侧早就做完了**�
 
 **已回退**（`7a0c6b051`）。保留的读数：`src/main/acp/runtime-events.test.ts` **19 passed**。
 
-## 还没做
+## 真窗口复跑（2026-12-08，本机）
 
-`e2e/certification/failed-tool-row.spec.ts` 我**没有自己复跑**（需要打包态 Electron 起真窗口）。
-`bd22f03e1` 的提交信息声称量了两趟，但按规矩那是别人报的数，不是我核过的数——
-P3 在我这里的状态是「实现已存在 + 单测绿 + 认证 spec 在册」，真窗口那一趟待复跑。
+`npx playwright test e2e/certification/failed-tool-row.spec.ts`：
+
+```
+[p3] failed tool row: write_file
+[p3] failed tool row output: OUTPUT The agent reported this call as failed without any output (write_file).
+[p3] after relaunch row: write_file
+[p3] after relaunch output: OUTPUT The agent reported this call as failed without any output (write_file).
+  ✓  1 e2e/certification/failed-tool-row.spec.ts:96:5 › a failed call with no output names the tool and states why it failed (26.5s)
+  1 passed (27.0s)
+```
+
+三段式齐了：**真入口**（打包态真窗口）→ **真执行**（fixture 造一次没有任何输出的失败工具调用）→
+**真数据**（行写 `write_file` 而不是泛化的 `Tool activity`；展开后 Output 写原因且含同一工具名；
+重启后逐字还在 = 落了库不是内存态）。
+
+所以 P3 判定为**已验收**，代码零改动——这一条属于「能力早就实现、台账没跟上」。
 
 ## 教训
 
