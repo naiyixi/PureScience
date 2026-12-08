@@ -43,10 +43,20 @@ PURESCIENCE_E2E_SAMPLE_PY=/Users/totota/.purescience/runtime/envs/default-python
 `environment-lock-unavailable` / `environment-capture-incomplete`，判级因此停在 **R0**（重跑证据在，
 环境证据缺）。
 
-原因是结构性的，不是这次的偶发：被绑定的解释器是**隔离实例之外**的（用户自己的
-`~/.purescience/runtime/envs/default-python`），应用把它当外部解释器，会话导包这条路径没有为外部
-解释器捕获锁。应用本身是有锁导出能力的（Settings → Runtimes 的 lock 导出/导入，P8 那半边），
-缺口在于"导包时把外部解释器的锁也带上"这一段没接。
+原因是结构性的，不是这次的偶发。读代码定位到**两处彼此独立的缺口**（不是"外部解释器没锁"这么笼统）：
+
+**缺口 1：锁已经存在，但永远不会进包。** `src/main/ipc.ts:4033` 组装的 `sessionPackageOwnerDeps`
+里没有 `readEnvironment` 这一项，而 `src/main/session-package/service.ts:109` 只是
+`await ports.readEnvironment?.(…)`——可选调用、没人提供。于是 `export.ts:203` 永远走
+`notes.push('environment-lock-unavailable')` 分支。这是一条"读侧字段没有生产者"的典型形态：
+面板里能导出 lock（P8 那半边），但会话导包这条路径从来没接上去。
+
+**缺口 2：锁自己带着两个 gap。** `src/main/notebook/environment-state-tracker.ts:851-860` 把
+`complete` 钉成 `inventorySource === 'full-scan'`，而一个会话里的第二次及以后的捕获都是
+`cache-reused`（`prepareRun` 发现缓存 clean、指纹稳定就不再重扫）。也就是说**同一个环境跑第二个样例，
+捕获就必然降级为 partial**，判级因此永远到不了 R1。缓存本身是上一轮 full-scan 写的、指纹也没变，
+"复用已验证的清单"比"再扫一遍"证据不弱——这条规则把保守写成了自锁。
+`package-version-missing` 则来自 lock 里存在版本未知的包（外部解释器的 pip 包），要单独看。
 
 **所以 P11 的判据只能记成这样**：三类样例端到端真读数 ✅；`R1`（可复现分级）❌ 未达，因为案例包不带环境，
 且这是产品侧缺口而非环境前置。
@@ -55,7 +65,8 @@ PURESCIENCE_E2E_SAMPLE_PY=/Users/totota/.purescience/runtime/envs/default-python
 
 | 项 | 内容 | 下一步判据 |
 | --- | --- | --- |
-| P11-R1 | 会话导包为**外部解释器**捕获锁：`environment.json` 落包，`gaps` 不再是 capture-incomplete | 同一 spec 复跑读到 `grade=R1`（或更高）且 `package carries environment.json: true` |
+| P11-R1a | `sessionPackageOwnerDeps` 补 `readEnvironment`（把会话绑定的环境锁读出来交给导包），`environment.json` 落包 | 复跑读到 `package carries environment.json: true` |
+| P11-R1b | `complete` 不再因为 `cache-reused` 就判 partial：缓存来自上一轮 full-scan 且指纹稳定时算 complete，`installedInventory.source` 仍如实写 `cache-reused` | 同一会话里第二个样例捕获读到 `captureStatus=complete`，`gaps` 不含 `capture-incomplete` |
+| P11-R1c | lock 的 `package-version-missing`：外部解释器的 pip 包版本要能读出来 | lock gaps 为空 |
 
-可选的两条路（择一）：让样例环境落在实例自己的 runtime 根下当 app-managed 名字环境；或让
-`sessions.exportPackage` 对外部解释器走一遍 `exportLock`（面板已有的那条实现）。
+三项都落之后，同一 spec 应读到 `grade=R1`（或更高）。在此之前 R1 不算达成，`grade=R0` 就是当前真值。
