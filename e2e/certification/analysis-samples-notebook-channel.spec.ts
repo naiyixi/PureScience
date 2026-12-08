@@ -116,7 +116,15 @@ type Bridge = {
         verdict?: string
         evidenceKind?: string
         counts?: { compared: number; identical: number; mismatched: number }
-        replay?: { state?: string; refusal?: string; detail?: string }
+        // The grader reads `replay.execution.state` (see shared/reproduction-grade.ts reexecutionOf).
+        // Printing `replay.state` — a field that does not exist — is how the `re-execution-failed` gap went
+        // unexplainable for a whole round: the log said (none) at every level it checked.
+        replay?: {
+          state?: string
+          refusal?: string
+          detail?: string
+          execution?: { state?: string; refusal?: string; detail?: string }
+        }
         recipe?: { sealed: boolean; unsealedReasons: string[]; caveats?: string[] }
         environmentLock?: { gaps: string[]; environment?: { name?: string } }
       }>
@@ -347,9 +355,10 @@ test('the analysis samples run through the app’s own notebook channel, and the
       `evidence=${report.evidenceKind ?? '(none)'}`
   )
   if (report.replay) {
+    const execution = report.replay.execution
     console.log(
-      `[samples] replay state=${report.replay.state ?? '(none)'} ` +
-        `refusal=${report.replay.refusal ?? '(none)'} detail=${report.replay.detail ?? '(none)'}`
+      `[samples] replay execution.state=${execution?.state ?? '(none)'} ` +
+        `refusal=${execution?.refusal ?? '(none)'} detail=${execution?.detail ?? '(none)'}`
     )
   }
   // What stopped the recipe from being sealed, and what the exported lock is missing: printed verbatim so

@@ -180,6 +180,18 @@ const readOutputText = async (
   }
 }
 
+// The last thing the replay said, trimmed to one readable line. Empty stderr stays empty: a failure with
+// nothing on stderr is a real observation and must not be dressed up.
+const describeStderr = (stderr: string | undefined): string => {
+  const line = (stderr ?? '')
+    .split('\n')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .at(-1)
+  if (!line) return ''
+  return `. The run said: ${line.length > 240 ? `${line.slice(0, 240)}…` : line}`
+}
+
 const observeOutput = async (
   workDir: string,
   filename: string,
@@ -293,9 +305,12 @@ export const runSealedRecipeReplay = async ({
     return {
       state: run.timedOut ? 'timed-out' : run.exitCode === 0 ? 'completed' : 'failed',
       exitCode: run.exitCode,
+      // Name the reason, not just the exit code. `exited with code 1` was all the grade carried, so a user
+      // reading "re-execution failed" had nothing to act on — the stderr we already captured was right here
+      // and never reached the sentence.
       detail: run.timedOut
         ? `The replay exceeded ${timeoutMs} ms and was stopped.`
-        : `The replay exited with code ${run.exitCode ?? 'null'}.`,
+        : `The replay exited with code ${run.exitCode ?? 'null'}${describeStderr(run.stderr)}`,
       outputs,
       missingOutputs,
       stdoutTail: run.stdout,
