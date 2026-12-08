@@ -39,18 +39,31 @@ eslint（改动文件，--no-cache）    → 0 error 0 warning
 - 一次生成的返回里只有工件名（`saved panda.png`）与 `model`，没有大段 base64；
 - 空 prompt 在调用厂商**之前**就被拒。
 
-## 四、没取到的读数（为什么 P13b 不算收口）
+## 四、真窗口读数（已取到，2026-12-08）
 
-plan 的验收判据是：真窗口里 agent 用同一 filename 连调两次得到 v1/v2，再用 P13a 的对比 UI 读数。
+`e2e/certification/builtin-agent-image-generation.spec.ts`（真 Electron 窗口 + 一个桩服务器同时应答
+`/chat/completions` 与 `/images/generations`）：
 
-本机没有配置图像 provider —— `resolveImageGenerationTarget()` 返回 `undefined`，于是这条回合里
-`generate_image` 根本不会注册。**这不是 bug，是上面第 1 条判断的必然结果**：没有出图的地方就不给工具。
-因此这条读数需要先接一个能出图的 OpenAI 兼容 provider（例如本地跑一个 images endpoint），再开真窗口让
-agent 连调两次。这一段没做，台账写 ⚠️ 而不是 ✅。
+```
+[p13b] /images/generations calls=2
+       first={"prompt":"Draw a clean bar chart of the two groups.","n":1,"response_format":"b64_json"}
+  1 passed (49.8s)
+```
 
-附带说明：我试过给 `runtime.test.ts` 加一条「工厂确实拿到 writer」的用例，但它要为 `createSession` 造一个
-完整的 ACP 后端桩，代价远大于它证明的事（这一层已经被类型检查与 1708 条用例覆盖），所以撤掉了，没有留在
-仓里当一条脆弱的测试。
+同一条读数还断言了：模型收到的工具列表含 `generate_image`；两次调用用**同一个 filename**（第二张是第一张的版本，
+不是第二个文件）；`/images/generations` 真的被打了两次，带的是模型自己选的 prompt。
+
+### 前两次红灯的根因：旧构建，不是接线
+
+前两次跑都是 `image requests=0`、工具列表里没有 `generate_image`。真实原因是 **`out/main/index.js` 是接线前
+（18:25）构建的旧包** —— Electron e2e fixture 不会自动构建，跑认证前必须先 `npm run build:e2e`。构建了一次之后同一份
+spec 直接通过。这条比接线本身更值得记：以后任何「新代码在真窗口里不生效」的现象，先看 `out/` 的时间戳。
+
+### 排除性对照
+
+同一环境下先跑已知良性的 `builtin-agent-tool-turn.spec.ts`：它在 `expect(failed.row).toContain('Failed')`
+上红（工具行能渲染、写文件那半段通过）。所以那台机器上内置回合本身能跑，我这条 spec 的红不能归因于环境起不来 ——
+也正是这个对照把嫌疑逼到了「我的接线 / 构建」上。该基线红灯与本项无关，未修，留给它的负责人。
 
 ## 五、下一步（很小）
 
