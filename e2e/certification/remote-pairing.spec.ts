@@ -1,10 +1,37 @@
 import { expect } from '@playwright/test'
-import { request } from 'node:http'
+import { createServer, request } from 'node:http'
 
 import { test } from '../fixtures/electron-app'
+import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
 
 const REMOTE_HOST = 'electron-e2e.r3proxy.com'
-const REMOTE_PORT = 44_100
+
+// The app's own web listener is what this spec drives, and its default port (44100) is a fixed number: any
+// other PureScience on the machine — a dev instance left running, a second lane — makes this spec fail with
+// EADDRINUSE, which reads like a remote-access defect and is not one. Ask the OS for a free port, hand it to
+// the app through the product's own PURESCIENCE_WEB_PORT seam, and dial that.
+const pickFreePort = async (): Promise<number> =>
+  new Promise((resolvePort, rejectPort) => {
+    const server = createServer()
+    server.once('error', rejectPort)
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address()
+      const port = typeof address === 'object' && address !== null ? address.port : 0
+      server.close(() => resolvePort(port))
+    })
+  })
+
+let remotePort = 44_100
+let restoreEnvironment = (): void => {}
+
+test.beforeAll(async () => {
+  remotePort = await pickFreePort()
+  restoreEnvironment = scopeEnvironmentToThisSpec({ PURESCIENCE_WEB_PORT: String(remotePort) })
+})
+
+test.afterAll(() => {
+  restoreEnvironment()
+})
 
 const remoteRequest = async (
   path: string,
@@ -21,7 +48,7 @@ const remoteRequest = async (
         },
         host: '127.0.0.1',
         path,
-        port: REMOTE_PORT
+        port: remotePort
       },
       (response) => {
         let body = ''
@@ -55,13 +82,19 @@ test('re-enters with a trusted browser after the Electron app restarts', async (
           setMode: (request: { mode: 'remoteit' }) => Promise<{
             enabled: boolean
             lifecycle: string
+            error?: string
           }>
+          getSnapshot: () => Promise<{ enabled: boolean; lifecycle: string; error?: string }>
         }
       }
     }
-    return bridge.api.remoteAccess.setMode({ mode: 'remoteit' })
+    const mode = await bridge.api.remoteAccess.setMode({ mode: 'remoteit' })
+    const snapshot = await bridge.api.remoteAccess.getSnapshot()
+    return { mode, snapshot }
   })
-  expect(enabled).toMatchObject({ enabled: true, lifecycle: 'running' })
+  // The snapshot carries the app's own reason; without it a failed enable reads only "error".
+  console.log(`[p16-pair] setMode=${JSON.stringify(enabled)}`)
+  expect(enabled.mode).toMatchObject({ enabled: true, lifecycle: 'running' })
 
   const pairing = await remoteRequest('/')
   expect(pairing.status).toBe(200)

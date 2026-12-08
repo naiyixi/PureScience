@@ -8,7 +8,7 @@ import type { Page } from 'playwright'
 
 import { test } from '../fixtures/electron-app'
 import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
-import { runtimeSubdir } from '../../src/main/notebook/runtime-paths'
+import { envPrefix, runtimeRoot, runtimeSubdir } from '../../src/main/notebook/runtime-paths'
 
 // A7 real-window acceptance for the Runtimes lock-import entry.
 //
@@ -174,11 +174,42 @@ test('the panel imports an environment from an external lock, with zero download
   console.log(
     `[a7-window] namedEnvRows=${await settings.locator('[data-testid="named-env-row"]').count()}`
   )
+  // The removal's completion signal is the panel's OWN notice, not the row going away. While the confirm
+  // modal is open the Settings content is not addressable, so a row-count check there reads zero for the
+  // wrong reason — the 2026-12-08 run went green on `toHaveCount(0)` with 24,575 files still on disk and
+  // the row visible again two seconds later. Wait on what the product says it did, then check the disk.
   await namedRow.getByTestId('named-env-remove').click()
-  await page.getByTestId('named-env-remove-confirm').click()
+  const confirmRemove = page.getByTestId('named-env-remove-confirm')
+  await expect(confirmRemove).toBeVisible()
+  await confirmRemove.click()
+  const removeNotice = settings.getByTestId('runtimes-notice')
+  await expect(removeNotice).toHaveText(/Removed “lock-import-env”/, { timeout: 120_000 })
+  console.log(`[a7-window] removeNotice=${(await removeNotice.innerText()).replace(/\s+/g, ' ')}`)
   await expect(namedRow).toHaveCount(0)
+
+  // The prefix this spec asserts on IS the prefix the app resolves for the name (the 2026-12-08 failure
+  // had "deleted the right place, looked at another" as one candidate — this closes it by construction).
   const envDir = join(instanceDataRoot(app.storageRoot), 'runtime', 'envs', 'lock-import-env')
+  expect(envPrefix(runtimeRoot(instanceDataRoot(app.storageRoot)), 'lock-import-env')).toBe(envDir)
+  // Files actually gone — the claim the notice makes by reporting freed bytes.
   expect(existsSync(envDir)).toBe(false)
+
+  // And the service's own list agrees, so the row did not merely go stale.
+  const afterRemove = await page.evaluate(async () => {
+    const { api } = globalThis as unknown as {
+      api: {
+        runtime: {
+          manageNamedEnvironments: (r: unknown) => Promise<{
+            environments: Array<{ name: string }>
+          }>
+        }
+      }
+    }
+    return api.runtime.manageNamedEnvironments({ action: 'list' })
+  })
+  const afterNames = afterRemove.environments.map((env) => env.name)
+  console.log(`[a7-window] afterRemoveList=${JSON.stringify(afterNames)}`)
+  expect(afterNames).not.toContain('lock-import-env')
   console.log('[a7-window] namedEnvRemoved=true dirGone=true')
 })
 
