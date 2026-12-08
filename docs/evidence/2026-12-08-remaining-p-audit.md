@@ -38,10 +38,38 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P11 三类分析样例 | `analysis-samples-notebook-channel.spec.ts` | ✓ 4.8m：三条真读数 + 重跑逐字节一致；但**判级 R0**（案例包不带 environment.json）。见 `2026-12-08-p11-samples-real-channel.md` |
 | P16 取消（真主机） | `remote-job-cancel.spec.ts` | ✓ 58.9s：起 user-mode sshd 后跑通，取消到达主机、拒绝文案诚实、残留作业 0。见 `2026-12-08-p16-live-cancel.md` |
 
+## 第三批（2026-12-08，本轮）
+
+| 项 | spec | 读数 |
+| --- | --- | --- |
+| P17 Notebook 内存准入 | `notebook-memory-pressure.spec.ts` | ✓ **1.3m**：内存压力读数（受控 seam `PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE=warn`）→ 主进程拒跑 → 对话框等读者 → 点头后**同一格真跑出结果**。上一轮红是批次里没有可用运行时，不是产品问题；单独跑即绿 |
+| P11-R1b | `environment-state-tracker.ts` | ✓ 修掉"第二次捕获必 partial"的自锁，见 `2026-12-08-p11-samples-real-channel.md` |
+| P11-R1c | `shared/environment-lock.ts` | ✓ 内核加载的模块不再算"版本未知的包" |
+| P11-R1a | `session-package/owner.ts` + `ipc.ts` | ✓ 环境锁进包，`carries environment.json: true`（4081→7845 字节） |
+| P7 公钥与校验器公开用法 | 隔离目录 + `env -i` 跑 `docs/verifying-a-record.md` 的两条命令 | ✓ 应用自己导出的 2,500 字节包：`--json` exit=0、`--markdown` 一页纸 exit=0、签名 `valid — totota (key 13023af3…)`；案例包 exit=0；改一字节 exit=1；非包 exit=2。见 `2026-12-08-p7-standalone-verifier.md` |
+
+## P6 体检：六项里现在有几项（这是读数，不是计划）
+
+`scripts/verify-session-package.mjs --markdown` 就是"审计一页纸"。对着清单结构逐项看：
+
+| P6 六项 | 包里有没有 | 依据 |
+| --- | --- | --- |
+| 谁 | ✅ 部分 | `session.id/title/projectId/projectName` + `signature.json` 的签名人（一页纸写明 `Authorship: valid/invalid/unsigned` 与 signer） |
+| 何时 | ✅ | `exportedAt`、审计时刻 |
+| 产物哈希 | ✅ | `entries[].sha256`，一页纸逐文件列"声明 vs 实际" |
+| 跑了什么 | ⚠️ 只有摘要 | `toolReadings`（逐条工具活动的耗时/结果大小/摘要）+ `usage`，但没有"模型、脚本、运行"这一层 |
+| 哪个模型 | ❌ | 清单里没有；会话文档有 `agentModel`，导出时没带上 |
+| 审批 | ❌ | 清单里没有；计划审批在会话文档（`SessionPlanRuntimeContext.approval`），Notebook 风险回执在 run.json（`NotebookRunRiskReceipt`），导出路径两条都读不到 |
+
+结论：**P6 不是"没测"，是差两项、弱一项**。要补的是一条新端口（审批 + 模型来源），不是改一页纸的排版。
+按"一个功能做完再报"的口径，P6 单独一轮做，不塞进 P11 的收尾里。
+
 ## 还没复跑的（不要读成已做，也不要读成未做）
 
-P6 审计一页纸、P7 公钥公开用法、P11-R1（案例包带上外部解释器的锁）、
+P6 审计一页纸（现状见上节体检：差"模型""审批"两项）、
 P13 图像生成与两版对比（回退这半已有读数：`artifact-version-restore.spec.ts` 20.0s，
 见 `2026-12-08-p13-artifact-restore-reading.md`）、P14 OTLP、
 P16 作业侧（K8s/HF/Ray 各一个真作业）、P19 benchmark 子集、P20 离线安装包、
 P21 中文临床 benchmark、P22 全链路验收。
+
+（P11-R1 已于本批次收口，见上表与 `2026-12-08-p11-samples-real-channel.md`；P17 已转绿。）
