@@ -3,6 +3,9 @@ import { homedir } from 'node:os'
 import { app } from 'electron'
 
 import type { AcpPermissionRequest, AcpRuntimeEvent, AcpStateSnapshot } from '../../shared/acp'
+import { createImageGenerationHandler } from '../connectors/image-generation-preview'
+import type { GeneratedImages } from '../agent-runtime/tools'
+
 import { DEFAULT_ARTIFACT_PROJECT_NAME } from '../../shared/artifacts'
 import { ELICITATION_CHANNEL_REQUEST } from '../../shared/elicitation'
 import {
@@ -49,6 +52,40 @@ import { ImageInputCompatibilityOwner } from './image-input-compatibility-owner'
 import { VisionEvidenceRepository } from '../vision/vision-evidence-repository'
 import { getProjectDbClient } from '../projects/prisma-client'
 import { createSnapshotRateProbe } from '../diagnostics/snapshot-rate-probe'
+
+// The connector handler answers with `unknown` (it is also handed straight to the renderer). The
+// built-in agent's tool needs the named shape, so it is narrowed here once, with a refusal instead of a
+// cast: if the handler ever stops returning artifacts, the tool says so rather than reporting "saved
+// undefined".
+const withGeneratedImages = async (
+  pending: Promise<unknown>,
+  tool: string
+): Promise<GeneratedImages> => {
+  const value = (await pending) as {
+    images?: Array<{ artifact_id?: unknown; filename?: unknown; mime_type?: unknown }>
+    model?: unknown
+    revised_prompt?: unknown
+  }
+  const images = (value?.images ?? []).flatMap((image) =>
+    typeof image.artifact_id === 'string' && typeof image.filename === 'string'
+      ? [
+          {
+            artifact_id: image.artifact_id,
+            filename: image.filename,
+            mime_type: typeof image.mime_type === 'string' ? image.mime_type : 'image/png'
+          }
+        ]
+      : []
+  )
+  if (images.length === 0) {
+    throw new Error(`${tool} returned no artifacts to attach`)
+  }
+  return {
+    images,
+    ...(typeof value.model === 'string' ? { model: value.model } : {}),
+    ...(typeof value.revised_prompt === 'string' ? { revised_prompt: value.revised_prompt } : {})
+  }
+}
 
 const log = createLogger('acp')
 
@@ -294,10 +331,28 @@ const createAcpRuntime = ({
         // The switch decides per session; this factory is the only place that reads it. Everything it
         // needs comes from settings, so an off switch costs one preferences read and changes nothing.
         builtinSessionRouter: async ({ sessionId }) => resolvesToBuiltin(sessionId),
-        builtinTurn: async ({ sessionId, cwd }) => {
+        builtinTurn: async ({ sessionId, cwd, writeArtifactForCurrentRun }) => {
           if (!(await resolvesToBuiltin(sessionId))) return undefined
           const target = await settingsService.resolveAuxiliaryChatTarget()
           if (!target) return undefined
+
+          // The image tool is offered only when an image-capable provider is actually configured: a tool
+          // that can only answer "configure a provider" costs the model a turn to discover a wall. The
+          // target is resolved once per turn (an agent is built per turn), so changing the provider takes
+          // effect on the next prompt instead of requiring a restart.
+          const imageTarget = await settingsService
+            .resolveImageGenerationTarget()
+            .catch(() => undefined)
+          const imageHandler = createImageGenerationHandler({
+            // Resolved again inside the handler on purpose: the gateway is a call-time fact (the user can
+            // change it while a long turn is running), and a stale copy would send images to the old host.
+            resolveTarget: () => settingsService.resolveImageGenerationTarget(),
+            writer: { writeArtifactForCurrentRun }
+          })
+          const generateImage = imageTarget
+            ? (arguments_: Record<string, unknown>): Promise<GeneratedImages> =>
+                withGeneratedImages(imageHandler(arguments_, { sessionId }), 'generate_image')
+            : undefined
 
           const agent = createPureBioAgent({
             root: cwd,
@@ -306,7 +361,8 @@ const createAcpRuntime = ({
               apiKey: target.key ?? '',
               model: target.model
             },
-            gate: createScopedWorkspaceGate(cwd)
+            gate: createScopedWorkspaceGate(cwd),
+            ...(generateImage ? { generateImage } : {})
           })
           return agent
         },

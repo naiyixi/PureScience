@@ -48,11 +48,15 @@ export type WorkspaceToolOptions = {
   // (which owns the provider target and the artifact writer); the tool exists ONLY when this is
   // provided — a tool that can never succeed is worse than a missing one, because the model will keep
   // trying it.
-  generateImage?: (arguments_: Record<string, unknown>) => Promise<{
-    images: Array<{ artifact_id: string; filename: string; mime_type: string }>
-    model?: string
-    revised_prompt?: string
-  }>
+  generateImage?: (arguments_: Record<string, unknown>) => Promise<GeneratedImages>
+}
+
+// What a generated image call hands back: the artifacts it created, never the pixels — the file is
+// already an artifact of the run and the window renders it.
+export type GeneratedImages = {
+  images: Array<{ artifact_id: string; filename: string; mime_type: string }>
+  model?: string
+  revised_prompt?: string
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000

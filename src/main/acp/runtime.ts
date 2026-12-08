@@ -164,6 +164,10 @@ type AcpRuntimeOptions = {
     // The token the runtime will cancel when the stop control is used for this turn. Passed in (rather
     // than created inside) so the same object reaches both the factory and `runBuiltinTurn`.
     token: CancellationToken
+    // Writes a file into this turn's pending artifact run, bound to the session. Handed to the factory
+    // because only the runtime owns the turn registry: a factory that tried to find "the current turn"
+    // itself would be guessing, and the writer refuses instead of inventing one.
+    writeArtifactForCurrentRun: AcpRuntime['writeArtifactForCurrentRun']
   }) => Promise<BuiltinTurnAgent | undefined>
   // Whether this session belongs to the built-in runtime, asked once at creation time so the record the
   // renderer persists says which runtime ran it. Same predicate as `builtinTurn`; kept separate because
@@ -1131,7 +1135,11 @@ class AcpRuntime {
           cwd:
             this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
             this.options.defaultCwd,
-          token: builtinToken
+          token: builtinToken,
+          // Bound (not the bare method): the factory hands this to a tool, and a detached method would
+          // lose `this` the moment it is called from inside the agent.
+          writeArtifactForCurrentRun: (sessionId, input) =>
+            this.writeArtifactForCurrentRun(sessionId, input)
         })
       : undefined
     if (builtin) {
