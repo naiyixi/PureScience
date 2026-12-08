@@ -76,8 +76,10 @@
 `docs/evidence/2026-12-08-p8-lock-import-closed.md`）。**P12 ✅ 已验收**（`citation-graph.spec.ts`
 26.8s：双向展开、重定中心、回原记录 —— 原"未开工"判定作废，机制早在）。**P16 配对 ✅ 已验收**
 （`remote-pairing.spec.ts` 21.9s；先红只因 44100 被另一 checkout 的 dev 实例占用，spec 改为向 OS
-要空闲端口）。P11 / P16-取消仍缺环境前置（样例运行时 / user-mode sshd），见
-`docs/evidence/2026-12-08-p12-p16-certification.md`。
+要空闲端口）。**P11 三类样例 ✅ 实机读数**（4.8m：描述统计/差异表达/生存分析各一条真数，重跑逐字节
+一致；但判级 R0，包不带 environment.json —— 缺口记 P11-R1）。**P16 取消 ✅ 真主机闭合**（起 status
+2222 的 user-mode sshd 后 58.9s：取消到达、拒绝文案诚实、残留 0）。见
+`docs/evidence/2026-12-08-p11-samples-real-channel.md`、`docs/evidence/2026-12-08-p16-live-cancel.md`。
 
 ## 3.5（历史）进度快照（2026-12-08 第一批）
 
@@ -117,7 +119,7 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 | --- | --- | --- | --- |
 | P11-余 | 分析样例走**应用自己的** notebook 通道：bind runtime → `notebook:execute` → 导出案例包 → 判级 | P11 的判级链路已通（`docs/evidence/2026-12-04-analysis-samples-r2.md`），但执行者是环境里的解释器，界面里没有一个能点到的入口 | 真窗口里绑定样例环境、跑 `samples/*/analysis.py`、导出案例包并读到同一级别的判级，才把这条勾掉 |
 | P12 | ~~交互式引文图~~ | **已验收 2026-12-08**：`citation-graph.spec.ts` 26.8s 真窗口走完双向展开 → 重定中心 → 回原记录 | 无（判据已满足） |
-| P11-环境 | 样例运行时 `/tmp/ps-p11/...` 不在，spec 只能 skip | 换机器/换会话后 /tmp 被清 | 用 curated pack 零下载重建样例环境后复跑，跳过不算通过 |
+| P11-R1 | 三类样例已在内核里跑出真数，但案例包 `carries environment.json: false`（`environment-lock-unavailable`），判级停在 R0 | 被绑定的是隔离实例之外的外部解释器，导包这条路径没有为外部解释器捕获锁 | 同一 spec 复跑读到 `grade=R1` 且包里带 `environment.json` |
 | P16-作业 | K8s / HF Jobs / Ray 各跑一个真作业并回取产物 | 需真集群或免费额度 | 至少 kind/minikube + 本地 Ray 各一条真作业读数 |
 
 ---

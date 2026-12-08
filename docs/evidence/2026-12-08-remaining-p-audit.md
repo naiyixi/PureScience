@@ -35,11 +35,11 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P8 主路径（导入 → 可删 → 文件真没了） | `lock-import.spec.ts:92` | ✓ 修的是 spec 的读点，见 `2026-12-08-p8-lock-import-closed.md`；整份 2 passed (1.7m) |
 | P12 交互式引文图 | `citation-graph.spec.ts` | ✓ 26.8s：真窗口双向展开、重定中心、回原记录 |
 | P16 配对重进 | `remote-pairing.spec.ts` | ✓ 21.9s（先红是因为 44100 被另一个 checkout 的 dev 实例占着，改成本次向 OS 要空闲端口） |
-| P11 三类分析样例 | `analysis-samples-notebook-channel.spec.ts` | ⏭ skip：`/tmp/ps-p11/...` 样例运行时不在，属环境前置 |
-| P16 取消 | `remote-job-cancel.spec.ts` | ⏭ skip：127.0.0.1 上没有 user-mode sshd |
+| P11 三类分析样例 | `analysis-samples-notebook-channel.spec.ts` | ✓ 4.8m：三条真读数 + 重跑逐字节一致；但**判级 R0**（案例包不带 environment.json）。见 `2026-12-08-p11-samples-real-channel.md` |
+| P16 取消（真主机） | `remote-job-cancel.spec.ts` | ✓ 58.9s：起 user-mode sshd 后跑通，取消到达主机、拒绝文案诚实、残留作业 0。见 `2026-12-08-p16-live-cancel.md` |
 
 ## 还没复跑的（不要读成已做，也不要读成未做）
 
-P6 审计一页纸、P7 公钥公开用法、P11 三类样例 R1、P13 图像生成 UI 面、P14 OTLP、
+P6 审计一页纸、P7 公钥公开用法、P11-R1（案例包带上外部解释器的锁）、P13 图像生成 UI 面、P14 OTLP、
 P16 作业侧（K8s/HF/Ray 各一个真作业）、P19 benchmark 子集、P20 离线安装包、
 P21 中文临床 benchmark、P22 全链路验收。
