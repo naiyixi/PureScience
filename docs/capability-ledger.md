@@ -62,7 +62,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N21 | ✅ | 交互式引文图：双向展开 / 重定中心 / 回原文献（句柄只认本次走查返回过的节点） | `docs/evidence/2026-12-04-citation-graph.md`、`src/main/references/citation-node-registry.ts` | `npx playwright test e2e/certification/citation-graph.spec.ts --workers=1` |
 | N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
 
-## 3. 部分（9）
+## 3. 部分（11）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 | N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像已能生成并落工件版本（同名再生成即新版本），回退已支持二进制（图像按字节还原）；仍缺：界面没有图像生成入口、预览面板不渲染图像版本（两版并排对比只能在文件层面），回退单次上限 8 MB，且没有向真实图像服务发过请求（本机 provider 不提供 images 端点） | `docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/provenance-repository.ts`、`src/main/connectors/image-generation-preview.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |
 
-## 4. 未做（7）
+## 4. 未做（5）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
