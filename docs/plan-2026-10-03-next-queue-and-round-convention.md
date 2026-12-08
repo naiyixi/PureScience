@@ -1,5 +1,59 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十七、本轮追加（执行器，2026-12-08 22:4x–00:0x）—— 最小工具集在真窗口里补齐：edit 改到磁盘、search 搜到改后的字节、list 报出真实体积；读数抓到 `list` 永远 0 字节的缺陷并修掉（接 §三百九十六 §四②）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `HEAD == origin/main == 78c6c6a74`（会话 P13b 图像生成接线）；主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  `git status` **138 个会话在制路径** ⇒ 主树一个字节没碰，本轮全部工作在 `/tmp/ps-exec-1208d` 隔离工作树。
+  本轮期间会话又推了一笔 `7a751ed39`（P13b 图像 provider 解析失败不再静默），与本轮路径不相交。
+- 先收 §三百九十六 §四① 的判决：`3274b940a` 的 `Nightly`（run `48056708305`）`build / Build windows-x64`
+  （job `147457725052`）`success`，日志逐字 `[builtin-tool] failed row: purebio · read Failed`、`139 passed (1.0h)`、
+  `electron P0 reading: passed` ⇒ 徽标在 Windows 上也是 `Failed`（该 spec 在 Windows 的第二次读数）。
+- 「已完成（别再重做）」核对：write/read 两回合、失败徽标、用量、取消都已有读数（§三百九十四–§三百九十六）；
+  P19 三个子集已由会话做掉 ⇒ 本轮取 §三百九十六 §四② 里自己立的「#29 其余工具」那一格。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `e2e/certification/builtin-agent-tool-turn.spec.ts` | 扩为六回合：write → read(失败) → **edit** → **search** → **list** → **shell**；每回合断言回喂正文、磁盘字节、行标签，成功的行不带 `Failed`；超时 240s → 420s |
+| `src/main/agent-runtime/assemble.ts` | 默认文件系统适配器的 `readdir` 不再硬编码 `size: 0`，逐条 `stat` 取真实体积（条目在 readdir 与 stat 之间消失才回退 0） |
+| `src/main/agent-runtime/assemble.test.ts` | 真文件系统用例断言 `list` 行尾是真实字节数；新增一例：250 KB 文件里的 `needle` 必须搜不到（体现 `search` 的单文件预算） |
+| `docs/evidence/2026-12-08-builtin-tool-set.md`（新） | 六回合读数、缺陷与修法、变异证据、四条边界（含 Windows 无 POSIX shell 的具名缺口） |
+| `docs/evidence/2026-12-08-tool-failure-badge.md` | 补 §六 Windows P0 读数（run `48056708305` / job `147457725052`） |
+| `docs/evidence/2026-12-08-builtin-tool-turn.md` | §四②「只有两条工具路径」改为指向新档，并写明 `verify`/`undo`/`repo_map` 仍只有单测 |
+
+### 二 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 该 spec | `1 passed (54.0s)`；`edit result: edited agent-note.csv`、`edited bytes=36 equals="true"`、`search: agent-note.csv:3: treated,3`、`list: agent-note.csv\t36`、`shell: "exit 0\nstdout:\n36"` |
+| 缺陷（第一次跑） | 同一句 `list` 是 `agent-note.csv\t0`（文件 36 字节）⇒ `list` 永远报 0，`search` 的 200 KB 单文件预算从不生效 |
+| 变异 | 修好后把 `size: info?.size ?? 0` 改回 `size: 0` ⇒ `assemble.test.ts` **2 failed / 6 passed**（`sample.ts\t36` 与 `huge.txt` 两条红），还原后 **8 passed** |
+| `src/main/agent-runtime` | 19 files / **164 passed** |
+| `src/main/acp` + `agent-runtime` | 116 files / **1709 passed**（41.6 s） |
+| 双 typecheck | node **0** / web **0** |
+| lint | 三个改动文件 `--no-cache` **0** |
+| `build:e2e` | ✓ 1m 12s |
+
+### 三 边界（具名）
+
+1. **`shell` 在 Windows 上不可用**：运行器 `spawn('/bin/sh', …)`（`sandbox.ts`，非 darwin/linux 走 `kind: 'none'` 但仍用 `/bin/sh`）。
+   spec 在 `win32` 上断言具名失败 `/^exit (127|1|2)/` 并把「no POSIX shell backend」写进日志，**没有写成通过**。
+   产品修复（`cmd.exe /d /s /c`）与 Windows 读数留给下一格，由 P0 车道判定。
+2. **`verify` / `undo` / `repo_map` 仍无真窗口读数**（有单测）。`fetch` 在注册表里**不存在**——口径是「没有这个工具」，
+   不是「有但没测」。
+3. 提供方是桩：只证明应用侧调度/回喂/渲染，不证明真厂商对 `tools` 的处理。
+4. macOS 上的 `shell` 在 `seatbelt` 下跑（deny-by-default、写只限工作区、`file-read*` 全开、网络拒绝），回合 6 是这条围栏里的读数。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本轮 `Nightly` + `Windows Full Test`，重点看六回合 spec 在 Windows P0 的读数
+  （`shell` 那句在 win32 上应是 `exit 127` 的具名失败，断言按此写的）；
+- ② 下一候选：把 `shell` 在 Windows 上接 `cmd.exe`（改 `sandbox.ts` + 单测，P0 取 Windows 读数）／
+  `verify`/`undo` 的真窗口读数（同一支 spec 再加两回合）／#32 上下文压缩的真窗口读数。
+
 ## 三百九十六、本轮追加（执行器，2026-12-08 19:4x–）—— 失败的工具行自己说出「失败」：真窗口读出 `purebio · read Failed`，成功行 `purebio · write`（接 §三百九十五 §三③）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

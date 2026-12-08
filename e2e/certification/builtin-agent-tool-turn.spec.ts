@@ -26,11 +26,45 @@ import { createProject } from './helpers'
 // the runtime's own state and never writes into the user's home.
 
 const CSV = 'condition,value\ncontrol,1\ntreated,2\n'
+const EDITED = CSV.replace('treated,2', 'treated,3')
 const FILE_NAME = 'agent-note.csv'
 const FINAL_WROTE = 'The write tool put the CSV in the workspace.'
 const FINAL_FAILURE = 'The read failed, and the tool said why.'
+const FINAL_EDITED = 'The edit tool changed the row.'
+const FINAL_SEARCHED = 'The search tool found the edited line.'
+const FINAL_LISTED = 'The list tool showed the files.'
+const FINAL_SHELLED = 'The shell tool reported the byte count.'
 const PROMPT_WRITE = 'Write the table into this workspace.'
 const PROMPT_READ = 'Read missing-note.csv for me.'
+const PROMPT_EDIT = 'Change treated 2 to 3 in the table.'
+const PROMPT_SEARCH = 'Search the workspace for "treated".'
+const PROMPT_LIST = 'List the workspace files.'
+const PROMPT_SHELL = 'Count the bytes of agent-note.csv with the shell.'
+
+// One call per fresh prompt, in order. The first two were the original reading; the rest close the gap the
+// earlier evidence named — `list`, `search`, `edit` and `shell` had unit coverage but no reading from a
+// real window, so "the minimal tool set works" was an inference rather than an observation.
+const TOOL_CALLS: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [
+  { id: 'call-write-1', name: 'write', arguments: { path: FILE_NAME, content: CSV } },
+  { id: 'call-read-1', name: 'read', arguments: { path: 'missing-note.csv' } },
+  {
+    id: 'call-edit-1',
+    name: 'edit',
+    arguments: { path: FILE_NAME, oldText: 'treated,2', newText: 'treated,3' }
+  },
+  { id: 'call-search-1', name: 'search', arguments: { pattern: 'treated', path: '.' } },
+  { id: 'call-list-1', name: 'list', arguments: { path: '.' } },
+  { id: 'call-shell-1', name: 'shell', arguments: { command: `wc -c < ${FILE_NAME}` } }
+]
+
+const ANSWERS = [
+  FINAL_WROTE,
+  FINAL_FAILURE,
+  FINAL_EDITED,
+  FINAL_SEARCHED,
+  FINAL_LISTED,
+  FINAL_SHELLED
+]
 
 type ProbeServer = {
   server: Server
@@ -117,16 +151,17 @@ const startToolProvider = async (): Promise<ProbeServer> => {
       // A tool result is the turn's second request: answer it instead of asking for another tool.
       if (last?.role === 'tool') {
         const failed = typeof last.content === 'string' && last.content.startsWith('[tool]')
-        answer(failed ? FINAL_FAILURE : FINAL_WROTE)
+        answer(failed ? FINAL_FAILURE : (ANSWERS[freshPrompts - 1] ?? 'ok'))
         return
       }
 
       freshPrompts += 1
-      if (freshPrompts === 1) {
-        callTool('call-write-1', 'write', { path: FILE_NAME, content: CSV })
+      const call = TOOL_CALLS[freshPrompts - 1]
+      if (!call) {
+        answer('ok')
         return
       }
-      callTool('call-read-1', 'read', { path: 'missing-note.csv' })
+      callTool(call.id, call.name, call.arguments)
     })
   })
 
@@ -146,6 +181,18 @@ const toolTurns = (posted: Array<{ body: string }>): ProbeBody[] =>
       }
     })
     .filter((body): body is ProbeBody => (body?.tools?.length ?? 0) > 0)
+
+// Read the result the app sent back for one call id. Looking it up by id keeps the assertion on the call it
+// is about, instead of counting requests — a title request or a retry would otherwise shift the index.
+const toolResultText = (turns: ProbeBody[], callId: string): string => {
+  for (const turn of turns) {
+    const last = turn.messages?.[turn.messages.length - 1]
+    if (last?.role === 'tool' && last.tool_call_id === callId) {
+      return typeof last.content === 'string' ? last.content : ''
+    }
+  }
+  return ''
+}
 
 const revealToolRows = async (page: import('playwright').Page): Promise<void> => {
   if ((await page.locator('[data-testid="tool-chip"]').count()) > 0) return
@@ -175,9 +222,11 @@ const openLastToolRow = async (
   return { row, details: await readLastToolDetails(page) }
 }
 
-test.setTimeout(240_000)
+// Six turns instead of two: each turn is a real request/stream/tool round trip, so the budget has to fit
+// three times the work the first reading did.
+test.setTimeout(420_000)
 
-test('a built-in turn writes a real file through its own tool, and a failed call says why', async ({
+test('a built-in turn writes a real file through its own tool, and the minimal tool set acts on it', async ({
   app
 }) => {
   const probe = await startToolProvider()
@@ -301,6 +350,69 @@ test('a built-in turn writes a real file through its own tool, and a failed call
     expect(failed.row).toContain('Failed')
     expect(failed.details).toContain('missing-note.csv')
     expect(failed.details).toMatch(/ENOENT|no such file/i)
+
+    // --- turn 3: edit changes the same file on disk, and the change is readable afterwards ------------
+    await send(PROMPT_EDIT, FINAL_EDITED, 2)
+    const afterEdit = toolTurns(probe.requests())
+    const editText = toolResultText(afterEdit, 'call-edit-1')
+    console.log(`[builtin-tool] edit result to the model: ${editText}`)
+    expect(editText).toBe(`edited ${FILE_NAME}`)
+    const editedOnDisk = await readFile(join(sessionCwd, FILE_NAME), 'utf8')
+    console.log(
+      `[builtin-tool] edited bytes=${Buffer.byteLength(editedOnDisk)} equals="${String(editedOnDisk === EDITED)}"`
+    )
+    expect(editedOnDisk).toBe(EDITED)
+    const editRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] edit row: ${editRow.row} / ${editRow.details.slice(0, 160)}`)
+    expect(editRow.row).toContain('edit')
+    expect(editRow.row).not.toContain('Failed')
+    expect(editRow.details).toContain('edited')
+
+    // --- turn 4: search reads the edited bytes back out of the workspace -------------------------------
+    await send(PROMPT_SEARCH, FINAL_SEARCHED, 3)
+    const afterSearch = toolTurns(probe.requests())
+    const searchText = toolResultText(afterSearch, 'call-search-1')
+    console.log(`[builtin-tool] search result to the model: ${searchText.slice(0, 200)}`)
+    expect(searchText).toContain('treated,3')
+    expect(searchText).toContain(FILE_NAME)
+    const searchRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] search row: ${searchRow.row}`)
+    expect(searchRow.row).toContain('search')
+    expect(searchRow.row).not.toContain('Failed')
+
+    // --- turn 5: list names the file the earlier turns created ----------------------------------------
+    await send(PROMPT_LIST, FINAL_LISTED, 4)
+    const afterList = toolTurns(probe.requests())
+    const listText = toolResultText(afterList, 'call-list-1')
+    console.log(`[builtin-tool] list result to the model: ${listText.slice(0, 200)}`)
+    expect(listText).toContain(FILE_NAME)
+    // The listing must carry the file's real byte count. A hardcoded 0 in the default adapter is exactly
+    // what this reading caught: the file was 36 bytes and the row said 0.
+    expect(listText).toContain(`${FILE_NAME}\t${Buffer.byteLength(EDITED, 'utf8')}`)
+    const listRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] list row: ${listRow.row}`)
+    expect(listRow.row).toContain('list')
+    expect(listRow.row).not.toContain('Failed')
+
+    // --- turn 6: shell runs in the workspace and its stdout must agree with the file on disk ----------
+    await send(PROMPT_SHELL, FINAL_SHELLED, 5)
+    const afterShell = toolTurns(probe.requests())
+    const shellText = toolResultText(afterShell, 'call-shell-1')
+    console.log(`[builtin-tool] shell result to the model: ${JSON.stringify(shellText)}`)
+    const shellRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] shell row: ${shellRow.row}`)
+    expect(shellRow.row).toContain('shell')
+    if (process.platform === 'win32') {
+      // Named gap, not a pass: the runner spawns `/bin/sh`, which does not exist on a Windows runner,
+      // so the call comes back as a named exit rather than a byte count. The evidence file records this;
+      // the spec asserts what actually happens instead of pretending the tool worked there.
+      expect(shellText).toMatch(/^exit (127|1|2)/)
+      console.log('[builtin-tool] shell on win32: no POSIX shell backend — recorded as a named gap')
+    } else {
+      expect(shellText).toContain('exit 0')
+      expect(shellText).toContain(String(Buffer.byteLength(EDITED, 'utf8')))
+      expect(shellRow.row).not.toContain('Failed')
+    }
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

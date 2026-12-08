@@ -13,6 +13,7 @@
 // `import { promises } from 'node:fs/promises'` compiles to `require('node:fs/promises').promises`, which is
 // undefined — the module itself is the promises API. Namespace import works under both CJS and ESM.
 import * as nodeFs from 'node:fs/promises'
+import { join } from 'node:path'
 import { CheckpointStore } from './checkpoints'
 import { createTranscriptCompactor, type CompactionPolicy } from './compaction'
 import { AgentRuntimeError } from './errors'
@@ -173,11 +174,17 @@ const createNodeFileSystem = (): FsLike => ({
     await nodeFs.writeFile(path, contents, 'utf8')
   },
   readdir: async (path) =>
-    (await nodeFs.readdir(path, { withFileTypes: true })).map((entry) => ({
-      name: entry.name,
-      isDirectory: entry.isDirectory(),
-      size: 0
-    })),
+    Promise.all(
+      (await nodeFs.readdir(path, { withFileTypes: true })).map(async (entry) => {
+        // A dirent has no size. Reporting 0 here is not "unknown" to the callers — `list` prints it and
+        // `search` compares it against its per-file budget — so it has to be the real number, and an entry
+        // that vanished between readdir and stat is the only case that may fall back to 0.
+        const info = entry.isDirectory()
+          ? undefined
+          : await nodeFs.stat(join(path, entry.name)).catch(() => undefined)
+        return { name: entry.name, isDirectory: entry.isDirectory(), size: info?.size ?? 0 }
+      })
+    ),
   stat: async (path) => {
     const stats = await nodeFs.stat(path)
     return { isDirectory: stats.isDirectory(), size: stats.size }

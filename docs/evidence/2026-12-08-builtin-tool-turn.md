@@ -56,8 +56,9 @@ cwd=/var/folders/.../purescience-electron-e2e-HDva8A/storage/PureScience-DEV/wor
 
 1. **提供方是桩**：它证明「应用把工具清单发给模型、把工具结果作为 `role: "tool"` 回喂、把最终答复渲染出来」，
    不证明某家真厂商对 `tools` 的处理。真厂商的一次真工具调用不在本读数内。
-2. **只跑了两条工具路径**：`write` 成功、`read` 失败。`shell` / `verify` / `search` / `edit` / `undo` / `repo_map`
-   在真窗口里没有读数（它们有单测；`shell` 还受沙箱计划约束）。
+2. **当时只跑了两条工具路径**：`write` 成功、`read` 失败。`shell` / `search` / `edit` 已于同日补上真窗口读数
+   （见 `docs/evidence/2026-12-08-builtin-tool-set.md`，同一支 spec 扩到六回合；顺带修掉 `list` 永远报 0 字节）；
+   `verify` / `undo` / `repo_map` 仍只有单测。
 3. **失败行没有「失败」字样**：本档落笔时这一行的标签是提供方名（`purebio`），副标题是工具名（`read`），
    状态只由图标表达；不展开就分不出成功与失败（展开后的 Output 里才有那句原因）。
    **该缺口已于同日收口**：行右侧新增 `失败 / Failed` 徽标，真窗口读数与复跑命令见

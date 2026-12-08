@@ -57,3 +57,17 @@ npx vitest run src/renderer/src/pages/workspace/WorkspaceToolDetailsRow.render.t
 npm run build:e2e
 npx playwright test e2e/certification/builtin-agent-tool-turn.spec.ts --reporter=list
 ```
+
+## 六 Windows P0 读数（后补）
+
+`3274b940a` 的 `Nightly`（run `48056708305`）`build / Build windows-x64`（job `147457725052`）`completed / success`，
+日志逐字：
+
+```
+2026-12-08T12:47:23.4194385Z [builtin-tool] first row: purebio · write
+2026-12-08T12:47:25.2245435Z [builtin-tool] failed row: purebio · read Failed
+2026-12-08T13:42:28.9764908Z   139 passed (1.0h)
+2026-12-08T13:43:07.8431509Z electron P0 reading: passed
+```
+
+即徽标在 Windows 上也渲染成 `Failed`（同一支 spec 在该车道的第二次读数；第一次是 `c37595e06`，当时还没有徽标）。

@@ -31,19 +31,17 @@ const allowAll = { authorize: async () => ({ decision: 'allow' as const }) }
 describe('createPureBioAgent', () => {
   let root = ''
 
+  const SAMPLE = [
+    'export const answer = 42',
+    'export function twice(value: number): number {',
+    '  return value * 2',
+    '}',
+    ''
+  ].join('\n')
+
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'ps-purebio-'))
-    await writeFile(
-      join(root, 'sample.ts'),
-      [
-        'export const answer = 42',
-        'export function twice(value: number): number {',
-        '  return value * 2',
-        '}',
-        ''
-      ].join('\n'),
-      'utf8'
-    )
+    await writeFile(join(root, 'sample.ts'), SAMPLE, 'utf8')
     await writeFile(join(root, 'notes.md'), '# notes\n', 'utf8')
   })
 
@@ -89,6 +87,9 @@ describe('createPureBioAgent', () => {
     const listed = await agent.tools.find((tool) => tool.name === 'list')!.run({}, context)
     const listText = typeof listed === 'string' ? listed : listed.text
     expect(listText).toContain('sample.ts')
+    // The row has to carry the real byte count. It used to carry 0 for every file: the default adapter
+    // read directory entries without stat-ing them, and only a real-filesystem test can see that.
+    expect(listText.split('\n')).toContain(`sample.ts\t${Buffer.byteLength(SAMPLE, 'utf8')}`)
 
     const mapped = await agent.tools
       .find((tool) => tool.name === 'repo_map')!
@@ -192,6 +193,22 @@ describe('createPureBioAgent', () => {
     await expect(
       agent.tools.find((tool) => tool.name === 'search')!.run({ pattern: '(' }, context)
     ).rejects.toThrow(/not a valid regular expression/i)
+  })
+
+  it('does not read a file past the search size budget through the default adapter', async () => {
+    // The budget is compared against the size the directory entry reports. While that was hardcoded to 0,
+    // this guard could not trip and every oversized file was read whole. 250 KB is over the 200 KB budget.
+    const huge = 'a'.repeat(250_000) + 'needle'
+    await writeFile(join(root, 'huge.txt'), huge, 'utf8')
+
+    const agent = build()
+    const context = { token: { cancelled: false } as never, turn: 1 }
+    const found = await agent.tools
+      .find((tool) => tool.name === 'search')!
+      .run({ pattern: 'needle' }, context)
+    const text = typeof found === 'string' ? found : found.text
+    expect(text).not.toContain('huge.txt')
+    expect(text).toMatch(/no matches/i)
   })
 
   it('says which fence is in place, including when there is none', () => {
