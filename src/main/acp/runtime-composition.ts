@@ -342,7 +342,12 @@ const createAcpRuntime = ({
           // effect on the next prompt instead of requiring a restart.
           const imageTarget = await settingsService
             .resolveImageGenerationTarget()
-            .catch(() => undefined)
+            // Not swallowed silently: "the image tool is missing" is otherwise indistinguishable from
+            // "the settings failed to resolve", and that ambiguity already cost one diagnosis round.
+            .catch((error: unknown) => {
+              console.warn('[builtin-agent] image target resolution failed', error)
+              return undefined
+            })
           const imageHandler = createImageGenerationHandler({
             // Resolved again inside the handler on purpose: the gateway is a call-time fact (the user can
             // change it while a long turn is running), and a stale copy would send images to the old host.
