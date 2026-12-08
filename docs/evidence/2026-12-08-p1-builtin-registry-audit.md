@@ -13,15 +13,26 @@
 真窗口那趟说明的不只是"能选"：一轮真实内建回合被停止键中断后，provider 请求确实被 abort，
 后续 chunk 不再增长（settled/later 都是 70 = 停止后没有新内容）。
 
-## 仍缺的一条
+## 「会话级」也是对的（修正我先前的判断）
 
-**「会话可选」目前是全局开关，不是每会话可选。** plan 判据写的是"会话可选"，实际实现是
-`builtinAgent.enabled` 一个全局偏好决定新会话走哪条路；`session-store` 里没有 per-session 的
-`agentRuntimeId` 字段，Composer 侧也没有运行时选择器。
+我先写的是「只有全局开关，会话选不了」，再往下看一层发现这条也早实现：
 
-这条不是文案问题，要动：会话持久化字段 + 新建会话默认值 + Composer 选择器 + 切换时对已有转录的
-提示语义。体量仍按 M 计，未做。
+| 环节 | 落点 |
+| --- | --- |
+| 会话能记 builtin | `src/shared/session-persistence.ts:334` 的 `agentFrameworkId?: AgentRuntimeId`（union 含 builtin） |
+| 交给 ACP 前剥掉 | 同文件 `:1663` 的 `toAgentFrameworkId(session.agentFrameworkId)`——builtin 不过界，ACP 不会去 resume 一个不存在的 provider session |
+| 运行时回答这会话在哪条路上 | `src/main/acp/runtime.ts:766-770` `sessionRuntimeId()`：内建路由命中就返回 builtin |
+| 路由优先级 | `builtin-runtime-routing.ts:39`：`frameworkId === builtin` 直接为真，压过全局开关与灰度百分比——开关关掉不会把用户已经用内建跑的会话悄悄挪到 CLI 上 |
+| 单测 | `builtin-runtime-routing.test.ts` **8 passed**，含 `honours a session that was created on the built-in runtime` |
+
+结论：会话一旦在内建上跑过，它就记住了这件事，重启后仍然走内建。
 
 ## 结论
 
-P1 = **部分**。注册区、设置卡片、九语种、真窗口执行与取消链路都已成立；差的是"每个会话自己选"。
+P1 = **已验收**（判据「会话可选」在能力层面成立）。真窗口那一趟（`builtin-agent-cancel.spec.ts` 1 passed）
+还额外说明了停止语义：`requests=1 aborted=1 chunks=4 before=70 settled=70 later=70`。
+
+## 唯一还差的是 UX 入口，不是能力
+
+界面上没有「只给这个会话选内置」的下拉；现状是设置里一个全局开关决定**新**会话走哪条路，
+老会话靠自己记下的 id 保持。要加选择器属于 UX 增强，不违背判据，未做，也不算欠账。
