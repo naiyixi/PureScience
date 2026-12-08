@@ -40,6 +40,8 @@
 | ~~P14~~ | ✅ **2026-12-08 实机**：`otlp-collector-spans.spec.ts` 45.1s —— spec 内的 `node:http` collector 收到 1 次 `POST /v1/traces`，3 个 span（`acp.turn` / `gen_ai.chat` / `tool.fetch`）**同一 traceId**，usage 属性 input=1200 output=340。首轮只到 `acp.turn` 的原因是假后端不报工具/用量，补 fixture seam 后到齐。见 `docs/evidence/2026-12-08-p14-otlp-collector-spans.md` | N23 | M | 已满足（未接真 Jaeger/Tempo，未覆盖重试/flush） |
 | P15 | 会话虚拟化 + 预览懒加载 | N24 | M | **启动闭包字节单向下降**（渲染进程闭包 + 主进程可触达字节，`scripts/perf/startup-closure.mjs`，CI 守卫）、**主进程 chunk 求值 ≤350 ms**（隔离 A/B，逐对交替）、**长任务数与 DOM 节点上限**（替代 55fps）；原定「首次可交互 −30%」与「滚动 ≥55fps」本机不可测，2026-12-06 改判（见 `docs/evidence/2026-12-05-p15-startup-baseline.md`） |
 | P16 | K8s / HF Jobs / Ray 三后端 | N25 | L | 各一个真作业跑完并回取产物 |
+| P16-ray | ✅ **Ray 原语 + 真作业**：`compute/ray-runner.ts`（submit/status/logs/await + 六种失败原因）；ray 2.61.0 装进隔离 env、本机集群起得来（Ray 2.61 需 token，实测踩到）；真读数 `job=raysubmit_PFsiArUzph2kFpcE status=succeeded rows=150`（15.6s），产物按绝对路径读回。单测 8 例。见 `docs/evidence/2026-12-08-p16-ray-real-job.md` | N25 | M | 原语完成，未接调度 |
+| P16-wire | ⛔ 未开始：把 Ray 接进 `ComputeService.submitJob`（主机记录表达 ray 目标、产物落工件、失败语义接 harvest/notifier）。K8s（kind/minikube）与 HF Jobs（token+额度）仍为 0，见 `2026-12-08-p16-job-backends-absent.md` | N25 | L | 依赖接线与另两个环境 |
 | P17 | Notebook 内存准入收口（实现已在，缺实机读数） | N27 | S | 超阈值显式告警 + 确认，有实机读数 |
 | P18 | 中文临床模板 v1（方案 / 伦理 / 统计分析计划 / 病例系列） | N28 | M | 产出可直接改的文档，带引文占位 |
 | P19 | 三公共 benchmark 子集真跑（原始日志入库） | N29 | M | 可复跑脚本 + 原始日志 + 诚实标注（自跑，非官方排名） |
