@@ -1,5 +1,52 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十五、本轮追加（执行器，2026-12-08 17:2x–）—— 自研运行时的工具回合第一次在真窗口跑完：写到会话工作区 36 字节、失败调用自报 ENOENT（接 §三百九十四 的下一格）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = df5bb0809`（会话 P6 审计一页纸那笔），主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  `git status` **138 个会话在制路径** ⇒ 主树一个字节没碰，全部工作在 `/tmp/ps-exec-1208b` 隔离工作树（已删）。
+- 开工先核 §三百九十四 §五 ①：`df5bb0809` 的双车道现取 **Nightly 48004770928 success / Windows Full Test
+  48004770947 success** —— 上一轮那笔用量链的后续 4 笔没有把主干弄红。
+- W1 六项（#28–#33）全 OPEN；读源确认 #28 的「工具回合」此前只有单测、没有真窗口读数（`builtin-agent-*`
+  spec 只有 usage 与 cancel 两条）⇒ 取这一格，不重做用量与取消。
+
+### 一 交付：`e2e/certification/builtin-agent-tool-turn.spec.ts`（新）+ 证据档
+
+两个回合、两次工具调用，都是应用自己的工具在**真实会话工作区**上执行：
+
+| 回合 | 模型提出 | 读数 |
+| --- | --- | --- |
+| 1 | `write agent-note.csv` | 首请求带工具清单（read/write/edit/list/search/shell）；第二请求最后一条 `role:"tool"`、`tool_call_id:"call-write-1"`、正文逐字 `wrote 36 bytes to agent-note.csv`；**本进程**从 `getState().cwd` 读回该文件，内容逐字节相同（36 字节）；行 `purebio · write`，面板 Output 就是那句 |
+| 2 | `read missing-note.csv` | 回喂正文 `[tool] tool "read" failed: Error — ENOENT: no such file or directory, stat '…/workspaces/<id>/missing-note.csv'`；行 `purebio · read`，面板同一句 |
+
+会话工作区是应用自己的每会话目录（`…/workspaces/<sessionId>`，E2E 数据根下），**不写用户主目录**；
+提供方是 spec 自起的 OpenAI 兼容 SSE 桩（`tool_calls` 帧），从请求到落盘到行上那句话都是应用代码。
+
+### 二 读数（本机现取）
+
+| 项 | 读数 |
+| --- | --- |
+| 新 spec | `1 passed (31.2s)`；与 usage/cancel 同跑 **3 passed (1.8m)** |
+| 磁盘比对 | `bytes=36 equals="true"` |
+| 双 typecheck | node **0** / web **0** |
+| lint | 该文件 `--no-cache` **EXIT=0** |
+| `build:e2e` | ✓ built in 1m 22s |
+
+### 三 边界（具名）
+
+1. 提供方是桩；真厂商对 `tools` 的处理不在本读数内。
+2. 只跑了 `write` 成功与 `read` 失败；`shell`/`verify`/`search`/`edit`/`undo`/`repo_map` 无真窗口读数（有单测）。
+3. **失败行不带「失败」字样**：标签是提供方名、状态只靠图标，不展开分不出成败（本轮实测，未修——渲染层
+   i18n 在会话手上，新文案须九语同步，另立单元）。
+4. 不是「断网全新安装」那一段（W1 波次验收另算）；Windows 读数随 P0 车道取得，本档不外推。
+5. 证据档：`docs/evidence/2026-12-08-builtin-tool-turn.md`。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔的 `Nightly` + `Windows Full Test`，特别看新 spec 在 Windows P0 的首跑；
+- ② 下一候选：失败工具行的「失败」字样（九语 + 渲染测试），或 #33 灰度开关的真机切后端回归。
+
 ## 三百九十四、本轮追加（执行器，2026-12-08 13:1x–）—— 自研运行时的用量从请求接到界面：真窗口读出厂商报的 1,234 in / 56 out / 1,290 total（接上午断点）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
