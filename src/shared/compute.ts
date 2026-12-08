@@ -99,7 +99,7 @@ export const computeProviderId = (alias: string): string => `ssh:${alias.trim()}
 // NVIDIA API key from the Credentials panel).
 // ---------------------------------------------------------------------------
 
-export type ExternalComputeKind = 'modal' | 'nvidia_nim'
+export type ExternalComputeKind = 'modal' | 'nvidia_nim' | 'ray'
 
 // A configured external endpoint. `providerId` uses the `<kind>:<alias>` convention
 // ("modal:my-gpu", "nvidia_nim:my-nim") so the dispatcher can route by prefix.
@@ -108,9 +108,12 @@ export type ExternalComputeEndpoint = {
   providerId: string
   kind: ExternalComputeKind
   displayName: string
-  // Credentials-panel credential id holding the secret (Modal token / NVIDIA API key).
+  // Credentials-panel credential id holding the secret (Modal token / NVIDIA API key). Empty for a
+  // Ray cluster: the CLI reads its own token from ~/.ray/auth_token, so a stored secret would be a
+  // second place to keep the same fact (and a form field that cannot be filled from this panel).
   credentialId: string
   // For NIM: the base URL of the OpenAI-compatible endpoint (e.g. http://127.0.0.1:8000/v1).
+  // For Ray: the job submission server (e.g. http://127.0.0.1:8265, the dashboard/jobs address).
   baseUrl?: string
   // For NIM: the model name to request (e.g. "meta/llama-3.1-8b-instruct").
   modelName?: string
@@ -135,7 +138,9 @@ export const externalComputeProviderId = (kind: ExternalComputeKind, alias: stri
   `${kind}:${alias.trim()}`
 
 export const isExternalComputeProviderId = (providerId: string): boolean =>
-  providerId.startsWith('modal:') || providerId.startsWith('nvidia_nim:')
+  providerId.startsWith('modal:') ||
+  providerId.startsWith('nvidia_nim:') ||
+  providerId.startsWith('ray:')
 
 // Result returned by call_command / computeCall RPC. exit_code is null when the process was killed
 // (e.g. timeout). truncated=true means at least one of stdout/stderr was capped at 64 KB.

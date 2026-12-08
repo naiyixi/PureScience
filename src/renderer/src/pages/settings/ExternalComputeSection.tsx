@@ -1,6 +1,7 @@
-// External compute endpoints section (ComputePanel): configure Modal serverless GPU endpoints
-// and NVIDIA NIM inference endpoints. Secrets are referenced by Credentials-panel credential id
-// and never stored here.
+// External compute endpoints section (ComputePanel): configure Modal serverless GPU endpoints,
+// NVIDIA NIM inference endpoints and Ray clusters. Secrets are referenced by Credentials-panel
+// credential id and never stored here — a Ray endpoint has no such secret (the CLI reads its own
+// token file), so that field is not offered for it instead of being an unfillable required input.
 
 import { useCallback, useEffect, useState } from 'react'
 import { Cpu, Plus, Trash2 } from 'lucide-react'
@@ -18,12 +19,25 @@ import type { CredentialView } from '../../../../shared/settings'
 
 const KIND_LABEL_KEYS: Record<ExternalComputeKind, TranslationKey> = {
   modal: 'settings.externalComputeAddModal',
-  nvidia_nim: 'settings.externalComputeAddNim'
+  nvidia_nim: 'settings.externalComputeAddNim',
+  ray: 'settings.externalComputeAddRay'
 }
 
 const KIND_HINT_KEYS: Record<ExternalComputeKind, TranslationKey> = {
   modal: 'settings.externalComputeModalHint',
-  nvidia_nim: 'settings.externalComputeNimHint'
+  nvidia_nim: 'settings.externalComputeNimHint',
+  ray: 'settings.externalComputeRayHint'
+}
+
+// Ray needs no Credentials-panel entry: its CLIs authenticate from ~/.ray/auth_token.
+const needsCredential = (kind: ExternalComputeKind): boolean => kind !== 'ray'
+
+// The add-form is driven off KIND_LABEL_KEYS, so a kind added to the union without an entry here
+// fails the Record type instead of quietly having no button in the window.
+const KIND_BUTTON_SLOTS: Record<ExternalComputeKind, string> = {
+  modal: 'external-endpoint-add-modal',
+  nvidia_nim: 'external-endpoint-add-nim',
+  ray: 'external-endpoint-add-ray'
 }
 
 const EndpointEditor = ({
@@ -48,10 +62,13 @@ const EndpointEditor = ({
   const matchingCredentials =
     kind === 'modal'
       ? credentials.filter((credential) => credential.serviceId === 'modal')
-      : credentials.filter((credential) => credential.serviceId === 'nvidia')
+      : kind === 'nvidia_nim'
+        ? credentials.filter((credential) => credential.serviceId === 'nvidia')
+        : []
 
   const save = async (): Promise<void> => {
-    if (!alias.trim() || !credentialId) return
+    if (!alias.trim()) return
+    if (needsCredential(kind) && !credentialId) return
     setIsSaving(true)
     try {
       await onSaved({
@@ -59,7 +76,9 @@ const EndpointEditor = ({
         alias: alias.trim(),
         ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
         credentialId,
-        ...(kind === 'nvidia_nim' && baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+        ...((kind === 'nvidia_nim' || kind === 'ray') && baseUrl.trim()
+          ? { baseUrl: baseUrl.trim() }
+          : {}),
         ...(kind === 'nvidia_nim' && modelName.trim() ? { modelName: modelName.trim() } : {})
       })
     } finally {
@@ -103,36 +122,55 @@ const EndpointEditor = ({
             onChange={(event) => setDisplayName(event.target.value)}
           />
         </div>
-        <div className="sm:col-span-2">
-          <label
-            htmlFor={`ext-cred-${kind}`}
-            className="mb-1 block text-xs font-medium text-foreground"
-          >
-            {t('settings.externalComputeCredential')}
-          </label>
-          {matchingCredentials.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t('settings.externalComputeNoCredentials')}
-            </p>
-          ) : (
-            <select
-              id={`ext-cred-${kind}`}
-              data-slot="external-endpoint-credential"
-              value={credentialId}
-              onChange={(event) => setCredentialId(event.target.value)}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        {needsCredential(kind) ? (
+          <div className="sm:col-span-2">
+            <label
+              htmlFor={`ext-cred-${kind}`}
+              className="mb-1 block text-xs font-medium text-foreground"
             >
-              <option value="" disabled>
-                {t('settings.externalComputeCredential')}
-              </option>
-              {matchingCredentials.map((credential) => (
-                <option key={credential.id} value={credential.id}>
-                  {credential.name} {credential.hint ? `(${credential.hint})` : ''}
+              {t('settings.externalComputeCredential')}
+            </label>
+            {matchingCredentials.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t('settings.externalComputeNoCredentials')}
+              </p>
+            ) : (
+              <select
+                id={`ext-cred-${kind}`}
+                data-slot="external-endpoint-credential"
+                value={credentialId}
+                onChange={(event) => setCredentialId(event.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <option value="" disabled>
+                  {t('settings.externalComputeCredential')}
                 </option>
-              ))}
-            </select>
-          )}
-        </div>
+                {matchingCredentials.map((credential) => (
+                  <option key={credential.id} value={credential.id}>
+                    {credential.name} {credential.hint ? `(${credential.hint})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        ) : null}
+        {kind === 'ray' ? (
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="ext-ray-address"
+              className="mb-1 block text-xs font-medium text-foreground"
+            >
+              {t('settings.externalComputeRayAddress')}
+            </label>
+            <Input
+              id="ext-ray-address"
+              data-slot="external-endpoint-base-url"
+              value={baseUrl}
+              placeholder={t('settings.externalComputeRayAddressPlaceholder')}
+              onChange={(event) => setBaseUrl(event.target.value)}
+            />
+          </div>
+        ) : null}
         {kind === 'nvidia_nim' ? (
           <>
             <div className="sm:col-span-2">
@@ -170,7 +208,7 @@ const EndpointEditor = ({
           type="button"
           size="sm"
           data-slot="external-endpoint-save"
-          disabled={isSaving || !alias.trim() || !credentialId}
+          disabled={isSaving || !alias.trim() || (needsCredential(kind) && !credentialId)}
           onClick={() => void save()}
         >
           {t('settings.externalComputeSave')}
@@ -235,27 +273,20 @@ export const ExternalComputeSection = (): React.JSX.Element => {
             {t('settings.externalComputeDesc')}
           </p>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-slot="external-endpoint-add-modal"
-            onClick={() => setDraftKind(draftKind === 'modal' ? undefined : 'modal')}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            {t('settings.externalComputeAddModal')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-slot="external-endpoint-add-nim"
-            onClick={() => setDraftKind(draftKind === 'nvidia_nim' ? undefined : 'nvidia_nim')}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            {t('settings.externalComputeAddNim')}
-          </Button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {(Object.keys(KIND_LABEL_KEYS) as ExternalComputeKind[]).map((kind) => (
+            <Button
+              key={kind}
+              type="button"
+              variant="outline"
+              size="sm"
+              data-slot={KIND_BUTTON_SLOTS[kind]}
+              onClick={() => setDraftKind(draftKind === kind ? undefined : kind)}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              {t(KIND_LABEL_KEYS[kind])}
+            </Button>
+          ))}
         </div>
       </div>
 

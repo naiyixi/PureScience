@@ -1,7 +1,8 @@
-// External compute execution: Modal serverless GPU jobs (via the modal CLI) and NVIDIA NIM
-// inference endpoints (OpenAI-compatible HTTP). These are the non-SSH branches of the compute
-// dispatcher — the dispatcher routes by provider_id prefix ("modal:", "nvidia_nim:") and this
-// module turns a compute job into either a `modal run` invocation or an HTTP model call.
+// External compute execution: Modal serverless GPU jobs (via the modal CLI), NVIDIA NIM inference
+// endpoints (OpenAI-compatible HTTP) and Ray clusters (via the ray CLI's job submission server).
+// These are the non-SSH branches of the compute dispatcher — the dispatcher routes by provider_id
+// prefix ("modal:", "nvidia_nim:", "ray:") and this module turns a compute job into a
+// `modal run` invocation, an HTTP model call, or a submitted Ray job.
 
 import { execFile } from 'node:child_process'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
@@ -9,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { ExternalComputeEndpoint } from '../../shared/compute'
+import { awaitRayJob, submitRayJob, type RayExec, type RayTarget } from './ray-runner'
 
 export type ExternalJobOutcome = {
   exitCode: number | null
@@ -91,6 +93,67 @@ export const runNimJob = async (
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { exitCode: 1, stdout: '', stderr: `NIM call failed: ${message}` }
+  }
+}
+
+// Ray: submits the job command to the cluster's job submission server and waits for the driver to
+// finish. The command goes into a one-file working directory that `ray job submit --working-dir`
+// ships to the cluster — the same reason the Modal branch writes a script file: the job text must
+// not be re-quoted through a shell.
+//
+// Three facts this function deliberately does not hide:
+//   - the ray binary is resolved from PURESCIENCE_RAY_BIN, because a cluster installed in an isolated
+//     environment is not on the app's PATH;
+//   - the auth token is the CLI's own (~/.ray/auth_token) — there is no secret in the endpoint;
+//   - a job that ran and failed is reported with the driver's exit code, while a submission that never
+//     reached the cluster is reported with the reason the submit call gave. The dispatcher writes both
+//     as the job's stderr tail, so the reader sees which of the two happened.
+export const runRayJob = async (
+  endpoint: ExternalComputeEndpoint,
+  command: string,
+  options: { exec?: RayExec; rayBinary?: string; timeoutMs?: number } = {}
+): Promise<ExternalJobOutcome> => {
+  const target: RayTarget = {
+    address: (endpoint.baseUrl ?? 'http://127.0.0.1:8265').replace(/\/$/, ''),
+    rayBinary: options.rayBinary ?? process.env.PURESCIENCE_RAY_BIN ?? 'ray'
+  }
+  const dir = await mkdtemp(join(tmpdir(), 'purescience-ray-'))
+  const script = join(dir, 'job.sh')
+  await writeFile(script, command, { mode: 0o755 })
+  try {
+    const submitted = await submitRayJob(
+      target,
+      { workingDir: dir, entrypoint: 'bash job.sh' },
+      options.exec
+    )
+    if (!submitted.ok) {
+      return {
+        exitCode: 1,
+        stdout: '',
+        stderr: `Ray submission failed (${submitted.reason}): ${submitted.detail}`
+      }
+    }
+    const finished = await awaitRayJob(target, submitted.value.jobId, {
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      ...(options.exec ? { exec: options.exec } : {})
+    })
+    if (!finished.ok) {
+      return {
+        exitCode: 1,
+        stdout: '',
+        stderr: `Ray job ${submitted.value.jobId} did not finish (${finished.reason}): ${finished.detail}`
+      }
+    }
+    if (finished.value === 'succeeded') {
+      return { exitCode: 0, stdout: `Ray job ${submitted.value.jobId} succeeded.`, stderr: '' }
+    }
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: `Ray job ${submitted.value.jobId} ended as ${finished.value}.`
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 

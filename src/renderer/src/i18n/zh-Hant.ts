@@ -2208,6 +2208,11 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM 提供與 OpenAI 相容的模型端點。請選擇保存你 NVIDIA API 金鑰的憑證。',
+  'settings.externalComputeAddRay': '新增 Ray 叢集',
+  'settings.externalComputeRayHint':
+    'Ray 叢集透過其作業提交伺服器上的 `ray job submit` 執行作業。此處無需憑證——ray 命令列自行讀取 token 檔。',
+  'settings.externalComputeRayAddress': '作業提交伺服器',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials': '沒有相符的憑證——請先在「憑證」中新增一個。',
   'settings.externalComputeNone': '尚未設定外部端點。',
   'settings.externalComputeSave': '儲存端點',

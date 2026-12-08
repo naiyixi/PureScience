@@ -1194,6 +1194,11 @@ export const en: Record<ZhKey, string> = {
     'Modal runs your job in a GPU container via the modal CLI. Pick the credential holding your Modal token.',
   'settings.externalComputeNimHint':
     'NIM serves an OpenAI-compatible model endpoint. Pick the credential holding your NVIDIA API key.',
+  'settings.externalComputeAddRay': 'Add Ray cluster',
+  'settings.externalComputeRayHint':
+    'A Ray cluster runs the job through `ray job submit` on its job submission server. No credential is needed here — the ray CLI authenticates from its own token file.',
+  'settings.externalComputeRayAddress': 'Job submission server',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials': 'No matching credential — add one in Credentials first.',
   'settings.externalComputeSave': 'Save endpoint',
   'settings.externalComputeDelete': 'Delete endpoint',

@@ -2351,6 +2351,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM은 OpenAI 호환 모델 엔드포인트를 제공합니다. NVIDIA API 키가 저장된 자격 증명을 선택하세요.',
+  'settings.externalComputeAddRay': 'Ray 클러스터 추가',
+  'settings.externalComputeRayHint':
+    'Ray 클러스터는 작업 제출 서버에서 `ray job submit`으로 작업을 실행합니다. 여기에는 자격 증명이 필요하지 않습니다 — ray CLI가 자체 토큰 파일로 인증합니다.',
+  'settings.externalComputeRayAddress': '작업 제출 서버',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials':
     '일치하는 자격 증명이 없습니다 — 먼저 자격 증명 패널에서 추가하세요.',
   'settings.externalComputeNone': '아직 구성된 외부 엔드포인트가 없습니다.',

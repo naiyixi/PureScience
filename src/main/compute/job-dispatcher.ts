@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import type { ComputeJob, ExternalComputeEndpoint } from '../../shared/compute'
 import { isExternalComputeProviderId } from '../../shared/compute'
 import { redactSecrets } from '../../shared/secret-redaction'
-import { runModalJob, runNimJob } from './external-runner'
+import { runModalJob, runNimJob, runRayJob } from './external-runner'
 import type { ComputeHostRepository } from './repository'
 import type { ComputeJobRepository } from './job-repository'
 import type { SshRunner } from './ssh-runner'
@@ -201,8 +201,11 @@ export type DispatcherDeps = {
   // external provider ids fail dispatch with a clear error (unconfigured environment).
   externalEndpoints?: () => Promise<ExternalComputeEndpoint[]>
   // Resolves the plaintext secret for a Credentials-panel credential id. Absent ⇒ external
-  // dispatch cannot authenticate.
+  // dispatch cannot authenticate. Not consulted for Ray endpoints, which carry no stored secret.
   resolveCredentialSecret?: (credentialId: string) => Promise<string | undefined>
+  // Absolute path of the `ray` binary. A cluster installed in an isolated environment is not on the
+  // app's PATH; absent ⇒ "ray" (whatever PATH resolves).
+  rayBinary?: string
 }
 
 // Dispatches one job to its remote host asynchronously (not awaited by submit_job RPC).
@@ -219,9 +222,9 @@ export async function dispatchJob(jobId: string, deps: DispatcherDeps): Promise<
   }
 }
 
-// Dispatches a job to an external compute target (Modal serverless GPU or NVIDIA NIM inference).
-// The endpoint config and its credential secret come from the injected providers; without them the
-// job fails with a clear dispatch error.
+// Dispatches a job to an external compute target (Modal serverless GPU, NVIDIA NIM inference, or a
+// Ray cluster). The endpoint config — and, for Modal/NIM, its credential secret — come from the
+// injected providers; without them the job fails with a clear dispatch error.
 async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promise<void> {
   const { jobRepository, onJobUpdated } = deps
 
@@ -238,7 +241,7 @@ async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promi
     onJobUpdated?.(updated)
   }
 
-  if (!deps.externalEndpoints || !deps.resolveCredentialSecret) {
+  if (!deps.externalEndpoints) {
     await fail('External compute dispatch is not configured in this environment.')
     return
   }
@@ -253,12 +256,23 @@ async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promi
     return
   }
 
-  const secret = await deps.resolveCredentialSecret(endpoint.credentialId)
-  if (!secret) {
-    await fail(
-      `Credential ${endpoint.credentialId} has no secret — configure it in Settings → Credentials.`
-    )
-    return
+  // A Ray endpoint carries no stored secret: the CLI authenticates from its own token file. Requiring
+  // one here would have refused every Ray job with a message about a credential the panel cannot even
+  // create for this kind.
+  let secret = ''
+  if (endpoint.kind !== 'ray') {
+    if (!deps.resolveCredentialSecret) {
+      await fail('External compute dispatch is not configured in this environment.')
+      return
+    }
+    const resolved = await deps.resolveCredentialSecret(endpoint.credentialId)
+    if (!resolved) {
+      await fail(
+        `Credential ${endpoint.credentialId} has no secret — configure it in Settings → Credentials.`
+      )
+      return
+    }
+    secret = resolved
   }
 
   let outcome
@@ -268,6 +282,11 @@ async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promi
     outcome = await runModalJob(endpoint, job.command, {
       MODAL_TOKEN_ID: secret,
       MODAL_TOKEN_SECRET: secret
+    })
+  } else if (endpoint.kind === 'ray') {
+    // Ray: the command becomes a submitted job on the cluster; the driver's exit status is the job's.
+    outcome = await runRayJob(endpoint, job.command, {
+      ...(deps.rayBinary ? { rayBinary: deps.rayBinary } : {})
     })
   } else {
     outcome = await runNimJob(endpoint, job.command, secret)

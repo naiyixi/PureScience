@@ -2388,6 +2388,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM предоставляет совместимую с OpenAI конечную точку модели. Выберите учётные данные с вашим ключом API NVIDIA.',
+  'settings.externalComputeAddRay': 'Добавить кластер Ray',
+  'settings.externalComputeRayHint':
+    'Кластер Ray выполняет задание через `ray job submit` на своём сервере отправки заданий. Учётные данные здесь не нужны — CLI ray аутентифицируется своим файлом токена.',
+  'settings.externalComputeRayAddress': 'Сервер отправки заданий',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials':
     'Нет подходящих учётных данных — сначала добавьте их в разделе «Учётные данные».',
   'settings.externalComputeNone': 'Внешние конечные точки пока не настроены.',

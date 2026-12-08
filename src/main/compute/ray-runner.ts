@@ -99,6 +99,10 @@ export const submitRayJob = async (
       'submit',
       '--address',
       target.address,
+      // Without --no-wait the CLI tails the driver to completion and blocks for the whole job, which
+      // would make the submit timeout the job's real limit and would report "submission failed" for a
+      // job that actually ran. Submit, read the id, and let our own poller own the wall clock.
+      '--no-wait',
       '--working-dir',
       request.workingDir,
       '--',
@@ -137,9 +141,13 @@ export const readRayJobStatus = async (
   if (result.exitCode !== 0) {
     return { ok: false, reason: classifyRayFailure(result), detail: result.stderr.trim() }
   }
-  // The CLI says `Job 'raysubmit_x' succeeded`; the verb is the last word on the line that names the id.
+  // Two shapes on the line that names the id, and they differ in case: the in-flight answer is
+  // `Status for job 'raysubmit_x': PENDING` (upper), the terminal one is `Job 'raysubmit_x' succeeded`
+  // (lower). Matching case-sensitively read every running job as `unknown` — and an `unknown` that the
+  // caller treats as an answer turns a job that went on to succeed into a reported failure.
   const line = result.stdout.split('\n').find((candidate) => candidate.includes(jobId)) ?? ''
-  const status = STATUS_WORDS.find((word) => new RegExp(`\\b${word}\\b`).test(line)) ?? 'unknown'
+  const status =
+    STATUS_WORDS.find((word) => new RegExp(`\\b${word}\\b`, 'i').test(line)) ?? 'unknown'
   return { ok: true, value: status }
 }
 
@@ -170,12 +178,23 @@ export const awaitRayJob = async (
   const pollMs = options.pollMs ?? 1_000
   for (;;) {
     const status = await readRayJobStatus(target, jobId, options.exec ?? defaultExec)
-    if (!status.ok) return status
-    if (status.value === 'succeeded' || status.value === 'failed' || status.value === 'stopped') {
+    // A terminal state is an answer, whatever else is going on.
+    if (
+      status.ok &&
+      (status.value === 'succeeded' || status.value === 'failed' || status.value === 'stopped')
+    ) {
       return status
     }
+    // `unknown` is the one answer that means "not read", not "did not happen" — the line did not parse
+    // or the id is not registered yet. Poll again under the same deadline. Every other failure
+    // (auth, unreachable, not-found) is reported immediately: retrying an unreachable cluster for ten
+    // minutes turns a clear answer into a timeout.
+    const unreadable = status.ok || status.reason === 'unknown'
+    if (!unreadable) return status
     if (Date.now() >= deadline) {
-      return { ok: false, reason: 'timeout', detail: `job ${jobId} still ${status.value}` }
+      return status.ok
+        ? { ok: false, reason: 'timeout', detail: `job ${jobId} still ${status.value}` }
+        : status
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs))
   }

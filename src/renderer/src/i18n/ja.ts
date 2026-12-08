@@ -2386,6 +2386,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM は OpenAI 互換のモデルエンドポイントを提供します。NVIDIA API キーを保持する認証情報を選択してください。',
+  'settings.externalComputeAddRay': 'Ray クラスタを追加',
+  'settings.externalComputeRayHint':
+    'Ray クラスタはジョブ投入サーバー上で `ray job submit` によりジョブを実行します。ここに認証情報は不要です — ray CLI が自身のトークンファイルで認証します。',
+  'settings.externalComputeRayAddress': 'ジョブ投入サーバー',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials':
     '一致する認証情報がありません — 先に「認証情報」で追加してください。',
   'settings.externalComputeNone': '外部エンドポイントはまだ設定されていません。',

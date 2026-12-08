@@ -1130,6 +1130,11 @@ export const zh = {
     'Modal 通过 modal CLI 在 GPU 容器中运行作业。请选择保存 Modal token 的凭据。',
   'settings.externalComputeNimHint':
     'NIM 提供 OpenAI 兼容的模型端点。请选择保存 NVIDIA API key 的凭据。',
+  'settings.externalComputeAddRay': '添加 Ray 集群',
+  'settings.externalComputeRayHint':
+    'Ray 集群通过其作业提交服务器上的 `ray job submit` 运行作业。此处无需凭据——ray 命令行自己读取 token 文件。',
+  'settings.externalComputeRayAddress': '作业提交服务器',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials': '没有匹配的凭据——请先在「凭据」中添加。',
   'settings.externalComputeSave': '保存端点',
   'settings.externalComputeDelete': '删除端点',

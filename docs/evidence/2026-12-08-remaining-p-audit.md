@@ -50,6 +50,7 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P19 三集真跑 | `scripts/bench/public-benchmark-runner.mjs` + CMB/PubMedQA/MMLU 各 30 题 | ✅ CMB 三轮 28/26/27（86.7–93.3%）；PubMedQA 17/30（yes 10/10、maybe 2/10，按标签分层故意加难）；MMLU bio 29/30。日志含请求/响应原文、离线可复算、题集带哈希。见 `2026-12-08-p19-p21-cmb-baseline.md` |
 | P21-part | 同一套题集 + 判分 + 说明 | ⚠️ "第三方复跑出同一基线分"不成立：temp=0 仍 2 题摆动（对外只能报区间），且无第三方真跑过 |
 | P16-ray | `compute/ray-runner.ts` + gated 集成测试 | ✅ ray 2.61.0（隔离 env、清华镜像）+ 本机集群；真作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、产物 `rows=150` 按绝对路径读回（15.6s）；单测 8 例。见 `2026-12-08-p16-ray-real-job.md` |
+| P16-wire | `compute/job-dispatcher.ray.integration.test.ts`（`RUN_RAY=1`） | ✅ 真集群：`status=success exit=0 artifact=yes marker=ps-ray-dispatch`（25.5s），集群侧 `SUCCEEDED driver_exit_code=0`；SSH 替身抛错 ⇒ 未走 SSH。单测 ray-runner 11 + external-runner 7。见 `2026-12-08-p16-ray-wired.md` |
 | P16 K8s/HF | — | ⛔ 仍为 0：无 k8s/hf 代码，kind/HF token 未就绪。见 `2026-12-08-p16-job-backends-absent.md` |
 | P14 OTLP tracing | `otlp-collector-spans.spec.ts` 45.1s | ✓ 1 次 `POST /v1/traces`、3 span 同 trace（`acp.turn`/`gen_ai.chat`/`tool.fetch`），usage 1200/340。见 `2026-12-08-p14-otlp-collector-spans.md` |
 | P6 审计一页纸六项 | `session-package-round-trip.spec.ts` 43.4s + 独立校验器子进程 | ✓ 一页纸六条：谁/何时/**e2e-model**/2 条消息无工具调用/4 个文件哈希/计划审批 `not recorded` 并明说另两类审批未随包。见 `2026-12-08-p6-audit-page-six-facts.md` |

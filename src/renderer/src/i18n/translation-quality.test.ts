@@ -114,6 +114,8 @@ const KEPT_IN_ENGLISH = new Set<string>([
   'my-gpu',
   'Base URL',
   'http://127.0.0.1:8000/v1',
+  // Ray's job submission server: a literal address the user types, same class as the NIM base URL.
+  'http://127.0.0.1:8265',
   'meta/llama-3.1-8b-instruct',
   'https://github.com/owner/repository',
   '/ {size} tokens',
@@ -172,7 +174,11 @@ const PROXY_KEYS = new Set<string>([
 ])
 
 /** 认证令牌（credential）语境保留 token 的键 */
-const CREDENTIAL_TOKEN_KEYS = new Set<string>(['settings.externalComputeModalHint'])
+const CREDENTIAL_TOKEN_KEYS = new Set<string>([
+  'settings.externalComputeModalHint',
+  // Ray 端点没有自己的凭据字段：这句话讲的正是 ray CLI 自己读它的 token 文件。
+  'settings.externalComputeRayHint'
+])
 
 function isProxyContext(key: string): boolean {
   return (

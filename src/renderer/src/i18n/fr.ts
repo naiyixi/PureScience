@@ -2454,6 +2454,11 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM fournit un point d’accès de modèle compatible OpenAI. Choisissez l’identifiant contenant votre clé d’API NVIDIA.',
+  'settings.externalComputeAddRay': 'Ajouter un cluster Ray',
+  'settings.externalComputeRayHint':
+    "Un cluster Ray exécute la tâche via `ray job submit` sur son serveur de soumission de jobs. Aucun identifiant n'est nécessaire ici : la CLI ray s'authentifie avec son propre fichier de jeton.",
+  'settings.externalComputeRayAddress': 'Serveur de soumission des jobs',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials':
     'Aucun identifiant correspondant — ajoutez-en un dans Identifiants d’abord.',
   'settings.externalComputeNone': 'Aucun point d’accès externe configuré pour l’instant.',

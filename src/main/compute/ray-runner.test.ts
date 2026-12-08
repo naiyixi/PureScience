@@ -44,6 +44,9 @@ describe('ray-runner', () => {
         'submit',
         '--address',
         'http://127.0.0.1:8265',
+        // Blocking submit would make the submit timeout the job's real limit (the CLI tails the driver
+        // to completion without this flag) and would report a job that ran as a failed submission.
+        '--no-wait',
         '--working-dir',
         '/tmp/ray-job',
         '--',
@@ -66,9 +69,62 @@ describe('ray-runner', () => {
     expect(outcome).toEqual({ ok: true, value: 'succeeded' })
   })
 
-  it('does not read a job id mentioned in a log line as its status', async () => {
-    // `ray job logs` echoes the entrypoint banner, which contains the id but no verdict. A status reader
-    // that took the first line mentioning the id would call this "unknown" for the wrong reason.
+  it('reads the in-flight state the CLI spells in upper case', async () => {
+    // The live answer for a job that has not finished is `Status for job '<id>': PENDING` — upper case,
+    // unlike the terminal `Job '<id>' succeeded`. A case-sensitive reader called every running job
+    // `unknown`, and an `unknown` that is treated as an answer turned a job that then succeeded into a
+    // reported failure (caught against the real cluster, not in a fixture).
+    const exec = vi
+      .fn<RayExec>()
+      .mockResolvedValue(
+        ok(
+          "2026-12-08 20:38:00 INFO cli.py:92 -- Status for job 'raysubmit_VMWCtQU71VQv2qif': PENDING"
+        )
+      )
+
+    const outcome = await readRayJobStatus(target, 'raysubmit_VMWCtQU71VQv2qif', exec)
+
+    expect(outcome).toEqual({ ok: true, value: 'pending' })
+  })
+
+  it('keeps polling when a status answer cannot be read, and returns the verdict when it can', async () => {
+    // First answer: the job server does not know the id yet (a submit has just returned). Second: the
+    // real verdict. The wait must not turn the first answer into a failure.
+    const exec = vi
+      .fn<RayExec>()
+      .mockResolvedValueOnce(ok('no verdict here'))
+      .mockResolvedValueOnce(failed('Connection reset by peer'))
+      .mockResolvedValueOnce(ok("SUCC cli.py:67 -- Job 'raysubmit_seq1' succeeded"))
+
+    const outcome = await awaitRayJob(target, 'raysubmit_seq1', {
+      exec,
+      pollMs: 1,
+      timeoutMs: 5_000
+    })
+
+    expect(outcome).toEqual({ ok: true, value: 'succeeded' })
+    expect(exec).toHaveBeenCalledTimes(3)
+  })
+
+  it('reports an unreachable cluster at once instead of polling it for the whole budget', async () => {
+    const exec = vi
+      .fn<RayExec>()
+      .mockResolvedValue(failed('ConnectionError: Failed to connect to 127.0.0.1:8265'))
+
+    const outcome = await awaitRayJob(target, 'raysubmit_down', {
+      exec,
+      pollMs: 1,
+      timeoutMs: 60_000
+    })
+
+    expect(outcome).toMatchObject({ ok: false, reason: 'unreachable' })
+    expect(exec).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not read a log banner as a verdict', async () => {
+    // `ray job logs` echoes the entrypoint banner, which contains the id and the word "Running". Read
+    // case-insensitively that is `running` — a true statement, and not a verdict: the poller keeps
+    // waiting. What must never happen is reading this banner as `succeeded`/`failed`.
     const exec = vi
       .fn<RayExec>()
       .mockResolvedValue(
@@ -79,7 +135,7 @@ describe('ray-runner', () => {
 
     const outcome = await readRayJobStatus(target, 'raysubmit_abc', exec)
 
-    expect(outcome).toEqual({ ok: true, value: 'unknown' })
+    expect(outcome).toEqual({ ok: true, value: 'running' })
   })
 
   it('names an auth failure instead of "unknown" when the cluster wants a token', async () => {

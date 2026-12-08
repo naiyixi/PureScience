@@ -2465,6 +2465,11 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeModelPlaceholder': 'meta/llama-3.1-8b-instruct',
   'settings.externalComputeNimHint':
     'NIM stellt einen OpenAI-kompatiblen Model-Endpunkt bereit. Wählen Sie die Anmeldedaten, die Ihren NVIDIA-API-Schlüssel enthalten.',
+  'settings.externalComputeAddRay': 'Ray-Cluster hinzufügen',
+  'settings.externalComputeRayHint':
+    'Ein Ray-Cluster führt den Job über `ray job submit` auf seinem Job-Submission-Server aus. Hier ist kein Nachweis nötig – die ray-CLI authentifiziert sich über ihre eigene Token-Datei.',
+  'settings.externalComputeRayAddress': 'Job-Submission-Server',
+  'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeNoCredentials':
     'Keine passenden Anmeldedaten — fügen Sie zuerst welche unter „Anmeldedaten“ hinzu.',
   'settings.externalComputeNone': 'Noch keine externen Endpunkte konfiguriert.',
