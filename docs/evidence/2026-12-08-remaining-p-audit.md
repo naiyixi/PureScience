@@ -60,7 +60,7 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P11-R2 声明通路 | — | ⛔ 等拍板：`request.declaredComparison` 全应用无赋值，R2 对任何用户不可达；三条修法见 `2026-12-08-p11r2-bytes-match-gap.md` |
 | P20b 篡改包 | v3.1.1 mac-arm64 dmg | ✅ 两层硬拒绝：应用层 `codesign/spctl → a sealed resource is missing or invalid`（exit 1）；映像层改 1 字节 → `hdiutil attach` exit 1。sha256 与 SHA256SUMS 相等。见 `2026-12-08-p20b-signed-artifact-tamper.md` |
 | P20b staple 位置 | 同上 | ⚠️ 实测：票据在 dmg 上（`stapler validate app.dmg → The validate action worked!`），**.app 本身无票据**（`does not have a ticket stapled to it`）→ 只覆盖"从 dmg 装"，不覆盖"把 .app 拷到离线机" |
-| P20b 断网安装 | — | ⚠️ 间接证据只有 dmg 带票据；真断网首启需 `sudo pfctl` 或干净机器，未做 |
+| P20b 断网安装 | `offline-gatekeeper.sh`（用户执行） | ⚠️ 断网本身成立（`net_during=000`→恢复 `200`），但无票据 `.app` 断网下仍被判 `accepted/Notarized Developer ID` —— 是 syspolicyd 缓存，不能归因于票据；B 格因挂载解析 bug 未跑。见 `2026-12-08-p20b-offline-launch.md` |
 | P20b 真升级 | — | ⛔ 需已签名且版本更高的包（3.2.0 tag 产物） |
 | P14 OTLP tracing | `otlp-collector-spans.spec.ts` 45.1s | ✓ 1 次 `POST /v1/traces`、3 span 同 trace（`acp.turn`/`gen_ai.chat`/`tool.fetch`），usage 1200/340。见 `2026-12-08-p14-otlp-collector-spans.md` |
 | P6 审计一页纸六项 | `session-package-round-trip.spec.ts` 43.4s + 独立校验器子进程 | ✓ 一页纸六条：谁/何时/**e2e-model**/2 条消息无工具调用/4 个文件哈希/计划审批 `not recorded` 并明说另两类审批未随包。见 `2026-12-08-p6-audit-page-six-facts.md` |
