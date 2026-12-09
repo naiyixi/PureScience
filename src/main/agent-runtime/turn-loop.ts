@@ -31,6 +31,10 @@ export type AgentRuntimeOptions = {
   // Messages above this count get compacted before the next model turn. Only consulted when a compactor
   // is wired; the default is deliberately absent rather than silently truncating context.
   contextLimitMessages?: number
+  // Characters above which the transcript is compacted too. A single `read` of a large file can blow a
+  // provider's context long before the message count is reached, and that failure is a 400 from the vendor,
+  // not a compaction. Measured the same way the policy measures it (text length), and absent ⇒ off.
+  contextLimitCharacters?: number
   // When wired, every provider-reported usage sample lands here and is echoed on the event stream, so the
   // panel and the transcript show the same numbers.
   ledger?: UsageLedger
@@ -58,6 +62,7 @@ export class AgentRuntime {
   private readonly maxTurns: number
   private readonly compactor: ContextCompactor | undefined
   private readonly contextLimitMessages: number
+  private readonly contextLimitCharacters: number | undefined
   private readonly ledger: UsageLedger | undefined
   private readonly model: string
   private readonly now: () => number
@@ -70,6 +75,7 @@ export class AgentRuntime {
     this.maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS
     this.compactor = options.compactor
     this.contextLimitMessages = options.contextLimitMessages ?? 80
+    this.contextLimitCharacters = options.contextLimitCharacters
     this.ledger = options.ledger
     this.model = options.model ?? 'unspecified'
     this.now = options.now ?? (() => Date.now())
@@ -94,15 +100,24 @@ export class AgentRuntime {
         turns = turn
         yield { kind: 'turn-started', turn, at: this.now() }
 
-        if (this.compactor && messages.length >= this.contextLimitMessages) {
+        const characters = messages.reduce((total, message) => total + message.text.length, 0)
+        const overMessageCount = messages.length >= this.contextLimitMessages
+        const overCharacters =
+          this.contextLimitCharacters !== undefined && characters >= this.contextLimitCharacters
+        if (this.compactor && (overMessageCount || overCharacters)) {
           stage = 'compaction'
+          // Measured before the compact, and named after what actually crossed the line: reporting the
+          // message count after compaction made a character-triggered fold read as a message-count one.
+          const measured =
+            `${messages.length} message(s)` +
+            (overCharacters ? ` / ${characters} character(s)` : '')
           const result = await token.guard(stage, this.compactor.compact(messages))
           if (result.compacted) {
             messages.splice(0, messages.length, ...result.messages)
             yield {
               kind: 'compacted',
               at: this.now(),
-              reason: result.reason ?? `context reached ${messages.length} messages`
+              reason: result.reason ?? `context reached ${measured}`
             }
           }
         }
@@ -170,6 +185,7 @@ export class AgentRuntime {
             role: 'tool',
             text: result.text,
             toolCallId: call.id,
+            toolName: result.name,
             createdAt: this.now()
           })
         }

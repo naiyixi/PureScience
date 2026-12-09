@@ -150,4 +150,71 @@ describe('transcript compactor adapter', () => {
 
     expect(result.messages.some((entry) => entry.text === 'never delete files')).toBe(true)
   })
+
+  // A tool message used to carry only the call id, and the adapter read that as the tool's name — so no
+  // result ever matched a re-obtainable tool and eliding never ran on a real transcript. These two cases
+  // pin both halves: with the name it elides, without it falls back to folding rather than pretending.
+  it('elides a large tool result when the message names the tool', async () => {
+    const compactor = createTranscriptCompactor({
+      maxCharacters: 2_000,
+      keepTailTurns: 1,
+      elideToolOutputCharacters: 100
+    })
+    const messages: AgentMessage[] = [
+      { id: 'm1', role: 'user', text: 'read the table', createdAt: 1 },
+      {
+        id: 'm2',
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'call-9', name: 'read', arguments: {} }],
+        createdAt: 1
+      },
+      {
+        id: 'm3',
+        role: 'tool',
+        text: 'r'.repeat(5_000),
+        toolCallId: 'call-9',
+        toolName: 'read',
+        createdAt: 1
+      },
+      { id: 'm4', role: 'assistant', text: 'that is the table', createdAt: 1 },
+      { id: 'm5', role: 'user', text: 'and now?', createdAt: 1 }
+    ]
+
+    const result = await compactor.compact(messages)
+
+    expect(result.compacted).toBe(true)
+    const marker = result.messages.find((entry) => entry.text.includes('[elided read output'))
+    expect(marker).toBeDefined()
+    expect(marker?.text).toContain('call read again')
+    expect(result.messages.some((entry) => entry.text.length >= 5_000)).toBe(false)
+    expect(result.reason).toContain('elided')
+  })
+
+  it('folds instead of eliding when the tool message does not name its tool', async () => {
+    const compactor = createTranscriptCompactor({
+      maxCharacters: 2_000,
+      keepTailTurns: 1,
+      elideToolOutputCharacters: 100
+    })
+    const messages: AgentMessage[] = [
+      { id: 'm1', role: 'user', text: 'read the table', createdAt: 1 },
+      {
+        id: 'm2',
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'call-9', name: 'shell', arguments: {} }],
+        createdAt: 1
+      },
+      { id: 'm3', role: 'tool', text: 'r'.repeat(5_000), toolCallId: 'call-9', createdAt: 1 },
+      { id: 'm4', role: 'assistant', text: 'that is the table', createdAt: 1 },
+      { id: 'm5', role: 'user', text: 'and now?', createdAt: 1 }
+    ]
+
+    const result = await compactor.compact(messages)
+
+    expect(result.compacted).toBe(true)
+    expect(result.messages.some((entry) => entry.text.includes('[elided'))).toBe(false)
+    expect(result.reason).toContain('folded')
+  })
 })

@@ -1,5 +1,91 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百、本轮追加（执行器，2026-12-09 18:2x–）—— 先收 N5 翻 ✅ 带出的台账联动（两条车道同时在红），再把上下文压缩的门装上：字符越线也触发、工具名进转写、回执说的就是发出去的
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == f2fd61cad`（上一笔 N5 收口 + 台账翻 ✅ 的证据档）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`）、`git status` 40+ 会话在制路径 ⇒ **主树一个字节没碰**，
+  全部工作在 `/tmp/ps-exec-1209` 隔离工作树（checkout 到 `f2fd61cad`）。
+- 进轮两条车道都在红，且是**同一个提交**：`Windows Full Test` 分片 8/8 `failure`、`Nightly` 的
+  `build / Verify` 的 `Test (with coverage)` `failure`，失败行同一处 ——
+  `scripts/ci/known-limitations.test.ts`（15 tests | 4 failed）。红是上一轮自己带出来的：N5 翻 ✅ 了，
+  复核台账还写着「N5：未变」。
+- 「已完成（别再重做）」核对：`git log --since="3 days"` 里 `repo_map` / `undo` / `fetch` / `verify` 的真窗口回合
+  都已在九–十一回合 spec 里（`builtin-agent-tool-turn.spec.ts` 第 8–11 回合）⇒ 上一轮 notepad 里
+  「下一候选：repo_map 真窗口回合」**过期**，本轮不重做，改取它自己具名的另一条：**#32 的上下文压缩**。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 取 #32 前半（压缩），后半（跨回合用量账本，
+  台账 N9 剩余缺口）留在下一格。
+
+### 一 交付甲：N5 翻 ✅ 之后，把它从三处复核台账移出（`c604bebd7`）
+
+台架的两种失效（「修了却继续印 / 没人看过就带下去」）第二种被它自己的门禁抓到了。处置不是把它写成
+「v3.1.1 已修」—— 12-09 的修复不在那一版里，那样是另一种失真 —— 而是**移出**：
+
+| 文件 | 改动 |
+| --- | --- |
+| `docs/known-limitations.json` | 删 N5 条目；范围回到「能力台账里 15 条 partial/missing」 |
+| `docs/known-limitations.md` | 删 N5 行；表头补「2026-12-09 变动」段落（修在哪两笔、读数在哪份证据、为什么是移出不是已修）；合计 16 → **15（12 未变 · 3 收窄 · 0 已修）** |
+| `CHANGELOG.md`（v3.1.1 复核块） | 删 `- N5：未变` 行；「全部 16 条未验收项」→ 15，并加一句 N5 于 12-09 修掉并翻 ✅ 的说明 |
+| `scripts/ci/known-limitations.test.ts` | 计数 16→15、`{unchanged:13,…}`→`12`、md 合计行、CHANGELOG 块行数 16→15；**夹具从「按下标改第 0 条」改成按 id 取行**（原来再翻 ✅ 一条就会静默改错行），4 处以 N5 为夹具的期望换成仍 partial 的 N6 |
+| `docs/evidence/2026-12-08-known-limitations-review.md` | §七 追加：红在哪 4 例、处置、读数，以及**顺带发现的一处设计缺口**（见下） |
+
+读数：`node scripts/ci/known-limitations.mjs --version 3.1.1` **EXIT=0**，`12 未变 · 3 收窄 · 0 已修`；
+`vitest run scripts/ci` **31 files / 370 passed**。
+
+**具名设计缺口（未改，登记）**：`known-limitations.mjs` 里 `verdict: fixed` 的两条判据互斥 ——
+`fixed` 要求能力台账同时是 `verified`，而「能力台账是 verified」本身又无条件报错（`line 147`）⇒
+**`已修` 这个结论在落库形态下永远过不了门禁**。是「修掉的行当版留档」还是「修掉即移出」属产品口径，需拍板，
+本轮不擅自改判据语义，按现行门禁（移出）处置。
+
+### 二 交付乙：上下文压缩第一次真的开门，且回执与请求同一份事实（#32 前半）
+
+三个缺陷（细节与逐条读数在 `docs/evidence/2026-12-09-builtin-context-compaction.md`）：
+
+1. **门只看条数**：`turn-loop` 只在消息 ≥ 80 时压缩，一次大 `read` 就能把请求顶出供应商上下文（400 记成
+   Prompt failed），而 80 条远未到 ⇒ 新增 `contextLimitCharacters`（在 `assemble` 来自 `policy.maxCharacters`，
+   同一份数字），越线条件 = 条数 **或** 字符；回执 reason 改成压缩**前**测得的 `N message(s) / M character(s)`。
+2. **工具名从来没进转写**：工具结果只带 `toolCallId`，压缩器把它当工具名 ⇒ 「可再取回的输出先省略」对真实
+   转写永远不成立。`AgentMessage.toolName` 落地，`turn-loop` 写 `result.name`，压缩器读 `message.toolName`。
+3. **回执与请求不是一件事**：适配器按**压缩前**的消息对重建请求 ⇒ 省略只改了回执，字节照发。条目带
+   `messageId`、按 id 重建、文本取压缩器**返回**的条目。
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/agent-runtime/types.ts` | `AgentMessage.toolName?` |
+| `src/main/agent-runtime/turn-loop.ts` | 工具结果写 `toolName`；`contextLimitCharacters` 越线；回执 reason 报压缩前的量 |
+| `src/main/agent-runtime/compaction.ts` | 导出 `DEFAULT_COMPACTION_POLICY`；条目带 `messageId`；适配器按 id、按返回条目重建 |
+| `src/main/agent-runtime/assemble.ts` | 触发点 = 预算（同一来源） |
+| `e2e/certification/builtin-agent-compaction.spec.ts`（新） | 真窗口：`list` + 六个 11,000 字符 `read`，第 8 个 prompt 的请求体必须在预算内 |
+| `turn-loop.test.ts` / `runtime-wiring.test.ts` | 4 例：字符触发并报字符 / 无字符预算时不动 / 带名省略 / 无名词退化为折叠 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口（新 spec） | **1 passed (22.4s)**：第三次 read 的请求体 11,553 字符且含 `SENTINEL-FILE-1`；第 8 个 prompt 的请求体 **45,147 < 48,000**、2 处 `[elided read output`、不含 `SENTINEL-FILE-1/2`、逐字含 `SENTINEL-FILE-6` |
+| `vitest run src/main/agent-runtime` | **21 files / 192 passed / 3 skipped** |
+| 变异 ①（工具名退回 call id） | `runtime-wiring` **1 failed**，还原绿 |
+| 变异 ②（去掉字符那一半） | `turn-loop` **1 failed**，还原绿 |
+| 变异 ③（适配器按压缩前重建） | 真窗口 **1 failed**：`question body characters: 78100`、`elided markers: 0`、`Expected: < 48000 / Received: 78100`；还原后 45,147 通过 |
+| 双 typecheck / eslint 七文件 / `build:e2e` | **0 / 0**；**0 error**；✓ 36.98s |
+
+### 四 边界（具名）
+
+1. **提供方是桩**：证明「应用自己决定发什么」，不声称任何厂商的真实窗口。
+2. **界面那一行没读**：`compacted` 事件会发布成 `kind: 'compaction'`（标题 `Context compacted`），本轮的读数取
+   请求体，没有断言它在界面上的样子 —— 不据此说它「显示了」。
+3. 省略只在 `keepTailTurns = 4` 之外生效；一次巨型 turn 且总回合 ≤ 4 时仍是既有的具名 throw（未改语义）。
+4. 预算是字符不是 token（48,000，既有策略），与任何供应商的账单无关；历史仍只在内存。
+
+### 五 下一轮第一步
+
+- ① 按 40 位 SHA 读 `c604bebd7` 与「压缩」那笔的两条车道（`Windows Full Test` 分片 8/8 + `Nightly` 的
+  `build / Build windows-x64` 那行 `electron P0 reading`）；新 spec 进 P0，Windows 红了当场修。
+- ② #32 后半：跨回合用量账本（台账 N9 剩余缺口）—— 先量「`UsageLedger` 今天的读者是谁」，再决定是接进现有
+  用量弹层还是另立一格。
+- ③ 台账 `已修` 判据那处互斥（§一）需要拍板，别在没有口径前改 `known-limitations.mjs`。
+
 ## 三百九十九、本轮追加（执行器，2026-12-09 15:4x–）—— 第二个问题真的带着第一个问答；真窗口同时抓到「第二段文本并进第一条消息」（N5 收口）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

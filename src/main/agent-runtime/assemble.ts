@@ -15,7 +15,11 @@
 import * as nodeFs from 'node:fs/promises'
 import { join } from 'node:path'
 import { CheckpointStore } from './checkpoints'
-import { createTranscriptCompactor, type CompactionPolicy } from './compaction'
+import {
+  createTranscriptCompactor,
+  DEFAULT_COMPACTION_POLICY,
+  type CompactionPolicy
+} from './compaction'
 import { AgentRuntimeError } from './errors'
 import type { CancellationToken } from './cancellation'
 import { createWorkspaceGate, type ApprovalRequester, type PermissionTier } from './gate'
@@ -62,6 +66,9 @@ export type PureBioAgentOptions = {
   policy?: Partial<CompactionPolicy>
   maxTurns?: number
   contextLimitMessages?: number
+  // Overrides the character budget the compactor enforces *and* the point it is invoked. Absent ⇒ the
+  // policy's own `maxCharacters`, so the trigger and the budget cannot drift apart.
+  contextLimitCharacters?: number
   systemPrompt?: string
   ledger?: UsageLedger
   // A store that outlives this agent. The composition root builds one agent per turn, so a store created
@@ -304,6 +311,12 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     ...(options.contextLimitMessages === undefined
       ? {}
       : { contextLimitMessages: options.contextLimitMessages }),
+    // The character budget the compactor will enforce is also the point at which it is invoked: wired
+    // here so a single large `read` compacts instead of reaching the vendor as a 400.
+    contextLimitCharacters:
+      options.contextLimitCharacters ??
+      options.policy?.maxCharacters ??
+      DEFAULT_COMPACTION_POLICY.maxCharacters,
     compactor: createTranscriptCompactor(options.policy ?? {}),
     ...(options.now === undefined ? {} : { now: options.now })
   })

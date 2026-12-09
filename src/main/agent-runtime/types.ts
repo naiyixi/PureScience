@@ -19,6 +19,10 @@ export type AgentMessage = {
   // Assistant messages may carry calls; tool messages must carry the id they answer.
   toolCalls?: ToolCall[]
   toolCallId?: string
+  // The tool a `tool` message answers. The compactor decides from this whether the output can be fetched
+  // again by calling the tool (compaction.ts), so it has to be the tool's name — a call id (which is all a
+  // tool message used to carry) tells it nothing and silently disabled eliding for every real transcript.
+  toolName?: string
   createdAt: number
 }
 

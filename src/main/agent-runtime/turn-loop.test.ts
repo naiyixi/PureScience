@@ -276,6 +276,79 @@ describe('AgentRuntime turn loop', () => {
     })
   })
 
+  it('compacts on characters too, so one big transcript does not have to wait for 80 messages', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls: number[] = []
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'text', text: 'ok' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry,
+      // Default message budget is 80; this transcript holds three messages and still crosses the line.
+      contextLimitCharacters: 40,
+      compactor: {
+        compact: async (messages) => {
+          calls.push(messages.length)
+          return { messages: messages.slice(-1), compacted: true }
+        }
+      }
+    })
+
+    const events = await collect(
+      runtime.run('continue', {
+        history: [
+          { id: 'h1', role: 'user', text: 'x'.repeat(30), createdAt: 0 },
+          {
+            id: 'h2',
+            role: 'tool',
+            text: 'y'.repeat(30),
+            toolCallId: 'c1',
+            toolName: 'read',
+            createdAt: 0
+          }
+        ]
+      })
+    )
+
+    expect(calls).toEqual([3])
+    const compacted = events.find((event) => event.kind === 'compacted')
+    expect(compacted).toBeDefined()
+    // The reason names what crossed the line: reporting the post-compaction message count made a
+    // character-triggered fold indistinguishable from a message-count one.
+    if (compacted?.kind === 'compacted') expect(compacted.reason).toContain('character(s)')
+  })
+
+  it('leaves size alone when no character budget was given', async () => {
+    const registry = new ToolRegistry(allowGate)
+    let compacted = false
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'text', text: 'ok' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry,
+      compactor: {
+        compact: async (messages) => {
+          compacted = true
+          return { messages, compacted: true }
+        }
+      }
+    })
+
+    await collect(
+      runtime.run('continue', {
+        history: [{ id: 'h1', role: 'user', text: 'x'.repeat(200_000), createdAt: 0 }]
+      })
+    )
+
+    expect(compacted).toBe(false)
+  })
+
   it('sends the history it was handed as the prefix of the next request', async () => {
     const registry = new ToolRegistry(allowGate)
     const seen: string[][] = []

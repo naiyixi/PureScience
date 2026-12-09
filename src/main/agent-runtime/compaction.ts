@@ -1,5 +1,5 @@
 import { AgentRuntimeError } from './errors'
-import type { AgentMessage, AgentRole, CompactionResult, ContextCompactor } from './types'
+import type { AgentMessage, CompactionResult, ContextCompactor } from './types'
 
 // Compaction, with a receipt.
 //
@@ -16,6 +16,10 @@ export type TranscriptEntry = {
   // An entry the user pinned — an instruction, a constraint — is never folded away, whatever the budget.
   pinned?: boolean
   toolName?: string
+  // Which `AgentMessage` this entry came from. The adapter rebuilds by this id rather than by position:
+  // positional rebuilding handed the wrong ids back once anything before them was folded, and rebuilding
+  // from the *un-compacted* messages threw elided markers away while the receipt still claimed them.
+  messageId?: string
 }
 
 export type CompactionPolicy = {
@@ -57,7 +61,9 @@ export type TranscriptCompactionResult = {
   overBudgetAfterCompaction?: boolean
 }
 
-const DEFAULT_POLICY: CompactionPolicy = {
+// Exported because the turn loop has to measure the same budget the policy enforces: two literals would
+// drift, and the failure mode is a transcript compacted at 48,000 by one and 40,000 by the other.
+export const DEFAULT_COMPACTION_POLICY: CompactionPolicy = {
   maxCharacters: 48_000,
   keepTailTurns: 4,
   elideToolOutputCharacters: 1_200
@@ -103,7 +109,7 @@ export const compactTranscript = (
   entries: TranscriptEntry[],
   policy: Partial<CompactionPolicy> = {}
 ): TranscriptCompactionResult => {
-  const resolved: CompactionPolicy = { ...DEFAULT_POLICY, ...policy }
+  const resolved: CompactionPolicy = { ...DEFAULT_COMPACTION_POLICY, ...policy }
   const charactersBefore = charactersOf(entries)
 
   if (charactersBefore <= resolved.maxCharacters) {
@@ -284,8 +290,9 @@ export const createTranscriptCompactor = (
         // that whole exchange unfoldable just because one line in it is pinned.
         turn: message.role === 'system' ? 0 : Math.max(turn, 1),
         text: message.text,
+        messageId: message.id,
         ...(message.role === 'system' ? { pinned: true } : {}),
-        ...(message.role === 'tool' ? { toolName: message.toolCallId ?? 'tool' } : {})
+        ...(message.role === 'tool' ? { toolName: message.toolName ?? 'tool' } : {})
       }
       return { entry, message }
     })
@@ -299,23 +306,20 @@ export const createTranscriptCompactor = (
     }
 
     const foldedTurns = new Set(result.folded.map((folded) => folded.turn))
-    // Pinned entries survive even when their turn number was folded (a system message shares turn 1 with the
-    // user request), so decisions are made per entry, not per turn.
-    const kept = pairs.filter(
-      (pair) => !foldedTurns.has(pair.entry.turn) || pair.entry.pinned === true
-    )
-
-    const rebuilt: AgentMessage[] = kept.map((pair) => {
-      const role: AgentRole =
-        pair.entry.pinned === true && pair.message.role === 'system'
-          ? 'system'
-          : pair.entry.role === 'user'
-            ? 'user'
-            : pair.entry.role === 'tool'
-              ? 'tool'
-              : 'assistant'
-      return { ...pair.message, role, text: pair.entry.text }
-    })
+    // Rebuild from what the compactor returned, matched back to its source message by id. Rebuilding from
+    // the un-compacted list (what this did first) kept the transcript over budget while the receipt said
+    // the tool output had been elided — the request sent the bytes the summary claimed to have removed.
+    const sourceById = new Map(pairs.map((pair) => [pair.entry.messageId as string, pair.message]))
+    const rebuilt: AgentMessage[] = []
+    for (const entry of result.entries) {
+      // The synthetic summary entry has no source message; it becomes the system line below.
+      if (entry.messageId === undefined) continue
+      const source = sourceById.get(entry.messageId)
+      // A tool message whose turn was folded but which is pinned would survive here; anything else that
+      // lost its source is not reconstructed from a guess.
+      if (!source) continue
+      rebuilt.push({ ...source, text: entry.text })
+    }
 
     const summaryMessage: AgentMessage = {
       id: `${rebuilt[0]?.id ?? 'compacted'}-summary`,
@@ -327,7 +331,7 @@ export const createTranscriptCompactor = (
     return {
       messages: [summaryMessage, ...rebuilt],
       compacted: true,
-      reason: result.summary ?? `folded ${result.folded.length} turn(s)`
+      reason: result.summary ?? `folded ${foldedTurns.size} turn(s)`
     }
   }
 })
