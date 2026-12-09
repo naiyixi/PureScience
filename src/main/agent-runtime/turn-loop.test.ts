@@ -275,4 +275,101 @@ describe('AgentRuntime turn loop', () => {
       reason: 'older turns summarized'
     })
   })
+
+  it('sends the history it was handed as the prefix of the next request', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const seen: string[][] = []
+    const provider: ProviderAdapter = {
+      name: 'recording',
+      async *stream(request) {
+        seen.push(request.messages.map((message) => `${message.role}:${message.text}`))
+        yield { kind: 'text', text: 'second answer' }
+        yield { kind: 'done', stopReason: 'end' }
+      }
+    }
+    const runtime = new AgentRuntime({ provider, registry })
+
+    await collect(
+      runtime.run('second question', {
+        history: [
+          { id: 'h1', role: 'user', text: 'first question', createdAt: 0 },
+          { id: 'h2', role: 'assistant', text: 'first answer', createdAt: 0 }
+        ]
+      })
+    )
+
+    expect(seen[0]).toEqual([
+      'user:first question',
+      'assistant:first answer',
+      'user:second question'
+    ])
+  })
+
+  it('hands back every message of the run, tool results included', async () => {
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'text', text: 'done' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry
+    })
+
+    let handedBack: readonly { role: string; text: string; toolCallId?: string }[] = []
+    await collect(
+      runtime.run('echo x', {
+        onMessages: (messages) => {
+          handedBack = messages
+        }
+      })
+    )
+
+    // The tool result is part of the conversation: a next prompt that cannot see what the tool answered
+    // would re-run the same call to find out.
+    expect(handedBack.map((message) => `${message.role}:${message.text}`)).toEqual([
+      'user:echo x',
+      'assistant:',
+      'tool:echo:x',
+      'assistant:done'
+    ])
+    expect(handedBack.find((message) => message.role === 'tool')?.toolCallId).toBe('c1')
+  })
+
+  it('hands back the question it was asked even when the run is cancelled mid-answer', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const token = new CancellationToken()
+    const provider = scriptedProvider(
+      [
+        [
+          { kind: 'text', text: 'partial answer' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ],
+      (delta) => {
+        if (delta.kind === 'text') token.cancel('user pressed stop')
+      }
+    )
+    const runtime = new AgentRuntime({ provider, registry })
+
+    let handedBack: readonly { role: string; text: string }[] = []
+    await collect(
+      runtime.run('hello', {
+        token,
+        onMessages: (messages) => {
+          handedBack = messages
+        }
+      })
+    )
+
+    // Only what the user actually said is replayed. A half-streamed answer is not a completed turn: putting
+    // it in history would hand the next prompt a truncated reply as though the model had finished it.
+    expect(handedBack.map((message) => `${message.role}:${message.text}`)).toEqual(['user:hello'])
+  })
 })

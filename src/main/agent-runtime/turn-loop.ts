@@ -44,6 +44,10 @@ export type RunOptions = {
   token?: CancellationToken
   // Prior turns, when the caller keeps history. The runtime does not own conversation state yet.
   history?: AgentMessage[]
+  // Every message this run saw and produced, handed back once the run ends — including a run that was
+  // cancelled or failed, because what already happened is still what the next prompt has to see. The
+  // caller owns the store (see src/main/acp/builtin-conversations.ts for why it cannot live in the agent).
+  onMessages?: (messages: readonly AgentMessage[]) => void
 }
 
 const DEFAULT_MAX_TURNS = 24
@@ -192,6 +196,10 @@ export class AgentRuntime {
         return
       }
       yield { kind: 'failure', at: this.now(), failure: describeFailure(error) }
+    } finally {
+      // Hand the conversation back even when the run was cancelled, failed, or the consumer stopped
+      // listening: the next prompt must see what the user already saw in the transcript.
+      options.onMessages?.(messages)
     }
   }
 

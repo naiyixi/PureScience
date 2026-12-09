@@ -30,6 +30,7 @@ import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createPureBioAgent } from '../agent-runtime/assemble'
 import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
+import { createBuiltinConversations } from './builtin-conversations'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
 import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
 import {
@@ -302,6 +303,9 @@ const createAcpRuntime = ({
 
   // One turn is one agent; undo has to survive that boundary (see builtin-checkpoints.ts for why).
   const builtinCheckpointStores = createBuiltinCheckpointStores()
+  // Same boundary, same answer, for the conversation itself: the agent is per turn, the messages are not
+  // (see builtin-conversations.ts).
+  const builtinConversations = createBuiltinConversations()
   // One fetcher for every built-in turn: it wraps the app's own network stack and egress policy, both of
   // which are process-level facts, so a per-turn copy would only add a place for them to disagree.
   const builtinWebFetch = createBuiltinWebFetcher()
@@ -377,6 +381,10 @@ const createAcpRuntime = ({
             return { kind: 'absent' as const }
           })
 
+          // The conversation this prompt continues. Read and written per turn, because the agent that
+          // carries messages inside itself is dropped when the turn ends (see builtin-conversations.ts).
+          const builtinConversation = builtinConversations.forSession(sessionId, cwd)
+
           const agent = createPureBioAgent({
             root: cwd,
             provider: {
@@ -395,7 +403,14 @@ const createAcpRuntime = ({
               : {}),
             ...(generateImage ? { generateImage } : {})
           })
-          return agent
+          return {
+            run: (input, options) =>
+              agent.run(input, {
+                ...(options ?? {}),
+                history: builtinConversation.history(),
+                onMessages: (messages) => builtinConversation.replace(messages)
+              })
+          }
         },
         ...(capabilityGaps ? { capabilityGaps } : {}),
         ...(answerLanguage ? { answerLanguage } : {}),

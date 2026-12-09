@@ -87,7 +87,11 @@ export type PureBioAgent = {
   readonly sandbox: SandboxPlan
   run(
     input: string,
-    options?: { history?: AgentMessage[]; token?: CancellationToken }
+    options?: {
+      history?: AgentMessage[]
+      token?: CancellationToken
+      onMessages?: (messages: readonly AgentMessage[]) => void
+    }
   ): AsyncGenerator<TurnEvent>
 }
 
@@ -324,7 +328,15 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
       // forwarded rather than replaced by the loop's own.
       return runtime.run(input, {
         history,
-        ...(runOptions.token === undefined ? {} : { token: runOptions.token })
+        ...(runOptions.token === undefined ? {} : { token: runOptions.token }),
+        // The system prompt is this run's identity, not conversation: a caller that stores what comes back
+        // must not end up with one copy per prompt.
+        ...(runOptions.onMessages === undefined
+          ? {}
+          : {
+              onMessages: (messages: readonly AgentMessage[]) =>
+                runOptions.onMessages?.(messages.filter((message) => message.role !== 'system'))
+            })
       })
     }
   }
