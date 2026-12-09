@@ -35,7 +35,9 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P8 主路径（导入 → 可删 → 文件真没了） | `lock-import.spec.ts:92` | ✓ 修的是 spec 的读点，见 `2026-12-08-p8-lock-import-closed.md`；整份 2 passed (1.7m) |
 | P12 交互式引文图 | `citation-graph.spec.ts` | ✓ 26.8s：真窗口双向展开、重定中心、回原记录 |
 | P16 配对重进 | `remote-pairing.spec.ts` | ✓ 21.9s（先红是因为 44100 被另一个 checkout 的 dev 实例占着，改成本次向 OS 要空闲端口） |
-| P11 三类分析样例 | `analysis-samples-notebook-channel.spec.ts` | ✓ 4.8m：三条真读数 + 重跑逐字节一致；但**判级 R0**（案例包不带 environment.json）。见 `2026-12-08-p11-samples-real-channel.md` |
+| P11 三类分析样例 | `analysis-samples-notebook-channel.spec.ts` | ✓ 4.8m：三条真读数 + 重跑逐字节一致；判级 R0→**R1**（环境锁进包后 gaps=(none)）。见 `2026-12-08-p11-samples-real-channel.md` |
+| P11-R2 隔离重跑 | 同上 | ✓ 20.5s：种好两个 runtime root 后 **`replay execution.state=completed`（exit 0）**，`re-execution-failed` 消失。见 `2026-12-08-p11r2-replay-failure-named.md` |
+| P11-R2 剩余缺口 | 同上 | ⛔ **R2 在已发布应用里结构上不可达**：`verdict='reproduced'` 要求有人声明比对规则，而 `request.declaredComparison` 全应用无一处赋值（renderer/preload 零引用），于是 `notCompared>0` 恒成立。引擎能力有（集成测试真跑通过），缺生产通路。三条修法待拍板，见 `2026-12-08-p11r2-bytes-match-gap.md` |
 | P16 取消（真主机） | `remote-job-cancel.spec.ts` | ✓ 58.9s：起 user-mode sshd 后跑通，取消到达主机、拒绝文案诚实、残留作业 0。见 `2026-12-08-p16-live-cancel.md` |
 
 ## 第三批（2026-12-08，本轮）
