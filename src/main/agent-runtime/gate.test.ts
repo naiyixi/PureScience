@@ -113,6 +113,20 @@ describe('workspace gate', () => {
     expect(decision.decision).toBe('deny')
   })
 
+  it('never lets a folder grant cover a web fetch', async () => {
+    const approvals = { request: vi.fn(async () => ({ decision: 'deny' as const })) }
+    const decision = await gateFor('auto-edit', {
+      grants: [{ rootId: 'r1', rootPath: root }],
+      approvals
+    }).authorize(call('fetch', { url: 'https://example.org/paper' }), spec)
+
+    expect(approvals.request).toHaveBeenCalledTimes(1)
+    expect(approvals.request).toHaveBeenCalledWith(
+      expect.objectContaining({ tool: 'fetch', capability: 'network' })
+    )
+    expect(decision.decision).toBe('deny')
+  })
+
   it('does not treat a sibling directory with a shared prefix as granted', async () => {
     const approvals = { request: vi.fn(async () => ({ decision: 'deny' as const })) }
     await gateFor('ask', {

@@ -29,6 +29,7 @@ import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createPureBioAgent } from '../agent-runtime/assemble'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
+import { createBuiltinWebFetcher } from './builtin-web-fetch'
 import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
 import {
   buildSpecialistIdentityAppend,
@@ -300,6 +301,9 @@ const createAcpRuntime = ({
 
   // One turn is one agent; undo has to survive that boundary (see builtin-checkpoints.ts for why).
   const builtinCheckpointStores = createBuiltinCheckpointStores()
+  // One fetcher for every built-in turn: it wraps the app's own network stack and egress policy, both of
+  // which are process-level facts, so a per-turn copy would only add a place for them to disagree.
+  const builtinWebFetch = createBuiltinWebFetcher()
 
   return new AcpRuntimeCoordinator(
     (runtimeCallbacks, permissionGrantStore) => {
@@ -372,6 +376,7 @@ const createAcpRuntime = ({
             },
             gate: createScopedWorkspaceGate(cwd),
             checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
+            fetchUrl: builtinWebFetch,
             ...(generateImage ? { generateImage } : {})
           })
           return agent

@@ -125,14 +125,26 @@
       "status": "partial",
       "plan": "P1",
       "evidence": [
-        "path:src/main/agent-runtime/tools.ts"
+        "path:src/main/agent-runtime/tools.ts",
+        "path:src/main/acp/builtin-web-fetch.ts",
+        "path:e2e/certification/builtin-agent-tool-turn.spec.ts",
+        "path:docs/evidence/2026-12-09-builtin-fetch.md"
       ],
-      "gap": "计划点名的 `fetch` 不存在；实际 9 个工具为 read / write / edit / repo_map / undo / verify / list / search / shell",
+      "gap": "fetch 已实现并有真窗口读数；仍欠的是「工具是否全部走三档权限门」——生产仍用路径作用域的 createScopedWorkspaceGate（与 N8 同一缺口）",
       "repro": [
         {
           "cmd": "grep -o \"name: '[a-z_]*'\" src/main/agent-runtime/tools.ts | sort -u | tr '\\n' ' '",
           "kind": "offline",
           "expect": "read"
+        },
+        {
+          "cmd": "grep -c \"name: 'fetch'\" src/main/agent-runtime/tools.ts",
+          "kind": "offline",
+          "expect": "1"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/builtin-agent-tool-turn.spec.ts --workers=1",
+          "kind": "window"
         }
       ]
     },

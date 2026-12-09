@@ -246,4 +246,59 @@ describe('workspace tools', () => {
     ).rejects.toThrow(/prompt/)
     expect(called).toBe(false)
   })
+
+  it('offers no fetch tool when no web fetcher was wired', async () => {
+    expect(tools().has('fetch')).toBe(false)
+  })
+
+  it('reports the fetched page as status, type, bytes and readable text', async () => {
+    const seen: string[] = []
+    const result = await run(
+      'fetch',
+      { url: ' https://example.org/notes ' },
+      {
+        fetchUrl: async (url) => {
+          seen.push(url)
+          return {
+            url,
+            status: 200,
+            contentType: 'text/plain',
+            bytes: 12,
+            text: 'line one\nline'
+          }
+        }
+      }
+    )
+
+    // The argument reaches the fetcher trimmed: a trailing space in a pasted URL is not a different page.
+    expect(seen).toEqual(['https://example.org/notes'])
+    expect(result.text).toBe(
+      'fetched https://example.org/notes — HTTP 200, text/plain, 12 bytes\n\nline one\nline'
+    )
+    expect(result.meta).toMatchObject({
+      url: 'https://example.org/notes',
+      status: 200,
+      contentType: 'text/plain',
+      bytes: 12
+    })
+  })
+
+  it('caps what a fetched page can put in the transcript, and says it did', async () => {
+    const result = await run(
+      'fetch',
+      { url: 'https://example.org/long' },
+      {
+        fetchUrl: async (url) => ({
+          url,
+          status: 200,
+          contentType: 'text/plain',
+          bytes: 40_000,
+          text: 'x'.repeat(40_000)
+        }),
+        maxOutputBytes: 1_000
+      }
+    )
+
+    expect(result.text).toContain('[truncated: showing 1000 of')
+  })
 })

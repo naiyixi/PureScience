@@ -10,7 +10,12 @@
 // the persistence hook so future requests bypass approval.
 
 import { createLogger } from '../logger'
-import { resolveEgressAllowlist, type EgressSettings } from '../../shared/egress'
+import {
+  isHostAllowed,
+  isHostDenied,
+  resolveEgressAllowlist,
+  type EgressSettings
+} from '../../shared/egress'
 import {
   EgressProxy,
   type EgressApprovalDecision,
@@ -205,6 +210,19 @@ const mergedAllowlist = (): string[] | undefined =>
 
 // Whether egress restrictions are currently active (for diagnostics/tests).
 export const isEgressActive = (): boolean => currentEnabled
+
+// Whether one outbound host would be permitted right now. In-process callers (the built-in agent's
+// `fetch`) do not inherit the child-process proxy env, so they have to ask before dialling: when
+// restrictions are on, a host off the allowlist is refused rather than silently bypassing the policy.
+// The deny list applies even when restrictions are off, mirroring the proxy, which refuses those hosts
+// unconditionally.
+export const isEgressHostAllowed = (host: string): boolean => {
+  const normalized = host.toLowerCase()
+  if (isHostDenied(normalized)) return false
+  if (!currentEnabled) return true
+  return isHostAllowed(normalized, mergedAllowlist() ?? [])
+}
+
 export const egressAllowlistForTest = (): string[] | undefined => currentAllowlist
 export const pendingEgressApprovalsForTest = (): number => pendingDecisions.size
 export const resetEgressRuntimeForTest = (): void => {

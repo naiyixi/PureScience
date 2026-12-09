@@ -25,6 +25,10 @@ import { createProject } from './helpers'
 //   7–9. `write prepare.py`, `repo_map`, then `undo` in a *later* turn. The last one is not a formality: an
 //      agent is built per turn, so an undo store that lives inside the agent forgets the write and answers
 //      "nothing to undo". The assertion is on the file the undo removed.
+//   10. `fetch` reads a page served by a loopback HTTP server in this test process. The assertion is on the
+//      text the model received: it must carry the page's own numbers and none of its markup. A real server
+//      instead of a stubbed fetcher is deliberate — it proves the Electron network stack and the wired
+//      egress policy for the loopback address, which a unit stub cannot.
 //
 // The workspace is the app's own per-session folder (`…/workspaces/<sessionId>`); this spec reads it from
 // the runtime's own state and never writes into the user's home.
@@ -41,6 +45,7 @@ const FINAL_SHELLED = 'The shell tool reported the byte count.'
 const FINAL_PREPARED = 'The second file is in the workspace.'
 const FINAL_MAPPED = 'The repo map outlines the new file.'
 const FINAL_UNDONE = 'The undo removed the file the earlier turn wrote.'
+const FINAL_FETCHED = 'The fetch tool brought the page text back.'
 const PROMPT_WRITE = 'Write the table into this workspace.'
 const PROMPT_READ = 'Read missing-note.csv for me.'
 const PROMPT_EDIT = 'Change treated 2 to 3 in the table.'
@@ -50,6 +55,15 @@ const PROMPT_SHELL = 'Count the bytes of agent-note.csv with the shell.'
 const PROMPT_PREPARE = 'Write a small analysis script next to the table.'
 const PROMPT_MAP = 'Outline the workspace so I can find the function.'
 const PROMPT_UNDO = 'Undo that last file, I did not want it.'
+const PROMPT_FETCH = 'Fetch the abstract at the URL I put in the tool call.'
+
+// The page the fetch turn reads. The number and the sentence are the page's own: if the tool result carries
+// them, the bytes really came over HTTP; if it carries markup, the reduction did not happen.
+const PAGE_SENTINEL = 'hazard ratio 1.84 (95% CI 1.21-2.79)'
+const PAGE_HTML =
+  '<html><head><title>Trial abstract</title><script>window.stolen = true</script></head>' +
+  `<body><h1>Abstract</h1><p>${PAGE_SENTINEL}</p><p>n = 240</p></body></html>`
+const FETCH_BANNER = 'Abstract'
 
 // A file with a declaration, so `repo_map` has something to outline. The bytes are compared on disk.
 const SCRIPT = 'def prepare(table):\n    return table\n'
@@ -61,7 +75,8 @@ const SHELL_COMMAND =
 
 // One call per fresh prompt, in order. The first two were the original reading; the rest close the gap the
 // earlier evidence named — `list`, `search`, `edit` and `shell` had unit coverage but no reading from a
-// real window, so "the minimal tool set works" was an inference rather than an observation.
+// real window, so "the minimal tool set works" was an inference rather than an observation. The fetch call
+// is appended in the test, because its URL depends on the port the page server binds.
 const TOOL_CALLS: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [
   { id: 'call-write-1', name: 'write', arguments: { path: FILE_NAME, content: CSV } },
   { id: 'call-read-1', name: 'read', arguments: { path: 'missing-note.csv' } },
@@ -87,7 +102,8 @@ const ANSWERS = [
   FINAL_SHELLED,
   FINAL_PREPARED,
   FINAL_MAPPED,
-  FINAL_UNDONE
+  FINAL_UNDONE,
+  FINAL_FETCHED
 ]
 
 type ProbeServer = {
@@ -102,7 +118,9 @@ type ProbeBody = {
   messages?: Array<{ role?: string; content?: unknown; tool_call_id?: string }>
 }
 
-const startToolProvider = async (): Promise<ProbeServer> => {
+const startToolProvider = async (
+  calls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>
+): Promise<ProbeServer> => {
   const requests: Array<{ body: string }> = []
   let freshPrompts = 0
 
@@ -180,7 +198,7 @@ const startToolProvider = async (): Promise<ProbeServer> => {
       }
 
       freshPrompts += 1
-      const call = TOOL_CALLS[freshPrompts - 1]
+      const call = calls[freshPrompts - 1]
       if (!call) {
         answer('ok')
         return
@@ -193,6 +211,24 @@ const startToolProvider = async (): Promise<ProbeServer> => {
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('The tool probe did not bind.')
   return { server, port: address.port, requests: () => requests }
+}
+
+// A page server for the fetch turn. Loopback only, one route, no external network: the reading is that the
+// app's own network stack carried the bytes and the fetcher reduced them, not that the internet was up.
+const startLocalPage = async (): Promise<{ server: Server; url: string }> => {
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    if (request.url === '/abstract') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      response.end(PAGE_HTML)
+      return
+    }
+    response.writeHead(404, { 'content-type': 'text/plain' })
+    response.end('not found')
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('The page server did not bind.')
+  return { server, url: `http://127.0.0.1:${address.port}/abstract` }
 }
 
 const toolTurns = (posted: Array<{ body: string }>): ProbeBody[] =>
@@ -246,14 +282,24 @@ const openLastToolRow = async (
   return { row, details: await readLastToolDetails(page) }
 }
 
-// Nine turns instead of two: each turn is a real request/stream/tool round trip, so the budget has to fit
-// the whole set. The undo turn is what makes the cross-turn checkpoint store observable.
-test.setTimeout(480_000)
+// Ten turns instead of two: each turn is a real request/stream/tool round trip, so the budget has to fit
+// the whole set. The undo turn is what makes the cross-turn checkpoint store observable; the fetch turn is
+// what makes the network path observable.
+test.setTimeout(540_000)
 
 test('a built-in turn writes a real file through its own tool, and the minimal tool set acts on it', async ({
   app
 }) => {
-  const probe = await startToolProvider()
+  const pageServer = await startLocalPage()
+  const calls = [
+    ...TOOL_CALLS,
+    {
+      id: 'call-fetch-1',
+      name: 'fetch',
+      arguments: { url: pageServer.url }
+    }
+  ]
+  const probe = await startToolProvider(calls)
   try {
     let page = await app.completeOnboarding()
     page = await app.configureFakeAgent()
@@ -315,7 +361,7 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
     expect(first.stream).toBe(true)
     const toolNames = (first.tools ?? []).map((tool) => tool.function?.name)
     expect(toolNames).toEqual(
-      expect.arrayContaining(['read', 'write', 'edit', 'list', 'search', 'shell'])
+      expect.arrayContaining(['read', 'write', 'edit', 'list', 'search', 'shell', 'fetch'])
     )
 
     const second = turns[1]!
@@ -474,7 +520,34 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
     console.log(`[builtin-tool] undo row: ${undoRow.row}`)
     expect(undoRow.row).toContain('undo')
     expect(undoRow.row).not.toContain('Failed')
+
+    // --- turn 10: fetch reads a real page over HTTP and the model receives its text, not its markup ------
+    //
+    // The server is this process; the request goes through the app's Electron network stack and the wired
+    // egress policy. The assertion is on content that exists nowhere else: a sentinel sentence and a
+    // number from the served page. A stub returning text would prove neither.
+    await send(PROMPT_FETCH, FINAL_FETCHED, 9)
+    const afterFetch = toolTurns(probe.requests())
+    const fetchText = toolResultText(afterFetch, 'call-fetch-1')
+    console.log(`[builtin-tool] fetch result to the model: ${fetchText.slice(0, 300)}`)
+    expect(fetchText).toContain('HTTP 200')
+    expect(fetchText).toContain('text/html')
+    expect(fetchText).toContain(PAGE_SENTINEL)
+    expect(fetchText).toContain('n = 240')
+    // Paragraphs keep their lines: the first run of this tool printed "Abstracthazard ratio …" because
+    // `textContent` has no layout. The reading pinned the fix, not only the presence of the words.
+    expect(fetchText).toContain('Abstract\nhazard ratio 1.84')
+    // Reduced, not raw: the markup and the script body must not be what the model reads.
+    expect(fetchText).not.toContain('<html')
+    expect(fetchText).not.toContain('<script')
+    expect(fetchText).not.toContain('window.stolen')
+    const fetchRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] fetch row: ${fetchRow.row} / ${fetchRow.details.slice(0, 200)}`)
+    expect(fetchRow.row).toContain('fetch')
+    expect(fetchRow.row).not.toContain('Failed')
+    expect(fetchRow.details).toContain(FETCH_BANNER)
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+    await new Promise<void>((resolve) => pageServer.server.close(() => resolve()))
   }
 })

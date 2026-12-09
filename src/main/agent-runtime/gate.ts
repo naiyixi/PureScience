@@ -7,7 +7,7 @@ import type { ToolCall } from './types'
 // surface — an approval request is delegated to the caller, which in production is the same broker that
 // already puts the card on screen.
 
-export type ToolCapability = 'read' | 'write' | 'execute'
+export type ToolCapability = 'read' | 'write' | 'execute' | 'network'
 
 // A tool with no mapping is not "assumed safe": it is refused by name, so a new tool cannot silently
 // inherit permission to run.
@@ -23,7 +23,10 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   undo: 'write',
   shell: 'execute',
   // `verify` runs the workspace's own check command, so it is an execution capability, not a read one.
-  verify: 'execute'
+  verify: 'execute',
+  // A web fetch reaches outside the machine. That is not a file read, and no granted folder covers it —
+  // `coveredByGrant` below says so, so the tier has to name the decision (or an approval has to).
+  fetch: 'network'
 }
 
 // Mirrors the three tiers the app already exposes to users.

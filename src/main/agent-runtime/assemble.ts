@@ -71,6 +71,9 @@ export type PureBioAgentOptions = {
   // the artifact writer, neither of which this module owns. Absent ⇒ the `generate_image` tool is simply
   // not registered (a tool that can only fail costs the model turns).
   generateImage?: WorkspaceToolOptions['generateImage']
+  // The web-fetch seam. The composition root owns the network stack (Electron net honours the user's
+  // proxy) and the egress policy; absent ⇒ `fetch` is not registered at all.
+  fetchUrl?: WorkspaceToolOptions['fetchUrl']
 }
 
 export type PureBioAgent = {
@@ -169,6 +172,7 @@ export const DEFAULT_PUREBIO_SYSTEM_PROMPT = [
   '- 改文件用 `edit`，它容忍缩进漂移；只有确实要整份替换时才用 `write`。',
   '- 改完用 `verify` 自检。失败就读诊断、修，修不动用 `undo` 退回——不要留一个改了一半的文件。',
   '- `repo_map`、`read`、`search` 的结果可以再取；`shell` 与 `verify` 跑过就是跑过了，别假设能重放。',
+  '- 查网页用 `fetch`：它只回可读文本与状态，引用网页结论时把 URL 写出来。',
   '- 不确定就说不确定；不要用「应该」「可能」把没验证的事说成结论。'
 ].join('\n')
 
@@ -261,6 +265,7 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     search: options.search ?? createRegexSearch(fs, options.root),
     ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand }),
     ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage }),
+    ...(options.fetchUrl === undefined ? {} : { fetchUrl: options.fetchUrl }),
     // The model writes the command, so the description has to name the shell it actually runs through.
     ...(sandbox.shell === undefined ? {} : { shellLabel: sandbox.shell.file })
   })

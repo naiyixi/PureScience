@@ -49,6 +49,10 @@ export type WorkspaceToolOptions = {
   // provided — a tool that can never succeed is worse than a missing one, because the model will keep
   // trying it.
   generateImage?: (arguments_: Record<string, unknown>) => Promise<GeneratedImages>
+  // The web-fetch seam, wired by the composition root: it owns the network stack (Electron's Chromium
+  // net, which honours the user's proxy) and the egress policy. Absent ⇒ no `fetch` tool is registered:
+  // a hidden network call here would bypass both the proxy and the allowlist.
+  fetchUrl?: (url: string, context: { cwd: string }) => Promise<FetchResult>
   // Which shell the wired backend actually runs. Named in the tool description because the model writes the
   // command: on Windows `rm -rf` is not a command, and pretending otherwise costs a turn and a wrong answer.
   shellLabel?: string
@@ -60,6 +64,17 @@ export type GeneratedImages = {
   images: Array<{ artifact_id: string; filename: string; mime_type: string }>
   model?: string
   revised_prompt?: string
+}
+
+// What a web fetch hands back: the response's facts plus its readable text. The raw body never reaches
+// this type — an HTML page is reduced to text by the fetcher, because markup costs context and teaches
+// the model nothing about the page.
+export type FetchResult = {
+  url: string
+  status: number
+  contentType: string
+  bytes: number
+  text: string
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000
@@ -773,7 +788,42 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
+  // `fetch` reaches the network, which no folder grant covers. It is registered only when the composition
+  // root wires a fetcher: the fetcher owns the proxy, the egress allowlist and the size cap, so this file
+  // never opens a socket of its own.
+  const fetchTool: ToolSpec = {
+    name: 'fetch',
+    description:
+      'Fetch an http(s) URL and return its readable text (HTML is reduced to text; the response status, ' +
+      'content type and byte count are reported)',
+    requiredArguments: ['url'],
+    defaultTimeoutMs: 60_000,
+    run: async (arguments_): Promise<ToolOutput> => {
+      const url = requireString(arguments_, 'url').trim()
+      if (!options.fetchUrl) {
+        throw new AgentRuntimeError('tool', 'fetch is not available in this run', {
+          detail: 'no web fetcher was wired; use `shell` with the platform’s own downloader instead'
+        })
+      }
+      const result = await options.fetchUrl(url, { cwd: rootAbsolute })
+      const header =
+        `fetched ${result.url} — HTTP ${result.status}, ` +
+        `${result.contentType || 'unknown content type'}, ${result.bytes} bytes`
+      return {
+        text: truncate(`${header}\n\n${result.text}`, limit),
+        meta: {
+          url: result.url,
+          status: result.status,
+          contentType: result.contentType,
+          bytes: result.bytes
+        }
+      }
+    }
+  }
+
   const tools: ToolSpec[] = [read, write, edit, undo, list, repoMap, search, shell, verify]
+
+  if (options.fetchUrl) tools.push(fetchTool)
 
   if (options.generateImage) {
     const generateImage = options.generateImage
