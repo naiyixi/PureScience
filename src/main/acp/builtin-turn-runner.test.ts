@@ -185,6 +185,42 @@ describe('runBuiltinTurn', () => {
     expect(published.map((event) => event.kind)).toEqual(['message'])
   })
 
+  it('records which model answered alongside the totals', async () => {
+    // The panel groups by model, so the model has to travel with the numbers. It comes from the agent the
+    // composition built for this turn, not from whatever the settings say when the panel is opened later.
+    const attributed: BuiltinTurnAgent = {
+      usageAttribution: { provider: 'builtin', model: 'deepseek-chat' },
+      async *run() {
+        yield { kind: 'usage', turn: 1, usage: { inputTokens: 10, outputTokens: 5 } }
+      }
+    }
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent: attributed,
+      publish: () => {}
+    })
+
+    expect(result.turnUsage).toEqual({
+      inputTokens: 10,
+      cacheTokens: 0,
+      outputTokens: 5,
+      turnCount: 1,
+      provider: 'builtin',
+      model: 'deepseek-chat'
+    })
+  })
+
+  it('leaves the model unnamed when the caller has none to give', async () => {
+    const { result } = await collect([
+      { kind: 'usage', turn: 1, usage: { inputTokens: 1, outputTokens: 2 } }
+    ])
+
+    expect(result.turnUsage).toBeDefined()
+    expect('model' in (result.turnUsage ?? {})).toBe(false)
+    expect('provider' in (result.turnUsage ?? {})).toBe(false)
+  })
+
   it('leaves usage absent when the provider reports none, rather than recording zero', async () => {
     const { result } = await collect([{ kind: 'run-finished', runId: 'r1', turns: 1, at: 0 }])
 

@@ -106,3 +106,105 @@ describe('TokenUsagePanel per-run section', () => {
     expect(list?.textContent).toContain('codex')
   })
 })
+
+describe('TokenUsagePanel usage-by-model section', () => {
+  const NOW = 2_000
+
+  const attributedSessions = [
+    {
+      id: 's-models',
+      title: 'M',
+      createdAt: 1_000,
+      updatedAt: 1_900,
+      messages: [
+        {
+          id: 'u1',
+          role: 'human',
+          content: 'go',
+          createdAt: 1_000
+        },
+        {
+          id: 'a1',
+          role: 'agent',
+          content: 'one',
+          turnUsage: {
+            inputTokens: 1_200,
+            cacheTokens: 0,
+            outputTokens: 60,
+            provider: 'builtin',
+            model: 'deepseek-chat'
+          },
+          createdAt: 1_100
+        },
+        {
+          id: 'a2',
+          role: 'agent',
+          content: 'two',
+          turnUsage: {
+            inputTokens: 300,
+            cacheTokens: 0,
+            outputTokens: 40,
+            provider: 'builtin',
+            model: 'gpt-4.1-mini'
+          },
+          createdAt: 1_200
+        },
+        {
+          id: 'a3',
+          role: 'agent',
+          content: 'three',
+          turnUsage: { inputTokens: 11, cacheTokens: 0, outputTokens: 2 },
+          createdAt: 1_300
+        }
+      ]
+    }
+  ] as unknown as PersistedChatSession[]
+
+  const renderAt = (input: PersistedChatSession[]): void => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root.render(<TokenUsagePanel sessions={input} projects={[]} now={NOW} />)
+    })
+  }
+
+  it('lists each model with its own totals and counts the turns that named none', () => {
+    renderAt(attributedSessions)
+    const table = container.querySelector('[data-slot="token-usage-model-table"]')
+    expect(table).not.toBeNull()
+    expect(table?.textContent).toContain('deepseek-chat')
+    expect(table?.textContent).toContain('gpt-4.1-mini')
+    // 1,200 in + 60 out for the larger row; the smaller one carries 300 + 40.
+    expect(table?.textContent).toContain('1,260')
+    expect(table?.textContent).toContain('340')
+
+    const unattributed = container.querySelector('[data-slot="token-usage-model-unattributed"]')
+    expect(unattributed).not.toBeNull()
+    expect(unattributed?.textContent).toContain('1')
+    expect(unattributed?.textContent).toContain('13')
+  })
+
+  it('says no turn recorded a model rather than showing an empty table', () => {
+    renderAt([
+      {
+        id: 's-unattributed',
+        title: 'U',
+        createdAt: 1_000,
+        updatedAt: 1_900,
+        messages: [
+          {
+            id: 'b1',
+            role: 'agent',
+            content: 'one',
+            turnUsage: { inputTokens: 10, cacheTokens: 0, outputTokens: 5 },
+            createdAt: 1_100
+          }
+        ]
+      }
+    ] as unknown as PersistedChatSession[])
+
+    expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
+    expect(container.querySelector('[data-slot="token-usage-model-empty"]')).not.toBeNull()
+  })
+})

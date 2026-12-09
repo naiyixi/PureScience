@@ -160,6 +160,64 @@ test('a built-in turn asks for the vendor’s token counts and shows the reporte
     await expect(popover.locator('[data-slot="turn-token-usage-total"]')).toContainText('1,290')
     // One model step produced this answer, and the panel says so instead of leaving the count blank.
     await expect(popover.locator('[data-slot="turn-token-usage-turn-count"]')).toContainText('1')
+
+    // 4. The model that answered travels with the numbers into the transcript (not just into this popover),
+    //    so a later reader can say which model spent them — even after the app restarts or the settings
+    //    move to another model.
+    const attribution = await page.evaluate(async () => {
+      const bridge = globalThis as unknown as {
+        api: {
+          sessions: {
+            loadAll: () => Promise<{
+              sessions: Array<{
+                messages: Array<{
+                  role: string
+                  turnUsage?: { model?: string; provider?: string }
+                }>
+              }>
+            }>
+          }
+        }
+      }
+      const read = async (): Promise<Array<{ model?: string; provider?: string }>> => {
+        const result = await bridge.api.sessions.loadAll()
+        return result.sessions.flatMap((session) =>
+          session.messages
+            .filter((message) => message.role === 'agent' && message.turnUsage)
+            .map((message) => ({
+              model: message.turnUsage?.model,
+              provider: message.turnUsage?.provider
+            }))
+        )
+      }
+      // The transcript is flushed on its own save tick, so poll rather than sampling once: a single early
+      // read would fail for a reason that has nothing to do with the attribution being written.
+      const deadline = Date.now() + 20_000
+      let rows = await read()
+      while (!rows.some((row) => row.model) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        rows = await read()
+      }
+      return rows
+    })
+    console.log(`[builtin-usage] persisted attribution=${JSON.stringify(attribution)}`)
+    expect(attribution).toContainEqual({ model: 'probe-model', provider: 'builtin' })
+
+    // 5. The usage panel groups by that label — the surface N9 left without a reader.
+    await page.getByRole('button', { name: 'Settings' }).first().click()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await settings
+      .getByRole('navigation', { name: 'Settings' })
+      .getByRole('button', { name: 'Token usage' })
+      .click()
+    const modelRow = settings.locator(
+      '[data-slot="token-usage-model-table"] tr[data-model="probe-model"]'
+    )
+    await expect(modelRow).toBeVisible({ timeout: 30_000 })
+    await expect(modelRow).toContainText('1,234')
+    console.log(
+      `[builtin-usage] panel row="${(await modelRow.innerText()).replace(/\n+/g, ' | ')}"`
+    )
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

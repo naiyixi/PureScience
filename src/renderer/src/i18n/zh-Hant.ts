@@ -2979,6 +2979,13 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.toggleTaskNotifications': '切換任務通知',
   'settings.tokenTotalsAvailable': '此期間共有 {reported} 次執行（共 {count} 次）可提供詞元總計。',
   'settings.tokenUsageDesc': '檢視詞元用量、每日構成與對話活動。',
+  'settings.usageByModel': '按模型用量',
+  'settings.usageByModelDesc': '本期各模型花掉的詞元。只有記錄了模型的那幾輪會出現在這張表裡。',
+  'settings.usageModelColumn': '模型',
+  'settings.usageTurns': '輪次',
+  'settings.usageByModelEmpty': '本期沒有任何一輪記錄了是哪個模型回答的。',
+  'settings.usageWithoutModel':
+    '{count} 輪記到了詞元但沒記模型（{amount}）；這些後端本身不報模型名。',
   'settings.toolsTitle': '工具',
   'settings.total': '總計',
   'settings.storageSharedLabel': '與其它檔案共享同一份位元組',

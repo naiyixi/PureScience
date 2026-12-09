@@ -3330,6 +3330,13 @@ export const zh = {
     '匹配六位代码完成两步验证，然后在此计算机或受信任的浏览器上批准请求。',
   'remoteControl.browserStep3': '选择“{trust}”，即可在浏览器访问开启时直接访问后续会话。',
   'settings.tokenUsageDesc': '查看词元用量、每日构成与会话活动。',
+  'settings.usageByModel': '按模型用量',
+  'settings.usageByModelDesc': '本期各模型花掉的词元。只有记录了模型的那几轮会出现在这张表里。',
+  'settings.usageModelColumn': '模型',
+  'settings.usageTurns': '轮次',
+  'settings.usageByModelEmpty': '本期没有任何一轮记录了是哪个模型回答的。',
+  'settings.usageWithoutModel':
+    '{count} 轮记到了词元但没记模型（{amount}）；这些后端本身不报模型名。',
   'settings.timeRange': '时间范围',
   'settings.usageMayBeUnreported': '较早的对话或部分提供商可能不会报告用量。',
   'settings.dailyActivity': '每日活动',

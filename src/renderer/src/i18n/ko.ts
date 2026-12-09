@@ -3173,6 +3173,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.tokenTotalsAvailable':
     '이 기간의 실행 {count}개 중 {reported}개에 토큰 합계가 있습니다.',
   'settings.tokenUsageDesc': '토큰 사용량, 일별 구성, 대화 활동을 확인하세요.',
+  'settings.usageByModel': '모델별 사용량',
+  'settings.usageByModelDesc':
+    '이 기간에 각 모델이 사용한 토큰입니다. 모델이 기록된 턴만 여기에 표시됩니다.',
+  'settings.usageModelColumn': '모델',
+  'settings.usageTurns': '턴',
+  'settings.usageByModelEmpty': '이 기간에 어떤 모델이 응답했는지 기록된 턴이 없습니다.',
+  'settings.usageWithoutModel':
+    '{count}개 턴은 토큰만 기록되고 모델 이름이 없습니다({amount}). 해당 백엔드는 모델 이름을 보고하지 않습니다.',
   'settings.toolsTitle': '도구',
   'settings.total': '합계',
   'settings.storageSharedLabel': '다른 파일과 공유 중인 용량',

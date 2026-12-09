@@ -3232,6 +3232,14 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.tokenTotalsAvailable':
     'この期間の {count} 回の実行のうち、{reported} 回でトークン合計を確認できます。',
   'settings.tokenUsageDesc': 'トークン量、日別の構成、会話アクティビティを確認します。',
+  'settings.usageByModel': 'モデル別の使用量',
+  'settings.usageByModelDesc':
+    'この期間に各モデルが消費したトークンです。モデルを記録したターンだけがここに表示されます。',
+  'settings.usageModelColumn': 'モデル',
+  'settings.usageTurns': 'ターン',
+  'settings.usageByModelEmpty': 'この期間にどのモデルが応答したかを記録したターンはありません。',
+  'settings.usageWithoutModel':
+    '{count} ターンはトークンのみ記録され、モデル名はありません（{amount}）。これらのバックエンドはモデル名を報告しません。',
   'settings.toolsTitle': 'ツール',
   'settings.total': '合計',
   'settings.storageSharedLabel': '他のファイルと共有している分',

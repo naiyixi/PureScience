@@ -3234,6 +3234,14 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Суммарные токены доступны для {reported} из {count} запусков за этот период.',
   'settings.tokenUsageDesc':
     'Просматривайте объём токенов, ежедневный состав и активность диалогов.',
+  'settings.usageByModel': 'Расход по моделям',
+  'settings.usageByModelDesc':
+    'Какая модель израсходовала токены за этот период. Здесь видны только ходы, в которых модель была записана.',
+  'settings.usageModelColumn': 'Модель',
+  'settings.usageTurns': 'Ходы',
+  'settings.usageByModelEmpty': 'Ни один ход за этот период не записал, какая модель отвечала.',
+  'settings.usageWithoutModel':
+    '{count} ход(ов) записали токены без имени модели ({amount}); эти бэкенды его не сообщают.',
   'settings.toolsTitle': 'Инструменты',
   'settings.total': 'Итого',
   'settings.storageSharedLabel': 'Общее с другими файлами',

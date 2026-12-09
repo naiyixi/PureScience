@@ -174,6 +174,13 @@ export type AcpContextUsage = {
 const asTokenCount = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
 
+// A provider/model name as the runtime recorded it. Bounded so a malformed archive cannot carry a
+// novel's worth of text into a ledger row the panel renders.
+const asUsageLabel = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 120
+    ? value.trim()
+    : undefined
+
 const ACP_CONTEXT_USAGE_CATEGORY_KEYS = new Set<AcpContextUsageCategoryKey>([
   'system',
   'tools',
@@ -293,6 +300,12 @@ export type AcpTurnTokenUsage = {
   // Number of model inference turns performed during this completed agent run. Optional because
   // ACP adapters do not all expose a reliable request count.
   turnCount?: number
+  // Who produced these tokens, when the runtime knows. The built-in runtime always does; the CLI
+  // adapters report totals without naming the backend that served them. Absent is "not recorded" —
+  // never the model the settings happen to show now, because a session that switched models would
+  // then credit the old spend to the new model.
+  provider?: string
+  model?: string
 }
 
 // Private PromptResponse metadata used by the managed Codex adapter to keep whole-turn totals
@@ -449,13 +462,17 @@ export const sanitizeAcpTurnTokenUsage = (value: unknown): AcpTurnTokenUsage | u
     cachedWriteTokens !== undefined &&
     Number.isSafeInteger(cachedReadTokens + cachedWriteTokens) &&
     cachedReadTokens + cachedWriteTokens === cacheTokens
+  const provider = asUsageLabel(usage.provider)
+  const model = asUsageLabel(usage.model)
 
   return {
     inputTokens,
     cacheTokens,
     ...(hasCacheBreakdown ? { cachedReadTokens, cachedWriteTokens } : {}),
     outputTokens,
-    ...(turnCount !== undefined && turnCount > 0 ? { turnCount } : {})
+    ...(turnCount !== undefined && turnCount > 0 ? { turnCount } : {}),
+    ...(provider ? { provider } : {}),
+    ...(model ? { model } : {})
   }
 }
 

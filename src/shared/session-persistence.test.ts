@@ -692,6 +692,67 @@ describe('turn token usage persistence', () => {
     expect(restored?.messages[1].turnUsageUnavailable).toBe(true)
     expect(restored?.messages[2].turnUsageUnavailable).toBeUndefined()
   })
+
+  it('keeps the model that answered, and drops a malformed one instead of storing it', () => {
+    // The usage panel groups by this label, so it has to survive the round trip — and a label that is
+    // empty, over-long or not a string must be dropped rather than rendered as a model row.
+    const restored = normalizeSessionFile({
+      id: 'session-2',
+      projectId: 'project-a',
+      title: 'Attribution',
+      cwd: '/workspace',
+      status: 'idle',
+      messages: [
+        {
+          id: 'message-attributed',
+          role: 'agent',
+          content: 'Done',
+          status: 'complete',
+          eventIds: [],
+          turnUsage: {
+            inputTokens: 1_234,
+            cacheTokens: 0,
+            outputTokens: 56,
+            provider: 'builtin',
+            model: 'deepseek-chat'
+          },
+          createdAt: 1,
+          updatedAt: 1
+        },
+        {
+          id: 'message-blank-model',
+          role: 'agent',
+          content: 'Blank',
+          status: 'complete',
+          eventIds: [],
+          turnUsage: {
+            inputTokens: 7,
+            cacheTokens: 0,
+            outputTokens: 7,
+            provider: '   ',
+            model: 'x'.repeat(200)
+          },
+          createdAt: 2,
+          updatedAt: 2
+        }
+      ],
+      createdAt: 1,
+      updatedAt: 2
+    })
+
+    expect(restored?.messages[0].turnUsage).toEqual({
+      inputTokens: 1_234,
+      cacheTokens: 0,
+      outputTokens: 56,
+      provider: 'builtin',
+      model: 'deepseek-chat'
+    })
+    expect(restored?.messages[1].turnUsage).toEqual({
+      inputTokens: 7,
+      cacheTokens: 0,
+      outputTokens: 7
+    })
+  })
 })
 
 describe('context usage persistence', () => {

@@ -18,6 +18,10 @@ export type BuiltinTurnAgent = {
   // ignores it still runs, but a cancel then only takes effect when the generator finishes on its own —
   // which is the pre-existing behaviour this seam exists to end.
   run(input: string, options?: { token?: CancellationToken }): AsyncGenerator<TurnEvent>
+  // Who will answer this turn, as the composition resolved it when it built the agent. Recorded with
+  // the turn's totals so a later reader can say which model spent them; without it the usage panel can
+  // only show a session-wide total and has to guess the model from whatever the settings say today.
+  usageAttribution?: { provider: string; model: string }
 }
 
 export type BuiltinTurnPublish = (event: Omit<AcpRuntimeEvent, 'id' | 'timestamp'>) => void
@@ -92,7 +96,13 @@ export const runBuiltinTurn = async ({
       inputTokens: usage.input,
       cacheTokens: usage.cached,
       outputTokens: usage.output,
-      turnCount: usage.samples
+      turnCount: usage.samples,
+      ...(agent.usageAttribution
+        ? {
+            provider: agent.usageAttribution.provider,
+            model: agent.usageAttribution.model
+          }
+        : {})
     }
   }
 

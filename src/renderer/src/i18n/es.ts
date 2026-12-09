@@ -3298,6 +3298,14 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Hay totales de tokens disponibles en {reported} de {count} ejecuciones de este período.',
   'settings.tokenUsageDesc':
     'Revisa el volumen de tokens, la composición diaria y la actividad de conversación.',
+  'settings.usageByModel': 'Consumo por modelo',
+  'settings.usageByModelDesc':
+    'Qué modelo gastó los tokens de este periodo. Solo aparecen los turnos que registraron un modelo.',
+  'settings.usageModelColumn': 'Modelo',
+  'settings.usageTurns': 'Turnos',
+  'settings.usageByModelEmpty': 'Ningún turno de este periodo registró qué modelo respondió.',
+  'settings.usageWithoutModel':
+    '{count} turno(s) registraron tokens sin nombre de modelo ({amount}); esos backends no lo informan.',
   'settings.toolsTitle': 'Herramientas',
   'settings.total': 'Total',
   'settings.storageSharedLabel': 'Compartido con otros archivos',

@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils'
 import {
   buildTokenUsageAnalytics,
+  selectTokenUsageByModel,
   selectTokenUsageSummary,
   tokenUsageMetricValue,
   type TokenUsageDailyPoint,
@@ -111,6 +112,10 @@ function TokenUsagePanel({
     [sessions, now, projects]
   )
   const summary = useMemo(() => selectTokenUsageSummary(analytics, period), [analytics, period])
+  const modelBreakdown = useMemo(
+    () => selectTokenUsageByModel(analytics, period),
+    [analytics, period]
+  )
   const numberFormatter = useMemo(
     () => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }),
     [lang]
@@ -429,6 +434,84 @@ function TokenUsagePanel({
               <span>{t('settings.more')}</span>
             </div>
           </div>
+        </section>
+
+        <section aria-labelledby="token-usage-model-title" className="min-w-0 px-4 pb-6 sm:px-5">
+          <h2 id="token-usage-model-title" className="text-base font-semibold text-foreground">
+            {t('settings.usageByModel')}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            {t('settings.usageByModelDesc')}
+          </p>
+          {modelBreakdown.models.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground" data-slot="token-usage-model-empty">
+              {t('settings.usageByModelEmpty')}
+            </p>
+          ) : (
+            <div className="mt-4 min-w-0 overflow-x-auto">
+              <table className="w-full text-sm" data-slot="token-usage-model-table">
+                <thead>
+                  <tr className="text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 pr-3 text-left font-medium">
+                      {t('settings.usageModelColumn')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('settings.usageTurns')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('settings.inputTokens')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('settings.cacheTokens')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('settings.outputTokens')}
+                    </th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">
+                      {t('settings.totalTokens')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {modelBreakdown.models.map((point) => (
+                    <tr key={point.key} data-model={point.model} className="border-t border-border">
+                      <td
+                        className="max-w-[16rem] truncate py-2 pr-3 font-medium text-foreground"
+                        title={point.model}
+                      >
+                        {point.model}
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums text-muted-foreground">
+                        {formatNumber(point.turns)}
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums text-foreground">
+                        {formatNumber(point.inputTokens)}
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums text-foreground">
+                        {formatNumber(point.cacheTokens)}
+                      </td>
+                      <td className="py-2 pl-3 text-right tabular-nums text-foreground">
+                        {formatNumber(point.outputTokens)}
+                      </td>
+                      <td className="py-2 pl-3 text-right font-medium tabular-nums text-foreground">
+                        {formatNumber(point.totalTokens)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {modelBreakdown.unattributedTurns > 0 ? (
+            <p
+              className="mt-3 text-xs text-muted-foreground"
+              data-slot="token-usage-model-unattributed"
+            >
+              {t('settings.usageWithoutModel')
+                .replace('{count}', formatNumber(modelBreakdown.unattributedTurns))
+                .replace('{amount}', formatNumber(modelBreakdown.unattributedTokens))}
+            </p>
+          ) : null}
         </section>
 
         <section aria-labelledby="daily-token-usage-title" className="min-w-0 px-4 py-6 sm:px-5">

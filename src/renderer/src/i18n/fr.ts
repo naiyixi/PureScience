@@ -3319,6 +3319,15 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Les totaux de tokens sont disponibles pour {reported} des {count} exécutions de cette période.',
   'settings.tokenUsageDesc':
     'Examinez le volume de tokens, la composition quotidienne et l’activité des conversations.',
+  'settings.usageByModel': 'Consommation par modèle',
+  'settings.usageByModelDesc':
+    'Quel modèle a consommé les jetons de cette période. Seuls les tours ayant enregistré un modèle apparaissent ici.',
+  'settings.usageModelColumn': 'Modèle',
+  'settings.usageTurns': 'Tours',
+  'settings.usageByModelEmpty':
+    "Aucun tour de cette période n'a enregistré le modèle qui a répondu.",
+  'settings.usageWithoutModel':
+    "{count} tour(s) ont enregistré des jetons sans nom de modèle ({amount}) ; ces backends n'en déclarent pas.",
   'settings.toolsTitle': 'Outils',
   'settings.total': 'Total',
   'settings.storageSharedLabel': 'Partagé avec d autres fichiers',

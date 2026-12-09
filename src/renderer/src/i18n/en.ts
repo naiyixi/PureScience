@@ -3590,6 +3590,14 @@ export const en: Record<ZhKey, string> = {
     'Choose “{trust}” for direct access on future visits while Browser access is on.',
 
   'settings.tokenUsageDesc': 'Review token volume, daily composition, and conversation activity.',
+  'settings.usageByModel': 'Usage by model',
+  'settings.usageByModelDesc':
+    'Which model spent the tokens in this period. Only turns that recorded a model appear here.',
+  'settings.usageModelColumn': 'Model',
+  'settings.usageTurns': 'Turns',
+  'settings.usageByModelEmpty': 'No turn in this period recorded which model answered it.',
+  'settings.usageWithoutModel':
+    '{count} turn(s) recorded tokens without a model name ({amount}); those backends do not report one.',
   'settings.timeRange': 'Time range',
   'settings.usageMayBeUnreported': 'Older conversations or some providers may not report usage.',
   'settings.dailyActivity': 'Daily activity',

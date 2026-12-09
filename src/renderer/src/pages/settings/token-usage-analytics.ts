@@ -54,6 +54,31 @@ type TokenUsageEvent = {
   cacheTokens: number
   outputTokens: number
   rootRunUsage: boolean
+  // Who answered, when the persisted turn recorded it. Absent for the CLI adapters, which report totals
+  // without naming the backend that served them.
+  provider?: string
+  model?: string
+}
+
+// One model's share of the period. The ledger of record is the transcript itself (each agent message
+// carries its own `turnUsage`), so this is derived rather than kept in a second place that could drift.
+export type TokenUsageModelPoint = {
+  key: string
+  model: string
+  provider?: string
+  turns: number
+  inputTokens: number
+  cacheTokens: number
+  outputTokens: number
+  totalTokens: number
+}
+
+export type TokenUsageModelBreakdown = {
+  models: readonly TokenUsageModelPoint[]
+  // Turns in the period whose figures arrived without a model name. Counted instead of bucketed under a
+  // model called "unknown", which would read as a real model the user could select.
+  unattributedTurns: number
+  unattributedTokens: number
 }
 
 export type TokenUsageAnalytics = {
@@ -196,7 +221,9 @@ export const buildTokenUsageAnalytics = (
         inputTokens,
         cacheTokens,
         outputTokens,
-        rootRunUsage: isRootMessage
+        rootRunUsage: isRootMessage,
+        ...(message.turnUsage.provider ? { provider: message.turnUsage.provider } : {}),
+        ...(message.turnUsage.model ? { model: message.turnUsage.model } : {})
       })
     }
   }
@@ -388,6 +415,52 @@ export const selectTokenUsageSummary = (
       .length,
     reportedRuns: usageEvents.filter((event) => event.rootRunUsage).length
   }
+}
+
+// Groups a period's recorded turns by the model that answered them. Only turns whose persisted usage
+// carried a model name land in a row; the rest are reported as a count, because inventing an "unknown"
+// row would look like a model choice the user never made, and borrowing the session's current model
+// would credit an earlier model's spend to whatever is selected today.
+export const selectTokenUsageByModel = (
+  analytics: TokenUsageAnalytics,
+  period: TokenUsagePeriod
+): TokenUsageModelBreakdown => {
+  const start = periodStart(analytics.now, period)
+  const byKey = new Map<string, TokenUsageModelPoint>()
+  let unattributedTurns = 0
+  let unattributedTokens = 0
+
+  for (const event of analytics.usageEvents) {
+    if (!isInPeriod(event.timestamp, start, analytics.now)) continue
+    const totalTokens = event.inputTokens + event.cacheTokens + event.outputTokens
+    if (!event.model) {
+      unattributedTurns += 1
+      unattributedTokens += totalTokens
+      continue
+    }
+    const key = `${event.provider ?? ''}/${event.model}`
+    const point = byKey.get(key) ?? {
+      key,
+      model: event.model,
+      ...(event.provider ? { provider: event.provider } : {}),
+      turns: 0,
+      inputTokens: 0,
+      cacheTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0
+    }
+    point.turns += 1
+    point.inputTokens += event.inputTokens
+    point.cacheTokens += event.cacheTokens
+    point.outputTokens += event.outputTokens
+    point.totalTokens += totalTokens
+    byKey.set(key, point)
+  }
+
+  const models = Array.from(byKey.values()).sort(
+    (left, right) => right.totalTokens - left.totalTokens || left.model.localeCompare(right.model)
+  )
+  return { models, unattributedTurns, unattributedTokens }
 }
 
 export const tokenUsageMetricValue = (

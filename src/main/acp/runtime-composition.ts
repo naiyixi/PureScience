@@ -439,7 +439,11 @@ const createAcpRuntime = ({
                 ...(options ?? {}),
                 history: builtinConversation.history(),
                 onMessages: (messages) => builtinConversation.replace(messages)
-              })
+              }),
+            // Recorded with the turn's totals. `builtin` names the runtime, `target.model` the model the
+            // user selected for it; the two together are what the usage panel groups by, so a session that
+            // switched models does not credit the old spend to the model selected today.
+            usageAttribution: { provider: 'builtin', model: target.model }
           }
         },
         ...(capabilityGaps ? { capabilityGaps } : {}),

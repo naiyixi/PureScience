@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildTokenUsageAnalytics } from './token-usage-analytics'
+import { buildTokenUsageAnalytics, selectTokenUsageByModel } from './token-usage-analytics'
 import type { PersistedChatSession } from '../../../../shared/session-persistence'
 
 // Loose fixture builders — the analytics function only reads role/turnUsage/agentFrameId/createdAt
@@ -134,5 +134,117 @@ describe('buildTokenUsageAnalytics per-run attribution', () => {
     expect(analytics.runs[0].frameId).toBe('s2')
     expect(analytics.runs[0].totalTokens).toBe(22)
     expect(analytics.runs[0].subRunCount).toBe(0)
+  })
+})
+
+describe('selectTokenUsageByModel', () => {
+  const attributed = (
+    id: string,
+    usage: { inputTokens: number; cacheTokens: number; outputTokens: number },
+    createdAt: number,
+    model?: string,
+    provider?: string
+  ): Record<string, unknown> => ({
+    id,
+    parentId: null,
+    agentFrameId: 'frame-root',
+    role: 'agent',
+    content: 'work',
+    turnUsage: { ...usage, ...(model ? { model } : {}), ...(provider ? { provider } : {}) },
+    createdAt,
+    completedAt: createdAt + 1,
+    status: 'complete'
+  })
+
+  const sessionOf = (messages: Record<string, unknown>[]): PersistedChatSession =>
+    ({
+      id: 's-usage',
+      title: 'S',
+      createdAt: 1_000,
+      updatedAt: 2_000,
+      messages
+    }) as unknown as PersistedChatSession
+
+  it('groups a period by the model recorded on each turn, largest spend first', () => {
+    const now = 10 * 86_400_000
+    const session = sessionOf([
+      attributed(
+        'm1',
+        { inputTokens: 100, cacheTokens: 0, outputTokens: 20 },
+        now - 1_000,
+        'model-a',
+        'builtin'
+      ),
+      attributed(
+        'm2',
+        { inputTokens: 30, cacheTokens: 10, outputTokens: 5 },
+        now - 2_000,
+        'model-a',
+        'builtin'
+      ),
+      attributed(
+        'm3',
+        { inputTokens: 500, cacheTokens: 0, outputTokens: 50 },
+        now - 3_000,
+        'model-b',
+        'builtin'
+      )
+    ])
+    const breakdown = selectTokenUsageByModel(buildTokenUsageAnalytics([session], now), 'all')
+
+    expect(breakdown.models.map((point) => point.model)).toEqual(['model-b', 'model-a'])
+    expect(breakdown.models[1]).toMatchObject({
+      model: 'model-a',
+      provider: 'builtin',
+      turns: 2,
+      inputTokens: 130,
+      cacheTokens: 10,
+      outputTokens: 25,
+      totalTokens: 165
+    })
+    expect(breakdown.unattributedTurns).toBe(0)
+  })
+
+  it('counts turns that arrived without a model instead of inventing an “unknown” row', () => {
+    const now = 10 * 86_400_000
+    const session = sessionOf([
+      attributed(
+        'm1',
+        { inputTokens: 10, cacheTokens: 0, outputTokens: 1 },
+        now - 1_000,
+        'model-a'
+      ),
+      attributed('m2', { inputTokens: 40, cacheTokens: 0, outputTokens: 2 }, now - 2_000)
+    ])
+    const breakdown = selectTokenUsageByModel(buildTokenUsageAnalytics([session], now), 'all')
+
+    expect(breakdown.models).toHaveLength(1)
+    expect(breakdown.models[0].model).toBe('model-a')
+    expect(breakdown.unattributedTurns).toBe(1)
+    expect(breakdown.unattributedTokens).toBe(42)
+  })
+
+  it('respects the selected period', () => {
+    const now = 10 * 86_400_000
+    const session = sessionOf([
+      attributed(
+        'm1',
+        { inputTokens: 10, cacheTokens: 0, outputTokens: 1 },
+        now - 1_000,
+        'model-a'
+      ),
+      attributed(
+        'm2',
+        { inputTokens: 90, cacheTokens: 0, outputTokens: 9 },
+        now - 40 * 86_400_000,
+        'model-b'
+      )
+    ])
+    const analytics = buildTokenUsageAnalytics([session], now)
+
+    expect(selectTokenUsageByModel(analytics, 'today').models.map((point) => point.model)).toEqual([
+      'model-a'
+    ])
+    expect(selectTokenUsageByModel(analytics, 'all').models).toHaveLength(2)
   })
 })
