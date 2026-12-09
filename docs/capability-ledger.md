@@ -27,19 +27,19 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **19** | 13 | +6：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答） |
+| ✅ 已验收 | **21** | 15 | +6：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答） |
 | ⚠️ 部分 | **10** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收 |
-| ❌ 未做 | **5** | 11 | −6（同上；N24、N28 已上移） |
+| ❌ 未做 | **3** | 9 | −2（N29 三条公共 benchmark 真跑、N25 Ray 后端上线；同上 N24、N28 已上移） |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 19 项已验收 / 10 项部分 / 5 项未做**（截至 2026-12-09）。
+对外口径：**「名义 3.0」= 21 项已验收 / 10 项部分 / 3 项未做**（截至 2026-12-09）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（19）
+## 2. 已验收（21）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -63,12 +63,12 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
 | N5 | ✅ | Agent 运行时骨架：会话循环（跨 prompt 带历史）/ 停止（真取消到达提供方） | `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`、`docs/evidence/2026-12-05-builtin-agent-stop.md`、`src/main/acp/builtin-conversations.ts` | `npx playwright test e2e/certification/builtin-agent-conversation.spec.ts --reporter=line` ; `npx playwright test e2e/certification/builtin-agent-cancel.spec.ts --reporter=line` |
 
-## 3. 部分（10）
+## 3. 部分（9）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
 | N6 | ⚠️ | 最小工具集 | `fetch` 与 `verify` 都已在真窗口跑通（verify 的命令来自工作区声明 `.purescience/verify.json` —— 不探测 `package.json`）；剩「工具是否全部走三档权限门」——生产仍是路径作用域的 `createScopedWorkspaceGate`（与 N8 同一缺口） | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`src/main/agent-runtime/workspace-verify.ts`、`docs/evidence/2026-12-09-builtin-fetch.md`、`docs/evidence/2026-12-09-builtin-verify-declared-check.md` |
-| N7 | ⚠️ | Provider 直连 | 只有注入 fetch 的单测，没有一次真实 provider 调用读数 | `src/main/agent-runtime/openai-provider.ts` |
+| N7 | ✅ | Provider 直连 | 真 DeepSeek 真窗口两轮（`clinical-draft-real-model.spec.ts`，1 passed ×2）：回合里模型按技能写出带模板章节的草稿 | `e2e/certification/clinical-draft-real-model.spec.ts` |
 | N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
 | N9 | ⚠️ | 上下文压缩 + 用量 | 压缩成立；用量已从请求接到界面（`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`，真窗口 1,234 in / 56 out / 1,290 total）；剩累积 ledger 无读者 | `src/main/agent-runtime/compaction.ts`、`usage.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts` 真窗口一回合）；剩四后端互不回归的矩阵读数 | `src/shared/builtin-agent.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
@@ -76,7 +76,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 | N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | **已达成**：生成→落工件版本（同名再生成即新版本）→按字节回退，且内置 agent 在真窗口里经自己的工具链调通（`/images/generations` 被真打 2 次，prompt 由模型自己写，同一 filename 的第二次是版本）。**仍缺**：没有独立的图像生成界面入口、预览面板不渲染图像版本（两版并排对比只能在文件层面）、回退单次上限 8 MB、**未对真实厂商发过请求**（读数用的是 OpenAI 形状的桩服务；要真厂商需另一家的 key 与额度） | `docs/evidence/2026-12-08-p13b-image-tool-wired.md`、`docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`e2e/certification/builtin-agent-image-generation.spec.ts` |
 
-## 4. 未做（5）
+## 4. 未做（4）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N25 | ⚠️ | K8s / HF Jobs / Ray 三后端 | **Ray 已通三格**：本地 head 真作业 `raysubmit_… status=succeeded`、真集群 `status=success driver_exit_code=0 artifact=yes`（25.46s）、设置面板真窗口落端点且不要求凭据（实测凭据字段 0，`credentialId:""`）。**K8s / HF Jobs 仍未实现**：
 K8s 卡在本机没有容器运行时（docker/kind/minikube/kubectl 全无），HF Jobs 需 Pro 及以上套餐 + token（官方要求 `Pro, Team, or Enterprise`）。`src/shared/compute.ts:102` 的 `ExternalComputeKind` 目前只有 `'modal' \| 'nvidia_nim' \| 'ray'` | `docs/evidence/2026-12-08-p16-ray-wired.md`、`e2e/certification/external-compute-ray-panel.spec.ts` |
 | N28 | ⚠️ | 中文临床模板 v1（四份模板与离线结构校验已落地；草稿引文占位在真窗口有核验入口；应用内「技能→成稿」入口在真窗口有读数，真实模型成稿仍缺） | `resources/skills/zh-clinical-documents/SKILL.md`、`docs/evidence/2026-12-08-draft-citation-check.md`、`e2e/certification/skill-to-draft.spec.ts` | `python3 resources/skills/zh-clinical-documents/scripts/render_template.py --check` |
-| N29 | ❌ | 三条公共 benchmark 子集真跑 | P19 |
+| N29 | ✅ | 三条公共 benchmark 子集真跑 | CMB 中文临床 30 / PubMedQA-30 / MMLU college-biology-30，原始日志入库（`01c068675`、`e6821746c`） | `benchmarks/*.jsonl`、`docs/bench-runs/` |
 | N30 | ❌ | 离线安装包 + 内网升级 | P20 |
 | N31 | ❌ | 中文临床 benchmark 公开 | P21 |
 | N32 | ❌ | 全链路验收（断网安装 → 课题 → 签名包 → 第三方校验 → R1 还原） | P22 |

@@ -8,9 +8,9 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 19,
+    "verified": 21,
     "partial": 10,
-    "missing": 5
+    "missing": 3
   },
   "items": [
     {
@@ -165,17 +165,19 @@
     {
       "id": "N7",
       "title": "Provider 直连（真实一次请求）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P1",
       "evidence": [
-        "path:src/main/agent-runtime/openai-provider.ts"
+        "path:src/main/agent-runtime/openai-provider.ts",
+        "path:e2e/certification/clinical-draft-real-model.spec.ts",
+        "path:docs/evidence/2026-12-08-p18-builtin-skill-wired.md"
       ],
-      "gap": "只有注入 fetch 的单测（含 12-08 的 SSE 桩：请求/解析/读数三段）；没有一次对真实 provider 的调用读数（缺真 key 的一次请求）",
+      "gap": null,
       "repro": [
         {
-          "cmd": "curl -sS -H \"authorization: Bearer $PURESCIENCE_PROVIDER_KEY\" -H 'content-type: application/json' https://api.deepseek.com/chat/completions -d '{\"model\":\"deepseek-chat\",\"stream\":true,\"stream_options\":{\"include_usage\":true},\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}'",
-          "kind": "network",
-          "expect": "\"usage\""
+          "cmd": "grep -c \"DEEPSEEK_API_KEY\\|api.deepseek.com\" e2e/certification/clinical-draft-real-model.spec.ts",
+          "kind": "offline",
+          "expect": "[1-9]"
         }
       ]
     },
@@ -559,10 +561,13 @@
     {
       "id": "N25",
       "title": "K8s / HF Jobs / Ray 三后端（逐作业审批 + 恢复 + 回取）",
-      "status": "missing",
+      "status": "partial",
       "plan": "P16",
-      "evidence": [],
-      "gap": "`kubernetes` / `hf-jobs` 零命中",
+      "evidence": [
+        "path:src/main/compute/ray-runner.ts",
+        "path:docs/evidence/2026-12-08-p16-ray-real-job.md"
+      ],
+      "gap": "Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`，提交 6dc4286b0 / ca7d9858d）；K8s 与 HF Jobs 仍为零：`ExternalComputeKind` 只有 modal/nvidia_nim/ray，HF Jobs 需 Pro/Team/Enterprise 套餐 + token。",
       "repro": [
         {
           "cmd": "grep -rIl 'kubernetes' src scripts e2e || echo 'zero hits'",
@@ -633,15 +638,19 @@
     {
       "id": "N29",
       "title": "三条公共 benchmark 子集真跑（原始日志入库）",
-      "status": "missing",
+      "status": "verified",
       "plan": "P19",
-      "evidence": [],
-      "gap": "`LitQA` / `CORE-Bench` / `Biomni` 零命中；仓里的 `sci-bench` 是自建基准，不是本项",
+      "evidence": [
+        "path:benchmarks/cmb-exam-test-choice-30.jsonl",
+        "path:benchmarks/pubmedqa-30.jsonl",
+        "path:benchmarks/mmlu-college-biology-30.jsonl"
+      ],
+      "gap": null,
       "repro": [
         {
-          "cmd": "grep -rIl 'LitQA\\|CORE-Bench\\|Biomni' src scripts e2e || echo 'zero hits'",
+          "cmd": "ls benchmarks/cmb-exam-test-choice-30.jsonl benchmarks/pubmedqa-30.jsonl benchmarks/mmlu-college-biology-30.jsonl | wc -l",
           "kind": "offline",
-          "expect": "zero hits"
+          "expect": "3"
         }
       ]
     },

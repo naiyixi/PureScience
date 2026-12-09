@@ -17,29 +17,27 @@
 > 2026-12-09 变动：**N5（跨 prompt 不带会话历史）已修**（`fabe97127` 带上历史、`f655fcac5` 修事件归属，
 > 真窗口读数在 `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`），能力台账同步改为 ✅
 > ⇒ 按「已验收项不得继续以限制出现」的规则从本表**移出**（不是判它「未变」，也不把 12-09 的修复算进
-> v3.1.1）。下表因此是 15 条。
+> v3.1.1）。下表因此是 13 条。
 
 ## 一、本轮复核
 
 | id | 已知限制 | 结论 | 这次看到什么 | 依据 |
 | --- | --- | --- | --- | --- |
-| N6 | 最小工具集没有 `fetch` | 未变 | `src/main/agent-runtime/tools.ts` 仍注册 9 个工具，没有 `fetch` | `docs/capability-ledger.json` |
-| N7 | Provider 直连没有一次真实请求的读数 | 未变 | 仍只有注入 fetch 的单测；补这条读数要一次真 key，本机没有，按「未复核」记 | `docs/capability-ledger.json` |
-| N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产仍传 `createScopedWorkspaceGate(cwd)`，三档与 `ApprovalRequester` 仍无调用方 | `docs/capability-ledger.json` |
-| N9 | 用量统计只剩累积 ledger 没人读（请求到界面已接通） | 收窄 | 三处断点接成一条链：请求带 `stream_options.include_usage`、runner 按模型步累加、stop 事件带 `turnUsage`；真窗口 `builtin-agent-usage.spec.ts` **1 passed**，弹层读数 1,234 in / 56 out / 1,290 total。仍缺跨回合累积视图的读者（`UsageLedger` 仍未接线） | `e2e/certification/builtin-agent-usage.spec.ts`、`docs/evidence/2026-12-08-builtin-turn-usage.md` |
-| N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 收窄 | 开关打开后的窗口路径已有读数：`builtin-agent-usage.spec.ts` 把 builtin 置 100% 后在真窗口跑完一回合并读出用量（1 passed）。仍缺「与四个外部后端互切、互不回归」的矩阵读数 | `e2e/certification/builtin-agent-usage.spec.ts` |
-| N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | `importAnyway` / `proceedUnverified` 零命中 | `docs/capability-ledger.json` |
-| N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | `prisma/schema.prisma` 仍无复现等级列；R3 仍被 `no-third-party-attestation` 挡住 | `docs/capability-ledger.json` |
-| N22 | 图像生成没有界面入口，图像版本不能并排对比 | 未变 | 渲染层 `generateImage` / `imageGeneration` 零命中；对比仍只在文件层面 | `docs/capability-ledger.json` |
-| N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 12-06 上移为「部分」后无改动；判据仍缺读数 | `docs/capability-ledger.json` |
-| N25 | K8s / HF Jobs / Ray 三后端不存在 | 未变 | `grep -rl 'hf-jobs' src` 零命中 | `docs/capability-ledger.json` |
-| N28 | 中文临床文档模板：真实模型读技能正文并写成稿这一步没有读数（应用内链路已有真窗口读数） | 收窄 | 应用内「技能 → 成稿」入口在真窗口读出（`skill-to-draft.spec.ts` `1 passed`：`/` 选技能 → chip → 该回合提示带技能名 → 成稿是模板本身 16 章 / 11 处占位 / 6 键，核验 0 linked · 6 not linked）。仍缺真实模型的一次读数（夹具提供方，需真 key） | `resources/skills/zh-clinical-documents/templates/contract.json`、`docs/evidence/2026-12-08-draft-citation-check.md`、`e2e/certification/skill-to-draft.spec.ts` |
-| N29 | 三条公共 benchmark 子集没有真跑 | 未变 | 全仓（除本台账自身）`LitQA` / `CORE-Bench` 零命中 | `docs/capability-ledger.json` |
-| N30 | 离线安装包与内网升级不存在 | 未变 | `airgap` / `air-gapped` 在 `src`、`scripts`、`.github` 零命中 | `docs/capability-ledger.json` |
-| N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与基线分 | `docs/capability-ledger.json` |
-| N32 | 全链路验收没有一次贯通读数 | 未变 | 分段能力仍未接成一条，贯通读数依旧不存在 | `docs/capability-ledger.json` |
+| N6 | 最小工具集没有 `fetch` | 收窄 | `fetch` 与 `verify` 都已上岗并有真窗口读数（提交 d03bf3d7a、e0895f3f6）；仍欠与四个外部后端工具面等价的对照矩阵。 | `docs/capability-ledger.json` |
+| N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产组合仍是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方。 | `docs/capability-ledger.json` |
+| N9 | 用量统计只剩累积 ledger 没人读（请求到界面已接通） | 收窄 | 用量从请求接到界面：`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`（真窗口读数 Input 1,234 / Output 56 / Total 1,290）；仍缺跨回合累积视图的读者。 | `e2e/certification/builtin-agent-usage.spec.ts`、`docs/evidence/2026-12-08-builtin-turn-usage.md` |
+| N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 收窄 | 开关打开后的窗口路径已有读数（`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；仍缺与四个外部后端互切的矩阵读数。 | `e2e/certification/builtin-agent-usage.spec.ts` |
+| N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | 仍没有「验签失败也可以未验证姿态导入」这条路径（`importAnyway` / `proceedUnverified` 零命中）。 | `docs/capability-ledger.json` |
+| N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | 分级仍不落库，R3 仍不可达；本版新增一条实测结论：`request.declaredComparison` 全应用无赋值 ⇒ R2 对任何用户结构上不可达（docs/evidence/2026-12-08-p11r2-bytes-match-gap.md）。 | `docs/capability-ledger.json` |
+| N22 | 图像生成没有界面入口，图像版本不能并排对比 | 收窄 | `generate_image` 已接进内置 agent（工具按「能不能真的工作」决定是否注册，提交 78c6c6a74）；仍缺界面入口、预览面板不渲染图像版本、且未向真厂商发过请求。 | `docs/capability-ledger.json` |
+| N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 虚拟化与 V8 缓存已落地；长任务与 DOM 上限仍缺读数，主进程启动归因仍待运行时探针。 | `docs/capability-ledger.json` |
+| N25 | K8s / HF Jobs / Ray 三后端不存在 | 收窄 | Ray 后端已通：真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度路径读数 `status=success exit=0 artifact=yes`（6dc4286b0、ca7d9858d）；K8s 与 HF Jobs 仍为零（`ExternalComputeKind` 只有 modal/nvidia_nim/ray）。 | `docs/capability-ledger.json` |
+| N28 | 中文临床文档模板：真实模型读技能正文并写成稿这一步没有读数（应用内链路已有真窗口读数） | 收窄 | 真实模型读技能正文并成稿已有读数：真 DeepSeek 真窗口连续两轮 1 passed，四个章标题为 `templates/01-protocol.md` 原话、占位符保留（docs/evidence/2026-12-08-p18-builtin-skill-wired.md）；范围限于前四章，整份 16 章受回合预算限制。 | `resources/skills/zh-clinical-documents/templates/contract.json`、`docs/evidence/2026-12-08-draft-citation-check.md`、`e2e/certification/skill-to-draft.spec.ts` |
+| N30 | 离线安装包与内网升级不存在 | 未变 | 公开产物一侧有读数：v3.1.1 dmg 篡改后应用层 `codesign/spctl` exit 1、映像层 `hdiutil attach` exit 1；断网首启仍未能证明（判定来自 syspolicyd 缓存），内网升级仍缺一个更高版本的签名包。 | `docs/capability-ledger.json` |
+| N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与公开基线分；仓里的 `benchmarks/*.jsonl` 是跑公共子集的原始日志，不等于本项交付物。 | `docs/capability-ledger.json` |
+| N32 | 全链路验收没有一次贯通读数 | 未变 | 没有一次贯通的真机读数；分段能力里 N30 的断网安装仍未证明、内网升级未做。 | `docs/capability-ledger.json` |
 
-合计：**15 条** —— 12 未变 · 3 收窄 · 0 已修。本表只列仍未验收的条目；复核之后修掉的那一条（N5）已移出，能力台账同时是 ✅。
+合计：**13 条** —— 7 未变 · 6 收窄 · 0 已修。本表只列仍未验收的条目；复核之后修掉的那一条（N5）已移出，能力台账同时是 ✅。
 
 ## 二、这一栏不做什么
 

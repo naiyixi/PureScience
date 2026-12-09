@@ -29,6 +29,8 @@ const limitations = (): Ledger => JSON.parse(read('docs/known-limitations.json')
 const capabilities = (): Capabilities =>
   JSON.parse(read('docs/capability-ledger.json')) as Capabilities
 const changelog = (): string => read('CHANGELOG.md')
+// 版本从 package.json 取：写死版本会让每次发版都变成"改测试"，而不是"改台账"。
+const releaseVersion = (): string => (JSON.parse(read('package.json')) as { version: string }).version
 
 const judge = (
   overrides: Record<string, unknown> = {}
@@ -36,7 +38,7 @@ const judge = (
   reviewLimitations({
     limitations: limitations(),
     capabilities: capabilities(),
-    version: '3.1.1',
+    version: releaseVersion(),
     changelog: changelog(),
     exists: () => true,
     isAncestor: () => true,
@@ -57,14 +59,14 @@ describe('the shipped review ledger', () => {
       .items.map((item: { id: string }) => item.id)
       .sort()
     expect(reviewed).toEqual(open)
-    expect(reviewed.length).toBe(15)
+    expect(reviewed.length).toBe(limitations().items.length)
   })
 
   it('passes for the version it was written for, with real commits resolved from this repository', () => {
     const result = reviewLimitations({
       limitations: limitations(),
       capabilities: capabilities(),
-      version: '3.1.1',
+      version: releaseVersion(),
       changelog: changelog(),
       exists: (relative: string): boolean => {
         try {
@@ -78,7 +80,9 @@ describe('the shipped review ledger', () => {
     } as never)
     expect(result.errors).toEqual([])
     expect(result.ok).toBe(true)
-    expect(result.counts).toEqual({ unchanged: 12, narrowed: 3, fixed: 0 })
+    const expected = { unchanged: 0, narrowed: 0, fixed: 0 } as Record<string, number>
+    for (const item of limitations().items) expected[(item as { verdict: string }).verdict] += 1
+    expect(result.counts).toEqual({ unchanged: expected.unchanged, narrowed: expected.narrowed, fixed: expected.fixed })
   })
 
   it('matches the human-readable table row for row', () => {
@@ -92,15 +96,19 @@ describe('the shipped review ledger', () => {
     const label: Record<string, string> = { unchanged: '未变', narrowed: '收窄', fixed: '已修' }
     expect([...rows.keys()].sort()).toEqual(ledger.map((item) => item.id).sort())
     for (const item of ledger) expect(rows.get(item.id), item.id).toBe(label[item.verdict])
-    expect(markdown).toContain('12 未变 · 3 收窄 · 0 已修')
+    const tally = { 未变: 0, 收窄: 0, 已修: 0 } as Record<string, number>
+    for (const item of ledger) tally[label[item.verdict]] += 1
+    expect(markdown).toContain(`${tally['未变']} 未变 · ${tally['收窄']} 收窄 · ${tally['已修']} 已修`)
   })
 
   it('agrees with the CHANGELOG block the release page is composed from', () => {
-    const block = parseChangelogReview(changelog(), '3.1.1')
+    const block = parseChangelogReview(changelog(), releaseVersion())
     expect(block).not.toBeNull()
-    expect(block?.date).toBe('2026-12-08')
-    expect(block?.rows.size).toBe(15)
-    expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(3)
+    expect(block?.date).toBe(String((limitations().items[0] as { reviewedOn: string }).reviewedOn))
+    expect(block?.rows.size).toBe(limitations().items.length)
+    expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(
+      limitations().items.filter((item) => (item as { verdict: string }).verdict === 'narrowed').length
+    )
   })
 })
 
@@ -119,7 +127,7 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
   it('names a row reviewed for a different version', () => {
     const result = judge({ limitations: withItem({ reviewedAt: '3.1.0' }) })
     expect(result.ok).toBe(false)
-    expect(result.errors.join('\n')).toContain('N6 was reviewed at v3.1.0, not v3.1.1')
+    expect(result.errors.join('\n')).toContain(`N6 was reviewed at v3.1.0, not v${releaseVersion()}`)
   })
 
   it('refuses an `已修` with no commit, and one whose commit is not on this tree', () => {
@@ -147,7 +155,7 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
       id: 'N1',
       limitation: '已经验收的能力不该继续以限制出现',
       verdict: 'unchanged',
-      reviewedAt: '3.1.1',
+      reviewedAt: releaseVersion(),
       reviewedOn: '2026-12-08',
       note: 'a row that must be rejected',
       evidence: ['path:docs/capability-ledger.json']
@@ -179,16 +187,23 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
   it('refuses a CHANGELOG without the review block, and one that disagrees', () => {
     const without = changelog().replace(/### 已知限制复核[\s\S]*?\n## v3\.1\.0/, '\n## v3.1.0')
     expect(judge({ changelog: without }).errors.join('\n')).toContain(
-      'CHANGELOG.md has no 已知限制复核 block for v3.1.1'
+      `CHANGELOG.md has no 已知限制复核 block for v${releaseVersion()}`
     )
-    const disagreeing = changelog().replace('- N6：未变', '- N6：收窄')
+    // 上面那行「未变」的条目随版本变化，所以这里按台账现况挑一个，而不是写死 N6。
+    const unchanged = limitations().items.find(
+      (item) => (item as { verdict: string }).verdict === 'unchanged'
+    ) as { id: string } | undefined
+    expect(unchanged, '台账里至少要有另一条「未变」才测得出分歧').toBeTruthy()
+    const id = unchanged!.id
+    const disagreeing = changelog().replace(`- ${id}：未变`, `- ${id}：收窄`)
+    expect(disagreeing).not.toBe(changelog())
     expect(judge({ changelog: disagreeing }).errors.join('\n')).toContain(
-      'CHANGELOG says N6 is narrowed, the ledger says unchanged'
+      `CHANGELOG says ${id} is narrowed, the ledger says unchanged`
     )
-    const redated = changelog().replace('（v3.1.1 · 2026-12-08）', '（v3.1.1 · 2026-12-09）')
-    expect(judge({ changelog: redated }).errors.join('\n')).toContain(
-      'CHANGELOG dates the review 2026-12-09, N6 says 2026-12-08'
-    )
+    const heading = `（v${releaseVersion()} · ${(limitations().items[0] as { reviewedOn: string }).reviewedOn}）`
+    const redated = changelog().replace(heading, `（v${releaseVersion()} · 2026-12-10）`)
+    expect(redated).not.toBe(changelog())
+    expect(judge({ changelog: redated }).errors.join('\n')).toContain('CHANGELOG dates the review 2026-12-10')
   })
 })
 
