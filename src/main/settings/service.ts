@@ -1538,6 +1538,10 @@ class SettingsService {
     return this.skills.skillNudgeNamesForIds(ids)
   }
 
+  async skillBodiesForIds(ids: string[]): Promise<Array<{ name: string; body: string }>> {
+    return this.skills.skillBodiesForIds(ids)
+  }
+
   async codexSkillDescriptorsForIds(
     ids: string[],
     codexHome: string | undefined

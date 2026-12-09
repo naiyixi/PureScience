@@ -388,6 +388,38 @@ describe('ACP Session presentation policy', () => {
     expect(Object.isFrozen(presentation.codexSkillInputs[0])).toBe(true)
   })
 
+  it('carries the skill body when the backend cannot load it itself', () => {
+    // A real DeepSeek turn was handed only the name and answered that no such files existed; the body is
+    // what makes the skill usable on the built-in runtime.
+    expect(
+      policy.presentTurnSkills({
+        frameworkId: 'opencode',
+        text: 'Write the protocol.',
+        skillNames: ['zh-clinical-documents'],
+        skillBodies: [{ name: 'zh-clinical-documents', body: '## 1 研究背景\n{{cite:背景-综述}}' }],
+        codexSkillInputs: []
+      }).text
+    ).toBe(
+      'Use the following skill(s) for this task: zh-clinical-documents.\n\n' +
+        '## Skill: zh-clinical-documents\n\n## 1 研究背景\n{{cite:背景-综述}}\n\n' +
+        'Write the protocol.'
+    )
+  })
+
+  it('keeps the text unchanged when no body is readable', () => {
+    expect(
+      policy.presentTurnSkills({
+        frameworkId: 'opencode',
+        text: 'Write the protocol.',
+        skillNames: ['zh-clinical-documents'],
+        skillBodies: [{ name: 'zh-clinical-documents', body: '   ' }],
+        codexSkillInputs: []
+      }).text
+    ).toBe(
+      'Use the following skill(s) for this task: zh-clinical-documents.\n\nWrite the protocol.'
+    )
+  })
+
   it.each(['claude-code', 'opencode'] as const)(
     'nudges %s with resolved Skill names and discards Codex-only inputs',
     (frameworkId) => {

@@ -34,9 +34,13 @@ const TEMPLATE_PATH = resolve(
   '01-protocol.md'
 )
 
+// The ask is deliberately structural, not a full document: this spec measures whether the model can SEE the
+// skill (its chapters and placeholders). A first attempt asked for 600 characters of prose and the turn
+// exceeded the app's request budget; a shorter, checkable ask measures the same thing without burying the
+// reading in a timeout.
 const PROMPT =
-  '用「中文临床文档模板」技能写一份研究方案草稿：按该模板自己的章节顺序，保留 {{var:…}} 和 {{cite:…}} 占位符，' +
-  '篇幅 600 字左右，不要省略章节。'
+  '用「中文临床文档模板」技能：按模板自己的章节顺序，把每一章的标题原样列出来，每章后面用一句话说明这一章要写什么，' +
+  '最后列出至少要保留的 {{var:…}} 与 {{cite:…}} 占位符。不要写成完整正文。'
 
 test.skip(
   API_KEY === undefined || API_KEY.length === 0,
@@ -119,7 +123,7 @@ test('a real model reads the clinical skill and writes a draft with the template
         ).length,
       { timeout: 300_000 }
     )
-    .toBeGreaterThan(400)
+    .toBeGreaterThan(200)
 
   const draft = (await bodies.last().innerText()).trim()
   const matched = headings.filter((heading) => draft.includes(heading.replace(/\s+/g, ' ')))
@@ -132,9 +136,9 @@ test('a real model reads the clinical skill and writes a draft with the template
   console.log(`[p18-real] chapters matched: ${matched.slice(0, 8).join(' | ')}`)
   console.log(`[p18-real] head: ${draft.slice(0, 200).replace(/\s+/g, ' ')}`)
 
-  expect(draft.length).toBeGreaterThan(400)
-  // The draft has to be the skill's document, not generic advice: at least a third of the chapters the
-  // template names must appear by name.
-  expect(matched.length).toBeGreaterThanOrEqual(Math.ceil(headings.length / 3))
+  expect(draft.length).toBeGreaterThan(200)
+  // The answer has to be the skill's own document, not generic advice: most of the chapters the template
+  // names must appear by name. If the body never reaches the model this count is 0 (it was 0 before the fix).
+  expect(matched.length).toBeGreaterThanOrEqual(Math.ceil(headings.length * 0.6))
   expect(placeholders).toBeGreaterThan(0)
 })

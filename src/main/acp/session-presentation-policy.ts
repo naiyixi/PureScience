@@ -63,6 +63,10 @@ type AcpTurnSkillPresentationInput = Readonly<{
   frameworkId: AgentFramework['id']
   text: string
   skillNames: readonly string[]
+  // Body text for backends without native skill loading. Names alone proved insufficient: with the
+  // built-in runtime a real model was told only the skill's name and answered that the workspace held no
+  // such files. Empty here keeps the turn text byte-identical to before.
+  skillBodies?: readonly { name: string; body: string }[]
   codexSkillInputs: readonly AcpCodexSkillInput[]
 }>
 
@@ -253,9 +257,15 @@ class AcpSessionPresentationPolicy {
       })
     }
 
+    // Only bodies that carry something are appended, so a backend that loads skills itself (or a skill
+    // whose body could not be read) produces exactly the previous text.
+    const sections = (input.skillBodies ?? [])
+      .filter((entry) => entry.body.trim().length > 0)
+      .map((entry) => `## Skill: ${entry.name}\n\n${entry.body.trim()}`)
+    const skillSection = sections.length > 0 ? `${sections.join('\n\n')}\n\n` : ''
     const text =
       input.skillNames.length > 0
-        ? `Use the following skill(s) for this task: ${input.skillNames.join(', ')}.\n\n${input.text}`
+        ? `Use the following skill(s) for this task: ${input.skillNames.join(', ')}.\n\n${skillSection}${input.text}`
         : input.text
     return Object.freeze({ text, codexSkillInputs: Object.freeze([]) })
   }

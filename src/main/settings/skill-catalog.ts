@@ -1,4 +1,4 @@
-import { readdir, realpath } from 'node:fs/promises'
+import { readdir, readFile, realpath } from 'node:fs/promises'
 import { evaluateSkillDescription } from '../skills/skill-eval-service'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -198,6 +198,34 @@ class SkillCatalogModule {
     return ids.filter(
       (id) => disabled.has(id) || !isProvisionableSkill(byId.get(id)?.provenance, id, allowed)
     )
+  }
+
+  // The built-in runtime has no native skill loading: the only thing that ever reached the model was the
+  // skill's NAME (see session-presentation-policy `presentTurnSkills`). A real DeepSeek turn answered
+  // "工作区是完全空的 … find 也没有找到任何技能/模板文件" — the chapters and placeholders it was asked to
+  // follow were never in front of it. This returns the SKILL.md text so that turn can carry it. Capped,
+  // because a skill body is prose for the model, not a document to paste wholesale into a 200k context.
+  async skillBodiesForIds(ids: string[]): Promise<Array<{ name: string; body: string }>> {
+    const byId = new Map((await this.catalog()).map((skill) => [skill.id, skill] as const))
+    const perSkillLimit = 12_000
+    const totalLimit = 24_000
+    const result: Array<{ name: string; body: string }> = []
+    let used = 0
+    for (const id of [...new Set(ids)]) {
+      const skill = byId.get(id)
+      if (!skill) continue
+      const raw = await readFile(join(skill.sourceDir, 'SKILL.md'), 'utf8').catch(() => undefined)
+      if (!raw) continue
+      const trimmed = raw.trim()
+      if (trimmed.length === 0) continue
+      const room = Math.min(perSkillLimit, totalLimit - used)
+      if (room <= 0) break
+      const body =
+        trimmed.length > room ? `${trimmed.slice(0, room)}\n\n… (skill body truncated)` : trimmed
+      used += body.length
+      result.push({ name: skill.source === 'featured' ? skill.id : skill.name, body })
+    }
+    return result
   }
 
   async skillNudgeNamesForIds(ids: string[]): Promise<string[]> {

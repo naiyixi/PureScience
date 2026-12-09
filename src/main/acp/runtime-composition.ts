@@ -430,6 +430,7 @@ const createAcpRuntime = ({
         skills: {
           needForceLoad: (ids) => settingsService.skillsNeedingForceLoad(ids),
           namesForIds: (ids) => settingsService.skillNudgeNamesForIds(ids),
+          bodiesForIds: (ids) => settingsService.skillBodiesForIds(ids),
           descriptorsForIds: (ids, codexHome) =>
             settingsService.codexSkillDescriptorsForIds(ids, codexHome),
           catalogForCodexHome: (codexHome) => settingsService.codexSkillCatalog(codexHome),

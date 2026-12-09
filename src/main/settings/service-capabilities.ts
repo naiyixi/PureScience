@@ -15,6 +15,8 @@ export type AcpSettingsCapabilities = Pick<
   | 'resolveFunctionModelTarget'
   | 'skillsNeedingForceLoad'
   | 'skillNudgeNamesForIds'
+  // Skill bodies, for the backends that have no native skill loading (the built-in runtime).
+  | 'skillBodiesForIds'
   | 'codexSkillDescriptorsForIds'
   | 'codexSkillCatalog'
   | 'getConversationSkillImportEnabled'

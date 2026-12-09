@@ -14,6 +14,9 @@ const SKILL_SELECTION_FUNCTION_ID: FunctionModelId = 'skill-selection'
 type AcpTurnSkillHooks = Readonly<{
   needForceLoad: (ids: string[]) => Promise<string[]>
   namesForIds: (ids: string[]) => Promise<string[]>
+  /** Skill bodies, for backends that cannot load a skill from disk themselves. Optional so a caller that
+   * only knows names keeps working; when absent the turn carries names only, as before. */
+  bodiesForIds?: (ids: string[]) => Promise<Array<{ name: string; body: string }>>
   descriptorsForIds?: (
     ids: string[],
     codexHome: string | undefined
@@ -131,11 +134,25 @@ class AcpTurnSkillOwner {
       input.frameworkId !== 'codex' && state.selectedSkillIds.length > 0 && this.options.skills
         ? await this.options.skills.namesForIds([...state.selectedSkillIds])
         : []
+    const skillBodies =
+      input.frameworkId !== 'codex' && skillNames.length > 0 && this.options.skills?.bodiesForIds
+        ? await this.options.skills.bodiesForIds([...state.selectedSkillIds])
+        : []
+    // Telemetry for a gap that took three readings to name: "the skill did not reach the model" is either
+    // a name problem, a body problem, or no selection at all, and without this line the three look alike.
+    log.info('turn skill presentation', {
+      frameworkId: input.frameworkId,
+      selected: state.selectedSkillIds.length,
+      names: skillNames.length,
+      bodies: skillBodies.length,
+      bodyChars: skillBodies.reduce((total, entry) => total + entry.body.length, 0)
+    })
     const codexSkillInputs = await this.resolveCodexInputs(state, input)
     const presented = presentation.presentTurnSkills({
       frameworkId: input.frameworkId,
       text: input.promptText,
       skillNames,
+      skillBodies,
       codexSkillInputs
     })
     const guidance =
