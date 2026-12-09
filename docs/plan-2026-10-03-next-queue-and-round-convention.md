@@ -64,8 +64,12 @@
 
 ### 五 下一轮第一步
 
-- ① 闸门：`windows-gate-streak --need 3` 现在 **1/3**（credited `48324050898`）；`48349719015` 的 windows-x64 已绿，
-  下一轮重跑这条 streak 脚本应升到 2/3。**凑满 3/3 后再重建 tag**，别提前。
+- ① 闸门：`windows-gate-streak --need 3` 在 **02:12 已到 3/3 (satisfied)**——credited `48349719015`、
+  `48346722805`、`48324050898`（三条 windows-x64 的 P0 全绿）。⇒ **v3.2.0 可以发了**，但本轮**没有打 tag**：
+  会话正在同一分钟内跑 `Scheduled Regression`(`48368075578`) 与一条 dispatch 的 `Nightly`(`48360120222`)，
+  它才是 3.2.0 的发布方；两边同时推 tag 会落进 `release-<ref>` 的 cancel-in-progress，正是「发版窗口不许并发推送」
+  要避的那种腰斩。**下一轮若会话没发，再由执行器按「同 commit `0a3f64474` 重建 tag」发**，正文用
+  `release-notes.mjs` 生成并回读字节数。
 - ② #32 后半：给 `UsageLedger` 一个读者（N9 缺口）。现状已量：`UsageLedger.snapshot()` / `summaryLines()`
   在 `src/` 里的读者为零（9 个命中全是写入方与单测）；设置页 `TokenUsagePanelContainer` 读 `sessions.loadAll()`
   按 `message.turnUsage` 求和；渲染侧已有 `contextUsageBySession` + `ContextWindowDialog`，是累积读数的自然落点。
