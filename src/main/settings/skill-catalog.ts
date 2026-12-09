@@ -207,8 +207,8 @@ class SkillCatalogModule {
   // because a skill body is prose for the model, not a document to paste wholesale into a 200k context.
   async skillBodiesForIds(ids: string[]): Promise<Array<{ name: string; body: string }>> {
     const byId = new Map((await this.catalog()).map((skill) => [skill.id, skill] as const))
-    const perSkillLimit = 12_000
-    const totalLimit = 24_000
+    const perSkillLimit = 20_000
+    const totalLimit = 40_000
     const result: Array<{ name: string; body: string }> = []
     let used = 0
     for (const id of [...new Set(ids)]) {
@@ -220,12 +220,44 @@ class SkillCatalogModule {
       if (trimmed.length === 0) continue
       const room = Math.min(perSkillLimit, totalLimit - used)
       if (room <= 0) break
+      // SKILL.md says HOW to use a skill; the document a skill actually asks for lives in its own files.
+      // A real model handed only SKILL.md answered that the template did not exist anywhere it could look,
+      // so the files it references travel with it — inlined, capped, and named so the answer can cite them.
+      const files = await this.inlineSkillFiles(skill.sourceDir, Math.max(0, room - trimmed.length))
+      const composed = files ? `${trimmed}\n\n${files}` : trimmed
       const body =
-        trimmed.length > room ? `${trimmed.slice(0, room)}\n\n… (skill body truncated)` : trimmed
+        composed.length > room ? `${composed.slice(0, room)}\n\n… (skill body truncated)` : composed
       used += body.length
       result.push({ name: skill.source === 'featured' ? skill.id : skill.name, body })
     }
     return result
+  }
+
+  /**
+   * `templates/*.md` first (that is what a document skill hands back), then any other `.md` one level down.
+   * Returns '' when the skill has no such files, so a guidance-only skill keeps the previous text.
+   */
+  private async inlineSkillFiles(sourceDir: string, budget: number): Promise<string> {
+    if (budget < 500) return ''
+    const sections: string[] = []
+    let remaining = budget
+    for (const folder of ['templates', 'references'] as const) {
+      const entries = await readdir(join(sourceDir, folder)).catch(() => [] as string[])
+      for (const entry of entries.filter((name) => name.toLowerCase().endsWith('.md')).sort()) {
+        if (remaining < 200) break
+        const text = await readFile(join(sourceDir, folder, entry), 'utf8').catch(() => undefined)
+        if (!text) continue
+        const trimmed = text.trim()
+        if (trimmed.length === 0) continue
+        const slice =
+          trimmed.length > remaining
+            ? `${trimmed.slice(0, remaining)}\n… (file truncated)`
+            : trimmed
+        remaining -= slice.length
+        sections.push(`### ${folder}/${entry}\n\n${slice}`)
+      }
+    }
+    return sections.length > 0 ? `## Files this skill ships\n\n${sections.join('\n\n')}` : ''
   }
 
   async skillNudgeNamesForIds(ids: string[]): Promise<string[]> {
