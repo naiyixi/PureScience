@@ -20448,6 +20448,51 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     expect(runtime.getSnapshot().promptInFlightSessionIds).toEqual([])
   })
 
+  it('scopes a built-in turn’s events to the prompt that asked for them', async () => {
+    // The renderer keys assistant text by `promptMessageId ?? runId ?? sessionId` (stream-segments.ts).
+    // Unscoped, a second text-only built-in turn appends to the first turn's message; measured on a real
+    // window 2026-12-09. ACP turns get the id from the session interaction; a built-in turn takes no lease,
+    // so the runtime has to carry it across explicitly.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-scope'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async () => ({
+        async *run() {
+          yield { kind: 'text-delta', turn: 1, text: 'first answer' }
+        }
+      })
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    await runtime.sendPrompt({
+      sessionId: session.sessionId,
+      text: 'go',
+      provenanceContext: { promptMessageId: 'prompt-message-1' }
+    })
+
+    const published = events.filter(
+      (event) =>
+        event.sessionId === session.sessionId &&
+        (event.kind === 'message' || event.kind === 'tool' || event.kind === 'stop')
+    )
+    expect(published.length).toBeGreaterThanOrEqual(2)
+    expect(published.every((event) => event.promptMessageId === 'prompt-message-1')).toBe(true)
+    expect(published.find((event) => event.kind === 'message')?.text).toBe('first answer')
+  })
+
   it('ends the turn with a stop event, which is what settles the run in the renderer', async () => {
     // Without this the reply renders but the session stays "running" and never flushes to disk: the
     // renderer ends a run on `kind: 'stop'` alone (workspace-events), so ACP turns always emit it.

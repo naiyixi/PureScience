@@ -1144,6 +1144,19 @@ class AcpRuntime {
       : undefined
     if (builtin) {
       this.builtinTurnsInFlight.set(request.sessionId, builtinToken)
+      // A built-in turn takes no session interaction lease, so nothing else scopes its events to the prompt
+      // that asked for them. The renderer keys assistant text by `promptMessageId ?? runId ?? sessionId`
+      // (stream-segments.ts): on the session key, a second text-only turn appends to the first turn's
+      // message — measured on a real window 2026-12-09, two prompts rendered as one paragraph
+      // ("Noted …Earlier you told me…"). Tool rows happened to split the messages, which is why the
+      // tool-turn spec never saw it. Scope every event of the turn the way an ACP turn is scoped.
+      const builtinPromptMessageId = request.provenanceContext?.promptMessageId
+      const publishBuiltin = (event: Omit<AcpRuntimeEvent, 'id' | 'timestamp'>): void =>
+        this.pushEvent(
+          builtinPromptMessageId && !event.promptMessageId
+            ? { ...event, promptMessageId: builtinPromptMessageId }
+            : event
+        )
       try {
         // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
         // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
@@ -1151,7 +1164,7 @@ class AcpRuntime {
           sessionId: request.sessionId,
           promptText: request.text,
           agent: builtin,
-          publish: (event) => this.pushEvent(event),
+          publish: publishBuiltin,
           token: builtinToken
         })
         // The ACP path ends a turn with a `stop` event, and that event is what settles the run in the
