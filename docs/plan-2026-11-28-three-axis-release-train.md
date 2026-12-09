@@ -79,6 +79,31 @@
 7. 有 Release 页的 tag 永不删除；
 8. 每项交付附 `docs/evidence/` 记录（命令 + 输出 + 读数）。
 
+## 3.5 进度快照（2026-12-10，执行器；只记本机/CI 现取到的）
+
+**3.2.0 发布后核验（波 A 收尾）**：页 `Latest`（`publishedAt 2026-12-09T20:42:33Z`）、**17 资产**、
+`RELEASE-CERTIFICATION.json` 的 `sourceSha = 0a3f6447…` 与 `v3.2.0^{commit}` 逐字符相同、
+`SHA256SUMS.txt` 8 条**逐条**等于 GitHub 自己算的 asset `digest`、`version.json` 5 条与摘要一致，
+**镜像 feed 已翻**（`latest-mac.yml` → `version: 3.2.0`，两个 mac zip 在）。见
+`docs/evidence/2026-12-09-wave-a.md` §六。
+
+**N9 的「按模型用量」（波 A 的可用性面）**：模型名随 token 一起落进消息（`AcpTurnTokenUsage` 增可选
+`provider/model`，`runtime-composition` 传 `{provider:'builtin', model}`），设置页新增按模型表（9 语言）；
+不报模型名的后端进「未记录」计数，不造叫 unknown 的假模型行。真窗口
+`builtin-agent-usage.spec.ts` **1 passed (11.9s)**：popover `Input 1,234 / Output 56 / Total 1,290`、
+持久化 `[{model:'probe-model',provider:'builtin'}]`、面板行 `probe-model 1 1,234 0 56 1,290`。
+
+**撤销措辞的假事实**：工具行原先印 `removed (it did not exist before turn N)`，那个 N 是**写入那一 run 内的
+模型步序号**（每个用户轮从 1 重数），而 checkpoint 存储是会话级的 ⇒ 在跨轮撤销（spec 第 7 轮写、第 9 轮撤）
+时读成「会话第 1 轮之前不存在」。改为不带编号的句子并删掉 `CheckpointEntry.turn`（无读者）；
+真窗口 `builtin-agent-tool-turn.spec.ts` **1 passed (33.0s)**。见 `docs/evidence/2026-12-10-undo-turn-number.md`。
+
+**一条被 CI 抓到的时区依赖**：`Windows Full Test` 分片 2/8 与 `Nightly` 的 Verify（ubuntu）都红在
+`token-usage-analytics.test.ts > respects the selected period`（`expected [] to deeply equal ['model-a']`）——
+夹把 `now` 钉在 `10 × 86_400_000`（= 00:00 UTC），UTC runner 上 `now - 1s` 落到前一个本地日。本机
+`TZ=UTC` 复现同一条；夹改本地正午锚点后 **TZ=UTC 5 passed / 本地 5 passed**，`03b41a0fc` 的
+`Windows Full Test` **8/8 success**、`Nightly` 的 `Verify` **success**。
+
 ## 3.5 进度快照（2026-12-08 第三批，只记已逐条核对过的）
 
 **P18 真实模型成稿 ✅（范围写明：前四章）**：内置运行时此前 `owner=0`，技能名/正文/模板三样都进不去；
