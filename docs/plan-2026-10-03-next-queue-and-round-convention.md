@@ -28,31 +28,48 @@
 | 真窗口 `builtin-agent-compaction.spec.ts` | **1 passed (16.4s)**：third read **11,553** 字符、question **45,147 < 48,000**、**2** 处 elided、SENTINEL 六条判据逐字复现 |
 | 变异三处 | 沿用 §四百 §三（各自 1 failed 后还原绿），本轮未重做 |
 
-### 二 主干两条红的定因（具名，都不是代码，也不是本笔）
+### 二 车道读数（`4f8c90fbb`）
+
+| run | 结论 | 读数 |
+| --- | --- | --- |
+| `Windows Full Test` `48349718941` | **✓ 8/8 分片全绿** | 4m33s–8m45s /片，整条 13 分钟 |
+| `Nightly` `48349719015` 的 `Verify` | **✓ 22m0s** | lint + typecheck + 全量 test + package —— **全量测试这一格由 CI 给读数**（本机负载下取不到的那条，不再靠本机） |
+| 同上 `Build linux-x64` | ✓ 5m58s | |
+| 同上 `Build macos-x64` | ✓ 20m53s | P0 一并 |
+| 同上 `Build windows-x64` | ✓ **1h3m25s** | 步骤级：`Run P0 Electron certification` success、`Enforce platform certification` success ⇒ **新 spec 在 Windows P0 里通过** |
+| 同上 `Build macos-arm64` | ✗ 15m2s | `The job was not acquired by Runner of type hosted even after multiple attempts`（**容量，连续第二晚**） |
+| 同上 `publish` | skip | 预期 |
+| 闸门 `windows-gate-streak --need 3` | **1/3** | credited `48324050898`（`0a3f64474` 那条）；`48349719015` / `48346722805` 当时仍在跑 |
+
+⇒ Nightly 这条 run 的红色**只有 macos-arm64 的容量**，其余四个平台全绿；`48346722805`（会话 dispatch）同样红在 macos-arm64（42m17s）。
+
+### 三 主干两条红的定因（具名，都不是代码，也不是本笔）
 
 | run | 失败 | 定因 |
 | --- | --- | --- |
-| Nightly `48324050898`（`0a3f64474`，1h47m） | 仅 `build / Build macos-arm64` | `The job was not acquired by Runner of type hosted even after multiple attempts`（macOS arm64 容量；Verify 38m8s ✓、windows-x64 1h4m ✓、publish skip） |
+| Nightly `48324050898`（`0a3f64474`，1h47m） | 仅 `build / Build macos-arm64` | 同上是托管 runner 容量；Verify 38m8s ✓、windows-x64 1h4m ✓、publish skip |
 | Release `48324051917`（tag `v3.2.0`，28s） | `Release preflight` | `windows gate streak: 0/3 (not yet)`；跳过行是「no windows job / reading=failed / 本 run in_progress」 |
 
 ⇒ **v3.2.0 有 tag 无页，卡在 Windows 闸门**，不是构建失败。会话已 dispatch 一条 Nightly（`48346722805`）攒读数；
 本轮 push 会再给一条 push 读数（Nightly 并发键按 commit，不会顶掉在跑的那条）。
 
-### 三 边界（具名）
+### 四 边界（具名）
 
-1. **全量 vitest 仍未在本机取到绿**：上一轮三次全量失败项互不相同（台账 / `GlobalSearchDialog.test.tsx` / CJK 搜索基准），
-   单独复跑均绿；本轮只取定向 + `scripts/ci` + 真窗口，**不写「全量绿」**。
+1. **全量 vitest 本机仍未取到绿**：上一轮三次全量失败项互不相同（台账 / `GlobalSearchDialog.test.tsx` / CJK 搜索基准），
+   单独复跑均绿；本轮不重跑本机全量，**全量那一格改由 CI `Verify` 给读数**（`48349719015`，22m0s，✓）。
+   本机读数只报定向 + `scripts/ci` + 真窗口三格，不写「本机全量绿」。
 2. 界面那条 `Context compacted` 消息仍未断言（沿用 §四百 边界 2）。
 3. 发版口径：闸门到 3/3 后**在 `0a3f64474` 上重建 tag**（不是移到本笔）—— 3.2.0 的 CHANGELOG 没写本笔，
    移过去就是另一种失真；要含本笔就等 3.2.1。
 
-### 四 下一轮第一步
+### 五 下一轮第一步
 
-- ① 按 40 位 SHA 读 `b6640bfa4` 的两条车道（`Windows Full Test` 分片 8/8；`Nightly` 的 `electron P0 reading`
-  行 —— 新 spec 进 P0），红了先判「失败文件是否本笔碰过」。
-- ② #32 后半：给 `UsageLedger` 一个读者（N9 缺口）。先量现状：设置页现在按 `message.turnUsage` 求和，
-  `UsageLedger.snapshot()` / `summaryLines()` 在 `src/` 里的读者为零（grep 9 个文件全是写入方与单测）。
-- ③ 闸门 3/3 后重建 v3.2.0 的 tag（同 commit，见 §三 3），别重跑单个 job。
+- ① 闸门：`windows-gate-streak --need 3` 现在 **1/3**（credited `48324050898`）；`48349719015` 的 windows-x64 已绿，
+  下一轮重跑这条 streak 脚本应升到 2/3。**凑满 3/3 后再重建 tag**，别提前。
+- ② #32 后半：给 `UsageLedger` 一个读者（N9 缺口）。现状已量：`UsageLedger.snapshot()` / `summaryLines()`
+  在 `src/` 里的读者为零（9 个命中全是写入方与单测）；设置页 `TokenUsagePanelContainer` 读 `sessions.loadAll()`
+  按 `message.turnUsage` 求和；渲染侧已有 `contextUsageBySession` + `ContextWindowDialog`，是累积读数的自然落点。
+- ③ `known-limitations.mjs` 的 `已修` 判据互斥（§四百 §一）仍待拍板，无口径前不动。
 
 ## 四百、本轮追加（执行器，2026-12-09 18:2x–）—— 先收 N5 翻 ✅ 带出的台账联动（两条车道同时在红），再把上下文压缩的门装上：字符越线也触发、工具名进转写、回执说的就是发出去的
 
