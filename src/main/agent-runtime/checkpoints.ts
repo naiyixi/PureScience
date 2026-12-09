@@ -3,7 +3,7 @@
 // gemini-cli checkpoints by making a shadow git commit before every turn. That is the right answer when you
 // own a repository and can pay for a commit per turn; this runtime cannot assume a repo at all (a folder
 // grant is not a work tree), and a checkpoint the user cannot find is not a checkpoint. So the record is the
-// bytes themselves: what the file was, what we wrote, and which turn wrote it.
+// bytes themselves: what the file was, and what we wrote.
 //
 // Two rules that make this an undo rather than a rewind-roulette:
 //  * An undo is only offered when the file still holds what we wrote. If something else changed it since,
@@ -17,7 +17,6 @@ export type CheckpointEntry = {
   // `null` means the file did not exist before the change; restoring it needs a delete.
   before: string | null
   after: string
-  turn: number
 }
 
 const DEFAULT_LIMIT = 200

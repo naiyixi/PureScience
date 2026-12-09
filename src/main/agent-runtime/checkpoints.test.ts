@@ -70,7 +70,7 @@ describe('undo', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it('restores the previous bytes and names the turn that changed them', async () => {
+  it('restores the previous bytes and says which change it undid, without inventing a turn number', async () => {
     const file = join(root, 'notes.md')
     await writeFile(file, 'first\n', 'utf8')
 
@@ -78,7 +78,7 @@ describe('undo', () => {
     expect(await readFile(file, 'utf8')).toBe('second\n')
 
     const undone = await run('undo', {})
-    expect(undone.text).toContain('notes.md — restored 6 bytes (change from turn 3)')
+    expect(undone.text).toContain('notes.md — restored 6 bytes (the bytes that change replaced)')
     expect(undone.meta).toMatchObject({ undone: 1, paths: ['notes.md'] })
     expect(await readFile(file, 'utf8')).toBe('first\n')
   })
@@ -117,7 +117,11 @@ describe('undo', () => {
   it('deletes a file it created, and refuses when the file system cannot delete', async () => {
     await run('write', { path: 'fresh.md', content: 'hello\n' }, makeFs({ withRm: true }))
     const undone = await run('undo', {}, makeFs({ withRm: true }))
-    expect(undone.text).toContain('fresh.md — removed (it did not exist before turn 3)')
+    expect(undone.text).toContain('fresh.md — removed (it did not exist before the change being undone)')
+    // The number this used to print was the model-step index inside the writing run, which restarts at 1 for
+    // every user turn — read in a later turn it claimed the file arrived before "turn 1". A transcript line
+    // must not name a turn it cannot know.
+    expect(undone.text).not.toMatch(/turn \d/i)
     await expect(readFile(join(root, 'fresh.md'), 'utf8')).rejects.toThrow()
 
     // Same remove, but the run's file system has no `rm`: refuse rather than write an empty file.
@@ -136,7 +140,7 @@ describe('CheckpointStore', () => {
   it('drops the oldest entries once the limit is reached', () => {
     const limited = new CheckpointStore(2)
     for (const name of ['a.md', 'b.md', 'c.md']) {
-      limited.record({ tool: 'write', path: name, before: null, after: name, turn: 1 })
+      limited.record({ tool: 'write', path: name, before: null, after: name })
     }
     expect(limited.size).toBe(2)
     expect(limited.list().map((entry) => entry.path)).toEqual(['c.md', 'b.md'])
@@ -145,8 +149,8 @@ describe('CheckpointStore', () => {
 
   it('peeks without consuming, and consume drops from the newest end', () => {
     const local = new CheckpointStore()
-    local.record({ tool: 'write', path: 'a.md', before: '', after: 'a', turn: 1 })
-    local.record({ tool: 'write', path: 'b.md', before: '', after: 'b', turn: 2 })
+    local.record({ tool: 'write', path: 'a.md', before: '', after: 'a' })
+    local.record({ tool: 'write', path: 'b.md', before: '', after: 'b' })
 
     expect(local.peek(2).map((entry) => entry.path)).toEqual(['b.md', 'a.md'])
     expect(local.size).toBe(2)

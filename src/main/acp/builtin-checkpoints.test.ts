@@ -11,7 +11,7 @@ describe('createBuiltinCheckpointStores', () => {
   it('hands the same session the same store', () => {
     const stores = createBuiltinCheckpointStores()
     const first = stores.forSession('session-a', '/work/a')
-    first.record({ tool: 'write', path: 'note.txt', before: null, after: 'x', turn: 1 })
+    first.record({ tool: 'write', path: 'note.txt', before: null, after: 'x' })
 
     const again = stores.forSession('session-a', '/work/a')
     expect(again).toBe(first)
@@ -22,7 +22,7 @@ describe('createBuiltinCheckpointStores', () => {
   it('starts a new store when the session’s workspace root changes', () => {
     const stores = createBuiltinCheckpointStores()
     const before = stores.forSession('session-a', '/work/a')
-    before.record({ tool: 'write', path: 'note.txt', before: null, after: 'x', turn: 1 })
+    before.record({ tool: 'write', path: 'note.txt', before: null, after: 'x' })
 
     const moved = stores.forSession('session-a', '/work/b')
     expect(moved).not.toBe(before)
@@ -33,7 +33,7 @@ describe('createBuiltinCheckpointStores', () => {
     const stores = createBuiltinCheckpointStores(2)
     const a = stores.forSession('a', '/r')
     const b = stores.forSession('b', '/r')
-    b.record({ tool: 'write', path: 'b.txt', before: null, after: 'x', turn: 1 })
+    b.record({ tool: 'write', path: 'b.txt', before: null, after: 'x' })
     // Touch `a` so `b` becomes the least recently used.
     expect(stores.forSession('a', '/r')).toBe(a)
 

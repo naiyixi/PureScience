@@ -380,7 +380,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'write',
     description: 'Write a UTF-8 text file inside the workspace, creating parent directories',
     requiredArguments: ['path', 'content'],
-    run: async (arguments_, context): Promise<ToolOutput> => {
+    run: async (arguments_, _context): Promise<ToolOutput> => {
       const requested = requireString(arguments_, 'path')
       const content = typeof arguments_.content === 'string' ? arguments_.content : undefined
       if (content === undefined) {
@@ -401,8 +401,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         tool: 'write',
         path: relativePath,
         before,
-        after: content,
-        turn: context.turn
+        after: content
       })
       return { text: `wrote ${Buffer.byteLength(content)} bytes to ${relativePath}` }
     }
@@ -413,7 +412,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     description:
       'Replace one occurrence of a string in a workspace file (exact first, then indentation-insensitive)',
     requiredArguments: ['path', 'oldText', 'newText'],
-    run: async (arguments_, context): Promise<ToolOutput> => {
+    run: async (arguments_, _context): Promise<ToolOutput> => {
       const requested = requireString(arguments_, 'path')
       const oldText = requireString(arguments_, 'oldText')
       const newText = typeof arguments_.newText === 'string' ? arguments_.newText : undefined
@@ -442,8 +441,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
             tool: 'edit (whitespace-insensitive)',
             path: relativePath,
             before,
-            after,
-            turn: context.turn
+            after
           })
           return {
             // Said out loud, with the lines it landed on: the caller can see that the match was tolerant
@@ -496,8 +494,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         tool: 'edit',
         path: relativePath,
         before,
-        after,
-        turn: context.turn
+        after
       })
       return { text: `edited ${relativePath}` }
     }
@@ -657,8 +654,8 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         else await options.fs.writeFile(absolute, entry.before)
         restored.push(
           entry.before === null
-            ? `${entry.path} — removed (it did not exist before turn ${entry.turn})`
-            : `${entry.path} — restored ${Buffer.byteLength(entry.before)} bytes (change from turn ${entry.turn})`
+            ? `${entry.path} — removed (it did not exist before the change being undone)`
+            : `${entry.path} — restored ${Buffer.byteLength(entry.before)} bytes (the bytes that change replaced)`
         )
       }
       store.consume(plan.length)
