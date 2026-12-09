@@ -58,6 +58,10 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P18 真模型成稿 | `clinical-draft-real-model.spec.ts` | ✅ 连续两轮：`4/16` 章标题为模板原话、`placeholders=3~4`、1.3m / 57.6s。范围写明是**前四章**；16 章全文受回合预算限制记入已知限制。见 `2026-12-08-p18-builtin-skill-wired.md` |
 | P18 技能送达（内置运行时） | 同上 + app 日志 | ✅ `builtin turn skill presentation` 遥测 + 模型引用 `templates/01-protocol.md` / `contract.json`；此前 `owner=0`，技能根本进不去 |
 | P11-R2 声明通路 | — | ⛔ 等拍板：`request.declaredComparison` 全应用无赋值，R2 对任何用户不可达；三条修法见 `2026-12-08-p11r2-bytes-match-gap.md` |
+| P20b 篡改包 | v3.1.1 mac-arm64 dmg | ✅ 两层硬拒绝：应用层 `codesign/spctl → a sealed resource is missing or invalid`（exit 1）；映像层改 1 字节 → `hdiutil attach` exit 1。sha256 与 SHA256SUMS 相等。见 `2026-12-08-p20b-signed-artifact-tamper.md` |
+| P20b staple 位置 | 同上 | ⚠️ 实测：票据在 dmg 上（`stapler validate app.dmg → The validate action worked!`），**.app 本身无票据**（`does not have a ticket stapled to it`）→ 只覆盖"从 dmg 装"，不覆盖"把 .app 拷到离线机" |
+| P20b 断网安装 | — | ⚠️ 间接证据只有 dmg 带票据；真断网首启需 `sudo pfctl` 或干净机器，未做 |
+| P20b 真升级 | — | ⛔ 需已签名且版本更高的包（3.2.0 tag 产物） |
 | P14 OTLP tracing | `otlp-collector-spans.spec.ts` 45.1s | ✓ 1 次 `POST /v1/traces`、3 span 同 trace（`acp.turn`/`gen_ai.chat`/`tool.fetch`），usage 1200/340。见 `2026-12-08-p14-otlp-collector-spans.md` |
 | P6 审计一页纸六项 | `session-package-round-trip.spec.ts` 43.4s + 独立校验器子进程 | ✓ 一页纸六条：谁/何时/**e2e-model**/2 条消息无工具调用/4 个文件哈希/计划审批 `not recorded` 并明说另两类审批未随包。见 `2026-12-08-p6-audit-page-six-facts.md` |
 | P7 公钥与校验器公开用法 | 隔离目录 + `env -i` 跑 `docs/verifying-a-record.md` 的两条命令 | ✓ 应用自己导出的 2,500 字节包：`--json` exit=0、`--markdown` 一页纸 exit=0、签名 `valid — totota (key 13023af3…)`；案例包 exit=0；改一字节 exit=1；非包 exit=2。见 `2026-12-08-p7-standalone-verifier.md` |
