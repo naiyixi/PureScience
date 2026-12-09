@@ -18,11 +18,12 @@
 ## 真窗口里的接线读数（fixture 路径，34.1s，1 passed）
 
 ```
-[acp-turn-skill-owner] turn skill presentation { selected: 1, names: 1, bodies: 1, bodyChars: 4430 }
+[acp-turn-skill-owner] turn skill presentation { selected: 1, names: 1, bodies: 1, bodyChars: 2309 }
 [acp-turn-skill-owner] turn skill presentation { selected: 0, names: 0, bodies: 0 }   ← 评审回合，没选技能
 ```
 
-`bodies: 1 / 4430 字符` 就是 `resources/skills/zh-clinical-documents/SKILL.md` 的大小。
+`bodyChars: 2309` 就是 `resources/skills/zh-clinical-documents/SKILL.md` 的正文长度（同一份文件 **4430 字节 /
+2310 字符**，中文多字节；尾部空白被 `trim()` 去掉一个字符）。先写成「4430 字符」是我拿字节当字符，已改。
 
 ## 真模型复跑：仍然 `chapters=0/16`
 
