@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { test } from '../fixtures/electron-app'
@@ -15,7 +15,7 @@ import { createProject } from './helpers'
 // a packaged-style window. This spec produces that reading.
 //
 // The provider is a stub because no real vendor will emit a fixed tool call on demand; everything between
-// the request and the rendered row is the app's own code. Nine calls, each in its own prompt:
+// the request and the rendered row is the app's own code. Eleven calls, each in its own prompt:
 
 //   1. `write agent-note.csv` succeeds. The bytes are then read from the session's own workspace directory
 //      in the test process and compared with what the tool claimed to write — the "real data" half.
@@ -29,6 +29,10 @@ import { createProject } from './helpers'
 //      text the model received: it must carry the page's own numbers and none of its markup. A real server
 //      instead of a stubbed fetcher is deliberate — it proves the Electron network stack and the wired
 //      egress policy for the loopback address, which a unit stub cannot.
+//   11. `verify` runs the check command the workspace declares in `.purescience/verify.json`. Until this
+//      unit the production turn never passed one, so the tool answered "not configured" every time; the
+//      assertion is that the declared command really ran (its exit code) and that its diagnostic line was
+//      reduced to `path:line message`.
 //
 // The workspace is the app's own per-session folder (`…/workspaces/<sessionId>`); this spec reads it from
 // the runtime's own state and never writes into the user's home.
@@ -46,6 +50,7 @@ const FINAL_PREPARED = 'The second file is in the workspace.'
 const FINAL_MAPPED = 'The repo map outlines the new file.'
 const FINAL_UNDONE = 'The undo removed the file the earlier turn wrote.'
 const FINAL_FETCHED = 'The fetch tool brought the page text back.'
+const FINAL_VERIFIED = 'The verify tool ran the workspace check and reported its problem.'
 const PROMPT_WRITE = 'Write the table into this workspace.'
 const PROMPT_READ = 'Read missing-note.csv for me.'
 const PROMPT_EDIT = 'Change treated 2 to 3 in the table.'
@@ -56,6 +61,7 @@ const PROMPT_PREPARE = 'Write a small analysis script next to the table.'
 const PROMPT_MAP = 'Outline the workspace so I can find the function.'
 const PROMPT_UNDO = 'Undo that last file, I did not want it.'
 const PROMPT_FETCH = 'Fetch the abstract at the URL I put in the tool call.'
+const PROMPT_VERIFY = 'Run the workspace check and tell me what it says.'
 
 // The page the fetch turn reads. The number and the sentence are the page's own: if the tool result carries
 // them, the bytes really came over HTTP; if it carries markup, the reduction did not happen.
@@ -72,6 +78,15 @@ const SCRIPT = 'def prepare(table):\n    return table\n'
 // on a Windows runner would be testing a command that is not there; `%~zI` is cmd's builtin byte count.
 const SHELL_COMMAND =
   process.platform === 'win32' ? `for %I in (${FILE_NAME}) do @echo %~zI` : `wc -c < ${FILE_NAME}`
+
+// The check this spec declares for the workspace, in the shape `verify` promises to reduce
+// (`path:line message`). It exits non-zero on purpose: the reading is a failure report the model can act
+// on, not a green light that a stub could have produced just as well.
+const VERIFY_DIAGNOSTIC = 'src/a.ts:12:5 - error TS2322: Type x is not assignable'
+const VERIFY_COMMAND =
+  process.platform === 'win32'
+    ? `echo ${VERIFY_DIAGNOSTIC} & exit /b 1`
+    : `printf "${VERIFY_DIAGNOSTIC}\\n"; exit 1`
 
 // One call per fresh prompt, in order. The first two were the original reading; the rest close the gap the
 // earlier evidence named — `list`, `search`, `edit` and `shell` had unit coverage but no reading from a
@@ -103,7 +118,8 @@ const ANSWERS = [
   FINAL_PREPARED,
   FINAL_MAPPED,
   FINAL_UNDONE,
-  FINAL_FETCHED
+  FINAL_FETCHED,
+  FINAL_VERIFIED
 ]
 
 type ProbeServer = {
@@ -297,7 +313,9 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
       id: 'call-fetch-1',
       name: 'fetch',
       arguments: { url: pageServer.url }
-    }
+    },
+    // Last, because the workspace has to declare its check command first (written below, before the turn).
+    { id: 'call-verify-1', name: 'verify', arguments: {} }
   ]
   const probe = await startToolProvider(calls)
   try {
@@ -546,6 +564,30 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
     expect(fetchRow.row).toContain('fetch')
     expect(fetchRow.row).not.toContain('Failed')
     expect(fetchRow.details).toContain(FETCH_BANNER)
+
+    // --- turn 11: verify runs the check the workspace declares ----------------------------------------
+    //
+    // Before this unit the production turn never passed a check command, so `verify` always answered
+    // "not configured" — the tool existed but could not run. The declaration below is the workspace's own
+    // (`.purescience/verify.json`), and the diagnostic line it prints exists nowhere else in the run.
+    await mkdir(join(sessionCwd, '.purescience'), { recursive: true })
+    await writeFile(
+      join(sessionCwd, '.purescience', 'verify.json'),
+      `${JSON.stringify({ command: VERIFY_COMMAND }, null, 2)}\n`,
+      'utf8'
+    )
+    await send(PROMPT_VERIFY, FINAL_VERIFIED, 10)
+    const afterVerify = toolTurns(probe.requests())
+    const verifyText = toolResultText(afterVerify, 'call-verify-1')
+    console.log(`[builtin-tool] verify result to the model: ${JSON.stringify(verifyText)}`)
+    expect(verifyText).toContain(`verify: ${VERIFY_COMMAND} — exit 1`)
+    // Real execution, not a canned sentence: the checker's own line was parsed into `path:line message`.
+    expect(verifyText).toContain('src/a.ts:12 Type x is not assignable')
+    const verifyRow = await openLastToolRow(page)
+    console.log(`[builtin-tool] verify row: ${verifyRow.row} / ${verifyRow.details.slice(0, 200)}`)
+    expect(verifyRow.row).toContain('verify')
+    expect(verifyRow.row).not.toContain('Failed')
+    expect(verifyRow.details).toContain('src/a.ts:12')
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
     await new Promise<void>((resolve) => pageServer.server.close(() => resolve()))

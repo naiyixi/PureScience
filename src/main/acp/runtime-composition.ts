@@ -28,6 +28,7 @@ import type { PermissionGrantRegistry } from '../permission-grants/registry'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createPureBioAgent } from '../agent-runtime/assemble'
+import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
 import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
@@ -367,6 +368,15 @@ const createAcpRuntime = ({
                 withGeneratedImages(imageHandler(arguments_, { sessionId }), 'generate_image')
             : undefined
 
+          // The workspace declares its own check command in `.purescience/verify.json`. Read per turn: the
+          // agent is built per turn, and a declaration edited mid-session has to take effect on the next
+          // prompt, not on the next restart. A broken declaration does not kill the turn — it becomes the
+          // reason `verify` refuses, by name (see workspace-verify.ts).
+          const verifyDeclaration = await resolveVerifyCommand(cwd).catch((error: unknown) => {
+            console.warn('[builtin-agent] verify declaration could not be read', error)
+            return { kind: 'absent' as const }
+          })
+
           const agent = createPureBioAgent({
             root: cwd,
             provider: {
@@ -377,6 +387,12 @@ const createAcpRuntime = ({
             gate: createScopedWorkspaceGate(cwd),
             checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
             fetchUrl: builtinWebFetch,
+            ...(verifyDeclaration.kind === 'declared'
+              ? { verifyCommand: verifyDeclaration.command }
+              : {}),
+            ...(verifyDeclaration.kind === 'invalid'
+              ? { verifyCommandProblem: verifyDeclaration.problem }
+              : {}),
             ...(generateImage ? { generateImage } : {})
           })
           return agent

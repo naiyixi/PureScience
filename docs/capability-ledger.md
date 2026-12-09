@@ -67,7 +67,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
 | N5 | ⚠️ | Agent 运行时骨架（会话循环 / 取消） | 跨 prompt 不带会话历史；取消无入口（内置会话点停止是空操作） | `src/main/agent-runtime/turn-loop.ts`、`src/main/acp/builtin-turn-runner.ts` |
-| N6 | ⚠️ | 最小工具集 | `fetch` 已实现（真窗口读数见证据）；剩「工具是否全部走三档权限门」——生产仍是路径作用域的 `createScopedWorkspaceGate`（与 N8 同一缺口） | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`docs/evidence/2026-12-09-builtin-fetch.md` |
+| N6 | ⚠️ | 最小工具集 | `fetch` 与 `verify` 都已在真窗口跑通（verify 的命令来自工作区声明 `.purescience/verify.json` —— 不探测 `package.json`）；剩「工具是否全部走三档权限门」——生产仍是路径作用域的 `createScopedWorkspaceGate`（与 N8 同一缺口） | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`src/main/agent-runtime/workspace-verify.ts`、`docs/evidence/2026-12-09-builtin-fetch.md`、`docs/evidence/2026-12-09-builtin-verify-declared-check.md` |
 | N7 | ⚠️ | Provider 直连 | 只有注入 fetch 的单测，没有一次真实 provider 调用读数 | `src/main/agent-runtime/openai-provider.ts` |
 | N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
 | N9 | ⚠️ | 上下文压缩 + 用量 | 压缩成立；用量已从请求接到界面（`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`，真窗口 1,234 in / 56 out / 1,290 total）；剩累积 ledger 无读者 | `src/main/agent-runtime/compaction.ts`、`usage.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |

@@ -46,6 +46,8 @@ export type PureBioAgentOptions = {
   fs?: FsLike
   // Explicitly the project's own check command; see the module comment.
   verifyCommand?: string
+  // Why the workspace's declaration cannot be used, when it exists but is broken.
+  verifyCommandProblem?: string
   sandbox?: {
     disabled?: boolean
     allowNetwork?: boolean
@@ -264,6 +266,9 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     checkpoints,
     search: options.search ?? createRegexSearch(fs, options.root),
     ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand }),
+    ...(options.verifyCommandProblem === undefined
+      ? {}
+      : { verifyCommandProblem: options.verifyCommandProblem }),
     ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage }),
     ...(options.fetchUrl === undefined ? {} : { fetchUrl: options.fetchUrl }),
     // The model writes the command, so the description has to name the shell it actually runs through.

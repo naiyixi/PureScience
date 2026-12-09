@@ -128,9 +128,11 @@
         "path:src/main/agent-runtime/tools.ts",
         "path:src/main/acp/builtin-web-fetch.ts",
         "path:e2e/certification/builtin-agent-tool-turn.spec.ts",
-        "path:docs/evidence/2026-12-09-builtin-fetch.md"
+        "path:docs/evidence/2026-12-09-builtin-fetch.md",
+        "path:src/main/agent-runtime/workspace-verify.ts",
+        "path:docs/evidence/2026-12-09-builtin-verify-declared-check.md"
       ],
-      "gap": "fetch 已实现并有真窗口读数；仍欠的是「工具是否全部走三档权限门」——生产仍用路径作用域的 createScopedWorkspaceGate（与 N8 同一缺口）",
+      "gap": "fetch 与 verify 都已在真窗口跑通（verify 的命令来自工作区声明 .purescience/verify.json —— 不探测 package.json）；仍欠的是「工具是否全部走三档权限门」——生产仍用路径作用域的 createScopedWorkspaceGate（与 N8 同一缺口）",
       "repro": [
         {
           "cmd": "grep -o \"name: '[a-z_]*'\" src/main/agent-runtime/tools.ts | sort -u | tr '\\n' ' '",
@@ -139,6 +141,11 @@
         },
         {
           "cmd": "grep -c \"name: 'fetch'\" src/main/agent-runtime/tools.ts",
+          "kind": "offline",
+          "expect": "1"
+        },
+        {
+          "cmd": "grep -c \"resolveVerifyCommand(cwd)\" src/main/acp/runtime-composition.ts",
           "kind": "offline",
           "expect": "1"
         },

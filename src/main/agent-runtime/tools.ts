@@ -3,6 +3,7 @@ import type { CheckpointEntry, CheckpointStore } from './checkpoints'
 import { formatDiagnostics, parseDiagnostics } from './diagnostics'
 import { AgentRuntimeError } from './errors'
 import type { ToolOutput, ToolSpec } from './tool-registry'
+import { VERIFY_DECLARATION_PATH } from './workspace-verify'
 
 // The seven tools the runtime can be handed on day one.
 //
@@ -44,6 +45,9 @@ export type WorkspaceToolOptions = {
   // The workspace's own check command (typecheck, lint, tests). Deliberately not defaulted: a tool that
   // guesses how to check a project is a tool that reports "all clear" for a project it never ran.
   verifyCommand?: string
+  // Why a declaration the workspace does carry cannot be used (bad JSON, empty command). Separate from
+  // `verifyCommand` so the refusal can say "the declaration is broken" rather than "nothing is declared".
+  verifyCommandProblem?: string
   // Generates an image and stores it as an artifact of the current run. Wired by the composition root
   // (which owns the provider target and the artifact writer); the tool exists ONLY when this is
   // provided — a tool that can never succeed is worse than a missing one, because the model will keep
@@ -669,13 +673,18 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
   // lines, and the model then spends context parsing what a parser could have done once.
   const verify: ToolSpec = {
     name: 'verify',
-    description:
-      'Run the workspace check command and report one line per problem as `path:line message`',
+    // The model has to know which command its "check passed" refers to; a bare "the check command" leaves
+    // it unable to tell the user what was run.
+    description: options.verifyCommand
+      ? `Run the workspace check command (\`${options.verifyCommand}\`) and report one line per problem as \`path:line message\``
+      : 'Run the workspace check command and report one line per problem as `path:line message`',
     run: async (): Promise<ToolOutput> => {
       const command = options.verifyCommand
       if (!command || command.trim() === '') {
         throw new AgentRuntimeError('tool', 'verify is not configured for this workspace', {
-          detail: 'no check command was wired; run the check through `shell` instead'
+          detail: options.verifyCommandProblem
+            ? `the check-command declaration is unusable: ${options.verifyCommandProblem}`
+            : `no check command was declared; add ${VERIFY_DECLARATION_PATH} with {"command": "<your check>"}, or run the check through \`shell\``
         })
       }
       if (!options.runShell) {

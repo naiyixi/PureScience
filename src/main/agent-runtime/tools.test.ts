@@ -182,6 +182,66 @@ describe('workspace tools', () => {
     expect(unnamed.get('shell')!.description).toBe('Run a shell command in the workspace root')
   })
 
+  it('names the check command verify will run, and what to declare when there is none', async () => {
+    const stubShell = async (): Promise<{
+      exitCode: number
+      stdout: string
+      stderr: string
+      timedOut: boolean
+    }> => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false })
+
+    const configured = tools({ runShell: stubShell, verifyCommand: 'npm run check' })
+    expect(configured.get('verify')!.description).toContain('npm run check')
+
+    // Not configured is a refusal that names the file the workspace has to add — "wired nothing" would
+    // leave the model (and the reader) guessing at a path.
+    const unconfigured = tools({ runShell: stubShell })
+    expect(unconfigured.get('verify')!.description).not.toContain('npm run check')
+    await expect(run('verify', {}, { runShell: stubShell })).rejects.toMatchObject({
+      message: 'verify is not configured for this workspace',
+      detail: expect.stringContaining('.purescience/verify.json')
+    })
+  })
+
+  it('reports a broken declaration as broken, not as missing', async () => {
+    const broken = await run(
+      'verify',
+      {},
+      {
+        runShell: async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }),
+        verifyCommandProblem: '.purescience/verify.json is not valid JSON (Unexpected token)'
+      }
+    ).then(
+      () => undefined,
+      (error: unknown) => error as { message?: string; detail?: string }
+    )
+    expect(broken?.message).toBe('verify is not configured for this workspace')
+    expect(broken?.detail).toContain('declaration is unusable')
+    expect(broken?.detail).toContain('not valid JSON')
+  })
+
+  it('runs the declared command and hands back one line per problem', async () => {
+    const result = await run(
+      'verify',
+      {},
+      {
+        verifyCommand: 'npm run check',
+        runShell: async (command) => {
+          expect(command).toBe('npm run check')
+          return {
+            exitCode: 1,
+            stdout: "src/a.ts(12,5): error TS2322: Type 'x' is not assignable\n",
+            stderr: '',
+            timedOut: false
+          }
+        }
+      }
+    )
+    expect(result.text).toContain('verify: npm run check — exit 1')
+    expect(result.text).toContain("src/a.ts:12 Type 'x' is not assignable")
+    expect(result.meta).toMatchObject({ exitCode: 1, diagnostics: 1 })
+  })
+
   it('offers no image tool when the composition root wired no image seam', async () => {
     // A tool that can only fail teaches the model to keep trying it. The absence has to be at registration
     // time, not an error at call time.
