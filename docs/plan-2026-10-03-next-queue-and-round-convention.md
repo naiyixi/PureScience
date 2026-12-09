@@ -1,5 +1,59 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零一、本轮追加（执行器，2026-12-10 00:1x–）—— 压缩那笔 rebase 到 3.2.0 之后逐环复跑；台账联动已被发版那笔覆盖（不重做）；主干两条红都不是代码
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 0a3f64474`（**3.2.0 发版提交**，tag `v3.2.0` 已打、Release 页不存在）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，落后 main 341 笔，`git status` 40+ 会话在制）⇒ **一个字节没碰**，
+  全部工作在 `/tmp/ps-exec-1209`。
+- 上一轮遗留的四份未提交文档里，**两份台账的 N25 联动已经被发版那笔以更强证据做完**
+  （`0a3f64474`：N25 `missing→partial`、合计 **21/10/3**、证据是 `src/main/compute/ray-runner.ts` +
+  `docs/evidence/2026-12-08-p16-ray-real-job.md`）。按「清单或提交里已有的，绝不许重做」，本地那半份**丢弃**——
+  强行落盘会把它从 21/10/3 退回到 19/11/4，且证据换弱。`capability-ledger.test.ts` 在 `0a3f64474` 上 **11 passed**。
+- 「已完成（别再重做）」核对：`git log --since="3 days"` 里 `undo` / `repo_map` / `fetch` / `verify` / Windows shell
+  的真窗口回合都在 `builtin-agent-tool-turn.spec.ts` 第 8–11 回合；#32 前半（压缩）= 本笔；下一格 = #32 后半
+  （台账 N9 具名缺口：「累积 ledger 仍无读者」）。
+
+### 一 本笔：rebase 到 `0a3f64474` 后逐环复跑（`b6640bfa4`）
+
+| 环 | 读数 |
+| --- | --- |
+| 双 typecheck（node/web） | **0 / 0**（`--composite false`，NODE_OPTIONS 8192；不加 `--composite false` 会假报 TS6307） |
+| `vitest run src/main/agent-runtime` | **20 files / 191 passed / 3 skipped** |
+| `vitest run scripts/ci` | **31 files / 370 passed**（台账 11 + known-limitations 15 都在内） |
+| `capability-ledger-repros.mjs` | **37 offline / 0 failed / 19 skipped** |
+| eslint（七个改动文件） | **0 error** |
+| `build:e2e` | ✓ **26.32s** |
+| 真窗口 `builtin-agent-compaction.spec.ts` | **1 passed (16.4s)**：third read **11,553** 字符、question **45,147 < 48,000**、**2** 处 elided、SENTINEL 六条判据逐字复现 |
+| 变异三处 | 沿用 §四百 §三（各自 1 failed 后还原绿），本轮未重做 |
+
+### 二 主干两条红的定因（具名，都不是代码，也不是本笔）
+
+| run | 失败 | 定因 |
+| --- | --- | --- |
+| Nightly `48324050898`（`0a3f64474`，1h47m） | 仅 `build / Build macos-arm64` | `The job was not acquired by Runner of type hosted even after multiple attempts`（macOS arm64 容量；Verify 38m8s ✓、windows-x64 1h4m ✓、publish skip） |
+| Release `48324051917`（tag `v3.2.0`，28s） | `Release preflight` | `windows gate streak: 0/3 (not yet)`；跳过行是「no windows job / reading=failed / 本 run in_progress」 |
+
+⇒ **v3.2.0 有 tag 无页，卡在 Windows 闸门**，不是构建失败。会话已 dispatch 一条 Nightly（`48346722805`）攒读数；
+本轮 push 会再给一条 push 读数（Nightly 并发键按 commit，不会顶掉在跑的那条）。
+
+### 三 边界（具名）
+
+1. **全量 vitest 仍未在本机取到绿**：上一轮三次全量失败项互不相同（台账 / `GlobalSearchDialog.test.tsx` / CJK 搜索基准），
+   单独复跑均绿；本轮只取定向 + `scripts/ci` + 真窗口，**不写「全量绿」**。
+2. 界面那条 `Context compacted` 消息仍未断言（沿用 §四百 边界 2）。
+3. 发版口径：闸门到 3/3 后**在 `0a3f64474` 上重建 tag**（不是移到本笔）—— 3.2.0 的 CHANGELOG 没写本笔，
+   移过去就是另一种失真；要含本笔就等 3.2.1。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读 `b6640bfa4` 的两条车道（`Windows Full Test` 分片 8/8；`Nightly` 的 `electron P0 reading`
+  行 —— 新 spec 进 P0），红了先判「失败文件是否本笔碰过」。
+- ② #32 后半：给 `UsageLedger` 一个读者（N9 缺口）。先量现状：设置页现在按 `message.turnUsage` 求和，
+  `UsageLedger.snapshot()` / `summaryLines()` 在 `src/` 里的读者为零（grep 9 个文件全是写入方与单测）。
+- ③ 闸门 3/3 后重建 v3.2.0 的 tag（同 commit，见 §三 3），别重跑单个 job。
+
 ## 四百、本轮追加（执行器，2026-12-09 18:2x–）—— 先收 N5 翻 ✅ 带出的台账联动（两条车道同时在红），再把上下文压缩的门装上：字符越线也触发、工具名进转写、回执说的就是发出去的
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
@@ -64,7 +118,7 @@
 | 环 | 读数 |
 | --- | --- |
 | 真窗口（新 spec） | **1 passed (22.4s)**：第三次 read 的请求体 11,553 字符且含 `SENTINEL-FILE-1`；第 8 个 prompt 的请求体 **45,147 < 48,000**、2 处 `[elided read output`、不含 `SENTINEL-FILE-1/2`、逐字含 `SENTINEL-FILE-6` |
-| `vitest run src/main/agent-runtime` | **21 files / 192 passed / 3 skipped** |
+| `vitest run src/main/agent-runtime` | **20 files / 191 passed / 3 skipped**（复跑于 rebase 后的 `331fa14c7` 树） |
 | 变异 ①（工具名退回 call id） | `runtime-wiring` **1 failed**，还原绿 |
 | 变异 ②（去掉字符那一半） | `turn-loop` **1 failed**，还原绿 |
 | 变异 ③（适配器按压缩前重建） | 真窗口 **1 failed**：`question body characters: 78100`、`elided markers: 0`、`Expected: < 48000 / Received: 78100`；还原后 45,147 通过 |

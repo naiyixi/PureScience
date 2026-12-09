@@ -38,11 +38,14 @@
 **45,147 < 48,000**、出现 2 处 `[elided read output`（每个都写「call read again to see it」）、
 **不再含** `SENTINEL-FILE-1` / `SENTINEL-FILE-2`、仍**逐字含** `SENTINEL-FILE-6`（最近的保留原文）。
 
+2026-12-10 复跑（rebase 到 `0a3f64474` 即 v3.2.0 发版提交之后）：`1 passed (16.4s)`，上面四个读数
+（11,553 / 45,147 / 2 / SENTINEL 三条）与首发逐字相同 —— rebase 没有改变行为。
+
 ### 单测与变异
 
 | 项 | 读数 |
 | --- | --- |
-| `vitest run src/main/agent-runtime` | **21 files / 192 passed / 3 skipped** |
+| `vitest run src/main/agent-runtime` | **20 files / 191 passed / 3 skipped**（复跑于 rebase 后的 `0a3f64474` 树） |
 | 变异 ①（压缩器把 call id 当工具名，即修前形状） | `runtime-wiring` **1 failed**（`elides a large tool result…`），还原后绿 |
 | 变异 ②（越线条件去掉字符那一半） | `turn-loop` **1 failed**（`compacts on characters too…`），还原后绿 |
 | 变异 ③（适配器按压缩前的消息重建，即缺陷 3 的形状） | 真窗口 **1 failed**：`question body characters: 78100`、`elided markers: 0`、`Expected: < 48000 / Received: 78100` ⇒ 回执说压缩了，字节照发；还原后 45,147 通过 |
