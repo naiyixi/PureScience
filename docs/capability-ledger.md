@@ -74,14 +74,15 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts` 真窗口一回合）；剩四后端互不回归的矩阵读数 | `src/shared/builtin-agent.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
 | N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
-| N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | 图像已能生成并落工件版本（同名再生成即新版本），回退已支持二进制（图像按字节还原）；仍缺：界面没有图像生成入口、预览面板不渲染图像版本（两版并排对比只能在文件层面），回退单次上限 8 MB，且没有向真实图像服务发过请求（本机 provider 不提供 images 端点） | `docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`src/main/artifacts/provenance-repository.ts`、`src/main/connectors/image-generation-preview.ts`、`src/renderer/src/pages/workspace/PreviewFileSurface.tsx` |
+| N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | **已达成**：生成→落工件版本（同名再生成即新版本）→按字节回退，且内置 agent 在真窗口里经自己的工具链调通（`/images/generations` 被真打 2 次，prompt 由模型自己写，同一 filename 的第二次是版本）。**仍缺**：没有独立的图像生成界面入口、预览面板不渲染图像版本（两版并排对比只能在文件层面）、回退单次上限 8 MB、**未对真实厂商发过请求**（读数用的是 OpenAI 形状的桩服务；要真厂商需另一家的 key 与额度） | `docs/evidence/2026-12-08-p13b-image-tool-wired.md`、`docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`e2e/certification/builtin-agent-image-generation.spec.ts` |
 
 ## 4. 未做（5）
 
 | 项 | 判定 | 能力 | 计划项 |
 | --- | --- | --- | --- |
 | N24 | ⚠️ | 会话虚拟化 + 预览懒加载（会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，当前 17,606,269 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B）、长任务数与 DOM 节点上限（替代不可测的 55fps）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带） | `docs/evidence/2026-12-05-p15-startup-baseline.md`、`scripts/perf/startup-closure.mjs`、`src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx` | `node scripts/perf/startup-closure.mjs --check` |
-| N25 | ❌ | K8s / HF Jobs / Ray 三后端 | P16 |
+| N25 | ⚠️ | K8s / HF Jobs / Ray 三后端 | **Ray 已通三格**：本地 head 真作业 `raysubmit_… status=succeeded`、真集群 `status=success driver_exit_code=0 artifact=yes`（25.46s）、设置面板真窗口落端点且不要求凭据（实测凭据字段 0，`credentialId:""`）。**K8s / HF Jobs 仍未实现**：
+K8s 卡在本机没有容器运行时（docker/kind/minikube/kubectl 全无），HF Jobs 需 Pro 及以上套餐 + token（官方要求 `Pro, Team, or Enterprise`）。`src/shared/compute.ts:102` 的 `ExternalComputeKind` 目前只有 `'modal' \| 'nvidia_nim' \| 'ray'` | `docs/evidence/2026-12-08-p16-ray-wired.md`、`e2e/certification/external-compute-ray-panel.spec.ts` |
 | N28 | ⚠️ | 中文临床模板 v1（四份模板与离线结构校验已落地；草稿引文占位在真窗口有核验入口；应用内「技能→成稿」入口在真窗口有读数，真实模型成稿仍缺） | `resources/skills/zh-clinical-documents/SKILL.md`、`docs/evidence/2026-12-08-draft-citation-check.md`、`e2e/certification/skill-to-draft.spec.ts` | `python3 resources/skills/zh-clinical-documents/scripts/render_template.py --check` |
 | N29 | ❌ | 三条公共 benchmark 子集真跑 | P19 |
 | N30 | ❌ | 离线安装包 + 内网升级 | P20 |

@@ -1,0 +1,140 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { expect } from '@playwright/test'
+
+import { test } from '../fixtures/electron-app'
+import { createProject } from './helpers'
+
+// P18's remaining cell: every earlier reading of 「技能 → 成稿」 used the E2E fixture as the model, so the
+// draft that came back was the template file itself. The sentence "a real model read the skill body and
+// wrote prose" was explicitly out of scope in `skill-to-draft.spec.ts`. This spec crosses exactly that
+// boundary and nothing else: the provider is a real OpenAI-compatible endpoint, the turn is a real one, and
+// the assertions are about what a real model produced from the skill.
+//
+// It skips when no key is present **and says so**: a stub would measure nothing here, and a green run
+// against a stub would be a false claim about P18.
+//
+// Run it with:
+//   set -a; . ~/.hermes/.env; set +a
+//   npx playwright test e2e/certification/clinical-draft-real-model.spec.ts
+
+const API_KEY = process.env.DEEPSEEK_API_KEY
+const BASE_URL = process.env.PURESCIENCE_E2E_REAL_BASE_URL ?? 'https://api.deepseek.com'
+const MODEL = process.env.PURESCIENCE_E2E_REAL_MODEL ?? 'deepseek-chat'
+
+const TEMPLATE_PATH = resolve(
+  __dirname,
+  '..',
+  '..',
+  'resources',
+  'skills',
+  'zh-clinical-documents',
+  'templates',
+  '01-protocol.md'
+)
+
+const PROMPT =
+  '用「中文临床文档模板」技能写一份研究方案草稿：按该模板自己的章节顺序，保留 {{var:…}} 和 {{cite:…}} 占位符，' +
+  '篇幅 600 字左右，不要省略章节。'
+
+test.skip(
+  API_KEY === undefined || API_KEY.length === 0,
+  'No DEEPSEEK_API_KEY in the environment — a real-model reading cannot be faked, so this run is skipped rather than stubbed.'
+)
+
+test.setTimeout(420_000)
+
+test('a real model reads the clinical skill and writes a draft with the template’s own chapters', async ({
+  app
+}) => {
+  const template = readFileSync(TEMPLATE_PATH, 'utf8')
+  const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
+  expect(headings.length).toBeGreaterThanOrEqual(10)
+
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+
+  // Point the ACTIVE provider at a real endpoint. Same channel the settings window uses; the key travels
+  // from the process environment into the renderer and is never printed.
+  await page.evaluate(
+    async ({ baseUrl, model, key, providerName }) => {
+      const bridge = globalThis as unknown as {
+        api: {
+          settings: {
+            getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+            upsertProvider: (request: unknown) => Promise<unknown>
+            setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+            setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+          }
+        }
+      }
+      const settings = await bridge.api.settings.getSettings()
+      const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+      if (!existing) throw new Error('The E2E provider is not in the settings view.')
+      await bridge.api.settings.upsertProvider({
+        id: existing.id,
+        type: 'custom',
+        name: providerName,
+        apiEndpoints: ['openai'],
+        baseUrl,
+        model,
+        key
+      })
+      await bridge.api.settings.setActiveProvider({ id: existing.id, model })
+      await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+    },
+    { baseUrl: BASE_URL, model: MODEL, key: API_KEY!, providerName: 'Electron E2E provider' }
+  )
+
+  page = await app.restart()
+  await createProject(page, 'Clinical draft, real model')
+
+  const composer = page.getByRole('textbox', { name: 'Ask anything' })
+  await composer.click()
+  await page.keyboard.type(PROMPT)
+  // The `/` trigger only fires at a word boundary: without the trailing space the string is just text.
+  await page.keyboard.type(' ')
+  await page.keyboard.type('/')
+
+  const popup = page.getByRole('listbox', { name: 'Skill suggestions' })
+  await expect(popup).toBeVisible({ timeout: 30_000 })
+  const option = popup.getByRole('option').filter({ hasText: '中文临床文档模板' })
+  await expect(option).toBeVisible()
+  await option.click()
+  await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Send message' }).click()
+
+  // A real turn: no fixture answering. Wait for the assistant body to carry prose, then read it back.
+  const bodies = page.locator('[data-slot="assistant-message-body"]')
+  await expect
+    .poll(
+      async () =>
+        (
+          await bodies
+            .last()
+            .innerText()
+            .catch(() => '')
+        ).length,
+      { timeout: 300_000 }
+    )
+    .toBeGreaterThan(400)
+
+  const draft = (await bodies.last().innerText()).trim()
+  const matched = headings.filter((heading) => draft.includes(heading.replace(/\s+/g, ' ')))
+  const placeholders = [...draft.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].length
+
+  console.log(`[p18-real] model=${MODEL} base=${BASE_URL}`)
+  console.log(
+    `[p18-real] chars=${draft.length} placeholders=${placeholders} chapters=${matched.length}/${headings.length}`
+  )
+  console.log(`[p18-real] chapters matched: ${matched.slice(0, 8).join(' | ')}`)
+  console.log(`[p18-real] head: ${draft.slice(0, 200).replace(/\s+/g, ' ')}`)
+
+  expect(draft.length).toBeGreaterThan(400)
+  // The draft has to be the skill's document, not generic advice: at least a third of the chapters the
+  // template names must appear by name.
+  expect(matched.length).toBeGreaterThanOrEqual(Math.ceil(headings.length / 3))
+  expect(placeholders).toBeGreaterThan(0)
+})
