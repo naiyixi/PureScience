@@ -1,5 +1,65 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 三百九十九、本轮追加（执行器，2026-12-09 15:4x–）—— 第二个问题真的带着第一个问答；真窗口同时抓到「第二段文本并进第一条消息」（N5 收口）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b42af2ecb`（会话 `docs: add AGENTS.md`）；主检出仍在 `probe/upgrade-instrument-and-sweep`
+  （`5eefd84eb`），`git status` **138 个会话在制路径** ⇒ 主树一个字节没碰，本轮全部工作在 `/tmp/ps-exec-1209`
+  隔离工作树（checkout 到 `b42af2ecb`，与会话三笔只碰 docs/e2e/AGENTS.md，无冲突）。
+- 先收上一轮的判决（本机现取，`gh api …/commits/58a418494/check-runs` + 作业日志）：`58a418494` 的
+  `build / Build windows-x64`（job `147806251388`）`success`，日志逐字 `140 passed (1.0h)` /
+  `electron P0 reading: passed` ⇒ 九回合 spec（含 undo/verify/fetch 读数）在 Windows 上也是绿的；
+  `macos-arm64` 是 `cancelled`（同笔推送按并发组顶掉），不声称有判决。
+- 「已完成（别再重做）」核对：`git log --since="3 days"` 里 `fetch`（`d03bf3d7a`）、`verify`（`e0895f3f6`）、
+  `undo` 跨回合（`ce20f27fd`）、undo 证据（`58a418494`）都已在主干 ⇒ 本轮不重做，取它们自己具名剩下的那一条：
+  **N5 台账缺口「跨 prompt 不带会话历史」**。
+
+### 一 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/acp/builtin-conversations.ts`（新） | 会话状态按 `sessionId` 存、**root 进键**（换目录 = 新会话）；尾部按**消息数**（200）裁剪且不落在孤儿 `tool` 消息上；会话上限 32、LRU 淘汰 |
+| `src/main/agent-runtime/turn-loop.ts` | `RunOptions.onMessages`：run 结束（含取消/失败）把「本次看到与产生的全部消息」交回，`finally` 里交 |
+| `src/main/agent-runtime/assemble.ts` | 透传 `onMessages`，交回前滤掉 `system`（系统提示是本轮身份，不是会话） |
+| `src/main/acp/runtime-composition.ts` | 组合根建一份 `builtinConversations`；`builtinTurn` 里 `forSession(sessionId, cwd)`，`run` 传 `history()`、`onMessages` 回写 |
+| `src/main/acp/runtime.ts` | `publishBuiltin`：内置回合把每个事件 scope 到 `provenanceContext.promptMessageId`（照 ACP 的规矩；事件自带时不覆盖）——修「第二段文本并进第一条消息」 |
+| `src/main/acp/builtin-conversations.test.ts`（新） | 同会话同 root ⇒ 同一份；root 变 ⇒ 新会话；上限淘汰；200 条裁剪从第一条 user 起 |
+| `src/main/agent-runtime/turn-loop.test.ts` | 两例：`history` 成为下一次请求的前缀；`onMessages` 交回含工具结果 |
+| `src/main/acp/runtime.test.ts` | 一例：内置回合的 message/tool/stop 事件带同一个 `promptMessageId` |
+| `e2e/certification/builtin-agent-conversation.spec.ts`（新） | 真窗口两回合；桩提供方**只按收到的请求体**回暗号（体里有第一轮问答才回 `Earlier you told me…`） |
+| `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`（新） | 两个缺陷、修法、三份读数、两次变异、六条边界 |
+| `docs/capability-ledger.{json,md}` | N5 `⚠️` → `✅`（两半各有真窗口读数：本档 + `2026-12-05-builtin-agent-stop.md`），合计 **19 / 10 / 5** |
+
+### 二 读数（本机现取，macOS 26）
+
+| 环 | 读数 |
+| --- | --- |
+| 新真窗口 spec | **1 passed (16.7s)**；`turn 2 roles: system:… \| user:Remember this codeword… \| assistant:Noted — the codeword is ORCHID-42. \| user:What was the codeword I gave you?`；`second answer on screen: Earlier you told me the codeword is ORCHID-42.` |
+| 变异 ①（删 `history:` 那一行） | `Received string: "I have no record of any codeword in this conversation."` / **1 failed** |
+| 变异 ②（`publish: publishBuiltin` 改回直推） | `locator('[data-slot="assistant-message-body"]').nth(1)` / `Error: element(s) not found` / **1 failed** |
+| 九回合工具 spec（回归） | **1 passed (35.2s)**；`undo result to the model: "undid 1 change(s)…"` |
+| 定向 vitest（agent-runtime + acp） | **120 files / 1752 passed / 3 skipped** |
+| 全量 vitest | **1607 files passed / 34 skipped；19986 passed / 237 skipped；380.22s** |
+| 渲染层 + 应用命令组合（契约 pin 所在） | **435 files / 4654 passed / 1 skipped** |
+| 能力台账守卫 | `scripts/ci/capability-ledger.test.ts` **11 passed**（含 offline repro 逐条执行） |
+| 双 typecheck / eslint 九个文件 / `build:e2e` | **0 / 0**；**0 problem**；✓ 26.26s |
+
+### 三 边界（具名）
+
+1. **历史只在内存里**：应用重启即失（会话还在，但下一条 prompt 从空历史开始）；没有落盘，也没声称落盘。
+2. **上限 32 会话 / 200 消息**；淘汰与裁剪丢上下文，不丢用户数据；root 变更即新会话。
+3. **没有 `provenanceContext.promptMessageId` 的调用方仍会合并**（续跑 / app-continuation 今天不带这个字段），本轮未改它们的形状。
+4. **桩提供方**：证明的是应用自己的组装 / 请求体 / 渲染链路 + 真实窗口；不声称任何真实厂商模型的多回合行为。
+5. N5 之所以能翻 ✅，是因为**两半各有自己的读数**（历史：本档；停止：`2026-12-05-builtin-agent-stop.md`），不是拿一条替另一条代言。
+
+### 四 下一轮第一步
+
+- ① 按 40 位 SHA 读本笔的 `Nightly`（`build / Build windows-x64` 的 `electron P0 reading`）与 `Windows Full Test`；
+  `b42af2ecb` 只有 docs ⇒ 这是本笔代码改动在 Windows 上的第一份判决。
+- ② 下一候选（都不碰会话在制的 `settings/**`）：`repo_map` 的真窗口回合（九回合 spec 已有 undo，再加一回合）／
+  N9「用量账本没有读者」／#32 上下文压缩的真窗口读数／hermes 0.23.6 首次启动装依赖那条具名 issue。
+
 ## 三百九十八、本轮追加（执行器，2026-12-09 01:3x–）—— Windows 上 `shell` 不再是 exit 127：接 `%ComSpec%`，两个平台都断言真实字节数（收 §三百九十七 §三①）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

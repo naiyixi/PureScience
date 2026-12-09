@@ -27,19 +27,19 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **18** | 13 | +5：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数 |
-| ⚠️ 部分 | **11** | 10 | +1（12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺） |
+| ✅ 已验收 | **19** | 13 | +6：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答） |
+| ⚠️ 部分 | **10** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收 |
 | ❌ 未做 | **5** | 11 | −6（同上；N24、N28 已上移） |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 18 项已验收 / 11 项部分 / 5 项未做**（截至 2026-12-08）。
+对外口径：**「名义 3.0」= 19 项已验收 / 10 项部分 / 5 项未做**（截至 2026-12-09）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（18）
+## 2. 已验收（19）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -61,12 +61,12 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N34 | ✅ | 认证与分发（签名/公证/staple/feed 指针/Release 页） | `docs/evidence/2026-12-02-mirror-feed-pointer.md`、Release `v3.1.1` | `bash scripts/check-feed-pointer.sh 3.1.1` ; `gh api repos/naiyixi/PureScience/releases/latest --jq .tag_name` |
 | N21 | ✅ | 交互式引文图：双向展开 / 重定中心 / 回原文献（句柄只认本次走查返回过的节点） | `docs/evidence/2026-12-04-citation-graph.md`、`src/main/references/citation-node-registry.ts` | `npx playwright test e2e/certification/citation-graph.spec.ts --workers=1` |
 | N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
+| N5 | ✅ | Agent 运行时骨架：会话循环（跨 prompt 带历史）/ 停止（真取消到达提供方） | `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`、`docs/evidence/2026-12-05-builtin-agent-stop.md`、`src/main/acp/builtin-conversations.ts` | `npx playwright test e2e/certification/builtin-agent-conversation.spec.ts --reporter=line` ; `npx playwright test e2e/certification/builtin-agent-cancel.spec.ts --reporter=line` |
 
-## 3. 部分（11）
+## 3. 部分（10）
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
-| N5 | ⚠️ | Agent 运行时骨架（会话循环 / 取消） | 跨 prompt 不带会话历史；取消无入口（内置会话点停止是空操作） | `src/main/agent-runtime/turn-loop.ts`、`src/main/acp/builtin-turn-runner.ts` |
 | N6 | ⚠️ | 最小工具集 | `fetch` 与 `verify` 都已在真窗口跑通（verify 的命令来自工作区声明 `.purescience/verify.json` —— 不探测 `package.json`）；剩「工具是否全部走三档权限门」——生产仍是路径作用域的 `createScopedWorkspaceGate`（与 N8 同一缺口） | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`src/main/agent-runtime/workspace-verify.ts`、`docs/evidence/2026-12-09-builtin-fetch.md`、`docs/evidence/2026-12-09-builtin-verify-declared-check.md` |
 | N7 | ⚠️ | Provider 直连 | 只有注入 fetch 的单测，没有一次真实 provider 调用读数 | `src/main/agent-runtime/openai-provider.ts` |
 | N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
@@ -90,8 +90,10 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 
 ## 5. 已知边界（不许读成更强）
 
-1. **N5–N10 的 ⚠️ 不是「没有实现」**：运行时骨架、工具、压缩、路由、开关都在，缺的是生产组合里的
-   历史 / 取消 / 审批 / 用量 / `fetch` 五处接线，以及一次真机读数。
+1. **N5 已翻 ✅，N6–N10 的 ⚠️ 不是「没有实现」**：运行时骨架、工具、压缩、路由、开关都在。N5 的两半各有
+   自己的真窗口读数（跨 prompt 历史 `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`；
+   停止 `docs/evidence/2026-12-05-builtin-agent-stop.md`）。其余缺的是生产组合里的审批（N8 仍是只判路径的
+   `createScopedWorkspaceGate`）与用量账本没有读者（N9）；`fetch` / `verify` 已有真窗口读数（N6 只剩三档权限门）。
 2. **N7 的 ⚠️ 是缺真 key 的一次请求**，不是怀疑代码；`openai-provider` 的单测用注入 fetch。
 4. **N20 的 R2 是本机重跑一致**：三个样例都在同一台机器上跑了两遍、输出字节相同；R3（别人机器上重跑也一致）没有证词，缺口自述为 `no-third-party-attestation`。另外这条链路的执行者是环境里的解释器，不是应用的 notebook 通道 —— 后者还没接。
 3. **N16 的 R3 永不达**：`no-third-party-attestation` 由缺口自述，属模型设计而非缺陷；但「分级落库」确实没有。

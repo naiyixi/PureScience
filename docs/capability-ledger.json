@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 18,
-    "partial": 11,
+    "verified": 19,
+    "partial": 10,
     "missing": 5
   },
   "items": [
@@ -98,24 +98,31 @@
     {
       "id": "N5",
       "title": "Agent 运行时骨架（会话循环 / 取消）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P1",
       "evidence": [
         "path:src/main/agent-runtime/turn-loop.ts",
         "path:src/main/acp/builtin-turn-runner.ts",
         "path:src/main/acp/runtime.ts",
-        "path:docs/evidence/2026-12-05-builtin-agent-stop.md"
+        "path:src/main/acp/builtin-conversations.ts",
+        "path:docs/evidence/2026-12-05-builtin-agent-stop.md",
+        "path:docs/evidence/2026-12-09-builtin-conversation-across-prompts.md"
       ],
-      "gap": "跨 prompt 不带会话历史（每回合新建 agent，`sendPrompt` 的 `builtinTurn` 工厂没有历史可传，`runBuiltinTurn` 只把 `promptText` 递下去）；停止已接通（`cancelPrompt` 取消本轮 token，取消会到达提供方的 HTTP 流，实机读数见 docs/evidence/2026-12-05-builtin-agent-stop.md）",
+      "gap": null,
       "repro": [
         {
-          "cmd": "grep -n \"agent.run(promptText\" src/main/acp/builtin-turn-runner.ts",
+          "cmd": "grep -c \"builtinConversations.forSession\" src/main/acp/runtime-composition.ts",
           "kind": "offline",
-          "expect": "agent\\.run\\(promptText, token"
+          "expect": "1"
         },
         {
-          "cmd": "grep -n \"options.history ?? \\[\\]\" src/main/agent-runtime/turn-loop.ts",
-          "kind": "offline"
+          "cmd": "grep -c \"onMessages?.(messages)\" src/main/agent-runtime/turn-loop.ts",
+          "kind": "offline",
+          "expect": "1"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/builtin-agent-conversation.spec.ts --reporter=line",
+          "kind": "window"
         }
       ]
     },
