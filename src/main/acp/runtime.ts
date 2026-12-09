@@ -157,6 +157,10 @@ type AcpRuntimeOptions = {
   // through the same channel an ACP turn uses; returning undefined keeps the ACP path byte for byte, which
   // is what "the switch is off" has to mean. The factory receives the session's cwd so it can bind tools to
   // the folder the user actually opened.
+  // A built-in turn takes no ACP prompt workflow, so the skill presentation step that runs for ACP turns
+  // has to be supplied here or a picked skill never reaches the model. Composition owns it; Runtime only
+  // asks for the text.
+  builtinPromptText?: (request: AcpPromptRequest) => Promise<string>
   builtinTurn?: (input: {
     sessionId: string
     text: string
@@ -1162,7 +1166,9 @@ class AcpRuntime {
         // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
         const result = await runBuiltinTurn({
           sessionId: request.sessionId,
-          promptText: request.text,
+          promptText: this.options.builtinPromptText
+            ? await this.options.builtinPromptText(request)
+            : request.text,
           agent: builtin,
           publish: publishBuiltin,
           token: builtinToken

@@ -2,7 +2,12 @@ import { homedir } from 'node:os'
 
 import { app } from 'electron'
 
-import type { AcpPermissionRequest, AcpRuntimeEvent, AcpStateSnapshot } from '../../shared/acp'
+import type {
+  AcpPermissionRequest,
+  AcpPromptRequest,
+  AcpRuntimeEvent,
+  AcpStateSnapshot
+} from '../../shared/acp'
 import { createImageGenerationHandler } from '../connectors/image-generation-preview'
 import type { GeneratedImages } from '../agent-runtime/tools'
 
@@ -16,6 +21,7 @@ import type { ArtifactProvenanceRepository } from '../artifacts/provenance-repos
 import { ArtifactRepository } from '../artifacts/repository'
 import type { ArtifactRunRegistry } from '../artifacts/run-registry'
 import { createLogger, errorLogFields } from '../logger'
+import { AcpSessionPresentationPolicy } from './session-presentation-policy'
 import { NotebookLocalRpcServer } from '../notebook/local-rpc-server'
 import type { NotebookHandoffContext } from '../notebook/runtime-service'
 import {
@@ -344,6 +350,30 @@ const createAcpRuntime = ({
         // The switch decides per session; this factory is the only place that reads it. Everything it
         // needs comes from settings, so an off switch costs one preferences read and changes nothing.
         builtinSessionRouter: async ({ sessionId }) => resolvesToBuiltin(sessionId),
+        // The built-in runtime does not enter the ACP prompt workflow, so nothing else runs the skill
+        // presentation for it — measured 2026-12-09: `owner=2` on the ACP path, `owner=0` here, and the real
+        // model answered that the skill did not exist. Same policy object, same hooks, same text shape.
+        builtinPromptText: async (request: AcpPromptRequest) => {
+          const selected = request.forcedSkillIds ?? []
+          if (selected.length === 0) return request.text
+          const skillNames = await settingsService.skillNudgeNamesForIds([...selected])
+          if (skillNames.length === 0) return request.text
+          const skillBodies = await settingsService.skillBodiesForIds([...selected])
+          log.info('builtin turn skill presentation', {
+            provider: 'builtin',
+            selected: selected.length,
+            names: skillNames.length,
+            bodies: skillBodies.length,
+            bodyChars: skillBodies.reduce((total, entry) => total + entry.body.length, 0)
+          })
+          return new AcpSessionPresentationPolicy().presentTurnSkills({
+            frameworkId: 'opencode',
+            text: request.text,
+            skillNames,
+            skillBodies,
+            codexSkillInputs: []
+          }).text
+        },
         builtinTurn: async ({ sessionId, cwd, writeArtifactForCurrentRun }) => {
           if (!(await resolvesToBuiltin(sessionId))) return undefined
           const target = await settingsService.resolveAuxiliaryChatTarget()

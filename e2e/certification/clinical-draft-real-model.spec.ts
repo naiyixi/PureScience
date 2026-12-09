@@ -110,23 +110,27 @@ test('a real model reads the clinical skill and writes a draft with the template
 
   await page.getByRole('button', { name: 'Send message' }).click()
 
-  // A real turn: no fixture answering. Wait for the assistant body to carry prose, then read it back.
+  // A real turn: no fixture answering. Read back EVERY assistant body, not just the last one — measured
+  // 2026-12-09: the last node held a 374-character fragment that ended mid-sentence ("…草稿结构清单 —"),
+  // so "the model wrote little" was my reader, not the model. The turn's prose can be split across nodes.
   const bodies = page.locator('[data-slot="assistant-message-body"]')
+  const readDraft = async (): Promise<string> =>
+    (await bodies.allInnerTexts().catch(() => [] as string[])).join('\n').trim()
   await expect
-    .poll(
-      async () =>
-        (
-          await bodies
-            .last()
-            .innerText()
-            .catch(() => '')
-        ).length,
-      { timeout: 300_000 }
-    )
-    .toBeGreaterThan(200)
+    .poll(async () => (await readDraft()).length, { timeout: 300_000 })
+    .toBeGreaterThan(400)
 
-  const draft = (await bodies.last().innerText()).trim()
-  const matched = headings.filter((heading) => draft.includes(heading.replace(/\s+/g, ' ')))
+  const draft = await readDraft()
+  // A model paraphrases headings ("一、方案基本信息" for "## 一、方案基本信息"), so compare on the text
+  // with punctuation, numbering separators and spacing removed: this measures whether the chapter is
+  // present, not whether the model retyped the markdown.
+  const normalizeHeading = (value: string): string =>
+    value.replace(/^[\d一二三四五六七八九十]+[、.．)）\s]+/, '').replace(/[\s\p{P}\p{S}]/gu, '')
+  const haystack = normalizeHeading(draft)
+  const matched = headings.filter((heading) => {
+    const needle = normalizeHeading(heading)
+    return needle.length > 2 && haystack.includes(needle)
+  })
   const placeholders = [...draft.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].length
 
   console.log(`[p18-real] model=${MODEL} base=${BASE_URL}`)
