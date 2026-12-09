@@ -79,6 +79,15 @@
 7. 有 Release 页的 tag 永不删除；
 8. 每项交付附 `docs/evidence/` 记录（命令 + 输出 + 读数）。
 
+## 3.5 进度快照（2026-12-08 第三批，只记已逐条核对过的）
+
+**P18 真实模型成稿 ✅（范围写明：前四章）**：内置运行时此前 `owner=0`，技能名/正文/模板三样都进不去；
+接通后连续两轮真 DeepSeek 真窗口 `1 passed`（1.3m / 57.6s），四个章标题为模板原话、`placeholders=3~4`。
+整份 16 章受回合预算限制，记已知限制不计达成。**P16 面板 ✅**（29.0s / 10.4s，凭据字段 0）。
+**P20b 篡改包 ✅ 两层**（应用层 `codesign/spctl` exit 1；映像层改 1 字节 `hdiutil attach` exit 1），
+并量出**票据 stapled 在 dmg 上、`.app` 本身没有**——只覆盖"从 dmg 装"，不覆盖"把 .app 拷到离线机"。
+见 `docs/evidence/2026-12-08-p18-builtin-skill-wired.md`、`2026-12-08-p20b-signed-artifact-tamper.md`。
+
 ## 3.5 进度快照（2026-12-08 第二批，只记已逐条核对过的）
 
 波 A/B：**P5 ✅ P8 ✅ P9 ✅ P10 ✅** 由真窗口认证 spec 复跑通过（P8 的红是 spec 读点错，已修：
