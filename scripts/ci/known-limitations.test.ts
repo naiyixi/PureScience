@@ -57,7 +57,7 @@ describe('the shipped review ledger', () => {
       .items.map((item: { id: string }) => item.id)
       .sort()
     expect(reviewed).toEqual(open)
-    expect(reviewed.length).toBe(16)
+    expect(reviewed.length).toBe(15)
   })
 
   it('passes for the version it was written for, with real commits resolved from this repository', () => {
@@ -78,7 +78,7 @@ describe('the shipped review ledger', () => {
     } as never)
     expect(result.errors).toEqual([])
     expect(result.ok).toBe(true)
-    expect(result.counts).toEqual({ unchanged: 13, narrowed: 3, fixed: 0 })
+    expect(result.counts).toEqual({ unchanged: 12, narrowed: 3, fixed: 0 })
   })
 
   it('matches the human-readable table row for row', () => {
@@ -92,21 +92,25 @@ describe('the shipped review ledger', () => {
     const label: Record<string, string> = { unchanged: '未变', narrowed: '收窄', fixed: '已修' }
     expect([...rows.keys()].sort()).toEqual(ledger.map((item) => item.id).sort())
     for (const item of ledger) expect(rows.get(item.id), item.id).toBe(label[item.verdict])
-    expect(markdown).toContain('13 未变 · 3 收窄 · 0 已修')
+    expect(markdown).toContain('12 未变 · 3 收窄 · 0 已修')
   })
 
   it('agrees with the CHANGELOG block the release page is composed from', () => {
     const block = parseChangelogReview(changelog(), '3.1.1')
     expect(block).not.toBeNull()
     expect(block?.date).toBe('2026-12-08')
-    expect(block?.rows.size).toBe(16)
+    expect(block?.rows.size).toBe(15)
     expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(3)
   })
 })
 
 describe('reviewLimitations refuses a release that has not reviewed its limitations', () => {
-  const withItem = (patch: Record<string, unknown>, index = 0): Ledger => {
+  // Fixtures patch a row by id, never by position: the ledger drops a row as soon as that capability
+  // is verified, and a positional fixture would then quietly start patching a different limitation.
+  const withItem = (patch: Record<string, unknown>, id = 'N6'): Ledger => {
     const ledger = limitations()
+    const index = ledger.items.findIndex((item) => item.id === id)
+    if (index < 0) throw new Error(`the review ledger no longer has ${id} — pick a partial one`)
     ledger.items[index] = { ...ledger.items[index], ...patch }
     return ledger
   }
@@ -115,13 +119,13 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
   it('names a row reviewed for a different version', () => {
     const result = judge({ limitations: withItem({ reviewedAt: '3.1.0' }) })
     expect(result.ok).toBe(false)
-    expect(result.errors.join('\n')).toContain('N5 was reviewed at v3.1.0, not v3.1.1')
+    expect(result.errors.join('\n')).toContain('N6 was reviewed at v3.1.0, not v3.1.1')
   })
 
   it('refuses an `已修` with no commit, and one whose commit is not on this tree', () => {
     const missing = judge({ limitations: withItem({ verdict: 'fixed', verified: true }) })
     expect(missing.errors.join('\n')).toContain(
-      'N5 is fixed without naming the commit that fixed it'
+      'N6 is fixed without naming the commit that fixed it'
     )
     const offTree = judge({
       limitations: withItem({ verdict: 'fixed', fixedBy: { commit: 'deadbee' } }),
@@ -164,7 +168,7 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
   it('refuses a duplicate id', () => {
     const ledger = limitations()
     ledger.items.push({ ...ledger.items[0] })
-    expect(firstError(judge({ limitations: ledger }))).toContain('N5 has two review rows')
+    expect(firstError(judge({ limitations: ledger }))).toMatch(/^N\d+ has two review rows$/)
   })
 
   it('refuses evidence paths that are not in the tree', () => {
@@ -183,7 +187,7 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
     )
     const redated = changelog().replace('（v3.1.1 · 2026-12-08）', '（v3.1.1 · 2026-12-09）')
     expect(judge({ changelog: redated }).errors.join('\n')).toContain(
-      'CHANGELOG dates the review 2026-12-09, N5 says 2026-12-08'
+      'CHANGELOG dates the review 2026-12-09, N6 says 2026-12-08'
     )
   })
 })

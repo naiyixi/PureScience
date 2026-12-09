@@ -5,17 +5,6 @@
   "rule": "范围 = 能力台账里状态为 partial / missing 的全部条目，一条不多一条不少。每版发布前逐条复核：未变要有说明，收窄要写缺口怎么变小，已修要给出提交并同时把能力台账改为 verified。同一版 CHANGELOG 的「已知限制复核」块必须逐条相同 —— 发布页正文由 CHANGELOG 生成，所以这一条同时保证页面与 CHANGELOG 一致。",
   "items": [
     {
-      "id": "N5",
-      "limitation": "自研 Agent 跨 prompt 不携带会话历史",
-      "verdict": "unchanged",
-      "reviewedAt": "3.1.1",
-      "reviewedOn": "2026-12-08",
-      "note": "`builtinTurn` 工厂仍只把当轮 `promptText` 递下去（`src/main/acp/runtime.ts:160`），没有历史参数；与 12-03 审计同一形状，本轮无改动。",
-      "evidence": [
-        "path:docs/capability-ledger.json"
-      ]
-    },
-    {
       "id": "N6",
       "limitation": "最小工具集没有 `fetch`",
       "verdict": "unchanged",

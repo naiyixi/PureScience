@@ -71,3 +71,25 @@
 - ② 本轮这批（`scripts/ci` + `docs` 为主）在同一轮 push 后按同样口径读两条车道。
 - ③ 回队列：`notebook_state` 预算截断（看 `mcp-server.ts` 是否离开在制）；issue #51 剩下那条
   「应用内技能 → 成稿」的真机链路仍缺读数（已作为 N28 的 `收窄` 写明，不许当成完成）。
+
+## 七 2026-12-09 追加：N5 翻 ✅ 带出的联动（上一轮漏掉的那一处）
+
+上一轮把 N5（跨 prompt 不带会话历史）改成 ✅（`fabe97127` / `f655fcac5`），却把这份复核表留在「N5：未变」——
+`Windows Full Test` 8/8 与 `Nightly` 的 `Verify` 同时红在 4 例上，逐字是
+`N5 is reviewed as a limitation, but the capability ledger calls it verified — a fixed limitation must not keep printing`。
+这正是这份台账存在的第二种失效（修了却继续印），被它自己的门禁抓到了。
+
+**处置**：N5 从 `docs/known-limitations.json`、`docs/known-limitations.md`、CHANGELOG 的 v3.1.1 复核块三处**移出**
+（不是改成「已修」：12-09 的修复不在 v3.1.1 里，把它写成 v3.1.1 已修是另一种失真），计数 16 → **15（12 未变 · 3 收窄 · 0 已修）**，
+三处各自留一句「N5 于 12-09 修掉并翻 ✅」的说明；用例的夹具从「按下标改第 0 条」改成「按 id 改」，并把 4 条以 N5 为夹具的
+期望换成仍为 partial 的 N6 —— 下标夹具下次再有一条翻 ✅ 时会静默改错行。
+
+**读数（本机现取）**：`node scripts/ci/known-limitations.mjs --version 3.1.1` → `EXIT=0`，
+`12 未变 · 3 收窄 · 0 已修`；`vitest run scripts/ci` → **31 files / 370 passed**。
+
+**顺带发现一处设计缺口（未修，具名）**：`known-limitations.mjs` 对 `verdict: fixed` 的判据自相矛盾 ——
+`fixed` 要求能力台账同时是 `verified`，而「能力台账是 verified」本身又无条件报错（`line 147`）⇒
+**`已修` 这个结论在落库形态下永远无法通过门禁**，只有用例用覆盖参数才走得到。本轮不擅自改判据语义
+（它到底是「修掉的行当版留档」还是「修掉即移出」，是产品口径，需要拍板），只按现行门禁的语义（移出）处置，
+并把这条写进排期档待办。
+

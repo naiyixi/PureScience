@@ -13,12 +13,16 @@
 >
 > 本轮复核：**v3.1.1 · 2026-12-08**，针对 v3.1.1 之后的 main（`b8b768bf8`）。这是补记，
 > 不是发布当天的复核 —— 那一版发布时没有这份台账。
+>
+> 2026-12-09 变动：**N5（跨 prompt 不带会话历史）已修**（`fabe97127` 带上历史、`f655fcac5` 修事件归属，
+> 真窗口读数在 `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`），能力台账同步改为 ✅
+> ⇒ 按「已验收项不得继续以限制出现」的规则从本表**移出**（不是判它「未变」，也不把 12-09 的修复算进
+> v3.1.1）。下表因此是 15 条。
 
 ## 一、本轮复核
 
 | id | 已知限制 | 结论 | 这次看到什么 | 依据 |
 | --- | --- | --- | --- | --- |
-| N5 | 自研 Agent 跨 prompt 不携带会话历史 | 未变 | `builtinTurn` 仍只把当轮 `promptText` 递下去（`src/main/acp/runtime.ts:160`） | `docs/capability-ledger.json` |
 | N6 | 最小工具集没有 `fetch` | 未变 | `src/main/agent-runtime/tools.ts` 仍注册 9 个工具，没有 `fetch` | `docs/capability-ledger.json` |
 | N7 | Provider 直连没有一次真实请求的读数 | 未变 | 仍只有注入 fetch 的单测；补这条读数要一次真 key，本机没有，按「未复核」记 | `docs/capability-ledger.json` |
 | N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产仍传 `createScopedWorkspaceGate(cwd)`，三档与 `ApprovalRequester` 仍无调用方 | `docs/capability-ledger.json` |
@@ -35,7 +39,7 @@
 | N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与基线分 | `docs/capability-ledger.json` |
 | N32 | 全链路验收没有一次贯通读数 | 未变 | 分段能力仍未接成一条，贯通读数依旧不存在 | `docs/capability-ledger.json` |
 
-合计：**16 条** —— 13 未变 · 3 收窄 · 0 已修。没有一条在这一版被修掉，所以没有一条该从对外文案里消失。
+合计：**15 条** —— 12 未变 · 3 收窄 · 0 已修。本表只列仍未验收的条目；复核之后修掉的那一条（N5）已移出，能力台账同时是 ✅。
 
 ## 二、这一栏不做什么
 

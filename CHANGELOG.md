@@ -41,9 +41,9 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 ### 已知限制复核（v3.1.1 · 2026-12-08）
 
 > 复核于 2026-12-08，针对 v3.1.1 之后的 main（`b8b768bf8`）—— 是本版发布后的补记，不是发布当天的复核。
-> 范围 = 能力台账（`docs/capability-ledger.json`）里全部 16 条未验收项，逐条见 `docs/known-limitations.json`。
+> 范围 = 能力台账（`docs/capability-ledger.json`）里全部 15 条未验收项，逐条见 `docs/known-limitations.json`。
+> （N5 于 12-09 由 `fabe97127`、`f655fcac5` 修掉并翻 ✅，按「已验收项不得继续以限制出现」移出本表。）
 
-- N5：未变 —— 跨 prompt 仍不带会话历史，`builtinTurn` 只递当轮文本。
 - N6：未变 —— 工具仍是 9 个，没有 `fetch`。
 - N7：未变 —— 仍只有注入 fetch 的单测，本机没有真 key 可发一次真请求。
 - N8：未变 —— 生产仍只判路径，三档审批仍无调用方。
