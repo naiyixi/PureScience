@@ -166,7 +166,10 @@ describe('selectTokenUsageByModel', () => {
     }) as unknown as PersistedChatSession
 
   it('groups a period by the model recorded on each turn, largest spend first', () => {
-    const now = 10 * 86_400_000
+    // Local noon, not a whole number of days since the epoch: `today` is a local-day boundary, and an epoch
+    // multiple lands at 00:00 UTC — on a UTC runner (the Windows shards) `now - 1s` is then the previous
+    // local day and the case reads [] for a reason that has nothing to do with the grouping.
+    const now = new Date(2026, 0, 11, 12, 0, 0).getTime()
     const session = sessionOf([
       attributed(
         'm1',
@@ -206,7 +209,7 @@ describe('selectTokenUsageByModel', () => {
   })
 
   it('counts turns that arrived without a model instead of inventing an “unknown” row', () => {
-    const now = 10 * 86_400_000
+    const now = new Date(2026, 0, 11, 12, 0, 0).getTime()
     const session = sessionOf([
       attributed(
         'm1',
@@ -225,7 +228,7 @@ describe('selectTokenUsageByModel', () => {
   })
 
   it('respects the selected period', () => {
-    const now = 10 * 86_400_000
+    const now = new Date(2026, 0, 11, 12, 0, 0).getTime()
     const session = sessionOf([
       attributed(
         'm1',
