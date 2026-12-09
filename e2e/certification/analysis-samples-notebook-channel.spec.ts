@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
-import { cp, readFile, stat } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { cp, mkdir, readFile, rm, stat, symlink } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 
 import { expect } from '@playwright/test'
 
@@ -152,8 +152,30 @@ test('the analysis samples run through the app’s own notebook channel, and the
 }) => {
   test.skip(!existsSync(SAMPLE_PY), `staged sample environment missing at ${SAMPLE_PY}`)
 
+  // The replay resolves its interpreter from the app's OWN runtime root
+  // (`resolveReplayInterpreter` → `runtimeRoot(storageRoot)`), not from the binding below. Binding the kernel
+  // to an interpreter outside that root therefore leaves the replay measuring an empty environment: that is
+  // where `No module named 'pandas'` came from, while pandas is plainly installed in the env the kernel used.
+  // Seed the app's root with the same env so kernel and replay share one interpreter — otherwise this lane
+  // can never judge a reproduction grade, only the harness.
+
   let page = await app.completeOnboarding()
   page = await app.configureFakeAgent()
+
+  // Seeded AFTER onboarding: provisioning owns `runtime/envs`, so a link placed before it is simply
+  // replaced by the environment it installs — which is what happened on the first attempt.
+  // Two roots are in play: the kernel's notebook directory lives under `<storage>/PureScience-DEV`, and the
+  // replay resolves its interpreter from the data root it is handed, not from the storage root. Seeding
+  // only the storage root left the replay on its own thin env — `No module named 'pandas'` twice over.
+  // Both are seeded here so the reading stops depending on which root a code path happens to read.
+  const seedSource = dirname(dirname(SAMPLE_PY))
+  for (const root of [app.storageRoot, join(app.storageRoot, 'PureScience-DEV')]) {
+    const seededEnv = join(root, 'runtime', 'envs', 'default-python')
+    await mkdir(dirname(seededEnv), { recursive: true })
+    await rm(seededEnv, { recursive: true, force: true })
+    await symlink(seedSource, seededEnv, 'dir')
+    console.log(`[samples] replay env seeded: ${seededEnv} -> ${seedSource}`)
+  }
   const projectId = await createProject(page, 'Analysis samples in the notebook')
 
   // A session exists only once a turn does, and the runtime has to be bound before the turn that runs the
