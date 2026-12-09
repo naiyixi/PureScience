@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 import { expect } from '@playwright/test'
 
@@ -53,6 +53,25 @@ test.skip(
   API_KEY === undefined || API_KEY.length === 0,
   'No DEEPSEEK_API_KEY in the environment — a real-model reading cannot be faked, so this run is skipped rather than stubbed.'
 )
+
+// The chip existing in the window and the chip travelling with the request are two different facts: two runs
+// of this spec had the chip on screen and an empty `forcedSkillIds` on the wire (no `builtin turn skill
+// presentation` line at all), and the model then went looking for files instead of writing. Count the
+// telemetry line before and after the turn so a lost chip fails here, named, instead of as a short answer.
+const presentationCount = (): number => {
+  const dir = resolve(process.cwd(), 'test-results', 'app-process')
+  try {
+    return (
+      readdirSync(dir)
+        .filter((name) => name.includes('clinical-dra'))
+        .map((name) => readFileSync(join(dir, name), 'utf8'))
+        .join('\n')
+        .split('builtin turn skill presentation').length - 1
+    )
+  } catch {
+    return 0
+  }
+}
 
 test.setTimeout(420_000)
 
@@ -115,7 +134,11 @@ test('a real model reads the clinical skill and writes a draft with the template
   await option.click()
   await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
 
+  const presentationsBefore = presentationCount()
   await page.getByRole('button', { name: 'Send message' }).click()
+
+  // Named failure instead of a mysterious short answer: if the pick never reaches main, this stops here.
+  await expect.poll(presentationCount, { timeout: 90_000 }).toBeGreaterThan(presentationsBefore)
 
   // A real turn: no fixture answering. Read back EVERY assistant body, not just the last one — measured
   // 2026-12-09: the last node held a 374-character fragment that ended mid-sentence ("…草稿结构清单 —"),
