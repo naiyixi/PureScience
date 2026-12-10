@@ -50,7 +50,7 @@
 | P21-part | ⚠️ **题集+判分+说明已落**：`benchmarks/cmb-exam-test-choice-30.jsonl`（sha256 f2aa69d…）+ 运行器 + README + 三次原始日志。**但"同一基线分"这个说法被自己的读数推翻**（temp=0 仍 86.7–93.3%），对外只能报区间；且没有第三方真跑过。见同一份证据第四节 | N31 | M | 对外口径需改：区间 + 每次原始日志 |
 | P20 | 离线安装包 + 内网升级（签名校验 + 回滚） | N30 | L | 断网机器装得上、升得动、坏包被拒 |
 | P20a | ✅ **坏包被拒有读数**（26.7s）：清单钉错 sha256、线上发真字节 → `state=error reason=integrity`、无 `ready`、`Open installer` 不存在、**目标文件与 `.part` 都不存在**、日志 `failures=1`。顺手把"无法确定原因"改成完整性专属句子（新增 `UpdateFailureReason='integrity'`，9 语言，因果链识别 `DownloadChecksumError`）。同文件 3 passed (1.6m)。见 `docs/evidence/2026-12-08-p20-corrupt-package-refused.md` | N30 | M | 已满足（第三项） |
-| P20b | ⛔ 未开始：**断网机器装得上**（需真断网机器或屏蔽网络的干净首启）、**升得动**（需一个已签名且版本更高的真安装包 + 真升级）、签名被篡改的包（macOS 打开时拒绝那条路径）。见同一份证据第三节 | N30 | L | 依赖环境与签名产物 |
+| P20b | ⚠️ **「升得动」✅ 双架构**（2026-12-10）：x64 与 arm64 各一条真读数，起点都是 `gh release download v3.1.1` 的发布包、终点都是镜像 feed 的 3.2.0（`downloadedBytes` 与 `latest-mac.yml` 的 zip `size` 逐字节相等；`on disk now 3.2.0`、`Gatekeeper accepted`、`data=userData:kept storage:kept`）。x64 由发布流水线自动派发，arm64 是手动 `workflow_dispatch` 补跑（首发那趟被 GitHub 15 分钟排队上限取消，`steps:[]`）。**断网安装仍 ⚠️**：断网首启成立，但无票据 `.app` 被判 accepted 是 syspolicyd 缓存，不能归因于票据。见 `docs/evidence/2026-12-10-p20b-in-place-upgrade-3.1.1-to-3.2.0.md` | N30 | L | 剩断网安装那一格 |
 | P21 | 中文临床 benchmark 公开（脱敏数据 + 判分脚本 + 基线分） | N31 | L | 第三方按说明复跑出同一基线分 |
 | P22 | 全链路验收（断网安装 → 真实课题 → 签名包 → 第三方校验 → R1 还原） | N32 | M | 全程日志/录像归档 |
 | P23 | 能力台账（已验收 / 未验收 / 已知边界，含「未达」如实标注） | N33 | S | 台账逐条可指向证据文件 |
@@ -86,6 +86,14 @@
 `SHA256SUMS.txt` 8 条**逐条**等于 GitHub 自己算的 asset `digest`、`version.json` 5 条与摘要一致，
 **镜像 feed 已翻**（`latest-mac.yml` → `version: 3.2.0`，两个 mac zip 在）。见
 `docs/evidence/2026-12-09-wave-a.md` §六。
+
+**P20b「升得动」双架构读数**（2026-12-10）：x64 与 arm64 各一条，起点 `gh release download v3.1.1`
+（x64 312,692,404 B），终点都是镜像 feed 的 3.2.0（`downloadedBytes` x64 313,372,841 / arm64 296,870,891，
+与 `latest-mac.yml` 的 zip `size` 逐字节相等），`on disk now: 3.2.0 (was 3.1.1)`、`relaunched 3.2.0`、
+`Gatekeeper: accepted`、`data=userData:kept storage:kept`。x64 是发布流水线自动派发；arm64 首发那趟
+`steps:[]` 在 15 分 01 秒被排队上限取消（runner 从未分配），手动补跑 run `48447217225` success（20 分 05 秒）。
+**断网安装那一格仍是 ⚠️**（无票据 `.app` 被判 accepted 属 syspolicyd 缓存，不能归因于票据）。见
+`docs/evidence/2026-12-10-p20b-in-place-upgrade-3.1.1-to-3.2.0.md`。
 
 **N9 的「按模型用量」（波 A 的可用性面）**：模型名随 token 一起落进消息（`AcpTurnTokenUsage` 增可选
 `provider/model`，`runtime-composition` 传 `{provider:'builtin', model}`），设置页新增按模型表（9 语言）；

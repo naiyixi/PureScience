@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 21,
-    "partial": 10,
+    "verified": 22,
+    "partial": 9,
     "missing": 3
   },
   "items": [
@@ -201,15 +201,17 @@
     {
       "id": "N9",
       "title": "上下文压缩 + 用量统计（接现有 UI）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P1",
       "evidence": [
         "path:src/main/agent-runtime/compaction.ts",
-        "path:src/main/agent-runtime/usage.ts",
+        "path:src/main/agent-runtime/turn-loop.ts",
+        "path:e2e/certification/builtin-agent-compaction.spec.ts",
         "path:e2e/certification/builtin-agent-usage.spec.ts",
+        "path:docs/evidence/2026-12-09-builtin-context-compaction.md",
         "path:docs/evidence/2026-12-08-builtin-turn-usage.md"
       ],
-      "gap": "压缩成立；用量已从请求接到界面：请求带 stream_options.include_usage、runner 按模型步累加、stop 事件带 turnUsage（真窗口读数 1,234 in / 56 out / 1,290 total）；剩「累积 ledger 仍无读者」，跨回合累计视图暂由设置页按 message.turnUsage 求和",
+      "gap": null,
       "repro": [
         {
           "cmd": "grep -n \"case 'usage'\" src/main/acp/builtin-turn-runner.ts",
