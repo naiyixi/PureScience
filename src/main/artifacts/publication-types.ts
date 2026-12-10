@@ -12,7 +12,7 @@ type ArtifactMetadata = {
   versionNumber?: number
   artifactRunId?: string
   checksum?: string
-  kind?: 'plan'
+  kind?: 'plan' | 'workspace-adopted'
 }
 
 type PendingArtifactVersionRouting = Required<

@@ -345,7 +345,7 @@ class ArtifactStorageAccess {
             ? { artifactRunId: value.artifactRunId }
             : {}),
           ...(typeof value.checksum === 'string' ? { checksum: value.checksum } : {}),
-          ...(value.kind === 'plan' ? { kind: value.kind } : {})
+          ...(value.kind === 'plan' || value.kind === 'workspace-adopted' ? { kind: value.kind } : {})
         }
       } catch (error) {
         if (!isMissingFileError(error)) throw error

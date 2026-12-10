@@ -37,7 +37,7 @@ type ArtifactTurnWriteInput = {
   filename: string
   content: string
   mimeType?: string
-  kind?: 'plan'
+  kind?: 'plan' | 'workspace-adopted'
   // 'base64' for binary producers (generated images). Text producers must not set it.
   encoding?: 'utf8' | 'base64'
 }
@@ -81,7 +81,7 @@ type ArtifactTurnProvenance = {
     filename: string
     content: string
     contentType?: string
-    kind?: 'plan'
+    kind?: 'plan' | 'workspace-adopted'
   }) => Promise<ArtifactFile>
 }
 

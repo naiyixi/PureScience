@@ -49,7 +49,13 @@ export const DEFAULT_WORKSPACE_RECONCILIATION_LIMITS: WorkspaceReconciliationLim
 export type WorkspaceCandidate = {
   /** 绝对路径，用于读内容与去重。 */
   path: string
-  /** 相对 cwd 的路径，作为产物名——绝对路径进账会把机器名写进产物。 */
+  /** 相对 cwd 的路径（含子目录），只用于报告与人读。 */
+  relativePath: string
+  /**
+   * 登记用的产物名。产物账**不接受带分隔符的名字**（`assertSafeFilename` 会直接拒绝
+   * `report/summary.csv`），所以子目录被压平成 `report__summary.csv`：
+   * 用相对路径当文件名看着更好，但那条写入会整批失败。
+   */
   filename: string
   sizeBytes: number
   modifiedAtMs: number
@@ -159,9 +165,11 @@ export const scanWorkspaceForReconciliation = async (
       }
 
       totalBytes += fileStat.size
+      const relativePath = relative(request.cwd, absolute).split(sep).join('/')
       candidates.push({
         path: absolute,
-        filename: relative(request.cwd, absolute).split(sep).join('/'),
+        relativePath,
+        filename: toArtifactFilename(relativePath),
         sizeBytes: fileStat.size,
         modifiedAtMs: fileStat.mtimeMs
       })
@@ -175,6 +183,20 @@ export const scanWorkspaceForReconciliation = async (
 
   return { candidates, skipped, truncated }
 }
+
+/** 相对路径 → 产物账能接受的文件名：分隔符压平成 `__`，其余可疑字符替换掉。 */
+const UNSAFE_FILENAME_CHARACTERS = new Set(['<', '>', ':', '"', '|', '?', '*'])
+
+export const toArtifactFilename = (relativePath: string): string =>
+  Array.from(
+    relativePath
+      .split('/')
+      .filter((segment) => segment.length > 0)
+      .join('__'),
+    // 控制字符（换行、制表）也会让产物名不可用；用码点判断，避免在正则里写控制字符范围。
+    (character) =>
+      character.charCodeAt(0) < 0x20 || UNSAFE_FILENAME_CHARACTERS.has(character) ? '_' : character
+  ).join('')
 
 /** 文本类扩展名：按 utf8 读；其余一律 base64，避免把二进制当文本毁掉。 */
 const TEXT_EXTENSIONS = new Set([

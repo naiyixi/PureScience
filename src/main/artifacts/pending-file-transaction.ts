@@ -28,7 +28,7 @@ type PendingFileTransactionStorage = {
   writeArtifactMetadata: (
     directory: string,
     filename: string,
-    metadata: { mimeType?: string; kind?: 'plan' }
+    metadata: { mimeType?: string; kind?: 'plan' | 'workspace-adopted' }
   ) => Promise<void>
   createArtifactFile: (request: {
     projectName: string
@@ -36,7 +36,7 @@ type PendingFileTransactionStorage = {
     filename: string
     filePath: string
     mimeType?: string
-    metadata?: { kind?: 'plan' }
+    metadata?: { kind?: 'plan' | 'workspace-adopted' }
     runId?: string
   }) => Promise<ArtifactFile>
 }

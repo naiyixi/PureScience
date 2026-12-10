@@ -177,7 +177,7 @@ export type WriteAppGeneratedArtifactVersionRequest = Omit<
   filename: string
   content: string
   contentType?: string
-  kind?: 'plan'
+  kind?: 'plan' | 'workspace-adopted'
   // Generated images travel as base64; every text producer stays on utf8. The pending-file transaction
   // already decodes base64, so the only thing that was missing was carrying the flag this far.
   encoding?: 'utf8' | 'base64'

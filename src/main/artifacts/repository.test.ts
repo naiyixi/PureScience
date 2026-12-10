@@ -80,6 +80,38 @@ describe('artifact repository', () => {
     ).resolves.toMatchObject({ kind: 'plan' })
   })
 
+  it('persists workspace-adopted provenance so a reconciled file is not mistaken for a tool write', async () => {
+    const root = await createStorageRoot()
+    const repository = new ArtifactRepository(root)
+    await repository.writePendingFile({
+      projectName: 'default-project',
+      sessionId: 'session-1',
+      runId: 'run-adopted',
+      filename: 'report__summary.csv',
+      mimeType: 'text/csv',
+      kind: 'workspace-adopted',
+      source: createInlineSource('a,b\n1,2\n')
+    })
+
+    // 同一份文件由工具写出、与由工作区回收，读起来必须不一样：否则「账上有文件」会被当成
+    // 「这个框架按规范交付了」，而实际是运行结束后捡回来的。
+    await expect(
+      readFile(
+        join(
+          root,
+          'artifacts',
+          'default-project',
+          'session-1',
+          '.pending',
+          'run-adopted',
+          '.metadata',
+          'report__summary.csv.json'
+        ),
+        'utf8'
+      ).then(JSON.parse)
+    ).resolves.toMatchObject({ kind: 'workspace-adopted' })
+  })
+
   it('writes pending artifact files under the project and session run directory', async () => {
     const root = await createStorageRoot()
     const repository = new ArtifactRepository(root)

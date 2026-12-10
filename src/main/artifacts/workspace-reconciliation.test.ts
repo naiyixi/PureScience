@@ -9,7 +9,8 @@ import {
   DEFAULT_WORKSPACE_RECONCILIATION_LIMITS,
   inferArtifactMimeType,
   isTextArtifactPath,
-  scanWorkspaceForReconciliation
+  scanWorkspaceForReconciliation,
+  toArtifactFilename
 } from './workspace-reconciliation'
 
 // 对账的判据只有一条：**这一轮里被改动的、还没登记过的文件，能被挑出来**；挑不出来或挑多了都算错。
@@ -47,7 +48,10 @@ describe('workspace reconciliation scan', () => {
     const scan = await scanWorkspaceForReconciliation({ cwd: root, sinceMs: windowStart })
 
     // fresh 是在窗口之后改的，old 不在窗口里。
-    expect(scan.candidates.map((candidate) => candidate.filename)).toEqual(['report/summary.csv'])
+    expect(scan.candidates.map((candidate) => candidate.relativePath)).toEqual([
+      'report/summary.csv'
+    ])
+    expect(scan.candidates.map((candidate) => candidate.filename)).toEqual(['report__summary.csv'])
     expect(scan.candidates[0]?.path).toBe(fresh)
   })
 
@@ -56,7 +60,9 @@ describe('workspace reconciliation scan', () => {
 
     const scan = await scanWorkspaceForReconciliation({ cwd: root, sinceMs: 0 })
 
-    expect(scan.candidates[0]?.filename).toBe('nested/deep/table.tsv')
+    // 报告用原相对路径，登记用压平的名字（产物账拒绝带分隔符的名字）。
+    expect(scan.candidates[0]?.relativePath).toBe('nested/deep/table.tsv')
+    expect(scan.candidates[0]?.filename).toBe('nested__deep__table.tsv')
   })
 
   it('skips dependency and VCS directories instead of reporting thousands of files', async () => {
@@ -66,7 +72,7 @@ describe('workspace reconciliation scan', () => {
 
     const scan = await scanWorkspaceForReconciliation({ cwd: root, sinceMs: 0 })
 
-    expect(scan.candidates.map((candidate) => candidate.filename)).toEqual(['figure.png'])
+    expect(scan.candidates.map((candidate) => candidate.relativePath)).toEqual(['figure.png'])
   })
 
   it('does not re-register files the caller already knows', async () => {
@@ -130,6 +136,15 @@ describe('workspace reconciliation scan', () => {
     expect(DEFAULT_WORKSPACE_RECONCILIATION_LIMITS.maxTotalBytes).toBeGreaterThan(
       DEFAULT_WORKSPACE_RECONCILIATION_LIMITS.maxFileBytes
     )
+  })
+})
+
+describe('artifact filename flattening', () => {
+  it('flattens subdirectories because the artifact account rejects separators', async () => {
+    // 这条不是为了好看：`assertSafeFilename` 直接拒绝 `report/summary.csv`，用相对路径登记会整批失败。
+    expect(toArtifactFilename('report/summary.csv')).toBe('report__summary.csv')
+    expect(toArtifactFilename('/a//b.txt')).toBe('a__b.txt')
+    expect(toArtifactFilename('weird:name?.txt')).toBe('weird_name_.txt')
   })
 })
 

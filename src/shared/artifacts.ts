@@ -88,7 +88,7 @@ export type WritePendingArtifactFileRequest = {
   runId: string
   filename: string
   mimeType?: string
-  kind?: 'plan'
+  kind?: 'plan' | 'workspace-adopted'
   source: ArtifactWriteSource
 }
 

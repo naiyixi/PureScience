@@ -1,6 +1,7 @@
 import type { AcpPromptRequest } from '../../shared/acp'
 import { answerLanguageDirective } from '../../shared/answer-language'
 import { turnLocationDirective } from '../../shared/turn-location'
+import { readFile } from 'node:fs/promises'
 import type { ArtifactTurnHandle } from './artifact-turn-owner'
 import { AcpContextCompactionWorkflow } from './context-compaction-workflow'
 import { touchTurnSilenceWatchdog } from './turn-silence-watchdog'
@@ -19,6 +20,11 @@ import type { AcpRuntimeBaseOwners } from './runtime-base-composition'
 import type { AcpRuntimeSessionOwners } from './runtime-session-composition'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { runFunctionModelSkillSelection } from '../settings/function-model-skill-selection'
+import {
+  inferArtifactMimeType,
+  isTextArtifactPath,
+  scanWorkspaceForReconciliation
+} from '../artifacts/workspace-reconciliation'
 
 type AcpRuntimePromptReloadHost = Readonly<{
   disconnect: AcpPromptTurnWorkflowOptions['disconnectForReload']
@@ -180,6 +186,7 @@ const composeAcpRuntimePromptOwners = (
     provenanceContext: AcpPromptRequest['provenanceContext']
   ): Promise<ArtifactTurnHandle | undefined> => {
     if (!base.artifactTurns) return undefined
+    turnOpenedAtMs.set(sessionId, Date.now())
     return base.artifactTurns.open({
       appSessionId: sessionId,
       artifactStorageSessionId:
@@ -189,12 +196,69 @@ const composeAcpRuntimePromptOwners = (
       provenanceContext
     })
   }
+  // 一轮对话开始时记下时刻：工作区对账只捡「这一轮里改过的」文件，用整场会话的开始时间会把
+  // 上一轮的文件反复登记成新版本。
+  const turnOpenedAtMs = new Map<string, number>()
+  /**
+   * 把框架自己写在工作区里的文件捡回产物账。
+   *
+   * 为什么要做：应用只给经过托管写入通道的文件建版本。一个框架用自己的 shell 或自己的 Write 工具
+   * 写文件时，工作区里是真文件、账上一片空白 —— 实测 hermes 会话 226 条消息、工作区 12,059 个文件、
+   * 产物 0 条；deepseek-harness 1,257 条消息、39 个文件、产物 0 条。用户读到的就是「什么也没做」。
+   *
+   * 登记必须走同一套写入通道（provenance 定位符、校验和、执行快照），并且**标明来源**：
+   * `kind: 'workspace-adopted'` 表示「这些文件不是工具写进产物库的，是运行结束后从工作区回收的」。
+   * 它不该被当成已验证产物 —— 定级与审查仍按原规则，不许因为「有文件了」就翻绿。
+   */
+  const adoptWorkspaceOutputs = async (sessionId: string): Promise<void> => {
+    const turns = base.artifactTurns
+    if (!turns) return
+    const cwd = sessionCwd(sessionId)
+    const sinceMs = turnOpenedAtMs.get(sessionId)
+    if (!cwd || sinceMs === undefined) return
+
+    const scan = await scanWorkspaceForReconciliation({ cwd, sinceMs })
+    for (const candidate of scan.candidates) {
+      let content: string
+      let encoding: 'utf8' | 'base64'
+      try {
+        const bytes = await readFile(candidate.path)
+        if (isTextArtifactPath(candidate.path)) {
+          content = bytes.toString('utf8')
+          encoding = 'utf8'
+        } else {
+          content = bytes.toString('base64')
+          encoding = 'base64'
+        }
+      } catch {
+        // 读不出来的文件不登记，也不静默：跳过就是跳过，报告里由 scan.skipped.unreadable 记着。
+        continue
+      }
+      await turns.writeForActiveTurn(sessionId, {
+        filename: candidate.filename,
+        content,
+        mimeType: inferArtifactMimeType(candidate.path),
+        encoding,
+        kind: 'workspace-adopted'
+      })
+    }
+    if (scan.candidates.length > 0) {
+      console.info('[artifacts] adopted workspace outputs for this turn', {
+        sessionId,
+        adopted: scan.candidates.length,
+        skipped: scan.skipped,
+        truncated: scan.truncated
+      })
+    }
+  }
   const publishArtifact = async (
     sessionId: string,
     artifact: ArtifactTurnHandle | undefined,
     onPublished?: () => void
   ): Promise<void> => {
     if (!artifact || !base.artifactTurns) return
+    // 先对账再封账：封账之后这个 turn 不再接受写入。
+    await adoptWorkspaceOutputs(sessionId)
     const publication = await base.artifactTurns.finalize(artifact)
     if (!publication) return
     session.publication.pushEvent(
