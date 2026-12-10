@@ -2331,6 +2331,39 @@ describe('session store', () => {
       expect(persisted).not.toHaveProperty('interrupted')
     })
 
+    it('labelRuntimeOwner records who served the turn without touching run state', () => {
+      // 新会话由设置选择器创建，选择器叫不出内置运行时；主进程在 stop 事件里说谁跑的，这里只改归属。
+      useSessionStore.getState().hydrateSessions(
+        [
+          {
+            id: 'builtin-session',
+            projectId: 'default',
+            title: 'Built-in turn',
+            cwd: '/workspace',
+            status: 'running',
+            agentFrameworkId: 'claude-code',
+            agentBackendId: 'claude-code:deepseek',
+            messages: [],
+            createdAt: 1,
+            updatedAt: 2
+          }
+        ],
+        { version: SESSION_MANIFEST_VERSION, lastSessionId: 'builtin-session' }
+      )
+      useSessionStore.setState((state) => ({
+        sessions: state.sessions.map((item) => ({ ...item, interrupted: true }))
+      }))
+
+      useSessionStore.getState().labelRuntimeOwner('builtin-session', 'builtin', 'builtin')
+
+      const updated = useSessionStore.getState().sessions[0]
+      expect(updated.agentFrameworkId).toBe('builtin')
+      expect(updated.agentBackendId).toBe('builtin')
+      // 归属是身份，不是运行状态：running / interrupted 必须原样留着，否则横幅会被这一下抹掉。
+      expect(updated.status).toBe('running')
+      expect(updated.interrupted).toBe(true)
+    })
+
     it('markResumed clears the interrupted state so the composer is usable', () => {
       hydrateInterrupted({
         messages: [
@@ -2570,6 +2603,7 @@ describe('session store public contract', () => {
         'finishCompaction',
         'finishRun',
         'hydrateSessions',
+        'labelRuntimeOwner',
         'markDisconnected',
         'markResumed',
         'markSessionRead',

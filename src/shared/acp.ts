@@ -529,6 +529,14 @@ export type AcpRuntimeEvent = {
   // user turn. App-owned continuations retain it after the renderer's ordinary active run has settled.
   runId?: string
   promptMessageId?: string
+  // Who actually served this turn. A new session is created from the settings selector, which cannot name
+  // the built-in runtime — so without this the store labels a built-in session `claude-code` and the usage
+  // footer and token panel credit the wrong agent. Main is the only side that knows, so it says it here.
+  frameworkId?: string
+  backendId?: string
+  // Display name of the runtime that served the turn. The built-in loop has no `AgentFrameworkId`
+  // (that union is "can spawn an ACP process"), so its name travels here instead.
+  agentName?: string
   artifactSessionId?: string
   artifactClaimId?: string
   artifacts?: ArtifactFile[]

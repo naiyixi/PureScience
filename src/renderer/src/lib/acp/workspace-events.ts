@@ -10,6 +10,7 @@ import {
 } from '../../../../shared/artifacts'
 import type { ReviewRunNotStartedReason, ReviewRunRequest } from '../../../../shared/reviewer'
 import type { PersistedChatSession } from '../../../../shared/session-persistence'
+import { isAgentRuntimeId } from '../../../../shared/settings'
 import {
   planSupervisorWakes,
   supervisorEventsFromActivities
@@ -625,6 +626,14 @@ const applyWorkspaceRuntimeEvent = async (
   }
 
   if (event.kind === 'stop' && event.sessionId) {
+    // 主进程在这一轮结束时说出「谁跑的」。新会话是从设置选择器建的，选择器叫不出内置运行时的名字，
+    // 于是它一直挂着 CLI 的名字 —— 会话标题与用量记账都跟着错。
+    const servedBy = event.frameworkId
+    if (servedBy && isAgentRuntimeId(servedBy)) {
+      useSessionStore
+        .getState()
+        .labelRuntimeOwner(event.sessionId, servedBy, event.backendId, event.agentName)
+    }
     activityGroupToolCallIdsBySession.delete(event.sessionId)
     const deferredArtifacts = deferredArtifactEventsBySession.get(event.sessionId)
     const activeSession = store.sessions.find((session) => session.id === event.sessionId)

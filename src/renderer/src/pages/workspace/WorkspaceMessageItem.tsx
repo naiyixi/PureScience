@@ -80,7 +80,7 @@ type MessageUploadAttachment = NonNullable<ChatMessage['uploads']>[number]
 type MessageImage = NonNullable<ChatMessage['images']>[number]
 type ArtifactMentionPart = Extract<MessagePart, { type: 'artifact' }>
 type MessageRuntimeIdentity = Partial<
-  Pick<PersistedRuntimeSegment, 'frameworkId' | 'backendId' | 'model'>
+  Pick<PersistedRuntimeSegment, 'frameworkId' | 'backendId' | 'model' | 'agentName'>
 >
 type WorkspaceMessageItemProps = {
   message: ChatMessage
@@ -200,9 +200,11 @@ const TurnTokenUsage = ({
   const providers = useSettingsStore((state) =>
     open && runtimeIdentity ? state.providers : undefined
   )
-  const frameworkName = frameworks?.find(
-    (framework) => framework.id === runtimeIdentity?.frameworkId
-  )?.displayName
+  // The built-in runtime has no framework id to look up, so its recorded name wins; a framework the
+  // settings list knows still renders its own display name and icon.
+  const frameworkName =
+    runtimeIdentity?.agentName ??
+    frameworks?.find((framework) => framework.id === runtimeIdentity?.frameworkId)?.displayName
   const providerId = resolveSessionProviderId(runtimeIdentity?.backendId)
   const provider = providers?.find((candidate) => candidate.id === providerId)
   const kindKey = provider ? providerKindKey(provider.type, provider.vendorId) : undefined
@@ -336,7 +338,7 @@ const TurnTokenUsage = ({
             <div className="text-[13px] font-medium">Usage</div>
             {frameworkName || provider ? (
               <div data-slot="turn-runtime-icons" className="flex items-center gap-1">
-                {frameworkName && runtimeIdentity?.frameworkId ? (
+                {frameworkName ? (
                   <span
                     data-slot="turn-runtime-framework"
                     role="img"
@@ -344,7 +346,9 @@ const TurnTokenUsage = ({
                     title={t('aria.agentFramework').replace('{name}', frameworkName)}
                     className="inline-flex size-5 items-center justify-center rounded-full border border-border bg-background"
                   >
-                    <AgentFrameworkIcon frameworkId={runtimeIdentity.frameworkId} size={12} />
+                    {runtimeIdentity?.agentName || !runtimeIdentity?.frameworkId ? null : (
+                      <AgentFrameworkIcon frameworkId={runtimeIdentity.frameworkId} size={12} />
+                    )}
                   </span>
                 ) : null}
                 {provider && kindKey ? (

@@ -194,6 +194,24 @@ test('a file the runtime wrote with its own shell is adopted into the artifact a
     const count = await rows.count()
     console.log(`[adoption] artifact rows for ${FILE_NAME}: ${count}`)
     expect(count).toBe(1)
+
+    // 4) 会话的归属也归位：内置会话此前会一直挂着选择器上的 `claude-code`，用量与标题都跟着错。
+    //    读的是落盘的会话文件，不是界面文案 —— 记名对不对，账本说了算。
+    // 4) 会话的归属也归位：内置会话此前会一直挂着选择器上的 `claude-code`，用量与标题都跟着错。
+    //    读的是主进程从磁盘读回来的目录（sessions.listCatalog），不是界面文案。
+    await page.waitForTimeout(1_500)
+    const catalogFrameworks = await page.evaluate(async () => {
+      const bridge = globalThis as unknown as {
+        api: { sessions: { listCatalog: () => Promise<unknown> } }
+      }
+      const catalog = (await bridge.api.sessions.listCatalog()) as unknown
+      const text = JSON.stringify(catalog)
+      return { frameworks: [...text.matchAll(/"agentFrameworkId":"([^"]+)"/g)].map((m) => m[1]) }
+    })
+    console.log(`[adoption] persisted framework ids: ${JSON.stringify(catalogFrameworks.frameworks)}`)
+    expect(catalogFrameworks.frameworks).toContain('builtin')
+
+
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

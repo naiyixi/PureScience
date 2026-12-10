@@ -4,6 +4,8 @@ import { bumpStoreCommit, setCommitLabel } from '@/lib/perf/render-counter'
 
 import type { AcpContextUsage } from '../../../shared/acp'
 import type { PermissionProfileId } from '../../../shared/permission-profiles'
+import type { AgentRuntimeId } from '../../../shared/settings'
+import type { PersistedRuntimeSegment } from '../../../shared/conversation-graph'
 import type { PersistedChatSession } from '../../../shared/session-persistence'
 import type { UpdateSessionArchiveRequest } from '../../../shared/session-persistence'
 import { createSessionMessageGraphOwner } from './session-store-message-graph-owner'
@@ -49,6 +51,12 @@ type SessionStore = SessionStoreData &
   SessionRunProjectionActions & {
     selectSession: (sessionId: string) => void
     clearSelection: () => void
+    labelRuntimeOwner: (
+      sessionId: string,
+      agentFrameworkId: AgentRuntimeId,
+      agentBackendId?: PersistedChatSession['agentBackendId'],
+      agentName?: string
+    ) => void
     markResumed: (
       sessionId: string,
       agentFrameworkId?: PersistedChatSession['agentFrameworkId'],
@@ -145,6 +153,64 @@ export const useSessionStore = create<SessionStore>((rawSet, get) => {
     ...createSessionPersistenceOwner<SessionStore>(set),
 
     ...createSessionRunProjectionOwner<SessionStore>(set, get),
+
+    // Records who actually served the last turn. The session is created from the settings selector, which
+    // cannot express the built-in runtime, so a PureBio session used to keep `claude-code` on its face and
+    // in the usage panel. Only the two identity fields move: status/error belong to the run projection.
+    labelRuntimeOwner: (sessionId, agentFrameworkId, agentBackendId, agentName) => {
+      set((state) => {
+        const session = state.sessions.find((item) => item.id === sessionId)
+        if (!session) return state
+        // 早退条件不能只看身份：`agentName` 是后到的（内置运行时的名字不在框架联合里），
+        // 上一版在这里直接 return，于是会话标签对了、Segment 却永远拿不到名字。
+        if (
+          session.agentFrameworkId === agentFrameworkId &&
+          (agentBackendId === undefined || session.agentBackendId === agentBackendId) &&
+          agentName === undefined
+        ) {
+          return state
+        }
+        // 会话标签是一半，另一半是**这一轮所在的 Runtime Segment**：用量脚注读的是 segment，不是会话。
+        // 内置运行时不在 AgentFrameworkId 联合里（那是「拉起 ACP 进程」的名单），所以它的名字记在
+        // `agentName` 上；segment 的 frameworkId 保持原样，避免伪造一个不存在的框架。
+        const relabelSegments = (segments: PersistedRuntimeSegment[]): PersistedRuntimeSegment[] => {
+          if (segments.length === 0) return segments
+          const newestIndex = segments.reduce(
+            (best, segment, index) =>
+              segment.startedAt >= segments[best].startedAt ? index : best,
+            0
+          )
+          return segments.map((segment, index) =>
+            index === newestIndex
+              ? {
+                  ...segment,
+                  ...(agentBackendId === undefined ? {} : { backendId: agentBackendId }),
+                  ...(agentName === undefined ? {} : { agentName })
+                }
+              : segment
+          )
+        }
+        return {
+          sessions: state.sessions.map((item) =>
+            item.id === sessionId
+              ? {
+                  ...item,
+                  agentFrameworkId,
+                  agentBackendId: agentBackendId ?? item.agentBackendId,
+                  ...(item.conversationGraph
+                    ? {
+                        conversationGraph: {
+                          ...item.conversationGraph,
+                          runtimeSegments: relabelSegments(item.conversationGraph.runtimeSegments)
+                        }
+                      }
+                    : {})
+                }
+              : item
+          )
+        }
+      })
+    },
 
     // Clears the interrupted/error state after a successful resume so the composer is usable again.
     markResumed: (sessionId, agentFrameworkId, agentBackendId) => {
