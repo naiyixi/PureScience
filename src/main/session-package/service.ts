@@ -23,6 +23,21 @@ export type SessionPackagePorts = {
     | { status: 'missing' }
     | { status: 'unreadable' }
   >
+  /**
+   * 这次会话跑过的 Notebook 运行里，带风险回执的那些。缺席 = 不携带这一半（老包、或没有运行过），
+   * 一页纸据此写 `not carried`，绝不写成「没风险」。
+   */
+  readNotebookRiskReceipts?: (request: { projectId: string; sessionId: string }) => Promise<
+    readonly {
+      runId: string
+      riskReview?: {
+        verdict: 'allow' | 'review'
+        ruleSetVersion: string
+        codeHash: string
+        hits?: readonly unknown[]
+      }
+    }[]
+  >
   /** Review records for the session, exactly as the reviewer store holds them. */
   listReviews: (sessionId: string) => Promise<readonly unknown[]>
   /** Human-pinned evidence rows for the session. */
@@ -124,6 +139,26 @@ export const exportSessionPackage = async (
     ...(planApproval ? { planApproval } : {})
   }
 
+  // Notebook 的风险回执：只留能核对的那几项（判定/规则版本/代码摘要/命中条数），证据原文不随包走。
+  const notebookRisk = (
+    (await ports.readNotebookRiskReceipts?.({
+      projectId: request.projectId,
+      sessionId: request.sessionId
+    })) ?? []
+  )
+    .filter(
+      (run): run is typeof run & { riskReview: NonNullable<typeof run.riskReview> } =>
+        Boolean(run.riskReview?.codeHash) && Boolean(run.riskReview?.ruleSetVersion)
+    )
+    .map((run) => ({
+      runId: run.runId,
+      verdict: run.riskReview.verdict,
+      ruleSetVersion: run.riskReview.ruleSetVersion,
+      codeHash: run.riskReview.codeHash,
+      hitCount: run.riskReview.hits?.length ?? 0
+    }))
+  const approvals = notebookRisk.length > 0 ? { notebookRisk } : undefined
+
   const { archive, manifest } = createSessionPackage(
     {
       session: {
@@ -132,6 +167,7 @@ export const exportSessionPackage = async (
         projectId: loaded.session.projectId
       },
       ...(Object.keys(origin).length > 0 ? { origin } : {}),
+      ...(approvals ? { approvals } : {}),
       appVersion: ports.appVersion,
       exportedAt: (ports.now?.() ?? new Date()).toISOString(),
       ...(ports.signer ? { signer: ports.signer } : {}),

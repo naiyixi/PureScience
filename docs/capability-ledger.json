@@ -295,8 +295,10 @@
       "status": "verified",
       "plan": "P6",
       "evidence": [
+        "path:docs/evidence/2026-12-09-p6-notebook-risk-receipts.md",
+        "path:src/main/session-package/import-evidence.test.ts",
         "path:src/main/session-package/import-evidence.ts",
-        "path:src/main/session-package/import-evidence.test.ts"
+        "path:src/main/session-package/notebook-risk.ts"
       ],
       "gap": null,
       "repro": [

@@ -455,6 +455,7 @@ import {
   registerSessionPackageImportIpcHandlers,
   registerSessionPackageIpcHandlers
 } from './session-package/ipc'
+import { createNotebookRiskReader } from './session-package/notebook-risk'
 import {
   createSessionPackageImportOwner,
   readSessionPackageImportRecord
@@ -4035,6 +4036,13 @@ const createApplicationModules = async (
   const sessionPackageOwnerDeps = {
     loadSession: (projectId, sessionId) =>
       sessionRepository.loadSessionWithDiagnostics(projectId, sessionId),
+    // Notebook 的风险回执：读的是该会话自己的 run.json（`NotebookRunRepository` 是唯一写入方，
+    // 也是这里唯一读取方，避免第二套"哪些运行被审过"的判据）。回执在读取时已被再校验，
+    // 格式不合法的会被丢掉 —— 那在包里表现为缺席，而不是"没风险"。
+    readNotebookRiskReceipts: createNotebookRiskReader({
+      storageRoot: resolveDataRoot(),
+      projectName: async (projectId) => (await projectRepository.get(projectId))?.name
+    }),
     listReviews: (sessionId) => reviewRepository.getReviewsForSession(sessionId),
     // The evidence store answers by request; an attach-only answer is not evidence, so it is dropped
     // rather than passed off as a list.

@@ -19,6 +19,20 @@ export type SessionPackageOwnerDeps = {
     | { status: 'missing' }
     | { status: 'unreadable' }
   >
+  /**
+   * Notebook 风险回执（P6 第 6 问的另一半）。缺席时包不带这一段，一页纸写 `not carried`。
+   */
+  readNotebookRiskReceipts?: (request: { projectId: string; sessionId: string }) => Promise<
+    readonly {
+      runId: string
+      riskReview?: {
+        verdict: 'allow' | 'review'
+        ruleSetVersion: string
+        codeHash: string
+        hits?: readonly unknown[]
+      }
+    }[]
+  >
   listReviews: (sessionId: string) => Promise<readonly { id: string }[]>
   /** Human-pinned evidence rows, asked for by the reviews they belong to. */
   listEvidence: (reviewIds: readonly string[]) => Promise<readonly unknown[]>
@@ -139,6 +153,9 @@ export const createSessionPackageOwner = (
         : {}),
       appVersion: deps.appVersion,
       now: deps.now,
+      ...(deps.readNotebookRiskReceipts
+        ? { readNotebookRiskReceipts: deps.readNotebookRiskReceipts }
+        : {}),
       ...(signer ? { signer } : {})
     }
 

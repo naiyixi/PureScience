@@ -55,6 +55,59 @@ afterEach(async () => {
   await rm(work, { recursive: true, force: true })
 })
 
+describe('exportSessionPackage — notebook risk receipts (P6)', () => {
+  const readManifest = async (): Promise<SessionPackageManifest> => {
+    const bytes = await readFile(destination)
+    const files = unzipSync(new Uint8Array(bytes))
+    return JSON.parse(strFromU8(files['manifest.json'])) as SessionPackageManifest
+  }
+
+  it('carries the verdict, rule set and code digest, and never the evidence excerpts', async () => {
+    const result = await exportSessionPackage(
+      ports({
+        readNotebookRiskReceipts: async () => [
+          {
+            runId: 'run-1',
+            riskReview: {
+              verdict: 'review',
+              ruleSetVersion: '2026.11.1',
+              codeHash: 'a'.repeat(64),
+              hits: [{ ruleId: 'network', lines: [3], excerpts: ['requests.get(...)'] }]
+            }
+          }
+        ]
+      }),
+      { projectId: 'project-1', sessionId: 'session-1', mode: 'full', destinationPath: destination }
+    )
+    expect(result.ok).toBe(true)
+    const manifest = await readManifest()
+    expect(manifest.approvals?.notebookRisk).toEqual([
+      {
+        runId: 'run-1',
+        verdict: 'review',
+        ruleSetVersion: '2026.11.1',
+        codeHash: 'a'.repeat(64),
+        hitCount: 1
+      }
+    ])
+    // 证据原文不随包走：整份清单里不该出现那段代码。
+    const raw = JSON.stringify(manifest)
+    expect(raw).not.toContain('requests.get')
+  })
+
+  it('drops runs without a receipt and omits the section when nothing was assessed', async () => {
+    const result = await exportSessionPackage(
+      ports({
+        readNotebookRiskReceipts: async () => [{ runId: 'run-2' }]
+      }),
+      { projectId: 'project-1', sessionId: 'session-1', mode: 'full', destinationPath: destination }
+    )
+    expect(result.ok).toBe(true)
+    const manifest = await readManifest()
+    expect(manifest.approvals).toBeUndefined()
+  })
+})
+
 describe('exportSessionPackage', () => {
   it('signs the package when the caller supplies an identity, and leaves it unsigned otherwise', async () => {
     const signer = createPackageSigner({ signerName: 'Able' })

@@ -265,6 +265,20 @@ export const renderAudit = (report, context) => {
     origin.planApproval === 'pending'
       ? origin.planApproval
       : 'not recorded'
+  // Notebook 风险回执：一条运行一行摘要（判定 + 规则版本 + 代码摘要前 12 位 + 命中条数），
+  // 证据原文不随包走，所以这里也不假装能核对原文。
+  const notebookRisk = Array.isArray(manifest.approvals?.notebookRisk)
+    ? manifest.approvals.notebookRisk
+    : []
+  const notebookLine =
+    notebookRisk.length === 0
+      ? 'not carried by this package'
+      : notebookRisk
+          .map(
+            (row) =>
+              `\`${row.runId}\`: ${row.verdict} (rules ${row.ruleSetVersion}, code ${String(row.codeHash).slice(0, 12)}…, ${row.hitCount} hit(s))`
+          )
+          .join('; ')
   const toolRows =
     manifest.toolReadings && manifest.toolReadings.state === 'included'
       ? `${manifest.toolReadings.rows} tool calls recorded`
@@ -283,9 +297,7 @@ export const renderAudit = (report, context) => {
     `5. **Production hashes** — ${report.checks.length} files declared below, each with the digest the manifest names.`
   )
   lines.push(
-    `6. **Approvals** — plan approval: ${approval}; tool-permission decisions and Notebook run-risk receipts are ${
-      origin.notebookRisk ? 'summarised in the manifest' : 'not carried by this package'
-    }.`
+    `6. **Approvals** — plan approval: ${approval}; tool-permission decisions are not carried by this package; Notebook run-risk receipts: ${notebookLine}.`
   )
   lines.push('')
   lines.push('## What was checked')

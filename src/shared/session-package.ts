@@ -99,7 +99,33 @@ export type SessionPackageManifest = {
    * 一页纸按 `not-recorded` 逐条点出，而不是留白让人误读成"没问题"。
    */
   origin?: SessionPackageOrigin
+  /**
+   * Notebook 运行的风险回执（P6 的第 6 问里那一半）。只在会话真的跑过 Notebook 时出现；
+   * 缺席时一页纸写 `not carried`，而不是写成"没风险"。
+   */
+  approvals?: SessionPackageApprovals
   notes: SessionPackageNoteCode[]
+}
+
+/**
+ * Notebook 一次运行的**风险回执**：跑之前判过、判的是什么、代码哪一版。
+ *
+ * 只带摘要不带 `hits[].excerpts`：包里已经有会话正文与产物，再塞进代码片段既超预算，也把
+ * "判定依据"变成了又一份需要接收方核对的原文。摘要足够回答审计一页纸的第 6 问 —— 这次运行
+ * 是被审过的（`review`/`allow`）、按哪套规则版本、代码摘要是什么。
+ */
+export type SessionPackageNotebookRisk = {
+  runId: string
+  verdict: 'allow' | 'review'
+  ruleSetVersion: string
+  codeHash: string
+  /** 命中的规则条数（证据原文不随包走）。 */
+  hitCount: number
+}
+
+/** 包里携带的"审批类事实"。缺席 = 没带，不等于没发生。 */
+export type SessionPackageApprovals = {
+  notebookRisk: readonly SessionPackageNotebookRisk[]
 }
 
 /** 一个会话的来处里"人做的决定"那一半。字段都可缺席，缺席即没记录，不等于没有发生。 */

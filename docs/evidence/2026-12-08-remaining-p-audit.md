@@ -76,8 +76,8 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | 何时 | ✅ | `exportedAt`、审计时刻 |
 | 产物哈希 | ✅ | `entries[].sha256`，一页纸逐文件列"声明 vs 实际" |
 | 跑了什么 | ⚠️ 只有摘要 | `toolReadings`（逐条工具活动的耗时/结果大小/摘要）+ `usage`，但没有"模型、脚本、运行"这一层 |
-| 哪个模型 | ❌ | 清单里没有；会话文档有 `agentModel`，导出时没带上 |
-| 审批 | ❌ | 清单里没有；计划审批在会话文档（`SessionPlanRuntimeContext.approval`），Notebook 风险回执在 run.json（`NotebookRunRiskReceipt`），导出路径两条都读不到 |
+| 哪个模型 | ✅ | `manifest.origin.model`（会话文档的 `agentModel`），真窗口读作 `e2e-model`；见 `df5bb0809` |
+| 审批 | ⚠️ 一半 | 计划审批：`manifest.origin.planApproval` 通路已在（`df5bb0809`），真窗口会话没有计划，页面读作 `not recorded`；Notebook 风险回执：**已随包**（`manifest.approvals.notebookRisk`，只带判定/规则版本/代码摘要/命中条数），真 run.json → 真包 → 真校验器全链有读数，见 `2026-12-09-p6-notebook-risk-receipts.md`；工具权限决定仍未带 |
 
 结论：**P6 不是"没测"，是差两项、弱一项**。要补的是一条新端口（审批 + 模型来源），不是改一页纸的排版。
 按"一个功能做完再报"的口径，P6 单独一轮做，不塞进 P11 的收尾里。
