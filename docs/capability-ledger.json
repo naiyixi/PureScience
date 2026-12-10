@@ -543,12 +543,13 @@
       "plan": "P15",
       "evidence": [
         "path:docs/evidence/2026-12-05-p15-startup-baseline.md",
-        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx",
+        "path:docs/evidence/2026-12-09-p15-remeasure.md",
         "path:scripts/perf/ab-chunk-eval.sh",
+        "path:scripts/perf/startup-closure-budget.json",
         "path:scripts/perf/startup-closure.mjs",
-        "path:scripts/perf/startup-closure-budget.json"
+        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx"
       ],
-      "gap": "会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，当前 17,606,269 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B）、长任务数与 DOM 节点上限（替代不可测的 55fps）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带",
+      "gap": "会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，2026-12-09 复测 17,665,205 B ≤ 上限 17,784,106 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B；2026-12-09 因 load 7.6–14 未取到可用读数，基线 305 ms@load 2.3，待安静窗口重测）、长任务数与 DOM 节点上限（替代不可测的 55fps；2026-12-09 smoothness.spec 1 passed，滚动最长 0 ms、p50 18 ms、重会话 IPC p95 1 ms）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带",
       "repro": [
         {
           "cmd": "grep -rIl 'React.lazy' src/renderer || echo 'zero hits'",
