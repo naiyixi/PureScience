@@ -28,6 +28,9 @@ import { inflateRawSync } from 'node:zlib'
    so it cannot require our tsconfig or a build step. Return types are declared in JSDoc above each function. */
 
 const MANIFEST_PATH = 'manifest.json'
+// 与 `src/shared/tool-call-readings.ts` 的 `SESSION_PACKAGE_TOOL_READINGS_PATH` 同一路径。这个脚本
+// 只许 import node: 内置模块（接收方要在没有任何依赖的机器上跑），所以这里重写一遍常量而不是引 TS。
+const TOOL_READINGS_PATH = 'evidence/tool-calls.json'
 const SIGNATURE_PATH = 'signature.json'
 const SIGNING_DOMAIN = 'purescience/session-package/v1'
 
@@ -126,6 +129,75 @@ const keyIdFor = (publicKey) =>
 /** @param {Uint8Array} bytes @returns {string} */
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
+// ── what ran ───────────────────────────────────────────────────────────────────────────────────────────
+//
+// 第 4 问要回答的是「跑了什么」，不是「跑了几次」。所以这里读的是包内 `evidence/tool-calls.json` 的
+// **字节**（不是清单的自述），按工具名聚合：次数、结果总字节、最慢一次。工具名与耗时都来自文件本身，
+// 任何一项被改动都会让上面第 5 节的摘要先对不上。
+//
+// 工具名最多列 6 个，其余折成 `+N more`：一页纸不该比被审的东西还长，完整清单就在包里的那份 JSON。
+
+/** @param {Uint8Array | undefined} bytes @returns {any} */
+const summariseToolCalls = (bytes) => {
+  if (!bytes) return { state: 'absent' }
+  let document
+  try {
+    document = JSON.parse(Buffer.from(bytes).toString('utf8'))
+  } catch {
+    return { state: 'unreadable', reason: 'not-json' }
+  }
+  const rows = Array.isArray(document?.rows) ? document.rows : null
+  if (!rows) return { state: 'unreadable', reason: 'no-rows' }
+  const byTool = new Map()
+  for (const row of rows) {
+    const tool = typeof row?.tool === 'string' && row.tool.length > 0 ? row.tool : 'unnamed'
+    const entry = byTool.get(tool) ?? { tool, calls: 0, bytes: 0, slowestMs: 0 }
+    entry.calls += 1
+    if (typeof row.resultBytes === 'number' && row.resultBytes > 0) entry.bytes += row.resultBytes
+    if (typeof row.durationMs === 'number' && row.durationMs > entry.slowestMs) {
+      entry.slowestMs = row.durationMs
+    }
+    byTool.set(tool, entry)
+  }
+  const perTool = [...byTool.values()].sort(
+    (left, right) => right.calls - left.calls || (left.tool < right.tool ? -1 : 1)
+  )
+  return {
+    state: 'read',
+    rows: rows.length,
+    unnamed: typeof document.unnamed === 'number' ? document.unnamed : 0,
+    perTool
+  }
+}
+
+/** @param {number} bytes @returns {string} */
+const formatBytes = (bytes) => {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${bytes} B`
+}
+
+/** @param {any} summary @returns {string} */
+const describeToolCalls = (summary) => {
+  if (summary.state === 'unreadable') return `declared but unreadable (${summary.reason})`
+  if (summary.state === 'absent') return 'not collected by this exporter'
+  const shown = summary.perTool.slice(0, 6).map((entry) => {
+    const parts = [`${entry.calls}\u00d7`]
+    const detail = []
+    if (entry.bytes > 0) detail.push(`${formatBytes(entry.bytes)} returned`)
+    if (entry.slowestMs > 0) detail.push(`slowest ${(entry.slowestMs / 1000).toFixed(1)}s`)
+    return `\`${entry.tool}\` ${parts.join('')}${detail.length > 0 ? ` (${detail.join(', ')})` : ''}`
+  })
+  const more =
+    summary.perTool.length > shown.length ? `, +${summary.perTool.length - shown.length} more` : ''
+  const unnamed =
+    summary.unnamed > 0
+      ? `, ${summary.unnamed} unnamed activit${summary.unnamed === 1 ? 'y' : 'ies'}`
+      : ''
+  const callWord = summary.rows === 1 ? 'tool call' : 'tool calls'
+  return `${summary.rows} ${callWord}: ${shown.join('; ')}${more}${unnamed}`
+}
+
 // ── verification ───────────────────────────────────────────────────────────────────────────────────────
 
 /** @param {Uint8Array} bytes @returns {{ ok: boolean, manifest: any, checks: any[], failing: any[], unlisted: string[], signature: any }} */
@@ -211,7 +283,10 @@ export const verifyPackage = (bytes) => {
   const failing = checks.filter((check) => !['intact', 'declared-omitted'].includes(check.verdict))
   const ok = failing.length === 0 && unlisted.length === 0 && signature.status !== 'invalid'
 
-  return { ok, manifest, checks, failing, unlisted, signature }
+  // 第 4 问的读数：从包内字节聚合，不采信清单自述。
+  const toolSummary = summariseToolCalls(members.get(TOOL_READINGS_PATH))
+
+  return { ok, manifest, checks, failing, unlisted, signature, toolSummary }
 }
 
 /** @returns {void} */
@@ -279,12 +354,17 @@ export const renderAudit = (report, context) => {
               `\`${row.runId}\`: ${row.verdict} (rules ${row.ruleSetVersion}, code ${String(row.codeHash).slice(0, 12)}…, ${row.hitCount} hit(s))`
           )
           .join('; ')
+  // 优先用包里真读出来的聚合；读不出来才退回清单的自述，并把两种缺席分开说。
   const toolRows =
-    manifest.toolReadings && manifest.toolReadings.state === 'included'
-      ? `${manifest.toolReadings.rows} tool calls recorded`
+    report.toolSummary?.state === 'read'
+      ? describeToolCalls(report.toolSummary)
       : manifest.toolReadings && manifest.toolReadings.state === 'absent:no-tool-calls'
         ? 'no tool calls in this session'
-        : 'not recorded'
+        : manifest.toolReadings && manifest.toolReadings.state === 'absent:not-collected'
+          ? 'not collected by this exporter'
+          : manifest.toolReadings && manifest.toolReadings.state === 'included'
+            ? 'declared but unreadable (file-missing)'
+            : 'not recorded'
   lines.push('## The six questions')
   lines.push('')
   lines.push(

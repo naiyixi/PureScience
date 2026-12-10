@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import type { Page } from 'playwright'
 import { test } from '../fixtures/electron-app'
+import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
 
 // Acceptance for the export half of the session-package surface, on a real window.
 //
@@ -19,6 +20,19 @@ import { test } from '../fixtures/electron-app'
 const USER_MESSAGE = 'Summarize the deterministic fixture.'
 const AGENT_REPLY = `Deterministic reply: ${USER_MESSAGE}`
 const PROJECT_NAME = 'Package round trip'
+// 一次真的工具调用：第 4 问要回答「跑了什么」，得先有东西真的跑过。这个夹具让假 agent 发一次失败的
+// `write_file`（与 `failed-tool-row.spec.ts` 同一个开关），于是包里就有一行真读数可对。
+const TOOL_PROMPT = 'Run the failing tool fixture.'
+const TOOL_REPLY = 'The failing tool fixture has finished.'
+
+// 同一进程里的其他 spec 不该被这个开关影响：只在本次文件的生命周期内打开。
+let restoreEnvironment = (): void => {}
+test.beforeAll(() => {
+  restoreEnvironment = scopeEnvironmentToThisSpec({ PURESCIENCE_E2E_FAILED_TOOL: '1' })
+})
+test.afterAll(() => {
+  restoreEnvironment()
+})
 
 const createProject = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'New project' }).click()
@@ -77,6 +91,11 @@ test('a session package can be produced from the UI and read back', async ({ app
   await page.getByRole('textbox', { name: 'Ask anything' }).fill(USER_MESSAGE)
   await page.getByRole('button', { name: 'Send message' }).click()
   await expect(page.getByText(AGENT_REPLY, { exact: true })).toBeVisible()
+
+  // 同一会话里再跑一次会调用工具的一轮：这一步是给第 4 问准备真读数，不是给它加装饰。
+  await page.getByRole('textbox', { name: 'Ask anything' }).fill(TOOL_PROMPT)
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText(TOOL_REPLY, { exact: true })).toBeVisible()
 
   // 1. The entry is where a session's other actions are, and it opens the export dialog.
   await page.getByRole('button', { name: `Open actions for ${USER_MESSAGE}` }).click()
@@ -217,6 +236,10 @@ test('a session package can be produced from the UI and read back', async ({ app
   expect(audit).toMatch(
     /6\. \*\*Approvals\*\* — plan approval: (pending|approved|rejected|not recorded);/
   )
+  // 第 4 问：不是「跑了几次」，而是哪几个工具、各几次、返回多少、最慢一次多久 —— 这四项都来自包内
+  // `evidence/tool-calls.json` 的字节，读不出来时会明说，不会退化成一句「没工具调用」。
+  expect(audit).toMatch(/4\. \*\*What ran\*\* — \d+ messages carried, \d+ tool calls?: /)
+  expect(audit).toContain('`write_file`')
 
   rmSync(destination, { force: true })
 })

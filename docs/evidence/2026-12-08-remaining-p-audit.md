@@ -75,7 +75,7 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | 谁 | ✅ 部分 | `session.id/title/projectId/projectName` + `signature.json` 的签名人（一页纸写明 `Authorship: valid/invalid/unsigned` 与 signer） |
 | 何时 | ✅ | `exportedAt`、审计时刻 |
 | 产物哈希 | ✅ | `entries[].sha256`，一页纸逐文件列"声明 vs 实际" |
-| 跑了什么 | ⚠️ 只有摘要 | `toolReadings`（逐条工具活动的耗时/结果大小/摘要）+ `usage`，但没有"模型、脚本、运行"这一层 |
+| 跑了什么 | ✅ | 一页纸第 4 问改成读包内 `evidence/tool-calls.json` 的字节聚合：哪几个工具、各几次、返回多少字节、最慢一次多久（真窗口读作 `4 messages carried, 1 tool call: `write_file` 1×.`）；工具超过 6 个折成 `+N more`；三种缺席分开说，清单说「有」而文件缺失时明确写 `declared but unreadable (file-missing)`。见 `2026-12-09-p6-notebook-risk-receipts.md` §五 |
 | 哪个模型 | ✅ | `manifest.origin.model`（会话文档的 `agentModel`），真窗口读作 `e2e-model`；见 `df5bb0809` |
 | 审批 | ⚠️ 一半 | 计划审批：`manifest.origin.planApproval` 通路已在（`df5bb0809`），真窗口会话没有计划，页面读作 `not recorded`；Notebook 风险回执：**已随包**（`manifest.approvals.notebookRisk`，只带判定/规则版本/代码摘要/命中条数），真 run.json → 真包 → 真校验器全链有读数，见 `2026-12-09-p6-notebook-risk-receipts.md`；工具权限决定仍未带 |
 

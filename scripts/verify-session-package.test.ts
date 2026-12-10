@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 import { strToU8, zipSync } from 'fflate'
+import { TOOL_CALL_READINGS_RECIPE } from '../src/shared/tool-call-readings'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -23,6 +24,7 @@ import {
 // app's own TypeScript, which is what keeps the script's copy of the payload in step with it.
 
 const run = promisify(execFile)
+const TOOL_READINGS_PATH = 'evidence/tool-calls.json'
 const verifier = join(process.cwd(), 'scripts/verify-session-package.mjs')
 
 // The verifier signals failure with an exit code, so a failing run rejects. Typed once here rather than
@@ -63,6 +65,9 @@ const manifest = (): SessionPackageManifest =>
 const buildPackage = (options: {
   sign: boolean
   origin?: { model?: string; planApproval?: 'pending' | 'approved' | 'rejected' }
+  /** 放进包里的逐条工具读数；`omitFile` 用来造「清单说有、包里没有」那一种。 */
+  toolCalls?: { rows: Record<string, unknown>[]; unnamed?: number; omitFile?: boolean }
+  toolReadingsAbsent?: 'no-tool-calls' | 'not-collected'
 }): { bytes: Uint8Array; manifest: SessionPackageManifest } => {
   const transcript = strToU8('{"role":"user","text":"hi"}\n')
   const figure = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
@@ -83,10 +88,45 @@ const buildPackage = (options: {
 
   if (options.origin) base.origin = options.origin
 
+  const toolCallBytes =
+    options.toolCalls && !options.toolCalls.omitFile
+      ? strToU8(
+          JSON.stringify({
+            recipe: TOOL_CALL_READINGS_RECIPE,
+            rows: options.toolCalls.rows,
+            unnamed: options.toolCalls.unnamed ?? 0
+          })
+        )
+      : undefined
+  if (options.toolCalls || options.toolReadingsAbsent) {
+    base.toolReadings = options.toolCalls
+      ? {
+          recipe: TOOL_CALL_READINGS_RECIPE,
+          state: 'included',
+          rows: options.toolCalls.rows.length,
+          unnamed: options.toolCalls.unnamed ?? 0,
+          sha256: toolCallBytes ? createHash('sha256').update(toolCallBytes).digest('hex') : ''
+        }
+      : options.toolReadingsAbsent === 'no-tool-calls'
+        ? { recipe: TOOL_CALL_READINGS_RECIPE, state: 'absent:no-tool-calls', unnamed: 0 }
+        : { recipe: TOOL_CALL_READINGS_RECIPE, state: 'absent:not-collected' }
+    if (toolCallBytes) {
+      base.entries = [
+        ...base.entries,
+        {
+          path: TOOL_READINGS_PATH,
+          sha256: createHash('sha256').update(toolCallBytes).digest('hex'),
+          bytes: toolCallBytes.length
+        }
+      ]
+    }
+  }
+
   let files = new Map<string, Uint8Array>([
     [SESSION_PACKAGE_MANIFEST_PATH, strToU8(`${JSON.stringify(base, null, 2)}\n`)],
     ['transcript.jsonl', transcript],
-    ['figures/t790m.png', figure]
+    ['figures/t790m.png', figure],
+    ...(toolCallBytes ? [[TOOL_READINGS_PATH, toolCallBytes] as const] : [])
   ])
 
   if (options.sign) {
@@ -240,5 +280,57 @@ describe('standalone package verifier', () => {
 
   it('names the signature file it writes so the reader knows what to look for', () => {
     expect(SIGNATURE_FILE_NAME).toBe('signature.json')
+  })
+})
+
+describe('the audit page says what ran, not just how many', () => {
+  const audit = async (options: Parameters<typeof buildPackage>[0]): Promise<string> => {
+    const { bytes } = buildPackage({ ...options, sign: true })
+    const path = await writePackage(bytes)
+    const { stdout } = await run('node', [verifier, path, '--markdown'])
+    return stdout
+  }
+
+  it('names each tool with its call count, returned bytes and slowest call', async () => {
+    const page = await audit({
+      sign: true,
+      toolCalls: {
+        rows: [
+          { turnId: 't1', tool: 'web_search', durationMs: 1900, resultBytes: 800_000 },
+          { turnId: 't2', tool: 'web_search', durationMs: 400, resultBytes: 400_000 },
+          { turnId: 't3', tool: 'bash', durationMs: 250, resultBytes: 1200 }
+        ]
+      }
+    })
+    expect(page).toContain('4. **What ran**')
+    expect(page).toContain('3 tool calls')
+    // 次数 × 工具名，以及每条工具自己的汇总 —— 这正是「跑了什么」比「跑了 3 次」多出来的信息。
+    expect(page).toMatch(/`web_search` 2× \(1\.1 MB returned, slowest 1\.9s\)/)
+    expect(page).toMatch(/`bash` 1× \(1 KB returned, slowest 0\.3s\)/)
+  })
+
+  it('folds the tail into "+N more" instead of printing an endless list', async () => {
+    const tools = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    const page = await audit({
+      sign: true,
+      toolCalls: { rows: tools.map((tool, index) => ({ turnId: `t${index}`, tool })) }
+    })
+    expect(page).toContain('8 tool calls')
+    expect(page).toContain('+2 more')
+  })
+
+  it('keeps the three absences apart, and never turns a missing file into "no tool calls"', async () => {
+    const declaredButMissing = await audit({
+      sign: true,
+      toolCalls: { rows: [{ turnId: 't1', tool: 'bash' }], omitFile: true }
+    })
+    expect(declaredButMissing).toContain('declared but unreadable (file-missing)')
+    expect(declaredButMissing).not.toContain('no tool calls in this session')
+
+    const empty = await audit({ sign: true, toolReadingsAbsent: 'no-tool-calls' })
+    expect(empty).toContain('no tool calls in this session')
+
+    const notCollected = await audit({ sign: true, toolReadingsAbsent: 'not-collected' })
+    expect(notCollected).toContain('not collected by this exporter')
   })
 })
