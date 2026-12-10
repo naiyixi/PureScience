@@ -1684,6 +1684,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
     '工具呼叫讀數已對包內位元組核對：{rows} 條 · 未命名活動 {unnamed} 條',
   'sessions.importPosture.readingsNotRecorded': '這個包沒有帶讀數，因此沒有複算任何數字。',
   'sessions.packageImport.confirm': '匯入',
+  'sessions.packageImport.confirmUnverified': '以未驗證姿態匯入',
+  'sessions.packageImport.invalidSignatureWarning': '這份套件的簽章不成立。可以按未驗證材料匯入，但套件裡任何內容都不能當作簽署者的紀錄來讀。',
   'sessions.packageImport.cancel': '取消',
   'sessions.packageImport.refused': '這個包不能匯入：{reason}',
   'sessions.packageImport.refusal.not-a-package': '這個檔案不是會話包。',

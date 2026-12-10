@@ -2205,6 +2205,8 @@ export const en: Record<ZhKey, string> = {
   'sessions.importPosture.readingsNotRecorded':
     'This package carried no readings, so nothing was recomputed.',
   'sessions.packageImport.confirm': 'Import',
+  'sessions.packageImport.confirmUnverified': 'Import as unverified',
+  'sessions.packageImport.invalidSignatureWarning': "This package's signature does not hold. Importing it as unverified material is possible, but nothing in it may be read as the signer's record.",
   'sessions.packageImport.cancel': 'Cancel',
   'sessions.packageImport.refused': 'This package cannot be imported: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'That file is not a session package.',

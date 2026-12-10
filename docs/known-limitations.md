@@ -17,7 +17,7 @@
 > 2026-12-09 变动：**N5（跨 prompt 不带会话历史）已修**（`fabe97127` 带上历史、`f655fcac5` 修事件归属，
 > 真窗口读数在 `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`），能力台账同步改为 ✅
 > ⇒ 按「已验收项不得继续以限制出现」的规则从本表**移出**（不是判它「未变」，也不把 12-09 的修复算进
-> v3.1.1）。同一天 **N9（用量统计）** 由 `811e25296` 收口翻 ✅，同样移出。下表因此是 12 条。
+> v3.1.1）。同一天 **N9（用量统计）** 由 `811e25296` 收口翻 ✅，同样移出；**N13（未验证姿态导入）** 也在本轮复核后收口翻 ✅（真窗口 1 passed），一并移出。下表因此是 11 条。
 
 ## 一、本轮复核
 
@@ -26,7 +26,6 @@
 | N6 | 最小工具集没有 `fetch` | 收窄 | `fetch` 与 `verify` 都已上岗并有真窗口读数（提交 d03bf3d7a、e0895f3f6）；仍欠与四个外部后端工具面等价的对照矩阵。 | `docs/capability-ledger.json` |
 | N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产组合仍是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方。 | `docs/capability-ledger.json` |
 | N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 收窄 | 开关打开后的窗口路径已有读数（`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；仍缺与四个外部后端互切的矩阵读数。 | `e2e/certification/builtin-agent-usage.spec.ts` |
-| N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | 仍没有「验签失败也可以未验证姿态导入」这条路径（`importAnyway` / `proceedUnverified` 零命中）。 | `docs/capability-ledger.json` |
 | N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | 分级仍不落库，R3 仍不可达；本版新增一条实测结论：`request.declaredComparison` 全应用无赋值 ⇒ R2 对任何用户结构上不可达（docs/evidence/2026-12-08-p11r2-bytes-match-gap.md）。 | `docs/capability-ledger.json` |
 | N22 | 图像生成没有界面入口，图像版本不能并排对比 | 收窄 | `generate_image` 已接进内置 agent（工具按「能不能真的工作」决定是否注册，提交 78c6c6a74）；仍缺界面入口、预览面板不渲染图像版本、且未向真厂商发过请求。 | `docs/capability-ledger.json` |
 | N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 虚拟化与 V8 缓存已落地；长任务与 DOM 上限仍缺读数，主进程启动归因仍待运行时探针。 | `docs/capability-ledger.json` |
@@ -36,7 +35,7 @@
 | N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与公开基线分；仓里的 `benchmarks/*.jsonl` 是跑公共子集的原始日志，不等于本项交付物。 | `docs/capability-ledger.json` |
 | N32 | 全链路验收没有一次贯通读数 | 未变 | 没有一次贯通的真机读数；分段能力里 N30 的断网安装仍未证明、内网升级未做。 | `docs/capability-ledger.json` |
 
-合计：**12 条** —— 7 未变 · 5 收窄 · 0 已修。本表只列仍未验收的条目；复核之后已验收的两条（N5、N9）已移出，能力台账同时是 ✅。
+合计：**11 条** —— 6 未变 · 5 收窄 · 0 已修。本表只列仍未验收的条目；复核之后已验收的三条（N5、N9、N13）已移出，能力台账同时是 ✅。
 
 ## 二、这一栏不做什么
 

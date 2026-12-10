@@ -91,6 +91,7 @@ export const createSessionPackageImportOwner = (
       await rm(temporary, { force: true }).catch((): void => {})
       throw error
     }
+
   }
 
   /** The two ports `importSessionPackage` wants, bound to this app's storage. */

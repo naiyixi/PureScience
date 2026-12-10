@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { SessionPackageImportDialog } from '@/components/session-package/SessionPackageImportDialog'
 import { useNavigationStore } from '@/stores/navigation-store'
 import type { ChatSession } from '@/stores/session-store'
+import type { PersistedChatSession } from '../../../../shared/session-persistence'
 import { useSessionStore } from '@/stores/session-store'
 import { isProjectLoadErrorKey, useProjectStore } from '@/stores/project-store'
 import { useArchiveUndoStore } from '@/stores/archive-undo-store'
@@ -664,6 +665,17 @@ const HomePage = ({
               open
               targetProjectId={importTarget.id}
               onClose={() => setImportTarget(undefined)}
+              // 导入写出的会话在这一页要当场出现：主进程会广播 `session:created`，但发事件的那个窗口
+              // 自己不会因为「我发过」而刷新，所以这里把落盘后的那条读回来塞进 store —— 少了这一步，
+              // 用户导完只看到「已导入」，列表里没有它（重启才出现）。
+              onImported={async (sessionId) => {
+                const raw = await window.api.sessions.loadAll()
+                const list = (
+                  Array.isArray(raw) ? raw : ((raw as { sessions?: PersistedChatSession[] }).sessions ?? [])
+                ) as PersistedChatSession[]
+                const landed = list.find((session) => session.id === sessionId)
+                if (landed) useSessionStore.getState().upsertPersistedSession(landed)
+              }}
             />
           ) : null}
 

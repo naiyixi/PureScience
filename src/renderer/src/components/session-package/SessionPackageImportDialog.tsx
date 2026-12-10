@@ -121,7 +121,8 @@ const SessionPackageImportDialog = ({
     if (!result.accepted) setRefusal(result.reason ?? 'not-a-package')
   }
 
-  const handleImport = async (): Promise<void> => {
+  // `acceptInvalidSignature` 只在「用户点了那个明确的按钮」时为 true：默认调用不传，服务端就会拒。
+  const handleImport = async (acceptInvalidSignature = false): Promise<void> => {
     const packagePath = preview?.packagePath
     if (!preview?.accepted || !packagePath) return
     setBusy('importing')
@@ -129,7 +130,7 @@ const SessionPackageImportDialog = ({
     setLanded(undefined)
     const result = await window.api.sessions.importPackage({
       packagePath,
-      confirm: { targetProjectId }
+      confirm: { targetProjectId, acceptInvalidSignature }
     })
     setBusy('idle')
     if (!result.ok) {
@@ -240,6 +241,16 @@ const SessionPackageImportDialog = ({
                 </p>
               ) : null}
 
+              {preview?.signature?.status === 'invalid' ? (
+                <p
+                  role="alert"
+                  data-testid="package-signature-warning"
+                  className="mt-2 text-xs font-medium text-destructive"
+                >
+                  {t('sessions.packageImport.invalidSignatureWarning')}
+                </p>
+              ) : null}
+
               {preview?.integrity ? (
                 <p
                   role="status"
@@ -263,7 +274,7 @@ const SessionPackageImportDialog = ({
           ) : null}
 
           {importedSessionId ? (
-            <p className="mt-3 text-xs text-muted-foreground" role="status">
+            <p className="mt-3 text-xs text-muted-foreground" role="status" data-testid="package-imported-id">
               {importedSessionId}
             </p>
           ) : null}
@@ -312,6 +323,19 @@ const SessionPackageImportDialog = ({
             >
               {t('sessions.packageImport.confirm')}
             </Button>
+            {/* 签名不成立时给第二条路：收包的人可能明知如此仍要把它当未验证材料读。它单独一个按钮、
+                单独一句警告，不把「我确认过这是未验证的」混进主按钮里。 */}
+            {preview?.signature?.status === 'invalid' ? (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busy !== 'idle' || !preview.accepted || !preview.packagePath}
+                onClick={() => void handleImport(true)}
+                data-testid="package-import-unverified"
+              >
+                {t('sessions.packageImport.confirmUnverified')}
+              </Button>
+            ) : null}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -150,7 +150,11 @@ import {
   UPDATE_SHUTDOWN_BUDGET_MS,
   type ShutdownStepOutcome
 } from './lifecycle-shutdown'
-import { registerLifecycleIpcHandlers } from './lifecycle-broadcast'
+import {
+  broadcastLifecycleEvent,
+  getLifecycleClientId,
+  registerLifecycleIpcHandlers
+} from './lifecycle-broadcast'
 import { createLogsCommandOwner, registerLogsIpcHandlers } from './logs-ipc'
 import {
   createSupportBundleCommandOwner,
@@ -460,6 +464,7 @@ import {
   createSessionPackageImportOwner,
   readSessionPackageImportRecord
 } from './session-package/import-owner'
+import { LIFECYCLE_CHANNELS } from '../shared/lifecycle-events'
 import { registerRecordSheetIpcHandlers } from './audit/ipc'
 import type { RecordSheetPorts } from './audit/record-sheet'
 import { createSessionPackageOwner } from './session-package/owner'
@@ -4174,6 +4179,17 @@ const createApplicationModules = async (
       owner: sessionPackageImportOwner,
       readImportRecord: (projectId, sessionId) =>
         readSessionPackageImportRecord(resolveConfigRoot(), projectId, sessionId),
+      // 导入落盘后要像任何新会话一样被广播出去，否则侧栏里看不见它（磁盘上有、界面上没有，重启才出现）。
+      // 会话文档由导入自己写下，这里只把它读回来广播 —— 不重新构造一份，免得广播的和落盘的差一点。
+      announceImportedSession: async ({ sessionId, targetProjectId, event }) => {
+        const documentPath = join(resolveConfigRoot(), 'sessions', targetProjectId, `${sessionId}.json`)
+        const raw = await readFile(documentPath, 'utf8').catch((): undefined => undefined)
+        if (!raw) return
+        broadcastLifecycleEvent(LIFECYCLE_CHANNELS.sessionCreated, {
+          session: JSON.parse(raw) as PersistedChatSession,
+          originClientId: getLifecycleClientId(event as { sender: { id: number } })
+        })
+      },
       // The picker lives at the edge, like the export's save dialog: only the adapter knows the window.
       showOpenDialog: async (window?: BrowserWindow) => {
         // 原生文件选择器无法在无头 e2e 里驱动，所以留一条确定的通道：给了环境变量就用它，

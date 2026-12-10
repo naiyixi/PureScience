@@ -56,9 +56,9 @@ afterEach(() => {
   container.remove()
 })
 
-const render = (): void => {
+const render = (value: SessionPackageImportRecord = record): void => {
   act(() => {
-    root.render(<SessionImportPostureBanner record={record} />)
+    root.render(<SessionImportPostureBanner record={value} />)
   })
 }
 
@@ -142,5 +142,22 @@ describe('SessionImportPostureBanner', () => {
     // would claim it are absent, and the sentence that denies it is present.
     expect(text).not.toMatch(/verified by this machine|reproduced on this machine|run here/i)
     expect(text).toContain('every conclusion is the sender’s assertion')
+  })
+
+  it('keeps saying the signature did not hold, on the session itself', async () => {
+    // 用户在导入时确认过「按未验证材料读」；几周后重开这份会话，这句话仍要在场，而不是只活在导入那次对话里。
+    render({
+      ...record,
+      signature: {
+        status: 'invalid',
+        reason: 'payload-changed',
+        detail: 'the manifest is not the one signed'
+      }
+    })
+    const line = document.body.querySelector(
+      '[data-testid="session-import-posture-signature-invalid"]'
+    )
+    expect(line).not.toBeNull()
+    expect(line?.className).toContain('text-destructive')
   })
 })

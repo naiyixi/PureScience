@@ -1788,6 +1788,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'sessions.importPosture.readingsNotRecorded':
     '이 패키지에는 측정값이 없어 다시 계산하지 않았습니다.',
   'sessions.packageImport.confirm': '가져오기',
+  'sessions.packageImport.confirmUnverified': '미검증으로 가져오기',
+  'sessions.packageImport.invalidSignatureWarning': '이 패키지의 서명이 성립하지 않습니다. 미검증 자료로 가져올 수 있지만, 안의 어떤 내용도 서명자의 기록으로 읽을 수 없습니다.',
   'sessions.packageImport.cancel': '취소',
   'sessions.packageImport.refused': '이 패키지는 가져올 수 없습니다: {reason}',
   'sessions.packageImport.refusal.not-a-package': '이 파일은 세션 패키지가 아닙니다.',

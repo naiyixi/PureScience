@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 22,
-    "partial": 9,
+    "verified": 23,
+    "partial": 8,
     "missing": 3
   },
   "items": [
@@ -275,17 +275,27 @@
     {
       "id": "N13",
       "title": "导入侧强制验签（可选「以未验证姿态导入」）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P5",
       "evidence": [
-        "path:src/main/session-package/import.ts"
+        "path:src/main/session-package/import-session.ts",
+        "path:src/shared/session-package-import.ts",
+        "path:src/renderer/src/components/session-package/SessionPackageImportDialog.tsx",
+        "path:src/renderer/src/components/session-package/SessionImportPostureBanner.tsx",
+        "path:e2e/certification/session-package-invalid-signature.spec.ts",
+        "path:docs/evidence/2026-12-09-n13-unverified-import.md"
       ],
-      "gap": "伪造签名硬拒、未签名放行并记录；计划要求的「验签失败仍可选以未验证姿态导入」不存在（`importAnyway` / `proceedUnverified` 零命中）",
+      "gap": null,
       "repro": [
         {
-          "cmd": "grep -rn \"importAnyway\\|proceedUnverified\" src || echo 'no such option'",
+          "cmd": "npx playwright test e2e/certification/session-package-invalid-signature.spec.ts",
+          "kind": "manual",
+          "expect": "^1 passed"
+        },
+        {
+          "cmd": "grep -c 'acceptInvalidSignature' src/shared/session-package-import.ts",
           "kind": "offline",
-          "expect": "no such option"
+          "expect": "^2$"
         }
       ]
     },

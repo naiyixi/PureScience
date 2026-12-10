@@ -1867,6 +1867,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'sessions.importPosture.readingsNotRecorded':
     'Dieses Paket enthielt keine Messwerte, es wurde nichts neu berechnet.',
   'sessions.packageImport.confirm': 'Importieren',
+  'sessions.packageImport.confirmUnverified': 'Als unbestätigt importieren',
+  'sessions.packageImport.invalidSignatureWarning': 'Die Signatur dieses Pakets hält nicht. Der Import als unbestätigtes Material ist möglich, aber nichts darin darf als Aufzeichnung des Unterzeichners gelesen werden.',
   'sessions.packageImport.cancel': 'Abbrechen',
   'sessions.packageImport.refused': 'Dieses Paket lässt sich nicht importieren: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'Diese Datei ist kein Sitzungspaket.',

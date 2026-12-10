@@ -130,7 +130,7 @@ describe('session package import dialog', () => {
     await click('Import')
     expect(importPackage).toHaveBeenCalledWith({
       packagePath: '/tmp/mpro.science',
-      confirm: { targetProjectId: 'target-project' }
+      confirm: { targetProjectId: 'target-project', acceptInvalidSignature: false }
     })
     expect(onImported).toHaveBeenCalledWith('imported-session')
     expect(document.body.textContent).toContain('imported-session')
@@ -191,6 +191,38 @@ describe('session package import dialog', () => {
     const row = document.body.querySelector('[data-testid="package-signature"]')
     expect(row?.textContent).toContain('payload-changed')
     expect(row?.className).toContain('text-destructive')
+  })
+
+  it('offers the unverified import as its own button, and only an explicit click passes the flag', async () => {
+    previewPackage.mockResolvedValue({
+      ...acceptedPreview,
+      signature: { status: 'invalid', reason: 'payload-changed' }
+    })
+    importPackage.mockResolvedValue({ ok: false, reason: 'signature-invalid' })
+    render()
+
+    await click('Choose a package')
+
+    // 警告在线，独立按钮也在：默认路径不替用户做这个决定。
+    expect(document.body.querySelector('[data-testid="package-signature-warning"]')).not.toBeNull()
+    const unverified = document.body.querySelector('[data-testid="package-import-unverified"]')
+    expect(unverified).not.toBeNull()
+
+    await click('Import')
+    expect(importPackage).toHaveBeenLastCalledWith({
+      packagePath: acceptedPreview.packagePath,
+      confirm: { targetProjectId: expect.anything(), acceptInvalidSignature: false }
+    })
+
+    if (!(unverified instanceof HTMLElement)) throw new Error('missing unverified button')
+    await act(async () => {
+      unverified.click()
+      await Promise.resolve()
+    })
+    expect(importPackage).toHaveBeenLastCalledWith({
+      packagePath: acceptedPreview.packagePath,
+      confirm: { targetProjectId: expect.anything(), acceptInvalidSignature: true }
+    })
   })
 
   it('shows what the package’s evidence became here, and names the rows that did not land', async () => {

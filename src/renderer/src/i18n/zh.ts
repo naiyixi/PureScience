@@ -2054,6 +2054,8 @@ export const zh = {
     '工具调用读数已对包内字节核对：{rows} 条 · 未命名活动 {unnamed} 条',
   'sessions.importPosture.readingsNotRecorded': '这个包没有带读数，因此没有复算任何数字。',
   'sessions.packageImport.confirm': '导入',
+  'sessions.packageImport.confirmUnverified': '以未验证姿态导入',
+  'sessions.packageImport.invalidSignatureWarning': '这份包的签名不成立。可以按未验证材料导入，但包里任何内容都不能当作签名者的记录来读。',
   'sessions.packageImport.cancel': '取消',
   'sessions.packageImport.refused': '这个包不能导入：{reason}',
   'sessions.packageImport.refusal.not-a-package': '这个文件不是会话包。',

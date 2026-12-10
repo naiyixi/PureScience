@@ -40,17 +40,6 @@
       ]
     },
     {
-      "id": "N13",
-      "limitation": "导入侧没有「验签失败仍可选未验证姿态导入」",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "仍没有「验签失败也可以未验证姿态导入」这条路径（`importAnyway` / `proceedUnverified` 零命中）。",
-      "evidence": [
-        "path:docs/capability-ledger.json"
-      ]
-    },
-    {
       "id": "N16",
       "limitation": "R0–R3 复现分级不落库，R3 永不可达",
       "verdict": "unchanged",

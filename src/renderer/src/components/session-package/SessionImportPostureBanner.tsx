@@ -40,6 +40,15 @@ const SessionImportPostureBanner = ({
       <p data-testid="session-import-posture-unverified">
         {t('sessions.importPosture.notVerified')} {t('sessions.packageImport.readOnly')}
       </p>
+      {/* 签名不成立却仍被接下的那一种包：进门时用户确认过一次，重开这份会话时也必须再看见一次。 */}
+      {record.signature?.status === 'invalid' ? (
+        <p
+          data-testid="session-import-posture-signature-invalid"
+          className="font-medium text-destructive"
+        >
+          {t('sessions.packageImport.invalidSignatureWarning')}
+        </p>
+      ) : null}
       {/* The readings the import recomputed against the package's own bytes. Shown here, not only in the
           import dialog: reopening the session months later must still answer "was anything checked". */}
       {record.readings ? (

@@ -1819,6 +1819,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'sessions.importPosture.readingsNotRecorded':
     'В этом пакете не было показателей, поэтому пересчитывать было нечего.',
   'sessions.packageImport.confirm': 'Импортировать',
+  'sessions.packageImport.confirmUnverified': 'Импортировать как непроверенный',
+  'sessions.packageImport.invalidSignatureWarning': 'Подпись этого пакета не подтверждается. Импорт как непроверенного материала возможен, но ничто внутри нельзя читать как запись подписавшего.',
   'sessions.packageImport.cancel': 'Отмена',
   'sessions.packageImport.refused': 'Этот пакет нельзя импортировать: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'Этот файл не является пакетом сессии.',

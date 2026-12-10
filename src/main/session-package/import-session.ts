@@ -129,8 +129,11 @@ export const importSessionPackage = async (
   // 这种情况只有签名抓得住；放进来就等于让一份伪造记录以「原作者的记录」落地，而这台机器此后无从分辨。
   // 未签名（unsigned）不拦：老包没走这一步是事实，记录里会原样写下来。
   const signature = described.signature
-  if (signature.status === 'invalid') {
-    return { ok: false, reason: 'manifest-invalid' }
+  const acceptInvalidSignature = request.confirm.acceptInvalidSignature === true
+  if (signature.status === 'invalid' && !acceptInvalidSignature) {
+    // 名字要具体：`manifest-invalid` 会被读成「包坏了」。这一种包没坏，是签名不成立 —— 收包的人据此
+    // 才能决定「那我按未验证材料读」还是「退回去让对方重发」。
+    return { ok: false, reason: 'signature-invalid' }
   }
   // The archive was inspected above (safe paths, bounded sizes, required evidence present). Only the
   // members that are needed are expanded, under the same ceilings — never the whole package at once.

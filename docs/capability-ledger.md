@@ -27,19 +27,19 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
-| ✅ 已验收 | **22** | 15 | +7：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答）；12-10 N9 压缩与按模型用量各有一条真窗口读数，且删掉了那条没有读者的账本 |
-| ⚠️ 部分 | **9** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收；12-10：N9 上移到已验收 |
+| ✅ 已验收 | **23** | 16 | +7：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答）；12-10 N9 压缩与按模型用量各有一条真窗口读数，且删掉了那条没有读者的账本 |
+| ⚠️ 部分 | **8** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收；12-10：N9 上移到已验收 |
 | ❌ 未做 | **3** | 9 | −2（N29 三条公共 benchmark 真跑、N25 Ray 后端上线；同上 N24、N28 已上移） |
 | 合计 | 34 | 34 | — |
 
-对外口径：**「名义 3.0」= 22 项已验收 / 9 项部分 / 3 项未做**（截至 2026-12-10）。
+对外口径：**「名义 3.0」= 23 项已验收 / 8 项部分 / 3 项未做**（截至 2026-12-10）。
 引用旧数时不要再用底稿正文的 12/3/19，也不要用第一批的 17/4/13 —— 两者都会把部分当成完成。
 
 范围：本台账逐格对应审计的 N1–N34。波 A 的 P2（ACP 转录分片合并）/ P3（失败活动自述原因）/ P4（feed 自动化）/
 P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编号**，不在本表的机器检查范围内，状态以
 `docs/plan-2026-11-28-three-axis-release-train.md` 与各自的 `docs/evidence/` 记录为准。
 
-## 2. 已验收（22）
+## 2. 已验收（23）
 
 | 项 | 判定 | 能力 | 证据 | 复跑 |
 | --- | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N23 | ✅ | OTLP/HTTP tracing（turn / model / tool 三类 span） | `docs/evidence/2026-12-05-otlp-tracing.md`、`docs/telemetry.md`、`src/main/telemetry/runtime-spans.ts` | `npx vitest run src/main/telemetry` ; `grep -rIl 'purescience.model.span_basis' src/main/telemetry` |
 | N9 | ✅ | 上下文压缩 + 按模型用量（请求带 `stream_options.include_usage`，stop 事件带 `turnUsage`，设置页按模型求和） | `docs/evidence/2026-12-09-builtin-context-compaction.md`、`docs/evidence/2026-12-08-builtin-turn-usage.md`、`src/main/agent-runtime/compaction.ts`、`src/main/agent-runtime/turn-loop.ts` | `npx playwright test e2e/certification/builtin-agent-compaction.spec.ts e2e/certification/builtin-agent-usage.spec.ts --reporter=line` |
 | N5 | ✅ | Agent 运行时骨架：会话循环（跨 prompt 带历史）/ 停止（真取消到达提供方） | `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`、`docs/evidence/2026-12-05-builtin-agent-stop.md`、`src/main/acp/builtin-conversations.ts` | `npx playwright test e2e/certification/builtin-agent-conversation.spec.ts --reporter=line` ; `npx playwright test e2e/certification/builtin-agent-cancel.spec.ts --reporter=line` |
+| N13 | ✅ | 导入侧强制验签（含「以未验证姿态导入」） | **已达成**：签名不成立的包默认被拒（原因 `signature-invalid`，与「读不懂」的 `manifest-invalid` 分开）；只有请求显式 `confirm.acceptInvalidSignature:true`（面板上独立按钮）才落地，落地记录与会话横幅仍如实写 `invalid`。真窗口 `session-package-invalid-signature.spec.ts` 1 passed，横幅 `bannerCount=1/invalidCount=1`，且不重启即见。**仍缺**：两窗并存的广播互见未读数；unsigned 包的文案未动 | `docs/evidence/2026-12-09-n13-unverified-import.md`、`e2e/certification/session-package-invalid-signature.spec.ts` |
 
 ## 3. 部分（9）
 
@@ -72,7 +73,7 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 | N7 | ✅ | Provider 直连 | 真 DeepSeek 真窗口两轮（`clinical-draft-real-model.spec.ts`，1 passed ×2）：回合里模型按技能写出带模板章节的草稿 | `e2e/certification/clinical-draft-real-model.spec.ts` |
 | N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts` 真窗口一回合）；剩四后端互不回归的矩阵读数 | `src/shared/builtin-agent.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
-| N13 | ⚠️ | 导入侧强制验签 | 伪造签名硬拒、未签名放行；缺「验签失败仍可选以未验证姿态导入」 | `src/main/session-package/import.ts` |
+| N13 | ✅ | 导入侧强制验签（含「以未验证姿态导入」） | 签名不成立默认拒（`signature-invalid`），只有请求显式 `confirm.acceptInvalidSignature:true` 才落地；记录与横幅仍写 `invalid`。真窗口 1 passed（不重启即见） | `docs/evidence/2026-12-09-n13-unverified-import.md`、`e2e/certification/session-package-invalid-signature.spec.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
 | N22 | ⚠️ | 工件版本化编辑：文本两版对比 + 「以这一版为准」回退（真机读数见证据） | **已达成**：生成→落工件版本（同名再生成即新版本）→按字节回退，且内置 agent 在真窗口里经自己的工具链调通（`/images/generations` 被真打 2 次，prompt 由模型自己写，同一 filename 的第二次是版本）。**仍缺**：没有独立的图像生成界面入口、预览面板不渲染图像版本（两版并排对比只能在文件层面）、回退单次上限 8 MB、**未对真实厂商发过请求**（读数用的是 OpenAI 形状的桩服务；要真厂商需另一家的 key 与额度） | `docs/evidence/2026-12-08-p13b-image-tool-wired.md`、`docs/evidence/2026-12-06-p13-image-generation.md`、`docs/evidence/2026-12-05-artifact-version-restore.md`、`e2e/certification/builtin-agent-image-generation.spec.ts` |
 

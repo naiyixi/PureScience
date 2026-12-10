@@ -59,6 +59,8 @@ export type SessionPackageRejectionReason =
   // Not a zip / no manifest at all.
   | 'not-a-package'
   | 'manifest-invalid'
+  // 包是完整的，但签名不成立。与 `manifest-invalid` 分开：前者是「读不懂」，后者是「读得懂，但不是他签的」。
+  | 'signature-invalid'
   | 'unsupported-format-version'
   // The manifest is intact but the package cannot be trusted to carry what it claims.
   | 'required-evidence-missing'
@@ -129,8 +131,14 @@ export type SessionPackageImportPreview = {
 
 export type SessionPackageImportRequest = {
   packagePath: string
-  /** Import is a separate, explicit step: a preview can never write anything. */
-  confirm?: { targetProjectId?: string }
+  /**
+   * Import is a separate, explicit step: a preview can never write anything.
+   *
+   * `acceptInvalidSignature` 是给「签名不成立」那一种包的第二道门：默认不接（一份自洽的伪造记录落地后，
+   * 这台机器此后无从分辨），但收包的人可能明知如此仍要把它**当未验证材料**读。它必须在请求里显式写出来，
+   * 不能由「用户点了导入」顺带推定 —— 那样就把「我确认过这是未验证的」和「我不知道它是假的」混成一件事。
+   */
+  confirm?: { targetProjectId?: string; acceptInvalidSignature?: boolean }
 }
 
 /**

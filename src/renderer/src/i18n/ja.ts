@@ -1812,6 +1812,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'sessions.importPosture.readingsNotRecorded':
     'このパッケージには測定値が含まれていないため、再計算は行っていません。',
   'sessions.packageImport.confirm': '読み込む',
+  'sessions.packageImport.confirmUnverified': '未検証としてインポート',
+  'sessions.packageImport.invalidSignatureWarning': 'このパッケージの署名は成立していません。未検証の資料としてインポートできますが、中の内容を署名者の記録として読むことはできません。',
   'sessions.packageImport.cancel': 'キャンセル',
   'sessions.packageImport.refused': 'このパッケージは読み込めません：{reason}',
   'sessions.packageImport.refusal.not-a-package':

@@ -189,10 +189,26 @@ describe('session package import', () => {
       confirm: { targetProjectId: 'target-project' }
     })
 
-    expect(result).toEqual({ ok: false, reason: 'manifest-invalid' })
-    // 拒绝之后磁盘上什么都没有 —— 不是"导入了但标了红"。
+    // 名字要能指导下一步：不是「包坏了」，是「签名不成立」——收包的人据此决定重发还是按未验证材料读。
+    expect(result).toEqual({ ok: false, reason: 'signature-invalid' })
+    // 默认拒绝之后磁盘上什么都没有 —— 不是"导入了但标了红"。
     expect(harness.drafts).toHaveLength(0)
     expect(harness.landed).toHaveLength(0)
+  })
+
+  it('lands the same package when the caller explicitly accepts an invalid signature', async () => {
+    const rewritten = repackageWithEditedConversation(signPackage(packageBytes()))
+    const harness = deps(rewritten)
+
+    const result = await importSessionPackage(harness.deps, {
+      packagePath: '/tmp/p.science',
+      confirm: { targetProjectId: 'target-project', acceptInvalidSignature: true }
+    })
+
+    expect(result.ok).toBe(true)
+    expect(harness.drafts).toHaveLength(1)
+    // 记录里写的仍是「签名不成立」—— 放行不等于把它说成签得对。
+    expect(harness.drafts[0]?.record.signature).toMatchObject({ status: 'invalid' })
   })
 
   it('writes nothing at all until the caller confirms', async () => {
