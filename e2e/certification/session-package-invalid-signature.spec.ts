@@ -51,10 +51,13 @@ const createProjectNamed = async (page: Page): Promise<void> => {
 const forgeManifestTitle = (source: string, destination: string): void => {
   const members = unzipSync(new Uint8Array(readFileSync(source)))
   const manifestText = strFromU8(members['manifest.json']!)
-  const replaced = manifestText.replace(/("title"\s*:\s*")([^"]*)"/, (_match, head: string, title: string) => {
-    // 换成一句**只可能来自伪造清单**的标题：原会话的标题和正文里的第一句是同一句，按那句话点会命中原件。
-    return `${head}Reading taken from a forged package (${title.length})"`
-  })
+  const replaced = manifestText.replace(
+    /("title"\s*:\s*")([^"]*)"/,
+    (_match, head: string, title: string) => {
+      // 换成一句**只可能来自伪造清单**的标题：原会话的标题和正文里的第一句是同一句，按那句话点会命中原件。
+      return `${head}Reading taken from a forged package (${title.length})"`
+    }
+  )
   if (replaced === manifestText) throw new Error('no title in the manifest to edit')
   members['manifest.json'] = strToU8(replaced)
   writeFileSync(destination, zipSync(members, { level: 6 }))
@@ -158,7 +161,9 @@ test('a package whose signature does not hold is refused by default and importab
 
   // 4. 会话本身也要说这件事：关掉面板、打开刚导入的那一份，横幅上仍是「签名不成立」。
   //    导入完成后面板不会自动跳进会话（它在首页），所以这里走用户真实的两步：关面板、点会话。
-  const importedId = (await dialog.locator('[data-testid="package-imported-id"]').innerText()).trim()
+  const importedId = (
+    await dialog.locator('[data-testid="package-imported-id"]').innerText()
+  ).trim()
   await dialog.getByRole('button', { name: /Cancel|取消/ }).click()
   // 会话标题来自包里的会话正文（不是清单），所以按 id 反查标题再点 —— 不猜它叫什么叫。
   const importedTitle = await page.evaluate(async (sessionId) => {
@@ -183,34 +188,17 @@ test('a package whose signature does not hold is refused by default and importab
   await expect(hit).toBeVisible({ timeout: 30_000 })
   await hit.click()
 
-  // 诊断：把打开后的整页文字与横幅节点数落盘，下一次读它就知道是「页面没切过去」还是「横幅少了那行」。
-  await page.waitForTimeout(3000)
-  writeFileSync('/tmp/n13-page.txt', await page.locator('body').innerText())
-  writeFileSync(
-    '/tmp/n13-sessions.txt',
-    JSON.stringify(
-      await page.evaluate(async () => {
-        const raw = await (
-          globalThis as unknown as { api: { sessions: { loadAll: () => Promise<unknown> } } }
-        ).api.sessions.loadAll()
-        const sessions = (
-          Array.isArray(raw) ? raw : ((raw as { sessions?: unknown[] }).sessions ?? [])
-        ) as Array<{ id: string; title?: string; projectId?: string }>
-        return sessions.map((session) => ({ id: session.id, title: session.title }))
-      }),
-      null,
-      2
-    )
-  )
-  writeFileSync(
-    '/tmp/n13-banner.txt',
+  // 诊断读数走用例日志，不落 /tmp：`/tmp/n13-*.txt` 在 Windows 上会被解析成 `D:\tmp\...`
+  //（`D:\tmp` 不存在），整条 P0 就死在诊断行上而不是断言上（CI 48554371989 就是这么红的）。
+  const banner = page.locator('[data-testid="session-import-posture-signature-invalid"]')
+  await expect(banner).toBeVisible({ timeout: 60_000 })
+  console.log(
+    '[p5] posture banner:',
     JSON.stringify({
       bannerCount: await page.locator('[data-testid="session-import-posture"]').count(),
-      invalidCount: await page.locator('[data-testid="session-import-posture-signature-invalid"]').count(),
+      invalidCount: await banner.count(),
       url: page.url()
     })
   )
-  const banner = page.locator('[data-testid="session-import-posture-signature-invalid"]')
-  await expect(banner).toBeVisible({ timeout: 60_000 })
   delete process.env.PURESCIENCE_E2E_PACKAGE_PATH
 })

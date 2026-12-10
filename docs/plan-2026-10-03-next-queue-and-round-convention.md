@@ -1,5 +1,58 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零三、本轮追加（执行器，2026-12-10 23:5x–）—— windows-x64 的 P0 红在一条诊断行上（`/tmp` → `D:\tmp` ENOENT），修掉并加守卫；B 段三件已耗尽
+
+### 〇 开工核对（防重做 + 并发）
+
+- 进轮 `origin/main` = `9867f54c9`（会话 artifacts 那笔）；主检出仍在 `probe/upgrade-instrument-and-sweep`、
+  138 个会话在制路径 ⇒ **一字节未碰**；本轮全部改动在隔离树 `/tmp/ps-exec-1210`（`git checkout 9867f54c9`）。
+- B 段三件按队列档复核仍**耗尽**：A7 ✅、S3 ✅（含 S4 真机读数）、M2 ⛔ 卡产品决定（无已发布 SHA256 的权重不下载）
+  ⇒ 按轮次约定取**自拟单元**：先把上一轮具名留下的「windows-x64 P0 待读」读掉，红是代码问题就当场修。
+- 上一轮 notepad 的 `round-next` ① 就是读 `48554371989` 的 windows/mac P0 读数，本轮从这一格起。
+
+### 一 读数：同一趟 CI 只有 windows-x64 的 P0 红，红因与产品无关
+
+`48554371989`（head `252236f4a`）**整条 success**，但作业级读数：Verify success、linux-x64 success、
+macos-arm64 **`electron P0 reading: passed`**、macos-x64 success（该车道 `P0_OUTCOME: skipped`）、publish success，
+**windows-x64 `electron P0 reading: failed`**（`145 passed / 19 skipped / 1 failed`）。
+
+失败用例 `e2e/certification/session-package-invalid-signature.spec.ts:63`（P5 验签导入），首跑与 retry 同一条：
+
+```
+Error: ENOENT: no such file or directory, open 'D:\tmp\n13-page.txt'
+  188 |   writeFileSync('/tmp/n13-page.txt', await page.locator('body').innerText())
+```
+
+`/tmp` 在 Windows runner 上被解析成 `D:\tmp`，而 `D:\tmp` 不存在 —— **诊断行先抛错，横幅断言根本没跑到**。
+三条诊断落盘（`n13-page/n13-sessions/n13-banner`）是 `d2a7afaa4`（P5）留下的，不是断言。
+
+### 二 交付：诊断读数改走进程日志 + 一条 CI 守卫
+
+1. `session-package-invalid-signature.spec.ts`：删三条 `writeFileSync('/tmp/…')` 与为它加的 3 s 等待；
+   横幅断言与 `bannerCount/invalidCount/url` 读数保留，改 `console.log('[p5] posture banner:', …)`；
+   顺手 `prettier --write`（该文件原有 6 条 warning → 0）。
+2. 新增 `scripts/ci/e2e-portable-writes.test.ts`：扫 `e2e/**/*.spec.ts` 的**写入**调用首个字面量参数是否以
+   `/tmp/` 开头（读不算，多条 spec 读的夹具本来可缺席/跳过）；带「非空扫描」与「能抓住目标缺陷」两条自证。
+
+### 三 读数（`9867f54c9` + 本笔，本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口 `session-package-invalid-signature.spec.ts`（`build:e2e` 后，`--workers=1`） | **1 passed (26.8s)**，`[p5] posture banner: {"bannerCount":1,"invalidCount":1}` |
+| `typecheck:node` / `typecheck:web` | **0 / 0** |
+| `eslint --no-cache` 改动文件 | 0 problem（无输出） |
+| `vitest scripts/ci/e2e-portable-writes.test.ts` | **1 file / 3 passed**；同一正则对 `origin/main` 命中 3 处、修复后 0 处 |
+| CI | 本笔推送后的 Nightly 才给 Windows 判据 —— 未取到就是未复核，不用「本机 mac 绿」代替 |
+
+证据：`docs/evidence/2026-12-10-windows-p0-posix-tmp-write.md`。
+
+### 四 下一轮第一步
+
+1. 读本笔推送后 Nightly 的 windows-x64 `electron P0 reading`（红则按作业日志继续修，判据含 P5 这条 spec）。
+2. 队列剩余项（P17 内存准入实机读数 / P20 断网安装 / P21 第三方复跑 / P22 全链路 / P18 整份 16 章 / P16 K8s+HF Jobs）
+   按「不需外部条件、连锁最小」取一件；M2 仍卡产品决定不动。
+3. 具名未办：上一轮记下的台账重复行（N13 同时在「已验收」与「部分」两张表）仍在会话那份文件里，本轮不动他人归档口径。
+
 ## 四百零二、本轮追加（执行器，2026-12-10 20:5x–）—— 上一轮那笔 N8「ask 档真的会问」先落地：rebase 到 `a6960159d`、逐环复跑、推上主干；台账在会话那笔上有一处重复行（不是本笔引入）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
