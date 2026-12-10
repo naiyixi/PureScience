@@ -1,5 +1,70 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零四、本轮追加（执行器，2026-12-11 05:4x–）—— P10-余 收口：数值容差有了真入口，真窗口两条读数（容差内 / 零容差）都取到
+
+### 〇 开工核对（防重做 + 并发）
+
+- 进轮 `origin/main` = `0e2e54459`（会话 usage 归属那笔）；主检出仍在 `probe/upgrade-instrument-and-sweep`
+  （`5eefd84eb`，落后 300+ 笔、`git status` 138 个会话在制路径）⇒ **一字节未碰**；全部工作在隔离树
+  `/tmp/ps-exec-1211`（`0e2e54459` + 上一轮 cherry-pick 的纯 docs 提交 `efb644fb5`）。
+- 上一轮 `round-next` ① 是「先 poll `typecheck:node`；② 补 e2e 夹具 + spec 取两条真窗口读数」，本轮从这一格起。
+- B 段（A7 / S3 / M2）按队列档复核仍**耗尽**（M2 卡产品决定）⇒ 按轮次约定取自拟单元：把上一轮写下的
+  「接线完成、未验收」补成验收。
+
+### 一 收尾三段（代码在上轮已落，本轮修掉三处红）
+
+| # | 红/缺口 | 修法 | 读数 |
+| --- | --- | --- | --- |
+| 1 | `typecheck:node` **EXIT=2**：`ipc.test.ts(1457)` 那条 mock 的类型是 `(input: unknown) => Promise<unknown>`，与依赖签名不符 | 改成 `vi.fn(async (input: RendererReproductionCheckRequest) => input as unknown as ArtifactReproducibilityReport)`，类型从 shared 导入 | `typecheck:node` **0**、`typecheck:web` **0** |
+| 2 | i18n 门红：`ws.grade.comparison.relative` 在 fr 里是 `relative`，被判成「与英文同形」 | 法语形容词阴性形式本就写作 `relative`（不是漏翻），登记进 `LATIN_COGNATES` 并写清理由 | `src/renderer/src/i18n` **62 passed** |
+| 3 | 没有真窗口读数 | 新增 `e2e/certification/artifact-numeric-tolerance.spec.ts` + 夹具：fake agent 多一条 `Write a numeric series.` → 纯数值 `numeric-series.csv`（八个数、等宽）；fixture 加 `stubOpenDirectory`（与既有 `stubSaveDialog` 同一道缝） | 见 §二 |
+
+### 二 真窗口读数（同一棵树，现取）
+
+`artifact-numeric-tolerance.spec.ts` **1 passed (13.1s)**：预览卡片 → 版本页 Replay → 选「numbers」、相对 `0.000001`、
+绝对 `0`，用 stub 的对话框选一个测试自己写的重跑目录 ⇒ 该行 `data-outcome="within-tolerance"`、写 `within tolerance`、
+`largest deviation at #3`（`48.0000000 → 47.9999999`）；**同一个文件**把相对改成 `0` 再点 ⇒ `data-outcome="content-mismatch"`
++ 同一处偏差。两次结局的差别只来自声明。
+
+**变异自证**：摘掉渲染层把 `declaredComparison` 放进请求的那一行 ⇒ 同一 spec **2.2 分钟红**在第一条断言
+（`unexpected value "content-mismatch"`，没有声明时服务按内容类型推 `text`）⇒ 守卫不是空转；还原后 **10.6s 绿**。
+
+**为什么扰动要等宽**：`compareReproducedFile` 先比尺寸，再比摘要，最后才看容差 —— 改动让文件长度变了，答案会是
+`size-mismatch`，容差根本没参与。这是 instrumentation 的一课，写进证据档 §五。
+
+### 三 其余门禁（本机现取）
+
+`typecheck:node` / `typecheck:web` **0 / 0**；三套定向 vitest **78 passed**（`ipc.test.ts` 39 + `reproducibility.test.ts` 26 +
+`ArtifactReplaySection.render.test.tsx` 13）；i18n 六套 **62 passed**；`eslint --no-cache` 全部改动文件 **0 problem**
+（先 `prettier --write`，50 条折行 warning 清零）；`build:e2e` ✓ 27.4s。
+
+### 四 驱动层改动（谁在声明、谁在列举）
+
+1. `src/shared/reproducibility.ts`：`RendererReproductionCheckRequest` 增 `declaredComparison?` / `reproducedDirectory?`；
+   新增 `sanitizeDeclaredComparison()`（模式只认 `text`/`numeric`；容忍度必须有限、≥0；形状不对**具名拒绝**）。
+2. `src/main/artifacts/ipc.ts`：`artifacts:check-reproduction` 先过形状；人选的文件夹由**主进程**列举（仅常规文件、
+   跳点文件、排序、超过 `REPRODUCIBILITY_MAX_COMPARED_FILES` 具名拒绝），并入 `reproducedFiles` 与 `allowedImportRoots`。
+   **没有新增 IPC 通道** ⇒ 无契约 pin 连锁。
+3. `ArtifactReplaySection.tsx`：三档模式 + 两个容忍度输入 + 「选择重跑产物文件夹…」；数值档两个都空时界面写「没声明」；
+   填错当场拒（不进检查）；选了目录就 `reexecute:false` 比那批文件，否则维持「自己重跑」。
+4. 九语种 11 个 `ws.grade.comparison.*` 键；zh / zh-Hant 值均不等于 en。
+
+### 五 边界（具名）
+
+1. **重跑产物由测试自己写**：这条读数证明「声明 + 人选目录 + 主进程列举 → 数值比对 → 结局词」这一段；
+   「应用自己重跑再比数值」走 `reexecute:true` + `captureContent`，本机无已装 python 运行时，本 spec 不覆盖。
+2. 原生目录对话框被 stub 替换（窗口按钮、IPC、列举、比对全真），与既有 `stubSaveDialog` 同一道缝。
+3. 文件级结局词是 `content-mismatch`（不是 `different`）：`different` 是比对器内部的 outcome，窗口那一行照抄的是
+   文件级词。判据里的「容差外 → different」按这一层读。
+
+### 六 下一轮第一步
+
+1. 推送后按完整 40 位 SHA 读 `Nightly` 的 windows-x64 `electron P0 reading`（判据含新 spec 在 Windows 上通过；
+   新 spec 在 `e2e/certification` 里，P0 会跑它）。红了当场修，不累积。
+2. 队列剩余按「不需外部条件、连锁最小」取一件：P17 内存准入实机读数 / P20 断网安装 / P21 第三方复跑 / P22 全链路 /
+   P18 整份 16 章 / P16 K8s+HF Jobs；M2 仍卡产品决定不动。
+3. 台账重复行（N13 同时在「已验收」与「部分」两张表）仍在会话那份文件里，不替它改归档口径。
+
 ## 四百零三、本轮追加（执行器，2026-12-10 23:5x–）—— windows-x64 的 P0 红在一条诊断行上（`/tmp` → `D:\tmp` ENOENT），修掉并加守卫；B 段三件已耗尽
 
 ### 〇 开工核对（防重做 + 并发）

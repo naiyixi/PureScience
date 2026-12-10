@@ -442,6 +442,19 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.grade.files.notCompared': 'не сравнивалось',
   'ws.grade.files.deviation': 'наибольшее отклонение в №{index}: {expected} → {observed}',
   'ws.grade.failed': 'Эту версию не удалось оценить',
+  'ws.grade.comparison.title': 'Сравнивать с',
+  'ws.grade.comparison.mode.none': 'точные байты',
+  'ws.grade.comparison.mode.text': 'текст',
+  'ws.grade.comparison.mode.numeric': 'числа',
+  'ws.grade.comparison.relative': 'относительный',
+  'ws.grade.comparison.absolute': 'абсолютный',
+  'ws.grade.comparison.hint':
+    'Если оба допуска пусты, допуск не задан и каждый файл помечается как несопоставленный.',
+  'ws.grade.comparison.invalid':
+    'Каждый допуск должен быть числом не меньше 0 или оставаться пустым.',
+  'ws.grade.comparison.directory': 'Выбрать папку с выводами повторного запуска…',
+  'ws.grade.comparison.directoryPicked': 'Сравнение с файлами в {name} вместо повторного запуска.',
+  'ws.grade.comparison.directoryFailed': 'Эту папку не удалось открыть',
   'ws.grade.level.R0': 'R0 — запись читается',
   'ws.grade.level.R1': 'R1 — среду можно пересобрать',
   'ws.grade.level.R2': 'R2 — перезапущено здесь, вывод совпал',
@@ -1820,7 +1833,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'В этом пакете не было показателей, поэтому пересчитывать было нечего.',
   'sessions.packageImport.confirm': 'Импортировать',
   'sessions.packageImport.confirmUnverified': 'Импортировать как непроверенный',
-  'sessions.packageImport.invalidSignatureWarning': 'Подпись этого пакета не подтверждается. Импорт как непроверенного материала возможен, но ничто внутри нельзя читать как запись подписавшего.',
+  'sessions.packageImport.invalidSignatureWarning':
+    'Подпись этого пакета не подтверждается. Импорт как непроверенного материала возможен, но ничто внутри нельзя читать как запись подписавшего.',
   'sessions.packageImport.cancel': 'Отмена',
   'sessions.packageImport.refused': 'Этот пакет нельзя импортировать: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'Этот файл не является пакетом сессии.',
@@ -3268,11 +3282,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'Без изменений с момента импорта',
   'settings.uninstall': 'Удалить',
   'settings.uninstallCommand': 'Команда удаления',
-  'settings.switchFrameworkTitle': "Переключиться на {name}?",
+  'settings.switchFrameworkTitle': 'Переключиться на {name}?',
   'settings.switchFrameworkBody':
-    "Разговор нельзя продолжить на другом бэкенде, поэтому переключение запускает новый сеанс агента. Открытые разговоры сохраняют сообщения, а их запись воспроизводится в {name}, чтобы можно было продолжить с того же места (состояние инструментов не переносится). Новые разговоры это не затрагивает.",
+    'Разговор нельзя продолжить на другом бэкенде, поэтому переключение запускает новый сеанс агента. Открытые разговоры сохраняют сообщения, а их запись воспроизводится в {name}, чтобы можно было продолжить с того же места (состояние инструментов не переносится). Новые разговоры это не затрагивает.',
   'settings.builtinAgentMovedHint':
-    "PureBio-agent теперь стоит рядом с внешними фреймворками и выбирается в настройках «Агент». Переключатель здесь убран намеренно: два элемента управления для одного выбора дают наполовину применённые состояния.",
+    'PureBio-agent теперь стоит рядом с внешними фреймворками и выбирается в настройках «Агент». Переключатель здесь убран намеренно: два элемента управления для одного выбора дают наполовину применённые состояния.',
   'settings.uninstallLeavesManualInstall':
     'установленная вами вручную, не затрагивается. Вы можете переустановить её здесь в любое время.',
   'settings.uninstallManagedHint':

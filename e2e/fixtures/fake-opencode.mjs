@@ -99,6 +99,23 @@ const DRAFT_CITATIONS_MARKDOWN = [
   '设计参考既往队列 {{cite:Chen2024}}。',
   ''
 ].join('\n')
+// P10-余: the sample that makes the numeric comparison reachable from the window. It carries numbers
+// only — the comparator splits on commas/whitespace and refuses the whole file when any token is not a
+// finite number, so a header row would turn "within tolerance" into "not comparable".
+const NUMERIC_SERIES_PROMPT = 'Write a numeric series.'
+const NUMERIC_SERIES_FILENAME = 'numeric-series.csv'
+// Fixed width per value, on purpose: a spec that moves one number must keep the file's byte length,
+// otherwise the size guard answers before the tolerance is ever consulted.
+const NUMERIC_SERIES_VALUES = [
+  '12.5000000',
+  '3.2500000',
+  '0.1250000',
+  '48.0000000',
+  '7.0625000',
+  '99.5000000',
+  '2.5000000',
+  '16.0000000'
+]
 const CSV_SMALL_PROMPT = 'Create a small CSV fixture.'
 const CSV_LARGE_PROMPT = 'Create a large CSV fixture.'
 // The third size point: the first two go in through the MCP channel as inline content, and a 20.5 MiB inline
@@ -819,6 +836,32 @@ const createCsvArtifact = async (sessionId, filename, dataRows, label) =>
     return `${label} CSV ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, version ${stored.artifact.version_id}, ${bytes} bytes.`
   })
 
+const createNumericSeriesArtifact = async (sessionId) => {
+  const content = `${NUMERIC_SERIES_VALUES.join('\n')}\n`
+  const stored = await withMcpClient(sessionId, 'purescience_artifacts', async (client) =>
+    toolResult(
+      'write_artifact_file',
+      await client.callTool({
+        name: 'write_artifact_file',
+        arguments: {
+          filename: NUMERIC_SERIES_FILENAME,
+          mimeType: 'text/csv',
+          encoding: 'utf8',
+          content
+        }
+      })
+    )
+  )
+  if (!stored.artifact?.artifact_id || !stored.artifact.version_id) {
+    throw new Error('The numeric series artifact was stored without a Version.')
+  }
+  const bytes = Buffer.byteLength(content, 'utf8')
+  return (
+    `Numeric series ready for session ${sessionId}, artifact ${stored.artifact.artifact_id}, ` +
+    `version ${stored.artifact.version_id}, ${bytes} bytes.`
+  )
+}
+
 const createDraftCitationsArtifact = async (sessionId) =>
   withMcpClient(sessionId, 'purescience_artifacts', async (client) => {
     const stored = toolResult(
@@ -1233,7 +1276,12 @@ if (process.argv.includes('--version')) {
       // and the tail of the request text. The prompt itself opens with the app's answer-language requirement,
       // so a 90-character prefix can never show whether a picked skill came along. `skills=(none)` is logged
       // too — "no line at all" and "no skill" must not look alike.
-      const requestTail = (prompt.split('\n').filter((line) => line.trim()).pop() ?? '').slice(-60)
+      const requestTail = (
+        prompt
+          .split('\n')
+          .filter((line) => line.trim())
+          .pop() ?? ''
+      ).slice(-60)
       const skillsForTurn = /Use the following skill\(s\) for this task: ([^\n.]*)/.exec(prompt)
       agentLog(
         `turn -> ${context.params.sessionId}: skills=${skillsForTurn ? skillsForTurn[1] : '(none)'} tail=${requestTail}`
@@ -1273,6 +1321,8 @@ if (process.argv.includes('--version')) {
           reply = await createDraftCitationsArtifact(context.params.sessionId)
         } else if (prompt.includes(SKILL_DRAFT_PROMPT)) {
           reply = await createSkillTemplateArtifact(context.params.sessionId)
+        } else if (prompt.includes(NUMERIC_SERIES_PROMPT)) {
+          reply = await createNumericSeriesArtifact(context.params.sessionId)
         } else if (prompt.includes(CSV_HUGE_PROMPT)) {
           reply = await createHugeCsvArtifact(
             context.params.sessionId,

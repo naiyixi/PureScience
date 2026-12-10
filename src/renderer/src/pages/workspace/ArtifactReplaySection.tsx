@@ -125,6 +125,18 @@ type ArtifactReplaySectionProps = {
   versionId: string
 }
 
+// 比对声明：模式与容忍度都是**人做的决定**，所以它们从这里的控件进来，而不是由应用猜一个默认值。
+// 「没声明」是一个真实状态（逐字节比对），「数值但没给容忍度」是另一个（检查会把它报成未比对）——
+// 界面不把这两种揉成一个。
+type ComparisonMode = 'none' | 'text' | 'numeric'
+
+const parseToleranceInput = (value: string): number | undefined => {
+  const trimmed = value.trim()
+  if (trimmed === '') return undefined
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : Number.NaN
+}
+
 const ArtifactReplaySection = ({
   projectId,
   appSessionId,
@@ -137,6 +149,10 @@ const ArtifactReplaySection = ({
   const [failure, setFailure] = useState<string | undefined>(undefined)
   const [report, setReport] = useState<ArtifactReproducibilityReport | undefined>(undefined)
   const [grading, setGrading] = useState(false)
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('none')
+  const [relativeTolerance, setRelativeTolerance] = useState('')
+  const [absoluteTolerance, setAbsoluteTolerance] = useState('')
+  const [producedDirectory, setProducedDirectory] = useState<string | undefined>(undefined)
 
   const runReplay = async (): Promise<void> => {
     setRunning(true)
@@ -158,22 +174,55 @@ const ArtifactReplaySection = ({
 
   // 定级要走产品自己的检查（含隔离重跑），不是从这里根据「我们看到的结果」猜一个级别：
   // 级别由 checkReproduction 从事实推出来，窗口只负责把级别与缺口原样显示出来。
+  // 声明与产出目录是这次检查的两个输入：都为空时就是「重跑一遍再比」（原来的行为）。
   const runGrade = async (): Promise<void> => {
     setGrading(true)
     setFailure(undefined)
     try {
+      let declaredComparison:
+        { mode: 'text' | 'numeric'; tolerance?: { relative: number; absolute: number } } | undefined
+      if (comparisonMode === 'text') {
+        declaredComparison = { mode: 'text' }
+      } else if (comparisonMode === 'numeric') {
+        const relative = parseToleranceInput(relativeTolerance)
+        const absolute = parseToleranceInput(absoluteTolerance)
+        if (Number.isNaN(relative) || Number.isNaN(absolute)) {
+          // 打错的小数不能变成「没声明」：那会把一次输入错误读成一次「未比对」。
+          setFailure(t('ws.grade.comparison.invalid'))
+          return
+        }
+        declaredComparison =
+          relative === undefined && absolute === undefined
+            ? { mode: 'numeric' }
+            : { mode: 'numeric', tolerance: { relative: relative ?? 0, absolute: absolute ?? 0 } }
+      }
+
       const next = await window.api.artifacts.checkReproduction({
         projectId,
         appSessionId,
         artifactId,
         versionId,
-        reexecute: true
+        // 选了产出目录就比那一批文件；没选就让应用自己重跑。
+        ...(producedDirectory === undefined
+          ? { reexecute: true }
+          : { reexecute: false, reproducedDirectory: producedDirectory }),
+        ...(declaredComparison === undefined ? {} : { declaredComparison })
       })
       setReport(next)
     } catch (cause) {
       setFailure(cause instanceof Error ? cause.message : t('ws.grade.failed'))
     } finally {
       setGrading(false)
+    }
+  }
+
+  const chooseProducedDirectory = async (): Promise<void> => {
+    setFailure(undefined)
+    try {
+      const picked = await window.api.storage.pickDirectory()
+      if (picked !== null) setProducedDirectory(picked)
+    } catch (cause) {
+      setFailure(cause instanceof Error ? cause.message : t('ws.grade.comparison.directoryFailed'))
     }
   }
 
@@ -214,6 +263,80 @@ const ArtifactReplaySection = ({
         </Button>
         <span className="text-xs text-muted-foreground">{t('ws.replay.hint')}</span>
       </div>
+
+      {/* 比对声明：模式是人选的，容忍度是人填的。没有默认值 —— 默认值会悄悄变成结论。 */}
+      <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="artifact-comparison">
+        <span className="text-muted-foreground">{t('ws.grade.comparison.title')}</span>
+        <div
+          role="radiogroup"
+          aria-label={t('ws.grade.comparison.title')}
+          className="flex flex-wrap gap-1"
+        >
+          {(['none', 'text', 'numeric'] as const).map((mode) => (
+            <Button
+              key={mode}
+              type="button"
+              size="sm"
+              variant={comparisonMode === mode ? 'secondary' : 'ghost'}
+              aria-pressed={comparisonMode === mode}
+              data-testid={`artifact-comparison-mode-${mode}`}
+              onClick={() => setComparisonMode(mode)}
+            >
+              {t(`ws.grade.comparison.mode.${mode}` as Parameters<Translate>[0])}
+            </Button>
+          ))}
+        </div>
+        {comparisonMode === 'numeric' ? (
+          <>
+            <label className="flex items-center gap-1 text-muted-foreground">
+              {t('ws.grade.comparison.relative')}
+              <input
+                data-testid="artifact-comparison-relative"
+                inputMode="decimal"
+                className="h-7 w-24 rounded-md border border-border bg-card px-2 font-mono text-xs text-foreground"
+                value={relativeTolerance}
+                onChange={(event) => setRelativeTolerance(event.target.value)}
+              />
+            </label>
+            <label className="flex items-center gap-1 text-muted-foreground">
+              {t('ws.grade.comparison.absolute')}
+              <input
+                data-testid="artifact-comparison-absolute"
+                inputMode="decimal"
+                className="h-7 w-24 rounded-md border border-border bg-card px-2 font-mono text-xs text-foreground"
+                value={absoluteTolerance}
+                onChange={(event) => setAbsoluteTolerance(event.target.value)}
+              />
+            </label>
+          </>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-testid="artifact-comparison-directory"
+          onClick={() => void chooseProducedDirectory()}
+        >
+          {t('ws.grade.comparison.directory')}
+        </Button>
+      </div>
+      {comparisonMode === 'numeric' &&
+      relativeTolerance.trim() === '' &&
+      absoluteTolerance.trim() === '' ? (
+        <p data-testid="artifact-comparison-hint" className="text-xs text-muted-foreground">
+          {t('ws.grade.comparison.hint')}
+        </p>
+      ) : null}
+      {producedDirectory !== undefined ? (
+        <p
+          data-testid="artifact-comparison-directory-hint"
+          className="text-xs text-muted-foreground"
+        >
+          {t('ws.grade.comparison.directoryPicked', {
+            name: producedDirectory.split(/[\\/]/u).filter(Boolean).at(-1) ?? producedDirectory
+          })}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2" data-testid="artifact-grade">
         <Button

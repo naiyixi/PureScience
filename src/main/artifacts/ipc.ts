@@ -14,7 +14,8 @@ import {
   type RestoreArtifactVersionRequest,
   type RestoreArtifactVersionResult
 } from '../../shared/artifacts'
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import type {
   ArtifactLineageProvenance,
   ArtifactVersionDescriptor,
@@ -34,6 +35,10 @@ import { parseArtifactVersionLocator } from '../../shared/artifact-provenance'
 import type {
   ArtifactReproducibilityReport,
   RendererReproductionCheckRequest
+} from '../../shared/reproducibility'
+import {
+  REPRODUCIBILITY_MAX_COMPARED_FILES,
+  sanitizeDeclaredComparison
 } from '../../shared/reproducibility'
 import type { ReplayVersionRequest, ReplayVersionResult } from '../../shared/artifact-replay'
 import type { ReadingVerification, VerifyReadingRequest } from '../../shared/reading-fingerprint'
@@ -62,6 +67,27 @@ const log = createLogger('artifacts:finalization')
 // A restore reads the whole version to publish it again; 8 MB is the ceiling a single edit may carry
 // (`readVersionContent` skips anything larger with `too-large` rather than half-restoring it).
 const RESTORE_MAX_BYTES = 8 * 1024 * 1024
+
+/**
+ * The files inside a folder the person picked for comparison. Only regular files, no dotfiles, sorted —
+ * and the same ceiling one check already enforces, raised as a named refusal instead of truncating: a
+ * folder holding more than a check can compare is a folder whose extra files the person never saw the app
+ * make a decision about.
+ */
+const listReproducedFiles = async (directory: string): Promise<string[]> => {
+  const entries = await readdir(directory, { withFileTypes: true })
+  const files = entries
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .map((entry) => entry.name)
+    .sort()
+  if (files.length > REPRODUCIBILITY_MAX_COMPARED_FILES) {
+    throw new Error(
+      `That folder holds ${files.length} files; one check compares at most ` +
+        `${REPRODUCIBILITY_MAX_COMPARED_FILES}. Narrow the folder to the run's own outputs.`
+    )
+  }
+  return files.map((name) => join(directory, name))
+}
 
 type ArtifactHandlers = {
   /** Re-runs a recorded version and compares the result with what it recorded producing. */
@@ -476,14 +502,38 @@ const createArtifactHandlers = (
       if (!dependencies.provenance) throw new Error('Artifact Provenance is not configured.')
       return dependencies.provenance.resolveVersionDescriptors(request)
     },
-    checkReproduction: (request) => {
+    checkReproduction: async (request) => {
       const run = dependencies.reproduction
       if (!run) {
         return Promise.reject(
           new Error('Reproducibility grading is not configured in this build of the app.')
         )
       }
-      return run(request)
+      // 声明先过形状：形状不对是调用方的错，不是「没有声明」—— 后者会悄悄把一次误会读成「未比对」。
+      const declared = sanitizeDeclaredComparison(request.declaredComparison)
+      if (!declared.ok) {
+        throw new Error(
+          `The declared comparison cannot be used (${declared.reason}). ` +
+            'Its mode must be "text" or "numeric", and any tolerance must be a finite number ≥ 0.'
+        )
+      }
+
+      // 人在窗口里选的那个文件夹：主进程来列，因为窗口自己没有目录读取，而「把猜测出来的路径交给
+      // 观察器」等于让这段代码替用户授权文件。列出来的只是候选，每一份仍要过观察器与配方配对。
+      const directory = request.reproducedDirectory?.trim() || undefined
+      const fromDirectory = directory === undefined ? [] : await listReproducedFiles(directory)
+      const reproducedFiles = [...(request.reproducedFiles ?? []), ...fromDirectory]
+      const allowedImportRoots =
+        directory === undefined
+          ? request.allowedImportRoots
+          : [...new Set([...(request.allowedImportRoots ?? []), directory])]
+
+      return run({
+        ...request,
+        reproducedFiles,
+        ...(allowedImportRoots ? { allowedImportRoots } : {}),
+        ...(declared.value ? { declaredComparison: declared.value } : {})
+      })
     },
     replayVersion: (request) => {
       if (!dependencies.replay) throw new Error('Artifact replay is not configured.')

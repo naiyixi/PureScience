@@ -31,7 +31,7 @@
 | ~~P7~~ | ✅ **2026-12-08 实测**：隔离目录 + `env -i` 跑 `docs/verifying-a-record.md`；应用自导出的 2,500 字节包 `--json`/`--markdown` 双 exit=0、签名 valid；案例包 exit=0、改一字节 exit=1、非包 exit=2。见 `docs/evidence/2026-12-08-p7-standalone-verifier.md` | N15 | S | 已满足（等价 CLI 入口本轮未跑，已在证据里点名） |
 | ~~P8~~ | ✅ **2026-12-08 真窗口收口**：`lock-import.spec.ts` 2 passed (1.7m) —— 导入 → 可删 → 文件真没了；缺依赖时列缺项且不建环境。见 `docs/evidence/2026-12-08-p8-lock-import-closed.md`。原判据：另一台机器还原成功；缺依赖时明确「不可还原」 |
 | ~~P9~~ | ✅ **2026-12-08 真窗口**：`artifact-reproduction-grade.spec.ts` 24.8s —— 给版本判级并说明该级别没证明什么。见 `docs/evidence/2026-12-08-remaining-p-audit.md`。原判据：环境可重建 → R1 徽标真实；不可重建 → 给缺项清单 |
-| P10 | 输出比较器（文件哈希 + 数值容差 + 图表元数据） | N19 | M | ⚠️ **2026-12-10 复核**：引擎/服务/界面/单测都在（`reproduction-comparator.ts`、`reproducibility-service.ts`、`ArtifactReplaySection.tsx`），文本类已按内容类型自动声明（`eb44e2bfa`）；**数值容差没有生产通路** ⇒ 「容差内/外各有实机样例」拿不到，见 §6 P10-余 与 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` |
+| P10 | 输出比较器（文件哈希 + 数值容差 + 图表元数据） | N19 | M | ✅ **2026-12-11**：引擎/服务/界面/单测 + **数值容差的生产通路**（`eb44e2bfa` 文本自动声明 + 本轮窗口侧声明面）；真窗口两条读数（容差内 `within-tolerance` / 零容差 `content-mismatch`）见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` §五 |
 | P11 | 三类分析样例端到端 R1 | N20 | M | 描述统计 / 差异表达 / 生存分析各一条真读数 |
 | P12 | 交互式引文图（双向展开、重定中心、回原文献） | N21 | L | 真机点开文献出双向图 |
 | P13 | 图像生成与编辑（落工件版本、可对比回退） | N22 | L | 两个版本可对比并回退 |
@@ -174,7 +174,7 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 | ~~P11-R2~~ | ✅ **2026-12-10 按建议修**：检查侧用记录自带 `content_type` 推比对声明（文本类 → `mode:'text'`，二进制/数值不推）；显式声明仍优先。`reproducibility-service.test.ts` 22 passed（新增「文本自动声明」「PNG 不造比对」两条）。**仍未解**：数值容差须作者声明 | 无（文本类已满足；数值类按设计不推） | 已满足（文本类） |
 | P11-R2a | 包不含重跑输出：`readReproductionOutputs` 同样两层都没人提供（`notes=reproduction-outputs-unavailable`） | 与 R2 证据同一批材料，需先定"哪些输出算重跑证据" | 包 notes 里不再出现 `reproduction-outputs-unavailable` |
 | P16-作业 | K8s / HF Jobs / Ray 各跑一个真作业并回取产物 | 需真集群或免费额度 | 至少 kind/minikube + 本地 Ray 各一条真作业读数 |
-| P10-余 | 数值容差没有生产通路：`declaredComparison` 唯一生产者只推 `text`，`numeric` 在产品里不可达 | 引擎与界面已在，缺「谁来声明」这一层：渲染进程零引用，无对话框/IPC 入口 | 版本页有「比对声明」真入口（模式 + 相对/绝对容差，九语种）→ 真窗口两条读数（容差内 `within-tolerance`、容差外 `different` + `maxDeviation`）；见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` |
+| ~~P10-余~~ | ✅ **2026-12-11 收口**：版本页「比对声明」真入口（`exact bytes / text / numbers` + 相对/绝对容差 + 选重跑产物文件夹，九语种 11 键），声明经 `sanitizeDeclaredComparison` 过形状后进 `declaredComparison`；`artifact-numeric-tolerance.spec.ts` 真窗口 **1 passed (13.1s)**：相对 1e-6 → `within-tolerance` + `largest deviation at #3`，改成 0 → `content-mismatch`。变异（摘掉声明透传）⇒ 同 spec 红。见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` §五 | 无（判据已满足；「应用自己重跑再比数值」仍是具名边界，走 `reexecute:true` 那条分支） |
 
 ---
 

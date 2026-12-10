@@ -451,6 +451,21 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.grade.files.notCompared': 'non comparé',
   'ws.grade.files.deviation': 'écart maximal au n° {index} : {expected} → {observed}',
   'ws.grade.failed': 'Cette version n’a pas pu être évaluée',
+  'ws.grade.comparison.title': 'Comparer avec',
+  'ws.grade.comparison.mode.none': 'octets exacts',
+  'ws.grade.comparison.mode.text': 'texte',
+  'ws.grade.comparison.mode.numeric': 'nombres',
+  'ws.grade.comparison.relative': 'relative',
+  'ws.grade.comparison.absolute': 'absolue',
+  'ws.grade.comparison.hint':
+    'Les deux tolérances vides signifient qu’aucune tolérance n’est déclarée : chaque fichier est signalé comme non comparé.',
+  'ws.grade.comparison.invalid':
+    'Chaque tolérance doit être un nombre supérieur ou égal à 0, ou rester vide.',
+  'ws.grade.comparison.directory':
+    'Choisir un dossier contenant les sorties de la nouvelle exécution…',
+  'ws.grade.comparison.directoryPicked':
+    'Comparaison avec les fichiers de {name} au lieu d’une nouvelle exécution.',
+  'ws.grade.comparison.directoryFailed': 'Ce dossier n’a pas pu être ouvert',
   'ws.grade.level.R0': 'R0 — l’enregistrement est lisible',
   'ws.grade.level.R1': 'R1 — l’environnement peut être reconstruit',
   'ws.grade.level.R2': 'R2 — réexécuté ici, sortie identique',
@@ -1868,7 +1883,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Ce paquet ne contenait aucune mesure : rien n’a été recalculé.',
   'sessions.packageImport.confirm': 'Importer',
   'sessions.packageImport.confirmUnverified': 'Importer comme non vérifié',
-  'sessions.packageImport.invalidSignatureWarning': "La signature de ce paquet ne tient pas. L'importer comme document non vérifié est possible, mais rien dedans ne peut être lu comme le registre du signataire.",
+  'sessions.packageImport.invalidSignatureWarning':
+    "La signature de ce paquet ne tient pas. L'importer comme document non vérifié est possible, mais rien dedans ne peut être lu comme le registre du signataire.",
   'sessions.packageImport.cancel': 'Annuler',
   'sessions.packageImport.refused': 'Ce paquet ne peut pas être importé : {reason}',
   'sessions.packageImport.refusal.not-a-package': 'Ce fichier n’est pas un paquet de session.',
@@ -3354,7 +3370,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'Inchangé depuis l’import',
   'settings.uninstall': 'Désinstaller',
   'settings.uninstallCommand': 'Commande de désinstallation',
-  'settings.switchFrameworkTitle': "Passer à {name} ?",
+  'settings.switchFrameworkTitle': 'Passer à {name} ?',
   'settings.switchFrameworkBody':
     "Une conversation ne peut pas être reprise sur un autre backend : le changement démarre donc une nouvelle session d'agent. Les conversations ouvertes gardent leurs messages, et leur historique est rejoué vers {name} pour reprendre là où vous en étiez (l'état des outils n'est pas transféré). Les nouvelles conversations ne sont pas concernées.",
   'settings.builtinAgentMovedHint':

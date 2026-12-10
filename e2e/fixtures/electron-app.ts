@@ -162,6 +162,12 @@ type ElectronApp = {
    */
   stubSaveDialog: (filePath: string | null) => Promise<void>
   /**
+   * Replaces the native folder picker (`storage:pick-directory`). Same seam as ``stubSaveDialog``: the
+   * window's button, the IPC channel, the main-process listing and the check all stay real. Pass null to
+   * simulate the person cancelling.
+   */
+  stubOpenDirectory: (directoryPath: string | null) => Promise<void>
+  /**
    * The options the stubbed dialog was last handed — `defaultPath` is the file name the APP itself asked
    * for, which the stub would otherwise swallow.
    */
@@ -679,6 +685,20 @@ class ElectronAppHarness implements ElectronApp {
         return { canceled: path === null, filePath: path ?? '' }
       }
     }, filePath)
+  }
+
+  async stubOpenDirectory(directoryPath: string | null): Promise<void> {
+    await this.runningApplication.evaluate(({ dialog }, path) => {
+      // Both call shapes the app uses (options only, or parent window + options) land here.
+      dialog.showOpenDialog = async (
+        windowOrOptions: unknown,
+        maybeOptions?: unknown
+      ): Promise<{ canceled: boolean; filePaths: string[] }> => {
+        const options = (maybeOptions ?? windowOrOptions) as { properties?: string[] } | undefined
+        ;(globalThis as { __psLastOpenDialogOptions?: unknown }).__psLastOpenDialogOptions = options
+        return { canceled: path === null, filePaths: path === null ? [] : [path] }
+      }
+    }, directoryPath)
   }
 
   async lastSaveDialogOptions(): Promise<{ defaultPath?: string } | null> {

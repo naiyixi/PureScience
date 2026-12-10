@@ -442,6 +442,18 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.grade.files.notCompared': '未比較',
   'ws.grade.files.deviation': '最大のずれは {index} 番目：{expected} → {observed}',
   'ws.grade.failed': 'このバージョンは判定できません',
+  'ws.grade.comparison.title': '比較方法',
+  'ws.grade.comparison.mode.none': 'バイト一致',
+  'ws.grade.comparison.mode.text': 'テキスト',
+  'ws.grade.comparison.mode.numeric': '数値',
+  'ws.grade.comparison.relative': '相対',
+  'ws.grade.comparison.absolute': '絶対',
+  'ws.grade.comparison.hint':
+    '両方の許容値を空欄にすると許容値は宣言されておらず、各ファイルは未比較として報告されます。',
+  'ws.grade.comparison.invalid': '許容値は 0 以上の数値か、空欄にしてください。',
+  'ws.grade.comparison.directory': '再実行の出力フォルダーを選択…',
+  'ws.grade.comparison.directoryPicked': '再実行の代わりに {name} 内のファイルと比較しています。',
+  'ws.grade.comparison.directoryFailed': 'そのフォルダーを開けませんでした',
   'ws.grade.level.R0': 'R0 — 記録が読める',
   'ws.grade.level.R1': 'R1 — 環境を再構築できる',
   'ws.grade.level.R2': 'R2 — この端末で再実行し、出力が一致',
@@ -1813,7 +1825,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'このパッケージには測定値が含まれていないため、再計算は行っていません。',
   'sessions.packageImport.confirm': '読み込む',
   'sessions.packageImport.confirmUnverified': '未検証としてインポート',
-  'sessions.packageImport.invalidSignatureWarning': 'このパッケージの署名は成立していません。未検証の資料としてインポートできますが、中の内容を署名者の記録として読むことはできません。',
+  'sessions.packageImport.invalidSignatureWarning':
+    'このパッケージの署名は成立していません。未検証の資料としてインポートできますが、中の内容を署名者の記録として読むことはできません。',
   'sessions.packageImport.cancel': 'キャンセル',
   'sessions.packageImport.refused': 'このパッケージは読み込めません：{reason}',
   'sessions.packageImport.refusal.not-a-package':
@@ -3266,11 +3279,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'インポート以降変更なし',
   'settings.uninstall': 'アンインストール',
   'settings.uninstallCommand': 'アンインストールコマンド',
-  'settings.switchFrameworkTitle': "{name} に切り替えますか？",
+  'settings.switchFrameworkTitle': '{name} に切り替えますか？',
   'settings.switchFrameworkBody':
-    "同じ会話は別のバックエンドでは再開できないため、切り替えると新しいエージェントセッションが始まります。開いている会話は既存のメッセージを保持し、その記録は {name} に再生されて続きから作業できます（ツールの状態は引き継がれません）。新しい会話は影響を受けません。",
+    '同じ会話は別のバックエンドでは再開できないため、切り替えると新しいエージェントセッションが始まります。開いている会話は既存のメッセージを保持し、その記録は {name} に再生されて続きから作業できます（ツールの状態は引き継がれません）。新しい会話は影響を受けません。',
   'settings.builtinAgentMovedHint':
-    "PureBio-agent は外部フレームワークと並び、「エージェント」設定で選びます。ここにあったスイッチは意図的に削除しました。同じ選択に二つの操作があると、片方だけ効いた状態が生まれるためです。",
+    'PureBio-agent は外部フレームワークと並び、「エージェント」設定で選びます。ここにあったスイッチは意図的に削除しました。同じ選択に二つの操作があると、片方だけ効いた状態が生まれるためです。',
   'settings.uninstallLeavesManualInstall':
     '自分でインストールしたものは影響を受けません。いつでもここで再インストールできます。',
   'settings.uninstallManagedHint':

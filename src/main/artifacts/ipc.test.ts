@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createArtifactVersionLocator } from '../../shared/artifact-provenance'
 import {
+  REPRODUCIBILITY_MAX_COMPARED_FILES,
+  type ArtifactReproducibilityReport,
+  type RendererReproductionCheckRequest
+} from '../../shared/reproducibility'
+import {
   ARTIFACT_OWNERSHIP_PERSISTENCE_RACE,
   type ArtifactFile,
   type ArtifactWriteSource
@@ -1431,5 +1436,119 @@ describe('artifact handler edge cases', () => {
     await handlers.reconcilePendingArtifacts(request)
 
     expect(reconcilePendingArtifactPaths).toHaveBeenCalledWith(request)
+  })
+})
+
+// P10-余: the window's comparison declaration and the folder it picked. Until this existed, `numeric`
+// had no producer in the product: the engine could compare numbers within a tolerance, and nothing in
+// the app could ever ask it to.
+describe('artifact reproduction check — declared comparison and a picked folder', () => {
+  const request = {
+    projectId: 'project-1',
+    appSessionId: 'session-1',
+    artifactId: 'artifact-1',
+    versionId: 'version-1'
+  }
+
+  it('hands the declaration through and lists the picked folder into reproduced files', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'purescience-reproduced-'))
+    try {
+      await writeFile(join(directory, 'metrics.csv'), '0.3\n')
+      await writeFile(join(directory, 'notes.txt'), 'notes\n')
+      await writeFile(join(directory, '.hidden'), 'secret\n')
+      const reproduction = vi.fn(
+        async (input: RendererReproductionCheckRequest) =>
+          input as unknown as ArtifactReproducibilityReport
+      )
+      const handlers = createArtifactHandlers({} as ArtifactRepository, new ArtifactRunRegistry(), {
+        reproduction
+      })
+
+      await handlers.checkReproduction({
+        ...request,
+        reexecute: false,
+        reproducedFiles: ['/elsewhere/other.csv'],
+        allowedImportRoots: ['/elsewhere'],
+        reproducedDirectory: directory,
+        declaredComparison: { mode: 'numeric', tolerance: { relative: 1e-6, absolute: 0 } }
+      })
+
+      expect(reproduction).toHaveBeenCalledTimes(1)
+      const passed = reproduction.mock.calls[0]?.[0] as {
+        reproducedFiles: string[]
+        allowedImportRoots: string[]
+        declaredComparison: unknown
+      }
+      // Sorted, regular files only, no dotfiles — and the caller's own list is kept, not replaced.
+      expect(passed.reproducedFiles).toEqual([
+        '/elsewhere/other.csv',
+        join(directory, 'metrics.csv'),
+        join(directory, 'notes.txt')
+      ])
+      // The folder the person picked is authorized for this one check; the caller's roots stay.
+      expect(passed.allowedImportRoots).toContain('/elsewhere')
+      expect(passed.allowedImportRoots).toContain(directory)
+      expect(passed.declaredComparison).toEqual({
+        mode: 'numeric',
+        tolerance: { relative: 1e-6, absolute: 0 }
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses a declaration whose shape cannot be read, instead of calling it "not declared"', async () => {
+    const reproduction = vi.fn()
+    const handlers = createArtifactHandlers({} as ArtifactRepository, new ArtifactRunRegistry(), {
+      reproduction
+    })
+
+    await expect(
+      handlers.checkReproduction({
+        ...request,
+        reexecute: false,
+        reproducedFiles: [],
+        allowedImportRoots: [],
+        declaredComparison: { mode: 'numeric', tolerance: { relative: -1, absolute: 0 } } as never
+      })
+    ).rejects.toThrow(/tolerance-negative/)
+    await expect(
+      handlers.checkReproduction({
+        ...request,
+        reexecute: false,
+        reproducedFiles: [],
+        allowedImportRoots: [],
+        declaredComparison: { mode: 'fuzzy' } as never
+      })
+    ).rejects.toThrow(/mode-unknown/)
+    // A refused declaration is a refusal: nothing was checked, so nothing can be reported.
+    expect(reproduction).not.toHaveBeenCalled()
+  })
+
+  it('refuses a folder holding more files than one check compares', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'purescience-reproduced-many-'))
+    try {
+      const count = REPRODUCIBILITY_MAX_COMPARED_FILES + 1
+      for (let index = 0; index < count; index += 1) {
+        await writeFile(join(directory, `out-${index}.csv`), '0\n')
+      }
+      const reproduction = vi.fn()
+      const handlers = createArtifactHandlers({} as ArtifactRepository, new ArtifactRunRegistry(), {
+        reproduction
+      })
+
+      await expect(
+        handlers.checkReproduction({
+          ...request,
+          reexecute: false,
+          reproducedFiles: [],
+          allowedImportRoots: [],
+          reproducedDirectory: directory
+        })
+      ).rejects.toThrow(/at most/)
+      expect(reproduction).not.toHaveBeenCalled()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })

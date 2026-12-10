@@ -36,3 +36,33 @@
 
 `session-replay-steps.spec.ts`（19.0s）验的是**步骤回放**，不是输出比对；把两者混为一谈会得到一个假的 ✅，
 所以本档不引用它来支撑 P10。
+
+## 五 收口（2026-12-11）：真入口接上，两条真窗口读数到手
+
+上节那三步判据逐条落地，读数在同一棵树（`origin/main` = `0e2e54459`）上现取。
+
+| 判据 | 落点 | 读数 |
+| --- | --- | --- |
+| ① 真入口：版本页「比对声明」 | `ArtifactReplaySection.tsx`：`exact bytes / text / numbers` 三档 + 相对/绝对两个输入 + 「选择重跑产物文件夹…」；数值档两个都空时界面明说「没声明」 | 九语种键 `ws.grade.comparison.*`（11 键），zh / zh-Hant 值均不等于 en；`src/renderer/src/i18n` **62 passed** |
+| ② 声明经 IPC 进 `declaredComparison` | `artifacts:check-reproduction` 先过 `sanitizeDeclaredComparison()`（`src/shared/reproducibility.ts`）：模式只认 `text`/`numeric`，容忍度必须有限且 ≥ 0，形状不对**具名拒绝**（`mode-unknown` / `tolerance-negative` / `tolerance-not-finite`），不降级成「没声明」 | `src/main/artifacts/ipc.test.ts` 新增 3 例（声明透传 + 目录展开 / 形状拒绝 / 超量拒绝）；该文件 **39 passed** |
+| ③ 两条真窗口读数 | `e2e/certification/artifact-numeric-tolerance.spec.ts`（新） | **1 passed (13.1s)**：数值档 + 相对 `0.000001` → 该行 `data-outcome="within-tolerance"`、写 `within tolerance`、`largest deviation at #3`；把相对改成 `0` 再点 → `data-outcome="content-mismatch"` + 同一处偏差 |
+
+**同一份产物、同一处差别，两次结局**：这条 spec 的「重跑产物」是测试自己在磁盘上写的同一个文件名，只有一个数从
+`48.0000000` 移到 `47.9999999`（**同字节长度**，否则先被尺寸护栏判成 `size mismatched`、容差根本没机会参与）。
+相对 1e-6 时差 1e-7 在容差内，0 时就是 `content-mismatch` —— 结论来自声明，不是文件「差不多」。
+
+**变异自证**：删掉渲染层把 `declaredComparison` 放进请求的那一行 ⇒ 同一 spec **2.2 分钟红**在第一条断言
+（`unexpected value "content-mismatch"`；没有声明时服务按内容类型推 `text`）⇒ 这条守卫不是空转。还原后 **10.6s 绿**。
+
+**门禁**：`typecheck:node` / `typecheck:web` **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`）；
+三套定向 vitest **78 passed**；i18n 六套 **62 passed**；`eslint --no-cache` 全部改动文件 **0 problem**
+（先 `prettier --write`，50 条折行 warning 清零）；`build:e2e` ✓。
+
+**边界（具名）**：
+
+1. **产物由测试自己写，不是应用重跑出来的**：这条读数证明的是「声明 + 人选目录 + 主进程列举 → 数值比对 → 结局词」
+   这一段；「应用自己重跑再比数值」走的是 `reexecute:true` + `captureContent` 那条分支，本机没有已装 python 运行时，
+   本 spec 不覆盖它（那条分支由 `artifact-replay.spec.ts` 的字节比对覆盖，数值半边仍无真窗口读数）。
+2. **文件夹由原生对话框选，测试把对话框换成了 stub**（`stubOpenDirectory`，与既有 `stubSaveDialog` 同一道缝）：
+   窗口按钮、IPC、主进程列举、比对全是真的，只有「人点对话框」这一步被替换。
+3. **法语的 `relative` 与英文同形**（形容词阴性形式本就如此），已登记进 `LATIN_COGNATES`，不是漏翻。

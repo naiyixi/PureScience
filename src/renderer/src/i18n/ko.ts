@@ -437,6 +437,18 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.grade.files.notCompared': '비교 안 함',
   'ws.grade.files.deviation': '최대 편차는 {index}번째: {expected} → {observed}',
   'ws.grade.failed': '이 버전은 등급을 매길 수 없습니다',
+  'ws.grade.comparison.title': '비교 기준',
+  'ws.grade.comparison.mode.none': '바이트 일치',
+  'ws.grade.comparison.mode.text': '텍스트',
+  'ws.grade.comparison.mode.numeric': '숫자',
+  'ws.grade.comparison.relative': '상대',
+  'ws.grade.comparison.absolute': '절대',
+  'ws.grade.comparison.hint':
+    '두 허용값을 모두 비우면 허용값이 선언되지 않은 것이며, 각 파일은 비교하지 않음으로 보고됩니다.',
+  'ws.grade.comparison.invalid': '허용값은 0 이상의 숫자이거나 비워 두어야 합니다.',
+  'ws.grade.comparison.directory': '재실행 출력 폴더 선택…',
+  'ws.grade.comparison.directoryPicked': '재실행 대신 {name} 안의 파일과 비교합니다.',
+  'ws.grade.comparison.directoryFailed': '그 폴더를 열 수 없습니다',
   'ws.grade.level.R0': 'R0 — 기록을 읽을 수 있음',
   'ws.grade.level.R1': 'R1 — 환경을 재구성할 수 있음',
   'ws.grade.level.R2': 'R2 — 이 기기에서 다시 실행해 출력 일치',
@@ -1789,7 +1801,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '이 패키지에는 측정값이 없어 다시 계산하지 않았습니다.',
   'sessions.packageImport.confirm': '가져오기',
   'sessions.packageImport.confirmUnverified': '미검증으로 가져오기',
-  'sessions.packageImport.invalidSignatureWarning': '이 패키지의 서명이 성립하지 않습니다. 미검증 자료로 가져올 수 있지만, 안의 어떤 내용도 서명자의 기록으로 읽을 수 없습니다.',
+  'sessions.packageImport.invalidSignatureWarning':
+    '이 패키지의 서명이 성립하지 않습니다. 미검증 자료로 가져올 수 있지만, 안의 어떤 내용도 서명자의 기록으로 읽을 수 없습니다.',
   'sessions.packageImport.cancel': '취소',
   'sessions.packageImport.refused': '이 패키지는 가져올 수 없습니다: {reason}',
   'sessions.packageImport.refusal.not-a-package': '이 파일은 세션 패키지가 아닙니다.',
@@ -3206,9 +3219,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': '가져온 후 변경 없음',
   'settings.uninstall': '제거',
   'settings.uninstallCommand': '제거 명령',
-  'settings.switchFrameworkTitle': "{name}(으)로 전환할까요?",
+  'settings.switchFrameworkTitle': '{name}(으)로 전환할까요?',
   'settings.switchFrameworkBody':
-    "같은 대화는 다른 백엔드에서 이어갈 수 없으므로, 전환하면 새 에이전트 세션이 시작됩니다. 열려 있는 대화는 기존 메시지를 유지하고, 그 기록은 {name}(으)로 재생되어 이어서 작업할 수 있습니다(도구 상태는 넘어가지 않습니다). 새 대화는 영향을 받지 않습니다.",
+    '같은 대화는 다른 백엔드에서 이어갈 수 없으므로, 전환하면 새 에이전트 세션이 시작됩니다. 열려 있는 대화는 기존 메시지를 유지하고, 그 기록은 {name}(으)로 재생되어 이어서 작업할 수 있습니다(도구 상태는 넘어가지 않습니다). 새 대화는 영향을 받지 않습니다.',
   'settings.builtinAgentMovedHint':
     "PureBio-agent는 이제 외부 프레임워크와 나란히 '에이전트' 설정에서 선택합니다. 여기 있던 스위치는 의도적으로 없앴습니다. 같은 선택에 조작이 둘이면 절반만 적용된 상태가 생깁니다.",
   'settings.uninstallLeavesManualInstall':

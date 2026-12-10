@@ -109,6 +109,18 @@ export const en: Record<ZhKey, string> = {
   'ws.grade.files.notCompared': 'not compared',
   'ws.grade.files.deviation': 'largest deviation at #{index}: {expected} → {observed}',
   'ws.grade.failed': 'This version could not be graded',
+  'ws.grade.comparison.title': 'Compare against',
+  'ws.grade.comparison.mode.none': 'exact bytes',
+  'ws.grade.comparison.mode.text': 'text',
+  'ws.grade.comparison.mode.numeric': 'numbers',
+  'ws.grade.comparison.relative': 'relative',
+  'ws.grade.comparison.absolute': 'absolute',
+  'ws.grade.comparison.hint':
+    'With both tolerances empty, no tolerance is declared and every file is reported as not compared.',
+  'ws.grade.comparison.invalid': 'Each tolerance must be a number at or above 0, or empty.',
+  'ws.grade.comparison.directory': 'Choose a folder of re-run outputs…',
+  'ws.grade.comparison.directoryPicked': 'Comparing with the files in {name} instead of a re-run.',
+  'ws.grade.comparison.directoryFailed': 'That folder could not be opened',
   'ws.grade.level.R0': 'R0 — the record can be read',
   'ws.grade.level.R1': 'R1 — the environment can be rebuilt',
   'ws.grade.level.R2': 'R2 — re-ran here, output matched',
@@ -1914,11 +1926,11 @@ export const en: Record<ZhKey, string> = {
     'Your current data folder is left untouched, so you can switch back.',
   'settings.switchStartsFreshSession':
     'agent session. Open conversations keep their existing messages, and their transcript is carried over). New conversations are unaffected.',
-  'settings.switchFrameworkTitle': "Switch to {name}?",
+  'settings.switchFrameworkTitle': 'Switch to {name}?',
   'settings.switchFrameworkBody':
     "A conversation can't be resumed on a different backend, so switching starts a fresh agent session. Open conversations keep their existing messages, and their record is replayed to {name} so it can pick up where you left off (tool state is not carried over). New conversations are unaffected.",
   'settings.builtinAgentMovedHint':
-    "PureBio-agent now sits beside the external frameworks: pick it in Agent settings. The switch that used to live here is gone on purpose — two controls for one choice meant half-applied states.",
+    'PureBio-agent now sits beside the external frameworks: pick it in Agent settings. The switch that used to live here is gone on purpose — two controls for one choice meant half-applied states.',
   'settings.uninstallLeavesManualInstall':
     'installed yourself is not affected. You can reinstall it here at any time.',
   'settings.provenanceUnavailableLegacy': 'Provenance is not available for this legacy file.',
@@ -2211,7 +2223,8 @@ export const en: Record<ZhKey, string> = {
     'This package carried no readings, so nothing was recomputed.',
   'sessions.packageImport.confirm': 'Import',
   'sessions.packageImport.confirmUnverified': 'Import as unverified',
-  'sessions.packageImport.invalidSignatureWarning': "This package's signature does not hold. Importing it as unverified material is possible, but nothing in it may be read as the signer's record.",
+  'sessions.packageImport.invalidSignatureWarning':
+    "This package's signature does not hold. Importing it as unverified material is possible, but nothing in it may be read as the signer's record.",
   'sessions.packageImport.cancel': 'Cancel',
   'sessions.packageImport.refused': 'This package cannot be imported: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'That file is not a session package.',

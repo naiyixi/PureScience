@@ -449,6 +449,20 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.grade.files.notCompared': 'sin comparar',
   'ws.grade.files.deviation': 'mayor desviación en #{index}: {expected} → {observed}',
   'ws.grade.failed': 'No se pudo calificar esta versión',
+  'ws.grade.comparison.title': 'Comparar con',
+  'ws.grade.comparison.mode.none': 'bytes exactos',
+  'ws.grade.comparison.mode.text': 'texto',
+  'ws.grade.comparison.mode.numeric': 'números',
+  'ws.grade.comparison.relative': 'relativa',
+  'ws.grade.comparison.absolute': 'absoluta',
+  'ws.grade.comparison.hint':
+    'Con ambas tolerancias vacías no hay tolerancia declarada y cada archivo se informa como no comparado.',
+  'ws.grade.comparison.invalid':
+    'Cada tolerancia debe ser un número mayor o igual que 0, o quedar vacía.',
+  'ws.grade.comparison.directory': 'Elegir una carpeta con las salidas de la nueva ejecución…',
+  'ws.grade.comparison.directoryPicked':
+    'Comparando con los archivos de {name} en lugar de una nueva ejecución.',
+  'ws.grade.comparison.directoryFailed': 'No se pudo abrir esa carpeta',
   'ws.grade.level.R0': 'R0 — el registro se puede leer',
   'ws.grade.level.R1': 'R1 — el entorno se puede reconstruir',
   'ws.grade.level.R2': 'R2 — se reejecutó aquí y la salida coincidió',
@@ -1853,7 +1867,8 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Este paquete no traía lecturas, así que no se recalculó nada.',
   'sessions.packageImport.confirm': 'Importar',
   'sessions.packageImport.confirmUnverified': 'Importar como no verificado',
-  'sessions.packageImport.invalidSignatureWarning': 'La firma de este paquete no se sostiene. Se puede importar como material no verificado, pero nada de su contenido puede leerse como registro del firmante.',
+  'sessions.packageImport.invalidSignatureWarning':
+    'La firma de este paquete no se sostiene. Se puede importar como material no verificado, pero nada de su contenido puede leerse como registro del firmante.',
   'sessions.packageImport.cancel': 'Cancelar',
   'sessions.packageImport.refused': 'Este paquete no se puede importar: {reason}',
   'sessions.packageImport.refusal.not-a-package': 'Este archivo no es un paquete de sesión.',
@@ -3332,11 +3347,11 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'Sin cambios desde la importación',
   'settings.uninstall': 'Desinstalar',
   'settings.uninstallCommand': 'Comando de desinstalación',
-  'settings.switchFrameworkTitle': "¿Cambiar a {name}?",
+  'settings.switchFrameworkTitle': '¿Cambiar a {name}?',
   'settings.switchFrameworkBody':
-    "Una conversación no se puede reanudar en otro backend, así que cambiar inicia una sesión de agente nueva. Las conversaciones abiertas conservan sus mensajes y su registro se reproduce en {name} para continuar donde lo dejaste (el estado de las herramientas no se transfiere). Las conversaciones nuevas no se ven afectadas.",
+    'Una conversación no se puede reanudar en otro backend, así que cambiar inicia una sesión de agente nueva. Las conversaciones abiertas conservan sus mensajes y su registro se reproduce en {name} para continuar donde lo dejaste (el estado de las herramientas no se transfiere). Las conversaciones nuevas no se ven afectadas.',
   'settings.builtinAgentMovedHint':
-    "PureBio-agent ahora está junto a los frameworks externos: se elige en los ajustes de Agente. El interruptor que había aquí se ha quitado a propósito: dos controles para una sola elección producen estados a medio aplicar.",
+    'PureBio-agent ahora está junto a los frameworks externos: se elige en los ajustes de Agente. El interruptor que había aquí se ha quitado a propósito: dos controles para una sola elección producen estados a medio aplicar.',
   'settings.uninstallLeavesManualInstall':
     'que hayas instalado tú no se ve afectado. Puedes reinstalarlo aquí en cualquier momento.',
   'settings.uninstallManagedHint':

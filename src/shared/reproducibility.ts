@@ -276,8 +276,67 @@ export type RendererReproductionCheckRequest = Pick<
   reexecute?: boolean
   /** Only used when the app did not re-run: compares files the caller produced. */
   reproducedFiles?: string[]
+  /**
+   * A folder the person picked in the window, holding files a run elsewhere produced. The main process
+   * lists it into `reproducedFiles` and authorizes it for this one check — the window has no directory
+   * listing of its own, and a list of guesses would be a list of paths the user never confirmed.
+   */
+  reproducedDirectory?: string
   allowedImportRoots?: string[]
   relativeBaseDirs?: string[]
+  /**
+   * 声明后才做内容比对（与 agent 那一侧同一份语义）。窗口是人做这个决定的地方，所以声明必须
+   * 从这里进得来 —— 在此之前 `numeric` 在生产里不可达。
+   */
+  declaredComparison?: DeclaredOutputComparison
+}
+
+/**
+ * 窗口送进来的声明要先过一遍形状：模式只有两个，容忍度必须是有限非负数。
+ * 形状不对时**拒绝这次检查**并说出原因，而不是悄悄降级成「没声明」—— 后者会把一个打错的小数
+ * 变成一次「未比对」，读起来像没关系。
+ */
+export const sanitizeDeclaredComparison = (
+  input: unknown
+):
+  | { ok: true; value?: DeclaredOutputComparison }
+  | {
+      ok: false
+      reason: 'not-an-object' | 'mode-unknown' | 'tolerance-not-finite' | 'tolerance-negative'
+    } => {
+  if (input === undefined || input === null) return { ok: true }
+  if (typeof input !== 'object' || Array.isArray(input))
+    return { ok: false, reason: 'not-an-object' }
+  const record = input as { mode?: unknown; tolerance?: unknown }
+  if (record.mode !== 'text' && record.mode !== 'numeric')
+    return { ok: false, reason: 'mode-unknown' }
+  if (record.mode === 'text') {
+    // 文本模式不带容忍度：带了也不该被读，否则同一份声明在两条实现里会有两种意思。
+    return { ok: true, value: { mode: 'text' } }
+  }
+  if (record.tolerance === undefined) return { ok: true, value: { mode: 'numeric' } }
+  const tolerance = record.tolerance as { relative?: unknown; absolute?: unknown }
+  if (
+    typeof tolerance !== 'object' ||
+    tolerance === null ||
+    typeof tolerance.relative !== 'number' ||
+    typeof tolerance.absolute !== 'number'
+  ) {
+    return { ok: false, reason: 'tolerance-not-finite' }
+  }
+  if (!Number.isFinite(tolerance.relative) || !Number.isFinite(tolerance.absolute)) {
+    return { ok: false, reason: 'tolerance-not-finite' }
+  }
+  if (tolerance.relative < 0 || tolerance.absolute < 0) {
+    return { ok: false, reason: 'tolerance-negative' }
+  }
+  return {
+    ok: true,
+    value: {
+      mode: 'numeric',
+      tolerance: { relative: tolerance.relative, absolute: tolerance.absolute }
+    }
+  }
 }
 
 export type ArtifactReproducibilityReport = {

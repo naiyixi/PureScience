@@ -11,6 +11,7 @@ let root: Root
 const replayVersion = vi.fn()
 const checkReproduction = vi.fn()
 const saveBlobFile = vi.fn()
+const pickDirectory = vi.fn()
 
 const render = async (): Promise<void> => {
   await act(async () => {
@@ -74,6 +75,7 @@ beforeEach(() => {
   root = createRoot(container)
   ;(window as unknown as { api: unknown }).api = {
     artifacts: { replayVersion, checkReproduction },
+    storage: { pickDirectory },
     saveBlobFile
   }
 })
@@ -82,6 +84,8 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   replayVersion.mockReset()
+  checkReproduction.mockReset()
+  pickDirectory.mockReset()
 })
 
 describe('ArtifactReplaySection', () => {
@@ -364,5 +368,107 @@ describe('ArtifactReplaySection', () => {
     }
     expect(written.gaps).toEqual(['capture-incomplete', 'no-packages-recorded'])
     expect(written.environment.name).toBe('conda: default-python')
+  })
+})
+
+// P10-余：比对声明从前面的控件进到检查里。这三条守的是同一件事的三面 —— 声明真的传出去、
+// 选了产出目录就不再自己重跑、填错的数当场被拒而不是变成「未比对」。
+describe('ArtifactReplaySection comparison declaration', () => {
+  const gradeReport = {
+    grade: { grade: 'R1', reached: ['R0', 'R1'], gaps: [], labels: [] },
+    environmentLock: {
+      schemaVersion: 1,
+      createdAt: '2026-11-30T00:00:00.000Z',
+      environment: {
+        name: 'conda: default-python',
+        kernelKind: 'python',
+        runtimeSource: 'managed'
+      },
+      packages: [],
+      capture: { status: 'complete', warnings: [] },
+      gaps: []
+    },
+    comparisons: [{ filename: 'metrics.csv', outcome: 'within-tolerance' }]
+  }
+
+  const click = async (testId: string): Promise<void> => {
+    await act(async () => {
+      container
+        .querySelector(`[data-testid="${testId}"]`)
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+  }
+
+  const type = async (testId: string, value: string): Promise<void> => {
+    const input = container.querySelector(`[data-testid="${testId}"]`) as HTMLInputElement | null
+    if (!input) throw new Error(`missing ${testId}`)
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set as
+        ((this: HTMLInputElement, value: string) => void) | undefined
+      setter?.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await Promise.resolve()
+    })
+  }
+
+  it('sends the numeric tolerance the person typed, with no default tolerance of its own', async () => {
+    checkReproduction.mockResolvedValue(gradeReport)
+    await render()
+    await click('artifact-comparison-mode-numeric')
+    await type('artifact-comparison-relative', '1e-6')
+    await type('artifact-comparison-absolute', '0')
+    await click('artifact-grade-run')
+
+    expect(checkReproduction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reexecute: true,
+        versionId: 'version-2',
+        declaredComparison: { mode: 'numeric', tolerance: { relative: 1e-6, absolute: 0 } }
+      })
+    )
+  })
+
+  it('reports an undeclared numeric tolerance instead of filling in a lenient one', async () => {
+    checkReproduction.mockResolvedValue(gradeReport)
+    await render()
+    await click('artifact-comparison-mode-numeric')
+    // 两个框都空着：界面上必须说出来「没声明」，并且送出去的声明里没有 tolerance。
+    expect(container.querySelector('[data-testid="artifact-comparison-hint"]')).not.toBeNull()
+    await click('artifact-grade-run')
+
+    const request = checkReproduction.mock.calls[0]?.[0] as { declaredComparison?: unknown }
+    expect(request.declaredComparison).toEqual({ mode: 'numeric' })
+  })
+
+  it('compares the folder the person picked instead of re-running', async () => {
+    checkReproduction.mockResolvedValue(gradeReport)
+    pickDirectory.mockResolvedValue('/tmp/produced-run')
+    await render()
+    await click('artifact-comparison-directory')
+    expect(
+      container.querySelector('[data-testid="artifact-comparison-directory-hint"]')?.textContent
+    ).toContain('produced-run')
+    await click('artifact-grade-run')
+
+    expect(checkReproduction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reexecute: false,
+        reproducedDirectory: '/tmp/produced-run'
+      })
+    )
+  })
+
+  it('refuses a tolerance it cannot read, and checks nothing', async () => {
+    await render()
+    await click('artifact-comparison-mode-numeric')
+    await type('artifact-comparison-relative', '1e-6x')
+    await click('artifact-grade-run')
+
+    expect(container.querySelector('[data-testid="artifact-replay-failure"]')?.textContent).toBe(
+      'Each tolerance must be a number at or above 0, or empty.'
+    )
+    expect(checkReproduction).not.toHaveBeenCalled()
   })
 })

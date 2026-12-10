@@ -367,6 +367,8 @@ const LATIN_COGNATES = new Set<string>([
   'General',
   // 2026-09 全量翻译后的合法同形/借词与占位符：多语言复核确认这些词在各语言中本就与英文同形
   'Marketplace',
+  // 2026-12 数值容差那两格：法语的形容词阴性形式本就是 relative（与英文同形，不是漏翻）。
+  'relative',
   'Streamable HTTP',
   'Ethernet',
   'Alias',

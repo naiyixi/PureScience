@@ -7,6 +7,7 @@ import {
   evaluateArtifactReproduction,
   REPRODUCIBILITY_MAX_COMPARE_BYTES,
   REPRODUCIBILITY_MAX_COMPARED_FILES,
+  sanitizeDeclaredComparison,
   type ReproducibilityFileComparison,
   type SealedReproducibilityRecipe
 } from './reproducibility'
@@ -559,5 +560,51 @@ describe('evaluateArtifactReproduction', () => {
     })
 
     expect(second).toEqual(first)
+  })
+})
+
+// 窗口送进来的声明：形状不对要拒绝并说原因，不能悄悄读成「没声明」—— 后者会把一次输入错误
+// 报成一次「未比对」，读起来像没关系。
+describe('sanitizeDeclaredComparison', () => {
+  it('keeps the two modes and the tolerance the person typed', () => {
+    expect(sanitizeDeclaredComparison({ mode: 'text' })).toEqual({
+      ok: true,
+      value: { mode: 'text' }
+    })
+    expect(
+      sanitizeDeclaredComparison({ mode: 'numeric', tolerance: { relative: 1e-6, absolute: 0 } })
+    ).toEqual({
+      ok: true,
+      value: { mode: 'numeric', tolerance: { relative: 1e-6, absolute: 0 } }
+    })
+  })
+
+  it('treats "no declaration" as a real answer, and a numeric mode without a tolerance as another', () => {
+    expect(sanitizeDeclaredComparison(undefined)).toEqual({ ok: true })
+    // 没有容忍度的数值模式不是「默认宽容」也不是「没声明」：比较器会把它报成未比对。
+    expect(sanitizeDeclaredComparison({ mode: 'numeric' })).toEqual({
+      ok: true,
+      value: { mode: 'numeric' }
+    })
+  })
+
+  it('refuses shapes it cannot read, naming which one', () => {
+    expect(sanitizeDeclaredComparison('numeric')).toEqual({ ok: false, reason: 'not-an-object' })
+    expect(sanitizeDeclaredComparison({ mode: 'fuzzy' })).toEqual({
+      ok: false,
+      reason: 'mode-unknown'
+    })
+    expect(
+      sanitizeDeclaredComparison({ mode: 'numeric', tolerance: { relative: 'x', absolute: 0 } })
+    ).toEqual({ ok: false, reason: 'tolerance-not-finite' })
+    expect(
+      sanitizeDeclaredComparison({
+        mode: 'numeric',
+        tolerance: { relative: Number.POSITIVE_INFINITY, absolute: 0 }
+      })
+    ).toEqual({ ok: false, reason: 'tolerance-not-finite' })
+    expect(
+      sanitizeDeclaredComparison({ mode: 'numeric', tolerance: { relative: -1, absolute: 0 } })
+    ).toEqual({ ok: false, reason: 'tolerance-negative' })
   })
 })
