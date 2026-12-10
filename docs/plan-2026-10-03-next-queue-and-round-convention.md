@@ -1,5 +1,69 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零二、本轮追加（执行器，2026-12-10 20:5x–）—— 上一轮那笔 N8「ask 档真的会问」先落地：rebase 到 `a6960159d`、逐环复跑、推上主干；台账在会话那笔上有一处重复行（不是本笔引入）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `HEAD == origin/main == a6960159d`（会话 20:43 前的 settings 那笔）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，`git status` **138** 个会话在制路径）⇒ **一个字节没碰**。
+- 上一轮留下的隔离树 `/tmp/ps-exec-1210`：HEAD `0a109076d` + **10 改 2 新未提交**（N8 权限档位那件，零提交、零推送）。
+  `git grep permissionTierFor origin/main` 在 `a6960159d` 上仍零命中 ⇒ 无人重做，本笔接手。
+- 「已完成（别再重做）」核对：`git log --oneline a6960159d` 里 `d2a7afaa4`（P5 导入侧验签）、`a6960159d`（内置运行时并入框架选择）
+  与 N8 不相交（`src/main/acp/**` 一字节未动）；台账那两格被会话那笔动过（N13 翻 ✅，合计 23/8/3）。
+
+### 一 交付：`252236f4a`（N8 的「审批」半，真窗口读数沿用上一轮）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/acp/builtin-runtime-routing.ts` | `createScopedWorkspaceGate(cwd, { tier, approvals })`：先按 `TOOL_KIND_FOR_CAPABILITY` 判能力，`read` 直接放行、`ask` 档交给 broker、`full-access` 不打扰；未分类工具按名字拒绝 |
+| `src/main/acp/runtime-composition.ts` | 生产唯一构造点（`:425`）把 `permissionTier` 与 `requestApproval` 传进 `builtinTurn`，审批走 ACP 同一张卡（`RequestPermissionRequest` 形状），不另造第二个面 |
+| `src/main/acp/runtime.ts` / `permission-context.ts` / `permission-broker.ts` | 档位与审批请求从会话上下文穿到 gate；`builtinTurn` 签名扩展 |
+| `e2e/certification/builtin-agent-permission.spec.ts`（新） | 3 回合：Deny（文件不存在 + 模型收到具名理由）/ Approve（28 字节落盘）/ 只读不问 |
+| `e2e/certification/{builtin-agent-tool-turn,builtin-agent-image-generation}.spec.ts` | 各加一处经应用自己的设置通道切到 `full`（理由写在注释里） |
+| `docs/capability-ledger.{md,json}` | N8 缺口收窄到「计划审批」、N6 记上权限三档已接通 |
+| `docs/evidence/2026-12-10-builtin-permission-tier.md`（新） | 缺口、改法、逐字读数、具名未办 |
+
+**rebase 冲突一处**（`docs/capability-ledger.md` 合计表）：会话那笔把 N13 翻 ✅ 并把合计改成 **23/8/3**，本笔只加「N6/N8 各收窄一格」的注
+⇒ 取会话的计数 + 本笔的注（**不改它的数字**：N13 已由 `d2a7afaa4` 的真窗口读数支撑）。
+
+### 二 读数（本机现取，全部在 rebase 之后的 `252236f4a` 上）
+
+| 环 | 读数 |
+| --- | --- |
+| `vitest scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 26 passed** |
+| `vitest src/main/acp src/main/agent-runtime` | **119 files / 1763 passed / 3 skipped**（75.0s） |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`；默认 2 GB 堆会 OOM） |
+| `eslint --no-cache`（九个改动/新增 TS 文件） | **0 problem** |
+| 真窗口（上一轮取得，代码未被 rebase 改动） | `builtin-agent-permission.spec.ts` **1 passed (28.2s)**：卡片写 `Edit files? {tool:write,path:agent-note.csv}`、Deny 后 `exists=false` 且模型收到 `the user declined "write" (write); nothing was run`、Approve 后 `bytes=28`、`allow-primary` 计数 0；同轮 `tool-turn` / `image-generation` / `compaction` **3 passed (1.7m)** |
+| 变异（上一轮，两处） | 能力表摘掉 `generate_image` ⇒ 用例红；gate 忽略 tier ⇒ 用例红；各自还原后绿 |
+
+### 三 推与车道
+
+`HUSKY=0 git push origin HEAD:main` ⇒ `a6960159d..252236f4a`（pre-push 9 文件 lint 0 problems）。新车道：
+`Nightly 48554371989`、`Windows Full Test 48554371881`（均 `in_progress`）。被本轮 push 顶掉的：`Nightly 48548596237`（`a6960159d`，
+进轮时 `in_progress`）——**取消 ≠ 绿**，同名替换的判决由本轮这两条给。
+
+### 四 边界（具名）
+
+1. **N8 仍未收口**：剩下的一半是**计划审批**（`PlanReviewBoard` 只有导出、无生产调用方，内置回合没有计划面板）。它需要先定
+   「计划从哪来」（模型自述 / 工具序列 / 用户手写），属产品分叉 ⇒ 不在本笔自行接线。
+2. **N6 的 ⚠️ 仍在**：缺「四个外部后端工具面的对照矩阵」，不是缺权限门。
+3. **台账里有一处重复行，不是本笔引入**：会话那笔把 N13 同时留在「已验收」表（`:66`）与「部分」表（`:76`，判定写 ✅），
+   且 `## 3. 部分（9）` 标题与合计 `8` 不一致。`capability-ledger.test.ts` 照样 **26 passed**（它按判定计数，不查重）
+   ⇒ 本笔**不改会话那一格**（改了就是替它改归档口径），只在此具名，留给会话下一笔。
+4. **真窗口读数没有在本轮重拍**：rebase 未触碰 `src/main/acp/**` 与两个 spec（`git diff a6960159d -- src/main/acp` 为空），
+   所以沿用上一轮那 4 条 passed；要另取一条得再跑 `build:e2e` + 真窗口 ~2 分钟，本轮把时间让给了 CI 读数。
+
+### 五 下一轮第一步
+
+- ① 按完整 40 位 SHA 读 `252236f4a` 的 `Nightly 48554371989` 与 `Windows Full Test 48554371881` 终态（`cancelled` 不算绿）；
+  红了当场修（`src/main/acp/**` 与 `agent-runtime` 是本笔改动面）。
+- ② 下一单元候选（按连锁最小）：**N16 的「分级落库」**（`reproduction-grade.ts` 每次按需算，Prisma 无列）——先读
+  `prisma/schema.prisma` 与会话在制是否相交；或 **N28 的真实模型成稿**（四份模板与入口已在，缺一次真模型读数，需真 key）；
+  或 **P4 复核**（`mirror-feed-check.yml` 已有 6 小时漂移采样 + issue 报警 + 发版后 dispatch，读一遍判据是否都成立再决定要不要动）。
+- ③ 台账那处重复行留给会话；若下一轮它仍在，再按「不替它改归档口径」的口径在汇报里继续点名。
+
+
 ## 四百零一、本轮追加（执行器，2026-12-10 00:1x–）—— 压缩那笔 rebase 到 3.2.0 之后逐环复跑；台账联动已被发版那笔覆盖（不重做）；主干两条红都不是代码
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
