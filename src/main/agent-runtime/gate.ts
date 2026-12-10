@@ -26,7 +26,11 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   verify: 'execute',
   // A web fetch reaches outside the machine. That is not a file read, and no granted folder covers it —
   // `coveredByGrant` below says so, so the tier has to name the decision (or an approval has to).
-  fetch: 'network'
+  fetch: 'network',
+  // `generate_image` writes a new artifact version through the composition root's writer. It names no path,
+  // so no folder grant can speak for it — but it still writes, so it must not be filed under `read` just
+  // because it has no `path` argument.
+  generate_image: 'write'
 }
 
 // Mirrors the three tiers the app already exposes to users.

@@ -92,4 +92,21 @@ describe('createScopedWorkspaceGate', () => {
     await expect(decide('shell', { command: 'npm test' })).resolves.toEqual({ decision: 'allow' })
     await expect(decide('list', {})).resolves.toEqual({ decision: 'allow' })
   })
+
+  // The scoped gate is the one production builds. A tool nobody classified must not slip through just
+  // because it takes no `path` argument — that is the shape of every future tool.
+  it('refuses a tool that has no capability mapping', async () => {
+    await expect(decide('mystery-tool', {})).resolves.toMatchObject({ decision: 'deny' })
+    await expect(decide('mystery-tool', { path: 'src/a.ts' })).resolves.toMatchObject({
+      decision: 'deny'
+    })
+  })
+
+  // `generate_image` names no path but writes an artifact version: it has to be classified as a write, and
+  // the gate has to allow it (the artifact writer, not the folder, is where it lands).
+  it('classifies the image tool as a write, not as an unclassified tool', async () => {
+    await expect(decide('generate_image', { prompt: 'a cell diagram' })).resolves.toEqual({
+      decision: 'allow'
+    })
+  })
 })

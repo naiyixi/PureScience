@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
 import { CancellationToken } from './cancellation'
 import { CheckpointStore } from './checkpoints'
+import { TOOL_CAPABILITIES } from './gate'
 import type { TurnEvent } from './types'
 
 // What assembly owes the caller:
@@ -70,6 +71,29 @@ describe('createPureBioAgent', () => {
     ).toEqual(
       ['edit', 'list', 'read', 'repo_map', 'search', 'shell', 'undo', 'verify', 'write'].sort()
     )
+  })
+
+  // Drift guard: adding a tool is a one-line change in tools.ts, and the capability table is what the gates
+  // read. A tool with no row would be refused by name (tier gate) or, before this guard existed, allowed by
+  // the scoped gate whenever it took no `path`. This walks the assembled tool list, every optional seam on,
+  // so the next tool cannot be registered without a classification.
+  it('classifies every tool it can register in the capability table', () => {
+    const agent = build({
+      fetchUrl: async (url: string) => ({
+        url,
+        status: 200,
+        contentType: 'text/plain',
+        bytes: 0,
+        text: ''
+      }),
+      generateImage: async () => ({ images: [] })
+    })
+    const names = agent.tools.map((tool) => tool.name).sort()
+    const unclassified = names.filter((name) => TOOL_CAPABILITIES[name] === undefined)
+    expect(unclassified).toEqual([])
+    // The seams being on is the point: with them off the image and fetch tools are simply not registered.
+    expect(names).toContain('generate_image')
+    expect(names).toContain('fetch')
   })
 
   it('refuses to build without a gate or an approval requester', () => {
