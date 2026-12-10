@@ -40,6 +40,8 @@ import {
   type ResolvedAgentBackend
 } from '../agent-framework'
 import { createLogger, diagnosticErrorFields, errorLogFields } from '../logger'
+import type { PermissionTier } from '../agent-runtime/gate'
+import { permissionTierFor } from './builtin-runtime-routing'
 import type { AcpRuntimeSnapshotOwner } from './runtime-snapshot-owner'
 import { ConversationPermissionGrantStore } from './permission-broker'
 import { HUMAN_PERMISSION_ACTION_ORIGIN } from './permission-context'
@@ -172,6 +174,17 @@ type AcpRuntimeOptions = {
     // because only the runtime owns the turn registry: a factory that tried to find "the current turn"
     // itself would be guessing, and the writer refuses instead of inventing one.
     writeArtifactForCurrentRun: AcpRuntime['writeArtifactForCurrentRun']
+    // The session's own permission profile, in the built-in runtime's vocabulary, read at prompt time so
+    // a picker change takes effect on the next turn. Without it the built-in gate could only fence paths —
+    // `ask` behaved like `full-access`, which is the one thing N8 says not to do.
+    permissionTier: PermissionTier
+    // The broker that puts a provider's approval card on screen, as one question. A tool the tier does not
+    // clear is answered by a person; the agent's tools never treat silence as consent.
+    requestApproval: (input: {
+      title: string
+      toolKind?: AcpPermissionRequest['toolKind']
+      rawInput: unknown
+    }) => Promise<boolean>
   }) => Promise<BuiltinTurnAgent | undefined>
   // Whether this session belongs to the built-in runtime, asked once at creation time so the record the
   // renderer persists says which runtime ran it. Same predicate as `builtinTurn`; kept separate because
@@ -1143,7 +1156,22 @@ class AcpRuntime {
           // Bound (not the bare method): the factory hands this to a tool, and a detached method would
           // lose `this` the moment it is called from inside the agent.
           writeArtifactForCurrentRun: (sessionId, input) =>
-            this.writeArtifactForCurrentRun(sessionId, input)
+            this.writeArtifactForCurrentRun(sessionId, input),
+          // The tier the user picked for this conversation, read per prompt. A built-in session owns no
+          // provider session modes, so this registry record is the only place the choice lives.
+          permissionTier: permissionTierFor(
+            this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().permissionProfile
+              ?.selectedProfile
+          ),
+          // Same broker, same card, same cancellation as a provider request — `requestAppApproval` is what
+          // the Specialist handoff already uses for app-owned privileged actions.
+          requestApproval: (input) =>
+            this.requestAppApproval({
+              sessionId: request.sessionId,
+              title: input.title,
+              rawInput: input.rawInput,
+              ...(input.toolKind === undefined ? {} : { toolKind: input.toolKind })
+            })
         })
       : undefined
     if (builtin) {
@@ -1328,6 +1356,7 @@ class AcpRuntime {
     sessionId: string
     title: string
     rawInput: unknown
+    toolKind?: AcpPermissionRequest['toolKind']
     riskReview?: NotebookRunRiskReceipt
     external?: { tool: string; toolCallId: string }
   }): Promise<boolean> {

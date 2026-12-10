@@ -882,6 +882,9 @@ class AcpPermissionBroker {
     sessionId: string
     title: string
     rawInput: unknown
+    // Names what kind of action this is, so the card uses the same vocabulary and icon an equivalent
+    // provider request would. Omitted ⇒ the card's generic "tool access" presentation.
+    toolKind?: AcpPermissionRequest['toolKind']
     // Set by a caller that has already run the notebook risk review, so the card can name the rules
     // in the reader's language. Callers that have not run it pass nothing (see the field's note).
     riskReview?: NotebookRunRiskReceipt
@@ -903,6 +906,7 @@ class AcpPermissionBroker {
       toolCallId: input.external?.toolCallId ?? `app-approval:${requestId}`,
       title: input.title,
       providerToolName: 'PureScience',
+      ...(input.toolKind === undefined ? {} : { toolKind: input.toolKind }),
       rawInput: input.rawInput,
       ...(input.external
         ? { isMcp: true, mcpIdentity: `purescience_external/${input.external.tool}` }

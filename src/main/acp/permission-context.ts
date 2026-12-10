@@ -574,6 +574,7 @@ class AcpPermissionContext {
     sessionId: string
     title: string
     rawInput: unknown
+    toolKind?: AcpPermissionRequest['toolKind']
     riskReview?: NotebookRunRiskReceipt
     external?: { tool: string; toolCallId: string }
   }): Promise<boolean> {

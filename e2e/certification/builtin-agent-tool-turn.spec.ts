@@ -335,6 +335,7 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
               }>
               setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
               setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
             }
           }
         }
@@ -352,6 +353,10 @@ test('a built-in turn writes a real file through its own tool, and the minimal t
         })
         await bridge.api.settings.setActiveProvider({ id: existing.id, model: 'probe-model' })
         await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        // This spec is about the tools themselves, not about the approval tier: it runs on the profile a
+        // reader grants when they have already decided, so a write or a command is not a card. The card
+        // path has its own spec (`builtin-agent-permission.spec.ts`), on the app's default `ask`.
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
       },
       { baseUrl: `http://127.0.0.1:${probe.port}`, providerName: 'Electron E2E provider' }
     )

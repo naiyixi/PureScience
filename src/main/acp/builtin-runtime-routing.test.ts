@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createScopedWorkspaceGate,
+  permissionTierFor,
+  shouldUseBuiltinRuntime,
+  type ScopedWorkspaceGateOptions
+} from './builtin-runtime-routing'
+import type { ApprovalRequester } from '../agent-runtime/gate'
 
 // Two properties decide whether a user's existing sessions change at all:
 //  * the switch being off is a hard "no" for every backend and every session;
@@ -108,5 +114,100 @@ describe('createScopedWorkspaceGate', () => {
     await expect(decide('generate_image', { prompt: 'a cell diagram' })).resolves.toEqual({
       decision: 'allow'
     })
+  })
+})
+
+// The tier is the half of N8 that was missing on this path: before it, `ask` behaved like `full-access` for
+// every built-in turn, because the production gate only fenced paths. These cases pin the behaviour a user
+// would notice — a write or a command parks on a card, a read does not, and a path outside the folder is
+// refused without ever asking.
+describe('createScopedWorkspaceGate — the session tier', () => {
+  const root = '/work/project'
+  const spec = { name: 'read', description: 'read' } as unknown as Parameters<
+    ReturnType<typeof createScopedWorkspaceGate>['authorize']
+  >[1]
+
+  const gateFor = (
+    options: ScopedWorkspaceGateOptions,
+    answer: 'allow' | 'deny' = 'allow'
+  ): {
+    gate: ReturnType<typeof createScopedWorkspaceGate>
+    requests: ApprovalRequester['request']
+  } => {
+    const requests = vi.fn(async () => ({ decision: answer }) as const)
+    return {
+      gate: createScopedWorkspaceGate(root, { ...options, approvals: { request: requests } }),
+      requests
+    }
+  }
+
+  it('maps the app’s profile ids onto the runtime’s tiers, and an unknown id onto the narrow end', () => {
+    expect(permissionTierFor('full')).toBe('full-access')
+    expect(permissionTierFor('auto')).toBe('auto-edit')
+    expect(permissionTierFor('ask')).toBe('ask')
+    expect(permissionTierFor(undefined)).toBe('ask')
+  })
+
+  it('asks before a write at `ask`, and refuses when the answer is no', async () => {
+    const { gate, requests } = gateFor({ tier: 'ask' }, 'deny')
+    const decision = await gate.authorize(
+      { id: 'c1', name: 'write', arguments: { path: 'a.csv' } },
+      spec
+    )
+    expect(requests).toHaveBeenCalledTimes(1)
+    expect(requests).toHaveBeenCalledWith(
+      expect.objectContaining({ tool: 'write', capability: 'write', path: 'a.csv' })
+    )
+    expect(decision).toMatchObject({ decision: 'deny' })
+  })
+
+  it('does not ask for a read the folder already covers', async () => {
+    const { gate, requests } = gateFor({ tier: 'ask' })
+    await expect(
+      gate.authorize({ id: 'c1', name: 'read', arguments: { path: 'a.csv' } }, spec)
+    ).resolves.toEqual({ decision: 'allow' })
+    expect(requests).not.toHaveBeenCalled()
+  })
+
+  it('lets `auto-edit` write without asking, but still asks before a command', async () => {
+    const write = gateFor({ tier: 'auto-edit' })
+    await expect(
+      write.gate.authorize({ id: 'c1', name: 'write', arguments: { path: 'a.csv' } }, spec)
+    ).resolves.toEqual({ decision: 'allow' })
+    expect(write.requests).not.toHaveBeenCalled()
+
+    const shell = gateFor({ tier: 'auto-edit' })
+    await shell.gate.authorize({ id: 'c2', name: 'shell', arguments: { command: 'ls' } }, spec)
+    expect(shell.requests).toHaveBeenCalledTimes(1)
+    expect(shell.requests).toHaveBeenCalledWith(
+      expect.objectContaining({ tool: 'shell', capability: 'execute' })
+    )
+  })
+
+  it('never asks at full access — the tier is the licence', async () => {
+    const { gate, requests } = gateFor({ tier: 'full-access' })
+    await expect(
+      gate.authorize({ id: 'c1', name: 'shell', arguments: { command: 'ls' } }, spec)
+    ).resolves.toEqual({ decision: 'allow' })
+    await expect(
+      gate.authorize({ id: 'c2', name: 'write', arguments: { path: '/work/project/a.csv' } }, spec)
+    ).resolves.toEqual({ decision: 'allow' })
+    expect(requests).not.toHaveBeenCalled()
+  })
+
+  it('refuses a path outside the folder without asking, whatever the tier', async () => {
+    const { gate, requests } = gateFor({ tier: 'ask' })
+    await expect(
+      gate.authorize({ id: 'c1', name: 'write', arguments: { path: '../outside.csv' } }, spec)
+    ).resolves.toMatchObject({ decision: 'deny' })
+    expect(requests).not.toHaveBeenCalled()
+  })
+
+  it('refuses an unclassified tool without asking — silence is not consent either', async () => {
+    const { gate, requests } = gateFor({ tier: 'ask' })
+    await expect(
+      gate.authorize({ id: 'c1', name: 'mystery-tool', arguments: {} }, spec)
+    ).resolves.toMatchObject({ decision: 'deny' })
+    expect(requests).not.toHaveBeenCalled()
   })
 })

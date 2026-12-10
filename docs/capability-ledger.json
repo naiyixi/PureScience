@@ -134,12 +134,14 @@
       "evidence": [
         "path:src/main/agent-runtime/tools.ts",
         "path:src/main/acp/builtin-web-fetch.ts",
-        "path:e2e/certification/builtin-agent-tool-turn.spec.ts",
-        "path:docs/evidence/2026-12-09-builtin-fetch.md",
         "path:src/main/agent-runtime/workspace-verify.ts",
-        "path:docs/evidence/2026-12-09-builtin-verify-declared-check.md"
+        "path:e2e/certification/builtin-agent-tool-turn.spec.ts",
+        "path:e2e/certification/builtin-agent-permission.spec.ts",
+        "path:docs/evidence/2026-12-09-builtin-fetch.md",
+        "path:docs/evidence/2026-12-09-builtin-verify-declared-check.md",
+        "path:docs/evidence/2026-12-10-builtin-permission-tier.md"
       ],
-      "gap": "fetch 与 verify 都已在真窗口跑通（verify 的命令来自工作区声明 .purescience/verify.json —— 不探测 package.json）；仍欠的是「工具是否全部走三档权限门」——生产仍用路径作用域的 createScopedWorkspaceGate（与 N8 同一缺口）",
+      "gap": "权限三档已在生产路径接通（`permissionTierFor` → `createScopedWorkspaceGate(cwd, { tier, approvals })`，真窗口读数见 docs/evidence/2026-12-10-builtin-permission-tier.md）；仍欠与四个外部后端工具面等价的对照矩阵",
       "repro": [
         {
           "cmd": "grep -o \"name: '[a-z_]*'\" src/main/agent-runtime/tools.ts | sort -u | tr '\\n' ' '",
@@ -188,13 +190,27 @@
       "plan": "P1",
       "evidence": [
         "path:src/main/acp/runtime-composition.ts",
-        "path:src/main/agent-runtime/gate.ts"
+        "path:src/main/agent-runtime/gate.ts",
+        "path:src/main/acp/builtin-runtime-routing.ts",
+        "path:src/main/acp/builtin-runtime-routing.test.ts",
+        "path:e2e/certification/builtin-agent-permission.spec.ts",
+        "path:docs/evidence/2026-12-10-builtin-permission-tier.md"
       ],
-      "gap": "生产组合传的是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 没有调用方 ⇒ shell/verify 在生产路径直接放行",
+      "gap": "三档权限门已在生产路径生效（`permissionTierFor` → `createScopedWorkspaceGate`，审批走 ACP 同一张卡），并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在、Approve 后 28 字节落盘、read 不问）；剩「计划审批（review-gated plan）」——`PlanReviewBoard` 只有导出、无生产调用方，内置回合没有计划面板",
       "repro": [
         {
-          "cmd": "grep -n \"createScopedWorkspaceGate\\|approvals\" src/main/acp/runtime-composition.ts",
-          "kind": "offline"
+          "cmd": "grep -c \"tier: permissionTier\" src/main/acp/runtime-composition.ts",
+          "kind": "offline",
+          "expect": "1"
+        },
+        {
+          "cmd": "grep -rn \"PlanReviewBoard\" src/main --include=*.ts | grep -v \"plan-review\\.ts\\|plan-review\\.test\\.ts\\|agent-runtime/index\\.ts\" | wc -l",
+          "kind": "offline",
+          "expect": "0"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/builtin-agent-permission.spec.ts --workers=1",
+          "kind": "window"
         }
       ]
     },

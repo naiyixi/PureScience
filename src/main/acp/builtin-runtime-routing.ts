@@ -1,7 +1,15 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path'
-import { TOOL_CAPABILITIES } from '../agent-runtime/gate'
+import {
+  createWorkspaceGate,
+  TOOL_CAPABILITIES,
+  type ApprovalOutcome,
+  type ApprovalRequester,
+  type PermissionTier
+} from '../agent-runtime/gate'
 import { RuntimeRollout, type BackendId } from '../agent-runtime/rollout'
 import type { BuiltinAgentPreference } from '../../shared/builtin-agent'
+import type { PermissionProfileId } from '../../shared/permission-profiles'
+import type { AcpPermissionRequest } from '../../shared/acp'
 import { BUILTIN_AGENT_RUNTIME_ID } from '../../shared/settings'
 import type { GateDecision, ToolGate, ToolSpec } from '../agent-runtime/tool-registry'
 import type { ToolCall } from '../agent-runtime/types'
@@ -13,8 +21,10 @@ import type { ToolCall } from '../agent-runtime/types'
 //  * a backend the built-in runtime cannot serve is never selected, whatever the percentage says.
 //
 // The gate is deliberately narrower than "full access": a built-in turn may touch files inside the folder
-// the session was opened on and nothing else. `shell` is allowed because the built-in runtime's whole point
-// is running the project's own commands — but its writes are still fenced by the seatbelt profile.
+// the session was opened on and nothing else. But narrow is not the same as unpoliced: the session's own
+// permission tier still decides whether a write or a command may run without asking. Until this seam
+// existed, the tier was decoration on this path — `ask` behaved like `full-access` for every built-in turn,
+// which is the one place a research agent must not improvise.
 //
 // Narrower, but not blind: the tool still has to be in the capability table the other gate uses. Otherwise a
 // tool registered without a capability would be allowed the moment it takes no `path` argument, and the
@@ -59,32 +69,111 @@ const insideRoot = (root: string, candidate: string): boolean => {
   return target.startsWith(base + sep) && !relative(base, target).startsWith('..')
 }
 
-export const createScopedWorkspaceGate = (root: string): ToolGate => ({
-  async authorize(call: ToolCall, _spec: ToolSpec): Promise<GateDecision> {
-    // Same refusal the tier gate gives: a tool nobody classified is not "assumed safe". Without this, a
-    // tool registered with no capability would pass the moment it has no path argument to scope.
-    if (!TOOL_CAPABILITIES[call.name]) {
-      return {
-        decision: 'deny',
-        reason: `tool "${call.name}" has no capability mapping, so it cannot be authorized`
-      }
-    }
-    const path = call.arguments.path
-    if (typeof path !== 'string' || path.length === 0) {
-      // shell / verify / list / repo_map / search: no single path to scope, allowed by the switch itself.
-      return { decision: 'allow' }
-    }
-    if (isAbsolute(path) && !insideRoot(root, path)) {
-      return {
-        decision: 'deny',
-        reason: `"${path}" is outside the folder this session was opened on (${root})`
-      }
-    }
-    return insideRoot(root, path)
-      ? { decision: 'allow' }
-      : {
-          decision: 'deny',
-          reason: `"${path}" resolves outside the folder this session was opened on (${root})`
-        }
+// The app's three permission profiles, in the built-in runtime's vocabulary. One mapping, so a rename on
+// either side cannot silently turn `ask` into full access.
+export const permissionTierFor = (profile: PermissionProfileId | undefined): PermissionTier => {
+  switch (profile) {
+    case 'full':
+      return 'full-access'
+    case 'auto':
+      return 'auto-edit'
+    default:
+      // `ask`, and anything the app could not name: the narrow end. A missing profile is not a licence.
+      return 'ask'
   }
-})
+}
+
+// A tool call the tier does not clear becomes a card on the same broker an ACP provider's request uses. The
+// title names what would happen; the tool call itself rides along in `rawInput` so the card can show it.
+export const describeBuiltinApproval = (input: {
+  tool: string
+  capability: 'read' | 'write' | 'execute' | 'network'
+  path?: string
+}): string => {
+  const target = input.path === undefined ? undefined : ` ${input.path}`
+  switch (input.capability) {
+    case 'write':
+      return input.path === undefined ? `Let the agent write an artifact?` : `Write to${target}?`
+    case 'execute':
+      return `Run a command through ${input.tool}?`
+    case 'network':
+      return `Fetch a network resource through ${input.tool}?`
+    default:
+      return `Read${target ?? ' files'}?`
+  }
+}
+
+// The card's icon and wording follow the same vocabulary a provider request uses. `fetch` is the kind the
+// renderer turns into "Access network resource?", which is exactly what this call does.
+export const TOOL_KIND_FOR_CAPABILITY: Readonly<
+  Record<'read' | 'write' | 'execute' | 'network', AcpPermissionRequest['toolKind']>
+> = {
+  read: 'read',
+  write: 'edit',
+  execute: 'execute',
+  network: 'fetch'
+}
+
+export type ScopedWorkspaceGateOptions = {
+  // Defaults to `full-access`, which is what this gate meant before the tier seam existed: the folder fence
+  // was the only rule. Production always passes the session's own tier.
+  tier?: PermissionTier
+  // Required as soon as the tier can ask; absent only where the caller has already decided every call is
+  // allowed (the tier gate then refuses to guess and denies instead).
+  approvals?: ApprovalRequester
+}
+
+export const createScopedWorkspaceGate = (
+  root: string,
+  options: ScopedWorkspaceGateOptions = {}
+): ToolGate => {
+  // The folder the session was opened on is the only grant. `@folder` grants belong to the settings layer
+  // and never reached this path, so the gate states that rather than asking per call.
+  const tierGate = createWorkspaceGate({
+    workspaceRoot: root,
+    tier: options.tier ?? 'full-access',
+    listGrants: async () => [{ rootId: 'session-workspace', rootPath: resolve(root) }],
+    approvals: options.approvals ?? {
+      request: async (input): Promise<ApprovalOutcome> => ({
+        decision: 'deny',
+        reason: `"${input.tool}" needs a ${input.capability} approval, and this session has no approval channel`
+      })
+    }
+  })
+
+  return {
+    async authorize(call: ToolCall, spec: ToolSpec): Promise<GateDecision> {
+      // Same refusal the tier gate gives: a tool nobody classified is not "assumed safe". Without this, a
+      // tool registered with no capability would pass the moment it has no path argument to scope.
+      if (!TOOL_CAPABILITIES[call.name]) {
+        return {
+          decision: 'deny',
+          reason: `tool "${call.name}" has no capability mapping, so it cannot be authorized`
+        }
+      }
+      const path = call.arguments.path
+      if (typeof path !== 'string' || path.length === 0) {
+        // shell / verify / list / repo_map / search / generate_image: no single path to scope, so the
+        // folder fence has nothing to say and the tier gate decides.
+        return tierGate.authorize(call, spec)
+      }
+      // An absolute path inside the folder is what a model usually writes. The tier gate refuses every
+      // absolute path (its callers work relative), so the fence translates first and the decision stays one
+      // implementation: outside the folder is still a refusal, named the same way.
+      if (isAbsolute(path)) {
+        if (!insideRoot(root, path)) {
+          return {
+            decision: 'deny',
+            reason: `"${path}" is outside the folder this session was opened on (${root})`
+          }
+        }
+        const translated = relative(resolve(root), resolve(path)) || '.'
+        return tierGate.authorize(
+          { ...call, arguments: { ...call.arguments, path: translated } },
+          spec
+        )
+      }
+      return tierGate.authorize(call, spec)
+    }
+  }
+}

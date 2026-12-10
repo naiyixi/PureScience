@@ -38,7 +38,12 @@ import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinConversations } from './builtin-conversations'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
-import { createScopedWorkspaceGate, shouldUseBuiltinRuntime } from './builtin-runtime-routing'
+import {
+  createScopedWorkspaceGate,
+  describeBuiltinApproval,
+  shouldUseBuiltinRuntime,
+  TOOL_KIND_FOR_CAPABILITY
+} from './builtin-runtime-routing'
 import {
   buildSpecialistIdentityAppend,
   buildSpecialistIdentityPrefix
@@ -374,7 +379,13 @@ const createAcpRuntime = ({
             codexSkillInputs: []
           }).text
         },
-        builtinTurn: async ({ sessionId, cwd, writeArtifactForCurrentRun }) => {
+        builtinTurn: async ({
+          sessionId,
+          cwd,
+          writeArtifactForCurrentRun,
+          permissionTier,
+          requestApproval
+        }) => {
           if (!(await resolvesToBuiltin(sessionId))) return undefined
           const target = await settingsService.resolveAuxiliaryChatTarget()
           if (!target) return undefined
@@ -422,7 +433,37 @@ const createAcpRuntime = ({
               apiKey: target.key ?? '',
               model: target.model
             },
-            gate: createScopedWorkspaceGate(cwd),
+            gate: createScopedWorkspaceGate(cwd, {
+              tier: permissionTier,
+              // The tier decides *whether* to ask; the broker owns *how*. Same card, same pending map, same
+              // cancellation the app already uses for a provider's tool call — nothing here invents a second
+              // approval surface, which is what N8 asked for.
+              approvals: {
+                request: async ({ tool, capability, path, arguments: callArguments }) => {
+                  const allowed = await requestApproval({
+                    title: describeBuiltinApproval({
+                      tool,
+                      capability,
+                      ...(path === undefined ? {} : { path })
+                    }),
+                    // The renderer reads the card's code block from `rawInput.arguments`; the tool name and
+                    // its kind are already in the title and the icon.
+                    toolKind: TOOL_KIND_FOR_CAPABILITY[capability],
+                    rawInput: {
+                      tool,
+                      ...(path === undefined ? {} : { path }),
+                      arguments: callArguments
+                    }
+                  })
+                  return allowed
+                    ? { decision: 'allow' }
+                    : {
+                        decision: 'deny',
+                        reason: `the user declined "${tool}" (${capability}); nothing was run`
+                      }
+                }
+              }
+            }),
             checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
             fetchUrl: builtinWebFetch,
             ...(verifyDeclaration.kind === 'declared'

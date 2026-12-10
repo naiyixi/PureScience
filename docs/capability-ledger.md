@@ -28,7 +28,7 @@ Playwright spec，`history` 要 tag（CI 是 depth 1 的浅克隆，没有），
 | 判定 | 本台账 | 12-03 审计口径 | 差 |
 | --- | --- | --- | --- |
 | ✅ 已验收 | **23** | 16 | +7：N33 由本文件自身交付；N1 的台账补齐到全仓 70 条；N20 三类样例跑到 R2；N21 引文图真机读数；N23 追踪三类跨度真机读数；12-09 N5 跨 prompt 带会话历史（真窗口两回合，第二条回答来自请求体里第一轮问答）；12-10 N9 压缩与按模型用量各有一条真窗口读数，且删掉了那条没有读者的账本 |
-| ⚠️ 部分 | **8** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收；12-10：N9 上移到已验收 |
+| ⚠️ 部分 | **8** | 10 | 12-06：N24 由「未做」上移为「部分」；12-08：N28 上移——四份模板、引文占位核验与「技能→成稿」入口均已落地，真实模型成稿仍缺；12-09：N5 下移到已验收；12-10：N9 上移到已验收；12-10：N13 上移到已验收；12-10：N6/N8 各收窄一格（权限三档接通），但都还缺一整块 |
 | ❌ 未做 | **3** | 9 | −2（N29 三条公共 benchmark 真跑、N25 Ray 后端上线；同上 N24、N28 已上移） |
 | 合计 | 34 | 34 | — |
 
@@ -69,9 +69,9 @@ P24（认证证据制度化）是审计之后新立的计划项，**没有 N 编
 
 | 项 | 判定 | 能力 | 缺什么 | 证据 |
 | --- | --- | --- | --- | --- |
-| N6 | ⚠️ | 最小工具集 | `fetch` 与 `verify` 都已在真窗口跑通（verify 的命令来自工作区声明 `.purescience/verify.json` —— 不探测 `package.json`）；剩「工具是否全部走三档权限门」——生产仍是路径作用域的 `createScopedWorkspaceGate`（与 N8 同一缺口） | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`src/main/agent-runtime/workspace-verify.ts`、`docs/evidence/2026-12-09-builtin-fetch.md`、`docs/evidence/2026-12-09-builtin-verify-declared-check.md` |
+| N6 | ⚠️ | 最小工具集 | `fetch` 与 `verify` 都已在真窗口跑通（verify 的命令来自工作区声明 `.purescience/verify.json`）；`write`/`edit`/`shell`/`search`/`list` 十回合真窗口；**权限三档已在生产路径接通**（`permissionTierFor` → `createScopedWorkspaceGate(cwd, { tier, approvals })`，ask 档 write 上卡、Deny 拒、Approve 落盘、read 不问）；仍欠与四个外部后端工具面等价的对照矩阵 | `src/main/agent-runtime/tools.ts`、`src/main/acp/builtin-web-fetch.ts`、`src/main/agent-runtime/workspace-verify.ts`、`e2e/certification/builtin-agent-tool-turn.spec.ts`、`e2e/certification/builtin-agent-permission.spec.ts`、`docs/evidence/2026-12-09-builtin-fetch.md`、`docs/evidence/2026-12-09-builtin-verify-declared-check.md`、`docs/evidence/2026-12-10-builtin-permission-tier.md` |
 | N7 | ✅ | Provider 直连 | 真 DeepSeek 真窗口两轮（`clinical-draft-real-model.spec.ts`，1 passed ×2）：回合里模型按技能写出带模板章节的草稿 | `e2e/certification/clinical-draft-real-model.spec.ts` |
-| N8 | ⚠️ | 计划与审批 | 生产传 `createScopedWorkspaceGate`（只判路径），`gate.ts` 三档与 `ApprovalRequester` 无调用方 | `src/main/acp/runtime-composition.ts`、`src/main/agent-runtime/gate.ts` |
+| N8 | ⚠️ | 计划与审批 | 三档权限门已在生产路径生效（`permissionTierFor` → `createScopedWorkspaceGate`，审批走 ACP 同一张卡），真窗口读数：ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问；剩「计划审批（review-gated plan）」——`PlanReviewBoard` 只有导出、无生产调用方，内置回合没有计划面板 | `src/main/acp/runtime-composition.ts`、`src/main/acp/builtin-runtime-routing.ts`、`src/main/agent-runtime/gate.ts`、`e2e/certification/builtin-agent-permission.spec.ts`、`docs/evidence/2026-12-10-builtin-permission-tier.md` |
 | N10 | ⚠️ | 灰度开关 | 「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts` 真窗口一回合）；剩四后端互不回归的矩阵读数 | `src/shared/builtin-agent.ts`、`e2e/certification/builtin-agent-usage.spec.ts` |
 | N13 | ✅ | 导入侧强制验签（含「以未验证姿态导入」） | 签名不成立默认拒（`signature-invalid`），只有请求显式 `confirm.acceptInvalidSignature:true` 才落地；记录与横幅仍写 `invalid`。真窗口 1 passed（不重启即见） | `docs/evidence/2026-12-09-n13-unverified-import.md`、`e2e/certification/session-package-invalid-signature.spec.ts` |
 | N16 | ⚠️ | R0–R3 复现分级 | 分级不落库（每次按需算，Prisma 无列）；R3 永不达（缺第三方存证） | `src/shared/reproduction-grade.ts`、`src/renderer/src/pages/workspace/ArtifactReplaySection.tsx` |
@@ -94,9 +94,10 @@ K8s 卡在本机没有容器运行时（docker/kind/minikube/kubectl 全无）�
 
 1. **N5 已翻 ✅，N6–N10 的 ⚠️ 不是「没有实现」**：运行时骨架、工具、压缩、路由、开关都在。N5 的两半各有
    自己的真窗口读数（跨 prompt 历史 `docs/evidence/2026-12-09-builtin-conversation-across-prompts.md`；
-   停止 `docs/evidence/2026-12-05-builtin-agent-stop.md`）。其余缺的是生产组合里的审批（N8 仍是只判路径的
-   `createScopedWorkspaceGate`）；用量一侧已收口（N9 翻 ✅：压缩与按模型用量各有一条真窗口读数，且删掉了那条
-   没有读者的账本）；`fetch` / `verify` 已有真窗口读数（N6 只剩三档权限门）。
+   停止 `docs/evidence/2026-12-05-builtin-agent-stop.md`）。其余缺的是**计划审批**（N8：`PermissionTier` 那一半
+   已接通并有真窗口读数 `docs/evidence/2026-12-10-builtin-permission-tier.md`，缺的是 `PlanReviewBoard` 没有生产
+   调用方、内置回合没有计划面板）；用量一侧已收口（N9 翻 ✅：压缩与按模型用量各有一条真窗口读数，且删掉了那条
+   没有读者的账本）；`fetch` / `verify` 已有真窗口读数（N6 只剩「四个外部后端工具面的对照矩阵」）。
 2. **N7 的 ⚠️ 是缺真 key 的一次请求**，不是怀疑代码；`openai-provider` 的单测用注入 fetch。
 4. **N20 的 R2 是本机重跑一致**：三个样例都在同一台机器上跑了两遍、输出字节相同；R3（别人机器上重跑也一致）没有证词，缺口自述为 `no-third-party-attestation`。另外这条链路的执行者是环境里的解释器，不是应用的 notebook 通道 —— 后者还没接。
 3. **N16 的 R3 永不达**：`no-third-party-attestation` 由缺口自述，属模型设计而非缺陷；但「分级落库」确实没有。

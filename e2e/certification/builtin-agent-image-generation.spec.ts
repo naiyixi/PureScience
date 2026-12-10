@@ -173,6 +173,7 @@ test('a built-in turn generates an image through its own tool, twice under one f
               }>
               setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
               setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
             }
           }
         }
@@ -190,6 +191,9 @@ test('a built-in turn generates an image through its own tool, twice under one f
         })
         await bridge.api.settings.setActiveProvider({ id: existing.id, model: 'probe-model' })
         await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        // `generate_image` is a write; this spec is about the image tool, so it grants the profile a reader
+        // grants once decided. Asking is covered by `builtin-agent-permission.spec.ts` on the default tier.
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
       },
       { baseUrl: `http://127.0.0.1:${probe.port}`, providerName: 'Electron E2E provider' }
     )
@@ -220,7 +224,9 @@ test('a built-in turn generates an image through its own tool, twice under one f
 
     // The vendor really was called, twice, with the prompt the model chose.
     const requested = probe.imageRequests()
-    console.log(`[p13b] /images/generations calls=${requested.length} first=${JSON.stringify(requested[0])}`)
+    console.log(
+      `[p13b] /images/generations calls=${requested.length} first=${JSON.stringify(requested[0])}`
+    )
     expect(requested.length).toBe(2)
     expect(String(requested[0]?.prompt)).toContain('bar chart')
     // Same filename both times: the second is a version of the first, not a second file.
