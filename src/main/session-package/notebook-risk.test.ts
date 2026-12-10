@@ -174,3 +174,56 @@ describe('P6 — the audit page answers the receipt question end to end', () => 
     expect(audit).not.toContain('requests.get')
   })
 })
+
+describe('P6 — plan approval reaches the audit page from the session document', () => {
+  it('prints the terminal approval state the app recorded, and says not recorded when there was none', async () => {
+    const exportWith = async (
+      approval: 'approved' | 'rejected' | 'pending' | undefined,
+      name: string
+    ): Promise<string> => {
+      const destination = pathJoin(root, `${name}.science`)
+      const session = {
+        id: `session-${name}`,
+        projectId: 'project-1',
+        title: 'Mpro 模拟',
+        cwd: root,
+        status: 'idle',
+        agentModel: 'deepseek-chat',
+        messages: [{ id: 'm1', role: 'user', text: '跑一下' }],
+        artifacts: [],
+        ...(approval ? { runtimeContext: { plan: { approval } } } : {})
+      } as unknown as PersistedChatSession
+      const ports: SessionPackagePorts = {
+        loadSession: async () => ({ status: 'found', session }),
+        listReviews: async () => [],
+        listEvidence: async () => [],
+        listCitations: async () => [],
+        listFiles: async () => ({ files: [], unreadable: [] }),
+        appVersion: '3.2.0',
+        now: () => new Date('2026-12-10T00:00:00.000Z')
+      }
+      const result = await exportSessionPackage(ports, {
+        projectId: 'project-1',
+        sessionId: session.id,
+        mode: 'essential',
+        destinationPath: destination
+      })
+      expect(result.ok).toBe(true)
+      return execFileSync(
+        process.execPath,
+        [pathJoin(process.cwd(), 'scripts/verify-session-package.mjs'), destination, '--markdown'],
+        { encoding: 'utf8' }
+      )
+    }
+
+    const approved = await exportWith('approved', 'approved')
+    expect(approved).toContain('3. **Which model** — deepseek-chat.')
+    expect(approved).toContain('6. **Approvals** — plan approval: approved;')
+
+    const pending = await exportWith('pending', 'pending')
+    expect(pending).toContain('plan approval: pending;')
+
+    const none = await exportWith(undefined, 'none')
+    expect(none).toContain('plan approval: not recorded;')
+  })
+})

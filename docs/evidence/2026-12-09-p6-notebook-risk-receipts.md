@@ -35,6 +35,7 @@ npx vitest run src/main/session-package
 | 项目或记录不存在 | 返回 `[]`，不猜 |
 | 格式非法的回执 | 被丢弃（`riskReview` 缺席），不当作「没风险」 |
 | **端到端**：导出真包 → 起子进程跑 `scripts/verify-session-package.mjs --markdown` | 第 6 问原文 = `Notebook run-risk receipts: \`run-1\`: review (rules 2026.11.1, code cccccccccccc…, 1 hit(s))`，且整份报告里**不出现** `requests.get`（证据原文没随包走） |
+| 计划审批三种终态（`approved` / `pending` / 没有计划） | 页面分别印 `plan approval: approved;` / `pending;` / `not recorded;`，模型行印 `deepseek-chat` |
 
 `service.test.ts` 另加两条：回执四项进 `manifest.approvals.notebookRisk`、清单 JSON 里不含 `requests.get`；
 只有无回执的运行时不写 `approvals` 段。
@@ -58,7 +59,7 @@ npx vitest run src/main/session-package
 | 项 | 状态 | 为什么 |
 | --- | --- | --- |
 | 工具权限决定（tool-permission decisions） | ⛔ 未带 | 会话文档里没有「某次工具调用被谁批准/拒绝」的落盘记录；要带就得先加一条写入端口，属新功能，不在 P6 的原判据里 |
-| 计划审批（plan approval） | ⚠️ 通路在、缺真读数 | `manifest.origin.planApproval` 已在（`df5bb0809`），但上述真窗口会话没有计划，页面显示 `not recorded`；要出真值需要一个先跑计划审批再导出的 spec，尚未写 |
+| 计划审批（plan approval） | ✅ 通路有读数（非窗口） | `manifest.origin.planApproval` 已在（`df5bb0809`）。本轮补了三种终态的真读数：同一段「真实会话文档 → 真包 → 真校验器」链路，`approved` / `pending` / 无计划分别印出 `plan approval: approved;` / `pending;` / `not recorded;`，模型行同时印出 `deepseek-chat`。**没有**做的部分说清楚：一个「先在窗口里点批准、再导出」的 spec 尚未写，所以审批 UI 本身不在这份读数里 |
 
 ## 四、门禁
 
