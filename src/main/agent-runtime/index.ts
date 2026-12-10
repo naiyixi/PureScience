@@ -93,15 +93,6 @@ export {
   type TranscriptEntry,
   type TranscriptRole
 } from './compaction'
-export {
-  UsageLedger,
-  formatTokens,
-  usageFromReport,
-  type UsageReport,
-  type UsageSample,
-  type UsageSlice,
-  type UsageSnapshot
-} from './usage'
 
 export {
   BUILTIN_ELIGIBLE_BACKENDS,

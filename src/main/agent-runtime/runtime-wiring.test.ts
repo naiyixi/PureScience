@@ -4,10 +4,10 @@ import { OpenAiStreamAssembler } from './openai-sse'
 import { AgentRuntime } from './turn-loop'
 import { ToolRegistry } from './tool-registry'
 import type { AgentMessage, ProviderAdapter, ProviderDelta, TurnEvent } from './types'
-import { UsageLedger } from './usage'
 
 // Wiring tests: the pieces exist in isolation elsewhere in this directory. These check that usage and
-// compaction actually reach the turn loop, because a counter nobody reads is not accounting.
+// compaction actually reach the turn loop. Accounting travels on the event stream alone — the caller puts
+// the numbers on the turn's message, which is what the panel and the exported record read.
 
 const scripted = (turns: ProviderDelta[][]): ProviderAdapter => ({
   name: 'scripted',
@@ -24,9 +24,8 @@ const collect = async (runtime: AgentRuntime, input = 'go'): Promise<TurnEvent[]
   return events
 }
 
-describe('usage reaches the ledger through the loop', () => {
-  it('records a reported sample and echoes it as an event', async () => {
-    const ledger = new UsageLedger()
+describe('usage reaches the caller through the loop', () => {
+  it('echoes a reported sample on the event stream with the numbers the provider sent', async () => {
     const runtime = new AgentRuntime({
       provider: scripted([
         [
@@ -35,25 +34,21 @@ describe('usage reaches the ledger through the loop', () => {
           { kind: 'done', stopReason: 'end' }
         ]
       ]),
-      registry: new ToolRegistry({ authorize: async () => ({ decision: 'allow' }) }),
-      ledger,
-      model: 'deepseek-v4'
+      registry: new ToolRegistry({ authorize: async () => ({ decision: 'allow' }) })
     })
 
     const events = await collect(runtime)
 
     const usageEvents = events.filter((event) => event.kind === 'usage')
     expect(usageEvents).toHaveLength(1)
-    expect(ledger.snapshot()).toMatchObject({
-      inputTokens: 120,
-      outputTokens: 40,
-      cachedInputTokens: 100
+    expect(usageEvents[0]).toEqual({
+      kind: 'usage',
+      turn: 1,
+      usage: { inputTokens: 120, outputTokens: 40, cachedInputTokens: 100 }
     })
-    expect(ledger.snapshot().byModel[0].key).toBe('scripted/deepseek-v4')
   })
 
-  it('records nothing when the provider reports nothing, rather than recording zero', async () => {
-    const ledger = new UsageLedger()
+  it('emits no usage event when the provider reports nothing, rather than a zero', async () => {
     const runtime = new AgentRuntime({
       provider: scripted([
         [
@@ -61,13 +56,12 @@ describe('usage reaches the ledger through the loop', () => {
           { kind: 'done', stopReason: 'end' }
         ]
       ]),
-      registry: new ToolRegistry({ authorize: async () => ({ decision: 'allow' }) }),
-      ledger
+      registry: new ToolRegistry({ authorize: async () => ({ decision: 'allow' }) })
     })
 
-    await collect(runtime)
+    const events = await collect(runtime)
 
-    expect(ledger.snapshot()).toMatchObject({ turns: 0, unreportedTurns: 0 })
+    expect(events.some((event) => event.kind === 'usage')).toBe(false)
   })
 })
 

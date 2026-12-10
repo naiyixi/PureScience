@@ -29,7 +29,6 @@ import { createWorkspaceTools, type FsLike, type WorkspaceToolOptions } from './
 import { ToolRegistry, type ToolGate, type ToolSpec } from './tool-registry'
 import { AgentRuntime } from './turn-loop'
 import type { AgentMessage, TurnEvent } from './types'
-import { UsageLedger } from './usage'
 
 export const PUREBIO_AGENT_NAME = 'PureBio-agent'
 
@@ -70,7 +69,6 @@ export type PureBioAgentOptions = {
   // policy's own `maxCharacters`, so the trigger and the budget cannot drift apart.
   contextLimitCharacters?: number
   systemPrompt?: string
-  ledger?: UsageLedger
   // A store that outlives this agent. The composition root builds one agent per turn, so a store created
   // inside this module would forget every write when the turn ended — and `undo` in the next turn would
   // answer "nothing to undo". Absent ⇒ a fresh store, which is what a one-off run wants.
@@ -301,12 +299,9 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     ...(options.provider.fetchImpl === undefined ? {} : { fetchImpl: options.provider.fetchImpl })
   })
 
-  const ledger = options.ledger ?? new UsageLedger()
   const runtime = new AgentRuntime({
     provider,
     registry,
-    ledger,
-    model: options.provider.model,
     ...(options.maxTurns === undefined ? {} : { maxTurns: options.maxTurns }),
     ...(options.contextLimitMessages === undefined
       ? {}

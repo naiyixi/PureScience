@@ -1,7 +1,6 @@
 import { CancellationToken, isCancellation } from './cancellation'
 import { AgentRuntimeError, describeFailure } from './errors'
 import type { ToolRegistry } from './tool-registry'
-import type { UsageLedger } from './usage'
 import type {
   AgentMessage,
   ContextCompactor,
@@ -35,11 +34,6 @@ export type AgentRuntimeOptions = {
   // provider's context long before the message count is reached, and that failure is a 400 from the vendor,
   // not a compaction. Measured the same way the policy measures it (text length), and absent ⇒ off.
   contextLimitCharacters?: number
-  // When wired, every provider-reported usage sample lands here and is echoed on the event stream, so the
-  // panel and the transcript show the same numbers.
-  ledger?: UsageLedger
-  // Recorded with each usage sample; without it a multi-model session cannot be told apart in the ledger.
-  model?: string
   now?: () => number
   idFactory?: () => string
 }
@@ -63,8 +57,6 @@ export class AgentRuntime {
   private readonly compactor: ContextCompactor | undefined
   private readonly contextLimitMessages: number
   private readonly contextLimitCharacters: number | undefined
-  private readonly ledger: UsageLedger | undefined
-  private readonly model: string
   private readonly now: () => number
   private readonly idFactory: () => string
   private sequence = 0
@@ -76,8 +68,6 @@ export class AgentRuntime {
     this.compactor = options.compactor
     this.contextLimitMessages = options.contextLimitMessages ?? 80
     this.contextLimitCharacters = options.contextLimitCharacters
-    this.ledger = options.ledger
-    this.model = options.model ?? 'unspecified'
     this.now = options.now ?? (() => Date.now())
     this.idFactory = options.idFactory ?? (() => `rt-${(this.sequence += 1)}`)
   }
@@ -135,13 +125,9 @@ export class AgentRuntime {
           this.collect(delta, text, calls)
           if (delta.kind === 'text') yield { kind: 'text-delta', turn, text: delta.text }
           if (delta.kind === 'usage') {
-            this.ledger?.record({
-              provider: this.provider.name,
-              model: this.model,
-              turn,
-              at: this.now(),
-              ...delta.usage
-            })
+            // The event stream is the only accounting path: the caller puts these numbers on the turn's
+            // message, which is what the panel and the exported record read. A second in-memory ledger
+            // here would be a counter nobody reads, and would drift from the messages it duplicates.
             yield { kind: 'usage', turn, usage: delta.usage }
           }
           if (delta.kind === 'done') stopReason = delta.stopReason
