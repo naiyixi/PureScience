@@ -3,6 +3,7 @@ import type {
   GetArtifactVersionProvenanceRequest
 } from '../../shared/artifact-provenance'
 import {
+  declaredComparisonFromContentType,
   buildSealedReproducibilityRecipe,
   compareReproducedFile,
   evaluateArtifactReproduction,
@@ -168,6 +169,11 @@ export const createArtifactReproducibilityService = (
       }
 
       const recipe = buildSealedReproducibilityRecipe(provenance)
+      // 调用方没声明时，用记录自带的内容类型推一条：导出时就知道这是文本，却让每次检查都报「未比对」，
+      // 是把「没声明」伪装成「比对不了」。数值比对不推——容差属于作者意图。
+      const declaredComparison =
+        request.declaredComparison ??
+        declaredComparisonFromContentType(recipe.identity.contentType)
       // The recorded scripts come from the persisted execution snapshot (main process only); the plan
       // decides whether the app could replay them, and says what is missing when it could not.
       const replayPlan = planRecipeReexecution({
@@ -187,7 +193,7 @@ export const createArtifactReproducibilityService = (
         const run: ReplayRunResult = options.runReplay
           ? await options.runReplay({
               plan: replayPlan,
-              captureContent: request.declaredComparison !== undefined,
+              captureContent: declaredComparison !== undefined,
               inputs: provenance.evidence.inputs.map((input) => ({
                 filename: input.filename,
                 sha256: input.checksum,
@@ -218,7 +224,7 @@ export const createArtifactReproducibilityService = (
         if (run.state !== 'refused') {
           reexecuted = true
           // 内容比对（声明了才做）：记录侧由 repository 给，产出侧就是刚跑出来的文件内容。
-          const recordedForReplay = request.declaredComparison
+          const recordedForReplay = declaredComparison
             ? ((await options.readRecordedContent?.(
                 { projectId: request.projectId, versionId: request.versionId },
                 REPRODUCIBILITY_MAX_TEXT_BYTES
@@ -246,12 +252,12 @@ export const createArtifactReproducibilityService = (
                 },
                 counterpart: expected,
                 alreadyCompared: comparisons.length,
-                ...(request.declaredComparison && recordedForReplay && producedObservation?.text
+                ...(declaredComparison && recordedForReplay && producedObservation?.text
                   ? {
                       comparison: contentComparison(
                         recordedForReplay,
                         producedObservation,
-                        request.declaredComparison
+                        declaredComparison
                       )
                     }
                   : {})
@@ -261,7 +267,7 @@ export const createArtifactReproducibilityService = (
         }
       } else if (request.reexecute !== true) {
         // 内容比对（声明了才做）：记录侧的内容由 repository 按 versionId 给，配方里没有它。
-        const recorded = request.declaredComparison
+        const recorded = declaredComparison
           ? ((await options.readRecordedContent?.(
               { projectId: request.projectId, versionId: request.versionId },
               REPRODUCIBILITY_MAX_TEXT_BYTES
@@ -276,8 +282,8 @@ export const createArtifactReproducibilityService = (
               observed: { ...observed, filename },
               counterpart: findCounterpart(recipe, filename),
               alreadyCompared: comparisons.length,
-              ...(request.declaredComparison && recorded
-                ? { comparison: contentComparison(recorded, observed, request.declaredComparison) }
+              ...(declaredComparison && recorded
+                ? { comparison: contentComparison(recorded, observed, declaredComparison) }
                 : {})
             })
           )

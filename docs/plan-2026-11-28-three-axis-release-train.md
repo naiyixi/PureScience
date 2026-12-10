@@ -171,6 +171,7 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 | P11-余 | 分析样例走**应用自己的** notebook 通道：bind runtime → `notebook:execute` → 导出案例包 → 判级 | P11 的判级链路已通（`docs/evidence/2026-12-04-analysis-samples-r2.md`），但执行者是环境里的解释器，界面里没有一个能点到的入口 | 真窗口里绑定样例环境、跑 `samples/*/analysis.py`、导出案例包并读到同一级别的判级，才把这条勾掉 |
 | P12 | ~~交互式引文图~~ | **已验收 2026-12-08**：`citation-graph.spec.ts` 26.8s 真窗口走完双向展开 → 重定中心 → 回原记录 | 无（判据已满足） |
 | ~~P11-R1a~~ | ✅ **已修 2026-12-08**：`owner.ts` 转发 `readEnvironment` + `ipc.ts` 从最近工件版本的 provenance 建锁；实机 `package carries environment.json: true`（4081→7845 字节） | 无 | 已满足 |
+| ~~P11-R2~~ | ✅ **2026-12-10 按建议修**：检查侧用记录自带 `content_type` 推比对声明（文本类 → `mode:'text'`，二进制/数值不推）；显式声明仍优先。`reproducibility-service.test.ts` 22 passed（新增「文本自动声明」「PNG 不造比对」两条）。**仍未解**：数值容差须作者声明 | 无（文本类已满足；数值类按设计不推） | 已满足（文本类） |
 | P11-R2a | 包不含重跑输出：`readReproductionOutputs` 同样两层都没人提供（`notes=reproduction-outputs-unavailable`） | 与 R2 证据同一批材料，需先定"哪些输出算重跑证据" | 包 notes 里不再出现 `reproduction-outputs-unavailable` |
 | P16-作业 | K8s / HF Jobs / Ray 各跑一个真作业并回取产物 | 需真集群或免费额度 | 至少 kind/minikube + 本地 Ray 各一条真作业读数 |
 

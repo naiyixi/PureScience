@@ -234,6 +234,27 @@ export type RecordedContent =
   | { state: 'read'; content: string }
   | { state: 'skipped'; reason: 'unavailable' | 'too-large' | 'not-text' | 'read-failed' }
 
+/**
+ * 记录侧自带的内容类型 → 比对声明。导出/封存时就已经知道这份产物是文本还是二进制，把它直接变成
+ * 一条声明，比让每个调用方各写一份「要不要比对」更不容易漏：漏了的结果是 `notCompared>0` 恒成立，
+ * 报告看起来像「没比对」而不是「没声明」。
+ *
+ * 只推导**文本**：数值比对的容差是作者意图的一部分，猜一个容差不是宽容，是伪造一次通过。
+ */
+export const declaredComparisonFromContentType = (
+  contentType: string | undefined
+): DeclaredOutputComparison | undefined => {
+  if (!contentType) return undefined
+  const normalized = contentType.toLowerCase()
+  const textLike =
+    normalized.startsWith('text/') ||
+    normalized.includes('json') ||
+    normalized.includes('xml') ||
+    normalized.includes('yaml') ||
+    normalized.includes('csv')
+  return textLike ? { mode: 'text' } : undefined
+}
+
 export type DeclaredOutputComparison = {
   mode: 'text' | 'numeric'
   /** 数值模式必须给；文本模式忽略。没给就不是「默认宽容」，是「没声明」。 */

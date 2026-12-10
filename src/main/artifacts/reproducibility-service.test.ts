@@ -247,6 +247,53 @@ const harness = (
 describe('createArtifactReproducibilityService', () => {
   // 端到端的那一格：记录侧内容 + 声明容差 → 差别被命名，但判定不放水。
   // 重跑那条路同样要能用容差：产出的内容是 runner 在删除工作目录之前交回来的。
+  // R2 的两格：记录里写着 content_type，就不该让每次检查都退化成「没法比」。
+  it('declares a text comparison from the recorded content type when the caller declares nothing', async () => {
+    const { service } = harness({
+      getVersionProvenance: async () => {
+        const base = provenance()
+        return {
+          ...base,
+          descriptor: { ...base.descriptor, name: 'groups.txt' },
+          evidence: { ...base.evidence, filename: 'groups.txt', content_type: 'text/plain' }
+        }
+      },
+      observeFile: async (path) => ({
+        state: 'observed' as const,
+        path,
+        filename: 'groups.txt',
+        sizeBytes: 8,
+        // 字节不同（同一份文本的另一种编码/行尾），内容比对才是唯一能说「内容一致」的东西。
+        sha256: 'f'.repeat(64),
+        text: { state: 'read' as const, content: 'a,b\n1,2\n' }
+      }),
+      readRecordedContent: async () => ({ state: 'read' as const, content: 'a,b\n1,2\n' })
+    })
+
+    const report = await service.check(request({ reproducedFiles: ['/tmp/groups.txt'] }))
+
+    expect(report.comparisons[0]?.comparison).toMatchObject({ outcome: 'identical' })
+  })
+
+  it('does not invent a comparison for a binary artifact', async () => {
+    // image/png 没有「怎么比」的默认答案 —— 推一条出来就是在替作者宣布两个 PNG 相等。
+    const { service } = harness({
+      observeFile: async (path) => ({
+        state: 'observed' as const,
+        path,
+        filename: 'cos.png',
+        sizeBytes: 8,
+        sha256: 'f'.repeat(64),
+        text: { state: 'read' as const, content: 'binary-ish' }
+      }),
+      readRecordedContent: async () => ({ state: 'skipped' as const, reason: 'not-text' as const })
+    })
+
+    const report = await service.check(request({ reproducedFiles: ['/tmp/cos.png'] }))
+
+    expect(report.comparisons[0]?.comparison).toBeUndefined()
+  })
+
   it('applies a declared tolerance to what the replay itself produced', async () => {
     const { service } = harness({
       runReplay: async () => ({
