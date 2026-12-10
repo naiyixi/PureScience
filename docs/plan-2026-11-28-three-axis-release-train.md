@@ -25,13 +25,13 @@
 | P1 | 内建运行时（PureBio-agent）进入运行时注册区：`AgentFrameworkId` 增 `builtin`、安装面标「已内置·无需下载」、会话可选、九语种文案 | 本轮审计 | L | 设置面板出现内建卡片、会话能选它、跑完一轮有真产物 |
 | P2 | ACP 转录分片合并（hermes / deepseek-harness） | 本轮审计 | M | 同一回合的消息中位长度 ≥60 字符；`agent-adapter-health.py` 不再报 FRAGMENTED |
 | P3 | 失败活动自述原因 + 工具名映射 | 本轮审计 | M | 失败活动 `rawOutput` 非空且含工具名；`Tool activity` 泛化标题清零 |
-| P4 | 镜像 feed 自动化：发版后自动切指针，失败即报警 | N34 缺口 | M | 发版后指针在预算内 = 新版本（实测 38.5 分钟，见 D5）；超预算开去重 issue；6 小时漂移采样；`scripts/check-feed-pointer.sh` 可复跑 |
+| ~~P4~~ | ✅ **自动化在（2026-12-02 起，2026-12-06 演练过报警）**：发版后 dispatch 切指针 + 6 小时漂移采样 + 超预算去重 issue，判据仍由 `scripts/check-feed-pointer.sh` 给。见 `docs/evidence/2026-12-02-mirror-feed-pointer.md`、`2026-12-06-mirror-feed-alert-drill.md`。原判据：发版后指针在预算内 = 新版本（实测 38.5 分钟，见 D5）；超预算开去重 issue；6 小时漂移采样；`scripts/check-feed-pointer.sh` 可复跑 |
 | P5 | 导入侧强制验签（可选「以未验证姿态导入」，状态全程可见） | N13 | M | **2026-12-09 收口**（`docs/evidence/2026-12-09-n13-unverified-import.md`）：篡改包默认被拒 `signature-invalid`；只有请求显式带 `acceptInvalidSignature:true`（面板独立按钮）才落地，记录与横幅仍写 `invalid`；真窗口 `session-package-invalid-signature.spec.ts` 1 passed（`bannerCount=1/invalidCount=1`，不重启即见）。顺带修掉两个真缺陷：预览 IPC 不回传 `packagePath` 导致「导入」按钮永远灰、导入后不发 `session:created` 导致侧栏不出现新会话 |
 | ~~P6~~ | ✅ **2026-12-08 实测**：清单新增 `origin{model, planApproval}`（取自会话文档），一页纸新增"六个问题"六条；真窗口导出 + 独立校验器子进程读到 `3. Which model — e2e-model`、`6. Approvals — plan approval: not recorded`（另两类审批明确写出未随包）。见 `docs/evidence/2026-12-08-p6-audit-page-six-facts.md` | N14 | M | 六项齐；tool-permission/Notebook 风险回执未随包已被页面点名（另立案） |
 | ~~P7~~ | ✅ **2026-12-08 实测**：隔离目录 + `env -i` 跑 `docs/verifying-a-record.md`；应用自导出的 2,500 字节包 `--json`/`--markdown` 双 exit=0、签名 valid；案例包 exit=0、改一字节 exit=1、非包 exit=2。见 `docs/evidence/2026-12-08-p7-standalone-verifier.md` | N15 | S | 已满足（等价 CLI 入口本轮未跑，已在证据里点名） |
-| P8 | 环境 lock 导出 / 还原 | N17 | L | 另一台机器还原成功；缺依赖时明确「不可还原」 |
-| P9 | R1 判定器 | N18 | M | 环境可重建 → R1 徽标真实；不可重建 → 给缺项清单 |
-| P10 | 输出比较器（文件哈希 + 数值容差 + 图表元数据） | N19 | M | 差异出报告，容差内/外的判定各有实机样例 |
+| ~~P8~~ | ✅ **2026-12-08 真窗口收口**：`lock-import.spec.ts` 2 passed (1.7m) —— 导入 → 可删 → 文件真没了；缺依赖时列缺项且不建环境。见 `docs/evidence/2026-12-08-p8-lock-import-closed.md`。原判据：另一台机器还原成功；缺依赖时明确「不可还原」 |
+| ~~P9~~ | ✅ **2026-12-08 真窗口**：`artifact-reproduction-grade.spec.ts` 24.8s —— 给版本判级并说明该级别没证明什么。见 `docs/evidence/2026-12-08-remaining-p-audit.md`。原判据：环境可重建 → R1 徽标真实；不可重建 → 给缺项清单 |
+| P10 | 输出比较器（文件哈希 + 数值容差 + 图表元数据） | N19 | M | ⚠️ **2026-12-10 复核**：引擎/服务/界面/单测都在（`reproduction-comparator.ts`、`reproducibility-service.ts`、`ArtifactReplaySection.tsx`），文本类已按内容类型自动声明（`eb44e2bfa`）；**数值容差没有生产通路** ⇒ 「容差内/外各有实机样例」拿不到，见 §6 P10-余 与 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` |
 | P11 | 三类分析样例端到端 R1 | N20 | M | 描述统计 / 差异表达 / 生存分析各一条真读数 |
 | P12 | 交互式引文图（双向展开、重定中心、回原文献） | N21 | L | 真机点开文献出双向图 |
 | P13 | 图像生成与编辑（落工件版本、可对比回退） | N22 | L | 两个版本可对比并回退 |
@@ -42,7 +42,7 @@
 | P16 | K8s / HF Jobs / Ray 三后端 | N25 | L | 各一个真作业跑完并回取产物 |
 | P16-ray | ✅ **Ray 原语 + 真作业**：`compute/ray-runner.ts`（submit/status/logs/await + 六种失败原因）；ray 2.61.0 装进隔离 env、本机集群起得来（Ray 2.61 需 token，实测踩到）；真读数 `job=raysubmit_PFsiArUzph2kFpcE status=succeeded rows=150`（15.6s），产物按绝对路径读回。单测 8 例。见 `docs/evidence/2026-12-08-p16-ray-real-job.md` | N25 | M | 原语完成，未接调度 |
 | P16-wire | ✅ **Ray 接进调度路径**（2026-12-08）：`ExternalComputeKind` 增 `ray`、sanitize/设置面板/调度器四处一致承认「Ray 不存凭据」（CLI 读自己的 token），`runRayJob` 走 `--working-dir` 提交。真集群读数 `status=success exit=0 artifact=yes marker=ps-ray-dispatch`（25.5s；集群侧 `raysubmit_yt3bfkrmxBB9snLf SUCCEEDED driver_exit_code=0`），该用例的 SSH runner 是抛错替身 ⇒ 确实走 Ray 分支。途中修掉两个自家缺陷：阻塞式 submit（改 `--no-wait`）、状态解析大小写敏感（成功作业被报失败）。见 `docs/evidence/2026-12-08-p16-ray-wired.md` | N25 | M | 设置面板真窗口读数已取（`e2e/certification/external-compute-ray-panel.spec.ts`：从面板加一条 Ray 端点并回读存储，29.0s passed，`credentialId:""`、凭据字段 0 个）；K8s 与 HF Jobs 仍为 0 |
-| P17 | Notebook 内存准入收口（实现已在，缺实机读数） | N27 | S | 超阈值显式告警 + 确认，有实机读数 |
+| ~~P17~~ | ✅ **2026-12-08 真窗口读数已取**：`notebook-memory-pressure.spec.ts` 1.3m —— 受控 seam（`PURESCIENCE_NOTEBOOK_MEMORY_PRESSURE_OVERRIDE=warn`）→ 主进程拒跑 → 对话框等读者 → 点头后同一格真跑出结果；平台读数本身由 `src/main/notebook/memory-pressure.test.ts` 用注入读数覆盖。见 `docs/evidence/2026-12-08-remaining-p-audit.md`。原判据：超阈值显式告警 + 确认，有实机读数 |
 | P18 | 中文临床模板 v1（方案 / 伦理 / 统计分析计划 / 病例系列） | N28 | M | 产出可直接改的文档，带引文占位 |
 | P19 | 三公共 benchmark 子集真跑（原始日志入库） | N29 | M | 可复跑脚本 + 原始日志 + 诚实标注（自跑，非官方排名） |
 | ~~P19~~ | ✅ **2026-12-08 三集真跑**：CMB-Exam 中文临床 30 题三轮 28/26/27（86.7–93.3%）；PubMedQA 30 题（按标签各 10，故意加难）17/30=56.7%（yes 10/10、maybe 2/10）；MMLU college_biology 30 题 29/30=96.7%。每集日志逐条含请求体/响应体原文、`--score-from` 离线可复算、题集与规则进 `benchmarks/`（含哈希）。见 `docs/evidence/2026-12-08-p19-p21-cmb-baseline.md` | N29 | M | 已满足（自跑，非官方排名，注已写在同页） |
@@ -174,6 +174,7 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 | ~~P11-R2~~ | ✅ **2026-12-10 按建议修**：检查侧用记录自带 `content_type` 推比对声明（文本类 → `mode:'text'`，二进制/数值不推）；显式声明仍优先。`reproducibility-service.test.ts` 22 passed（新增「文本自动声明」「PNG 不造比对」两条）。**仍未解**：数值容差须作者声明 | 无（文本类已满足；数值类按设计不推） | 已满足（文本类） |
 | P11-R2a | 包不含重跑输出：`readReproductionOutputs` 同样两层都没人提供（`notes=reproduction-outputs-unavailable`） | 与 R2 证据同一批材料，需先定"哪些输出算重跑证据" | 包 notes 里不再出现 `reproduction-outputs-unavailable` |
 | P16-作业 | K8s / HF Jobs / Ray 各跑一个真作业并回取产物 | 需真集群或免费额度 | 至少 kind/minikube + 本地 Ray 各一条真作业读数 |
+| P10-余 | 数值容差没有生产通路：`declaredComparison` 唯一生产者只推 `text`，`numeric` 在产品里不可达 | 引擎与界面已在，缺「谁来声明」这一层：渲染进程零引用，无对话框/IPC 入口 | 版本页有「比对声明」真入口（模式 + 相对/绝对容差，九语种）→ 真窗口两条读数（容差内 `within-tolerance`、容差外 `different` + `maxDeviation`）；见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` |
 
 ---
 

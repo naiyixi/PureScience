@@ -42,15 +42,28 @@ Error: ENOENT: no such file or directory, open 'D:\tmp\n13-page.txt'
 | `typecheck:node` / `typecheck:web` | **0 / 0** |
 | `eslint --no-cache` 改动文件 | 0 problem（无输出） |
 | `vitest scripts/ci/e2e-portable-writes.test.ts` | **1 file / 3 passed**；同一正则对 `origin/main` 命中 3 处、修复后 0 处 |
-| CI | 本笔推送后的 Nightly 才给 Windows 判据 —— 未取到就是未复核，不用「本机 mac 绿」代替 |
+| CI（`e365db669`，run `48588427762`） | **Verify success**（`1606 files passed / 37 skipped`）、**WFT 8/8 success**、**windows-x64 `electron P0 reading: passed`**（`146 passed / 19 skipped / 1 flaky`，上次红的 P5 spec 本次跑到并绿）；`macos-arm64` cancelled（runner 排队 15 分钟上限）、`macos-x64` failure 在上传产物时 `ENOTFOUND`（runner 网络，产品侧各步 success） |
 
 证据：`docs/evidence/2026-12-10-windows-p0-posix-tmp-write.md`。
 
+### 三之二 队列表同步（只改判定，不动别人的归档口径）
+
+`docs/plan-2026-11-28-three-axis-release-train.md` §1 里四项的**行**还写着待办，而证据早已在（§3.5 快照只写在
+正文里，表格是下一轮取任务时真正读的那一处）：P4（镜像 feed 自动化）、P8（lock 导入）、P9（R1 判定器）、
+P17（Notebook 内存准入，`notebook-memory-pressure.spec.ts` 1.3m 真窗口）已逐条改成 ✅ 并附证据路径。
+**P10 复核后不判 ✅**：引擎/服务/界面/单测都在，文本类已自动声明（`eb44e2bfa`），但 `declaredComparison` 的
+唯一生产者只推 `text`，`numeric` 在产品里不可达 ⇒ 队列判据「容差内/外各有实机样例」拿不到入口，已写成
+队列档 §6 的 **P10-余**（真入口 → 两条真窗口读数），证据 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md`。
+不拿 `session-replay-steps.spec.ts`（步骤回放）来凑这条的 ✅。
+
 ### 四 下一轮第一步
 
-1. 读本笔推送后 Nightly 的 windows-x64 `electron P0 reading`（红则按作业日志继续修，判据含 P5 这条 spec）。
-2. 队列剩余项（P17 内存准入实机读数 / P20 断网安装 / P21 第三方复跑 / P22 全链路 / P18 整份 16 章 / P16 K8s+HF Jobs）
-   按「不需外部条件、连锁最小」取一件；M2 仍卡产品决定不动。
+1. 本笔的 Windows 判据已取到（`electron P0 reading: passed`）。下一个要补的是本 run 没有读数的两格：
+   `macos-arm64` 抢不到机器（cancelled）、`macos-x64` 上传产物 `ENOTFOUND`（runner 网络）—— 都是 runner 侧，
+   等下一趟 run 给读数，别用「其余绿」代替。
+2. 队列剩余项按「不需外部条件、连锁最小」取一件：**P10-余 数值容差真入口**（引擎/界面已在，缺声明面：版本页
+   对话框 + IPC + 九语种 + 两条真窗口读数，判据已写进队列档 §6）是最短的下一件；P20 断网安装、P21 第三方复跑、
+   P16 K8s/HF Jobs 仍卡外部条件；P18 整份 16 章卡回合预算；M2 仍卡产品决定不动。
 3. 具名未办：上一轮记下的台账重复行（N13 同时在「已验收」与「部分」两张表）仍在会话那份文件里，本轮不动他人归档口径。
 
 ## 四百零二、本轮追加（执行器，2026-12-10 20:5x–）—— 上一轮那笔 N8「ask 档真的会问」先落地：rebase 到 `a6960159d`、逐环复跑、推上主干；台账在会话那笔上有一处重复行（不是本笔引入）

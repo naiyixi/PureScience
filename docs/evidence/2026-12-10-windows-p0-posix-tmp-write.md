@@ -58,10 +58,25 @@ npx vitest run scripts/ci/e2e-portable-writes.test.ts   →  1 file / 3 passed (
 ```
 
 同一正则对 `origin/main` 的该 spec 命中 3 处（三段 `writeFileSync('…/tmp/…')`），对本笔修复后 0 处 ——
-即这条守卫确实能抓住它针对的缺陷，而不是空转。
+即这条守卫确实能抓住它针对的缺陷，而不是空转。CI 上这条守卫已被跑到：`Nightly 48588427762` 的 Verify
+日志里有 `e2e-portable-writes.test.ts (3 tests) 3ms`。
+
+## 五之二 推送后的 CI 读数（`e365db669`，run `48588427762`）
+
+| 作业 / 环 | 读数 |
+| --- | --- |
+| `Verify`（lint+typecheck+全量 test+package） | **success**，`Test Files 1606 passed | 37 skipped (1643)` |
+| `Windows Full Test`（run `48588427701`，8 分片） | **8/8 success** |
+| `Build windows-x64` | **success，`electron P0 reading: passed`** —— `146 passed / 19 skipped / 1 flaky (1.1h)`；上次红的 `session-package-invalid-signature.spec.ts` 本次跑到并绿（`[p5] posture banner` 已进日志） |
+| `Build macos-arm64` | **cancelled**（16:40:07Z；runner 15 分钟排队上限，`steps` 未跑）⇒ 本 run 的 mac P0 没有读数 |
+| `Build macos-x64` | **failure**，红因是上传产物时 runner 侧网络：`##[error]Unable to make request: ENOTFOUND`（17:02:47Z，450 MB 传到一半）。产品侧各步 success；该车道本来 `P0_OUTCOME: skipped` |
+
+`1 flaky` 是 `transcript-coalescing.spec.ts:136`（重试通过），与本笔无关，本轮未动它。
 
 ## 六 边界（具名）
 
-- Windows 上的最终判据只能由下一趟 CI 给：本笔推送后的 Nightly 若 windows-x64 仍红，读它自己的作业日志，
-  不以本条「本机 mac 绿」代替。
+- Windows 上的判据已由 CI 自己给出（上面那张表），不是用「本机 mac 绿」代替。
 - 本轮只改 e2e 诊断与一条 CI 守卫，产品代码零改动。
+- macos-x64 的 `ENOTFOUND` 与 macos-arm64 的抢不到机器都没有修 —— 它们是 runner 侧，不是代码；下一趟 run
+  重新给读数，不拿本 run 的「其余绿」当它们绿。
+
