@@ -27,19 +27,6 @@
       ]
     },
     {
-      "id": "N9",
-      "limitation": "用量统计只剩累积 ledger 没人读（请求到界面已接通）",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "用量从请求接到界面：`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`（真窗口读数 Input 1,234 / Output 56 / Total 1,290）；仍缺跨回合累积视图的读者。",
-      "evidence": [
-        "path:e2e/certification/builtin-agent-usage.spec.ts",
-        "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
-        "path:docs/capability-ledger.json"
-      ]
-    },
-    {
       "id": "N10",
       "limitation": "内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数",
       "verdict": "narrowed",

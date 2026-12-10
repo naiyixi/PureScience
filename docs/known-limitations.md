@@ -25,7 +25,6 @@
 | --- | --- | --- | --- | --- |
 | N6 | 最小工具集没有 `fetch` | 收窄 | `fetch` 与 `verify` 都已上岗并有真窗口读数（提交 d03bf3d7a、e0895f3f6）；仍欠与四个外部后端工具面等价的对照矩阵。 | `docs/capability-ledger.json` |
 | N8 | 生产组合的计划与审批档位没接线 | 未变 | 生产组合仍是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方。 | `docs/capability-ledger.json` |
-| N9 | 用量统计只剩累积 ledger 没人读（请求到界面已接通） | 收窄 | 用量从请求接到界面：`stream_options.include_usage` → runner 按步累加 → stop 事件带 `turnUsage`（真窗口读数 Input 1,234 / Output 56 / Total 1,290）；仍缺跨回合累积视图的读者。 | `e2e/certification/builtin-agent-usage.spec.ts`、`docs/evidence/2026-12-08-builtin-turn-usage.md` |
 | N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 收窄 | 开关打开后的窗口路径已有读数（`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；仍缺与四个外部后端互切的矩阵读数。 | `e2e/certification/builtin-agent-usage.spec.ts` |
 | N13 | 没有「验签失败仍可选未验证姿态导入」 | 未变 | 仍没有「验签失败也可以未验证姿态导入」这条路径（`importAnyway` / `proceedUnverified` 零命中）。 | `docs/capability-ledger.json` |
 | N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | 分级仍不落库，R3 仍不可达；本版新增一条实测结论：`request.declaredComparison` 全应用无赋值 ⇒ R2 对任何用户结构上不可达（docs/evidence/2026-12-08-p11r2-bytes-match-gap.md）。 | `docs/capability-ledger.json` |
@@ -37,7 +36,7 @@
 | N31 | 中文临床 benchmark 未公开 | 未变 | 仍无脱敏数据集、判分脚本与公开基线分；仓里的 `benchmarks/*.jsonl` 是跑公共子集的原始日志，不等于本项交付物。 | `docs/capability-ledger.json` |
 | N32 | 全链路验收没有一次贯通读数 | 未变 | 没有一次贯通的真机读数；分段能力里 N30 的断网安装仍未证明、内网升级未做。 | `docs/capability-ledger.json` |
 
-合计：**13 条** —— 7 未变 · 6 收窄 · 0 已修。本表只列仍未验收的条目；复核之后修掉的那一条（N5）已移出，能力台账同时是 ✅。
+合计：**12 条** —— 7 未变 · 5 收窄 · 0 已修。本表只列仍未验收的条目；复核之后已验收的两条（N5、N9）已移出，能力台账同时是 ✅。
 
 ## 二、这一栏不做什么
 
