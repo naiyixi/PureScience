@@ -3266,6 +3266,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'インポート以降変更なし',
   'settings.uninstall': 'アンインストール',
   'settings.uninstallCommand': 'アンインストールコマンド',
+  'settings.switchFrameworkTitle': "{name} に切り替えますか？",
+  'settings.switchFrameworkBody':
+    "同じ会話は別のバックエンドでは再開できないため、切り替えると新しいエージェントセッションが始まります。開いている会話は既存のメッセージを保持し、その記録は {name} に再生されて続きから作業できます（ツールの状態は引き継がれません）。新しい会話は影響を受けません。",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent は外部フレームワークと並び、「エージェント」設定で選びます。ここにあったスイッチは意図的に削除しました。同じ選択に二つの操作があると、片方だけ効いた状態が生まれるためです。",
   'settings.uninstallLeavesManualInstall':
     '自分でインストールしたものは影響を受けません。いつでもここで再インストールできます。',
   'settings.uninstallManagedHint':

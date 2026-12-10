@@ -46,13 +46,12 @@ const SwitchFrameworkDialog = ({
           className={dialogPanelClassName('z-[60] w-[min(440px,calc(100vw-2rem))]')}
         >
           <AlertDialog.Title className={dialogTitleClassName}>
-            Switch to {dialogTargetName}?
+            {t('settings.switchFrameworkTitle', { name: dialogTargetName ?? '' })}
           </AlertDialog.Title>
+          {/* 一整句，不在 JSX 里拼英文残句：上一版把句子拆成「英文前缀 + 一条 i18n 键」，
+              中文界面里就露出半句英文（这是用户看到的那个混合句子）。 */}
           <AlertDialog.Description className={dialogDescriptionClassName}>
-            A conversation can&apos;t be resumed on a different backend, so switching starts a fresh
-            {t('settings.switchStartsFreshSession')}
-            replayed to {dialogTargetName} so it can pick up where you left off (tool state is not
-            carried over). New conversations are unaffected.
+            {t('settings.switchFrameworkBody', { name: dialogTargetName ?? '' })}
           </AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>

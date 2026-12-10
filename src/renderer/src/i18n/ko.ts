@@ -3206,6 +3206,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': '가져온 후 변경 없음',
   'settings.uninstall': '제거',
   'settings.uninstallCommand': '제거 명령',
+  'settings.switchFrameworkTitle': "{name}(으)로 전환할까요?",
+  'settings.switchFrameworkBody':
+    "같은 대화는 다른 백엔드에서 이어갈 수 없으므로, 전환하면 새 에이전트 세션이 시작됩니다. 열려 있는 대화는 기존 메시지를 유지하고, 그 기록은 {name}(으)로 재생되어 이어서 작업할 수 있습니다(도구 상태는 넘어가지 않습니다). 새 대화는 영향을 받지 않습니다.",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent는 이제 외부 프레임워크와 나란히 '에이전트' 설정에서 선택합니다. 여기 있던 스위치는 의도적으로 없앴습니다. 같은 선택에 조작이 둘이면 절반만 적용된 상태가 생깁니다.",
   'settings.uninstallLeavesManualInstall':
     '직접 설치한 버전은 영향을 받지 않습니다. 언제든지 여기에서 다시 설치할 수 있습니다.',
   'settings.uninstallManagedHint':

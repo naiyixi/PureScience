@@ -3363,6 +3363,11 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'Seit dem Import unverändert',
   'settings.uninstall': 'Deinstallieren',
   'settings.uninstallCommand': 'Deinstallationsbefehl',
+  'settings.switchFrameworkTitle': "Zu {name} wechseln?",
+  'settings.switchFrameworkBody':
+    "Ein Gespräch kann auf einem anderen Backend nicht fortgesetzt werden; der Wechsel startet daher eine neue Agent-Sitzung. Offene Gespräche behalten ihre Nachrichten, ihr Verlauf wird an {name} übergeben, damit dort weitergearbeitet werden kann (Tool-Zustand wird nicht übernommen). Neue Gespräche sind nicht betroffen.",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent steht jetzt neben den externen Frameworks und wird in den Agent-Einstellungen gewählt. Der Schalter hier ist bewusst entfallen: zwei Bedienelemente für eine Wahl erzeugen halb angewandte Zustände.",
   'settings.uninstallLeavesManualInstall':
     'Ihre eigene Installation ist nicht betroffen. Sie können sie hier jederzeit neu installieren.',
   'settings.uninstallManagedHint':

@@ -3332,6 +3332,11 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': 'Sin cambios desde la importación',
   'settings.uninstall': 'Desinstalar',
   'settings.uninstallCommand': 'Comando de desinstalación',
+  'settings.switchFrameworkTitle': "¿Cambiar a {name}?",
+  'settings.switchFrameworkBody':
+    "Una conversación no se puede reanudar en otro backend, así que cambiar inicia una sesión de agente nueva. Las conversaciones abiertas conservan sus mensajes y su registro se reproduce en {name} para continuar donde lo dejaste (el estado de las herramientas no se transfiere). Las conversaciones nuevas no se ven afectadas.",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent ahora está junto a los frameworks externos: se elige en los ajustes de Agente. El interruptor que había aquí se ha quitado a propósito: dos controles para una sola elección producen estados a medio aplicar.",
   'settings.uninstallLeavesManualInstall':
     'que hayas instalado tú no se ve afectado. Puedes reinstalarlo aquí en cualquier momento.',
   'settings.uninstallManagedHint':

@@ -208,26 +208,19 @@ describe('GeneralPanel notifications', () => {
     expect(useSettingsStore.getState().notificationsEnabled).toBe(false)
   })
 
-  it('flips the built-in runtime switch and sends the new value to main', async () => {
+  it('no longer offers a built-in runtime switch here — the framework list owns that choice', async () => {
     await act(async () => {
       root.render(<GeneralPanel />)
     })
     await flush()
 
-    const toggle = container.querySelector(
-      '[aria-label="Toggle the built-in runtime"]'
-    ) as HTMLButtonElement | null
-    expect(toggle).not.toBeNull()
-    // Off by default: a fresh install must not reroute sessions on its own.
-    expect(toggle?.getAttribute('data-state')).toBe('unchecked')
-
-    await act(async () => {
-      toggle?.click()
-    })
-    await flush()
-
-    expect(settingsApi.setBuiltinAgent).toHaveBeenCalledWith({ enabled: true, percent: 100 })
-    expect(useSettingsStore.getState().builtinAgent.enabled).toBe(true)
+    // 同一个值曾经有两个开关（这里一个、「智能体」面板的 PureBio-agent 卡片一个），只改一处就会
+    // 出现「开着却不用它」。现在只留面板卡片，这里留一句指向说明，并且不再调 setBuiltinAgent。
+    expect(
+      container.querySelector('[aria-label="Toggle the built-in runtime"]')
+    ).toBeNull()
+    expect(container.querySelector('[data-testid="builtin-agent-moved"]')).not.toBeNull()
+    expect(settingsApi.setBuiltinAgent).not.toHaveBeenCalled()
   })
 })
 

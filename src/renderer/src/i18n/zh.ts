@@ -1793,6 +1793,11 @@ export const zh = {
   'settings.dataFolderUntouched': '你的当前数据文件夹保持不变，因此你可以切换回来。',
   'settings.switchStartsFreshSession':
     '切换会启动全新的智能体会话。打开的对话保留其现有消息，其记录会重放到新后端（新对话不受影响）。',
+  'settings.switchFrameworkTitle': "切换到 {name}？",
+  'settings.switchFrameworkBody':
+    "同一个对话无法在另一个后端上继续，所以切换会启动全新的智能体会话。已打开的对话保留其现有消息，其记录会重放到 {name}，好让它接着你离开的地方继续（工具状态不会带过去）。新对话不受影响。",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent 现在和外部框架并列，在「智能体」设置里选。这里原来的开关已经去掉——同一个选择放两个开关，只会改出「一半生效」的状态。",
   'settings.uninstallLeavesManualInstall': '你自己安装的版本不受影响。你可以随时在这里重新安装。',
   'settings.provenanceUnavailableLegacy': '此旧文件不可用出处信息。',
   'settings.compactingConversation': '正在压缩对话以适配上下文限制…',

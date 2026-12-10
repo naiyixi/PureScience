@@ -3011,6 +3011,11 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.unchangedSinceImport': '自匯入以來未變更',
   'settings.uninstall': '解除安裝',
   'settings.uninstallCommand': '解除安裝指令',
+  'settings.switchFrameworkTitle': "切換到 {name}？",
+  'settings.switchFrameworkBody':
+    "同一個對話無法在另一個後端上繼續，因此切換會啟動全新的智能體會話。已開啟的對話會保留現有訊息，其紀錄會重播到 {name}，讓它接著你離開的地方繼續（工具狀態不會帶過去）。新對話不受影響。",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent 現在和外部框架並列，在「智能體」設定裡選。這裡原本的開關已經移除——同一個選擇放兩個開關，只會改出「一半生效」的狀態。",
   'settings.uninstallLeavesManualInstall': '你自己安裝的版本不受影響。你可以隨時在這裡重新安裝。',
   'settings.uninstallManagedHint':
     '這會移除應用程式下載並管理的 {name} 執行環境。你自己另外安裝的 {name} 不受影響。',

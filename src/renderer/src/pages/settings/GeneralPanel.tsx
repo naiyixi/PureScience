@@ -49,8 +49,6 @@ const GeneralPanel = (): React.JSX.Element => {
   const [cliError, setCliError] = useState<string | undefined>(undefined)
   const notificationsEnabled = useSettingsStore((state) => state.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((state) => state.setNotificationsEnabled)
-  const builtinAgent = useSettingsStore((state) => state.builtinAgent)
-  const setBuiltinAgent = useSettingsStore((state) => state.setBuiltinAgent)
   const useIntent = useSettingsStore((state) => state.useIntent)
   const setUseIntent = useSettingsStore((state) => state.setUseIntent)
   const closePreference = useSettingsStore((state) => state.closePreference)
@@ -350,23 +348,11 @@ const GeneralPanel = (): React.JSX.Element => {
 
         <p className="mt-1 text-xs text-muted-foreground">{t('settings.taskNotificationsHint2')}</p>
 
-        <SettingsRow
-          label={t('settings.builtinAgent')}
-          description={t('settings.builtinAgentHint')}
-        >
-          <div className="flex justify-end">
-            <SettingsToggle
-              enabled={builtinAgent.enabled}
-              aria-label={t('settings.toggleBuiltinAgent')}
-              onToggle={() =>
-                void setBuiltinAgent({
-                  enabled: !builtinAgent.enabled,
-                  percent: builtinAgent.percent
-                })
-              }
-            />
-          </div>
-        </SettingsRow>
+        {/* 这里原本还有一个「内置运行时」开关，和「智能体」面板里那张 PureBio-agent 卡片改的是同一
+            个值 —— 两处各改一半，界面就会出现「开着却不用它」的错觉。选框架只留一个入口。 */}
+        <p className="mt-1 text-xs text-muted-foreground" data-testid="builtin-agent-moved">
+          {t('settings.builtinAgentMovedHint')}
+        </p>
       </SettingsSection>
 
       {/* macOS uses the adaptive build/icon.icon for the installed app and binds its live Dock icon

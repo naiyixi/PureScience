@@ -1914,6 +1914,11 @@ export const en: Record<ZhKey, string> = {
     'Your current data folder is left untouched, so you can switch back.',
   'settings.switchStartsFreshSession':
     'agent session. Open conversations keep their existing messages, and their transcript is carried over). New conversations are unaffected.',
+  'settings.switchFrameworkTitle': "Switch to {name}?",
+  'settings.switchFrameworkBody':
+    "A conversation can't be resumed on a different backend, so switching starts a fresh agent session. Open conversations keep their existing messages, and their record is replayed to {name} so it can pick up where you left off (tool state is not carried over). New conversations are unaffected.",
+  'settings.builtinAgentMovedHint':
+    "PureBio-agent now sits beside the external frameworks: pick it in Agent settings. The switch that used to live here is gone on purpose — two controls for one choice meant half-applied states.",
   'settings.uninstallLeavesManualInstall':
     'installed yourself is not affected. You can reinstall it here at any time.',
   'settings.provenanceUnavailableLegacy': 'Provenance is not available for this legacy file.',

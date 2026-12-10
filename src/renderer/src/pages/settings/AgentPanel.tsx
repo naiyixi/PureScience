@@ -669,10 +669,24 @@ const AgentPanel = ({
         sourceLabel={card.sourceLabel}
         sourceUrl={card.sourceUrl}
         notReadyHint={card.notReadyHint}
-        active={acpFrameworkId ? agentFrameworkId === acpFrameworkId : builtinAgent.enabled}
+        // 只有一个是「正在用的」：内置运行时开着的时候，任何 CLI 卡都不算 активный —— 否则界面上
+        // 两盏灯同时亮，用户只能猜哪一条真的在跑（这正是「必须先选 Claude Code 再开 PureBio」的观感来源）。
+        active={
+          acpFrameworkId
+            ? !builtinAgent.enabled && agentFrameworkId === acpFrameworkId
+            : builtinAgent.enabled
+        }
         onSelect={() => {
           if (acpFrameworkId) {
-            requestSwitch(acpFrameworkId)
+            // 选 CLI 就是「不用内置了」：先把内置关掉再切后端，否则新会话仍然跑在 PureBio-agent 上，
+            // 而界面已经换成 Claude Code —— 那是最坏的一种不一致。
+            const switching = async (): Promise<void> => {
+              if (builtinAgent.enabled) {
+                await setBuiltinAgent({ enabled: false, percent: builtinAgent.percent })
+              }
+              requestSwitch(acpFrameworkId)
+            }
+            void switching()
             return
           }
           void setBuiltinAgent({ enabled: !builtinAgent.enabled, percent: builtinAgent.percent })
