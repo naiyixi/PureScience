@@ -150,6 +150,7 @@ export type AcpRuntimeCallbacks = {
 import type { StructureMeasurement } from '../../shared/structure-measurement'
 import { CancellationToken } from '../agent-runtime/cancellation'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
+import { adoptWorkspaceOutputsForTurn } from './workspace-adoption'
 import type { StructureSelection } from '../../shared/structure-selection'
 import type { NotebookRunRiskReceipt } from '../../shared/notebook'
 
@@ -1192,6 +1193,18 @@ class AcpRuntime {
       try {
         // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
         // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
+        // 内置运行时也开一个产物轮：不开的话，`shell`/`write` 写下的文件没有任何人登记，
+        // 实测内置会话 2 个、产物 0 条、工作区里却躺着文件。
+        const builtinTurnStartedAt = Date.now()
+        const builtinArtifact = this.artifactTurns
+          ? await this.artifactTurns.open({
+              appSessionId: request.sessionId,
+              artifactStorageSessionId: request.sessionId,
+              projectId: this.resolveSessionProjectName(request.sessionId),
+              agentName: 'PureBio-agent',
+              ...(request.provenanceContext ? { provenanceContext: request.provenanceContext } : {})
+            })
+          : undefined
         const result = await runBuiltinTurn({
           sessionId: request.sessionId,
           promptText: this.options.builtinPromptText
@@ -1201,6 +1214,32 @@ class AcpRuntime {
           publish: publishBuiltin,
           token: builtinToken
         })
+        if (builtinArtifact && this.artifactTurns) {
+          // 先对账再封账：封账之后这一轮不再接受写入。框架自己写在 cwd 里的文件在这里被捡回来，
+          // 来源标 workspace-adopted —— 有文件不等于已验证。
+          await adoptWorkspaceOutputsForTurn({
+            turns: this.artifactTurns,
+            sessionId: request.sessionId,
+            cwd:
+              this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
+              this.options.defaultCwd,
+            sinceMs: builtinTurnStartedAt
+          })
+          const publication = await this.artifactTurns.finalize(builtinArtifact)
+          if (publication) {
+            this.pushEvent({
+              kind: 'artifact',
+              level: 'info',
+              sessionId: request.sessionId,
+              title: 'Generated files',
+              runId: publication.runId,
+              promptMessageId: publication.promptMessageId,
+              artifactSessionId: publication.artifactStorageSessionId,
+              artifactClaimId: publication.artifactClaimId,
+              artifacts: publication.artifacts
+            })
+          }
+        }
         // The ACP path ends a turn with a `stop` event, and that event is what settles the run in the
         // renderer and flushes the transcript. A built-in turn that ends silently leaves the session
         // "running" for the rest of its life and never persists — measured on a real window 2026-12-02:

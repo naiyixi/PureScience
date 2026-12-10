@@ -291,6 +291,30 @@ class ArtifactTurnOwner {
     }
   }
 
+  /**
+   * 这一轮里**工具自己**写下的产物（还没封账的那些）。
+   *
+   * 工作区对账需要它：工具写出的文件同样躺在 session 的 cwd 里，扫描器会再次看见它们 ——
+   * 没有这张清单，同一份文件会先由工具登记一次、再被回收登记第二次，产物页出现两条一模一样的版本，
+   * 读起来像「跑了两遍」。
+   */
+  async listTurnOwnedFiles(
+    sessionId: string
+  ): Promise<Array<{ name: string; size: number; checksum?: string }>> {
+    const turn = sessionId ? this.activeTurnsBySession.get(sessionId) : undefined
+    if (!turn || turn.phase !== 'open') return []
+    const files = await this.options.repository.listPendingRunFiles({
+      projectName: turn.projectId,
+      sessionId: turn.artifactStorageSessionId,
+      runId: turn.runId
+    })
+    return files.map((file) => ({
+      name: file.name,
+      size: file.size,
+      ...(file.checksum === undefined ? {} : { checksum: file.checksum })
+    }))
+  }
+
   writeForActiveTurn(sessionId: string, input: ArtifactTurnWriteInput): Promise<ArtifactFile> {
     const turn = sessionId ? this.activeTurnsBySession.get(sessionId) : undefined
     if (!turn || turn.phase !== 'open') {

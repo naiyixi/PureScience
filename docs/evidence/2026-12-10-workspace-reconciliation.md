@@ -43,11 +43,30 @@ $ NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit -p tsconfig.node.json 
 钉住的行为：窗口内文件被捡、窗口外不捡、相对路径进报告、`node_modules/.git` 不扫、已登记不重复、
 预算截断要上报、超大文件跳过、超总量停止、`image/png` 不当文本、压平后的名字能落盘（`kind: 'workspace-adopted'` 实测可写）。
 
-## 仍然缺的那一格（不许当成已验）
+## 真窗口读数（2026-12-10 补上）
 
-**没有真窗口验证**：以上是单测与类型检查。真实链路（起应用 → 用 hermes 或 deepseek-harness 跑一轮写文件的对话 →
-产物页出现 N 条、`kind` 为 `workspace-adopted`、定级仍显示未验证）尚未跑。这一步需要构建 e2e 并起真窗口，
-下一条就做；在那之前这条只能算「代码接通、未实测」。
+第一版只接在 ACP 的 `publishArtifact` 上，真窗口一跑就露馅：文件确实被 `shell` 写进了会话工作区（28 字节，
+在测试进程里读回来比对过），**产物页 0 行**。原因不是扫描器，是**内置运行时根本不进 ACP 的 prompt 工作流**，
+它从不开产物轮，所以 `publishArtifact` 从来不会被调用 —— 这也解释了内置会话 2 个、产物 0 条。
+
+补法：`runtime.ts` 的内置分支自己开产物轮（`artifactTurns.open`）、跑完先对账再 `finalize`、再推 `artifact` 事件；
+对账逻辑抽成 `src/main/acp/workspace-adoption.ts`，ACP 与内置两条路径共用一份。
+
+```
+$ npx playwright test e2e/certification/workspace-adoption.spec.ts
+[adoption] cwd=/var/folders/…/workspaces/317e77c5-… bytes=28
+[adoption] artifact rows for adopted-report.csv: 1
+  ✓  1 … › a file the runtime wrote with its own shell is adopted into the artifact account, once (1.1m)
+spec=0
+```
+
+三格都成立：①文件真在工作区（字节比对）②界面出现该文件的一行产物（此前一行都没有）③只有一行（工具写与回收不重复登记）。
+
+## 仍然缺的两格（写明白）
+
+- `kind: 'workspace-adopted'` 目前**没有在界面上显示**：它落在版本元数据里（单测验证），产物页读起来与工具写的版本
+  一样。要显示它得动产物页与定级页的文案，属于产品口径，未擅自加。
+- 只覆盖了内置运行时这一条真窗口路径；hermes / deepseek-harness 走 ACP 那条，逻辑同一份，但没有各自的真窗口读数。
 
 另外两条设计上的必守事项，写在这里防止后来者踩：
 

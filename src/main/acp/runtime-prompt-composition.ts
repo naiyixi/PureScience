@@ -1,7 +1,6 @@
 import type { AcpPromptRequest } from '../../shared/acp'
 import { answerLanguageDirective } from '../../shared/answer-language'
 import { turnLocationDirective } from '../../shared/turn-location'
-import { readFile } from 'node:fs/promises'
 import type { ArtifactTurnHandle } from './artifact-turn-owner'
 import { AcpContextCompactionWorkflow } from './context-compaction-workflow'
 import { touchTurnSilenceWatchdog } from './turn-silence-watchdog'
@@ -20,11 +19,7 @@ import type { AcpRuntimeBaseOwners } from './runtime-base-composition'
 import type { AcpRuntimeSessionOwners } from './runtime-session-composition'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { runFunctionModelSkillSelection } from '../settings/function-model-skill-selection'
-import {
-  inferArtifactMimeType,
-  isTextArtifactPath,
-  scanWorkspaceForReconciliation
-} from '../artifacts/workspace-reconciliation'
+import { adoptWorkspaceOutputsForTurn } from './workspace-adoption'
 
 type AcpRuntimePromptReloadHost = Readonly<{
   disconnect: AcpPromptTurnWorkflowOptions['disconnectForReload']
@@ -213,43 +208,12 @@ const composeAcpRuntimePromptOwners = (
   const adoptWorkspaceOutputs = async (sessionId: string): Promise<void> => {
     const turns = base.artifactTurns
     if (!turns) return
-    const cwd = sessionCwd(sessionId)
-    const sinceMs = turnOpenedAtMs.get(sessionId)
-    if (!cwd || sinceMs === undefined) return
-
-    const scan = await scanWorkspaceForReconciliation({ cwd, sinceMs })
-    for (const candidate of scan.candidates) {
-      let content: string
-      let encoding: 'utf8' | 'base64'
-      try {
-        const bytes = await readFile(candidate.path)
-        if (isTextArtifactPath(candidate.path)) {
-          content = bytes.toString('utf8')
-          encoding = 'utf8'
-        } else {
-          content = bytes.toString('base64')
-          encoding = 'base64'
-        }
-      } catch {
-        // 读不出来的文件不登记，也不静默：跳过就是跳过，报告里由 scan.skipped.unreadable 记着。
-        continue
-      }
-      await turns.writeForActiveTurn(sessionId, {
-        filename: candidate.filename,
-        content,
-        mimeType: inferArtifactMimeType(candidate.path),
-        encoding,
-        kind: 'workspace-adopted'
-      })
-    }
-    if (scan.candidates.length > 0) {
-      console.info('[artifacts] adopted workspace outputs for this turn', {
-        sessionId,
-        adopted: scan.candidates.length,
-        skipped: scan.skipped,
-        truncated: scan.truncated
-      })
-    }
+    await adoptWorkspaceOutputsForTurn({
+      turns,
+      sessionId,
+      cwd: sessionCwd(sessionId),
+      sinceMs: turnOpenedAtMs.get(sessionId)
+    })
   }
   const publishArtifact = async (
     sessionId: string,
