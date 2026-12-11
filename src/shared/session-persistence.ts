@@ -29,10 +29,8 @@ import {
   type PermissionProfileId
 } from './permission-profiles'
 import {
-  isAgentFrameworkId,
   isAgentRuntimeId,
   toAgentFrameworkId,
-  type AgentFrameworkId,
   type AgentRuntimeId
 } from './settings'
 import { sanitizeActivityGroupTitle } from './activity-groups'
@@ -1562,13 +1560,14 @@ const sanitizeConversationGraph = (
         if (!isRecord(candidate)) return []
         const id = asString(candidate.id)
         const agentFrameId = asString(candidate.agentFrameId)
-        const frameworkId = asString(candidate.frameworkId) as AgentFrameworkId | undefined
+        // 运行时身份（含内置循环），不是 ACP 框架身份：只认 isAgentFrameworkId 会把 builtin 段整条丢掉。
+        const frameworkId = asString(candidate.frameworkId) as AgentRuntimeId | undefined
         const startedAt = asNumber(candidate.startedAt)
         if (
           !id ||
           !agentFrameId ||
           !frameworkId ||
-          !isAgentFrameworkId(frameworkId) ||
+          !isAgentRuntimeId(frameworkId) ||
           startedAt === undefined
         ) {
           return []

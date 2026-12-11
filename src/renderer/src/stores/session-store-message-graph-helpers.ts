@@ -10,7 +10,7 @@ const isBeforeTimelineItem = (
   message: { sortIndex?: number }
 ): boolean => activity.sortIndex < (message.sortIndex ?? 0)
 import type { MessagePart } from '../../../shared/session-persistence'
-import { toAgentFrameworkId, type AgentRuntimeId } from '../../../shared/settings'
+import type { AgentRuntimeId } from '../../../shared/settings'
 import type { ConversationAnnotation } from '../../../shared/annotations'
 import {
   sanitizeActivityGroup,
@@ -119,7 +119,7 @@ export const projectSessionGraph = (
     createLinearConversationGraph({
       sessionId: session.id,
       messages: session.messages.map(stripTransientMessageState),
-      frameworkId: toAgentFrameworkId(frameworkId),
+      frameworkId,
       backendId: session.agentBackendId,
       model: session.agentModel,
       createdAt: session.createdAt,
@@ -127,7 +127,7 @@ export const projectSessionGraph = (
     })
   const withSegment = ensureConversationRuntimeSegment(initial, {
     id: runtimeSegmentId,
-    frameworkId: toAgentFrameworkId(frameworkId) ?? 'claude-code',
+    frameworkId,
     backendId,
     model,
     startedAt: now

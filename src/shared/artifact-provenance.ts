@@ -7,7 +7,7 @@ import type {
   NotebookRunInputFile,
   NotebookRunStatus
 } from './notebook'
-import type { AgentFrameworkId } from './settings'
+import type { AgentRuntimeId } from './settings'
 import type { StructureMeasurement } from './structure-measurement'
 import type { StructureSelection } from './structure-selection'
 import type { FigureDerivationObservation, FigureDerivationStatus } from './figure-observation'
@@ -563,7 +563,8 @@ export type ProvenanceMessage = {
   createdAt: number
   hasOmittedMedia?: boolean
   agentAttribution?: {
-    frameworkId: AgentFrameworkId
+    // Runtime identity (built-in loop included), matching the runtime segment it is read from.
+    frameworkId: AgentRuntimeId
     agentName?: string
     model?: string
   }

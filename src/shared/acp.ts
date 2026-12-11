@@ -534,9 +534,6 @@ export type AcpRuntimeEvent = {
   // footer and token panel credit the wrong agent. Main is the only side that knows, so it says it here.
   frameworkId?: string
   backendId?: string
-  // Display name of the runtime that served the turn. The built-in loop has no `AgentFrameworkId`
-  // (that union is "can spawn an ACP process"), so its name travels here instead.
-  agentName?: string
   artifactSessionId?: string
   artifactClaimId?: string
   artifacts?: ArtifactFile[]

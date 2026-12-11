@@ -1,4 +1,4 @@
-import type { AgentFrameworkId } from './settings'
+import type { AgentRuntimeId } from './settings'
 import type {
   PersistedActivityGroup,
   PersistedChatMessage,
@@ -8,7 +8,8 @@ import type {
 export type PersistedRuntimeSegment = {
   id: string
   agentFrameId: string
-  frameworkId: AgentFrameworkId
+  // 运行时身份，不是 ACP 框架身份：内置循环（builtin）也在这一列里。
+  frameworkId: AgentRuntimeId
   backendId?: string
   agentName?: string
   model?: string
@@ -79,7 +80,7 @@ export type PersistedConversationGraph = {
 export type ConversationGraphSeed = {
   sessionId: string
   messages: PersistedChatMessage[]
-  frameworkId?: AgentFrameworkId
+  frameworkId?: AgentRuntimeId
   backendId?: string
   model?: string
   createdAt: number
@@ -544,7 +545,7 @@ export const ensureConversationRuntimeSegment = (
   graph: PersistedConversationGraph,
   input: {
     id: string
-    frameworkId: AgentFrameworkId
+    frameworkId: AgentRuntimeId
     backendId?: string
     model?: string
     startedAt: number

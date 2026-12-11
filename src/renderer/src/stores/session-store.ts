@@ -54,8 +54,7 @@ type SessionStore = SessionStoreData &
     labelRuntimeOwner: (
       sessionId: string,
       agentFrameworkId: AgentRuntimeId,
-      agentBackendId?: PersistedChatSession['agentBackendId'],
-      agentName?: string
+      agentBackendId?: PersistedChatSession['agentBackendId']
     ) => void
     markResumed: (
       sessionId: string,
@@ -157,22 +156,18 @@ export const useSessionStore = create<SessionStore>((rawSet, get) => {
     // Records who actually served the last turn. The session is created from the settings selector, which
     // cannot express the built-in runtime, so a PureBio session used to keep `claude-code` on its face and
     // in the usage panel. Only the two identity fields move: status/error belong to the run projection.
-    labelRuntimeOwner: (sessionId, agentFrameworkId, agentBackendId, agentName) => {
+    labelRuntimeOwner: (sessionId, agentFrameworkId, agentBackendId) => {
       set((state) => {
         const session = state.sessions.find((item) => item.id === sessionId)
         if (!session) return state
-        // 早退条件不能只看身份：`agentName` 是后到的（内置运行时的名字不在框架联合里），
-        // 上一版在这里直接 return，于是会话标签对了、Segment 却永远拿不到名字。
         if (
           session.agentFrameworkId === agentFrameworkId &&
-          (agentBackendId === undefined || session.agentBackendId === agentBackendId) &&
-          agentName === undefined
+          (agentBackendId === undefined || session.agentBackendId === agentBackendId)
         ) {
           return state
         }
         // 会话标签是一半，另一半是**这一轮所在的 Runtime Segment**：用量脚注读的是 segment，不是会话。
-        // 内置运行时不在 AgentFrameworkId 联合里（那是「拉起 ACP 进程」的名单），所以它的名字记在
-        // `agentName` 上；segment 的 frameworkId 保持原样，避免伪造一个不存在的框架。
+        // Segment 的 frameworkId 就是运行时身份（含 builtin），所以这里把两处一起改，避免会话说 A、脚注说 B。
         const relabelSegments = (segments: PersistedRuntimeSegment[]): PersistedRuntimeSegment[] => {
           if (segments.length === 0) return segments
           const newestIndex = segments.reduce(
@@ -184,8 +179,8 @@ export const useSessionStore = create<SessionStore>((rawSet, get) => {
             index === newestIndex
               ? {
                   ...segment,
-                  ...(agentBackendId === undefined ? {} : { backendId: agentBackendId }),
-                  ...(agentName === undefined ? {} : { agentName })
+                  frameworkId: agentFrameworkId,
+                  ...(agentBackendId === undefined ? {} : { backendId: agentBackendId })
                 }
               : segment
           )

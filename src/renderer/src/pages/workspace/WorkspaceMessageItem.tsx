@@ -42,6 +42,10 @@ import {
   Pencil
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FocusEvent } from 'react'
+import {
+  BUILTIN_AGENT_RUNTIME_ID,
+  isAgentFrameworkId
+} from '../../../../shared/settings'
 import type { ArtifactPreviewResult } from '../../../../shared/artifacts'
 import type { ProvenanceMessagePart } from '../../../../shared/artifact-provenance'
 import type { AcpTurnTokenUsage } from '../../../../shared/acp'
@@ -200,11 +204,12 @@ const TurnTokenUsage = ({
   const providers = useSettingsStore((state) =>
     open && runtimeIdentity ? state.providers : undefined
   )
-  // The built-in runtime has no framework id to look up, so its recorded name wins; a framework the
-  // settings list knows still renders its own display name and icon.
+  // `builtin` is a runtime, not an ACP framework, so it is not in the settings list — name it from the
+  // catalog entry the runtime picker uses. Frameworks the list knows still render their own display name.
   const frameworkName =
-    runtimeIdentity?.agentName ??
-    frameworks?.find((framework) => framework.id === runtimeIdentity?.frameworkId)?.displayName
+    runtimeIdentity?.frameworkId === BUILTIN_AGENT_RUNTIME_ID
+      ? t('settings.agentBuiltinRuntimeName')
+      : frameworks?.find((framework) => framework.id === runtimeIdentity?.frameworkId)?.displayName
   const providerId = resolveSessionProviderId(runtimeIdentity?.backendId)
   const provider = providers?.find((candidate) => candidate.id === providerId)
   const kindKey = provider ? providerKindKey(provider.type, provider.vendorId) : undefined
@@ -346,9 +351,9 @@ const TurnTokenUsage = ({
                     title={t('aria.agentFramework').replace('{name}', frameworkName)}
                     className="inline-flex size-5 items-center justify-center rounded-full border border-border bg-background"
                   >
-                    {runtimeIdentity?.agentName || !runtimeIdentity?.frameworkId ? null : (
+                    {runtimeIdentity?.frameworkId && isAgentFrameworkId(runtimeIdentity.frameworkId) ? (
                       <AgentFrameworkIcon frameworkId={runtimeIdentity.frameworkId} size={12} />
-                    )}
+                    ) : null}
                   </span>
                 ) : null}
                 {provider && kindKey ? (

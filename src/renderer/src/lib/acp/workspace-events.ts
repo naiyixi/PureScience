@@ -630,9 +630,7 @@ const applyWorkspaceRuntimeEvent = async (
     // 于是它一直挂着 CLI 的名字 —— 会话标题与用量记账都跟着错。
     const servedBy = event.frameworkId
     if (servedBy && isAgentRuntimeId(servedBy)) {
-      useSessionStore
-        .getState()
-        .labelRuntimeOwner(event.sessionId, servedBy, event.backendId, event.agentName)
+      useSessionStore.getState().labelRuntimeOwner(event.sessionId, servedBy, event.backendId)
     }
     activityGroupToolCallIdsBySession.delete(event.sessionId)
     const deferredArtifacts = deferredArtifactEventsBySession.get(event.sessionId)

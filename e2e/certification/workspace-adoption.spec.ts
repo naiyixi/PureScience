@@ -211,6 +211,19 @@ test('a file the runtime wrote with its own shell is adopted into the artifact a
     console.log(`[adoption] persisted framework ids: ${JSON.stringify(catalogFrameworks.frameworks)}`)
     expect(catalogFrameworks.frameworks).toContain('builtin')
 
+    // 5) 这一轮的 Runtime Segment 也必须记成 builtin：用量脚注读的是 segment，不是会话。
+    //    目录层（listCatalog）不带 graph，所以从文档层（loadAll）回读。
+    const segmentOwners = await page.evaluate(async () => {
+      const bridge = globalThis as unknown as {
+        api: { sessions: { loadAll: () => Promise<unknown> } }
+      }
+      const text = JSON.stringify(await bridge.api.sessions.loadAll())
+      return [...text.matchAll(/"frameworkId":"([^"]+)"/g)].map((match) => match[1])
+    })
+    console.log(`[adoption] segment framework ids: ${JSON.stringify(segmentOwners)}`)
+    expect(segmentOwners).toContain('builtin')
+
+
 
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))

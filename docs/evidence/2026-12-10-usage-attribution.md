@@ -1,57 +1,66 @@
-# 会话归属与用量记名：真实读数的一半（2026-12-10）
+# 运行时记名：Segment 的框架字段放宽到运行时身份（2026-12-10，第 2 版）
 
-## 用户报的现象
+## 现象与根因（读数的结论，不是猜测）
 
-「用 PureBio（内置运行时）跑，Usage 却显示 Claude Code。」
+用户报：「用 PureBio（内置运行时）跑，Usage 显示 Claude Code。」
 
-## 读到的实情（三级）
+根因不在界面文案，在**数据契约**：`PersistedRuntimeSegment.frameworkId` 的类型是 `AgentFrameworkId`，
+而这个联合的语义是「能拉起一个 ACP 进程」，**按设计不含 `builtin`**。于是内置那一轮在建 Segment 时
+被折回 `toAgentFrameworkId('builtin') ?? 'claude-code'`，脚注读到的就是 `claude-code`。
 
-| 层 | 谁在记 | 实测结论 |
-| --- | --- | --- |
-| 会话目录 `catalog.agentFrameworkId` | 主进程落盘的会话文件 | **已经是 `builtin`**（e2e 真窗口：`persisted framework ids: ["builtin"]`） |
-| Runtime Segment `frameworkId` / `agentName` | `synchronizeSessionGraph` 在发送时建 | `listCatalog` 不含 Segment（目录层）；`loadAll` 里也读不到 `agentName` |
-| 用量脚注 | 读 Segment，不读会话 | 代码里 Segment 的 `frameworkId` 类型是 `AgentFrameworkId`，**该联合按设计不含 `builtin`** |
+真窗口读数（同一 spec，只换构建）：
 
-关键反证：把 `labelRuntimeOwner` 的调用改成 `if (false && …)` 重新构建后，会话目录**仍然是 `builtin`**。
-也就是说会话标签本来就不是错的，用户看到的名字来自别处 —— 我原先的假设（新会话被写成 `claude-code`）被读数否掉。
+```
+改前： [adoption] segment framework ids: ["opencode","claude-code"]
+改后： [adoption] segment framework ids: ["opencode","builtin"]
+```
 
-## 这一版实际改了什么
+## 第一版错在哪（留档，避免重犯）
 
-1. `AcpRuntimeEvent` 增加 `frameworkId` / `backendId` / `agentName`；内置分支的 `stop` 事件带上
-   `builtin` / `builtin` / `PureBio-agent`。
-2. `session-store` 新增 `labelRuntimeOwner(sessionId, frameworkId, backendId, agentName)`：
-   只改身份字段，不碰 `status` / `interrupted`（单测钉住）；并把最新一个 Runtime Segment 标上后端与名字。
-3. 用量脚注优先显示 `agentName`（内置运行时没有可查的框架 id），有框架 id 时照旧用框架显示名与图标。
-4. e2e `workspace-adoption.spec.ts` 增加第四条断言：会话目录里落盘的归属必须是 `builtin`。
+第一版走的是「给事件加 `agentName`、脚注优先显示它」，并且把会话级归属当成根因。两条都被读数否掉：
+
+- 把 `labelRuntimeOwner` 的调用改成 `if (false && …)` 重新构建，会话目录**仍然是 `builtin`**
+  → 会话标签本来就不是错的；
+- 写进 Segment 的 `agentName` **从未落盘**（`loadAll` 里永远是 `[]`）→ 因为每次消息变更
+  `projectSessionGraph` 都会重建 Segment，它没有 `agentName` 入口，写进去的那份被覆盖。
+
+## 这一版的做法（按用户拍板：放宽契约，而不是补显示名）
+
+1. `PersistedRuntimeSegment.frameworkId`、`ConversationGraphSeed.frameworkId`、
+   `ensureConversationRuntimeSegment` 入参：`AgentFrameworkId` → `AgentRuntimeId`。
+2. **校验同步放宽**：`session-persistence.ts` 读回 Segment 时改用 `isAgentRuntimeId`，否则写进去的
+   `builtin` 段会在下次加载时被静默丢弃（「类型放宽了、校验没放」是最容易漏的半截）。
+3. 投影不再折回：`projectSessionGraph` 直接把自己的 `frameworkId` 交给
+   `createLinearConversationGraph` / `ensureConversationRuntimeSegment`，删掉两处
+   `toAgentFrameworkId(...) ?? 'claude-code'`。
+4. 产物溯源同口径：`ProvenanceMessage.agentAttribution.frameworkId` 改为 `AgentRuntimeId`
+   （它读的就是 Segment，不该比来源更窄）。
+5. 脚注显示：`builtin` 不是 ACP 框架、不在 `agentFrameworks` 列表里，改用运行时选择器同一份名字
+   （`settings.agentBuiltinRuntimeName`）；只有 `isAgentFrameworkId` 才画框架图标。
+6. `labelRuntimeOwner` 同时改 Segment 的 `frameworkId`，会话与脚注不可能各说一套。
 
 ## 读数
 
-```
-$ npx vitest run src/renderer/src/stores/session-store.test.ts src/renderer/src/pages/workspace/WorkspaceMessageItem
-Tests  143 passed (143)
+| 结论 | 命令 | 输出 |
+| --- | --- | --- |
+| Segment 落盘为 `builtin` | `npx playwright test e2e/certification/workspace-adoption.spec.ts` | `segment framework ids: ["opencode","builtin"]` / `✓ 1 passed` / `spec=0` |
+| 同一断言改前会红 | 同上（旧构建） | `Expected value: "builtin" / Received array: ["opencode","claude-code"]` |
+| 会话目录归属 | 同上 | `persisted framework ids: ["builtin"]` |
+| 产物对账仍只记一次 | 同上 | `artifact rows for adopted-report.csv: 1` |
+| 类型（主进程 + 渲染层） | `tsc -p tsconfig.node.json` / `-p tsconfig.web.json` | 0 错误 |
+| 单测 | `vitest run src/main/acp src/main/artifacts …/session-store.test.ts …/WorkspaceMessageItem src/shared` | `3912 passed` |
 
-$ npx playwright test e2e/certification/workspace-adoption.spec.ts
-[adoption] artifact rows for adopted-report.csv: 1
-[adoption] persisted framework ids: ["builtin"]
-  ✓ 1 … (19.7s)   spec=0
-```
+## 缺的那一格（明写，不算完成）
 
-类型：`tsc -p tsconfig.web.json` / `tsc -p tsconfig.node.json` 均 0 错误。
+**「脚注上确实写着 PureBio」没有真窗口读数。** 加过一条点开用量气泡、读
+`[data-slot="turn-runtime-framework"]` 的 `aria-label` 的断言，实测读到
+`Agent framework: OpenCode`——不是内置那一轮的名字，而是**同一窗口里另一条消息**的（e2e 窗口里
+fixture 先建了一个会话，DOM 里两份消息列表都在）。
 
-## 没做成的那一格（不许当成已修）
+这条断言没能证明任何东西，已删除。要把它做成可判的，需要先把「当前会话的消息容器」限定住
+（或让 fixture 只留一个会话），这是下一步，不是本版内容。
 
-**Segment 上的 `agentName` 落不了盘**：写了一条「`loadAll` 里必须出现 `PureBio-agent`」的断言，
-在当前构建上**红**（`segment agent names: []`），改完再跑**还是红**。两次都红说明问题不在我改的那一行：
+## 现在能说与不能说
 
-- 可能一：`stop` 事件里的新字段没到达渲染层的处理函数（这条路径的事件可能不是由 `workspace-events`
-  处理的，或另有规范化把未知字段丢掉）；
-- 可能二：Segment 在持久化时被 `synchronizeSessionGraph` 重新算了一遍，我改的那份被覆盖。
-
-两种都要单独定位（各需一次真窗口读数），所以这条断言已从 spec 中撤掉 —— 留着一条永远红的断言等于
-把「没验证」伪装成「已覆盖」。
-
-## 结论
-
-- 会话级归属：**已达标**（真窗口读数）。
-- 用量脚注显示：**改了一半**（代码 + 单测在，真窗口没有绿读数；用户抱怨的那一处是否因此变好，未证明）。
-- 下一步：先定位 `stop` 事件在渲染层的实际入口，或确认 Segment 是否被重建覆盖；定位后再补一条能红的断言。
+- 能说：这一轮在**落盘数据**里被记成 `builtin`（Segment 与会话两处），改前是 `claude-code`。
+- 不能说：界面脚注已经显示 PureBio —— 显示映射改好了，但没有真窗口读数。
