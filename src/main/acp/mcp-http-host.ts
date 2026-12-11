@@ -5,6 +5,7 @@ import type { McpServer as ModelContextProtocolServer } from '@modelcontextproto
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 
 import { createArtifactMcpServer, type ArtifactMcpEnvironment } from '../artifacts/mcp-server'
+import { createChemistryMcpServer } from '../chemistry/mcp-server'
 import { ArtifactRepository } from '../artifacts/repository'
 import { createNotebookMcpServer, type NotebookMcpEnvironment } from '../notebook/mcp-server'
 import {
@@ -84,12 +85,17 @@ const SERVER_KINDS = [
   'annotation',
   'pdf',
   'knowledge',
-  'figure'
+  'figure',
+  'chemistry'
 ] as const
 type ServerKind = (typeof SERVER_KINDS)[number]
 
 const isServerKind = (value: string): value is ServerKind =>
   (SERVER_KINDS as readonly string[]).includes(value)
+
+// Chemistry is hosted in-process over HTTP as well: the only thing it needs per session is the interpreter
+// that carries RDKit, so the "environment" is a path.
+export type ChemistryMcpEnvironment = { pythonPath?: string }
 
 // The per-session environment registered for each kind, used to build a fresh MCP server per request.
 type SessionEntry = {
@@ -107,6 +113,8 @@ type SessionEntry = {
   pdf?: PdfMcpEnvironment
   knowledge?: KnowledgeMcpEnvironment
   figure?: FigureMcpEnvironment
+  // Chemistry needs no RPC back into the app: the environment is just which interpreter carries RDKit.
+  chemistry?: ChemistryMcpEnvironment
 }
 
 // Reads and JSON-parses a POST body so it can be handed to the transport as a pre-parsed payload.
@@ -276,6 +284,12 @@ class AgentMcpHttpHost {
     this.sessions.set(routingId, entry)
   }
 
+  registerChemistry(routingId: string, environment: ChemistryMcpEnvironment): void {
+    const entry = this.sessions.get(routingId) ?? {}
+    entry.chemistry = environment
+    this.sessions.set(routingId, entry)
+  }
+
   // Drops a routing id's registered environments once its session is gone.
   unregister(routingId: string): void {
     this.sessions.delete(routingId)
@@ -370,6 +384,11 @@ class AgentMcpHttpHost {
     if (kind === 'figure') {
       if (!entry.figure) return undefined
       return createFigureMcpServerForEnvironment(entry.figure)
+    }
+
+    if (kind === 'chemistry') {
+      if (!entry.chemistry) return undefined
+      return createChemistryMcpServer(entry.chemistry)
     }
 
     if (kind !== 'skill-import') return undefined

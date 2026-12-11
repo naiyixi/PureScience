@@ -163,6 +163,7 @@ type SessionCapabilityRoutingIds = Readonly<{
   knowledge: string
   figure: string
   query: string
+  chemistry: string
 }>
 
 export type SessionCapabilityArtifactOptions = {
@@ -742,7 +743,8 @@ export class AcpSessionCapabilityOwner {
         pdf: this.options.pdf ? stableAppSessionId : '',
         knowledge: this.options.knowledge ? stableAppSessionId : '',
         figure: this.options.figure ? stableAppSessionId : '',
-        query: this.options.query ? stableAppSessionId : ''
+        query: this.options.query ? stableAppSessionId : '',
+        chemistry: this.options.chemistry ? stableAppSessionId : ''
       })
     }
 
@@ -796,7 +798,8 @@ export class AcpSessionCapabilityOwner {
       figure: this.options.figure
         ? `figure-session-${timestamp}-${this.figureSessionSequence}`
         : '',
-      query: this.options.query ? `query-session-${timestamp}-${this.querySessionSequence}` : ''
+      query: this.options.query ? `query-session-${timestamp}-${this.querySessionSequence}` : '',
+      chemistry: this.options.chemistry ? `chemistry-session-${timestamp}` : ''
     })
   }
 
@@ -1964,6 +1967,21 @@ export class AcpSessionCapabilityOwner {
           headers: [authHeader]
         })
       }
+    }
+    // Hosted in-process rather than spawned: the HTTP transport must not serve fewer capabilities than the
+    // stdio one (mcp-transport-parity), and this server needs nothing but an interpreter path.
+    if (enabled.chemistry && this.options.chemistry && this.canPublishHttpRoute(request)) {
+      host.registerChemistry(request.routingIds.chemistry, {
+        ...(this.options.chemistry.pythonPath
+          ? { pythonPath: this.options.chemistry.pythonPath }
+          : {})
+      })
+      servers.push({
+        type: 'http',
+        name: CHEMISTRY_MCP_SERVER_NAME,
+        url: host.urlFor('chemistry', request.routingIds.chemistry),
+        headers: [authHeader]
+      })
     }
     return servers
   }

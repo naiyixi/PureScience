@@ -106,17 +106,21 @@ const probeHasRdkit = async ({ command, baseArgs }: ChemPythonCommand): Promise<
   }
 }
 
-// Resolved once per process: probing spawns a Python interpreter, and the MCP server answers many calls.
-let cachedInterpreter: ChemPythonCommand | null = null
+// One resolved interpreter per explicit path (the stdio child uses the env var, the in-process HTTP host
+// passes the managed runtime's path per registration): probing spawns a Python interpreter, and a server
+// answers many calls.
+const interpreterCache = new Map<string, ChemPythonCommand>()
 
 export const resolveChemPython = async (
   platform: NodeJS.Platform = process.platform,
   explicit: string | undefined = process.env.PURESCIENCE_CHEM_PYTHON
 ): Promise<ChemPythonCommand | null> => {
-  if (cachedInterpreter) return cachedInterpreter
+  const cacheKey = explicit ?? ''
+  const cached = interpreterCache.get(cacheKey)
+  if (cached) return cached
   for (const candidate of chemPythonCandidates(platform, explicit)) {
     if (await probeHasRdkit(candidate)) {
-      cachedInterpreter = candidate
+      interpreterCache.set(cacheKey, candidate)
       return candidate
     }
   }
@@ -124,7 +128,7 @@ export const resolveChemPython = async (
 }
 
 export const resetChemPythonCache = (): void => {
-  cachedInterpreter = null
+  interpreterCache.clear()
 }
 
 type ChemRequest =
@@ -137,8 +141,11 @@ type ChemResponse = { ok: true; result: unknown } | { ok: false; error: string }
 // `execFile` has no stdin option, so the request is piped by hand: spawn, write, close, then read both
 // streams. Killing on timeout matters — an RDKit call on a pathological structure should not hold the
 // MCP tool open forever.
-const runRequest = async (request: ChemRequest): Promise<ChemResponse> => {
-  const interpreter = await resolveChemPython()
+const runRequest = async (request: ChemRequest, pythonPath?: string): Promise<ChemResponse> => {
+  const interpreter = await resolveChemPython(
+    process.platform,
+    pythonPath ?? process.env.PURESCIENCE_CHEM_PYTHON
+  )
   if (!interpreter) {
     return {
       ok: false,
@@ -190,24 +197,27 @@ const runRequest = async (request: ChemRequest): Promise<ChemResponse> => {
 }
 
 export const computeDescriptors = async (
-  smiles: string
+  smiles: string,
+  pythonPath?: string
 ): Promise<ChemDescriptors | ChemToolError> => {
-  const response = await runRequest({ op: 'descriptors', smiles })
+  const response = await runRequest({ op: 'descriptors', smiles }, pythonPath)
   return response.ok ? (response.result as ChemDescriptors) : { error: response.error }
 }
 
 export const computeSubstructure = async (
   smiles: string,
-  smarts: string
+  smarts: string,
+  pythonPath?: string
 ): Promise<ChemSubstructureResult | ChemToolError> => {
-  const response = await runRequest({ op: 'substructure', smiles, smarts })
+  const response = await runRequest({ op: 'substructure', smiles, smarts }, pythonPath)
   return response.ok ? (response.result as ChemSubstructureResult) : { error: response.error }
 }
 
 export const computeSimilarity = async (
   smilesA: string,
-  smilesB: string
+  smilesB: string,
+  pythonPath?: string
 ): Promise<ChemSimilarityResult | ChemToolError> => {
-  const response = await runRequest({ op: 'similarity', smilesA, smilesB })
+  const response = await runRequest({ op: 'similarity', smilesA, smilesB }, pythonPath)
   return response.ok ? (response.result as ChemSimilarityResult) : { error: response.error }
 }

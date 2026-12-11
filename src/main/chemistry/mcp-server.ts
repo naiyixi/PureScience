@@ -59,7 +59,11 @@ const similarityToolDefinition = {
   }
 }
 
-const createChemistryMcpServer = (): ModelContextProtocolServer => {
+// `pythonPath` is only needed when the server is hosted in-process (the HTTP host): a spawned stdio child
+// gets it through PURESCIENCE_CHEM_PYTHON instead.
+const createChemistryMcpServer = ({
+  pythonPath
+}: { pythonPath?: string } = {}): ModelContextProtocolServer => {
   const server = new ModelContextProtocolServer({
     name: CHEMISTRY_MCP_SERVER_NAME,
     version: '1.0.0'
@@ -69,7 +73,12 @@ const createChemistryMcpServer = (): ModelContextProtocolServer => {
     CHEMISTRY_DESCRIPTORS_TOOL_NAME,
     descriptorsToolDefinition,
     async ({ smiles }) => ({
-      content: [{ type: 'text', text: JSON.stringify(await computeDescriptors(smiles), null, 2) }]
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(await computeDescriptors(smiles, pythonPath), null, 2)
+        }
+      ]
     })
   )
 
@@ -78,7 +87,10 @@ const createChemistryMcpServer = (): ModelContextProtocolServer => {
     substructureToolDefinition,
     async ({ smiles, smarts }) => ({
       content: [
-        { type: 'text', text: JSON.stringify(await computeSubstructure(smiles, smarts), null, 2) }
+        {
+          type: 'text',
+          text: JSON.stringify(await computeSubstructure(smiles, smarts, pythonPath), null, 2)
+        }
       ]
     })
   )
@@ -88,7 +100,10 @@ const createChemistryMcpServer = (): ModelContextProtocolServer => {
     similarityToolDefinition,
     async ({ smilesA, smilesB }) => ({
       content: [
-        { type: 'text', text: JSON.stringify(await computeSimilarity(smilesA, smilesB), null, 2) }
+        {
+          type: 'text',
+          text: JSON.stringify(await computeSimilarity(smilesA, smilesB, pythonPath), null, 2)
+        }
       ]
     })
   )
