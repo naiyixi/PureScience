@@ -1,0 +1,164 @@
+{
+  "note": "两个 harness 跑的不是同一个模型（opencode: deepseek-v4-pro；codex: 本机 micu 配置）——这不是模型对比，是同一任务下两个 agent 循环的耗时与成功率。",
+  "trials": 3,
+  "rows": [
+    {
+      "framework": "codex",
+      "task": "write-file",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 20.03,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 75342
+    },
+    {
+      "framework": "codex",
+      "task": "write-file",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 17.98,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 30910
+    },
+    {
+      "framework": "codex",
+      "task": "write-file",
+      "trial": 3,
+      "exitCode": 0,
+      "seconds": 17.67,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 32453
+    },
+    {
+      "framework": "codex",
+      "task": "fix-and-test",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 30.6,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 91122
+    },
+    {
+      "framework": "codex",
+      "task": "fix-and-test",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 24.87,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 46720
+    },
+    {
+      "framework": "codex",
+      "task": "fix-and-test",
+      "trial": 3,
+      "exitCode": 0,
+      "seconds": 27.06,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 90593
+    },
+    {
+      "framework": "opencode",
+      "task": "write-file",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 6.35,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 54753
+    },
+    {
+      "framework": "opencode",
+      "task": "write-file",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 6.31,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 54731
+    },
+    {
+      "framework": "opencode",
+      "task": "write-file",
+      "trial": 3,
+      "exitCode": 0,
+      "seconds": 6.71,
+      "ok": true,
+      "detail": "content ok",
+      "tokens": 54783
+    },
+    {
+      "framework": "opencode",
+      "task": "fix-and-test",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 11.31,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 139015
+    },
+    {
+      "framework": "opencode",
+      "task": "fix-and-test",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 11.7,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 139626
+    },
+    {
+      "framework": "opencode",
+      "task": "fix-and-test",
+      "trial": 3,
+      "exitCode": 0,
+      "seconds": 10.27,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 139837
+    }
+  ],
+  "summary": [
+    {
+      "framework": "codex",
+      "task": "write-file",
+      "trials": 3,
+      "passes": 3,
+      "p50Seconds": 17.98,
+      "maxSeconds": 20.03,
+      "medianTokens": 32453
+    },
+    {
+      "framework": "codex",
+      "task": "fix-and-test",
+      "trials": 3,
+      "passes": 3,
+      "p50Seconds": 27.06,
+      "maxSeconds": 30.6,
+      "medianTokens": 90593
+    },
+    {
+      "framework": "opencode",
+      "task": "write-file",
+      "trials": 3,
+      "passes": 3,
+      "p50Seconds": 6.35,
+      "maxSeconds": 6.71,
+      "medianTokens": 54753
+    },
+    {
+      "framework": "opencode",
+      "task": "fix-and-test",
+      "trials": 3,
+      "passes": 3,
+      "p50Seconds": 11.31,
+      "maxSeconds": 11.7,
+      "medianTokens": 139626
+    }
+  ]
+}
