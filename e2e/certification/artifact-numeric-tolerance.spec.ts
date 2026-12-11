@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { expect } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
 
 import { test } from '../fixtures/electron-app'
 import { createProject, receiptText, sendPrompt } from './helpers'
@@ -21,7 +23,7 @@ import { createProject, receiptText, sendPrompt } from './helpers'
 // 300 s: the fixture has to produce the artifact first (a real MCP write through the app's own artifact
 // server); nothing here re-executes a recipe, because the point is the comparison against a folder the
 // person produced elsewhere.
-test.setTimeout(300_000)
+test.setTimeout(420_000)
 
 // Every value is written with the same width, and the moved one keeps its width too: a byte-length
 // difference would be reported as `size differs` before any numeric comparison could run, which would
@@ -112,5 +114,66 @@ test('the window grades numbers against a tolerance the person declares, not one
   await expect(panel.getByTestId('artifact-grade-file').first()).toContainText('content differs')
   await expect(panel.getByTestId('artifact-grade-file').first()).toContainText(
     `largest deviation at #${RERUN_INDEX}`
+  )
+
+  // 5. The re-run is evidence, not a transient reading: a full package carries the folder the person
+  //    picked instead of claiming its outputs were unavailable. Before P11-R2a the exporter had the
+  //    note and the input, and no production caller supplied the files — every full package said
+  //    `reproduction-outputs-unavailable` while the check beside it had just read them.
+  const destination = join(await app.createTestDirectory('reproduction-outputs'), 'numeric.science')
+  const exported = await page.evaluate(
+    async ({ versionId, destinationPath }) => {
+      const { api } = globalThis as unknown as {
+        api: {
+          sessions: {
+            loadAll: () => Promise<unknown>
+            exportPackage: (request: {
+              projectId: string
+              sessionId: string
+              mode: 'essential' | 'full'
+              destinationPath?: string
+            }) => Promise<
+              | { ok: true; path: string; bytes: number; notes: readonly string[] }
+              | { ok: false; error: string }
+            >
+          }
+        }
+      }
+      const raw = await api.sessions.loadAll()
+      const sessions = (
+        Array.isArray(raw) ? raw : ((raw as { sessions?: unknown[] }).sessions ?? [])
+      ) as Array<{ id: string; title?: string; projectId?: string }>
+      const session = sessions.find((candidate) =>
+        (candidate.title ?? '').includes('numeric series')
+      )
+      if (!session) return { found: false as const, count: sessions.length }
+      return {
+        found: true as const,
+        versionId,
+        result: await api.sessions.exportPackage({
+          projectId: session.projectId ?? '',
+          sessionId: session.id,
+          mode: 'full',
+          destinationPath
+        })
+      }
+    },
+    { versionId: identity[3], destinationPath: destination }
+  )
+  expect(exported.found).toBe(true)
+  if (!exported.found) return
+  expect(exported.result.ok).toBe(true)
+  if (!exported.result.ok) return
+  expect(exported.result.notes).not.toContain('reproduction-outputs-unavailable')
+
+  const entries = unzipSync(new Uint8Array(readFileSync(destination)))
+  const carried = entries[`reproduction/${identity[3]}/numeric-series.csv`]
+  expect(carried).toBeDefined()
+  expect(carried ? strFromU8(carried) : '').toBe(`${RERUN.join('\n')}\n`)
+  const manifest = JSON.parse(strFromU8(entries['manifest.json']!)) as { notes: string[] }
+  expect(manifest.notes).not.toContain('reproduction-outputs-unavailable')
+  console.log(
+    `[p11-r2a] package carries reproduction/${identity[3]}/numeric-series.csv ` +
+      `(${carried?.byteLength ?? 0} bytes), notes=${JSON.stringify(manifest.notes)}`
   )
 })

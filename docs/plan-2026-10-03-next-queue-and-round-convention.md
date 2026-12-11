@@ -1,5 +1,57 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零五、本轮追加（执行器，2026-12-11 08:2x–10:5x）—— P11-R2a 落地：full 包真的带上重跑输出，真窗口第五段读的是包内那份字节
+
+### 〇 开工核对（防重做 + 并发）
+
+- 进轮 `origin/main` = `d19727cff`（上一轮 P10-余），隔离树 HEAD 相同；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，`git status` 138 个会话在制路径）⇒ **一字节没碰**；
+  本轮全部工作在 `/tmp/ps-exec-1211b`（detached，`node_modules` 软链主树）。
+- 上一轮断点即本轮起点：实现 + 读数已在，**门禁未全跑、未提交**（源码在读数之后又加了 256 MB 携带预算与
+  测试 seam）⇒ 本轮先按终版源码重建取读数，再跑门禁、提交、推主干；**实现不重做**。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽 ⇒ 先把在制单元收口。
+
+### 一 交付（P11-R2a：谁来给 `readReproductionOutputs`）
+
+缺口：`readReproductionOutputs` 只出现在 `service.ts` 与其测试里，owner/组合根都没人提供 ⇒ 每个 full 包都写
+`reproduction-outputs-unavailable`，而证据刚刚就在那次检查读过的文件夹里（与 12-08 `readEnvironment` 同一种
+「两层各说各话」）。
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/artifacts/reproduction-evidence.ts`（新） | 把检查**真的读到并核过摘要**的文件按 `project/session/version` 落副本 + `check.json`（verdict / 时间 / 逐文件摘要 / 跳过原因）；同一版本重查替换上一代；`..`、分隔符、点文件、控制字符不是候选；单文件 64 MB、合计 256 MB、超出的逐个点名 `over-budget`；**零文件就什么都不写** |
+| `src/main/artifacts/ipc.ts` | `artifacts:check-reproduction` 在人选目录存在时落盘；落盘失败只记日志，不改这次检查的结论 |
+| `src/main/session-package/owner.ts` | 新增可选 `readReproductionOutputs` 透传进端口（与 `readEnvironment` 同一写法） |
+| `src/main/ipc.ts` | 组合根用 `resolveDataRoot()` 提供该端口 |
+
+无新 IPC 通道、无包格式版本变更（`reproduction/<versionId>/…` 本来就是 `SessionPackageFile` 的一种路径）。
+
+### 二 读数（本机现取，终版源码重建之后）
+
+| 环 | 读数 |
+| --- | --- |
+| `reproduction-evidence.test.ts` | **6 passed**（观察到才保存 / `../` 与已消失不收 / 超比较上限 / 重查替换 / 超预算点名 / 从未检查返空） |
+| `src/main/artifacts` + `src/main/session-package` | **43 files / 491 passed** |
+| 真窗口 `artifact-numeric-tolerance.spec.ts` | **1 passed (11.0s)** ×2；第五段：`[p11-r2a] package carries reproduction/19201710-…/numeric-series.csv (84 bytes), notes=["environment-lock-unavailable"]` —— 包内文件逐字节等于重跑文件，`notes` 不再含 `reproduction-outputs-unavailable`（`environment-lock-unavailable` 仍在：假提供方没有环境记录，不替它编） |
+| 变异（摘掉组合根端口、重建） | **1 failed** 正落在该断言：`Received array: ["environment-lock-unavailable","reproduction-outputs-unavailable"]`；还原后 **1 passed** |
+| 门禁 | `typecheck:node` **0** / `typecheck:web` **0**；`eslint --no-cache` 改动文件 **0 problem**（先 `prettier --write`）；`build:e2e` ✓ 26.75s；`pre-push-checks.sh` EXIT=0 |
+
+证据档：`docs/evidence/2026-12-11-p11-r2a-package-carries-reproduction-outputs.md`。
+
+### 三 边界（具名）
+
+1. 只覆盖「人在窗口里选的重跑产物文件夹」；`reexecute:true` 自跑路径工作目录跑完即删，仍写 `unavailable`。
+2. `check.json` 留在本机数据根供审计，**不进包**（包内只有输出字节 + manifest 逐文件摘要）。
+3. 包内是**副本**：同一版本重查时数据根那份被替换，导出读的是最新一代。
+4. 原生目录对话框在 e2e 里被 stub（列目录、读字节、摘要、打包、读包全真）。
+
+### 四 下一轮第一步
+
+1. 按完整 40 位 SHA 读本笔的 `Nightly`：判据是 windows-x64 `electron P0 reading: passed`，且
+   `artifact-numeric-tolerance.spec.ts` 在其中通过；红当场修，不累积。`Windows Full Test` 8/8 同看。
+2. 队列下一个候选（均不需外部条件以外的依赖、连锁最小）：P17 内存准入实机 / P20b 断网安装那一格 /
+   P21 第三方复跑 / P22 全链路；M2 仍卡产品决定。
+
 ## 四百零四、本轮追加（执行器，2026-12-11 05:4x–）—— P10-余 收口：数值容差有了真入口，真窗口两条读数（容差内 / 零容差）都取到
 
 ### 〇 开工核对（防重做 + 并发）

@@ -61,6 +61,7 @@ import {
   ArtifactOwnershipPersistenceRaceError,
   type ArtifactProvenanceRepository
 } from './provenance-repository'
+import { storeReproductionEvidence } from './reproduction-evidence'
 
 const log = createLogger('artifacts:finalization')
 
@@ -528,12 +529,44 @@ const createArtifactHandlers = (
           ? request.allowedImportRoots
           : [...new Set([...(request.allowedImportRoots ?? []), directory])]
 
-      return run({
+      const report = await run({
         ...request,
         reproducedFiles,
         ...(allowedImportRoots ? { allowedImportRoots } : {}),
         ...(declared.value ? { declaredComparison: declared.value } : {})
       })
+
+      // 人选的文件夹就是这次重跑的证据。检查读过的文件在这里落一份副本（按会话 + 版本），full 包
+      // 才有东西可带 —— 在此之前 `readReproductionOutputs` 在生产里没人提供，每个 full 包都写
+      // `reproduction-outputs-unavailable`，而证据刚刚就在这个文件夹里。落盘失败不影响这次检查的
+      // 结论：检查本身已经完成，缺的是包里的那一份，且它会被写进日志而不是被静默跳过。
+      if (directory !== undefined) {
+        try {
+          const stored = await storeReproductionEvidence({
+            dataRoot: resolveDataRoot(),
+            projectId: request.projectId,
+            sessionId: request.appSessionId,
+            versionId: request.versionId,
+            checkedAt: report.checkedAt,
+            verdict: report.verdict,
+            directory,
+            comparisons: report.comparisons
+          })
+          if (stored.stored.length > 0 || stored.skipped.length > 0) {
+            log.info(
+              `reproduction evidence: kept ${stored.stored.length} file(s) for ${request.versionId}, ` +
+                `skipped ${stored.skipped.length}`
+            )
+          }
+        } catch (error) {
+          log.error(
+            `reproduction evidence: could not keep the files for ${request.versionId}`,
+            error instanceof Error ? error.message : String(error)
+          )
+        }
+      }
+
+      return report
     },
     replayVersion: (request) => {
       if (!dependencies.replay) throw new Error('Artifact replay is not configured.')

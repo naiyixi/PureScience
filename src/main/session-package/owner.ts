@@ -68,6 +68,14 @@ export type SessionPackageOwnerDeps = {
    * owner 与 ipc 两层都没人提供，于是每个 full 包都声称"锁不可用"，而应用其实早就能自己建这份锁。
    */
   readEnvironment?: (request: { projectId: string; sessionId: string }) => Promise<unknown>
+  /**
+   * 这个会话某次复现检查留下的重跑输出（`reproduction/<versionId>/…`）。缺席时包会记
+   * `reproduction-outputs-unavailable` —— 与 `readEnvironment` 同一种写法：缺口点名，而不是猜一份。
+   */
+  readReproductionOutputs?: (request: {
+    projectId: string
+    sessionId: string
+  }) => Promise<readonly SessionPackageFile[]>
   appVersion: string
   /**
    * 本机签名身份，惰性取。缺席 = 这台机器没有身份可用，此时导出未签名包而不是失败：
@@ -139,6 +147,9 @@ export const createSessionPackageOwner = (
       listCitations: () => deps.listReferences(request.projectId),
       ...(deps.readEnvironment
         ? { readEnvironment: () => deps.readEnvironment!(fileRequest) }
+        : {}),
+      ...(deps.readReproductionOutputs
+        ? { readReproductionOutputs: () => deps.readReproductionOutputs!(fileRequest) }
         : {}),
       // Counting is free; reading is not. Essential packages name how many files they left behind.
       countFiles: () => deps.files.countFiles(fileRequest),

@@ -97,6 +97,7 @@ import { buildSealedReproducibilityRecipe } from '../shared/reproducibility'
 import { buildEnvironmentLock } from '../shared/environment-lock'
 import { createArtifactReproducibilityService } from './artifacts/reproducibility-service'
 import { createReproductionFileObserver } from './artifacts/reproduction-file-observer'
+import { readReproductionEvidenceOutputs } from './artifacts/reproduction-evidence'
 import { runSealedRecipeReplay } from './artifacts/reproducibility-replay-runner'
 import {
   replayEnvironmentName,
@@ -4099,6 +4100,10 @@ const createApplicationModules = async (
         }
       }
     },
+    // 重跑输出：某次复现检查读过的文件在这里有一份副本（按会话 + 版本）。没有检查过就没有 ——
+    // 包会照实写 `reproduction-outputs-unavailable`，而不是从会话文件里拿一份冒充。
+    readReproductionOutputs: ({ projectId, sessionId }) =>
+      readReproductionEvidenceOutputs({ dataRoot: resolveDataRoot(), projectId, sessionId }),
     files: (() => {
       // A session's files live in the project's file catalog, tagged with the session they belong to —
       // NOT in the session document, which carries none.
