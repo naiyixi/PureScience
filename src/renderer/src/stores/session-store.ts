@@ -5,7 +5,6 @@ import { bumpStoreCommit, setCommitLabel } from '@/lib/perf/render-counter'
 import type { AcpContextUsage } from '../../../shared/acp'
 import type { PermissionProfileId } from '../../../shared/permission-profiles'
 import type { AgentRuntimeId } from '../../../shared/settings'
-import type { PersistedRuntimeSegment } from '../../../shared/conversation-graph'
 import type { PersistedChatSession } from '../../../shared/session-persistence'
 import type { UpdateSessionArchiveRequest } from '../../../shared/session-persistence'
 import { createSessionMessageGraphOwner } from './session-store-message-graph-owner'
@@ -167,24 +166,46 @@ export const useSessionStore = create<SessionStore>((rawSet, get) => {
           return state
         }
         // 会话标签是一半，另一半是**这一轮所在的 Runtime Segment**：用量脚注读的是 segment，不是会话。
-        // Segment 的 frameworkId 就是运行时身份（含 builtin），所以这里把两处一起改，避免会话说 A、脚注说 B。
-        const relabelSegments = (segments: PersistedRuntimeSegment[]): PersistedRuntimeSegment[] => {
-          if (segments.length === 0) return segments
-          const newestIndex = segments.reduce(
-            (best, segment, index) =>
-              segment.startedAt >= segments[best].startedAt ? index : best,
-            0
+        // 注意目标不是「最新的那个 segment」而是「这一轮消息真正指向的那个」：归属是在收尾时才知道的，
+        // 收尾前投影已经按会话旧身份建过一条段，消息挂在那条上；再往末尾追加一条只会变成没人引用的孤儿。
+        const relabelGraph = (
+          graph: NonNullable<ChatSession['conversationGraph']>
+        ): NonNullable<ChatSession['conversationGraph']> => {
+          const segments = graph.runtimeSegments
+          if (segments.length === 0) return graph
+          const referenced = new Set(
+            graph.messages
+              .map((message) => message.runtimeSegmentId)
+              .filter((id): id is string => Boolean(id))
           )
-          return segments.map((segment, index) =>
-            index === newestIndex
-              ? {
-                  ...segment,
-                  frameworkId: agentFrameworkId,
-                  ...(agentBackendId === undefined ? {} : { backendId: agentBackendId })
-                }
-              : segment
+          const newestMessageSegmentId = [...graph.messages]
+            .reverse()
+            .map((message) => message.runtimeSegmentId)
+            .find((id): id is string => Boolean(id) && segments.some((segment) => segment.id === id))
+          const fallback = [...segments].sort((left, right) => right.startedAt - left.startedAt)[0]
+          const targetId = newestMessageSegmentId ?? fallback.id
+          const orphans = segments.filter(
+            (segment) => segment.id !== targetId && !referenced.has(segment.id)
           )
+          const orphanIds = new Set(orphans.map((segment) => segment.id))
+          return {
+            ...graph,
+            runtimeSegments: segments
+              .filter((segment) => !orphanIds.has(segment.id))
+              .map((segment) =>
+                segment.id === targetId
+                  ? {
+                      ...segment,
+                      frameworkId: agentFrameworkId,
+                      ...(agentBackendId === undefined ? {} : { backendId: agentBackendId }),
+                      // 被折回的那条段可能已经被孤儿段收过尾，这里一并解开，避免出现「已结束还在服务」。
+                      ...(orphanIds.size > 0 ? { endedAt: undefined } : {})
+                    }
+                  : segment
+              )
+          }
         }
+
         return {
           sessions: state.sessions.map((item) =>
             item.id === sessionId
@@ -193,12 +214,7 @@ export const useSessionStore = create<SessionStore>((rawSet, get) => {
                   agentFrameworkId,
                   agentBackendId: agentBackendId ?? item.agentBackendId,
                   ...(item.conversationGraph
-                    ? {
-                        conversationGraph: {
-                          ...item.conversationGraph,
-                          runtimeSegments: relabelSegments(item.conversationGraph.runtimeSegments)
-                        }
-                      }
+                    ? { conversationGraph: relabelGraph(item.conversationGraph) }
                     : {})
                 }
               : item
