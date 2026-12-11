@@ -20,6 +20,7 @@ import {
 import type { ArtifactProvenanceRepository } from '../artifacts/provenance-repository'
 import { ArtifactRepository } from '../artifacts/repository'
 import type { ArtifactRunRegistry } from '../artifacts/run-registry'
+import { existsSync } from 'node:fs'
 import { createLogger, errorLogFields } from '../logger'
 import { envPrefix, pythonBin, runtimeRoot, DEFAULT_PY_ENV } from '../notebook/runtime-paths'
 import { AcpSessionPresentationPolicy } from './session-presentation-policy'
@@ -633,7 +634,13 @@ const createAcpRuntime = ({
         // "RDKit is not available" instead of silently answering from nothing.
         chemistry: {
           mcpEntryPath,
-          pythonPath: pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV))
+          // Only pin an interpreter that is actually there. A data root whose runtime has never been
+          // provisioned must fall back to probing (env var, then PATH) instead of handing every call a path
+          // that cannot exist — that is the difference between "RDKit is not installed" and "we pointed at
+          // nothing".
+          ...(existsSync(pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)))
+            ? { pythonPath: pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)) }
+            : {})
         },
         elicitation: {
           requestElicitation: (request, sessionId) =>

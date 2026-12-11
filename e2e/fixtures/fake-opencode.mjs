@@ -59,6 +59,11 @@ const PDF_TABLE_PROMPT = 'Create a table PDF fixture.'
 // prompt answer the way those two adapters do, and the answer is a paragraph long enough that "median
 // message length" distinguishes one message from forty fragments.
 const COALESCING_PROMPT = 'Verify the transcript coalescing.'
+
+// Chemistry probe: the agent connects to the MCP server the app routed to this session and calls a tool.
+// That is the whole point — "the server is configured" and "the model's agent can see and call it" are two
+// different claims, and only the second one is worth reporting as working.
+const CHEMISTRY_PROBE_PROMPT = 'Verify the chemistry tools.'
 const COALESCING_REPLY =
   'One agent turn lands in this transcript as a single message: the summary sentence that states the ' +
   'result, the three findings the result rests on, the caveat that limits it, and the next step the ' +
@@ -327,6 +332,25 @@ const verifyProviderBridge = () => {
     )
   return 'Provider bridge verified through the Agent process.'
 }
+
+const verifyChemistryTools = async (sessionId) =>
+  withMcpClient(sessionId, 'purescience_chemistry', async (client) => {
+    const listed = await client.listTools()
+    const names = listed.tools
+      .map((tool) => tool.name)
+      .sort()
+      .join(',')
+    const descriptors = toolResult(
+      'chem_descriptors',
+      await client.callTool({ name: 'chem_descriptors', arguments: { smiles: 'c1ccccc1' } })
+    )
+    // Echo the raw payload when the call came back as an error: "benzene undefined" says nothing about
+    // why, and the error text is the whole finding.
+    const benzene = descriptors.formula
+      ? `${String(descriptors.formula)} ${String(descriptors.molecularWeight)}`
+      : JSON.stringify(descriptors)
+    return `Chemistry tools: ${names}; benzene ${benzene}`
+  })
 
 const verifyNotebookLifecycle = async (sessionId) =>
   withMcpClient(sessionId, 'purescience-notebook', async (client) => {
@@ -1242,6 +1266,8 @@ if (process.argv.includes('--version')) {
       // The coalescing fixture answers with a paragraph: the assertion is about how many messages one
       // turn becomes, and a one-line answer cannot tell "one message" from "one fragment".
       if (prompt.includes(COALESCING_PROMPT)) reply = COALESCING_REPLY
+      if (prompt.includes(CHEMISTRY_PROBE_PROMPT))
+        reply = await verifyChemistryTools(context.params.sessionId)
       // P3 acceptance: a failed call that carries no title and no output — the shape hermes produced 22
       // times on this machine (2026-12-01). The row has to name the tool and say why it failed; before the
       // runtime filled the gap it was a red row with an empty reason.

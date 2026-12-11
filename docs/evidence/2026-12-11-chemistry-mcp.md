@@ -76,12 +76,33 @@ $ node scripts/chem-mcp-roundtrip.mjs
 
 这一条堵的是单元测试堵不住的三种坏法：入口路径写错、argv 旗标没到、Electron 二进制不肯当 node 用。
 
+## 第四格：活会话里 agent 真的看到并调到了（已做，真窗口）
+
+`e2e/certification/chemistry-tools.spec.ts` + fixture 的 `CHEMISTRY_PROBE_PROMPT`：起真窗口、配假 agent、
+发一句 "Verify the chemistry tools."，fixture 收到后**连上应用路由给它的 MCP server**，先 `listTools`，再
+真调 `chem_descriptors`，把结果拼进回复：
+
+```
+$ npx playwright test e2e/certification/chemistry-tools.spec.ts
+[chemistry] Chemistry tools: chem_descriptors,chem_similarity,chem_substructure; benzene C6H6 78.114
+  ✓  1 … (14.6s)
+```
+
+这一条是三次红换来的，每次红的成因都不同，都记在这里：
+
+1. 首跑：`benzene undefined undefined` —— 工具被调用了但没返回字段；
+2. 把原始 payload 打出来后现形：`{"error":"RDKit is not available: no Python interpreter with the rdkit
+   module was found."}` —— e2e 用的是**临时 storage root**，里面没有托管 Python 环境，而组合层当时无条件
+   把「托管环境的解释器路径」传给服务器，等于指着一个不存在的文件；
+3. 修法分两半：① `runtime-composition` 只在**路径真的存在**时才 pin（`existsSync`），否则让 resolver 回退
+   到 env → PATH（生产上"没装 RDKit"和"指了个空路径"从此是两件事）；② spec 在临时 root 下把
+   `PURESCIENCE_CHEM_PYTHON` 指向本机托管环境，并注明解释器是本 spec 的前提、不是被测对象。
+
 ## 这一格没做到的（明写）
 
-1. **还没有"活的 agent 会话里列出这三个工具"的证据**：owner 单测证明 server 被挂进 provision、roundtrip
-   证明它按生产入口能跑，但假 agent（fixture）不会去枚举 MCP 工具，所以"模型真的看得到 `chem_descriptors`"
-   这一格仍缺；要补，得让 fixture agent 在首轮把 `listTools` 的结果回显出来；
-2. **没有界面开关**：`chemistry` 跟着 `acceptsStdioMcp` 自动挂载，用户不能单独关掉它；
+1. **没有界面开关**：`chemistry` 跟着 `acceptsStdioMcp` 自动挂载，用户不能单独关掉它；
+2. **HTTP 那条路只有单测级的证据**（`registerChemistry` + parity 计数），没有"http 框架的会话真调到工具"
+   的真窗口读数——本轮真窗口走的是 stdio（假 agent 走 stdio）。
 2. **不是 ChemCrow 本体**。ChemCrow 自带合成规划、文献检索（paper-qa）等重工具，许可与依赖体积都未核；
    本版只落了 RDKit 三项确定性的描述符/检索类工具。想接它，先核许可再谈。
 3. **没有界面开关**，也没有工具调用记账（用量页看不到 chemistry 调用）。
