@@ -98,8 +98,22 @@ $ npx playwright test e2e/certification/chemistry-tools.spec.ts
    到 env → PATH（生产上"没装 RDKit"和"指了个空路径"从此是两件事）；② spec 在临时 root 下把
    `PURESCIENCE_CHEM_PYTHON` 指向本机托管环境，并注明解释器是本 spec 的前提、不是被测对象。
 
+## 记账：先查清了底，不是"接一下就行"
+
+原本以为"化学调用计入用量页"是接线活。查过之后必须先说清事实：`src/main/storage/usage.ts`（392 行）里
+**没有任何 per-tool / per-server 的记账字段**——3.2.0 的"Usage 记名"记的是"这次请求由哪个框架、哪个模型
+发出"，不是"调了哪个工具"。所以"化学调用出现在用量页"不是接线，是**新功能**（要设计一张工具维度的账：
+字段、去重口径、与 turn 的关联、UI 分组）。
+
+本轮做到的是它的**前置条件**：`purescience_chemistry`/三个工具在命名层可解析（
+`appMcpServerAliases` 接受 `purescience-chemistry` 旧拼写，`resolveCanonicalMcpToolIdentity` 归一到
+`purescience_chemistry/chem_descriptors`），并有断言钉住（`app-mcp-names.test.ts`）。权限目录刻意**不收**
+chemistry——那是"闭的 v1 66 条清单"，跟着 figure/reviewer 一起排除，且用断言把排除本身钉住，防以后
+"顺手都声明了"。
+
 ## 这一格没做到的（明写）
 
+0. **工具维度的记账没有做**：没有这张账，也没有 UI（见上一节：这是新功能，不是接线）；
 1. **没有界面开关**：`chemistry` 跟着 `acceptsStdioMcp` 自动挂载，用户不能单独关掉它；
 2. **HTTP 那条路只有单测级的证据**（`registerChemistry` + parity 计数），没有"http 框架的会话真调到工具"
    的真窗口读数——本轮真窗口走的是 stdio（假 agent 走 stdio）。
