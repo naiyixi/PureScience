@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { beginSwitch } from '@/lib/perf/switch-timing'
 
 import { recordLastOpenedProject } from '@/lib/last-opened-project'
 
@@ -137,6 +138,8 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
   // Enters a project's workspace, selecting its most recent session when one exists. An explicit user
   // open also records the durable last-opened project so `Chat with agent` re-opens it next time.
   openProject: (projectId, origin) => {
+    // 从点下去到画完：这一段就是用户说的"切项目卡"。结算要等下一帧，见 lib/perf/switch-timing。
+    const settle = beginSwitch('project', projectId)
     const mostRecentSessionId = findMostRecentSessionId(projectId)
 
     if (mostRecentSessionId) {
@@ -150,6 +153,7 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
     set((state) =>
       navigationState(state, origin, { view: 'workspace', activeProjectId: projectId })
     )
+    settle()
   },
 
   // Opens a specific session inside its project's workspace.
