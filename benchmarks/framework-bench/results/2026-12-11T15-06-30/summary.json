@@ -1,0 +1,66 @@
+{
+  "note": "两个 harness 跑的不是同一个模型（opencode: deepseek-v4-pro；codex: 本机 micu 配置）——这不是模型对比，是同一任务下两个 agent 循环的耗时与成功率。",
+  "trials": 2,
+  "rows": [
+    {
+      "framework": "codex",
+      "task": "large-context-fix",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 55.28,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 138282
+    },
+    {
+      "framework": "codex",
+      "task": "large-context-fix",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 45.27,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 124778
+    },
+    {
+      "framework": "opencode",
+      "task": "large-context-fix",
+      "trial": 1,
+      "exitCode": 0,
+      "seconds": 25.23,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 173948
+    },
+    {
+      "framework": "opencode",
+      "task": "large-context-fix",
+      "trial": 2,
+      "exitCode": 0,
+      "seconds": 16.37,
+      "ok": true,
+      "detail": "tests pass",
+      "tokens": 176096
+    }
+  ],
+  "summary": [
+    {
+      "framework": "codex",
+      "task": "large-context-fix",
+      "trials": 2,
+      "passes": 2,
+      "p50Seconds": 45.27,
+      "maxSeconds": 55.28,
+      "medianTokens": 124778
+    },
+    {
+      "framework": "opencode",
+      "task": "large-context-fix",
+      "trials": 2,
+      "passes": 2,
+      "p50Seconds": 16.37,
+      "maxSeconds": 25.23,
+      "medianTokens": 173948
+    }
+  ]
+}

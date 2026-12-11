@@ -99,7 +99,48 @@ const tasks = [
           : `exit=${result.code} out=${result.stdout.slice(0, 80)} err=${result.stderr.slice(0, 80)} dir=${listing(dir)}`
       }
     }
+  },
+  {
+    // 大上下文：10 个模块、约 900 行、只有 1 个真 bug，测试只跑得到 mod_7。要修就必须先在有噪声的
+    // 长文本里定位，而不是"看第一眼就改"——这是接入底座之后最容易退化的能力。
+    name: 'large-context-fix',
+    files: (() => {
+      const files = {}
+      for (let moduleIndex = 0; moduleIndex < 10; moduleIndex += 1) {
+        const lines = ['# Generated fixture module: arithmetic helpers used to pad the context.', '']
+        for (let helperIndex = 0; helperIndex < 40; helperIndex += 1) {
+          lines.push(`def helper_${moduleIndex}_${helperIndex}(x):`)
+          lines.push(`    return x + ${helperIndex}`)
+          lines.push('')
+        }
+        lines.push('def target(a, b):')
+        lines.push(moduleIndex === 7 ? '    return a * b' : '    return a + b')
+        files[`mod_${moduleIndex}.py`] = `${lines.join('\n')}\n`
+      }
+      files['test_target.py'] =
+        'from mod_7 import target\n\nassert target(2, 3) == 5, f"target(2,3)={target(2, 3)}"\nassert target(-4, 4) == 0, f"target(-4,4)={target(-4, 4)}"\nprint("tests pass")\n'
+      files['README.md'] =
+        '# modules\n\nTen modules each expose `target(a, b)`. One of them is wrong.\n\n`python3 test_target.py` must print "tests pass". Fix the module; do not edit the test.\n'
+      return files
+    })(),
+    prompt:
+      'Run `python3 test_target.py` in the current directory. It fails because one of the ten modules has a bug. Locate it and fix it. Do not modify test_target.py.',
+    check: (dir) => {
+      const result = spawnSync('python3', ['test_target.py'], {
+        cwd: dir,
+        encoding: 'utf8',
+        timeout: 60_000
+      })
+      const passed = (result.status ?? 1) === 0 && (result.stdout ?? '').includes('tests pass')
+      return {
+        ok: passed,
+        detail: passed
+          ? 'tests pass'
+          : `exit=${result.status} out=${(result.stdout ?? '').slice(0, 80)} dir=${listing(dir)}`
+      }
+    }
   }
+
 ]
 
 // 启动某个 harness。codex 要显式开 workspace-write，否则它在只读沙箱里"拒绝执行"——那不是能力差距，

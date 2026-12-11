@@ -16,8 +16,20 @@ node benchmarks/framework-bench/run.mjs --trials=3
 | opencode | write-file | 3/3 | 6.35 | 6.71 | 54,753 |
 | opencode | fix-and-test | 3/3 | 11.31 | 11.70 | 139,626 |
 
-原始日志：`benchmarks/framework-bench/results/2026-12-11T14-43-18/`（每轮一份，含完整 stdout/stderr
-与判定结果）。`fix-and-test` 是真回路：跑测试 → 改 `calc.py` → 复跑到 `tests pass`。
+第三个任务是**大上下文**（10 个模块约 900 行、只有 1 个真 bug、测试只跑得到 `mod_7`），各 2 次：
+
+| framework | task | pass | p50 s | max s | median tokens |
+| --- | --- | --- | --- | --- | --- |
+| codex | large-context-fix | 2/2 | 45.27 | 55.28 | 124,778 |
+| opencode | large-context-fix | 2/2 | 16.37 | 25.23 | 173,948 |
+
+原始日志：`benchmarks/framework-bench/results/2026-12-11T14-43-18/`（前两个任务）、
+`results/2026-12-11T15-06-30/`（大上下文），每轮一份，含完整 stdout/stderr 与判定结果。
+`fix-and-test` 是真回路：跑测试 → 改 `calc.py` → 复跑到 `tests pass`。
+
+三个任务上模式一致：**两边都做得成，opencode 快 2.4–2.8×，codex 省 40–55% token。**
+倍数（17.98/6.35=2.83、27.06/11.31=2.39、45.27/16.37=2.77）随任务变但没跳量级，说明差距更像是每次
+迭代的固定开销，而不是"扛不扛得住长上下文"。
 
 ## 结论：底座选 OpenCode
 
@@ -42,7 +54,8 @@ node benchmarks/framework-bench/run.mjs --trials=3
 
 - **不是模型对比**：opencode 跑 deepseek-v4-pro，codex 跑本机 micu 配置；差异里 harness 与模型混在
   一起，无法拆分。要拆，得让两边跑同一模型——codex 目前做不到（见上一节）；
-- 只两个任务、各 3 次、单机单时段：够做"选谁"的决定，**不够**做性能结论；
+- 三个任务（前两个各 3 次、大上下文各 2 次）、单机单时段：够做"选谁"的决定，**不够**做性能结论；
+- 大上下文只 2 次，样本量不足以下结论，只能当"没有塌掉"的旁证；
 - 没有测多轮对话、上下文接近上限、需要大量文件读写的任务；这些是"底座能扛多久"的问题，属于换完
   底座后的回归项；
 - 没有测失败恢复（CLI 崩溃、中途取消）——两边的 cancel 语义不同，接进产品前必须单独验。

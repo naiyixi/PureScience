@@ -22,6 +22,7 @@ node benchmarks/framework-bench/run.mjs --trials=5 --frameworks=opencode --tasks
 | --- | --- | --- |
 | `write-file` | 写 `bench.txt`，内容恰好 `ok` | 文件存在且 trim 后等于 `ok` |
 | `fix-and-test` | 跑 `python3 test_calc.py` 失败 → 修 `calc.py` → 让测试通过（不许改测试） | `python3 test_calc.py` 退出 0 且输出 `tests pass` |
+| `large-context-fix` | 10 个模块约 900 行、只有 1 个真 bug，测试只跑得到 `mod_7` | `python3 test_target.py` 退出 0 且输出 `tests pass` |
 
 `fix-and-test` 是真实回路：读文件、执行、改、复跑。它比"写一个文件"更能分开"会说"和"会干"。
 
@@ -42,7 +43,15 @@ node benchmarks/framework-bench/run.mjs --trials=5 --frameworks=opencode --tasks
 | opencode | write-file | 3/3 | 6.35 | 6.71 | 54,753 |
 | opencode | fix-and-test | 3/3 | 11.31 | 11.70 | 139,626 |
 
-原始日志与 `summary.json`：`results/2026-12-11T14-43-18/`（每轮一个 `.log`，含完整 stdout/stderr）。
+`large-context-fix`（各 2 次，另一次运行）：
+
+| framework | task | pass | p50 s | max s | median tokens |
+| --- | --- | --- | --- | --- | --- |
+| codex | large-context-fix | 2/2 | 45.27 | 55.28 | 124,778 |
+| opencode | large-context-fix | 2/2 | 16.37 | 25.23 | 173,948 |
+
+原始日志与 `summary.json`：`results/2026-12-11T14-43-18/`（前两个任务）、
+`results/2026-12-11T15-06-30/`（大上下文）；每轮一个 `.log`，含完整 stdout/stderr。
 
 **读法**：两边都 6/6 成功，说明两个循环都能干活；差别在耗时（opencode 快 2.4–2.8 倍）与
 token（codex 省 40–55%）。速度差里有一部分来自模型延迟，token 差里有一部分来自工具清单大小，
