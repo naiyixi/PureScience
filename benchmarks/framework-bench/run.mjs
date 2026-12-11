@@ -107,7 +107,10 @@ const tasks = [
     files: (() => {
       const files = {}
       for (let moduleIndex = 0; moduleIndex < 10; moduleIndex += 1) {
-        const lines = ['# Generated fixture module: arithmetic helpers used to pad the context.', '']
+        const lines = [
+          '# Generated fixture module: arithmetic helpers used to pad the context.',
+          ''
+        ]
         for (let helperIndex = 0; helperIndex < 40; helperIndex += 1) {
           lines.push(`def helper_${moduleIndex}_${helperIndex}(x):`)
           lines.push(`    return x + ${helperIndex}`)
@@ -140,7 +143,6 @@ const tasks = [
       }
     }
   }
-
 ]
 
 // 启动某个 harness。codex 要显式开 workspace-write，否则它在只读沙箱里"拒绝执行"——那不是能力差距，
