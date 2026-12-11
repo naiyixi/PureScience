@@ -31,6 +31,7 @@ import {
   KNOWLEDGE_MCP_SERVER_ARG,
   FIGURE_MCP_SERVER_ARG,
   HOST_QUERY_MCP_SERVER_ARG,
+  CHEMISTRY_MCP_SERVER_ARG,
   SKILL_IMPORT_MCP_SERVER_ARG,
   LITERATURE_MCP_SERVER_ARG,
   PPTX_MCP_SERVER_ARG
@@ -79,6 +80,8 @@ const shouldRunPptxMcpServer = process.argv.includes(PPTX_MCP_SERVER_ARG)
 const shouldRunKnowledgeMcpServer = process.argv.includes(KNOWLEDGE_MCP_SERVER_ARG)
 const shouldRunFigureMcpServer = process.argv.includes(FIGURE_MCP_SERVER_ARG)
 const shouldRunHostQueryMcpServer = process.argv.includes(HOST_QUERY_MCP_SERVER_ARG)
+// Chemistry needs a Python interpreter with RDKit but no app state, so it also runs standalone.
+const shouldRunChemistryMcpServer = process.argv.includes(CHEMISTRY_MCP_SERVER_ARG)
 let startupDiagnostics: DiagnosticOperation | undefined
 let startupFlush = flushLogs
 
@@ -199,6 +202,13 @@ if (shouldRunArtifactMcpServer) {
 } else if (shouldRunHostQueryMcpServer) {
   void import('./settings/host-query-mcp-server')
     .then(({ runHostQueryMcpServer }) => runHostQueryMcpServer())
+    .catch((error: unknown) => {
+      console.error(error)
+      process.exitCode = 1
+    })
+} else if (shouldRunChemistryMcpServer) {
+  void import('./chemistry/mcp-server')
+    .then(({ runChemistryMcpServer }) => runChemistryMcpServer())
     .catch((error: unknown) => {
       console.error(error)
       process.exitCode = 1
