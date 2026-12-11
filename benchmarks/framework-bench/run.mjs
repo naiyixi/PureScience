@@ -8,8 +8,17 @@
 //      所以这份读数**不是模型对比**，是"同一任务、两个 harness 的耗时与成功率"；
 //   2. 失败就是失败：非零退出或校验不过都记 false，不做"部分完成"折算；
 //   3. 每个 trial 用全新目录，互不继承上下文——否则第 2 次是"接着上次改"，测的就不是同一件事了。
+/* eslint-disable @typescript-eslint/explicit-function-return-type -- plain Node ESM script run by hand,
+   not part of the TS source tree; the shapes are documented above each function. */
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync
+} from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -45,7 +54,11 @@ const listing = (dir) => {
 }
 
 const runPythonTest = (dir) => {
-  const result = spawnSync('python3', ['test_calc.py'], { cwd: dir, encoding: 'utf8', timeout: 60_000 })
+  const result = spawnSync('python3', ['test_calc.py'], {
+    cwd: dir,
+    encoding: 'utf8',
+    timeout: 60_000
+  })
   return { code: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
 }
 
@@ -241,8 +254,7 @@ const main = async () => {
     file,
     JSON.stringify(
       {
-        note:
-          '两个 harness 跑的不是同一个模型（opencode: deepseek-v4-pro；codex: 本机 micu 配置）——这不是模型对比，是同一任务下两个 agent 循环的耗时与成功率。',
+        note: '两个 harness 跑的不是同一个模型（opencode: deepseek-v4-pro；codex: 本机 micu 配置）——这不是模型对比，是同一任务下两个 agent 循环的耗时与成功率。',
         trials,
         rows,
         summary
