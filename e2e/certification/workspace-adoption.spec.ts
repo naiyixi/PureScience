@@ -223,6 +223,21 @@ test('a file the runtime wrote with its own shell is adopted into the artifact a
     console.log(`[adoption] segment framework ids: ${JSON.stringify(segmentOwners)}`)
     expect(segmentOwners).toContain('builtin')
 
+    // 6) 看得见的那一格：逐条点开用量气泡，脚注上必须出现内置运行时的名字。
+    const usageTriggers = page.locator('[data-slot="turn-token-usage"]')
+    const triggerCount = await usageTriggers.count()
+    const runtimeLabels: string[] = []
+    for (let index = 0; index < triggerCount; index += 1) {
+      await usageTriggers.nth(index).click()
+      const identity = page.locator('[data-slot="turn-runtime-framework"]').first()
+      await identity.waitFor({ state: 'attached', timeout: 5_000 })
+      const label = await identity.getAttribute('aria-label')
+      if (label) runtimeLabels.push(label)
+      await page.keyboard.press('Escape')
+    }
+    console.log(`[adoption] turn runtime labels: ${JSON.stringify(runtimeLabels)}`)
+    expect(runtimeLabels.some((label) => label.includes('PureBio'))).toBe(true)
+
     // 6) 看得见的那一格：把每条消息的用量气泡依次点开，收集脚注上写的运行时名字。
     //    只读 `.last()` 会拿到别的会话那条消息（窗口里有两个会话），所以逐条点、逐条读。
 

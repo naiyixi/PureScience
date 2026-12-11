@@ -61,20 +61,51 @@
    `nodes: ["user->…opencode", "agent->…opencode"]`：内置那条 Segment 是**没人引用的孤儿**；
 4. 给渲染层的 `stop` 分支加临时探针 → `stop:frameworkId=undefined:backendId=undefined`。
 
-第 4 条是决定性的：**这一轮真正发 `stop` 的不是内置分支**（内置分支的 `stop` 带着
-`frameworkId: 'builtin'`），而是 ACP 的 `prompt-outcome-finalizer`。也就是说在这个 e2e 窗口里，
-即使 `setBuiltinAgent({enabled:true, percent:100})`、会话目录记成了 `builtin`，**这一轮仍然走了
-ACP 路径**（fake provider 就是它的后端）。孤儿 `builtin` Segment 是收尾后才按会话身份投影出来的。
+第 4 条是决定性的前半句：**这条 `stop` 不是内置分支在 `runtime.ts` 里发的那条**（那条带着
+`frameworkId: 'builtin'`）。但「所以没跑内置」是**错的**——第五次探测把它推翻了。
 
-结论：脚注读不到 PureBio，不是因为显示映射，而是因为**这一轮根本不是内置运行时在跑**。
-「内置偏好开着、会话记成 builtin、实际却走 ACP」本身就是第 3 条真正的缺口，比脚注文案大。
+5. 在 `builtinTurn` 钩子入口打点（`routed=… target=…`）→ `/tmp/ps-builtin.log`：
+   `e2e-session-1 routed=true target=yes`。
 
-已清理：探针与那条 UI 断言都删掉了（一条永远红、且指向别条消息的断言等于没验证）。
+**这一轮确实是内置运行时跑的**（路由判定为真、辅助模型目标也解析到了）。内置与 ACP 共用
+`prompt-turn-workflow`，`stop` 由同一个 `AcpPromptOutcomeFinalizer` 发出，所以「stop 来自 finalizer」
+既不能证明也没否定是谁在跑——这条推断当时写早了。
+
+## 真正的缺口（已修）
+
+身份不对称，读数是按这个顺序暴露的：
+
+- **主进程**在**开始时**就知道这一轮归谁（`resolvesToBuiltin`，rollout 百分比、会话 id 参与抽样）；
+- **渲染层**在**开始时**什么都不知道，只能拿设置选择器的框架先绑消息
+  （`useWorkspaceAgentRuntime`：`sessionOwnsBuiltinRuntime ? BUILTIN : preparedSession.agentFrameworkId`，
+  这个窗口里是 `opencode`），于是用户消息与 assistant 消息都挂在 `opencode` 那条 Segment 上；
+- 收尾时会话被记成 `builtin`，投影按新身份**追加**第二条 Segment —— 一条没人引用的孤儿；
+- `labelRuntimeOwner` 本来负责把这层纠正落下去，但它依赖 `stop` 带上身份，而渲染层收到的
+  `frameworkId` 是 `undefined`。
+
+`undefined` 的原因不在内置分支（那条 `stop` 明明写着 `frameworkId: BUILTIN_AGENT_RUNTIME_ID`），
+而在中间的**快照**：`AcpRuntimeSnapshotOwner.appendEvent` 是**逐字段重建**事件对象，没有展开入参。
+新增的字段只要不写进那个字面量，就在推送前被静默剪掉——类型检查也不会报，因为 `AcpRuntimeEvent`
+上这两个字段是可选的。修法就是补两行：`frameworkId: event.frameworkId, backendId: event.backendId`。
+
+补上之后链路才通：`stop` 带身份 → `labelRuntimeOwner` 不早退 → 它把**这一轮消息真正引用的那条**
+Segment 改名（而不是另起一条），并删掉没人引用的孤儿段。
+
+## 读数（修完）
+
+```
+[adoption] segment framework ids: ["builtin"]
+[adoption] turn runtime labels: ["Agent framework: PureBio-agent (built-in)"]
+```
+
+- `segment framework ids` 从 `["opencode","builtin"]` 变成 `["builtin"]`：同一轮的孤儿被收了；
+- 脚注 aria-label 从 `Agent framework: OpenCode` 变成 `Agent framework: PureBio-agent (built-in)`。
 
 ## 现在能说与不能说
 
-- 能说：契约放开了，`builtin` 在 Segment 与校验两层都能通过（`segment framework ids` 里出现
-  `builtin`，改前该断言红）。
-- 不能说：界面脚注显示 PureBio；也不能说「内置偏好开着就一定跑内置」——这个窗口里它没跑。
-- 下一步（按优先级）：先查 `setBuiltinAgent({percent:100})` 之后为什么这一轮仍落到 ACP
-  （渲染层选框架 / 主进程路由二者之一没接上），再回来补脚注的窗口读数。
+- 能说：内置那一轮在落盘数据、投影、界面脚注三处都记成内置运行时；改前这两条断言都红
+  （`["opencode","builtin"]` / `OpenCode`）。
+- 不能说：其余 ACP 框架（hermes / deepseek-harness）走这条路时脚注也对 —— 它们发 `stop` 的路径
+  同样经过这个快照，理论上没差，但没有各自窗口读数。
+- 已知同类风险（顺手记下，未修）：`appendEvent` 的逐字段重建决定了**任何**新增事件字段都必须显式
+  登记，否则静默丢失。这不是本版改的，但值得一条守卫（例如用 `satisfies` 穷举键或缺键即测红）。

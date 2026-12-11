@@ -94,6 +94,10 @@ class AcpRuntimeSnapshotOwner {
       rawOutput: event.rawOutput,
       runId: event.runId,
       promptMessageId: event.promptMessageId,
+      // 归属：谁实际服务了这一轮。这个对象是逐字段重建的（不是展开），少了这两行，
+      // 事件在推送前就被剪掉——实测渲染层读到 frameworkId=undefined，脚注只好写“最近的框架”。
+      frameworkId: event.frameworkId,
+      backendId: event.backendId,
       artifactSessionId: event.artifactSessionId,
       artifactClaimId: event.artifactClaimId,
       artifacts: event.artifacts,

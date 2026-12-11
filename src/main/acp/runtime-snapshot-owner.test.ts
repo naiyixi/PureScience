@@ -24,6 +24,24 @@ const planProjection: ActivePlanProjection = {
 }
 
 describe('AcpRuntimeSnapshotOwner', () => {
+  it('carries the runtime identity of a stop event to the renderer', () => {
+    // 这个 owner 是逐字段重建事件（不是展开入参）。内置运行时的 stop 明明写着 frameworkId/backendId，
+    // 少登记一行就会在推送前被剪掉：实测渲染层读到 undefined，用量脚注于是把这一轮记成别的框架。
+    const owner = new AcpRuntimeSnapshotOwner('/workspace')
+
+    const event = owner.appendEvent({
+      kind: 'stop',
+      level: 'info',
+      sessionId: 'session-1',
+      text: 'end_turn',
+      frameworkId: 'builtin',
+      backendId: 'builtin'
+    })
+
+    expect(event.frameworkId).toBe('builtin')
+    expect(event.backendId).toBe('builtin')
+  })
+
   it('retains a Plan projection in the renderer-visible event snapshot', () => {
     const owner = new AcpRuntimeSnapshotOwner('/workspace')
 
