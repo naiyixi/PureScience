@@ -240,6 +240,7 @@ type AcpRuntimeOptions = {
   knowledge?: AcpRuntimeKnowledgeOptions
   figure?: AcpRuntimeFigureOptions
   query?: AcpRuntimeQueryOptions
+  chemistry?: AcpRuntimeChemistryOptions
   // Optional hook called after a context compaction completes, so the app can persist the
   // folded-away window as an immutable summary chunk. Injected by the app runtime assembly.
   contextSummaryCapture?: (input: { sessionId: string; reason: string }) => Promise<void> | void
@@ -479,6 +480,14 @@ type AcpRuntimeQueryOptions = {
     projectId: string
   }) => Promise<HostQueryRpcConnection>
   registerSessionAlias?: (aliasSessionId: string, sessionId: string) => void
+}
+
+// Chemistry has no RPC back into the app (the tools compute in a Python child), so its options are just
+// where the server entry lives and which interpreter carries RDKit.
+type AcpRuntimeChemistryOptions = {
+  mcpEntryPath: string
+  mcpCommand?: string
+  pythonPath?: string
 }
 
 // Structured clarification surface the runtime forwards agent elicitation requests to. Only the

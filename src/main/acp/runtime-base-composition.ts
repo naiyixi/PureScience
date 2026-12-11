@@ -84,6 +84,7 @@ const composeAcpRuntimeBaseOwners = (options: AcpRuntimeOptions) => {
     knowledge: options.knowledge,
     figure: options.figure,
     query: options.query,
+    chemistry: options.chemistry,
     mcpHttpHost: options.mcpHttpHost
   })
   let generationConnectionEffects: AcpGenerationConnectionEffects | undefined

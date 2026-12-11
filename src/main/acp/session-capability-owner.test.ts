@@ -121,6 +121,42 @@ describe('ACP session capability owner', () => {
     ])
   })
 
+  it('attaches the chemistry server with the managed interpreter and no RPC lease', async () => {
+    const owner = createOwner({
+      artifacts: undefined,
+      notebook: undefined,
+      skillImport: undefined,
+      chemistry: {
+        mcpEntryPath: '/app/main.js',
+        pythonPath: '/runtime/envs/default-python/bin/python3'
+      }
+    })
+
+    const provision = await owner.provision({
+      stableAppSessionId: 'session-1',
+      framework: opencodeFramework,
+      nativeMcpEnabled: true,
+      bridgeMcpAliasesEnabled: false,
+      policy: CURRENT_PRIMARY_SESSION_CAPABILITY_POLICY,
+      sessionCwd: '/workspace',
+      projectName: 'project-1'
+    })
+
+    expect(provision.descriptor.capabilities).toEqual(['chemistry'])
+    expect(provision.descriptor.canonicalMcpServerNames).toEqual(['purescience_chemistry'])
+    expect(provision.mcpServers).toEqual([
+      expect.objectContaining({
+        name: 'purescience_chemistry',
+        args: ['/app/main.js', '--purescience-chemistry-mcp'],
+        env: expect.arrayContaining([
+          { name: 'PURESCIENCE_CHEM_PYTHON', value: '/runtime/envs/default-python/bin/python3' }
+        ])
+      })
+    ])
+    provision.commit('session-1')
+    owner.revokeSession('session-1')
+  })
+
   it('aliases a provisional Plan capability to the stable app Session on commit', async () => {
     const registerSessionAlias = vi.fn()
     const owner = createOwner({

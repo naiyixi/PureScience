@@ -40,12 +40,48 @@ $ PURESCIENCE_CHEM_PYTHON=…/runtime/envs/default-python/bin/python3 \
 **红/绿的证明**：在没有 RDKit 的解释器下（不设 `PURESCIENCE_CHEM_PYTHON`、系统 python 无 rdkit）同一文件
 是 `Test Files 1 skipped / Tests 6 skipped`——skip 带原因，不冒充通过。
 
+## 第二格：接进会话能力（已做）
+
+按 figure/query 的同款接缝，加了一类 `chemistry` capability，共 9 处：
+
+| 位置 | 改动 |
+| --- | --- |
+| `CURRENT_PRIMARY_CAPABILITIES` | 追加 `'chemistry'`（策略白名单，`policyAllowsSessionCapability` 认它） |
+| 能力快照 `enabled`（类型 + 返回值） | `chemistry: framework.acceptsStdioMcp && options.chemistry && 策略允许` |
+| `buildStdioServers` | 追加 `createChemistryMcpServerConfig({ command, entryPath, pythonPath })` |
+| `buildHttpServers` | 类型里带上该字段并注明"HTTP 主机无法托管本地解释器子进程，只走 stdio" |
+| 两处调用点 | 传 `chemistry: chemistryAllowed` |
+| descriptor 的 `capabilities` 推导 | `hasServer(CHEMISTRY_MCP_SERVER_NAME)` → `'chemistry'` |
+| `SessionCapabilityChemistryOptions` / `AcpRuntimeChemistryOptions` | 新类型（`mcpEntryPath` / `mcpCommand?` / `pythonPath?`） |
+| `runtime-base-composition` / `runtime-composition` | 透传 + 用 `pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV))` 指向托管环境里的解释器 |
+
+单测：`session-capability-owner.test.ts` 新增「attaches the chemistry server with the managed interpreter
+and no RPC lease」——断言 descriptor 的 `capabilities == ['chemistry']`、`canonicalMcpServerNames ==
+['purescience_chemistry']`、以及真正交给 ACP 的 server 配置带 `args: [... '--purescience-chemistry-mcp']`
+和 `PURESCIENCE_CHEM_PYTHON`。这条在接线之前是红的（字段不存在，`provision` 直接不含该 server）。
+
+## 第三格：按生产入口真跑一遍（已做）
+
+`scripts/chem-mcp-roundtrip.mjs`：用**应用自己的 Electron 二进制**（`ELECTRON_RUN_AS_NODE=1`）+ 构建产物
+`out/main/index.js` + `--purescience-chemistry-mcp` 启动，再拿真 MCP 客户端走 stdio 握手、调三个工具：
+
+```
+$ node scripts/chem-mcp-roundtrip.mjs
+[chem-roundtrip] tools: chem_descriptors,chem_similarity,chem_substructure
+[chem-roundtrip] benzene: formula=C6H6 mw=78.114 tpsa=0
+[chem-roundtrip] aspirin acid matches: 1 at [[10,11,12]]
+[chem-roundtrip] aspirin-vs-salicylic tanimoto: 0.448276
+[chem-roundtrip] PASS
+```
+
+这一条堵的是单元测试堵不住的三种坏法：入口路径写错、argv 旗标没到、Electron 二进制不肯当 node 用。
+
 ## 这一格没做到的（明写）
 
-1. **还没接进 agent 会话**。要让它出现在 agent 的工具列表里，需要在会话能力装配处加一类 capability：
-   `session-capability-owner` 的 `enabled`/`options` 两份类型、`buildChemistryEnvironment`、框架 descriptor
-   的能力声明（`capabilities.includes('…')` 那一层，adopter/resumer 各一处）、以及设置开关。≥8 处联动，
-   没做——所以**现在 agent 还用不上它**，只有外部 MCP 客户端能连。
+1. **还没有"活的 agent 会话里列出这三个工具"的证据**：owner 单测证明 server 被挂进 provision、roundtrip
+   证明它按生产入口能跑，但假 agent（fixture）不会去枚举 MCP 工具，所以"模型真的看得到 `chem_descriptors`"
+   这一格仍缺；要补，得让 fixture agent 在首轮把 `listTools` 的结果回显出来；
+2. **没有界面开关**：`chemistry` 跟着 `acceptsStdioMcp` 自动挂载，用户不能单独关掉它；
 2. **不是 ChemCrow 本体**。ChemCrow 自带合成规划、文献检索（paper-qa）等重工具，许可与依赖体积都未核；
    本版只落了 RDKit 三项确定性的描述符/检索类工具。想接它，先核许可再谈。
 3. **没有界面开关**，也没有工具调用记账（用量页看不到 chemistry 调用）。

@@ -1,7 +1,7 @@
 // Names and descriptions for the chemistry MCP server. Kept in shared/ so the tool copy the agent sees
 // and the server that implements it cannot drift apart.
 
-export const CHEMISTRY_MCP_SERVER_NAME = 'purescience-chemistry'
+export const CHEMISTRY_MCP_SERVER_NAME = 'purescience_chemistry'
 
 export const CHEMISTRY_DESCRIPTORS_TOOL_NAME = 'chem_descriptors'
 export const CHEMISTRY_SUBSTRUCTURE_TOOL_NAME = 'chem_substructure'

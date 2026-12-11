@@ -63,7 +63,8 @@ const createPolicy = (
       pdf: false,
       knowledge: false,
       figure: false,
-      query: false
+      query: false,
+      chemistry: false
     })
   )
   const applicationSystemPromptAppends = vi.fn(() => Object.freeze(['Application guidance.']))

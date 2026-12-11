@@ -79,6 +79,7 @@ import {
   HOST_QUERY_MCP_SERVER_NAME,
   createHostQueryMcpServerConfig
 } from '../settings/host-query-mcp-server'
+import { CHEMISTRY_MCP_SERVER_NAME, createChemistryMcpServerConfig } from '../chemistry/mcp-server'
 import type { AgentMcpHttpHost } from './mcp-http-host'
 import { resolveMcpTransport } from './mcp-transport-choice'
 import {
@@ -105,6 +106,7 @@ export const CURRENT_PRIMARY_CAPABILITIES = [
   'knowledge',
   'figure',
   'query',
+  'chemistry',
   'host-agents'
 ] as const
 const NOTEBOOK_CONTROL_RPC_METHODS = ['mcpCall', 'computeCall', 'agentsCall'] as const
@@ -296,6 +298,16 @@ export type SessionCapabilityQueryOptions = {
   registerSessionAlias?: (aliasSessionId: string, sessionId: string) => void
 }
 
+// Chemistry is the one capability with no RPC back into the app: the tools compute inside a Python
+// interpreter that carries RDKit, so the only thing the owner supplies is where the server entry lives and
+// which interpreter to use. `pythonPath` is the managed runtime's interpreter — pointing it anywhere else
+// silently degrades every call to "RDKit is not available".
+export type SessionCapabilityChemistryOptions = {
+  mcpEntryPath: string
+  mcpCommand?: string
+  pythonPath?: string
+}
+
 type BuildSessionCapabilitiesRequest = {
   framework: Pick<AgentFramework, 'id' | 'acceptsStdioMcp' | 'acceptsHttpMcp'>
   nativeMcpEnabled: boolean
@@ -401,6 +413,7 @@ type SessionCapabilityOwnerOptions = {
   knowledge?: SessionCapabilityKnowledgeOptions
   figure?: SessionCapabilityFigureOptions
   query?: SessionCapabilityQueryOptions
+  chemistry?: SessionCapabilityChemistryOptions
   mcpHttpHost?: AgentMcpHttpHost
 }
 
@@ -813,6 +826,7 @@ export class AcpSessionCapabilityOwner {
     const knowledgeAllowed = policyAllowsSessionCapability(request.policy, 'knowledge')
     const figureAllowed = policyAllowsSessionCapability(request.policy, 'figure')
     const queryAllowed = policyAllowsSessionCapability(request.policy, 'query')
+    const chemistryAllowed = policyAllowsSessionCapability(request.policy, 'chemistry')
 
     const servers =
       transport === 'stdio'
@@ -830,7 +844,8 @@ export class AcpSessionCapabilityOwner {
             pdf: pdfAllowed,
             knowledge: knowledgeAllowed,
             figure: figureAllowed,
-            query: queryAllowed
+            query: queryAllowed,
+            chemistry: chemistryAllowed
           })
         : transport === 'http'
           ? await this.buildHttpServers(request, {
@@ -847,7 +862,8 @@ export class AcpSessionCapabilityOwner {
               pdf: pdfAllowed,
               knowledge: knowledgeAllowed,
               figure: figureAllowed,
-              query: queryAllowed
+              query: queryAllowed,
+              chemistry: chemistryAllowed
             })
           : []
     const modelFacingServers = servers.map((server) => {
@@ -904,6 +920,9 @@ export class AcpSessionCapabilityOwner {
     }
     if (hasServer(HOST_QUERY_MCP_SERVER_NAME)) {
       capabilities.push('query')
+    }
+    if (hasServer(CHEMISTRY_MCP_SERVER_NAME)) {
+      capabilities.push('chemistry')
     }
     if (
       capabilities.includes('notebook') &&
@@ -1178,6 +1197,7 @@ export class AcpSessionCapabilityOwner {
     knowledge: boolean
     figure: boolean
     query: boolean
+    chemistry: boolean
   }> {
     const transportAvailable = input.framework.acceptsStdioMcp || Boolean(this.options.mcpHttpHost)
     const notebook =
@@ -1240,7 +1260,13 @@ export class AcpSessionCapabilityOwner {
       query:
         transportAvailable &&
         Boolean(this.options.query) &&
-        policyAllowsSessionCapability(input.policy, 'query')
+        policyAllowsSessionCapability(input.policy, 'query'),
+      // Chemistry rides the stdio path only: the server is a local child process with the managed
+      // interpreter, so there is no HTTP host to serve it from (see buildHttpServers).
+      chemistry:
+        input.framework.acceptsStdioMcp &&
+        Boolean(this.options.chemistry) &&
+        policyAllowsSessionCapability(input.policy, 'chemistry')
     })
   }
 
@@ -1331,6 +1357,7 @@ export class AcpSessionCapabilityOwner {
       pdf: boolean
       figure: boolean
       query: boolean
+      chemistry: boolean
     }
   ): Promise<McpServer[]> {
     const servers: McpServer[] = []
@@ -1555,6 +1582,19 @@ export class AcpSessionCapabilityOwner {
         )
       }
     }
+    // No environment to build: the chemistry server computes in its own Python child, so it is attached
+    // even before the app has anything to hand it.
+    if (enabled.chemistry && this.options.chemistry) {
+      servers.push(
+        createChemistryMcpServerConfig({
+          command: this.options.chemistry.mcpCommand ?? process.execPath,
+          entryPath: this.options.chemistry.mcpEntryPath,
+          ...(this.options.chemistry.pythonPath
+            ? { pythonPath: this.options.chemistry.pythonPath }
+            : {})
+        })
+      )
+    }
     return servers
   }
 
@@ -1695,6 +1735,9 @@ export class AcpSessionCapabilityOwner {
       pdf: boolean
       figure: boolean
       query: boolean
+      // Present so both call sites pass the same shape; the HTTP host cannot serve a stdio child that needs
+      // a local interpreter, so chemistry is attached on the stdio transport only.
+      chemistry: boolean
     }
   ): Promise<McpServer[]> {
     const host = this.options.mcpHttpHost

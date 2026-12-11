@@ -21,6 +21,7 @@ import type { ArtifactProvenanceRepository } from '../artifacts/provenance-repos
 import { ArtifactRepository } from '../artifacts/repository'
 import type { ArtifactRunRegistry } from '../artifacts/run-registry'
 import { createLogger, errorLogFields } from '../logger'
+import { envPrefix, pythonBin, runtimeRoot, DEFAULT_PY_ENV } from '../notebook/runtime-paths'
 import { AcpSessionPresentationPolicy } from './session-presentation-policy'
 import { NotebookLocalRpcServer } from '../notebook/local-rpc-server'
 import type { NotebookHandoffContext } from '../notebook/runtime-service'
@@ -625,6 +626,14 @@ const createAcpRuntime = ({
             notebookRpcServer.issueHostQueryConnection(sessionId, projectId),
           registerSessionAlias: (aliasSessionId, sessionId) =>
             notebookRpcServer.registerSessionAlias(aliasSessionId, sessionId)
+        },
+        // RDKit lives in the app's managed Python environment, so the chemistry server is pointed at that
+        // interpreter rather than left to guess among system ones. A machine where the environment has not
+        // been provisioned yet still gets the server: the resolver falls back and the tools report
+        // "RDKit is not available" instead of silently answering from nothing.
+        chemistry: {
+          mcpEntryPath,
+          pythonPath: pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV))
         },
         elicitation: {
           requestElicitation: (request, sessionId) =>
