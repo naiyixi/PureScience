@@ -225,7 +225,8 @@
         "path:e2e/certification/builtin-agent-compaction.spec.ts",
         "path:e2e/certification/builtin-agent-usage.spec.ts",
         "path:docs/evidence/2026-12-09-builtin-context-compaction.md",
-        "path:docs/evidence/2026-12-08-builtin-turn-usage.md"
+        "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
+        "path:docs/evidence/2026-12-10-usage-attribution.md"
       ],
       "gap": null,
       "repro": [
