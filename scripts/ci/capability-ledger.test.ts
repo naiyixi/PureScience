@@ -53,21 +53,21 @@ const SYMBOL: Record<Status, string> = { verified: '✅', partial: '⚠️', mis
 const STATUSES: Status[] = ['verified', 'partial', 'missing']
 
 describe('capability ledger', () => {
-  it('covers N1–N34 exactly once', () => {
+  it('covers N1–N35 exactly once', () => {
     const ids = ledger.items.map((item) => item.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toHaveLength(34)
-    for (let index = 1; index <= 34; index += 1) expect(ids).toContain(`N${index}`)
+    expect(ids).toHaveLength(35)
+    for (let index = 1; index <= 35; index += 1) expect(ids).toContain(`N${index}`)
     expect(ledger.schemaVersion).toBe(2)
     expect(ledger.basis.length).toBeGreaterThan(0)
     for (const path of ledger.basis) expect(existsSync(join(root, path)), path).toBe(true)
   })
 
-  it('counts match the items and add up to 34', () => {
+  it('counts match the items and add up to 35', () => {
     const tally: Record<Status, number> = { verified: 0, partial: 0, missing: 0 }
     for (const item of ledger.items) tally[item.status] += 1
     expect(tally).toEqual(ledger.counts)
-    expect(tally.verified + tally.partial + tally.missing).toBe(34)
+    expect(tally.verified + tally.partial + tally.missing).toBe(35)
     for (const status of STATUSES) expect(Object.keys(ledger.counts)).toContain(status)
   })
 

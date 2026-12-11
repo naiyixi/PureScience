@@ -6,6 +6,7 @@ import {
   getActivityGroupTitleFromToolEvent,
   isActivityGroupToolEvent
 } from '../../shared/activity-groups'
+import { CHEMISTRY_MCP_SERVER_NAME } from '../../shared/chemistry'
 import { FIGURE_MCP_SERVER_NAME } from '../../shared/figure'
 import { ANNOTATION_MCP_SERVER_NAME } from '../../shared/annotation'
 import { CONTEXT_SUMMARY_MCP_SERVER_NAME } from '../../shared/context-summary-mcp'
@@ -39,6 +40,7 @@ const APP_OWNED_MCP_SERVER_NAMES = [
   ACTIVITY_GROUP_MCP_SERVER_NAME,
   ANNOTATION_MCP_SERVER_NAME,
   ARTIFACT_MCP_SERVER_NAME,
+  CHEMISTRY_MCP_SERVER_NAME,
   CONTEXT_SUMMARY_MCP_SERVER_NAME,
   ENDPOINT_MCP_SERVER_NAME,
   FIGURE_MCP_SERVER_NAME,
@@ -56,7 +58,11 @@ const APP_OWNED_MCP_SERVER_NAMES = [
 // The two servers above that stay out of the naming module's catalog on purpose.
 const APP_OWNED_MCP_SERVER_NAMES_NOT_IN_CATALOG = new Set([
   FIGURE_MCP_SERVER_NAME,
-  REVIEWER_MCP_SERVER_NAME
+  REVIEWER_MCP_SERVER_NAME,
+  // Chemistry joins them: it is attached per session like the rest, but its identities are not part of the
+  // closed v1 permission inventory, so a remembered permission cannot name it. Keeping it out of the catalog
+  // is a decision, not an oversight — the assertion below pins the exclusion.
+  CHEMISTRY_MCP_SERVER_NAME
 ])
 
 const APP_MCP_CODEC_CASES = appMcpToolIdentities().flatMap((identity) => {
@@ -187,7 +193,7 @@ describe('resolveCanonicalMcpToolIdentity', () => {
     expect(APP_OWNED_MCP_SERVER_NAMES.filter((name) => name.includes('-'))).toEqual([])
     // The rule is only as good as the list it walks: a server missing from the list passes silently,
     // which is exactly how eight hyphenated names survived here. Pin the size so dropping one is red.
-    expect(APP_OWNED_MCP_SERVER_NAMES.length).toBe(15)
+    expect(APP_OWNED_MCP_SERVER_NAMES.length).toBe(16)
   })
 
   it('registers each app-owned MCP server under the name this module declares', () => {
@@ -220,6 +226,7 @@ describe('resolveCanonicalMcpToolIdentity', () => {
 
   it('keeps answering to the hyphen spelling of a server it does not declare here', () => {
     expect(appMcpServerAliases(FIGURE_MCP_SERVER_NAME)).toContain('purescience-figure')
+    expect(appMcpServerAliases(CHEMISTRY_MCP_SERVER_NAME)).toContain('purescience-chemistry')
   })
 
   it('keeps answering to the hyphen spelling of the internal reviewer server', () => {
