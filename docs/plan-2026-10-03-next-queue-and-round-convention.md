@@ -1,5 +1,52 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零六、本轮追加（执行器，2026-12-11 14:4x–17:0x）—— P18「整份 16 章」不是回合预算：那张写文件的审批卡没人点
+
+### 〇 开工核对（防重做 + 并发）
+
+- 进轮 `origin/main` = `1aa797f2c`（会话在我上一轮 `6b8acda59` 之后又落了 `fa2e7131a`、`1aa797f2c`）；
+  主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，`git status` 138 个会话在制路径）⇒
+  **一字节没碰**；本轮全部工作在 `/tmp/ps-exec-1211c`（`node_modules` 软链主树）。
+- 起点 = 上一轮断点：探测已定因、文档两处已改但**未提交**，探测 spec 与临时日志还在树里。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽 ⇒ 先把 P18 收口。
+
+### 一 定因（撤回旧结论）
+
+- `ask` 档探测：`chars=116 chapters=0/16`，日志逐字 `Approval needed` —— 写文件要审批，E2E 没人点，轮次挂住。
+- `full` 档探测（同一提问）：模型 6 轮自跑完，`write` 首次参数写错被**具名拒绝**（`missing path`）后自己改正，
+  `wrote 7351 bytes to 研究方案-全文.md`，再自己 `shell` 复核 `== count == 16`、占位符 `70 / 70`、
+  两个集合差为空；transcript 同时只有 `876 chars / 5 bodies`。
+- **「16 章受回合预算限制」撤回**：预算不是瓶颈，档位与「在文件上读文档」才是。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/clinical-draft-real-model.spec.ts` | 新增第二回合：`setDefaultPermissionProfile({profile:'full'})` → 重启 → 断言会话 `permissionProfile==='full'` → 问「全部 16 章写入 `研究方案-全文.md`」→ 遍历会话 `cwd` 找**拥有该文件的会话**并读文件 → 断言 `^## ` 16 条、16 个模板章标题、模板 66 个占位符不缺、字节 > 3000。第一回合原样保留，并同设 `full`（默认档已变 `ask`，`shell` 会卡审批，59 字符读数与「看没看见技能」无关） |
+| `docs/evidence/2026-12-11-p18-full-sixteen-chapter-draft.md`（新） | 定因、三次文件读数、两次失败的读数（审批卡 / `updatedAt` 缺失导致看错目录）、边界 |
+| `docs/evidence/2026-12-08-remaining-p-audit.md` | P18 行改成「已扩到整份 16 章」，旧结论具名撤回 |
+| `docs/plan-2026-11-28-three-axis-release-train.md` | 上一轮遗留的两处过期行：P11-R2a `12.7s→11.0s`；P21-part 对外口径「已改完」；删重复 P21 行 |
+
+### 三 读数（真窗口 + 真 DeepSeek，`--workers=1`）
+
+| 环 | 读数 |
+| --- | --- |
+| 第二回合 ×3 | `h2=16`、模板占位符 `66/66` 全中；字节 7,361 / 6,687 / 9,582 |
+| 第一回合 ×2 | 747 / 635 字符，`chapters=4/16`，`placeholders=15 / 2`（浮动本身说明 transcript 不是量具） |
+| spec 整份 | **2 passed (58.2s)**；复跑 **2 passed (4.3m)** |
+
+### 四 边界（具名）
+
+1. 第二回合只在 `full` 档成立；默认 `ask` 必须有人点卡（审批门另有 `builtin-agent-permission.spec.ts` 取证）。
+2. 需 `DEEPSEEK_API_KEY`，无 key 时 `test.skip` 写明原因；CI 不跑这条 spec。
+3. 模型会自造占位符（一次 68/66）：只断言模板 66 个不缺失。
+4. 文件在会话工作区，不在仓库、不在 transcript。
+
+### 五 下一轮第一步
+
+1. 按 40 位 SHA 读本笔 `Nightly` + `Windows Full Test` 双车道（本笔只动 e2e spec 与 docs，预期不改变 P0 行为）。
+2. 队列下一件候选：P21 第三方复跑（需外部人）/ P22 全链路 / P20b 断网安装那一格；M2 仍卡产品决定。
+
 ## 四百零五、本轮追加（执行器，2026-12-11 08:2x–10:5x）—— P11-R2a 落地：full 包真的带上重跑输出，真窗口第五段读的是包内那份字节
 
 ### 〇 开工核对（防重做 + 并发）

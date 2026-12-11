@@ -55,7 +55,7 @@ P17 更像**环境前置**没满足（spec 需要已 provision 的 Python），�
 | P16-wire | `compute/job-dispatcher.ray.integration.test.ts`（`RUN_RAY=1`） | ✅ 真集群：`status=success exit=0 artifact=yes marker=ps-ray-dispatch`（25.5s），集群侧 `SUCCEEDED driver_exit_code=0`；SSH 替身抛错 ⇒ 未走 SSH。单测 ray-runner 11 + external-runner 7。见 `2026-12-08-p16-ray-wired.md` |
 | P16 K8s/HF | — | ⛔ 仍为 0：`ExternalComputeKind` 只有 modal/nvidia_nim/ray；kind 要装容器运行时，HF Jobs 要 Pro 套餐 + token（官方要求 `Pro, Team, or Enterprise`）。见 `2026-12-08-p16-job-backends-absent.md` |
 | P16 面板 | `external-compute-ray-panel.spec.ts` | ✅ 29.0s / 复跑 10.4s：面板落 `kind:"ray"` 端点、凭据字段 0、`credentialId:""` |
-| P18 真模型成稿 | `clinical-draft-real-model.spec.ts` | ✅ 连续两轮：`4/16` 章标题为模板原话、`placeholders=3~4`、1.3m / 57.6s。范围写明是**前四章**；16 章全文受回合预算限制记入已知限制。见 `2026-12-08-p18-builtin-skill-wired.md` |
+| P18 真模型成稿 | `clinical-draft-real-model.spec.ts` | ✅ **2026-12-11 扩到整份 16 章**：第二回合在 `full` 权限档下把全部 16 章写入会话工作区文件，三次读数 `h2=16`、模板 66 个占位符 `66/66`，字节 6,687 / 7,361 / 9,582；第一回合（前四章、transcript）原样保留。**旧结论「16 章受回合预算限制」撤回**：一次 `ask` 档探测显示轮次停在写文件的审批卡上，此后 transcript 只读到 116 字符。见 `2026-12-11-p18-full-sixteen-chapter-draft.md` |
 | P18 技能送达（内置运行时） | 同上 + app 日志 | ✅ `builtin turn skill presentation` 遥测 + 模型引用 `templates/01-protocol.md` / `contract.json`；此前 `owner=0`，技能根本进不去 |
 | P11-R2 声明通路 | — | ⛔ 等拍板：`request.declaredComparison` 全应用无赋值，R2 对任何用户不可达；三条修法见 `2026-12-08-p11r2-bytes-match-gap.md` |
 | P20b 篡改包 | v3.1.1 mac-arm64 dmg | ✅ 两层硬拒绝：应用层 `codesign/spctl → a sealed resource is missing or invalid`（exit 1）；映像层改 1 字节 → `hdiutil attach` exit 1。sha256 与 SHA256SUMS 相等。见 `2026-12-08-p20b-signed-artifact-tamper.md` |
