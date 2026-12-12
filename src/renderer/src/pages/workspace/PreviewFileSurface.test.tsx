@@ -713,6 +713,82 @@ const renderTextArtifactOnV2 = async (restoreVersion: ReturnType<typeof vi.fn>):
   })
 }
 
+// N22: an image has no text to edit, but two Versions of one picture are exactly what "hold them
+// side by side" is for. The bar used to hide the whole action group behind the text gate, so the
+// compare dialog's image branch was unreachable from the preview panel.
+const imageVersions = [
+  { ...descriptor, mimeType: 'image/png' },
+  { ...secondDescriptor, mimeType: 'image/png' }
+]
+
+const renderImageArtifactOnV2 = async (
+  format: PreviewFileItem['format'] = 'image'
+): Promise<void> => {
+  window.api.artifacts.getLineage = vi.fn().mockResolvedValue({
+    artifactId: 'artifact-1',
+    filename: 'sin.png',
+    originSession: { sessionId: 'session-1', state: 'active', title: 'Sine' },
+    versions: imageVersions
+  })
+  ;(window.api.artifacts as { readPreview?: unknown }).readPreview = vi.fn(
+    async (request: { path: string }) => ({
+      content: request.path.includes('version-1') ? 'BASE64A' : 'BASE64B',
+      encoding: 'base64',
+      size: 12,
+      truncated: false,
+      offset: 0
+    })
+  )
+  await act(async () => {
+    root.render(
+      <PreviewFileSurface
+        item={{ ...item, format, selectedVersionId: 'version-2' }}
+        onClose={vi.fn()}
+      />
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+}
+
+describe('PreviewFileSurface image version compare', () => {
+  it('opens the side-by-side image compare from the version bar on v2', async () => {
+    await renderImageArtifactOnV2()
+
+    const compare = container.querySelector<HTMLButtonElement>(
+      '[data-testid="artifact-version-compare"]'
+    )
+    expect(compare).not.toBeNull()
+    expect(compare!.disabled).toBe(false)
+    // Nothing to edit, nothing to republish: those actions stay absent for a picture.
+    expect(container.querySelector('[data-testid="artifact-version-restore"]')).toBeNull()
+
+    await click(compare)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(document.body.querySelector('[data-testid="compare-image-pair"]')).not.toBeNull()
+    const base = document.body.querySelector<HTMLImageElement>('[data-testid="compare-image-base"]')
+    const target = document.body.querySelector<HTMLImageElement>(
+      '[data-testid="compare-image-target"]'
+    )
+    expect(base?.src).toBe('data:image/png;base64,BASE64A')
+    expect(target?.src).toBe('data:image/png;base64,BASE64B')
+    expect(document.body.textContent).toContain('Different bytes')
+    // The text diff must not run for a picture: a line diff of a PNG says "everything changed".
+    expect(document.body.querySelector('[data-testid="compare-diff"]')).toBeNull()
+  })
+
+  it('keeps a TIFF version bar a pure navigator, because Chromium cannot decode it', async () => {
+    await renderImageArtifactOnV2('tiff')
+
+    expect(container.querySelector('[data-testid="artifact-version-compare"]')).toBeNull()
+  })
+})
+
 describe('PreviewFileSurface version restore', () => {
   it('restores the selected version and jumps the preview to the new one', async () => {
     const restoreVersion = vi.fn().mockResolvedValue({

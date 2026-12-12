@@ -1,5 +1,59 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零八、本轮追加（执行器，2026-12-13 02:2x–05:0x）—— N22 收口：图像版本在预览面板里能并排比对，入口原先被「可编辑文本」那道门挡着
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `27ce0df22`（会话的化学真窗口 spec 那笔）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（138 个会话在制路径，mtime 未变）⇒ **一字节没碰**；本轮全部工作在隔离树
+  `/tmp/ps-exec-1212`（detached `27ce0df22`，`node_modules` 软链主树）。
+- `git log --oneline origin/main --since="3 days ago"` 60 笔逐条看过：**没有人在做 N22**，可以接着上一轮的断点收尾。
+- 上一轮断点即本轮起点：`PreviewFileSurface.tsx` 的门拆分、两条新单测、真窗口 spec 扩写、证据档与台账 md/known-limitations
+  都已落在树里且门禁已跑过；**差的只是 `capability-ledger.json` 的 N22 条目、本节、提交推送**。本轮没有重写实现。
+
+### 一 定因（一句话）
+
+缺口不是「预览面板不渲染图像」，而是**能力齐、入口被挡**：`ArtifactCompareDialog` 的图像分支（两版并排 +
+`Identical/Different bytes`）完整，但预览面板的版本条把整组动作包在 `{editableText ? … : null}` 里、
+`canCompare = editableText && …` ⇒ 图像永远看不到对比按钮，对话框的图像分支在产品里没有可达入口。
+台账原先写的「双版对比均已支持（3 files / 17 tests passed）」量的是组件层，不是可达性。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/workspace/PreviewFileSurface.tsx` | 新增 `IMAGE_COMPARE_FORMATS`（仅 `image`，**排除 TIFF**——Chromium 不解码，对比对话框走 `<img>`）；门拆两层：`comparable = editableText \|\| comparableImage` 管动作组渲染，`editableText` 单独管 Edit/Restore；`canCompare` 改用 `comparable` |
+| `src/renderer/src/pages/workspace/PreviewFileSurface.test.tsx` | +2：图像 v2 能开对比、TIFF 无对比按钮 |
+| `e2e/certification/builtin-agent-image-generation.spec.ts` | 桩服务第二轮改成返回**另一张 4×4 PNG**（不同字节是内容不同，不是同一份字节读两次）；界面侧读到 `naturalWidth>0`、版本条 `v2`、两版并排、`Different bytes`、`compare-diff` 计数 0 |
+| `docs/evidence/2026-12-13-n22-image-version-compare.md`（新） | 定因、修法、前后对照读数、门禁、边界 |
+| `docs/capability-ledger.md`、`docs/known-limitations.md`、`docs/capability-ledger.json` | N22 三处口径同步：撤回「预览面板不渲染图像版本」，改写成「面板入口已于 2026-12-13 打通」并具名 TIFF / 12 MB 边界；json 的 `evidence` 加本证据档 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| `PreviewFileSurface.test.tsx` + `ArtifactCompareDialog.test.tsx` + 契约 pin 两份 | **4 files / 42 passed** |
+| `src/renderer/src/pages/workspace` 整目录（上一轮同树） | 182 files / 1956 passed |
+| `translation-quality`（本单元无新增文案，证没写坏键） | **42 passed** |
+| 真窗口 `builtin-agent-image-generation.spec.ts --workers=1`（收口复跑） | **1 passed (17.3s)**：`[p13b] /images/generations calls=2`、`[n22] preview on v2 -> compare: two images side by side, verdict=different bytes` |
+| 同树变异（门退回 `comparable = editableText` 并重建） | **1 failed**：`locator.click` 在 `artifact-version-compare` 上 30 s 超时；同趟 `v2` 断言已过 ⇒ 失败点精确落在入口 |
+| 恢复源码重建再跑 | **1 passed (15.4s)**，产物哈希与修后那趟逐字相同 |
+| 门禁 | `typecheck:node` 0（需 8 GB heap）/ `typecheck:web` 0 / `eslint --no-cache` 三文件 0 problem / `build:e2e` exit 0 / `scripts/pre-push-checks.sh` **EXIT=0**（八段全过） |
+
+### 四 边界（具名）
+
+1. **TIFF 仍不可比**（Chromium 不解码）；PDF / notebook / Office 仍只有版本导航 —— 它们没有像素对像素的语义。
+2. 图像对比上限 12 MB（对话框既有门槛），超过是具名 `tooLarge`，不是空窗口。
+3. **仍未向真实图像厂商发过请求**（读数是 OpenAI 形状的桩服务）；这一条不因本单元改变。
+4. 「出图入口」仍只有对话驱动（`generate_image` 由模型调用）；要不要加显式按钮属产品口径。
+5. 真窗口只覆盖 PNG；JPEG / WebP / GIF 走同一 `ImagePreview` + 同一对话框分支，但没有单独真窗口读数。
+
+### 五 下一轮第一步
+
+1. 按 40 位 SHA 读本笔的 `Nightly` + `Windows Full Test`；本笔只动渲染层预览面板、一条 e2e spec 与 docs ⇒
+   判据是 `Verify` 绿且 windows 的 P0 读数不因此变化。
+2. 队列下一件候选：P21 第三方复跑（需外部人）/ P22 全链路 / P20b 断网安装那一格 / P17 内存准入复跑；M2 仍卡产品决定。
+
 ## 四百零七、本轮追加（执行器，2026-12-12 21:4x–）—— P11-R2 收口：产出写在子目录，被判成「没有这个文件」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

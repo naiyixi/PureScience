@@ -53,6 +53,11 @@ import { ArtifactProvenancePanel } from './ArtifactProvenancePanel'
 // dialog. Binary/structured formats (images, PDFs, notebooks) never offer an Edit action.
 const EDITABLE_PREVIEW_FORMATS = new Set<PreviewFileFormat>(['markdown', 'text', 'code', 'json'])
 
+// Formats whose Versions a reader can hold side by side. Images belong here — the compare dialog
+// already shows same-or-not bytes plus the two pictures — but TIFF does not: Chromium cannot decode
+// it, so a "compare" would put two broken panes behind a button that claimed it could compare.
+const IMAGE_COMPARE_FORMATS = new Set<PreviewFileFormat>(['image'])
+
 type PreviewFileSurfaceProps = {
   item: PreviewFileItem
   contentKey?: string
@@ -384,8 +389,10 @@ type ArtifactVersionNavigationProps = {
   lineage: ArtifactLineageProvenance
   selectedVersionId: string | undefined
   onSelect: (versionId: string) => void
-  // Edit/Compare affordances exist only for managed text artifacts; the surface gates them here so
-  // the version bar stays a pure navigator for images/PDFs/notebooks.
+  // Edit/Compare affordances exist only for managed artifacts; the surface gates them here so the
+  // version bar stays a pure navigator for PDFs/notebooks. Text gets edit+restore+compare; images get
+  // compare only — there is no text to edit and nothing to republish.
+  comparable: boolean
   editableText: boolean
   canCompare: boolean
   // P13: 「以这一版为准」. Same gate as editing — a finalized text version is the only thing that can be
@@ -400,6 +407,7 @@ const ArtifactVersionNavigation = ({
   lineage,
   selectedVersionId,
   onSelect,
+  comparable,
   editableText,
   canCompare,
   canRestore,
@@ -482,7 +490,7 @@ const ArtifactVersionNavigation = ({
       >
         <ChevronRight aria-hidden="true" />
       </Button>
-      {editableText ? (
+      {comparable ? (
         <div className="ml-auto flex items-center gap-0.5">
           <TooltipProvider delayDuration={300}>
             <Tooltip>
@@ -504,43 +512,47 @@ const ArtifactVersionNavigation = ({
               </TooltipTrigger>
               <TooltipContent>{t('artifactCompare.openAction')}</TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-text-100 hover:text-text-000"
-                    aria-label={t('artifactRestore.action')}
-                    data-testid="artifact-version-restore"
-                    disabled={!canRestore}
-                    onClick={onRestore}
-                  >
-                    <History aria-hidden="true" />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{t('artifactRestore.action')}</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-text-100 hover:text-text-000"
-                    aria-label={t('artifactEdit.editAction')}
-                    disabled={!editableText || selectedVersion.state !== 'finalized'}
-                    onClick={onEdit}
-                  >
-                    <Pencil aria-hidden="true" />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{t('artifactEdit.editAction')}</TooltipContent>
-            </Tooltip>
+            {editableText ? (
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="text-text-100 hover:text-text-000"
+                        aria-label={t('artifactRestore.action')}
+                        data-testid="artifact-version-restore"
+                        disabled={!canRestore}
+                        onClick={onRestore}
+                      >
+                        <History aria-hidden="true" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('artifactRestore.action')}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="text-text-100 hover:text-text-000"
+                        aria-label={t('artifactEdit.editAction')}
+                        disabled={selectedVersion.state !== 'finalized'}
+                        onClick={onEdit}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('artifactEdit.editAction')}</TooltipContent>
+                </Tooltip>
+              </>
+            ) : null}
           </TooltipProvider>
         </div>
       ) : null}
@@ -678,6 +690,14 @@ const PreviewFileSurface = ({
     previewItem.source === 'artifact' &&
     Boolean(previewItem.artifactId) &&
     EDITABLE_PREVIEW_FORMATS.has(previewItem.format)
+  // Images are not editable, but two generated Versions of one picture are exactly what a reader
+  // wants to hold side by side — the compare dialog already renders them as pictures with a
+  // same-or-not byte verdict. Everything else (PDFs, notebooks, TIFF) still gets a pure navigator.
+  const comparableImage =
+    previewItem.source === 'artifact' &&
+    Boolean(previewItem.artifactId) &&
+    IMAGE_COMPARE_FORMATS.has(previewItem.format)
+  const comparable = editableText || comparableImage
   const finalizedVersions = (
     lineage?.versions.filter((version) => version.state === 'finalized') ?? []
   )
@@ -689,7 +709,7 @@ const PreviewFileSurface = ({
     selectedVersion?.state === 'finalized'
       ? finalizedVersions.findIndex((version) => version.versionId === selectedVersion.versionId)
       : -1
-  const canCompare = editableText && finalizedVersions.length >= 2 && finalizedSelectedIndex > 0
+  const canCompare = comparable && finalizedVersions.length >= 2 && finalizedSelectedIndex > 0
 
   const handleOpenEdit = (): void => {
     if (!selectedVersion || selectedVersion.state !== 'finalized') return
@@ -771,6 +791,7 @@ const PreviewFileSurface = ({
           lineage={lineage}
           selectedVersionId={selectedVersionId}
           onSelect={selectPreviewVersion}
+          comparable={comparable}
           editableText={editableText}
           canCompare={canCompare}
           canRestore={

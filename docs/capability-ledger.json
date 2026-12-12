@@ -523,6 +523,7 @@
       "evidence": [
         "path:docs/evidence/2026-12-05-artifact-version-restore.md",
         "path:docs/evidence/2026-12-06-p13-image-generation.md",
+        "path:docs/evidence/2026-12-13-n22-image-version-compare.md",
         "path:docs/evidence/2026-12-09-n22-image-generation-reaudit.md",
         "path:e2e/certification/artifact-version-restore.spec.ts",
         "path:e2e/certification/builtin-agent-image-generation.spec.ts",
@@ -533,7 +534,7 @@
         "path:src/renderer/src/pages/workspace/preview-file-item.ts",
         "path:src/shared/artifacts.ts"
       ],
-      "gap": "图像生成已通（内置 agent 真窗口：两轮同文件名 ⇒ v1/v2，假厂商端点被真打 2 次，`builtin-agent-image-generation.spec.ts` 1 passed 1.7m，2026-12-09 复跑）；图像版本预览与双版对比均已支持（`artifact-preview.tsx:370` 图像分支、`ArtifactCompareDialog` 图像并排 + checksum 结论，3 files / 17 tests passed）。仍缺：未向**真实**图像服务发过请求（需带 images 端点的 provider）、回退单次上限 8 MB、无显式出图入口（现存路径是对话驱动，是否加按钮属产品口径）——见 `docs/evidence/2026-12-09-n22-image-generation-reaudit.md`",
+      "gap": "图像生成已通（内置 agent 真窗口：两轮同文件名 ⇒ v1/v2，假厂商端点被真打 2 次，`builtin-agent-image-generation.spec.ts` 1 passed 1.7m，2026-12-09 复跑）；图像版本预览与双版对比：组件层早已支持（`artifact-preview.tsx:370` 图像分支、`ArtifactCompareDialog` 图像并排 + checksum 结论），**面板入口已于 2026-12-13 打通**（`PreviewFileSurface` 的对比门从「可编辑文本」拆成 `comparable = editableText || comparableImage`；真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，见 `docs/evidence/2026-12-13-n22-image-version-compare.md`）。边界：TIFF 不在可比集合（Chromium 不解码，对比对话框走 `<img>`）、对比上限 12 MB。仍缺：未向**真实**图像服务发过请求（需带 images 端点的 provider）、回退单次上限 8 MB、无显式出图入口（现存路径是对话驱动，是否加按钮属产品口径）——见 `docs/evidence/2026-12-09-n22-image-generation-reaudit.md`",
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",

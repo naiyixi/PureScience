@@ -15,7 +15,8 @@ import { createProject } from './helpers'
 // The provider is a stub because no vendor emits a fixed tool call on demand. It answers two routes of the
 // same base URL, which is what the app resolves:
 //   POST /chat/completions    — scripts the model: call `generate_image`, then answer after the tool result
-//   POST /images/generations  — returns one tiny PNG, and records the prompt it was asked for
+//   POST /images/generations  — returns a tiny PNG per call (a different picture the second time), and
+//                               records the prompt it was asked for
 //
 // Two turns, same filename, so the second image is a version of the first rather than a new name.
 //
@@ -24,6 +25,10 @@ import { createProject } from './helpers'
 
 const PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+// The second turn returns a different picture on purpose: two identical images would only prove the
+// dialog opened, not that it read the bytes of each Version.
+const PNG_SECOND_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR42mO4IycHRwzEcQDTIxGB/NE2PAAAAABJRU5ErkJggg=='
 const IMAGE_NAME = 'figure'
 const PROMPT = 'Draw a clean bar chart of the two groups.'
 const FINAL_TEXT = 'The image is attached above.'
@@ -58,7 +63,12 @@ const startProbe = async (): Promise<ProbeServer> => {
           images.push({})
         }
         response.writeHead(200, { 'content-type': 'application/json' })
-        response.end(JSON.stringify({ data: [{ b64_json: PNG_BASE64 }], model: 'probe-image' }))
+        response.end(
+          JSON.stringify({
+            data: [{ b64_json: images.length === 1 ? PNG_BASE64 : PNG_SECOND_BASE64 }],
+            model: 'probe-image'
+          })
+        )
         return
       }
 
@@ -231,6 +241,38 @@ test('a built-in turn generates an image through its own tool, twice under one f
     expect(String(requested[0]?.prompt)).toContain('bar chart')
     // Same filename both times: the second is a version of the first, not a second file.
     expect(String(requested[0]?.prompt)).toBe(String(requested[1]?.prompt))
+
+    // N22: the preview panel's version bar can hold two generated images side by side. Until this
+    // reading the compare button was hidden for every non-text format, so the dialog's image branch
+    // had no reachable entry from the panel.
+    await page
+      .getByRole('button', { name: /^Preview generated file figure\.png$/ })
+      .last()
+      .click()
+    await expect(page.getByTestId('preview-card')).toBeVisible()
+    // The panel renders the picture itself, not a fallback card: a decoded image has a natural width.
+    const previewImage = page.locator('[data-testid="preview-card"] img').first()
+    await expect(previewImage).toBeVisible()
+    await expect
+      .poll(async () => previewImage.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
+    // The newest card is Version 2; Compare needs a finalized predecessor to have anything to show.
+    await expect(page.getByTestId('artifact-version-select')).toHaveText('v2')
+
+    await page.getByTestId('artifact-version-compare').click()
+    await expect(page.getByTestId('compare-image-pair')).toBeVisible()
+    await expect(page.getByTestId('compare-image-base')).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${PNG_BASE64}`
+    )
+    await expect(page.getByTestId('compare-image-target')).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${PNG_SECOND_BASE64}`
+    )
+    await expect(page.getByTestId('compare-image-verdict')).toHaveText(/Different bytes/)
+    // A picture must never reach the line diff — every line of a PNG "differs" and says nothing.
+    await expect(page.getByTestId('compare-diff')).toHaveCount(0)
+    console.log('[n22] preview on v2 -> compare: two images side by side, verdict=different bytes')
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }
