@@ -418,8 +418,6 @@ describe('ProjectFilesView', () => {
       sessionId,
       name: file.name,
       path: file.artifact.path,
-      // The library labels a file the run recovered from the workspace; the tile has to hear that.
-      ...(file.writeKind ? { writeKind: file.writeKind } : {}),
       mimeType: file.artifact.mimeType,
       size: file.size ?? 0,
       mtimeMs: file.artifact.mtimeMs,

@@ -33,7 +33,12 @@ const baseRun = (overrides: Partial<MethodRunRecord> = {}): MethodRunRecord => {
     outputs: [],
     artifacts: [],
     workingFiles: [
-      { path: '/root/data/clean.csv', relativePath: 'data/clean.csv', kind: 'processed-data', changeKind: 'created' }
+      {
+        path: '/root/data/clean.csv',
+        relativePath: 'data/clean.csv',
+        kind: 'processed-data',
+        changeKind: 'created'
+      }
     ],
     riskReview: {
       verdict: 'allow',
@@ -152,7 +157,12 @@ describe('compileMethodSkill', () => {
     const compiled = compileMethodSkill({
       run: baseRun({
         status: 'failed',
-        text: { stdout: '', stderr: 'error: unsupported option', traceback: 'Traceback\nValueError: boom', plain: [] }
+        text: {
+          stdout: '',
+          stderr: 'error: unsupported option',
+          traceback: 'Traceback\nValueError: boom',
+          plain: []
+        }
       }),
       name: 'pip-build-vina'
     })
@@ -169,8 +179,18 @@ describe('compileMethodSkill', () => {
     const compiled = compileMethodSkill({
       run: baseRun({
         workingFiles: [
-          { path: '/root/data/clean.csv', relativePath: 'data/clean.csv', kind: 'processed-data', changeKind: 'created' },
-          { path: '/root/tmp/scratch.bin', relativePath: '/root/tmp/scratch.bin', kind: 'other', changeKind: 'created' }
+          {
+            path: '/root/data/clean.csv',
+            relativePath: 'data/clean.csv',
+            kind: 'processed-data',
+            changeKind: 'created'
+          },
+          {
+            path: '/root/tmp/scratch.bin',
+            relativePath: '/root/tmp/scratch.bin',
+            kind: 'other',
+            changeKind: 'created'
+          }
         ]
       }),
       name: 'clean-a-frame'
