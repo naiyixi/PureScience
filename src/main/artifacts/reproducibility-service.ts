@@ -172,8 +172,7 @@ export const createArtifactReproducibilityService = (
       // 调用方没声明时，用记录自带的内容类型推一条：导出时就知道这是文本，却让每次检查都报「未比对」，
       // 是把「没声明」伪装成「比对不了」。数值比对不推——容差属于作者意图。
       const declaredComparison =
-        request.declaredComparison ??
-        declaredComparisonFromContentType(recipe.identity.contentType)
+        request.declaredComparison ?? declaredComparisonFromContentType(recipe.identity.contentType)
       // The recorded scripts come from the persisted execution snapshot (main process only); the plan
       // decides whether the app could replay them, and says what is missing when it could not.
       const replayPlan = planRecipeReexecution({
@@ -235,20 +234,26 @@ export const createArtifactReproducibilityService = (
             const producedObservation = produced
               ? {
                   state: 'observed' as const,
-                  path: produced.filename,
+                  // Where the replay actually found it. A nested `outputs/descriptive.json` must not be
+                  // reported as a top-level file: a reader comparing two records needs the same path the
+                  // run produced, not a flattened guess.
+                  path: produced.relativePath ?? produced.filename,
                   filename: produced.filename,
                   sizeBytes: produced.sizeBytes,
                   sha256: produced.sha256,
                   ...(produced.text ? { text: produced.text } : {})
                 }
               : undefined
+            const ambiguous = run.ambiguousOutputs?.find(
+              (entry) => entry.filename === expected.filename
+            )
             comparisons.push(
               compareReproducedFile({
                 observed: producedObservation ?? {
                   state: 'unreadable',
                   path: expected.filename,
                   filename: expected.filename,
-                  reason: 'not-found'
+                  reason: ambiguous ? 'ambiguous' : 'not-found'
                 },
                 counterpart: expected,
                 alreadyCompared: comparisons.length,

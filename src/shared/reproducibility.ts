@@ -43,6 +43,7 @@ export type ReproducibilityGapReason =
   | 'comparison-limit-reached'
   | 'reproduction-not-hashed'
   | 'reproduction-file-unreadable'
+  | 'reproduction-file-ambiguous'
   | 'reproduction-file-missing'
 
 // Caveats do not block a verdict, but every surface must disclose them. They exist for the parts of a
@@ -133,7 +134,7 @@ export type ReproducedFileObservation =
       state: 'unreadable'
       path: string
       filename: string
-      reason: 'not-found' | 'not-allowed' | 'not-a-file' | 'read-failed'
+      reason: 'not-found' | 'not-allowed' | 'not-a-file' | 'read-failed' | 'ambiguous'
     }
 
 export type ReproducibilityFileOutcome =
@@ -509,8 +510,11 @@ export const buildSealedReproducibilityRecipe = (
 
 const unreadableReason = (
   reason: Extract<ReproducedFileObservation, { state: 'unreadable' }>['reason']
-): ReproducibilityGapReason =>
-  reason === 'not-found' ? 'reproduction-file-missing' : 'reproduction-file-unreadable'
+): ReproducibilityGapReason => {
+  if (reason === 'not-found') return 'reproduction-file-missing'
+  if (reason === 'ambiguous') return 'reproduction-file-ambiguous'
+  return 'reproduction-file-unreadable'
+}
 
 // Compares one reproduced file against its counterpart in the sealed recipe. Returned outcomes are
 // ordered from "cannot judge" to "judged": any reason to withhold a verdict wins over an equality.

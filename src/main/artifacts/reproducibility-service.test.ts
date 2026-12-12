@@ -326,6 +326,58 @@ describe('createArtifactReproducibilityService', () => {
     expect(report.verdict).toBe('not-reproduced')
   })
 
+  it('reports where the replay actually found a nested output', async () => {
+    const { service } = harness({
+      runReplay: async () => ({
+        state: 'completed' as const,
+        detail: 'The replay exited with code 0.',
+        outputs: [
+          {
+            filename: 'cos.png',
+            relativePath: 'outputs/cos.png',
+            sizeBytes: 8,
+            sha256: VERSION_SHA
+          }
+        ],
+        missingOutputs: [],
+        stdoutTail: '',
+        stderrTail: ''
+      })
+    })
+
+    const report = await service.check(request({ reexecute: true }))
+
+    expect(report.comparisons[0]).toMatchObject({
+      filename: 'cos.png',
+      path: 'outputs/cos.png',
+      outcome: 'identical'
+    })
+    // 重跑产出且每一份都比对成功 ⇒ 判定是 `reproduced`（`bytes-match` 只用于「没有重跑、只比外部字节」）。
+    expect(report.verdict).toBe('reproduced')
+  })
+
+  it('says a same-named output was ambiguous rather than claiming it is missing', async () => {
+    const { service } = harness({
+      runReplay: async () => ({
+        state: 'completed' as const,
+        detail: 'The replay exited with code 0. Could not pick a single cos.png',
+        outputs: [],
+        missingOutputs: [],
+        ambiguousOutputs: [{ filename: 'cos.png', candidates: ['a/cos.png', 'b/cos.png'] }],
+        stdoutTail: '',
+        stderrTail: ''
+      })
+    })
+
+    const report = await service.check(request({ reexecute: true }))
+
+    expect(report.comparisons[0]).toMatchObject({
+      outcome: 'not-compared',
+      reason: 'reproduction-file-ambiguous'
+    })
+    expect(report.verdict).toBe('inconclusive')
+  })
+
   it('names a difference inside a declared tolerance without calling the check a reproduction', async () => {
     const { service } = harness({
       observeFile: async (path) => ({

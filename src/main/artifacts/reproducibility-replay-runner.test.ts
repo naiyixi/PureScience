@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -89,6 +89,100 @@ describe('runSealedRecipeReplay', () => {
     expect(spawnProcess.mock.calls[0][0].env.MPLBACKEND).toBe('Agg')
     // The isolated directory is removed once the run finished.
     expect(await exists(spawnProcess.mock.calls[0][0].cwd)).toBe(false)
+  })
+
+  it('finds an output the script wrote into a subdirectory, and says where it was', async () => {
+    // The descriptive sample writes `outputs/descriptive.json`; the recipe only records the name. Reading
+    // the top of the working directory alone used to report a produced file as missing.
+    const spawnProcess = vi.fn(async (request: ReplaySpawnRequest) => {
+      await mkdir(join(request.cwd, 'outputs'), { recursive: true })
+      await writeFile(join(request.cwd, 'outputs', 'descriptive.json'), '{"rows":150}', 'utf8')
+      return { exitCode: 0, timedOut: false, stdout: '', stderr: '' }
+    })
+    const result = await runSealedRecipeReplay({
+      kernelKind: 'python',
+      scripts: ['write outputs/descriptive.json'],
+      interpreterPath: '/managed/bin/python',
+      expectedOutputFilenames: ['descriptive.json'],
+      inputs: [],
+      spawnProcess,
+      captureContent: true
+    })
+
+    expect(result.state).toBe('completed')
+    expect(result.missingOutputs).toEqual([])
+    expect(result.outputs).toHaveLength(1)
+    expect(result.outputs[0]).toMatchObject({
+      filename: 'descriptive.json',
+      relativePath: 'outputs/descriptive.json',
+      sizeBytes: Buffer.byteLength('{"rows":150}'),
+      text: { state: 'read', content: '{"rows":150}' }
+    })
+  })
+
+  it('prefers a top-level output over a same-named one further down', async () => {
+    const spawnProcess = vi.fn(async (request: ReplaySpawnRequest) => {
+      await mkdir(join(request.cwd, 'outputs'), { recursive: true })
+      await writeFile(join(request.cwd, 'outputs', 'metrics.csv'), 'nested', 'utf8')
+      await writeFile(join(request.cwd, 'metrics.csv'), 'top', 'utf8')
+      return { exitCode: 0, timedOut: false, stdout: '', stderr: '' }
+    })
+    const result = await runSealedRecipeReplay({
+      kernelKind: 'python',
+      scripts: ['write metrics.csv'],
+      interpreterPath: '/managed/bin/python',
+      expectedOutputFilenames: ['metrics.csv'],
+      inputs: [],
+      spawnProcess
+    })
+
+    expect(result.outputs[0]?.sha256).toBe(createHash('sha256').update('top', 'utf8').digest('hex'))
+    expect(result.outputs[0]?.relativePath).toBeUndefined()
+  })
+
+  it('refuses to pick between two same-named outputs instead of guessing', async () => {
+    const spawnProcess = vi.fn(async (request: ReplaySpawnRequest) => {
+      for (const dir of ['a', 'b']) {
+        await mkdir(join(request.cwd, dir), { recursive: true })
+        await writeFile(join(request.cwd, dir, 'result.json'), dir, 'utf8')
+      }
+      return { exitCode: 0, timedOut: false, stdout: '', stderr: '' }
+    })
+    const result = await runSealedRecipeReplay({
+      kernelKind: 'python',
+      scripts: ['write a/result.json and b/result.json'],
+      interpreterPath: '/managed/bin/python',
+      expectedOutputFilenames: ['result.json'],
+      inputs: [],
+      spawnProcess
+    })
+
+    expect(result.outputs).toEqual([])
+    expect(result.missingOutputs).toEqual([])
+    expect(result.ambiguousOutputs).toEqual([
+      { filename: 'result.json', candidates: ['a/result.json', 'b/result.json'] }
+    ])
+    expect(result.detail).toContain('Could not pick a single result.json')
+    expect(result.detail).toContain('a/result.json')
+  })
+
+  it('does not look inside dot directories for an output', async () => {
+    const spawnProcess = vi.fn(async (request: ReplaySpawnRequest) => {
+      await mkdir(join(request.cwd, '.cache'), { recursive: true })
+      await writeFile(join(request.cwd, '.cache', 'result.json'), 'hidden', 'utf8')
+      return { exitCode: 0, timedOut: false, stdout: '', stderr: '' }
+    })
+    const result = await runSealedRecipeReplay({
+      kernelKind: 'python',
+      scripts: ['write .cache/result.json'],
+      interpreterPath: '/managed/bin/python',
+      expectedOutputFilenames: ['result.json'],
+      inputs: [],
+      spawnProcess
+    })
+
+    expect(result.outputs).toEqual([])
+    expect(result.missingOutputs).toEqual(['result.json'])
   })
 
   it('stages the recorded inputs before the interpreter starts', async () => {

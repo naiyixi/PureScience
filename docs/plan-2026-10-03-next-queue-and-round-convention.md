@@ -1,5 +1,59 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零七、本轮追加（执行器，2026-12-12 21:4x–）—— P11-R2 收口：产出写在子目录，被判成「没有这个文件」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `b38481f2c`（会话 19:54 的化学离线门禁那笔）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，2026-11-29，138 个会话在制路径）⇒ **一字节没碰**；
+  本轮全部工作在隔离树 `/tmp/ps-exec-1212`（上一轮建的，`node_modules` 软链主树），先把它对齐到 `b38481f2c`。
+- 上一轮断点即本轮起点：`locateOutput`（有界子目录查找）+ `ambiguous` 缺口码已写在树里但**未提交、service 两条新用例未跑**。
+  本轮没有重写实现，只把它跑通、修掉那条写错的断言（`reproduced` 不是 `bytes-match`）、把 spec 的级别断言收紧。
+- **上一轮 `bcfcc84c6`/`540a3a800`/`9a6b8a48d`/`5ba2744e6` 仍不在主干**，继续按作废处理，不推。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽 ⇒ 收在制单元（P11-R2）。
+
+### 一 定因（两层各说各话，先后各挡一次）
+
+1. `verdict='reproduced'` 要有 `declaredComparison`；它曾全应用无赋值 ⇒ 恒 `not-compared`。`P10-余` 已按
+   `content_type` 派生，这层不再挡路。
+2. 重跑只在工作目录**顶层**找产出（`join(workDir, filename)` 一次 `stat`），而样例写
+   `p11-descriptive-stats/outputs/descriptive.json` ⇒ 报告说 `reproduction-file-missing`，文件明明在。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/artifacts/reproducibility-replay-runner.ts` | 有界 `locateOutput`（顶层优先；深度 ≤4、条目 ≤2000、跳点目录与软链；同名多处 ⇒ `ambiguous`，截断也说 `ambiguous`）；`ReplayObservedOutput.relativePath`；`ReplayRunResult.ambiguousOutputs`；`detail` 具名候选 |
+| `src/shared/reproducibility.ts` | 不可读原因 +`ambiguous`；缺口码 +`reproduction-file-ambiguous` |
+| `src/main/artifacts/reproducibility-service.ts` | 观测路径用 `relativePath`（不拍平）；`ambiguous` 映射成不可比原因 |
+| `e2e/certification/analysis-samples-notebook-channel.spec.ts` | 级别断言从「R0/R1/R2 之一」改成**显式 R2**（`reached` 逐项 + `gaps` 恰为 `no-third-party-attestation`），并把 `counts` 与逐文件 `compare` 行打进日志 |
+| `docs/evidence/2026-12-12-p11-r2-real-window.md`（新） | 定因、修法、前后对照读数、门禁、边界 |
+| `docs/evidence/2026-12-08-remaining-p-audit.md`、`docs/capability-ledger.md`、`docs/known-limitations.md` | P11-R2 两行从 ⛔ 改 ✅；N16 补「R2 已可达」并撤回「R2 对任何用户结构上不可达」；N20 补真窗口证据 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口（修后，`--workers=1`） | `grade=R2 reached=R0,R1,R2 gaps=no-third-party-attestation verdict=reproduced`；`counts compared=1 identical=1 notCompared=0`；`compare descriptive.json @ p11-descriptive-stats/outputs/descriptive.json -> identical`；**1 passed (21.5s)**，另两趟 22.6s / 24.3s |
+| 真窗口（同一棵树，把 `locateOutput` 退回只查顶层并重建） | `grade=R1 … verdict=inconclusive`；`notCompared=1`；`compare descriptive.json @ descriptive.json -> not-compared (reproduction-file-missing)`；spec 红在新加的 R2 断言上 |
+| 单测 | runner **15 passed**（+4）、service **24 passed**（+2）；`src/main/artifacts` + shared 两份 = **27 files / 384 passed** |
+| 变异（单测层退回只查顶层） | **2 failed**；恢复后 39 passed |
+| 门禁 | `typecheck:node` 0 / `typecheck:web` 0；`eslint --no-cache` 5 文件 0 problem；`build:e2e` exit 0；`pre-push-checks.sh` EXIT=0 |
+
+### 四 边界（具名）
+
+1. **R3 仍不可达**（`no-third-party-attestation` 由缺口自述）；**分级仍不落库**（N16 保持 ⚠️）。
+2. `reexecute:true` 自身跑完即删工作目录 ⇒ 该路径包的 `notes` 仍含 `reproduction-outputs-unavailable`；
+   包里带重跑输出靠「人选的重跑产物文件夹」（P11-R2a）。
+3. 同名产出**只报不猜**；搜索有界，超过边界得到的是「搜索没找完」的 `ambiguous`，不是「缺失」。
+4. 真窗口读数在本机取得，依赖暂存样例环境（`/tmp/ps-p11/runtime/envs/default-python`）；CI 无该环境时该 spec 具名 skip。
+
+### 五 下一轮第一步
+
+1. 按 40 位 SHA 读本笔的 `Nightly` + `Windows Full Test`；本笔改的是主进程产物查找与一条 e2e spec，
+   判据是 `Verify` 绿且 windows 的 P0 读数不因此变化。
+2. 队列下一件候选：P21 第三方复跑（需外部人）/ P22 全链路 / P20b 断网安装那一格 / P17 内存准入复跑；M2 仍卡产品决定。
+
 ## 四百零六、本轮追加（执行器，2026-12-11 14:4x–17:0x）—— P18「整份 16 章」不是回合预算：那张写文件的审批卡没人点
 
 ### 〇 开工核对（防重做 + 并发）

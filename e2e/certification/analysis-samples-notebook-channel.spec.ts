@@ -115,7 +115,16 @@ type Bridge = {
         grade: { grade: string; reached: string[]; gaps: string[] }
         verdict?: string
         evidenceKind?: string
-        counts?: { compared: number; identical: number; mismatched: number }
+        counts?: {
+          compared: number
+          identical: number
+          withinTolerance?: number
+          mismatched: number
+          notCompared?: number
+        }
+        // The per-file outcomes, printed so the record names the path the replay actually produced instead
+        // of leaving "which file was compared" to be inferred from the verdict.
+        comparisons?: Array<{ filename: string; path: string; outcome: string; reason?: string }>
         // The grader reads `replay.execution.state` (see shared/reproduction-grade.ts reexecutionOf).
         // Printing `replay.state` — a field that does not exist — is how the `re-execution-failed` gap went
         // unexplainable for a whole round: the log said (none) at every level it checked.
@@ -400,15 +409,35 @@ test('the analysis samples run through the app’s own notebook channel, and the
     `[samples] lock env=${report.environmentLock?.environment?.name ?? '(none)'} ` +
       `gaps=${(report.environmentLock?.gaps ?? []).join(',') || '(none)'}`
   )
-  // Internal consistency only: a level must carry the gaps that qualify it, and a level claiming
-  // re-execution must have actually re-executed. The level itself is not asserted upward.
-  expect(['R0', 'R1', 'R2']).toContain(report.grade.grade)
-  expect(report.grade.reached.length).toBeGreaterThan(0)
-  if (report.grade.grade === 'R2') {
-    expect(report.grade.gaps).toEqual(['no-third-party-attestation'])
-  } else {
-    expect(report.grade.gaps.length).toBeGreaterThan(0)
+  // The level is asserted, and asserted upward. This reading used to stop at R1 because the replay looked
+  // for `descriptive.json` only at the top of its working directory while the sample writes
+  // `outputs/descriptive.json` — a "file missing" claim about a file that existed. With that fixed the
+  // re-run's output is found and compared, so anything below R2 is a regression, not an acceptable reading.
+  if (report.counts) {
+    console.log(
+      `[samples] counts compared=${report.counts.compared} identical=${report.counts.identical} ` +
+        `withinTolerance=${report.counts.withinTolerance ?? 0} mismatched=${report.counts.mismatched} ` +
+        `notCompared=${report.counts.notCompared ?? 0}`
+    )
   }
+  for (const comparison of report.comparisons ?? []) {
+    console.log(
+      `[samples] compare ${comparison.filename} @ ${comparison.path} -> ${comparison.outcome}` +
+        (comparison.reason ? ` (${comparison.reason})` : '')
+    )
+  }
+  expect(
+    report.grade.grade,
+    `reached ${report.grade.reached.join(',')} gaps=${report.grade.gaps.join(',')}`
+  ).toBe('R2')
+  expect(report.grade.reached).toEqual(['R0', 'R1', 'R2'])
+  expect(report.grade.gaps).toEqual(['no-third-party-attestation'])
+  // The compared path is the one the sample actually wrote: a flattened `descriptive.json` would mean the
+  // report lost where the file was found (the defect this covers). The replay stages the sample under its
+  // own directory, so the honest path is `<sample>/outputs/descriptive.json`.
+  const comparedPaths = (report.comparisons ?? []).map((comparison) => comparison.path)
+  expect(comparedPaths.some((path) => path.endsWith('/outputs/descriptive.json'))).toBe(true)
+  expect(comparedPaths).not.toContain('descriptive.json')
 
   // 6. The case package: exported by the app, read back by the app, then opened here so "carries the
   //    environment" is a fact about the archive instead of a claim.

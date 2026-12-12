@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
-import { copyFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -38,6 +38,11 @@ export type ReplayObservedOutput = {
   filename: string
   sizeBytes: number
   sha256: string
+  /**
+   * 产出在工作目录里的相对路径。只有产出不在顶层时才有值 —— 真实脚本常把结果写进
+   * `outputs/…` 这样的子目录，而配方只记文件名；顶层时省略，免得每条读数都多一个冗余字段。
+   */
+  relativePath?: string
   /**
    * 产出的内容，**只在调用方要求做内容比对时**才有（工作目录跑完就删，事后读不到）。
    * 缺席不是「内容为空」：数值/文本比对没有内容就只能说不可比。
@@ -83,6 +88,11 @@ export type ReplayRunResult = {
   exitCode?: number | null
   outputs: ReplayObservedOutput[]
   missingOutputs: string[]
+  /**
+   * 同名产出在工作目录里出现在多处：此时不能替用户挑一个，也不能说「没有这个文件」——
+   * 两种说法都会误导。单独列出来，由报告层给一个 `ambiguous` 的不可比原因。
+   */
+  ambiguousOutputs?: Array<{ filename: string; candidates: string[] }>
   stdoutTail: string
   stderrTail: string
 }
@@ -193,11 +203,11 @@ const describeStderr = (stderr: string | undefined): string => {
 }
 
 const observeOutput = async (
-  workDir: string,
+  path: string,
   filename: string,
+  relativePath: string,
   captureContent: boolean
 ): Promise<ReplayObservedOutput | undefined> => {
-  const path = join(workDir, filename)
   try {
     const info = await stat(path)
     if (!info.isFile()) return undefined
@@ -205,13 +215,77 @@ const observeOutput = async (
     const observed: ReplayObservedOutput = {
       filename,
       sizeBytes: info.size,
-      sha256: await sha256File(path)
+      sha256: await sha256File(path),
+      ...(relativePath === filename ? {} : { relativePath })
     }
     if (captureContent) observed.text = await readOutputText(path, info.size)
     return observed
   } catch {
     return undefined
   }
+}
+
+// Real scripts do not always write next to the script: the descriptive-stats sample writes
+// `outputs/descriptive.json`, and the recipe only records the file's name. Looking solely at the top of
+// the working directory therefore reported “the re-run produced nothing” for a run that had produced the
+// file one level down — a missing-file claim about a file that exists, which then blocked R2 for every
+// recipe whose outputs live in a subdirectory.
+//
+// The search is bounded (depth and entry count) and never follows symlinks. The top level wins, because
+// that is where the replay's own script and staged inputs live, and a same-named file there is the one a
+// reader would expect to be graded. A tie anywhere else is reported as ambiguous instead of picking one:
+// choosing between two candidates would manufacture a comparison the recipe never described.
+const OUTPUT_SEARCH_MAX_DEPTH = 4
+const OUTPUT_SEARCH_MAX_ENTRIES = 2_000
+
+type OutputLocation =
+  | { state: 'found'; relativePath: string }
+  | { state: 'missing' }
+  | { state: 'ambiguous'; candidates: string[] }
+
+const locateOutput = async (workDir: string, filename: string): Promise<OutputLocation> => {
+  try {
+    if ((await stat(join(workDir, filename))).isFile()) {
+      return { state: 'found', relativePath: filename }
+    }
+  } catch {
+    // Not at the top: fall through to the bounded search.
+  }
+
+  const matches: string[] = []
+  let visited = 0
+  let truncated = false
+  const walk = async (dir: string, depth: number, prefix: string): Promise<void> => {
+    if (depth > OUTPUT_SEARCH_MAX_DEPTH) return
+    let entries
+    try {
+      entries = await readdir(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of [...entries].sort((left, right) => left.name.localeCompare(right.name))) {
+      if (visited >= OUTPUT_SEARCH_MAX_ENTRIES) {
+        truncated = true
+        return
+      }
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue
+      const relativePath = prefix === '' ? entry.name : `${prefix}/${entry.name}`
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        await walk(path, depth + 1, relativePath)
+        continue
+      }
+      if (!entry.isFile()) continue
+      visited += 1
+      if (entry.name === filename) matches.push(relativePath)
+    }
+  }
+  await walk(workDir, 1, '')
+
+  if (matches.length === 0)
+    return truncated ? { state: 'ambiguous', candidates: [] } : { state: 'missing' }
+  if (matches.length > 1) return { state: 'ambiguous', candidates: matches }
+  return { state: 'found', relativePath: matches[0]! }
 }
 
 export const runSealedRecipeReplay = async ({
@@ -296,11 +370,37 @@ export const runSealedRecipeReplay = async ({
 
     const outputs: ReplayObservedOutput[] = []
     const missingOutputs: string[] = []
+    const ambiguousOutputs: Array<{ filename: string; candidates: string[] }> = []
     for (const filename of expectedOutputFilenames) {
-      const observed = await observeOutput(workDir, filename, captureContent)
+      const located = await locateOutput(workDir, filename)
+      if (located.state === 'ambiguous') {
+        ambiguousOutputs.push({ filename, candidates: located.candidates })
+        continue
+      }
+      if (located.state === 'missing') {
+        missingOutputs.push(filename)
+        continue
+      }
+      const observed = await observeOutput(
+        join(workDir, located.relativePath),
+        filename,
+        located.relativePath,
+        captureContent
+      )
       if (observed) outputs.push(observed)
       else missingOutputs.push(filename)
     }
+
+    const ambiguityNote =
+      ambiguousOutputs.length === 0
+        ? ''
+        : `. Could not pick a single ${ambiguousOutputs
+            .map((entry) =>
+              entry.candidates.length === 0
+                ? `${entry.filename} (the search gave up before finding it)`
+                : `${entry.filename} (found ${entry.candidates.length}: ${entry.candidates.join(', ')})`
+            )
+            .join('; ')}`
 
     return {
       state: run.timedOut ? 'timed-out' : run.exitCode === 0 ? 'completed' : 'failed',
@@ -308,11 +408,14 @@ export const runSealedRecipeReplay = async ({
       // Name the reason, not just the exit code. `exited with code 1` was all the grade carried, so a user
       // reading "re-execution failed" had nothing to act on — the stderr we already captured was right here
       // and never reached the sentence.
-      detail: run.timedOut
-        ? `The replay exceeded ${timeoutMs} ms and was stopped.`
-        : `The replay exited with code ${run.exitCode ?? 'null'}${describeStderr(run.stderr)}`,
+      detail: `${
+        run.timedOut
+          ? `The replay exceeded ${timeoutMs} ms and was stopped.`
+          : `The replay exited with code ${run.exitCode ?? 'null'}${describeStderr(run.stderr)}`
+      }${ambiguityNote}`,
       outputs,
       missingOutputs,
+      ...(ambiguousOutputs.length === 0 ? {} : { ambiguousOutputs }),
       stdoutTail: run.stdout,
       stderrTail: run.stderr
     }
