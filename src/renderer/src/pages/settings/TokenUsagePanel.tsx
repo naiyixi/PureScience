@@ -12,11 +12,13 @@ import {
   buildTokenUsageAnalytics,
   selectTokenUsageByModel,
   selectTokenUsageSummary,
+  periodStart,
   tokenUsageMetricValue,
   type TokenUsageDailyPoint,
   type TokenUsageHeatmapMetric,
   type TokenUsagePeriod
 } from './token-usage-analytics'
+import { buildToolUsageAnalytics, formatToolDuration } from './tool-usage-analytics'
 
 // Hallmark · macrostructure: Stat-Led · theme: application-native · tone: technical / utilitarian
 // Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · contrast: pass (40–41) · slop: pass
@@ -112,6 +114,14 @@ function TokenUsagePanel({
     [sessions, now, projects]
   )
   const summary = useMemo(() => selectTokenUsageSummary(analytics, period), [analytics, period])
+  const toolUsage = useMemo(
+    () =>
+      buildToolUsageAnalytics(sessions, {
+        now,
+        periodStart: periodStart(now, period)
+      }),
+    [sessions, now, period]
+  )
   const modelBreakdown = useMemo(
     () => selectTokenUsageByModel(analytics, period),
     [analytics, period]
@@ -762,6 +772,90 @@ function TokenUsagePanel({
                         </td>
                       </tr>
                     ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="tool-usage-title"
+          className="min-w-0 border-t border-border px-4 py-6 sm:px-5"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="tool-usage-title" className="text-base font-semibold text-foreground">
+              {t('settings.toolUsageTitle')}
+            </h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t('settings.toolUsageDesc')}</p>
+          </div>
+          {toolUsage.totalCalls === 0 ? (
+            <div data-slot="tool-usage-empty" className="mt-4 text-sm text-muted-foreground">
+              {toolUsage.knownTools === 0
+                ? t('settings.toolUsageNoCalls')
+                : t('settings.toolUsageNoneInPeriod')}
+            </div>
+          ) : (
+            <div className="mt-4 min-w-0 overflow-x-auto" data-slot="tool-usage-list">
+              <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="pb-2 pr-3 font-medium">{t('settings.toolUsageColumnTool')}</th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.toolUsageColumnCalls')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.toolUsageColumnFailed')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.toolUsageColumnMedian')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.toolUsageColumnSessions')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.toolUsageColumnLastUsed')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {toolUsage.rows.map((row) => (
+                    <tr
+                      key={row.tool}
+                      data-slot="tool-usage-row"
+                      className="border-b border-border/50 last:border-b-0"
+                    >
+                      <td className="py-2 pr-3 text-foreground">
+                        <span className="break-all">{row.tool}</span>
+                        {row.surface === 'mcp' && row.server ? (
+                          <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                            {t('settings.toolUsageMcpBadge')}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-foreground">
+                        {formatNumber(row.calls)}
+                      </td>
+                      <td
+                        className={cn(
+                          'py-2 pr-3 text-right tabular-nums',
+                          row.failed > 0 ? 'text-destructive' : 'text-muted-foreground'
+                        )}
+                      >
+                        {row.failed > 0 ? formatNumber(row.failed) : '—'}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                        {row.medianDurationMs === undefined
+                          ? '—'
+                          : formatToolDuration(row.medianDurationMs)}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                        {formatNumber(row.sessions)}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                        {timeFormatter.format(row.lastUsedAt)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

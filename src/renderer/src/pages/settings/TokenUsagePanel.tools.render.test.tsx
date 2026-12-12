@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  SESSION_MANIFEST_VERSION,
+  type PersistedChatSession
+} from '../../../../shared/session-persistence'
+import { TokenUsagePanelContainer } from './TokenUsagePanelContainer'
+
+let container: HTMLDivElement
+let root: Root
+let loadAll: ReturnType<typeof vi.fn>
+
+const activity = (
+  id: string,
+  providerToolName: string,
+  status: string,
+  createdAt: number,
+  updatedAt: number
+): Record<string, unknown> => ({
+  id,
+  kind: 'tool',
+  title: providerToolName,
+  status,
+  sortIndex: 0,
+  eventIds: [],
+  providerToolName,
+  createdAt,
+  updatedAt,
+  agentFrameId: 'frame-root',
+  messageBranchId: 'b1',
+  promptMessageId: 'm1',
+  runtimeSegmentId: 'seg1'
+})
+
+const sessionWith = (activities: Record<string, unknown>[]): PersistedChatSession =>
+  ({
+    id: 'session-tools',
+    title: 'Tools',
+    createdAt: Date.now() - 60_000,
+    updatedAt: Date.now(),
+    messages: [],
+    conversationGraph: {
+      schemaVersion: 1,
+      rootFrameId: 'frame-root',
+      activeFrameId: 'frame-root',
+      frames: [],
+      branches: [],
+      messages: [],
+      activities,
+      activityGroups: [],
+      runtimeSegments: []
+    }
+  }) as unknown as PersistedChatSession
+
+const renderWith = async (sessions: PersistedChatSession[]): Promise<void> => {
+  loadAll.mockResolvedValueOnce({
+    sessions,
+    manifest: { version: SESSION_MANIFEST_VERSION }
+  })
+  await act(async () => root.render(<TokenUsagePanelContainer projects={[]} />))
+  await act(async () => {
+    await Promise.resolve()
+  })
+}
+
+beforeEach(() => {
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+  loadAll = vi.fn()
+  window.api = {
+    sessions: {
+      loadAll,
+      saveSession: vi.fn(),
+      deleteSession: vi.fn(),
+      saveManifest: vi.fn()
+    }
+  } as unknown as typeof window.api
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+})
+
+describe('the usage panel tool section', () => {
+  it('renders one row per tool with its failure count, ranked by calls', async () => {
+    const now = Date.now()
+    await renderWith([
+      sessionWith([
+        activity('a1', 'shell', 'completed', now - 30_000, now - 29_800),
+        activity('a2', 'shell', 'completed', now - 20_000, now - 19_900),
+        activity('a3', 'shell', 'failed', now - 10_000, now - 9_900),
+        activity('a4', 'chem_descriptors', 'completed', now - 5_000, now - 4_700)
+      ])
+    ])
+
+    const rows = container.querySelectorAll('[data-slot="tool-usage-row"]')
+    expect(rows.length).toBe(2)
+    // Ranked by call count, so the heavily used tool leads instead of the most recent one.
+    expect(rows[0].textContent).toContain('shell')
+    expect(rows[0].textContent).not.toContain('chem_descriptors')
+    // The failure is visible as a number, not folded into the total.
+    expect(rows[0].textContent).toContain('3')
+    expect(rows[0].textContent).toContain('1')
+    expect(rows[0].textContent).toContain('100ms')
+  })
+
+  it('labels an app-owned MCP tool so it is not read as a built-in one', async () => {
+    const now = Date.now()
+    await renderWith([
+      sessionWith([
+        activity(
+          'a1',
+          'purescience_chemistry__chem_similarity',
+          'completed',
+          now - 3_000,
+          now - 2_800
+        )
+      ])
+    ])
+
+    const row = container.querySelector('[data-slot="tool-usage-row"]')
+    expect(row?.textContent).toContain('purescience_chemistry__chem_similarity')
+    expect(row?.textContent).toContain('MCP')
+  })
+
+  it('says why the table is empty instead of showing a bare zero', async () => {
+    await renderWith([sessionWith([])])
+
+    const empty = container.querySelector('[data-slot="tool-usage-empty"]')
+    expect(empty).not.toBeNull()
+    expect(empty?.textContent).toContain('No tool calls recorded yet.')
+    expect(container.querySelector('[data-slot="tool-usage-row"]')).toBeNull()
+  })
+})

@@ -131,7 +131,7 @@ const localDateKey = (timestamp: number): string => {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-const periodStart = (now: number, period: TokenUsagePeriod): number => {
+export const periodStart = (now: number, period: TokenUsagePeriod): number => {
   const today = startOfLocalDay(now)
   if (period === 'today') return today
   if (period === '30-days') return addLocalDays(today, -29)

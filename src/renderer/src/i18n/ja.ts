@@ -3265,6 +3265,18 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.totalProjects': 'プロジェクト合計',
   'settings.totalRuns': '実行合計',
   'settings.totalSessions': 'セッション合計',
+  'settings.toolUsageTitle': 'ツール使用状況',
+  'settings.toolUsageDesc':
+    'この期間に記録されたツール呼び出し（失敗数と中央値の所要時間を含む）。',
+  'settings.toolUsageColumnTool': 'ツール',
+  'settings.toolUsageColumnCalls': '呼び出し',
+  'settings.toolUsageColumnFailed': '失敗',
+  'settings.toolUsageColumnMedian': '中央値',
+  'settings.toolUsageColumnSessions': 'セッション数',
+  'settings.toolUsageColumnLastUsed': '最終使用',
+  'settings.toolUsageNoCalls': 'ツール呼び出しはまだ記録されていません。',
+  'settings.toolUsageNoneInPeriod': 'この期間のツール呼び出しはありません。',
+  'settings.toolUsageMcpBadge': 'MCP',
   'settings.totalTokens': 'トークン合計',
   'settings.transport': 'トランスポート',
   'settings.trustConnector':

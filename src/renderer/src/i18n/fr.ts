@@ -3356,6 +3356,18 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.totalProjects': 'Total des projets',
   'settings.totalRuns': 'Total des exécutions',
   'settings.totalSessions': 'Total des sessions',
+  'settings.toolUsageTitle': 'Utilisation des outils',
+  'settings.toolUsageDesc':
+    "Appels d'outils enregistrés sur cette période, avec échecs et durée médiane.",
+  'settings.toolUsageColumnTool': 'Outil',
+  'settings.toolUsageColumnCalls': 'Appels',
+  'settings.toolUsageColumnFailed': 'Échecs',
+  'settings.toolUsageColumnMedian': 'Médiane',
+  'settings.toolUsageColumnSessions': 'Sessions',
+  'settings.toolUsageColumnLastUsed': 'Dernier usage',
+  'settings.toolUsageNoCalls': "Aucun appel d'outil enregistré pour l'instant.",
+  'settings.toolUsageNoneInPeriod': "Aucun appel d'outil sur cette période.",
+  'settings.toolUsageMcpBadge': 'MCP',
   'settings.totalTokens': 'Total des tokens',
   'settings.transport': 'Transport',
   'settings.trustConnector':

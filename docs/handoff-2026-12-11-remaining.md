@@ -85,3 +85,23 @@ UI 落点（拿到数据之后）：`src/renderer/src/pages/workspace/ProjectFil
 - 台账 `N35` 现在是 ⚠️ 部分，原因两格：无界面开关、HTTP 只有 parity 级证据。这两格不补，别把 N35 改成 ✅。
 - P3 对照表 4 处 ⚠️（Claude Code 无凭据、Hermes 无非交互入口、OpenCode 插件 API、`serve` 并发/细粒度权限），
   要补读数或明确不做，不要用"差不多"填。
+
+## 2026-12-12 第三轮：工具维度记账落地（N36）
+
+「用量记名只到框架/模型」这一格补了：`src/renderer/src/pages/settings/tool-usage-analytics.ts` 从**已持久化的
+工具活动**汇总（`providerToolName` / `status` / `createdAt`–`updatedAt`），`TokenUsagePanel` 增「工具调用」一节
+（工具 / 调用 / 失败 / 中位耗时 / 会话数 / 最近使用，MCP 工具带徽章，空表分「从未记录」与「本期没有」），9 语 11 键。
+
+**没另建账本**：会话图里那批活动就是界面显示的那批，再写一份账等于给「对不上」埋一个必然。代价是覆盖面受限 ——
+没有 `conversationGraph` 的老会话与不落活动的后端不进表。**每工具的 token 归属没做**（provider 只按回合报总量），
+所以 N36 记 ⚠️ 部分，不记 ✅。
+
+读数：分析层 6 passed（`tool-usage-analytics.test.ts`）；渲染层 3 passed，走真容器
+`TokenUsagePanelContainer` → `window.api.sessions.loadAll`，断言行数/首行调用数·失败数·中位耗时/MCP 徽章/空态文案
+（`TokenUsagePanel.tools.render.test.tsx`）；`settings + i18n + 台账` 81 files / 826 passed；tsc web 0 错。
+
+**两条仪器账要记**：
+1. 台账复跑行不许写 `kind: "offline"` 的 vitest 命令 —— 在 vitest 里再起 vitest，日志被截断、60 s 默认超时把
+   52.9 s 的离线半边算成红。N36 两条改 `manual`；离线半边用例本身给了 `240_000` 预算（它跑的是全表子进程）。
+2. `capability-ledger.test.ts` 的两条解析正则原来只认单空格（`^\| (N\d+) \|`），而表是手工对齐的
+   （`| N1  | ✅   |`）—— 它其实**一行都解析不到**，之前的绿是因为表还没被重排。改成 `\s*` 逐格匹配，断言不变。

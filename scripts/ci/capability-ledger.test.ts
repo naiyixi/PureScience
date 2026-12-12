@@ -53,21 +53,21 @@ const SYMBOL: Record<Status, string> = { verified: '✅', partial: '⚠️', mis
 const STATUSES: Status[] = ['verified', 'partial', 'missing']
 
 describe('capability ledger', () => {
-  it('covers N1–N35 exactly once', () => {
+  it('covers N1–N36 exactly once', () => {
     const ids = ledger.items.map((item) => item.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toHaveLength(35)
-    for (let index = 1; index <= 35; index += 1) expect(ids).toContain(`N${index}`)
+    expect(ids).toHaveLength(36)
+    for (let index = 1; index <= 36; index += 1) expect(ids).toContain(`N${index}`)
     expect(ledger.schemaVersion).toBe(2)
     expect(ledger.basis.length).toBeGreaterThan(0)
     for (const path of ledger.basis) expect(existsSync(join(root, path)), path).toBe(true)
   })
 
-  it('counts match the items and add up to 35', () => {
+  it('counts match the items and add up to 36', () => {
     const tally: Record<Status, number> = { verified: 0, partial: 0, missing: 0 }
     for (const item of ledger.items) tally[item.status] += 1
     expect(tally).toEqual(ledger.counts)
-    expect(tally.verified + tally.partial + tally.missing).toBe(35)
+    expect(tally.verified + tally.partial + tally.missing).toBe(36)
     for (const status of STATUSES) expect(Object.keys(ledger.counts)).toContain(status)
   })
 
@@ -157,7 +157,8 @@ describe('capability ledger', () => {
   it('(markdown) lists every id with the same status symbol', () => {
     const rows = new Map<string, string>()
     for (const line of markdown.split('\n')) {
-      const match = line.match(/^\| (N\d+) \| (✅|⚠️|❌) \|/)
+      // Padded cells are still rows: the table is hand-aligned, so match the cell rather than its spacing.
+      const match = line.match(/^\|\s*(N\d+)\s*\|\s*(✅|⚠️|❌)\s*\|/)
       if (match) rows.set(match[1], match[2])
     }
     for (const item of ledger.items) {
@@ -188,10 +189,13 @@ describe('capability ledger', () => {
     let total: number | null = null
     for (const line of markdown.split('\n')) {
       for (const [label, status] of labels) {
-        const match = line.match(new RegExp(`^\\| ${label} \\| \\*\\*(\\d+)\\*\\* \\| (\\d+) \\|`))
+        // Same reason as the item rows: this table is hand-aligned, so match cells, not spacing.
+        const match = line.match(
+          new RegExp(`^\\|\\s*${label}\\s*\\|\\s*\\*\\*(\\d+)\\*\\*\\s*\\|\\s*(\\d+)\\s*\\|`)
+        )
         if (match) read.set(status, Number(match[1]))
       }
-      const sum = line.match(/^\| 合计 \| (\d+) \| (\d+) \|/)
+      const sum = line.match(/^\|\s*合计\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|/)
       if (sum) total = Number(sum[1])
     }
     expect(read.get('verified'), '§1 verified row').toBe(ledger.counts.verified)
@@ -225,6 +229,9 @@ describe('capability ledger', () => {
     expect(offenders).toEqual([])
   })
 
+  // Every offline repro runs a real subprocess here, so the 60 s default is a coin flip on a loaded machine
+  // (measured 52.9 s alone, 73–157 s beside the settings suites). The budget is for the gate's own runtime,
+  // not for the product: a repro that exits non-zero still fails immediately.
   it('the offline half of the repro table runs clean', () => {
     if (process.platform === 'win32') return // PowerShell/cmd has no find/grep; kind=offline is POSIX here.
     const raw = execFileSync('node', ['scripts/ci/capability-ledger-repros.mjs', '--json'], {
@@ -247,5 +254,5 @@ describe('capability ledger', () => {
         .map((row) => `${row.id}: ${row.reason} — ${row.cmd}`)
     ).toEqual([])
     expect(result.ok).toBe(true)
-  })
+  }, 240_000)
 })

@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+
+import type { PersistedChatSession } from '../../../../shared/session-persistence'
+import { buildToolUsageAnalytics, toolActivityName } from './tool-usage-analytics'
+
+const activity = (overrides: Record<string, unknown>): Record<string, unknown> => ({
+  id: 'a1',
+  kind: 'tool',
+  title: 'chem_descriptors',
+  status: 'completed',
+  sortIndex: 0,
+  eventIds: [],
+  providerToolName: 'chem_descriptors',
+  createdAt: 1_000,
+  updatedAt: 1_200,
+  agentFrameId: 'frame-root',
+  messageBranchId: 'b1',
+  promptMessageId: 'm1',
+  runtimeSegmentId: 'seg1',
+  ...overrides
+})
+
+const session = (id: string, activities: Record<string, unknown>[]): PersistedChatSession =>
+  ({
+    id,
+    title: id,
+    createdAt: 0,
+    updatedAt: 0,
+    messages: [],
+    conversationGraph: {
+      schemaVersion: 1,
+      rootFrameId: 'frame-root',
+      activeFrameId: 'frame-root',
+      frames: [],
+      branches: [],
+      messages: [],
+      activities,
+      activityGroups: [],
+      runtimeSegments: []
+    }
+  }) as unknown as PersistedChatSession
+
+describe('buildToolUsageAnalytics', () => {
+  it('counts calls per tool and keeps failures separate from successes', () => {
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        activity({ id: 'a1' }),
+        activity({ id: 'a2' }),
+        activity({ id: 'a3', status: 'failed', updatedAt: 5_000 })
+      ])
+    ])
+
+    const row = analytics.rows.find((candidate) => candidate.tool === 'chem_descriptors')
+    expect(row?.calls).toBe(3)
+    expect(row?.failed).toBe(1)
+    expect(analytics.totalCalls).toBe(3)
+    expect(analytics.failedCalls).toBe(1)
+  })
+
+  it('reports the median of finished calls and leaves unfinished ones out of it', () => {
+    // Durations 200 / 400 / 600 → median 400. The running call would drag an average to 150 and make a slow
+    // tool look fine, which is why it is excluded rather than counted as zero.
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        activity({ id: 'a1', createdAt: 1_000, updatedAt: 1_200 }),
+        activity({ id: 'a2', createdAt: 1_000, updatedAt: 1_400 }),
+        activity({ id: 'a3', createdAt: 1_000, updatedAt: 1_600 }),
+        activity({ id: 'a4', status: 'in_progress', createdAt: 1_000, updatedAt: 1_000 })
+      ])
+    ])
+
+    const row = analytics.rows[0]
+    expect(row.medianDurationMs).toBe(400)
+    expect(row.calls).toBe(4)
+    expect(row.unfinished).toBe(1)
+  })
+
+  it('separates app-owned MCP tools from built-in ones by the name prefix', () => {
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        activity({ id: 'a1', providerToolName: 'purescience_chemistry__chem_similarity' }),
+        activity({ id: 'a2', providerToolName: 'shell' })
+      ])
+    ])
+
+    const mcp = analytics.rows.find((row) => row.tool === 'purescience_chemistry__chem_similarity')
+    const builtin = analytics.rows.find((row) => row.tool === 'shell')
+    expect(mcp?.surface).toBe('mcp')
+    expect(mcp?.server).toBe('purescience_chemistry')
+    expect(builtin?.surface).toBe('builtin')
+    expect(builtin?.server).toBeUndefined()
+  })
+
+  it('drops calls outside the period instead of counting them at the edge', () => {
+    const analytics = buildToolUsageAnalytics(
+      [
+        session('s1', [
+          activity({ id: 'a1', createdAt: 500, updatedAt: 600 }),
+          activity({ id: 'a2', createdAt: 5_000, updatedAt: 5_100 })
+        ])
+      ],
+      { periodStart: 1_000, now: 10_000 }
+    )
+
+    expect(analytics.totalCalls).toBe(1)
+    expect(analytics.rows[0].calls).toBe(1)
+    // The tool was still known: an empty table after filtering must be able to explain itself.
+    expect(analytics.knownTools).toBe(1)
+  })
+
+  it('ranks by calls, not by recency, and reads distinct sessions', () => {
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        activity({ id: 'a1', providerToolName: 'shell' }),
+        activity({ id: 'a2', providerToolName: 'shell', createdAt: 2_000 }),
+        activity({ id: 'a3', providerToolName: 'read', createdAt: 9_000 })
+      ]),
+      session('s2', [activity({ id: 'b1', providerToolName: 'shell', createdAt: 3_000 })])
+    ])
+
+    expect(analytics.rows[0].tool).toBe('shell')
+    expect(analytics.rows[0].calls).toBe(3)
+    expect(analytics.rows[0].sessions).toBe(2)
+    expect(analytics.rows[1].tool).toBe('read')
+    expect(analytics.rows[1].sessions).toBe(1)
+  })
+
+  it('trusts the provider name over the display title, and falls back when it is absent', () => {
+    expect(toolActivityName(activity({}) as never)).toBe('chem_descriptors')
+    expect(
+      toolActivityName(activity({ providerToolName: undefined, title: 'Running tests' }) as never)
+    ).toBe('Running tests')
+  })
+})
