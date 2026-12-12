@@ -9,6 +9,16 @@ type RuntimeEventInput = Omit<AcpRuntimeEvent, 'id' | 'timestamp'> & Partial<Acp
 
 const cloneEvent = (event: AcpRuntimeEvent): AcpRuntimeEvent => structuredClone(event)
 
+// Streamed terminal output arrives unbounded (`cat` of a big file is one event) and retained events are
+// republished to the renderer on every snapshot, so it gets the same treatment as image bytes: keep the
+// head, say so, and never let one command decide the size of the whole snapshot.
+const TERMINAL_OUTPUT_LIMIT = 16 * 1024
+const TERMINAL_OUTPUT_TRUNCATION_MARK = '\n… (terminal output truncated)'
+const clampTerminalOutput = (output: string | undefined): string | undefined => {
+  if (output === undefined || output.length <= TERMINAL_OUTPUT_LIMIT) return output
+  return `${output.slice(0, TERMINAL_OUTPUT_LIMIT)}${TERMINAL_OUTPUT_TRUNCATION_MARK}`
+}
+
 // Owns the small, runtime-wide portion of the renderer snapshot. Publishing remains the runtime's
 // responsibility: commands mutate synchronously and callers decide when callbacks must observe them.
 class AcpRuntimeSnapshotOwner {
@@ -78,6 +88,9 @@ class AcpRuntimeSnapshotOwner {
       recoverable: event.recoverable,
       providerError: event.providerError,
       turnUsage: event.turnUsage,
+      contextUsage: event.contextUsage,
+      terminalContextWindow: event.terminalContextWindow,
+      handoffFailure: event.handoffFailure,
       sessionId: event.sessionId,
       messageId: event.messageId,
       role: event.role,
@@ -90,6 +103,8 @@ class AcpRuntimeSnapshotOwner {
       toolKind: event.toolKind,
       toolContent: event.toolContent,
       toolLocations: event.toolLocations,
+      terminalOutput: clampTerminalOutput(event.terminalOutput),
+      terminalExitCode: event.terminalExitCode,
       rawInput: event.rawInput,
       rawOutput: event.rawOutput,
       runId: event.runId,
