@@ -157,3 +157,16 @@ Nightly 的 P0 认证第一次跑到这一步就红了，唯一失败项是 `e2e
 
 顺带：`scripts/chem-mcp-roundtrip.mjs` 也从离线门禁里摘了（`kind: "manual"`），因为它在没有
 解释器的机器上 exit 2；同一条道理，门禁只跑在任何机器上都成立的行。
+
+### 另一支的读数（2026-12-12，CI 给的，不是本机）
+
+Nightly `48986476475`（`27ce0df22`）的 macos-arm64 作业跑到了没有解释器这一支，并整条转绿：
+
+```
+[chemistry] Chemistry tools: chem_descriptors,chem_similarity,chem_substructure; benzene {"error":"RDKit is not available: …
+[chemistry] no interpreter with rdkit on this machine — asserting the reported cause
+1 passed (25.9s)
+```
+
+同一次作业的门槛读数：`P0_OUTCOME: success`、`A11Y_OUTCOME: success`、`MACOS_SMOKE_OUTCOME: success`；
+整个 Nightly（Verify + 四个平台构建 + publish）**全绿**——这是 3.2.0 之后第一次 Nightly 通过。
