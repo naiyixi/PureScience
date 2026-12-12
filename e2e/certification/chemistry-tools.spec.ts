@@ -20,6 +20,11 @@ const CHEM_PYTHON = join(
   'bin',
   'python3'
 )
+// Whether this machine can produce real RDKit numbers. The routing half of this spec never needed an
+// interpreter — a clean runner can prove the app routed the server and the agent called a tool — so the
+// numbers are asserted where they exist and the reported cause is asserted where they don't.
+const HAS_CHEM_PYTHON = existsSync(CHEM_PYTHON)
+
 // Set from this spec's own hooks, never at module scope: Playwright imports every spec before running
 // any of them, so a module-scope value would change how the whole worker launches the app.
 let restoreEnvironment = (): void => {}
@@ -39,7 +44,7 @@ let restoreEnvironment = (): void => {}
 test.setTimeout(300_000)
 
 test.beforeAll(() => {
-  if (existsSync(CHEM_PYTHON)) {
+  if (HAS_CHEM_PYTHON) {
     restoreEnvironment = scopeEnvironmentToThisSpec({ PURESCIENCE_CHEM_PYTHON: CHEM_PYTHON })
   }
 })
@@ -68,7 +73,16 @@ test('the agent session receives the chemistry MCP server and can call its tools
   expect(text).toContain('chem_descriptors')
   expect(text).toContain('chem_similarity')
   expect(text).toContain('chem_substructure')
-  // 苯的真实读数：分子式 C6H6、分子量 78.114（RDKit 算的，不是 fixture 编的）。
-  expect(text).toContain('C6H6')
-  expect(text).toContain('78.114')
+  if (HAS_CHEM_PYTHON) {
+    // 苯的真实读数：分子式 C6H6、分子量 78.114（RDKit 算的，不是 fixture 编的）。
+    expect(text).toContain('C6H6')
+    expect(text).toContain('78.114')
+  } else {
+    // 没有解释器时，工具必须把原因说出来而不是编一个分子量；数字由 `mcp-server.test.ts`（真 RDKit）
+    // 和本机的 `scripts/chem-mcp-roundtrip.mjs` 各自证，这里证的是**路由与调用**这一层。
+    console.log(
+      '[chemistry] no interpreter with rdkit on this machine — asserting the reported cause'
+    )
+    expect(text).toContain('RDKit is not available')
+  }
 })
