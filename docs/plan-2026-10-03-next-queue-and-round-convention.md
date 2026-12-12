@@ -1,5 +1,59 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百零九、本轮追加（执行器，2026-12-13 06:3x–）—— 设置页 IPC 的第三格：通道表从契约读、从注册表读，缺一条就点名
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `27ce0df22`；主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，**138 个**会话在制路径，含
+  `src/main/settings/{ipc,ipc.test,service,service.test}.ts`、`src/main/index.ts`、`src/shared/renderer-contract-catalog.ts`）
+  ⇒ **一字节没碰**；本轮工作在隔离树 `/tmp/ps-exec-1212`（detached，上一轮 `b1c01c428` 之上）。
+- 上一轮遗留：`b1c01c428`（N22 收口）**仍推不上去**——`HUSKY=0 git push origin HEAD:main` 本轮又试一次，
+  守卫原话不变（"cron jobs run without a user present to approve it"），未换路绕过。
+- 队列四项（P21 第三方复跑需外部人 / P22 全链路需已签安装包 + 离线机 / P20b 断网安装需用户执行 / P17 复跑）
+  本轮**仍全部卡在外部条件**，不拿它们凑一轮。改取 issue #74 的第三格（该 issue 前两格已有读数，第三格自
+  2026-11-30 起空着），且**只新建一个文件**，与会话在制的任何路径不相交。
+
+### 一 定因
+
+#74 的形状是「渲染层调、主进程没挂」（`settings:detect-codex`）。两侧单测各自全绿也发现不了——渲染侧把桥 mock 掉了，
+主侧手列了三条通道。要挡的是**这一类**：通道名有两个真实来源（契约目录、已注册表），却没有任何一处把两者对起来。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/settings/ipc-channel-coverage.test.ts`（新） | 从 `RENDERER_CONTRACT_CATALOG` 取渲染层能调的全部 `settings:*`（按 `kind` 分请求/事件），从 `listRegisteredIpcChannels()` 取真正挂上的通道；三条断言：请求通道无缺失、事件通道不得挂成处理器、注册表里不得留死通道 |
+| `docs/evidence/2026-12-13-settings-ipc-channel-coverage.md`（新） | 定因、两张表的来源、读数、两个变异、真窗口读数、边界、具名未办 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 新守卫 | **4 passed**；同趟读出 `request=117 / event=1 / registered=117`（唯一事件通道 `settings:install-log`） |
+| 设置侧同族 | `ipc.test.ts` + 新守卫 + `ipc-handler-registry.test.ts` + `application-commands.test.ts` = **4 files / 70 passed** |
+| 变异①（删 `settings:detect-codex` 的挂载 = #74 原始形状） | **1 failed**：`expected [ 'settings:detect-codex' ] to deeply equal []` |
+| 变异②（留一条契约里没有的 `settings:legacy-thing`） | **1 failed**：`expected [ 'settings:legacy-thing' ] to deeply equal []` |
+| 真窗口（`npm run build:e2e` 29.6s 后） | `e2e/agent-runtime-repair.spec.ts` **1 passed (12.5s)**；主进程日志里 `settings:detect-codex` **16 次**、渲染侧 `Error invoking remote method` **0 次** |
+| 门禁 | `typecheck:node` 0 / `eslint --no-cache` 新文件 0 problem / `pre-push-checks.sh` 见 §五 |
+
+### 四 边界（具名）
+
+1. 只覆盖 `settings:*`；其余能力的注册分散在多个模块，要先有归属表才能照做。
+2. 守卫只证明**通道挂上了**，不证明处理器行为。
+3. 两张表的规模没钉死（`>100` / `>0` 自检门），写死计数就退化成手数。
+4. 退出阶段另有一处真实痕迹：`application-shutdown completed` 之后仍有一次 `settings:detect-codex` 进入处理器并以
+   `No handler registered` 收尾（同段先有 `ipc handler was slow 105.4ms`）。它不影响本单元读数，已立为下一轮候选。
+5. 启动期自检（`src/main/index.ts` 的 5 秒 `setTimeout`）仍只列 6 条安装通道且只写日志 ⇒ 若要「运行期版」的同一守卫，
+   得动那个文件（此刻在会话在制品里），本轮不动。
+
+### 五 下一轮第一步
+
+1. 先解推：`approvals.cron_mode` 改 `approve`，或手动 `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`
+   （`origin/main` 若已被会话推进则先 `git rebase origin/main`）。推后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：
+   本笔只新增一个测试文件与一份证据档，判据是 `Verify` 绿。
+2. 队列下一件候选：**退出阶段那次检测调用**（§四 4）／P17 内存准入复跑／P20b 断网安装（需用户）／P22 全链路（需安装包）；
+   M2 仍卡产品决定。
+
 ## 四百零八、本轮追加（执行器，2026-12-13 02:2x–05:0x）—— N22 收口：图像版本在预览面板里能并排比对，入口原先被「可编辑文本」那道门挡着
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
