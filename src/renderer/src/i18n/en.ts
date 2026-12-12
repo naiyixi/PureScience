@@ -5517,6 +5517,9 @@ export const en: Record<ZhKey, string> = {
   'environmentStatus.review': 'Review',
   'environmentStatus.actionNeeded': 'Action needed',
   'environmentStatus.waiting': 'Waiting to check…',
+  'files.workspaceAdoptedTag': 'Adopted',
+  'files.workspaceAdoptedHint':
+    'Found in the workspace after the run — not written by the artifact tool',
   'preview.missingTag': 'Missing',
   'jobStatus.error': 'Error',
   'jobStatus.cancelled': 'Cancelled',

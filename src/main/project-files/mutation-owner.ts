@@ -433,6 +433,7 @@ class ProjectFilesMutationOwner {
               displayName: lineage.filename,
               storageKey: version.contentStorageKey,
               mimeType: version.contentType ?? undefined,
+              writeKind: version.writeKind ?? undefined,
               sizeBytes: version.sizeBytes,
               mtimeMs: BigInt(version.createdAt.getTime()),
               sortAtMs: BigInt(version.createdAt.getTime())

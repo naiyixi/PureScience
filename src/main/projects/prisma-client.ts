@@ -260,6 +260,10 @@ const MANAGED_FILE_ADD_CHECKSUM_DDL = `ALTER TABLE "ManagedFile" ADD COLUMN "che
 // Why a produced Version was left unpublished, named so the file view can say which: absent on published
 // Versions and on rows written before this column existed.
 const ARTIFACT_VERSION_ADD_STATE_REASON_DDL = `ALTER TABLE "ArtifactVersion" ADD COLUMN "stateReason" TEXT`
+// Same story as stateReason, one seam further out: the write kind only lived in the sidecar, so every
+// listing that reads the index could not tell a reconciled workspace file from a tool write.
+const ARTIFACT_VERSION_ADD_WRITE_KIND_DDL = `ALTER TABLE "ArtifactVersion" ADD COLUMN "writeKind" TEXT`
+const MANAGED_FILE_ADD_WRITE_KIND_DDL = `ALTER TABLE "ManagedFile" ADD COLUMN "writeKind" TEXT`
 
 // One ledger row per session provides the filesRevision fast path, materialized source counts, and the
 // independent ordering key used by artifact-group pagination.
@@ -397,6 +401,7 @@ const ARTIFACT_VERSION_TABLE_DDL = `CREATE TABLE IF NOT EXISTS "ArtifactVersion"
     "executionSnapshotStorageKey" TEXT,
     "executionSnapshotSchemaVersion" INTEGER,
     "stateReason" TEXT,
+    "writeKind" TEXT,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "ArtifactVersion_state_check" CHECK ("state" IN ('staging', 'pending', 'finalized', 'unpublished')),
@@ -1076,6 +1081,7 @@ const PROJECT_SCHEMA_STEPS: readonly ProjectSchemaStep[] = [
   ...sql(MANAGED_FILE_TABLE_DDL),
   column('ManagedFile', 'sourceVersionId', MANAGED_FILE_ADD_SOURCE_VERSION_ID_DDL),
   column('ManagedFile', 'checksum', MANAGED_FILE_ADD_CHECKSUM_DDL),
+  column('ManagedFile', 'writeKind', MANAGED_FILE_ADD_WRITE_KIND_DDL),
   column('ArtifactVersion', 'stateReason', ARTIFACT_VERSION_ADD_STATE_REASON_DDL),
   ...sql(MANAGED_FILE_SESSION_SYNC_TABLE_DDL, ...MANAGED_FILE_INDEX_DDLS),
   ...sql(
@@ -1088,6 +1094,9 @@ const PROJECT_SCHEMA_STEPS: readonly ProjectSchemaStep[] = [
   column('ArtifactMessageSnapshot', 'checksum', ARTIFACT_MESSAGE_SNAPSHOT_ADD_CHECKSUM_DDL),
   ...sql(ARTIFACT_VERSION_TABLE_DDL),
   column('ArtifactVersion', 'filename', ARTIFACT_VERSION_ADD_FILENAME_DDL),
+  // Ordered after the table itself: a guard on a table that does not exist yet skips the add, and the guard
+  // then never fires again on that database because the schema fingerprint has already advanced.
+  column('ArtifactVersion', 'writeKind', ARTIFACT_VERSION_ADD_WRITE_KIND_DDL),
   // Backfill: rows written before `filename` existed take it from their lineage. Runs after the column
   // exists, which is why the steps below are ordered rather than grouped.
   ...sql(

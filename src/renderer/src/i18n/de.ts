@@ -5663,6 +5663,9 @@ export const de: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': 'Prüfen',
   'environmentStatus.actionNeeded': 'Handlung nötig',
   'environmentStatus.waiting': 'Prüfung ausstehend…',
+  'files.workspaceAdoptedTag': 'Übernommen',
+  'files.workspaceAdoptedHint':
+    'Nach dem Lauf aus dem Arbeitsbereich übernommen – nicht über das Artefakt-Werkzeug geschrieben',
   'preview.missingTag': 'Fehlt',
   'jobStatus.error': 'Fehler',
   'jobStatus.cancelled': 'Abgebrochen',

@@ -5499,6 +5499,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': 'Проверить',
   'environmentStatus.actionNeeded': 'Требуется действие',
   'environmentStatus.waiting': 'Ожидание проверки…',
+  'files.workspaceAdoptedTag': 'Подобрано',
+  'files.workspaceAdoptedHint':
+    'Найден в рабочей области после запуска — записан не инструментом артефактов',
   'preview.missingTag': 'Отсутствует',
   'jobStatus.error': 'Ошибка',
   'jobStatus.cancelled': 'Отменено',

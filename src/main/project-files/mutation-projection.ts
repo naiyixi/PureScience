@@ -61,6 +61,8 @@ type IndexedFileInput = {
   displayName: string
   storageKey: string
   mimeType?: string
+  /** Carried from the Artifact Version so the library can label a reconciled workspace file. */
+  writeKind?: string
   sizeBytes: bigint
   mtimeMs?: bigint
   sortAtMs: bigint
@@ -86,6 +88,7 @@ const getFileProjectionKey = (file: ManagedFile | IndexedFileInput): string =>
     file.displayName,
     file.storageKey,
     file.mimeType ?? null,
+    file.writeKind ?? null,
     file.sizeBytes.toString(),
     file.mtimeMs?.toString() ?? null,
     file.sortAtMs.toString()
@@ -356,7 +359,8 @@ const extractSessionFiles = async (
             contentType: true,
             sizeBytes: true,
             createdAt: true,
-            contentStorageKey: true
+            contentStorageKey: true,
+            writeKind: true
           }
         }
       }
@@ -378,6 +382,7 @@ const extractSessionFiles = async (
         displayName: version.filename || lineage.filename,
         storageKey: version.contentStorageKey,
         mimeType: version.contentType ?? undefined,
+        writeKind: version.writeKind ?? undefined,
         sizeBytes: version.sizeBytes,
         mtimeMs: createdAtMs,
         sortAtMs: createdAtMs
@@ -494,6 +499,7 @@ const toIndexedFile = async (
     // macOS /var -> /private/var aliases never introduce `..` segments into storageKey.
     storageKey: relative(dataRoot, requestedPath).split(sep).join('/'),
     mimeType: input.mimeType,
+    writeKind: input.writeKind,
     sizeBytes: BigInt(fileStat.size),
     mtimeMs: BigInt(Math.trunc(fileStat.mtimeMs)),
     sortAtMs: input.sortAtMs

@@ -506,6 +506,9 @@ const toProjectFileItem = (
           })
         : join(dataRoot, ...row.storageKey.split('/')),
   mimeType: row.mimeType ?? undefined,
+  ...(row.writeKind === 'plan' || row.writeKind === 'workspace-adopted'
+    ? { writeKind: row.writeKind }
+    : {}),
   size: toSafeNumber(row.sizeBytes, 'size'),
   mtimeMs: row.mtimeMs === null ? undefined : toSafeNumber(row.mtimeMs, 'mtime'),
   sortAtMs: toSafeNumber(row.sortAtMs, 'sort time'),

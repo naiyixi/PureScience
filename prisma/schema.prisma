@@ -163,6 +163,7 @@ model ManagedFile {
   displayName       String
   storageKey        String
   mimeType          String?
+  writeKind         String?
   sizeBytes         BigInt
   mtimeMs           BigInt?
   sortAtMs          BigInt
@@ -309,6 +310,10 @@ model ArtifactVersion {
   messageSnapshotId              String?
   state                          String          @default("staging")
   stateReason                    String?
+  // How the file came to exist: null for an ordinary tool write, 'workspace-adopted' when the runtime
+  // reconciled it out of the workspace after the run. Mirrored onto ManagedFile so the file library can
+  // label it without opening the sidecar.
+  writeKind                      String?
   contentStorageKey              String
   evidenceStorageKey             String
   contentType                    String?

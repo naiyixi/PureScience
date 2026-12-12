@@ -5116,6 +5116,8 @@ export const zh = {
   'environmentStatus.review': '需复核',
   'environmentStatus.actionNeeded': '需要处理',
   'environmentStatus.waiting': '待检查…',
+  'files.workspaceAdoptedTag': '回收',
+  'files.workspaceAdoptedHint': '运行结束后从工作区回收，不是通过产物工具写入',
   'preview.missingTag': '已缺失',
   'jobStatus.error': '错误',
   'jobStatus.cancelled': '已取消',

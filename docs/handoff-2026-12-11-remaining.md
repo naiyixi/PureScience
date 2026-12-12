@@ -51,9 +51,29 @@
   `writePendingFile` 返回的 `ArtifactFile.kind === 'workspace-adopted'`，以及**普通写入的 `kind` 必须是
   `undefined`**（防"所有文件都挂标"）。`vitest run src/main/artifacts/repository.test.ts` → 52 passed。
 
-**还差 UI，原因是干净的**：文件浏览列表（`ProjectFilesView`）的行数据是 `ProjectFileItem`，来自
+**2026-12-12 第二轮：索引列与界面标记都已落地。**
+
+- `ArtifactVersion.writeKind` / `ManagedFile.writeKind` 两列（`prisma/schema.prisma`），DDL 守卫写在
+  **建表之后**——第一版写早了，守卫在表还不存在时跳过，之后指纹前进就再也不会补，真机测试立刻报
+  `The column main.ArtifactVersion.writeKind does not exist`；
+- 写入：`provenance-repository` 两处 create（plan → `'plan'`；pending 晋级 → `pendingFile.writeKind`）；
+- 同步：`mutation-projection` / `mutation-owner` 把 `version.writeKind` 带进 `IndexedFileInput` 与
+  `ManagedFile` 行，并进入投影 key（否则同样的行不会触发刷新）；
+- 读：`toProjectFileItem` 只认两个合法值，其余丢弃、为空时不写键；
+- 界面：`ProjectFilesView` 的列表行与卡片各一枚标记（`data-testid="project-file-adopted-tag"`），
+  `title` 说明"不是通过产物工具写入"；9 种语言各加 `files.workspaceAdoptedTag` / `…Hint`。
+
+**已验证**：`src/main/project-files/write-kind-projection.test.ts` 4 条（adopted / plan / 普通写入无键 /
+未知值丢弃）；`prisma-client.test.ts` 24 passed（含 legacy 升级与状态约束重建）；受影响面
+`projects + project-files + artifacts + workspace + i18n` → **230 files / 2509 tests passed**；tsc node/web 0 错。
+
+**仍缺一格（明写）**：标记本身没有 render 测试。`FileTile` / `FileListRow` 是组件内部实现，现有 render
+测试的行数据由 session store 的 fixture 拼出来、不带 writeKind；要补就得让那套 fixture 能注入 writeKind，
+或者起真窗口拿一张截图。数据层与投影层都有断言，**唯独"像素上真的出现了那枚标记"没有读数**。
+
+**原先的计划（已不再需要）**：文件浏览列表（`ProjectFilesView`）的行数据是 `ProjectFileItem`，来自
 `ManagedFile` 数据库行（`src/main/project-files/query-support.ts:480 toProjectFileItem`），不是 `ArtifactFile`
-——它没有 kind 这一列。两条路：
+——它没有 kind 这一列。已按下面第 1 条做完。当时的分析留档：
 1. 给 managed-file 索引加 `kind` 列（迁移 + 写入点 + 查询），一次到位；
 2. 在 `toProjectFileItem` 里按行读 sidecar（该函数现在是同步的，改成 async 会波及调用点）。
 我倾向前者：一次迁移比每行一次文件 IO 干净。

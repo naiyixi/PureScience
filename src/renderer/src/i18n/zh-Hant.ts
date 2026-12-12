@@ -5049,6 +5049,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': '需要複核',
   'environmentStatus.actionNeeded': '需要處理',
   'environmentStatus.waiting': '待檢查…',
+  'files.workspaceAdoptedTag': '回收',
+  'files.workspaceAdoptedHint': '執行結束後從工作區回收，不是透過產物工具寫入',
   'preview.missingTag': '已遺失',
   'jobStatus.error': '錯誤',
   'jobStatus.cancelled': '已取消',

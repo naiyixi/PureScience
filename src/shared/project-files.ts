@@ -20,6 +20,11 @@ export type ProjectFileItem = {
   name: string
   path: string
   mimeType?: string
+  /**
+   * `workspace-adopted` marks a file the runtime reconciled out of the workspace after the run rather than
+   * one a tool wrote. The library must show the difference; absent means an ordinary write.
+   */
+  writeKind?: 'plan' | 'workspace-adopted'
   size: number
   mtimeMs?: number
   sortAtMs: number

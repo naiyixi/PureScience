@@ -5474,6 +5474,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': '要確認',
   'environmentStatus.actionNeeded': '対応が必要',
   'environmentStatus.waiting': '確認待ち…',
+  'files.workspaceAdoptedTag': '回収',
+  'files.workspaceAdoptedHint':
+    '実行後にワークスペースから回収されたファイル（成果物ツールの書き込みではありません）',
   'preview.missingTag': '見つかりません',
   'jobStatus.error': 'エラー',
   'jobStatus.cancelled': 'キャンセル済み',

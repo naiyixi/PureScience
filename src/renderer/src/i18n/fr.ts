@@ -5632,6 +5632,9 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': 'À vérifier',
   'environmentStatus.actionNeeded': 'Action requise',
   'environmentStatus.waiting': 'En attente de vérification…',
+  'files.workspaceAdoptedTag': 'Récupéré',
+  'files.workspaceAdoptedHint':
+    "Récupéré dans l'espace de travail après l'exécution — non écrit par l'outil d'artefacts",
   'preview.missingTag': 'Manquant',
   'jobStatus.error': 'Erreur',
   'jobStatus.cancelled': 'Annulé',

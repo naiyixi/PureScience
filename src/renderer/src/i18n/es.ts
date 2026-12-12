@@ -5595,6 +5595,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': 'Revisar',
   'environmentStatus.actionNeeded': 'Acción necesaria',
   'environmentStatus.waiting': 'Pendiente de comprobación…',
+  'files.workspaceAdoptedTag': 'Recuperado',
+  'files.workspaceAdoptedHint':
+    'Recuperado del espacio de trabajo tras la ejecución, no escrito por la herramienta de artefactos',
   'preview.missingTag': 'No encontrado',
   'jobStatus.error': 'Error',
   'jobStatus.cancelled': 'Cancelado',

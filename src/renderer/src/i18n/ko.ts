@@ -5378,6 +5378,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'environmentStatus.review': '확인 필요',
   'environmentStatus.actionNeeded': '조치 필요',
   'environmentStatus.waiting': '확인 대기…',
+  'files.workspaceAdoptedTag': '수집',
+  'files.workspaceAdoptedHint':
+    '실행 후 작업 공간에서 수집된 파일입니다(아티팩트 도구로 작성되지 않음)',
   'preview.missingTag': '찾을 수 없음',
   'jobStatus.error': '오류',
   'jobStatus.cancelled': '취소됨',

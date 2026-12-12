@@ -618,6 +618,7 @@ const FileTile = ({
   sessionId,
   size,
   timestamp,
+  adopted,
   previewLabel,
   onPreview,
   onOpenInPanel
@@ -630,6 +631,8 @@ const FileTile = ({
   sessionId: string
   size?: number
   timestamp?: number
+  /** True when the runtime reconciled this file out of the workspace instead of a tool writing it. */
+  adopted?: boolean
   previewLabel: string
   onPreview: () => void
   onOpenInPanel: () => void
@@ -674,6 +677,15 @@ const FileTile = ({
           {missing ? (
             <span className="absolute left-1.5 top-1.5 rounded bg-text-000/75 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-bg-000 shadow-sm">
               {t(FILE_MISSING_TAG_KEY)}
+            </span>
+          ) : null}
+          {adopted ? (
+            <span
+              data-testid="project-file-adopted-tag"
+              title={t('files.workspaceAdoptedHint')}
+              className="absolute right-1.5 top-1.5 rounded bg-bg-000/85 px-1.5 py-0.5 text-[9px] font-semibold text-text-300 shadow-sm"
+            >
+              {t('files.workspaceAdoptedTag')}
             </span>
           ) : null}
         </span>
@@ -755,6 +767,15 @@ const FileListRow = ({
           name={file.name}
           className={cn('flex-1 text-[12px]', missing && 'opacity-50')}
         />
+        {file.writeKind === 'workspace-adopted' ? (
+          <span
+            data-testid="project-file-adopted-tag"
+            title={t('files.workspaceAdoptedHint')}
+            className="shrink-0 rounded bg-bg-200 px-1 py-0.5 text-[9px] font-semibold text-text-300"
+          >
+            {t('files.workspaceAdoptedTag')}
+          </span>
+        ) : null}
         {missing ? (
           <span className="shrink-0 text-[9px] font-semibold uppercase text-text-300">
             {t(FILE_MISSING_TAG_KEY)}
@@ -848,6 +869,7 @@ const ProjectFileItems = ({
           sessionId={file.sessionId}
           size={file.size}
           timestamp={file.mtimeMs ?? file.sortAtMs}
+          adopted={file.writeKind === 'workspace-adopted'}
           previewLabel={previewLabel}
           onPreview={() => onPreview(file)}
           onOpenInPanel={() => onOpenInPanel(file)}

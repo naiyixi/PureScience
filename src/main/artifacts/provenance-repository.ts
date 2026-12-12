@@ -198,6 +198,7 @@ type PersistedVersionFileRecord = {
   createdAt: Date
   producerRunId: string | null
   executionSnapshotJson: string | null
+  writeKind?: string | null
 }
 
 type StagingArtifactVersionRecord = PersistedVersionFileRecord & {
@@ -1805,6 +1806,7 @@ class ArtifactProvenanceRepository {
                   runtimeSegmentId: source.runtimeSegmentId,
                   promptMessageId: source.promptMessageId,
                   state: 'staging',
+                  writeKind: 'plan',
                   contentStorageKey,
                   evidenceStorageKey,
                   contentType: request.contentType ?? source.contentType ?? undefined,
@@ -2233,6 +2235,7 @@ class ArtifactProvenanceRepository {
               producerRunIndex:
                 producer.state === 'available' ? producer.producerRunIndex : undefined,
               state: 'staging',
+              writeKind: pendingFile.writeKind ?? undefined,
               contentStorageKey,
               evidenceStorageKey,
               contentType: request.contentType,
@@ -4655,9 +4658,12 @@ class ArtifactProvenanceRepository {
     appSessionId: string
   ): Promise<ArtifactVersionFile> {
     const filePath = resolveStorageKey(this.options.storageRoot, version.contentStorageKey)
-    const kind = await this.options.compatibilityRepository
-      ?.readArtifactKind(filePath)
-      .catch(() => undefined)
+    // New rows carry it in the column; rows written before the column existed only have the sidecar.
+    const kind =
+      version.writeKind ??
+      (await this.options.compatibilityRepository
+        ?.readArtifactKind(filePath)
+        .catch(() => undefined))
     const fileMtimeMs = await stat(filePath)
       .then((fileStat) => fileStat.mtimeMs)
       .catch((error: unknown) => {
@@ -4706,7 +4712,7 @@ class ArtifactProvenanceRepository {
       mtimeMs: fileMtimeMs,
       // Version rows do not carry how the file came to exist; the write kind only survives in the sidecar,
       // so read it per file rather than presenting every listed artifact as if the agent produced it.
-      ...(kind ? { writeKind: kind } : {})
+      ...(kind === 'plan' || kind === 'workspace-adopted' ? { writeKind: kind } : {})
     }
   }
 
