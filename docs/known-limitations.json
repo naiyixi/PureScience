@@ -45,9 +45,10 @@
       "verdict": "unchanged",
       "reviewedAt": "3.2.0",
       "reviewedOn": "2026-12-09",
-      "note": "分级仍不落库，R3 仍不可达；本版新增一条实测结论：`request.declaredComparison` 全应用无赋值 ⇒ R2 对任何用户结构上不可达（docs/evidence/2026-12-08-p11r2-bytes-match-gap.md）。",
+      "note": "分级仍不落库，R3 仍不可达；R2 已由图上的通路取到真窗口读数（2026-12-12：`grade=R2 … verdict=reproduced`，重跑产出写在子目录也能被找到并比对），旧结论「R2 对任何用户结构上不可达」据此撤回（docs/evidence/2026-12-12-p11-r2-real-window.md）。",
       "evidence": [
-        "path:docs/capability-ledger.json"
+        "path:docs/capability-ledger.json",
+        "path:docs/evidence/2026-12-12-p11-r2-real-window.md"
       ]
     },
     {
