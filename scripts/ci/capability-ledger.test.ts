@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { summarizeFailures } from './capability-ledger-repros.mjs'
+
 // The capability ledger is the one place that says "this ability is verified, and here is the file / command
 // that proves it". Prose drifts silently, so the doc and its machine-readable twin are pinned to each other:
 // the manifest owns the data, the markdown owns the reading, and this test fails when either side moves alone.
@@ -232,13 +234,53 @@ describe('capability ledger', () => {
   // Every offline repro runs a real subprocess here, so the 60 s default is a coin flip on a loaded machine
   // (measured 52.9 s alone, 73–157 s beside the settings suites). The budget is for the gate's own runtime,
   // not for the product: a repro that exits non-zero still fails immediately.
+  it('names the failing row in one line instead of a serialized blob', () => {
+    expect(
+      summarizeFailures([{ id: 'N1', cmd: 'true', ok: true, output: 'ok' }]),
+      'a clean table has nothing to summarize'
+    ).toBe('')
+    expect(
+      summarizeFailures([
+        {
+          id: 'N35',
+          cmd: 'node scripts/chem-mcp-roundtrip.mjs',
+          ok: false,
+          output: 'starting\n[chem-roundtrip] python not found: /nope'
+        }
+      ])
+    ).toBe('N35 `node scripts/chem-mcp-roundtrip.mjs` -> [chem-roundtrip] python not found: /nope')
+  })
+
   it('the offline half of the repro table runs clean', () => {
     if (process.platform === 'win32') return // PowerShell/cmd has no find/grep; kind=offline is POSIX here.
-    const raw = execFileSync('node', ['scripts/ci/capability-ledger-repros.mjs', '--json'], {
-      cwd: root,
-      encoding: 'utf8',
-      timeout: 300_000
-    })
+    // The runner reports every row as JSON even when some fail, so a non-zero exit is not "no output":
+    // read stdout off the error, or the failure message degrades into a truncated blob with no row ids.
+    let raw = ''
+    try {
+      raw = execFileSync('node', ['scripts/ci/capability-ledger-repros.mjs', '--json'], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 300_000
+      })
+    } catch (error) {
+      const failure = error as { stdout?: string; status?: number }
+      raw = failure.stdout ?? ''
+      const parsed = (() => {
+        try {
+          return JSON.parse(raw) as {
+            rows: { id: string; cmd: string; ok: boolean | null; output?: string }[]
+          }
+        } catch {
+          return null
+        }
+      })()
+      const summary = summarizeFailures(parsed?.rows ?? [])
+      throw new Error(
+        `capability-ledger-repros exited ${String(failure.status)}: ${
+          summary || 'no row parsed; the runner printed no JSON'
+        }`
+      )
+    }
     const result = JSON.parse(raw) as {
       ok: boolean
       rows: { id: string; cmd: string; kind: string; ok: boolean | null; reason: string }[]

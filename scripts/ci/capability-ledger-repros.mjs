@@ -55,6 +55,21 @@ const firstLine = (text) =>
     .map((line) => line.trim())
     .filter(Boolean)[0] ?? ''
 
+const lastLine = (text) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .at(-1) ?? ''
+
+// A gate that fails with "Command failed" and a truncated JSON blob costs more than the fix: the row id is
+// the only thing the reader needs, so name the failing rows and their last output line.
+export const summarizeFailures = (rows = []) =>
+  rows
+    .filter((row) => row.ok === false)
+    .map((row) => `${row.id} \`${row.cmd}\` -> ${lastLine(row.output ?? '')}`)
+    .join(' | ')
+
 export const verifyRepro = (entry) => {
   const result = runOne(entry.cmd)
   const output = result.output ?? ''

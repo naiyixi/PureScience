@@ -18,9 +18,7 @@
       "title": "对标报告逐条转 issue 台账",
       "status": "verified",
       "plan": null,
-      "evidence": [
-        "path:docs/evidence/2026-11-28-issue-ledger.md"
-      ],
+      "evidence": ["path:docs/evidence/2026-11-28-issue-ledger.md"],
       "gap": null,
       "repro": [
         {
@@ -40,9 +38,7 @@
       "title": "度量基线六项（启动/滚动/大表/长会话）",
       "status": "verified",
       "plan": null,
-      "evidence": [
-        "path:docs/evidence/2026-12-04-baseline.md"
-      ],
+      "evidence": ["path:docs/evidence/2026-12-04-baseline.md"],
       "gap": null,
       "repro": [
         {
@@ -56,9 +52,7 @@
       "title": "e2e 基线（spec 清单与车道读数）",
       "status": "verified",
       "plan": null,
-      "evidence": [
-        "path:docs/evidence/2026-12-04-baseline.md"
-      ],
+      "evidence": ["path:docs/evidence/2026-12-04-baseline.md"],
       "gap": null,
       "repro": [
         {
@@ -78,9 +72,7 @@
       "title": "发出 2.33.12",
       "status": "verified",
       "plan": null,
-      "evidence": [
-        "tag:v2.33.12"
-      ],
+      "evidence": ["tag:v2.33.12"],
       "gap": null,
       "repro": [
         {
@@ -276,10 +268,7 @@
       "title": "独立校验器（无本应用也能跑）",
       "status": "verified",
       "plan": null,
-      "evidence": [
-        "path:scripts/verify-session-package.mjs",
-        "path:docs/verifying-a-record.md"
-      ],
+      "evidence": ["path:scripts/verify-session-package.mjs", "path:docs/verifying-a-record.md"],
       "gap": null,
       "repro": [
         {
@@ -436,9 +425,7 @@
       "title": "输出比较器（哈希 + 数值容差 + 图表元数据）",
       "status": "verified",
       "plan": "P10",
-      "evidence": [
-        "path:src/shared/reproduction-comparator.ts"
-      ],
+      "evidence": ["path:src/shared/reproduction-comparator.ts"],
       "gap": null,
       "repro": [
         {
@@ -781,15 +768,14 @@
       "title": "化学工具以 MCP 形式对外（RDKit 描述符/子结构/相似度）",
       "status": "partial",
       "plan": null,
-      "evidence": [
-        "path:docs/evidence/2026-12-11-chemistry-mcp.md"
-      ],
+      "evidence": ["path:docs/evidence/2026-12-11-chemistry-mcp.md"],
       "gap": "无界面开关（chemistry 跟 acceptsStdioMcp 自动挂载，用户关不掉）；HTTP 传输只有单测/parity 证据，真窗口读数走的是 stdio",
       "repro": [
         {
           "cmd": "node scripts/chem-mcp-roundtrip.mjs",
-          "kind": "offline",
-          "expect": "PASS"
+          "kind": "manual",
+          "expect": "PASS",
+          "note": "需要装有 RDKit 的解释器（本机 ~/.purescience/runtime/envs/default-python）；CI runner 上没有这个环境，所以门禁不跑它——判据是本机那次 PASS 读数"
         }
       ]
     },
@@ -798,9 +784,7 @@
       "title": "工具维度调用记账（调用数/失败数/中位耗时/会话数，MCP 与内建分面）",
       "status": "partial",
       "plan": "P22",
-      "evidence": [
-        "path:docs/evidence/2026-12-12-tool-usage-accounting.md"
-      ],
+      "evidence": ["path:docs/evidence/2026-12-12-tool-usage-accounting.md"],
       "gap": "每工具的 token 归属未做（provider 只按回合报总量）；只覆盖活动已进入会话图的回合，老会话与不落活动的后端不进表；无时间序列；渲染证据来自 jsdom 容器而非打包态窗口",
       "repro": [
         {
