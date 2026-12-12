@@ -83,7 +83,7 @@ describe('artifact repository', () => {
   it('persists workspace-adopted provenance so a reconciled file is not mistaken for a tool write', async () => {
     const root = await createStorageRoot()
     const repository = new ArtifactRepository(root)
-    await repository.writePendingFile({
+    const adopted = await repository.writePendingFile({
       projectName: 'default-project',
       sessionId: 'session-1',
       runId: 'run-adopted',
@@ -92,6 +92,21 @@ describe('artifact repository', () => {
       kind: 'workspace-adopted',
       source: createInlineSource('a,b\n1,2\n')
     })
+
+    // The sidecar was never the whole promise: the renderer reads ArtifactFile, so if `kind` stops at the
+    // file on disk it can only be seen by opening the JSON. This is the seam that was missing.
+    expect(adopted.writeKind).toBe('workspace-adopted')
+
+    const written = await repository.writePendingFile({
+      projectName: 'default-project',
+      sessionId: 'session-1',
+      runId: 'run-written',
+      filename: 'tool__output.csv',
+      mimeType: 'text/csv',
+      source: createInlineSource('a,b\n3,4\n')
+    })
+    // The other direction matters just as much: an ordinary tool write must not borrow the label.
+    expect(written.writeKind).toBeUndefined()
 
     // 同一份文件由工具写出、与由工作区回收，读起来必须不一样：否则「账上有文件」会被当成
     // 「这个框架按规范交付了」，而实际是运行结束后捡回来的。

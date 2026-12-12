@@ -4655,6 +4655,9 @@ class ArtifactProvenanceRepository {
     appSessionId: string
   ): Promise<ArtifactVersionFile> {
     const filePath = resolveStorageKey(this.options.storageRoot, version.contentStorageKey)
+    const kind = await this.options.compatibilityRepository
+      ?.readArtifactKind(filePath)
+      .catch(() => undefined)
     const fileMtimeMs = await stat(filePath)
       .then((fileStat) => fileStat.mtimeMs)
       .catch((error: unknown) => {
@@ -4700,7 +4703,10 @@ class ArtifactProvenanceRepository {
       fileUrl: pathToFileURL(filePath).toString(),
       mimeType: version.contentType ?? undefined,
       size: Number(version.sizeBytes),
-      mtimeMs: fileMtimeMs
+      mtimeMs: fileMtimeMs,
+      // Version rows do not carry how the file came to exist; the write kind only survives in the sidecar,
+      // so read it per file rather than presenting every listed artifact as if the agent produced it.
+      ...(kind ? { writeKind: kind } : {})
     }
   }
 

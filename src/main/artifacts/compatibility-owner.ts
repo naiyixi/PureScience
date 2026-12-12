@@ -10,7 +10,7 @@ import type {
 } from '../../shared/artifacts'
 import { readBoundedManagedFilePreview } from '../managed-file-preview'
 import { createLogger } from '../logger'
-import type { ArtifactRunMarkerReadResult } from './publication-types'
+import type { ArtifactMetadata, ArtifactRunMarkerReadResult } from './publication-types'
 import {
   ArtifactStorageAccess,
   assertPathInsideArtifactRoot,
@@ -49,6 +49,14 @@ class ArtifactCompatibilityOwner {
         })
       )
     )
+  }
+
+  /** Callers that list Versions cannot see the write kind; the sidecar is where it lives. */
+  async readArtifactKind(filePath: string): Promise<'plan' | 'workspace-adopted' | undefined> {
+    const metadata = await this.options.storage
+      .readArtifactMetadata(dirname(filePath), basename(filePath))
+      .catch((): ArtifactMetadata => ({}))
+    return metadata.kind
   }
 
   async listProjectArtifacts(

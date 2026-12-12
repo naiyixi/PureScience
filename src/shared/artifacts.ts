@@ -24,6 +24,15 @@ export type ArtifactFile = {
   publication?: 'unpublished'
   /** Which named reason left it unpublished, when the producer recorded one. */
   publicationReason?: ArtifactVersionStateReason
+  /**
+   * How the file came to exist. `workspace-adopted` means the runtime found it in the workspace after the
+   * run and registered it — it was not written through the artifact tool, so the UI must not present it as
+   * something the agent deliberately produced. Absent means an ordinary write.
+   *
+   * Named `writeKind`, not `kind`: `PersistedArtifact.kind` already means the file-origin taxonomy
+   * (`workspace-file` / `external-file` / `managed-file`) and the two would collide.
+   */
+  writeKind?: 'plan' | 'workspace-adopted'
 }
 
 // A user-picked reference to an existing file (upload or generated output) inserted via the

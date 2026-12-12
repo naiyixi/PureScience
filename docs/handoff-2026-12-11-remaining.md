@@ -39,14 +39,26 @@
 - **读侧没有**：渲染进程拿到的 `ArtifactFile`（`src/shared/artifacts.ts:2`）没有 `kind` 字段，
   于是"工具写的"和"运行结束后从工作区回收的"在界面上长得一样。
 
-**要做的事（按顺序）**：
+**本轮进展（2026-12-12 凌晨）：数据层已通，UI 未通。**
 
-1. `ArtifactFile` 加 `kind?: 'plan' | 'workspace-adopted'`；
-2. 在 `provenance-repository.ts` 的 `toDescriptor`（约 4700 行、`fileUrl:` 那个返回对象）里带上它 ——
-   先确认 version 行里 `kind` 是否已持久化；如果只在 provenance JSON 里，就从 provenance 读，别在 UI 层猜；
-3. 产物卡片加一枚标记（"来自工作区"），并给 `title`/`aria-label` 说明它**不等于已验证产物**；
-4. 判据：一条 render 测试 —— 带 `kind: 'workspace-adopted'` 的 `ArtifactFile` 渲染出该标记；
-   另一条反向断言 —— 普通产物**不**出现该标记（防"所有卡片都挂个标"的假绿）。
+已改：
+- `src/shared/artifacts.ts` 的 `ArtifactFile` 增加 `kind?: 'plan' | 'workspace-adopted'`；
+- `src/main/artifacts/storage-access.ts` 的 `createArtifactFile` 不再丢掉 `metadata.kind`（这是"读侧没有"的根因）；
+- `src/main/artifacts/compatibility-owner.ts` 新增 `readArtifactKind(filePath)`（sidecar 是唯一存 kind 的地方）；
+  `src/main/artifacts/repository.ts` 转发；
+- `src/main/artifacts/provenance-repository.ts` 的 `toArtifactVersionFile` 在列出版本时读 sidecar 带回 kind。
+- 断言（真红过才有意义）：`repository.test.ts` 里 `persists workspace-adopted provenance…` 现在同时断言
+  `writePendingFile` 返回的 `ArtifactFile.kind === 'workspace-adopted'`，以及**普通写入的 `kind` 必须是
+  `undefined`**（防"所有文件都挂标"）。`vitest run src/main/artifacts/repository.test.ts` → 52 passed。
+
+**还差 UI，原因是干净的**：文件浏览列表（`ProjectFilesView`）的行数据是 `ProjectFileItem`，来自
+`ManagedFile` 数据库行（`src/main/project-files/query-support.ts:480 toProjectFileItem`），不是 `ArtifactFile`
+——它没有 kind 这一列。两条路：
+1. 给 managed-file 索引加 `kind` 列（迁移 + 写入点 + 查询），一次到位；
+2. 在 `toProjectFileItem` 里按行读 sidecar（该函数现在是同步的，改成 async 会波及调用点）。
+我倾向前者：一次迁移比每行一次文件 IO 干净。
+UI 落点（拿到数据之后）：`src/renderer/src/pages/workspace/ProjectFilesView.tsx:748` 附近的行渲染加一枚标记，
+并补一条**反向**render 测试（普通文件不出现标记）。
 
 ## 3. 顺便记下的口径
 

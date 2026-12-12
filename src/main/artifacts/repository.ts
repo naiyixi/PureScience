@@ -62,6 +62,14 @@ class ArtifactRepository {
     })
   }
 
+  /**
+   * The sidecar metadata is the only place the write kind survives; version rows do not carry it. Callers
+   * that list artifacts read it per file so a reconciled workspace output can be labelled as such.
+   */
+  async readArtifactKind(filePath: string): Promise<'plan' | 'workspace-adopted' | undefined> {
+    return this.compatibilityOwner.readArtifactKind(filePath)
+  }
+
   async writePendingFile(
     request: WritePendingArtifactFileRequest,
     options: ArtifactRepositoryWriteOptions = {}

@@ -345,7 +345,9 @@ class ArtifactStorageAccess {
             ? { artifactRunId: value.artifactRunId }
             : {}),
           ...(typeof value.checksum === 'string' ? { checksum: value.checksum } : {}),
-          ...(value.kind === 'plan' || value.kind === 'workspace-adopted' ? { kind: value.kind } : {})
+          ...(value.kind === 'plan' || value.kind === 'workspace-adopted'
+            ? { kind: value.kind }
+            : {})
         }
       } catch (error) {
         if (!isMissingFileError(error)) throw error
@@ -433,6 +435,9 @@ class ArtifactStorageAccess {
       artifactId: request.metadata?.artifactId,
       versionId: request.metadata?.versionId,
       versionNumber: request.metadata?.versionNumber,
+      // The sidecar already carried this; it was dropped here, which is why the renderer could not tell a
+      // reconciled workspace file from a tool write.
+      ...(request.metadata?.kind ? { writeKind: request.metadata.kind } : {}),
       size: fileStat.size,
       mtimeMs: fileStat.mtimeMs
     }
