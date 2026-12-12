@@ -78,6 +78,17 @@ export const parseChangelogReview = (changelog, version) => {
   const headingAt = section.findIndex((line) => REVIEW_HEADING.test(line))
   if (headingAt < 0) return null
   const heading = section[headingAt].match(REVIEW_HEADING)
+  // A capability added to the ledger after the release was reviewed has no truthful row date inside that
+  // release's review. Rather than back-date it, the block may carry one `补记（YYYY-MM-DD）` line naming
+  // the ids; rows whose date is that later date are then accepted, and only for the ids that line names.
+  const addenda = new Set()
+  for (const line of section) {
+    if (!/补记/.test(line)) continue
+    const date = line.match(/\d{4}-\d{2}-\d{2}/)?.[0]
+    if (!date) continue
+    for (const id of line.match(/N\d+/g) ?? []) addenda.add(`${id}|${date}`)
+  }
+
   const rows = new Map()
   for (let i = headingAt + 1; i < section.length; i += 1) {
     const line = section[i]
@@ -90,7 +101,7 @@ export const parseChangelogReview = (changelog, version) => {
       commit: row[3] ? row[3].toLowerCase() : null
     })
   }
-  return { version: heading[1], date: heading[2], rows }
+  return { version: heading[1], date: heading[2], rows, addenda }
 }
 
 /**
@@ -236,9 +247,13 @@ export const reviewLimitations = ({
           )
         }
       }
-      if (ISO_DATE.test(String(item.reviewedOn ?? '')) && item.reviewedOn !== review.date) {
+      if (
+        ISO_DATE.test(String(item.reviewedOn ?? '')) &&
+        item.reviewedOn !== review.date &&
+        !review.addenda.has(`${id}|${String(item.reviewedOn)}`)
+      ) {
         errors.push(
-          `CHANGELOG dates the review ${review.date}, ${id} says ${String(item.reviewedOn)}`
+          `CHANGELOG dates the review ${review.date}, ${id} says ${String(item.reviewedOn)} — add a 补记（${String(item.reviewedOn)}） line naming it if it was added after the review`
         )
       }
     }

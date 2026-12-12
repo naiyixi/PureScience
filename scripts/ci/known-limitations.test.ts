@@ -30,7 +30,8 @@ const capabilities = (): Capabilities =>
   JSON.parse(read('docs/capability-ledger.json')) as Capabilities
 const changelog = (): string => read('CHANGELOG.md')
 // 版本从 package.json 取：写死版本会让每次发版都变成"改测试"，而不是"改台账"。
-const releaseVersion = (): string => (JSON.parse(read('package.json')) as { version: string }).version
+const releaseVersion = (): string =>
+  (JSON.parse(read('package.json')) as { version: string }).version
 
 const judge = (
   overrides: Record<string, unknown> = {}
@@ -82,14 +83,19 @@ describe('the shipped review ledger', () => {
     expect(result.ok).toBe(true)
     const expected = { unchanged: 0, narrowed: 0, fixed: 0 } as Record<string, number>
     for (const item of limitations().items) expected[(item as { verdict: string }).verdict] += 1
-    expect(result.counts).toEqual({ unchanged: expected.unchanged, narrowed: expected.narrowed, fixed: expected.fixed })
+    expect(result.counts).toEqual({
+      unchanged: expected.unchanged,
+      narrowed: expected.narrowed,
+      fixed: expected.fixed
+    })
   })
 
   it('matches the human-readable table row for row', () => {
     const markdown = read('docs/known-limitations.md')
     const rows = new Map<string, string>()
     for (const line of markdown.split('\n')) {
-      const row = line.match(/^\| (N\d+) \| [^|]+ \| (未变|收窄|已修) \|/)
+      // Cells are hand-aligned (prettier pads them), so match the cell, not the spacing around it.
+      const row = line.match(/^\|\s*(N\d+)\s*\|\s*[^|]+\s*\|\s*(未变|收窄|已修)\s*\|/)
       if (row) rows.set(row[1], row[2])
     }
     const ledger = limitations().items as { id: string; verdict: string }[]
@@ -98,7 +104,9 @@ describe('the shipped review ledger', () => {
     for (const item of ledger) expect(rows.get(item.id), item.id).toBe(label[item.verdict])
     const tally = { 未变: 0, 收窄: 0, 已修: 0 } as Record<string, number>
     for (const item of ledger) tally[label[item.verdict]] += 1
-    expect(markdown).toContain(`${tally['未变']} 未变 · ${tally['收窄']} 收窄 · ${tally['已修']} 已修`)
+    expect(markdown).toContain(
+      `${tally['未变']} 未变 · ${tally['收窄']} 收窄 · ${tally['已修']} 已修`
+    )
   })
 
   it('agrees with the CHANGELOG block the release page is composed from', () => {
@@ -107,7 +115,8 @@ describe('the shipped review ledger', () => {
     expect(block?.date).toBe(String((limitations().items[0] as { reviewedOn: string }).reviewedOn))
     expect(block?.rows.size).toBe(limitations().items.length)
     expect([...block!.rows.values()].filter((row) => row.verdict === 'narrowed')).toHaveLength(
-      limitations().items.filter((item) => (item as { verdict: string }).verdict === 'narrowed').length
+      limitations().items.filter((item) => (item as { verdict: string }).verdict === 'narrowed')
+        .length
     )
   })
 })
@@ -127,7 +136,9 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
   it('names a row reviewed for a different version', () => {
     const result = judge({ limitations: withItem({ reviewedAt: '3.1.0' }) })
     expect(result.ok).toBe(false)
-    expect(result.errors.join('\n')).toContain(`N6 was reviewed at v3.1.0, not v${releaseVersion()}`)
+    expect(result.errors.join('\n')).toContain(
+      `N6 was reviewed at v3.1.0, not v${releaseVersion()}`
+    )
   })
 
   it('refuses an `已修` with no commit, and one whose commit is not on this tree', () => {
@@ -203,7 +214,45 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
     const heading = `（v${releaseVersion()} · ${(limitations().items[0] as { reviewedOn: string }).reviewedOn}）`
     const redated = changelog().replace(heading, `（v${releaseVersion()} · 2026-12-10）`)
     expect(redated).not.toBe(changelog())
-    expect(judge({ changelog: redated }).errors.join('\n')).toContain('CHANGELOG dates the review 2026-12-10')
+    expect(judge({ changelog: redated }).errors.join('\n')).toContain(
+      'CHANGELOG dates the review 2026-12-10'
+    )
+  })
+
+  it('accepts a row dated after the review only when the block names it in a 补记 line', () => {
+    const ledger = limitations()
+    const target = ledger.items.find(
+      (item) => (item as { verdict: string }).verdict === 'unchanged'
+    ) as { id: string; reviewedOn: string } | undefined
+    expect(target, '台账里至少要有「未变」的一条').toBeTruthy()
+    const late = { ...ledger.items.find((item) => item.id === target!.id)! } as Record<
+      string,
+      unknown
+    >
+    late.reviewedOn = '2026-12-12'
+    const withLateRow = {
+      ...ledger,
+      items: ledger.items.map((item) => (item.id === late.id ? late : item))
+    }
+
+    // Without a 补记 line the later date is a contradiction, not a review.
+    expect(judge({ limitations: withLateRow }).errors.join('\n')).toContain(
+      `CHANGELOG dates the review`
+    )
+
+    // With one naming the id and that date, the row is accepted for what it is: added afterwards.
+    const addendum = `\n> 补记（2026-12-12）：${String(late.id)} 是发版之后才立的能力项。`
+    expect(
+      judge({
+        limitations: withLateRow,
+        changelog: changelog().replace(
+          /### 已知限制复核[^\n]*\n/,
+          (heading) => `${heading}${addendum}\n`
+        )
+      })
+        .errors.map((error) => error)
+        .filter((error) => error.includes('dates the review'))
+    ).toEqual([])
   })
 })
 

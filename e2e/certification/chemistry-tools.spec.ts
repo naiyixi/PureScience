@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 import { test } from '../fixtures/electron-app'
+import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
 import { createProject } from './helpers'
 
 // The e2e app runs on a throwaway storage root, so the app's managed Python environment (which is where
@@ -19,7 +20,9 @@ const CHEM_PYTHON = join(
   'bin',
   'python3'
 )
-if (existsSync(CHEM_PYTHON)) process.env.PURESCIENCE_CHEM_PYTHON = CHEM_PYTHON
+// Set from this spec's own hooks, never at module scope: Playwright imports every spec before running
+// any of them, so a module-scope value would change how the whole worker launches the app.
+let restoreEnvironment = (): void => {}
 
 // 真窗口：agent 会话里到底看不看得到化学工具。
 //
@@ -34,6 +37,16 @@ if (existsSync(CHEM_PYTHON)) process.env.PURESCIENCE_CHEM_PYTHON = CHEM_PYTHON
 // `purescience_chemistry was not routed to <session>; routed servers: ...`，spec 直接红并带出被路由的清单。
 
 test.setTimeout(300_000)
+
+test.beforeAll(() => {
+  if (existsSync(CHEM_PYTHON)) {
+    restoreEnvironment = scopeEnvironmentToThisSpec({ PURESCIENCE_CHEM_PYTHON: CHEM_PYTHON })
+  }
+})
+
+test.afterAll(() => {
+  restoreEnvironment()
+})
 
 test('the agent session receives the chemistry MCP server and can call its tools', async ({
   app

@@ -35,6 +35,7 @@
 ### 已知限制复核（v3.2.0 · 2026-12-09）
 
 > 复核于 2026-12-09，针对本版发版提交。范围 = 能力台账里全部 11 条未验收项，逐条见 `docs/known-limitations.json`。
+> （12-12 补记 N35/N36 两条后，本表的行数变为 13。）
 > （N7「真 provider 一次请求」与 N29「三条公共 benchmark 真跑」本版已达成，按「已验收项不得继续以限制出现」移出本表；
 > N9「用量统计」复核后由 `811e25296` 收口并翻 ✅，同样移出。）
 
@@ -49,6 +50,12 @@
 - N28：收窄 —— 真模型成稿已有两轮读数（前四章、章标题为模板原话）；整份 16 章受回合预算限制。
 - N30：未变 —— 篡改包两层拒绝已量到；断网首启未证明（缓存干扰），内网升级仍缺更高版本的签名包。
 - N31：未变 —— 中文临床 benchmark 仍未公开。
+- N35：未变 —— 化学工具只有 MCP 这一条通路，且没有界面开关；ChemCrow 本体未接、相似度只有一种口径。
+- N36：未变 —— 工具维度记账从会话图里的工具活动派生；每工具的 token 归属未做，老会话与不落活动的后端不进表。
+
+> 补记（2026-12-12）：N35（12-11 追加化学工具为「部分」）与 N36（12-12 追加工具维度记账为「部分」）都是
+> 3.2.0 发版之后才立的能力项，本表按「未验收项不得缺席」补入，复核人为当轮实施者；3.1.1 一节也用过同样的补记口径。
+
 - N32：未变 —— 全链路验收仍无贯通读数，依赖 N30 的断网安装与内网升级。
 
 ## v3.1.1 — 2026-12-01
@@ -211,7 +218,6 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 - **R1 在 fake-agent 路径上不可达**：没有执行证据的产物配方封不住（`recipe-not-sealed`），
   这是判定在诚实工作，不是缺陷。
 
-
 ## v2.33.12 — 2026-11-29
 
 > W0（基线冻结与度量）的认证版：只含本轮修复与基线仪器，不做新面。
@@ -221,10 +227,10 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 新认证 spec 用两个**冷窗口**各开一次 CSV 预览（`e2e/certification/csv-preview-large-file.spec.ts`，夹具经应用自己的
 `write_artifact_file` 写产物）：
 
-| 产物 | 字节 | 数据行 | 点击 → 表格可交互（3 次） | 进程树峰值 |
-| --- | --- | --- | --- | --- |
-| `small-cohort.csv` | 338 B | 5 | 115 / 108 / 142 ms（中位 115） | 611 MB |
-| `large-cohort.csv` | 7,160,188 B | 120,000 | 192 / 238 / 196 ms（中位 196） | 653 MB |
+| 产物               | 字节        | 数据行  | 点击 → 表格可交互（3 次）      | 进程树峰值 |
+| ------------------ | ----------- | ------- | ------------------------------ | ---------- |
+| `small-cohort.csv` | 338 B       | 5       | 115 / 108 / 142 ms（中位 115） | 611 MB     |
+| `large-cohort.csv` | 7,160,188 B | 120,000 | 192 / 238 / 196 ms（中位 196） | 653 MB     |
 
 数据行多 24,000 倍、字节多 21,000 倍，中位只多 81 ms，峰值内存 +6%。来源是两条代码常量：读
 `PREVIEW_TEXT_MAX_BYTES` = 1 MiB 的窗口，解析 `VISIBLE_ROWS + 2` = 102 行。若成本随文件走，这一档会差两个数量级。
@@ -264,14 +270,14 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 
 全部落在 `docs/evidence/2026-12-04-baseline.md`，数字在本机现取、命令可复跑：
 
-| 项 | 读数 | 复跑 |
-| --- | --- | --- |
-| 启动 → 首页可交互（未打包 `out/`，3 次中位） | 窗口 1155 ms / 启动走完 1166 ms / 可交互 **2133 ms** | `node scripts/perf/startup-timeline.mjs 3` |
-| 首页加载 | 与上一行同一次测量（壳已画出 + 主操作可点） | 同上 |
-| 会话滚动（真窗口 10 回合，3 次） | p50 **17 ms**（≈58.8 fps），225–236 帧 | `PERF_WAIT=selector npx playwright test e2e/perf/smoothness.spec.ts` |
-| 长会话内存（40 回合峰值） | **816 MB**（独立复测 802 MB），空闲 666 MB | `python3 scripts/perf/session-memory-sampler.py 40` |
-| 超大 CSV 打开 | 6.8 MiB / 120,000 行 中位 **196 ms**、进程树峰值 653 MB | 见 §一 的认证 spec |
-| e2e 认证面（车道日志，绑定 `2b2f9d11a`） | 139 支：**127 passed / 12 skipped / 0 failed**，44.1 min，单支中位 3.0 s、最慢 41 s | `Nightly` 作业日志 `141067931284` |
+| 项                                           | 读数                                                                                | 复跑                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 启动 → 首页可交互（未打包 `out/`，3 次中位） | 窗口 1155 ms / 启动走完 1166 ms / 可交互 **2133 ms**                                | `node scripts/perf/startup-timeline.mjs 3`                           |
+| 首页加载                                     | 与上一行同一次测量（壳已画出 + 主操作可点）                                         | 同上                                                                 |
+| 会话滚动（真窗口 10 回合，3 次）             | p50 **17 ms**（≈58.8 fps），225–236 帧                                              | `PERF_WAIT=selector npx playwright test e2e/perf/smoothness.spec.ts` |
+| 长会话内存（40 回合峰值）                    | **816 MB**（独立复测 802 MB），空闲 666 MB                                          | `python3 scripts/perf/session-memory-sampler.py 40`                  |
+| 超大 CSV 打开                                | 6.8 MiB / 120,000 行 中位 **196 ms**、进程树峰值 653 MB                             | 见 §一 的认证 spec                                                   |
+| e2e 认证面（车道日志，绑定 `2b2f9d11a`）     | 139 支：**127 passed / 12 skipped / 0 failed**，44.1 min，单支中位 3.0 s、最慢 41 s | `Nightly` 作业日志 `141067931284`                                    |
 
 **具名未测**：本机 139 支连跑仍未取（内存闸门：空闲页 ≈65 MB、swap used 9.1/10.2 GB），解封条件写在基线档
 §五，届时并列回填、不替换车道读数。基线对负载敏感（同一命令在认证套件并行时读到 5692 ms），今后比较一律在
@@ -388,11 +394,11 @@ deepseekHarnessPath / deepseekHarnessVersion
 
 实机读数（隔离数据根跑上一版构建，启动后枚举真实注册的通道，一共 455 条）：
 
-| 通道 | 上一版 |
-|---|---|
-| `settings:install-claude` / `opencode` / `codex` / `codebuddy` | 在 |
-| `settings:detect-*`（四个） | 在 |
-| `settings:install-hermes`、`settings:detect-hermes` | **不在** |
+| 通道                                                                    | 上一版   |
+| ----------------------------------------------------------------------- | -------- |
+| `settings:install-claude` / `opencode` / `codex` / `codebuddy`          | 在       |
+| `settings:detect-*`（四个）                                             | 在       |
+| `settings:install-hermes`、`settings:detect-hermes`                     | **不在** |
 | `settings:install-deepseek-harness`、`settings:detect-deepseek-harness` | **不在** |
 
 ### 二、所以「重新检测」也一直是空转
@@ -729,14 +735,14 @@ Author type 三行 —— 也就是 v2.32.0 拆栏与 v2.33.0 类型提示的**�
 根本没跑」在记录里是同一个值 —— 十三种语言、四个平台都写着同一行字。这一版把它接上真跑，并把首跑抓出
 的 12 个失败逐条修到零。**这条线值得留下的不是「全绿」，而是每一步的读数与其中两条我写错过的结论**：
 
-| 趟次 | HEAD | Windows 车道读数 |
-| --- | --- | --- |
-| 44891067647 | `eac5e8a6` | `failed` — 12 failed / 1 flaky / 111 passed / 58.7min |
-| 44902338624 | `f301b137` | `failed` — 3 failed / 1 flaky / 121 passed (42.0m) |
-| 44909343155 | `209f1a6c` | `failed` — 2 failed / 1 flaky / 121 passed |
-| 44918012666 | `7eeed30d` | `failed` — 2 failed / 1 flaky / 121 passed (45.3m) |
+| 趟次        | HEAD       | Windows 车道读数                                                    |
+| ----------- | ---------- | ------------------------------------------------------------------- |
+| 44891067647 | `eac5e8a6` | `failed` — 12 failed / 1 flaky / 111 passed / 58.7min               |
+| 44902338624 | `f301b137` | `failed` — 3 failed / 1 flaky / 121 passed (42.0m)                  |
+| 44909343155 | `209f1a6c` | `failed` — 2 failed / 1 flaky / 121 passed                          |
+| 44918012666 | `7eeed30d` | `failed` — 2 failed / 1 flaky / 121 passed (45.3m)                  |
 | 44926387947 | `51e4e64d` | **`passed` — 124 passed / 0 failed / 0 flaky / 13 skipped (47.0m)** |
-| 44934613520 | `cde222a7` | **`passed`（44.1m），同趟 `windows-upgrade-smoke = success`** |
+| 44934613520 | `cde222a7` | **`passed`（44.1m），同趟 `windows-upgrade-smoke = success`**       |
 
 **产品侧真的缺的三件**（不是测试脆）：内核 CPU 与内存环在 Windows 上根本没实现（探针是 `ps`，
 那格直接写 `unsupported-platform`）；缺 tesseract 的提示在九种语言里都写死 `brew install tesseract`

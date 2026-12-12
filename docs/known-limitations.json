@@ -129,6 +129,29 @@
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
+    },
+    {
+      "id": "N35",
+      "limitation": "化学工具只有 MCP 这一条通路，且没有界面开关；HTTP 传输只到 parity 级证据",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.0",
+      "reviewedOn": "2026-12-12",
+      "note": "ChemCrow 本体（合成规划 / paper-qa）未接；相似度只有 Morgan(r=2,2048)/Tanimoto 一种口径；许可与依赖体积未核。",
+      "evidence": [
+        "path:docs/capability-ledger.json",
+        "path:docs/evidence/2026-12-12-tool-usage-accounting.md"
+      ]
+    },
+    {
+      "id": "N36",
+      "limitation": "工具维度记账只能从会话图里的工具活动派生",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.0",
+      "reviewedOn": "2026-12-12",
+      "note": "每工具的 token 归属未做（provider 只按回合报总量）；没有 conversationGraph 的老会话与不落活动的后端不进表；无时间序列；渲染证据来自 jsdom 容器而非打包态窗口。",
+      "evidence": [
+        "path:docs/evidence/2026-12-12-tool-usage-accounting.md"
+      ]
     }
   ]
 }
