@@ -418,6 +418,8 @@ describe('ProjectFilesView', () => {
       sessionId,
       name: file.name,
       path: file.artifact.path,
+      // The library labels a file the run recovered from the workspace; the tile has to hear that.
+      ...(file.writeKind ? { writeKind: file.writeKind } : {}),
       mimeType: file.artifact.mimeType,
       size: file.size ?? 0,
       mtimeMs: file.artifact.mtimeMs,
@@ -656,6 +658,54 @@ describe('ProjectFilesView', () => {
         search: { filenameContains: 'timeline' }
       })
     )
+  })
+
+  it('marks the file recovered from the workspace, and leaves the written one unmarked', async () => {
+    // The library the view lists is the managed-file index (main side), which carries `writeKind`; this
+    // test feeds the view that exact shape instead of re-deriving it from session metadata.
+    const item = (id: string, name: string, writeKind?: 'workspace-adopted'): ProjectFileItem => ({
+      id,
+      source: 'artifact',
+      sourceFileId: id,
+      projectId: 'default',
+      sessionId: 'session-adopt',
+      name,
+      path: `/workspace/${name}`,
+      mimeType: 'text/csv',
+      size: 12,
+      mtimeMs: 1710000000000,
+      sortAtMs: 1710000000000,
+      ...(writeKind ? { writeKind } : {})
+    })
+
+    await renderView([createSession({ id: 'session-adopt', title: 'Adopted' })], false, () => {
+      vi.mocked(window.api.projectFiles.getOverview).mockResolvedValue({
+        totalCount: 2,
+        uploadCount: 0,
+        artifactCount: 2,
+        artifactGroupCount: 1,
+        isIndexComplete: true
+      })
+      vi.mocked(window.api.projectFiles.listFiles).mockResolvedValue({
+        items: [
+          item('recovered', 'recovered.csv', 'workspace-adopted'),
+          item('written', 'written.csv')
+        ],
+        totalCount: 2
+      })
+    })
+
+    const tags = container.querySelectorAll('[data-testid="project-file-adopted-tag"]')
+    // Exactly one badge: an ordinary tool write must not be labelled as recovered.
+    expect(tags).toHaveLength(1)
+    expect(tags[0].getAttribute('title')).toContain('after the run')
+    const recoveredTile = container.querySelector(
+      '[aria-label="Preview generated file recovered.csv"]'
+    )
+    const writtenTile = container.querySelector('[aria-label="Preview generated file written.csv"]')
+    expect(recoveredTile?.querySelector('[data-testid="project-file-adopted-tag"]')).not.toBeNull()
+    // The neighbouring file is the control: same list, same renderer, no badge.
+    expect(writtenTile?.querySelector('[data-testid="project-file-adopted-tag"]')).toBeNull()
   })
 
   it('mirrors the repository ASCII-only case folding in search results', async () => {

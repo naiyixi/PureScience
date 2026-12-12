@@ -42,6 +42,7 @@
 **本轮进展（2026-12-12 凌晨）：数据层已通，UI 未通。**
 
 已改：
+
 - `src/shared/artifacts.ts` 的 `ArtifactFile` 增加 `kind?: 'plan' | 'workspace-adopted'`；
 - `src/main/artifacts/storage-access.ts` 的 `createArtifactFile` 不再丢掉 `metadata.kind`（这是"读侧没有"的根因）；
 - `src/main/artifacts/compatibility-owner.ts` 新增 `readArtifactKind(filePath)`（sidecar 是唯一存 kind 的地方）；
@@ -67,18 +68,24 @@
 未知值丢弃）；`prisma-client.test.ts` 24 passed（含 legacy 升级与状态约束重建）；受影响面
 `projects + project-files + artifacts + workspace + i18n` → **230 files / 2509 tests passed**；tsc node/web 0 错。
 
-**仍缺一格（明写）**：标记本身没有 render 测试。`FileTile` / `FileListRow` 是组件内部实现，现有 render
-测试的行数据由 session store 的 fixture 拼出来、不带 writeKind；要补就得让那套 fixture 能注入 writeKind，
-或者起真窗口拿一张截图。数据层与投影层都有断言，**唯独"像素上真的出现了那枚标记"没有读数**。
+**这一格 2026-12-12 已补（render 读数）**：`ProjectFilesView.test.tsx` 新增「marks the file recovered from
+the workspace, and leaves the written one unmarked」——把视图真正会拿到的那种 `ProjectFileItem`（带
+`writeKind: 'workspace-adopted'`）喂给 `listFiles`，断言**回收文件的图块里有徽章、隔壁普通写入的文件没有**，
+且徽章 `title` 是发布的那句提示。`ProjectFilesView.test.tsx` → **74 passed**（含该条）。
+
+原缺口记录（留档）：`FileTile` / `FileListRow` 是组件内部实现，旧的 fixture 由 session metadata 拼出来、不带
+writeKind；所以这条测试改为直接喂索引形状，而不是让 `buildProjectFileLibrary` 去推——后者只收 `managed-file`
+且节点不带 `writeKind`，推不出来。
 
 **原先的计划（已不再需要）**：文件浏览列表（`ProjectFilesView`）的行数据是 `ProjectFileItem`，来自
 `ManagedFile` 数据库行（`src/main/project-files/query-support.ts:480 toProjectFileItem`），不是 `ArtifactFile`
 ——它没有 kind 这一列。已按下面第 1 条做完。当时的分析留档：
+
 1. 给 managed-file 索引加 `kind` 列（迁移 + 写入点 + 查询），一次到位；
 2. 在 `toProjectFileItem` 里按行读 sidecar（该函数现在是同步的，改成 async 会波及调用点）。
-我倾向前者：一次迁移比每行一次文件 IO 干净。
-UI 落点（拿到数据之后）：`src/renderer/src/pages/workspace/ProjectFilesView.tsx:748` 附近的行渲染加一枚标记，
-并补一条**反向**render 测试（普通文件不出现标记）。
+   我倾向前者：一次迁移比每行一次文件 IO 干净。
+   UI 落点（拿到数据之后）：`src/renderer/src/pages/workspace/ProjectFilesView.tsx:748` 附近的行渲染加一枚标记，
+   并补一条**反向**render 测试（普通文件不出现标记）。
 
 ## 3. 顺便记下的口径
 
@@ -101,6 +108,7 @@ UI 落点（拿到数据之后）：`src/renderer/src/pages/workspace/ProjectFil
 （`TokenUsagePanel.tools.render.test.tsx`）；`settings + i18n + 台账` 81 files / 826 passed；tsc web 0 错。
 
 **两条仪器账要记**：
+
 1. 台账复跑行不许写 `kind: "offline"` 的 vitest 命令 —— 在 vitest 里再起 vitest，日志被截断、60 s 默认超时把
    52.9 s 的离线半边算成红。N36 两条改 `manual`；离线半边用例本身给了 `240_000` 预算（它跑的是全表子进程）。
 2. `capability-ledger.test.ts` 的两条解析正则原来只认单空格（`^\| (N\d+) \|`），而表是手工对齐的
