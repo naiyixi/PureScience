@@ -661,9 +661,11 @@
       "evidence": [
         "path:resources/skills/zh-clinical-documents/SKILL.md",
         "path:docs/evidence/2026-12-08-draft-citation-check.md",
-        "path:e2e/certification/skill-to-draft.spec.ts"
+        "path:e2e/certification/skill-to-draft.spec.ts",
+        "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
+        "path:e2e/certification/clinical-draft-real-model.spec.ts"
       ],
-      "gap": "四份模板（方案 16 章 / 伦理 11 / 统计分析计划 14 / 病例系列 12）与离线结构校验已落地（resources/skills/zh-clinical-documents，`--check` 四份全过）；草稿里的 `{{cite:键}}` 在真窗口有了核验入口（e2e/certification/draft-citation-check.spec.ts，1 passed：3 处占位 / 2 键 → 1 linked · 1 not linked）；应用内「技能 → 成稿」的入口也在真窗口读出来了（e2e/certification/skill-to-draft.spec.ts，1 passed：创作器 `/` 弹出 中文临床文档模板 → 选中的是 `data-skill-id` 结构化 chip → 该回合到达 agent 的提示里带 `Use the following skill(s) for this task: zh-clinical-documents`（同一条用例的无 chip 对照回合为 (none)）→ 回来的成稿是技能自带的模板文件本身（16 章、11 处引文占位 6 键），预览里占位原样保留，条带读数 11/6，核验后 0 linked · 6 not linked）。仍缺：真实模型读技能正文并写成稿的一次读数（E2E 的提供方是夹具，需真 key）",
+      "gap": "真模型成稿读数已于 2026-12-13 取到（deepseek-chat：四章 4/16、整份 16 章 9629 B、66 处占位全保留，见 docs/evidence/2026-12-13-p18-real-model-draft.md），但仍缺两块：① 那条「整份 16 章」用例在负载高时偶发 300 秒内不落文件（同代码两次跑出两种结果，未定性，见证据档 §二）；② 只有「方案」这一份模板有真模型成稿，伦理 / 统计分析计划 / 病例系列三份只有离线结构校验。台账不翻成 verified 是刻意的：known-limitations.json 与CHANGELOG v3.2.0 的复核块按 3.2.0 发布时的状态逐条对齐，中途改会回写已发布的记录。",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
@@ -674,6 +676,12 @@
           "cmd": "grep -c 'zh-clinical-documents' resources/skills/manifest.json",
           "kind": "offline",
           "expect": "^[1-9]$"
+        },
+        {
+          "cmd": "set -a; . ~/.hermes/.env; set +a; npx playwright test e2e/certification/clinical-draft-real-model.spec.ts --workers=1 --reporter=line",
+          "kind": "manual",
+          "expect": "2 passed",
+          "note": "真模型（deepseek-chat）真窗口；无 key 时 skip 并打印原因。整份那条在负载高时会偶发 0 字节超时，单独复跑可过，见证据档 §二"
         }
       ]
     },
