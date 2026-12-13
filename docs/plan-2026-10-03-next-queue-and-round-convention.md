@@ -1,5 +1,80 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百一十一、本轮追加（执行器，2026-12-13 13:2x–）—— issue #75 定因：不是同一份环境渲染三次，是三个同名环境共用一个标题（真机红→绿）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 27ce0df22a5cbe88099e9aba8985706a3eceb293`（现取 `gh api …/commits/main`，
+  2026-12-12T14:36:48Z）—— 与本轮之前的几轮**同一个 SHA**，会话没有再推进；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个在制路径）⇒ **一字节没碰**；
+  全部工作在隔离树 `/tmp/ps-exec-1212`（detached，`ebc9ae46f` 之上）。
+- 进场先收上一轮的断点（§四百一十 §三 写的是「panel 未改、spec 判据要修、门禁未跑、未提交」）⇒ 不重做已提交的
+  `b1c01c428` / `21b36e5d9` / `70dc9ffd7` / `4adb82ffd` / `ebc9ae46f` 五笔，只补 #75 这半截。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段 `#75` 已 ≥3 天无人动（会话最后一次碰
+  `RuntimesPanel.tsx` 是 `ef6fdf121`，2026-12-04）⇒ 本轮按约定接手 A 段第 75 项，提交信息里写明。
+- 推送仍被 `approvals.cron_mode=deny` 拦（本轮又试一次，守卫原话不变，未换路绕过）。
+
+### 一 定因：报告的前提是错的（真机读数，不是推断）
+
+issue 说的是「同一个运行时三张卡」，照这句话会去找「同一份环境渲染三次」。本机实测推翻：
+
+- `defaultCandidatePaths` + 真 `discoverInterpreters` 在本机取出 **29 行、2 组同名标签**；
+- 两份同名环境**确实是不同的解释器**：`bin/python3.12` 的 inode 57022265 / 52690266、字节数
+  6,829,968 / 6,672,384 —— 不是软链、不是同一份；
+- 缺陷在**标题**：`environment-discovery.ts:478` 的 `label` 只取 `conda: <env 目录名>`，而这个名只在
+  一个安装内唯一。发现侧按 `realpath` 去重是**对的**，按名字去重会把三份真实环境合并成一份（丢检测）。
+
+### 二 交付（`runtime-card-identity` + panel 接线 + 真窗口 spec）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/renderer/src/pages/settings/runtime-card-identity.ts`（新，干净区） | `envRootOf` / `envOwnerOf` / `disambiguatedTitles`：唯一标签原样返回（普通机器零改动）；同名组每人追加所属安装（`conda: default-python · PureScience`）；短名仍撞时退到完整 root；Unix `…/envs/<name>/bin/python*` 与 Windows `…\envs\<name>\python.exe` 都覆盖 |
+| `RuntimesPanel.tsx` | `renderEnvCard(language, env, title)`：标题、两处 `aria-label`、注销按钮文案都取 `title`（否则读屏器可及名也三张一样）；卡片加 `data-runtime-env-id`；标题 span 加 `data-testid="runtime-card-title"`；setup 卡加 `data-runtime-card-kind="setup"` |
+| `runtime-card-identity.test.ts`（新） | 8 例 |
+| `RuntimesPanel.render.test.tsx` | 新增 1 例：两个同名 env 上屏后标题分别是 `· PureScience` / `· PureScience-DEV`，且每张卡带自己的 envId |
+| `e2e/certification/runtime-card-identity.spec.ts`（新） | 真窗口读每张卡的标题 + envId；setup 卡分开计数（每段至多一张）；判据：解释器卡必须带 envId、envId 不重复、同一语言段内没有两张卡用同一句话回答「是哪一个」 |
+| `docs/evidence/2026-12-13-runtime-card-identity.md`（新） | 上面那份 inode 对比、红→绿两份读数、四条具名边界 |
+
+### 三 读数（修复前红、修复后绿，同一支 spec、同一台机器）
+
+```text
+修复前： [card-identity] cards=32 collisions=2 colliding_titles=["conda: structure-recognition","conda: default-python"]
+         ✘ Error: every card must carry the env it stands for: Expected 32, Received 30
+修复后： [card-identity] cards=32 collisions=0 colliding_titles=[]
+         [card-identity] env_cards=30 setup_cards=2
+         1 passed (10.5s)
+```
+
+红读数里那 `Expected 32, Received 30` 是**我自己判据的缺口**（两个 setup 卡没有 `code`/envId 被算成「没有身份」），
+本轮把 setup 卡分开计数后一并收掉 —— 不是把断言放松：解释器卡的 envId 唯一性仍是硬断言。
+
+| 环 | 读数 |
+| --- | --- |
+| 定向 vitest（render + helper） | **2 files / 57 passed** |
+| `src/renderer/src/pages/settings` 整目录 | **75 files / 762 passed / 1 skipped** |
+| 变异（标题改回 `env.label`） | 新增那例**当场红**（两条标题逐字相同），恢复后 57 passed |
+| `typecheck:node` / `typecheck:web` | **0 / 0** |
+| `eslint --no-cache` 五文件 | **0 error / 0 warning** |
+| `build:e2e` | `✓ built in 27.23s`，EXIT=0 |
+| `pre-push-checks.sh` | 见 §五 |
+
+### 四 边界（具名）
+
+1. **只覆盖 `…/envs/<name>/…` 布局**：名字撞车但不在 `envs/` 下的自定义前缀拿不到 owner，标题保持原样。
+2. **工作区审批行仍显示裸 label**（`PermissionApprovalControls.tsx:353` 返回单条）：那里只命名一个环境，不是列表；将来若列出多个要复用同一 helper。
+3. **真机读数只有 macOS 这一台**：认证 spec 不在 `Nightly` / `Windows Full Test` 里跑，所以这是本机真窗口读数，不是 Windows 车道读数。
+4. **没有改发现侧**：`label` 仍是 `conda: <name>`，去重仍按 realpath —— 修标题不该改检测结果。
+
+### 五 下一轮第一步
+
+- ① 推送：`approvals.cron_mode` 改 `approve`，或手动 `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`
+  （若 main 被推进先 rebase）—— 本地将有 **6 笔**待推（五笔旧账 + 本轮这笔）。推后按 40 位 SHA 读
+  `Nightly` + `Windows Full Test`。
+- ② 队列：`#74`（`settings:detect-codex`）仍卡在会话在制的 `settings/**`；`#77` 是 macOS runner 抢占（基础设施）；
+  P21 需外部人、P22 需已签安装包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+- ③ 候选（本轮读源时发现、未证实）：`PermissionApprovalControls` 那一条单 label 在**同名环境**存在时也可能
+  说出含糊的名字 —— 要证它得有一台有同名环境、且审批行真的渲染出来的真机读数，本轮没有。
+
 ## 四百一十、本轮追加（执行器，2026-12-13 08:4x–）—— N31 台账收口；真机日志里那笔「满字节之后 not-found」现在会自己重下一次
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

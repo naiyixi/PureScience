@@ -621,6 +621,53 @@ describe('RuntimesPanel', () => {
     expect(setupWasReenabled).toBe(false)
     expect(container.textContent).toContain('R 4.4.3 (managed)')
   })
+
+  it('titles two same-named environments by the installation they belong to, not by the same words', async () => {
+    // The real shape behind the "same runtime rendered three times" report: discovery keeps every env it
+    // finds (they really are different interpreters), and two installations both hold `default-python`.
+    const sameName: DiscoveredInterpreter[] = [
+      {
+        language: 'python',
+        provenance: 'user-own',
+        envId: '/Users/someone/PureScience/runtime/envs/default-python/bin/python3.12',
+        interpreterPath: '/Users/someone/PureScience/runtime/envs/default-python/bin/python3.12',
+        label: 'conda: default-python',
+        version: '3.12.4',
+        runnable: true
+      },
+      {
+        language: 'python',
+        provenance: 'user-own',
+        envId: '/Users/someone/PureScience-DEV/runtime/envs/default-python/bin/python3.12',
+        interpreterPath:
+          '/Users/someone/PureScience-DEV/runtime/envs/default-python/bin/python3.12',
+        label: 'conda: default-python',
+        version: '3.12.4',
+        runnable: true
+      }
+    ]
+    listEnvironments.mockResolvedValue({ python: sameName, r: [] })
+    listPackageCounts.mockResolvedValue({})
+    await render()
+
+    const cards = Array.from(container.querySelectorAll('[data-testid="runtime-card"]')).filter(
+      (card) => card.getAttribute('data-runtime-card-kind') !== 'setup'
+    ) as HTMLElement[]
+    expect(cards).toHaveLength(2)
+
+    const titles = cards.map(
+      (card) => card.querySelector('[data-testid="runtime-card-title"]')?.textContent?.trim() ?? ''
+    )
+    expect(titles).toEqual([
+      'conda: default-python · PureScience',
+      'conda: default-python · PureScience-DEV'
+    ])
+    // Each card says which environment it stands for, so the title is not the only identity on screen.
+    expect(cards.map((card) => card.getAttribute('data-runtime-env-id'))).toEqual([
+      sameName[0].envId,
+      sameName[1].envId
+    ])
+  })
 })
 
 describe('RuntimesPanel packages dialog', () => {

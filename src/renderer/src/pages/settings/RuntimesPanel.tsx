@@ -48,6 +48,7 @@ import {
 } from '../../../../shared/notebook-runtime'
 import type { NotebookLanguage } from '../../../../shared/notebook'
 import { SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
+import { disambiguatedTitles } from './runtime-card-identity'
 import { PythonIcon, RIcon } from './language-icons'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
 
@@ -897,9 +898,13 @@ const RuntimesPanel = ({
   // offered only for a path the catalog alone knows about.
   const canUnregister = (env: DiscoveredInterpreter): boolean => env.registration === 'catalog'
 
+  // `title` is the card's visible name: discovery's label when it is already unique, otherwise the label
+  // plus the installation it belongs to (see runtime-card-identity.ts). The card is looked up by its
+  // title, so a title that names two different environments is the defect this guards.
   const renderEnvCard = (
     language: NotebookLanguage,
-    env: DiscoveredInterpreter
+    env: DiscoveredInterpreter,
+    title: string
   ): React.JSX.Element => {
     const enabled = isEnabled(language, env)
     const external = env.provenance !== 'app-managed'
@@ -907,12 +912,18 @@ const RuntimesPanel = ({
       <div
         key={env.envId}
         data-testid="runtime-card"
+        data-runtime-env-id={env.envId}
         className="rounded-lg border border-border bg-card p-3"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-foreground">{env.label}</span>
+              <span
+                data-testid="runtime-card-title"
+                className="text-sm font-medium text-foreground"
+              >
+                {title}
+              </span>
               <Badge variant="secondary">{providerType(env, t)}</Badge>
             </div>
             <div className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
@@ -929,7 +940,7 @@ const RuntimesPanel = ({
             enabled={enabled}
             onToggle={() => void toggleEnabled(language, env)}
             disabled={busy}
-            aria-label={t('aria.enableItem').replace('{name}', env.label)}
+            aria-label={t('aria.enableItem').replace('{name}', title)}
           />
         </div>
 
@@ -963,7 +974,7 @@ const RuntimesPanel = ({
                 onClick={() => void unregisterInterpreter(language, env)}
               >
                 <Trash2 aria-hidden="true" />
-                {t('settings.unregisterInterpreter').replace('{name}', env.label)}
+                {t('settings.unregisterInterpreter').replace('{name}', title)}
               </Button>
             ) : null}
             <span className="text-[11px] text-muted-foreground">
@@ -1004,7 +1015,7 @@ const RuntimesPanel = ({
                   enabled={isInstallAuthorized(language, env)}
                   onToggle={() => void toggleInstallAuthorized(language, env)}
                   disabled={busy}
-                  aria-label={t('settings.allowPackageInstallFor').replace('{name}', env.label)}
+                  aria-label={t('settings.allowPackageInstallFor').replace('{name}', title)}
                 />
               </div>
             </SettingsRow>
@@ -1106,6 +1117,9 @@ const RuntimesPanel = ({
             // when it isn't set up yet there is no such entry, so a setup card is shown in its place.
             const managedEnv = list.find((env) => env.provenance === 'app-managed')
             const ownEnvs = list.filter((env) => env.provenance !== 'app-managed')
+            // Two installations can hold an env with the same NAME (discovery keeps both — they are
+            // different interpreters). Only the TITLE needs to tell them apart.
+            const titles = disambiguatedTitles(list)
 
             return (
               <SettingsSection
@@ -1156,7 +1170,11 @@ const RuntimesPanel = ({
                   {/* App-managed FIRST: a real card once provisioned, else a setup card in the same frame. */}
                   {managedEnv ? (
                     <>
-                      {renderEnvCard(id, managedEnv)}
+                      {renderEnvCard(
+                        id,
+                        managedEnv,
+                        titles.get(managedEnv.envId) ?? managedEnv.label
+                      )}
                       {/* An interrupted upgrade/install usually leaves the interpreter present (so the
                         card above still renders), but recovery may have quarantined its prefix. Surface
                         the block + Reset here too, or the recovery entry would be unreachable whenever a
@@ -1189,12 +1207,16 @@ const RuntimesPanel = ({
                   ) : (
                     <div
                       data-testid="runtime-card"
+                      data-runtime-card-kind="setup"
                       className="rounded-lg border border-border bg-card p-3"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-foreground">
+                            <span
+                              data-testid="runtime-card-title"
+                              className="text-sm font-medium text-foreground"
+                            >
                               {t('runtimes.appManagedEnv')}
                             </span>
                             <Badge variant="secondary">{t('settings.appManaged')}</Badge>
@@ -1301,7 +1323,7 @@ const RuntimesPanel = ({
                     </div>
                   )}
 
-                  {ownEnvs.map((env) => renderEnvCard(id, env))}
+                  {ownEnvs.map((env) => renderEnvCard(id, env, titles.get(env.envId) ?? env.label))}
                 </div>
               </SettingsSection>
             )
