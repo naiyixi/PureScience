@@ -724,6 +724,114 @@ describe('ElectronUpdaterStrategy', () => {
     ).toBe(false)
   })
 
+  it('restarts a download whose artifact vanished after the last byte arrived', async () => {
+    // Field shape (installed 3.1.1, 2026-12-10): 296,870,891 of 296,870,891 bytes after 719,991 ms,
+    // then `errorCategory: not-found`. The budget was 2 and went unspent, so the only way forward was the
+    // user noticing and pressing download again.
+    const updater = new FakeUpdater()
+    const log = createLogSpy()
+    let starts = 0
+    updater.runDownload = async () => {
+      starts += 1
+      if (starts === 1) {
+        updater.emit('download-progress', {
+          percent: 100,
+          transferred: 100_000,
+          total: 100_000,
+          bytesPerSecond: 1_000
+        })
+        throw Object.assign(
+          new Error(
+            "ENOENT: no such file or directory, stat '/Users/someone/Library/Caches/purescience-updater/pending/temp-PureScience-0.3.0.zip'"
+          ),
+          {
+            code: 'ENOENT',
+            path: '/Users/someone/Library/Caches/purescience-updater/pending/temp-PureScience-0.3.0.zip'
+          }
+        )
+      }
+      updater.emit('update-downloaded', { version: '0.3.0' })
+    }
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      currentVersion: '0.2.0',
+      broadcast: vi.fn(),
+      fetchImpl: offlineFetch(),
+      log,
+      downloadStallMs: 60_000
+    })
+    await strategy.check()
+    const status = await strategy.download()
+
+    expect(starts).toBe(2)
+    expect(status.state).toBe('ready')
+    const restarts = vi
+      .mocked(log.warn)
+      .mock.calls.filter(
+        ([message]) =>
+          message === 'update download lost its artifact after the transfer finished; restarting it'
+      )
+      .map(([, fields]) => fields as Record<string, unknown>)
+    expect(restarts).toHaveLength(1)
+    expect(restarts[0]).toMatchObject({
+      attempt: 1,
+      attempts: 2,
+      errorCategory: 'not-found',
+      downloadedBytes: 100_000,
+      totalBytes: 100_000,
+      errorCode: 'ENOENT',
+      missingFile: 'temp-PureScience-0.3.0.zip'
+    })
+    // The log is a support artifact: the home directory must not ride along with the basename.
+    expect(JSON.stringify(restarts[0])).not.toContain('/Users/')
+  })
+
+  it('does not restart when the artifact is missing before a single byte arrived', async () => {
+    // Same category, different shape: nothing ever arrived, so the path itself is wrong and a second
+    // attempt would only spend the budget to fail again.
+    const updater = new FakeUpdater()
+    const log = createLogSpy()
+    let starts = 0
+    updater.runDownload = async () => {
+      starts += 1
+      throw Object.assign(
+        new Error(
+          "ENOENT: no such file or directory, open '/nowhere/pending/temp-PureScience-0.3.0.zip'"
+        ),
+        { code: 'ENOENT', path: '/nowhere/pending/temp-PureScience-0.3.0.zip' }
+      )
+    }
+    const strategy = new ElectronUpdaterStrategy({
+      updater,
+      currentVersion: '0.2.0',
+      broadcast: vi.fn(),
+      fetchImpl: offlineFetch(),
+      log,
+      downloadStallMs: 60_000
+    })
+    await strategy.check()
+    const status = await strategy.download()
+
+    expect(starts).toBe(1)
+    expect(status.state).toBe('error')
+    const records = diagnosticRecords(log)
+    expect(
+      vi
+        .mocked(log.warn)
+        .mock.calls.some(
+          ([message]) =>
+            message ===
+            'update download lost its artifact after the transfer finished; restarting it'
+        )
+    ).toBe(false)
+    // Even on the attempt that does not retry, the failure row says which file was missing.
+    expect(records.find((record) => record.outcome === 'failed')).toMatchObject({
+      errorCategory: 'not-found',
+      errorCode: 'ENOENT',
+      missingFile: 'temp-PureScience-0.3.0.zip'
+    })
+  })
+
   it('lets the user cancel the restarted attempt instead of finishing it for them', async () => {
     vi.useFakeTimers()
     try {

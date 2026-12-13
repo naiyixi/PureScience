@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { spawnSync } from 'node:child_process'
+import { basename } from 'node:path'
 import { autoUpdater, CancellationToken } from 'electron-updater'
 
 import { APP } from '../../shared/app-config'
@@ -216,6 +217,43 @@ export const RETRYABLE_TRANSFER_FAILURES: readonly string[] = [
 
 export const isRetryableTransferFailure = (category: string): boolean =>
   RETRYABLE_TRANSFER_FAILURES.includes(category)
+
+// All the bytes arrived and then the file was gone. electron-updater verifies the artifact it just
+// wrote, so an `ENOENT` at that point means something outside this process removed it (a cache cleaner,
+// a system sweep, a disk that filled and got emptied) — not that the feed or the network is wrong, and
+// not that the configuration is. A fresh attempt is the only thing that can fix it, and the bytes that
+// already arrived cannot be reused (electron-updater deletes its temp file on failure).
+//
+// Field reading (installed 3.1.1, 2026-12-10): `update-download` reported `downloadedBytes: 296870891`
+// of `296870891` after `transfer=719991ms`, then failed with `errorCategory: not-found`. The retry budget
+// was 2 and went unspent, because `not-found` reads like a broken path; the user re-ran the download by
+// hand two hours later and it finished. Progress is what separates the two shapes: an `ENOENT` before a
+// single byte is a path that does not exist (retrying it just wastes the budget), while one after bytes
+// arrived is an artifact that vanished under a working transfer.
+const LOST_ARTIFACT_CATEGORY = 'not-found'
+
+export const lostArtifactAfterProgress = (
+  category: string,
+  sample: { bytes: number } | undefined
+): boolean => category === LOST_ARTIFACT_CATEGORY && (sample?.bytes ?? 0) > 0
+
+// The diagnosable part of a missing-file failure, without the path. `missingFile` is the basename only:
+// the row has to answer "which file disappeared" in the next real-machine reading, and a home directory
+// in the log answers that no better than `temp-PureScience-3.2.0-arm64-mac.zip` does.
+export const vanishedArtifactFields = (
+  error: unknown
+): { errorCode?: string; missingFile?: string } => {
+  try {
+    if (typeof error !== 'object' || error === null) return {}
+    const code = (error as { code?: unknown }).code
+    if (code !== 'ENOENT' && code !== 'ENOTDIR') return {}
+    const path = (error as { path?: unknown }).path
+    if (typeof path !== 'string' || path === '') return { errorCode: code }
+    return { errorCode: code, missingFile: basename(path) }
+  } catch {
+    return {}
+  }
+}
 
 class UpdateCheckTimeout extends Error {
   constructor(budgetMs: number) {
@@ -747,16 +785,23 @@ export class ElectronUpdaterStrategy implements UpdateStrategy {
             // restart happened instead of inferring it from a shorter failure.
             if (attempt < attempts) {
               const failureCategory = diagnosticErrorFields(error).errorCategory
-              if (isRetryableTransferFailure(failureCategory)) {
-                const failedSample = this.downloadSample
-                this.log.warn('update download failed mid-transfer; restarting the transfer', {
-                  attempt,
-                  attempts,
-                  errorCategory: failureCategory,
-                  downloadedBytes: failedSample?.bytes ?? 0,
-                  totalBytes: failedSample?.total ?? 0,
-                  lastProgressAgoMs: failedSample ? Date.now() - failedSample.at : 0
-                })
+              const failedSample = this.downloadSample
+              const lostArtifact = lostArtifactAfterProgress(failureCategory, failedSample)
+              if (isRetryableTransferFailure(failureCategory) || lostArtifact) {
+                this.log.warn(
+                  lostArtifact
+                    ? 'update download lost its artifact after the transfer finished; restarting it'
+                    : 'update download failed mid-transfer; restarting the transfer',
+                  {
+                    attempt,
+                    attempts,
+                    errorCategory: failureCategory,
+                    downloadedBytes: failedSample?.bytes ?? 0,
+                    totalBytes: failedSample?.total ?? 0,
+                    lastProgressAgoMs: failedSample ? Date.now() - failedSample.at : 0,
+                    ...vanishedArtifactFields(error)
+                  }
+                )
                 activeToken = this.createCancellationToken()
                 this.downloadToken = activeToken
                 continue
@@ -780,7 +825,10 @@ export class ElectronUpdaterStrategy implements UpdateStrategy {
               lastProgressAgoMs: sample ? Date.now() - sample.at : 0,
               // Only meaningful once a restart was spent: without it a failed line after a restart reads
               // exactly like a first-attempt failure.
-              ...(attempts > 1 && attempt > 1 ? { attempts, attemptsUsed: attempt } : {})
+              ...(attempts > 1 && attempt > 1 ? { attempts, attemptsUsed: attempt } : {}),
+              // Which file went missing, when that is what failed — a 12-minute transfer that ends in
+              // `not-found` cannot be diagnosed from the category alone.
+              ...vanishedArtifactFields(error)
             })
             return
           }
