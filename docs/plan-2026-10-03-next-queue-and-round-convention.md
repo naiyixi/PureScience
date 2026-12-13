@@ -1,5 +1,82 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百一十、本轮追加（执行器，2026-12-13 08:4x–）—— N31 台账收口；真机日志里那笔「满字节之后 not-found」现在会自己重下一次
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 27ce0df22a5cbe88099e9aba8985706a3eceb293`（三车道**现取**：`Nightly` `48986476475`
+  success、`Windows Full Test` `48986476396` success、`Scheduled Regression` `49009907111` success）。
+  主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个会话在制路径）⇒ **一字节没碰**；
+  本轮全部工作在隔离树 `/tmp/ps-exec-1212`（detached，`21b36e5d9` 之上）。
+- 进场先收上一轮的断点（§四百零九 §三 明确写着「N31 尚未做：§5 边界、跑守卫、提交」）⇒ 不重做已提交的两笔
+  （`b1c01c428` N22、`21b36e5d9` #74 守卫），只补 N31。
+- 推送仍被 `approvals.cron_mode=deny` 拦（本轮又试一次，守卫原话不变，未换路绕过）。本地现待推四笔（见 §四）。
+
+### 一 交付甲：N31 从「未做」移到「已验收」（`70dc9ffd7`）
+
+台账原写 `missing`「无脱敏数据集、判分脚本与基线分数」—— **是过时结论**，不是缺能力：数据集、说明、
+运行器与原始日志都在**公开仓**（`isPrivate:false`）。本轮用 `--score-from` 从仓内日志**离线复算**
+（不花 token）：CMB **28**/30、MMLU **29**/30、PubMedQA **17**/30，与 12-08 记录逐条相同。
+
+同时修同文件两处记账错：N31 行原先落在 §2 表格后的空行之下（Markdown 会把它渲染成普通段落），收进表内；
+§4 标题仍写「未做（4）」而 json 与 §1 都是 2 ⇒ 改 2，并把表内四行已上移的旧行（N24/N25/N28 ⚠️、N29 ✅）
+就地具名，不假装它们不在。
+
+§5 新增第 9 条边界：✅ 只覆盖「公开仓里有数据集 + 判分 + 读数」，**第三方复跑仍未发生**（P21 剩下的那一半
+是别人的动作）；对外口径是区间 **26–28/30（86.7–93.3%）** 而非单点（`temperature: 0` 下仍有 2 题摆动）；
+判分只做单选字母精确匹配；不证明应用端到端能力，不构成排名。
+
+读数：`scripts/ci/capability-ledger.test.ts` **12 passed**；两个离线 repro 命令当场跑出 `"correct": 28 / 29 / 17`。
+
+### 二 交付乙：满字节之后丢件的下载会自己重下一次（`4adb82ffd`）
+
+先量后定，读数来自装机版 3.1.1 的 `main.log`（2026-12-10）：
+
+```text
+08:02:09 operation started  update-download
+08:14:09 operation failed   downloadedBytes 296870891 = totalBytes 296870891, lastProgressAgoMs 47,
+                            phaseDurations "transfer=719991ms", errorCategory "not-found"
+10:04:41 operation started  update-download        ← 用户自己又点了一次
+10:16:49 operation completed ready, durationMs 728350
+```
+
+`not-found` 在 `logger.ts` 的 `categoryForSystemCode` 里只来自 `ENOENT/ENOTDIR` ⇒ 失败点在传输**之后**
+（`electron-updater` 校验它刚写下的那份文件时），不是网络也不是 feed。重试预算（`DEFAULT_DOWNLOAD_ATTEMPTS=2`）
+当时在（12-02 那趟 `network` 就花过 `attempts=2`），却因 `not-found` 不在 `RETRYABLE_TRANSFER_FAILURES` 里
+一次都没花 —— 用户白丢 12 分钟且要自己发现。
+
+修法：判据改成**进度**而不是类别。新增 `lostArtifactAfterProgress(category, sample)`（`not-found` 且已收字节 > 0）
+⇒ 花掉重试额度并打单独一句 `update download lost its artifact after the transfer finished; restarting it`；
+零字节的 `ENOENT` 仍不重试（路径配错，重试只会白花额度）。同时把 `errorCode` 与 `missingFile`（**只取 basename**）
+写进重试行与失败行 —— 上一次读数只有类别，答不出「哪个文件没了」。
+
+读数：该文件 **59 passed**（57 旧 + 2 新）；`src/main/update` + `src/main/net` **21 files / 300 passed**；
+两处变异（判据恒 `false` / 失败行去掉字段）**各只红 1 例**；`tsc` node 与 web 均 **EXIT=0**；`eslint --no-cache`
+两文件 **0/0**；`pre-push-checks.sh` **EXIT=0**。证据档 `docs/evidence/2026-12-13-update-download-lost-artifact.md`。
+
+### 三 边界（具名）
+
+1. **没有打包版读数**：本机造不出「满字节之后文件被外部删掉」，判据是下一次真机日志出现那一句且随后
+   `outcome: "ready"`，或失败行带 `errorCode`/`missingFile`。
+2. **仍回答不了「谁删的」**：本轮只把「哪个文件、什么错误码」写进日志，删除者不在应用可观测范围内。
+3. **重试仍从 0 开始**（`electron-updater` 失败即删临时件）⇒ 省掉的是「用户发现并手动点一次」，不是那 12 分钟。
+4. `EPERM`/`EACCES` 不进这一支（Windows rename 锁那条线另有重试）。
+5. **同一批日志里那些「慢」不立项**：`sessions:save-session` 最长 785,020 ms、`notifications:get-snapshot`
+   最长 76,985 ms，但同一时段 `loadAvg1m` 74–86（会话在并行构建）⇒ 该窗口的性能读数是被污染的仪器，
+   本轮明确不拿它当证据。`get-snapshot` 那头也读过了：`snapshot()` 就是一次 `findMany(limit)` + 计数，
+   慢在数据库争用，不在这个模块。
+
+### 四 下一轮第一步
+
+1. **解推**（仍需你一步）：`approvals.cron_mode` 改 `approve`，或手动
+   `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（`origin/main` 若被会话推进则先 `git rebase`）。
+   本地待推四笔：`b1c01c428`（N22）、`21b36e5d9`（#74 守卫）、`70dc9ffd7`（N31 台账）、`4adb82ffd`（update 重试）。
+2. 推后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：判据 `Verify` 绿；update 那笔只动主进程更新策略与用例，
+   windows 的 P0 读数不应因此变化（若有变化，先看是不是这一笔）。
+3. 队列下一件：P21 第三方复跑（外部人）/ P22 全链路（需已签安装包 + 离线机）/ P20b 断网安装（需你执行）/
+   P17 内存准入复跑；M2 本地解析模型资产仍卡产品决定。**退出阶段那次 `settings:detect-codex`
+   （`No handler registered`）本轮仍不能做**：`src/main/{index,ipc,ipc-handler-registry}.ts` 都在会话在制里。
+
 ## 四百零九、本轮追加（执行器，2026-12-13 06:3x–）—— 设置页 IPC 的第三格：通道表从契约读、从注册表读，缺一条就点名
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
