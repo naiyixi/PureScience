@@ -459,7 +459,9 @@
         "path:samples/survival-analysis/analysis.py",
         "path:src/shared/samples-integrity.test.ts",
         "path:scripts/run-analysis-samples.mjs",
-        "path:docs/evidence/2026-12-04-analysis-samples-r2.md"
+        "path:docs/evidence/2026-12-04-analysis-samples-r2.md",
+        "path:docs/evidence/2026-12-13-p11-three-samples.md",
+        "path:e2e/certification/analysis-samples-notebook-channel.spec.ts"
       ],
       "gap": null,
       "repro": [
@@ -475,6 +477,12 @@
           "cmd": "grep -c 'entry.isDirectory()' src/main/notebook/environment-lock-export.ts",
           "kind": "offline",
           "expect": "^1$"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/analysis-samples-notebook-channel.spec.ts --workers=1 --reporter=line",
+          "kind": "manual",
+          "expect": "1 passed",
+          "note": "真窗口，需先 npm run build:e2e 且 /tmp/ps-p11 的 staged 样例环境存在；缺环境会 skip 并打印原因，skip 不算通过"
         }
       ]
     },

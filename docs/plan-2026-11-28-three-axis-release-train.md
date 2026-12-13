@@ -32,7 +32,7 @@
 | ~~P8~~ | ✅ **2026-12-08 真窗口收口**：`lock-import.spec.ts` 2 passed (1.7m) —— 导入 → 可删 → 文件真没了；缺依赖时列缺项且不建环境。见 `docs/evidence/2026-12-08-p8-lock-import-closed.md`。原判据：另一台机器还原成功；缺依赖时明确「不可还原」 |
 | ~~P9~~ | ✅ **2026-12-08 真窗口**：`artifact-reproduction-grade.spec.ts` 24.8s —— 给版本判级并说明该级别没证明什么。见 `docs/evidence/2026-12-08-remaining-p-audit.md`。原判据：环境可重建 → R1 徽标真实；不可重建 → 给缺项清单 |
 | P10 | 输出比较器（文件哈希 + 数值容差 + 图表元数据） | N19 | M | ✅ **2026-12-11**：引擎/服务/界面/单测 + **数值容差的生产通路**（`eb44e2bfa` 文本自动声明 + 本轮窗口侧声明面）；真窗口两条读数（容差内 `within-tolerance` / 零容差 `content-mismatch`）见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` §五 |
-| P11 | 三类分析样例端到端 R1 | N20 | M | 描述统计 / 差异表达 / 生存分析各一条真读数 |
+| P11 | 三类分析样例端到端 R1 | N20 | M | ✅ **2026-12-13 真窗口收口**（`docs/evidence/2026-12-13-p11-three-samples.md`）：`analysis-samples-notebook-channel.spec.ts` **1 passed (56.3s)**，三样例都由**应用自己的内核**跑出——描述统计 `rows=150 / setosa mean=1.462 / sd=0.1737`、差异表达 `significant=27/30 / top=worst perimeter / log2=0.7003`、生存分析 `chi2=10.3267 / p=0.00131 / c-index=0.6371 (n=227)`；重跑逐字节相同（2090 B）；判级 `R2 gaps=no-third-party-attestation`；包 `carries environment.json: true` |
 | P12 | 交互式引文图（双向展开、重定中心、回原文献） | N21 | L | 真机点开文献出双向图 |
 | P13 | 图像生成与编辑（落工件版本、可对比回退） | N22 | L | 两个版本可对比并回退 |
 | P13a | ✅ **对比 + 回退有读数**：回退 `artifact-version-restore.spec.ts` 20.0s（v1→v2→恢复到 v3，checksum 与 v1 同）；对比补上图片分支（原先对 PNG 走行 diff，两张相同的图也报"全变了"），单测 2 例 + 9 语言词条。见 `docs/evidence/2026-12-08-p13-image-compare-and-generation-reachability.md` | N22 | M | 图片对比只有单测，真窗口等 P13b |
@@ -167,7 +167,7 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 
 | # | 余项 | 为什么现在没做 | 下一步判据 |
 | --- | --- | --- | --- |
-| P11-余 | 分析样例走**应用自己的** notebook 通道：bind runtime → `notebook:execute` → 导出案例包 → 判级 | P11 的判级链路已通（`docs/evidence/2026-12-04-analysis-samples-r2.md`），但执行者是环境里的解释器，界面里没有一个能点到的入口 | 真窗口里绑定样例环境、跑 `samples/*/analysis.py`、导出案例包并读到同一级别的判级，才把这条勾掉 |
+| ~~P11-余~~ | ✅ **2026-12-13 收口**：分析样例现在走**应用自己的** notebook 通道 —— 真窗口注册 staged 环境 → 启用 → `notebook.bindRuntime` → `notebook.execute` 跑每个 `analysis.py` → 回读产出 → agent 回合用 notebook MCP 挂成 Artifact Version → 应用判级 → 导出 full 包回读。读数 `1 passed (56.3s)`：三样本数字与脚本基线逐项相等、重跑 2090 B 逐字节相同、判级 `R2`（`gaps=no-third-party-attestation`）、包 `carries environment.json: true`。见 `docs/evidence/2026-12-13-p11-three-samples.md` | 剩下的 R3 需要第三方存证，设计上没有通路；本趟包 `notes=reproduction-outputs-unavailable`（导出时机，与判级无关） | 已满足（P11 判据「三类各一条真读数」） |
 | P12 | ~~交互式引文图~~ | **已验收 2026-12-08**：`citation-graph.spec.ts` 26.8s 真窗口走完双向展开 → 重定中心 → 回原记录 | 无（判据已满足） |
 | ~~P11-R1a~~ | ✅ **已修 2026-12-08**：`owner.ts` 转发 `readEnvironment` + `ipc.ts` 从最近工件版本的 provenance 建锁；实机 `package carries environment.json: true`（4081→7845 字节） | 无 | 已满足 |
 | ~~P11-R2~~ | ✅ **2026-12-10 按建议修**：检查侧用记录自带 `content_type` 推比对声明（文本类 → `mode:'text'`，二进制/数值不推）；显式声明仍优先。`reproducibility-service.test.ts` 22 passed（新增「文本自动声明」「PNG 不造比对」两条）。**仍未解**：数值容差须作者声明 | 无（文本类已满足；数值类按设计不推） | 已满足（文本类） |
