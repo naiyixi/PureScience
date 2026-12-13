@@ -25,18 +25,24 @@ import { createProject } from './helpers'
 //      is ever offered afterwards.
 //   5. A typed reply is feedback (the model may revise) or — when the human's own words are a verdict — a
 //      decision the model records with `generate_plan { decision }` alone, without proposing another plan.
+//   6. The plan runs to the end: three completed records in a row, each naming its own step, and the
+//      durable plan reaches `completed` — at which point the running chip is gone and the plan is still
+//      reachable through the composer's own "View plan" entry, where every step reads as completed.
 
 const TASK_SUMMARY = 'Chart the treated-versus-control difference from the workspace table'
 const FIRST_STEP = 'Load the table and count rows per arm'
 const SECOND_STEP = 'Compute the difference in means'
 const THIRD_STEP = 'Draft the two-paragraph result'
+const STEP_TITLES = [FIRST_STEP, SECOND_STEP, THIRD_STEP] as const
 const FINAL_APPROVED = 'The plan was approved, and the first step is recorded.'
+const FINAL_COMPLETED = 'All three steps are recorded as complete, so the plan is finished.'
 const FINAL_REJECTED = 'The plan was rejected, so nothing ran.'
 const REVISED_SUMMARY = 'Chart the difference and check it against the arms’ medians'
 const FEEDBACK = 'Split the third step into write-up and a median check.'
 const VERDICT = 'Yes, that plan is right — go ahead.'
 const FINAL_REVISED = 'The revised plan was approved after your note.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
+const COMPLETE_PROMPT = 'Plan the three-step analysis and carry every step through to the end.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
 
 // The plan the stub proposes. Byte-for-byte the shape `createPlanDocumentV1` validates, so a rejection
@@ -87,13 +93,16 @@ type PlanProbe = {
 // sends back, keyed on the tool result text — which is the sentence the model actually reads, so the
 // reading is about that sentence and not about an internal code path.
 const startPlanProvider = async (
-  behaviour: { onFeedback?: 'revise' | 'decide' } = {}
+  behaviour: { onFeedback?: 'revise' | 'decide'; afterApproval?: 'first-step' | 'all-steps' } = {}
 ): Promise<PlanProbe> => {
   const turns: ProbeTurn[] = []
   const toolCalls: string[] = []
   // How many plans this probe has proposed. The approval comes back as a tool message with no
   // `tool_call_id` at all (the app composes it), so no branch here can be keyed on the call id.
   let planCalls = 0
+  // How many steps this probe has had recorded as completed — the probe's own count of what it asked
+  // for, which is what the next step is keyed on (same reason as `planCalls`).
+  let completedSteps = 0
 
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
     if (!request.url?.endsWith('/chat/completions')) {
@@ -183,13 +192,28 @@ const startPlanProvider = async (
             `[builtin-plan] approval arrived for plan #${planCalls} (tool call id: ${toolResult.id})`
           )
           if (planCalls === 1) {
+            // `all-steps` walks the plan to its end: the first record is already a completion, and each
+            // completion unblocks the next step (the service enforces that order, so a probe that jumped
+            // ahead would get a refusal instead of a count).
             callTool('call-step-1', 'update_step_status', {
               title: FIRST_STEP,
-              status: 'in_progress'
+              status: behaviour.afterApproval === 'all-steps' ? 'completed' : 'in_progress'
             })
             return
           }
           answer(FINAL_REVISED)
+          return
+        }
+        if (/Recorded "completed"/i.test(toolResult.text)) {
+          completedSteps += 1
+          if (completedSteps < STEP_TITLES.length) {
+            callTool(`call-step-${completedSteps + 1}`, 'update_step_status', {
+              title: STEP_TITLES[completedSteps],
+              status: 'completed'
+            })
+            return
+          }
+          answer(FINAL_COMPLETED)
           return
         }
         if (/Recorded "in_progress"/i.test(toolResult.text)) {
@@ -536,6 +560,122 @@ test('a typed verdict is recorded as a decision, and no second plan is proposed'
     expect(stepResult).toContain(FIRST_STEP)
     const chip = page.getByRole('button', { name: /Open plan, step 0 of 3/ })
     await expect(chip).toBeVisible({ timeout: 30_000 })
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a plan run to its end is recorded as completed, and the finished plan keeps its steps readable', async ({
+  app
+}) => {
+  const probe = await startPlanProvider({ afterApproval: 'all-steps' })
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan completion')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(COMPLETE_PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+    await card.getByRole('button', { name: 'Approve', exact: true }).click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_COMPLETED, { timeout: 240_000 })
+
+    // --- the model's own view: three records, each naming its step, with the count climbing -----------
+    expect(probe.toolCalls().filter((name) => name === 'update_step_status')).toHaveLength(3)
+    const counted = STEP_TITLES.map((title) => {
+      const result = lastToolResultMatching(probe, new RegExp(`for step "${title}"`))
+      console.log(`[builtin-plan] record for "${title}": ${result.slice(0, 200)}`)
+      return result
+    })
+    for (const [index, result] of counted.entries()) {
+      expect(result).toContain('Recorded "completed"')
+      expect(result).toContain(`${index + 1} of 3 steps are complete`)
+    }
+
+    // --- the durable plan, read through the app's own bridge ------------------------------------------
+    type PlanRead = {
+      found: boolean
+      lifecycle?: string
+      completed?: number
+      steps?: number
+      states?: Record<string, { status?: string }>
+    }
+    let planRead: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          planRead = await page.evaluate(async (owner) => {
+            const { api } = globalThis as unknown as {
+              api: {
+                sessions: { loadAll: () => Promise<unknown> }
+                acp: {
+                  getPlanProjection: (projectId: string, sessionId: string) => Promise<unknown>
+                }
+              }
+            }
+            const raw = await api.sessions.loadAll()
+            const sessions = (
+              Array.isArray(raw) ? raw : ((raw as { sessions?: unknown[] }).sessions ?? [])
+            ) as Array<{ id: string; projectId?: string }>
+            const session = sessions.find((candidate) => candidate.projectId === owner)
+            if (!session) return { found: false as const }
+            const plan = (await api.acp.getPlanProjection(owner, session.id)) as {
+              lifecycle?: string
+              counts?: { completed?: number; steps?: number }
+              stepStates?: Record<string, { status?: string }>
+            } | null
+            if (!plan) return { found: true as const, lifecycle: 'none' }
+            return {
+              found: true as const,
+              lifecycle: plan.lifecycle,
+              completed: plan.counts?.completed,
+              steps: plan.counts?.steps,
+              states: plan.stepStates
+            }
+          }, projectId)
+          return planRead.lifecycle
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('completed')
+    console.log(
+      `[builtin-plan] durable plan: lifecycle=${planRead.lifecycle} ` +
+        `${planRead.completed}/${planRead.steps} complete`
+    )
+    expect(planRead.completed).toBe(3)
+    expect(planRead.steps).toBe(3)
+    expect(planRead.states?.[SECOND_STEP]?.status).toBe('completed')
+
+    // --- the window: a finished plan leaves no running chip ------------------------------------------
+    // The chip is for approved/running/interrupted plans only; a terminal plan drops it so the transcript
+    // does not keep advertising work that is done.
+    await expect(page.getByRole('button', { name: /Open plan, step/ })).toHaveCount(0)
+
+    // --- and the plan is still reachable, through the composer's own entry ----------------------------
+    await page.locator('[data-testid="composer-plus-trigger"]').click()
+    const viewPlan = page.locator('[data-testid="menu-view-plan"]')
+    await expect(viewPlan).toBeVisible({ timeout: 30_000 })
+    console.log(`[builtin-plan] view-plan entry: ${((await viewPlan.innerText()) ?? '').trim()}`)
+    expect(await viewPlan.innerText()).toContain('3/3')
+    await viewPlan.click()
+
+    // The preview renders each step from the same durable projection, so a step left unrecorded would
+    // still read "not started" here — these three labels are the window's reading of the finish.
+    for (const title of STEP_TITLES) {
+      await expect(page.locator(`[aria-label="${title} status: completed"]`)).toBeVisible({
+        timeout: 60_000
+      })
+    }
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

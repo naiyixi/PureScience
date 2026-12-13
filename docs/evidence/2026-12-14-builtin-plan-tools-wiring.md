@@ -81,10 +81,27 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 2. **步骤记账被接受**这件事比它看起来重：`updateStepStatus` 在服务侧要求「当前 interaction 绑定的正是已批准的那份
    计划产物版本」，所以它通过 ⇒ 批准真的把装配出来的这个回合绑到了那份计划上，而不是只在界面上换了个徽章。
 
-## 五 边界（具名，未做就是未做）
+## 五 第五例：计划跑完整份（同日补上，`5 passed / 1.4 m`）
+
+前四例都停在一个步骤上。这一例让桩把三步一次跑到底（每一步都是 `completed`，服务本身的顺序约束让「跳步」不可能
+发生），读的是「计划走完」这件事在三个地方各是什么样子：模型收到的句子、持久记录里的生命周期、窗口里还剩什么。
+
+| 判据 | 读数（本机现取，逐字） |
+| --- | --- |
+| 三步各记一次，计数真的在爬 | `Recorded "completed" for step "Load the table and count rows per arm". 1 of 3 steps are complete.` → 第二步 `2 of 3 steps are complete.` → 第三步 `3 of 3 steps are complete.` |
+| 服务接受了三次记账（不是桩自说自话） | `update_step_status` 调用计数 **3**；顺序是服务强制的，第一步未完成时第二步会被 `invalid-transition` 拒 |
+| 持久记录的生命周期 | 经应用自己的桥 `api.acp.getPlanProjection(projectId, sessionId)` 读回：`lifecycle=completed`，`counts.completed=3` / `counts.steps=3`，`stepStates[SECOND_STEP].status = completed` |
+| 窗口里的运行条 | 回合收口后 `Open plan, step …` 那个按钮**不存在**（`toHaveCount(0)`）—— 终态（`completed`/`blocked`/`rejected`）不挂运行条，`plan-progress.ts` 的既有口径 |
+| 计划仍然读得到 | 输入框 `+` 菜单里的 `View plan` 条目读作 `View plan 3/3`；点开后的计划预览里三条步骤的状态名逐条是 `… status: completed` |
+
+这张表里最要紧的是第三行：生命周期与计数来自**应用的持久记录**，不是桩的记账，也不是界面上的文案。第四条同样是
+产品口径而不是巧合 —— `isPlanProgressVisible` 只对 `approved` / `in_progress` / `interrupted` 挂条，计划做完就把
+条收掉，改由 `View plan` 承担“回头看”的入口（同一条 `plan-progress.ts` 注释写明）。
+
+## 六 边界（具名，未做就是未做）
 
 1. **两条被许可的分支现在都有读数**：打字回话要么被模型拿去做修订版（第三例），要么被它记成裁决（第四例，
-   `generate_plan` 只带 `decision`）。**仍未覆盖**：连提两轮修订；计划跑完整份（只到第一步 `in_progress`）。
+   `generate_plan` 只带 `decision`）。**仍未覆盖**：连提两轮修订（第二份修订版本身）。
    另有一条**判据本身的口径**要写明：「这句话算不算一句明确的裁决」是**模型自己的判断**，服务侧只校验「有人的话在前」，
    不做语义判断 —— 所以第四例证明的是「这条支路能通、且不重新提案」，不是「服务能识别裁决」。
 2. **桩的一处修正（读数是它逼出来的，不是产品改动）**：第一趟把「哪份计划被批准」按 `tool_call_id` 判，测试 1 当场红 ——
@@ -94,6 +111,8 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
    ⇒ **判据只能是「桩自己知道的事实」，不能是应用会重写/缺省的字段**。
 3. **真窗口读数只有 macOS 本机**：认证 spec 不进 `Nightly` / `Windows Full Test`（两车道都不跑 `e2e/certification`），
    所以这不是 Windows/CI 读数。
-4. **批准之后「跑完整份计划」没有读数**：这一轮只走到第一步记为 `in_progress`；计划走完 3 步、生命周期转 `completed` 仍未观察。
+4. **「跑完整份」覆盖的是三步全 `completed` 这一条路**：`blocked` 与 `skipped` 的收尾、以及「做完之后再收到新的
+   步骤记账」这两条没有读数。前者是生命周期 `blocked` + 需要显式续跑那条分支，后者要一次「终态之后仍记账」的调用
+   —— 服务此刻会怎么答没有测过，不写「会拒」也不写「会接受」。
 5. **`PlanReviewBoard` 仍未接线**：它（工具调用级计划板）与这里接的 Session Plan 是两套东西；本轮接的是后者
    —— 与 ACP 路径同一张卡、同一份持久记录，没有新造表面。台账 N8 的措辞已按这个事实改写。
