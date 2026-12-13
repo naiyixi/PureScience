@@ -1,3 +1,51 @@
+## 四百一十六、本轮追加（执行器，2026-12-14 05:5x–06:2x）—— N8 第四读数：一句明确的同意被模型记成裁决，且没有重新提案
+
+### 一 补的是哪一格
+
+§四百一十五 收口后，N8 计划那一半只剩两条「只有单测」的路径；这一轮取第一条：**打字回话是一句明确的同意时，
+模型只带 `decision` 记下人的裁决**（`generate_plan { decision: 'approved' }`，不重新提案）。它走的是另一个服务方法
+（`approve` 而不是 `respond({feedback})`），不能由前三条用例代证 —— 那正是它值得一读的理由。
+
+### 二 交付（同一支 spec 的第四个用例 + 桩的一个分支）
+
+- `startPlanProvider({ onFeedback: 'revise' | 'decide' })`：`decide` 时，收到「feedback, not a decision」的那一步
+  改为发 `generate_plan` 只带 `{ decision: 'approved' }`（计入 `toolCalls` 的 `generate_plan:decision`，**不计**进
+  `planCalls`，所以「这次批准的是第几个计划」仍是 1）。
+- 第四个用例 `a typed verdict is recorded as a decision, and no second plan is proposed`：卡里打 `Yes, that plan is
+  right — go ahead.` → 断言模型读到 `approved the plan`、`generate_plan` **带内容**的调用仍只有 1 次、`generate_plan:decision`
+  发生过、随后 `Recorded "in_progress"` 被服务接受、卡收起成 `Open plan, step 0 of 3`。
+- 新增助手 `lastToolResultMatching(probe, pattern)`：按**句子**找工具结果，不按 id —— 承接上一节那条口径
+  （批准那条工具消息不带 id，`tool_call_id` 是空串）。
+
+### 三 读数（本机现取，逐字）
+
+| 判据 | 读数 |
+| --- | --- |
+| 全文件 | **4 passed (1.1 m)**（新用例单跑 17.1 s） |
+| 记下的裁决 | `The user approved the plan (revision 2). 0 of 3 steps are complete. …` |
+| 没有重新提案 | `generate_plan` 带内容的调用 **1 次**；另有一次 `generate_plan` 只带 `decision` |
+| 裁决之后同一回合继续 | `Recorded "in_progress" for step "Load the table and count rows per arm". 0 of 3 steps are complete.`，卡收起 |
+| `tsc --noEmit -p tsconfig.node.json` | **0** |
+| `eslint --no-cache` 该文件 | **0 error / 0 warning**（一行 prettier 折行已就地修掉） |
+| 台账守卫 | `scripts/ci/capability-ledger.test.ts` + `scripts/ci/known-limitations.test.ts` **28 passed** |
+
+### 四 边界（具名）
+
+1. **「这句话算不算一句明确的裁决」是模型自己的判断**，服务侧只校验「有人的话在前」，不做语义判断 ⇒ 这条读数证明的是
+   「这条支路能通、不重新提案、能把回合解冻」，**不是**「服务能识别裁决」。这条写进了证据档与台账措辞。
+2. **仍未覆盖**：连提两轮修订（第三例只提一轮）；计划跑完整份 3 步（两个读数都停在第一步 `in_progress`）；
+   `PlanReviewBoard`（工具调用级计划板）仍未接线；只有 macOS 本机，不是 CI 读数。
+3. 本笔仍**没有推送**（`approvals.cron_mode=deny`）⇒ 本地累计 **11 笔**，没有任何 CI 判决。
+
+### 五 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（11 笔），推后按 40 位 SHA 读
+   `Nightly` + `Windows Full Test`。
+2. N8 计划那一半的最后一格候选：**计划跑完整份**（3 步全 `completed`、生命周期转 `completed`、`Open plan` 上的
+   `step 3 of 3` 读数）—— 它是这一族里唯一还只有「第一步」的地方。
+3. 队列未动：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定；
+   N35-余 与 N31 的 ✅ 都要等 3.2.1 发布窗。
+
 ## 四百一十五、本轮追加（执行器，2026-12-14 05:1x–05:5x）—— N8 第三条真窗口路径收口：打字回话被当作反馈，模型据此提修订版并被批准（桩的判据换了两次）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

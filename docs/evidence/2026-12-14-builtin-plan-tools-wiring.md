@@ -53,7 +53,7 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 - `createPlanDocumentV1` 在调用服务**之前**拒绝坏内容（实测 `call` 未被调用）；
 - 系统提示里的计划政策**只随工具出现**（同一次运行里，有接缝那版含 `generate_plan`、无接缝那版不含）。
 
-## 四 真窗口读数（同一天补上：`e2e/certification/builtin-agent-plan.spec.ts`，3 passed / 50.9 s）
+## 四 真窗口读数（同一天补上：`e2e/certification/builtin-agent-plan.spec.ts`，4 passed / 1.1 m）
 
 上一节那四层判据全在单测里；这一节是同一个功能在真窗口里的读数。provider 是**桩**（没有厂商会按需吐出固定的
 计划），除此之外每一段都是应用自己的代码：工具注册表 → Plan 服务 → 持久记录 → 投影事件 → 渲染层那张卡。
@@ -71,6 +71,8 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 | 在计划卡里**打字**回话，模型读到什么 | `The user replied to the plan: "Split the third step into write-up and a median check.". That is feedback, not a decision: revise the plan and call generate_plan again, or, when the reply is an unambiguous verdict, call generate_plan with only decision "approve…` |
 | 模型据此提出修订版，卡上屏的是修订那份 | `Plan ready for review Chart the difference and check it against the arms’ medians 1 phase · 1 delegation · 3 steps Open Dismiss Approve ● high confidence` |
 | 批准修订版后模型读到什么 | `The user approved the plan (revision 3). 0 of 3 steps are complete. Start with the first unfinished step and record progress with update_step_status; nothing outside the plan may run.` |
+| 打字回话是**一句明确的同意**时，模型只带 `decision` 记裁决 | `The user approved the plan (revision 2). 0 of 3 steps are complete. …`，且 `generate_plan` 带内容的调用**只有 1 次**（第二次只带 `decision: "approved"`，没有重新提案） |
+| 记下裁决之后同一回合继续 | `Recorded "in_progress" for step "Load the table and count rows per arm". 0 of 3 steps are complete.`；卡收起，出现 `Open plan, step 0 of 3, 1 running` |
 
 两处值得单独说：
 
@@ -81,9 +83,10 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 
 ## 五 边界（具名，未做就是未做）
 
-1. **反馈路径这次有读数了，但读的是「提出修订版」这一段**：打字回话 → 模型被明确告知那是一条反馈、不是裁决 →
-   它提出修订版 → 修订卡上屏 → 批准后模型读到 `revision 3`。**没有覆盖**的：反馈之后**不**改计划而直接给出裁决
-   （`generate_plan` 只带 `decision`）那条支路仍只有单测；多人/多轮反馈（连提两轮修订）也没有读数。
+1. **两条被许可的分支现在都有读数**：打字回话要么被模型拿去做修订版（第三例），要么被它记成裁决（第四例，
+   `generate_plan` 只带 `decision`）。**仍未覆盖**：连提两轮修订；计划跑完整份（只到第一步 `in_progress`）。
+   另有一条**判据本身的口径**要写明：「这句话算不算一句明确的裁决」是**模型自己的判断**，服务侧只校验「有人的话在前」，
+   不做语义判断 —— 所以第四例证明的是「这条支路能通、且不重新提案」，不是「服务能识别裁决」。
 2. **桩的一处修正（读数是它逼出来的，不是产品改动）**：第一趟把「哪份计划被批准」按 `tool_call_id` 判，测试 1 当场红 ——
    日志显示批准那条工具消息**根本不带 `tool_call_id`**（`approval arrived for plan #1 (tool call id: )`），它由应用自己
    组装。改成按「本桩提过几份计划」判后三条全绿；同一处先前按 `approvals` 计数也错过（反馈路径上没人批准第一份，

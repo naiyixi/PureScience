@@ -23,6 +23,8 @@ import { createProject } from './helpers'
 //      only does for an interaction bound to the approved Plan Artifact Version.
 //   4. Reject ends it: the model is told the plan was rejected and that nothing may run, and no step call
 //      is ever offered afterwards.
+//   5. A typed reply is feedback (the model may revise) or — when the human's own words are a verdict — a
+//      decision the model records with `generate_plan { decision }` alone, without proposing another plan.
 
 const TASK_SUMMARY = 'Chart the treated-versus-control difference from the workspace table'
 const FIRST_STEP = 'Load the table and count rows per arm'
@@ -32,6 +34,7 @@ const FINAL_APPROVED = 'The plan was approved, and the first step is recorded.'
 const FINAL_REJECTED = 'The plan was rejected, so nothing ran.'
 const REVISED_SUMMARY = 'Chart the difference and check it against the arms’ medians'
 const FEEDBACK = 'Split the third step into write-up and a median check.'
+const VERDICT = 'Yes, that plan is right — go ahead.'
 const FINAL_REVISED = 'The revised plan was approved after your note.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
@@ -83,7 +86,9 @@ type PlanProbe = {
 // One stub per test. It proposes the plan on the first agent request and then answers whatever the app
 // sends back, keyed on the tool result text — which is the sentence the model actually reads, so the
 // reading is about that sentence and not about an internal code path.
-const startPlanProvider = async (): Promise<PlanProbe> => {
+const startPlanProvider = async (
+  behaviour: { onFeedback?: 'revise' | 'decide' } = {}
+): Promise<PlanProbe> => {
   const turns: ProbeTurn[] = []
   const toolCalls: string[] = []
   // How many plans this probe has proposed. The approval comes back as a tool message with no
@@ -197,7 +202,35 @@ const startPlanProvider = async (): Promise<PlanProbe> => {
         }
         // A typed reply is feedback, not a verdict: the honest next move is a revised proposal, which is
         // what this branch makes the model do — so the reading covers the whole loop, not just the sentence.
+        // The `decide` behaviour reads the other licensed branch afterwards: the same sentence, and the
+        // model records the human's own words as a verdict with `generate_plan { decision }` alone.
         if (/feedback, not a decision/i.test(toolResult.text)) {
+          if (behaviour.onFeedback === 'decide') {
+            toolCalls.push('generate_plan:decision')
+            frame({
+              choices: [
+                {
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: 'call-decision-1',
+                        type: 'function',
+                        function: {
+                          name: 'generate_plan',
+                          arguments: JSON.stringify({ decision: 'approved' })
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            })
+            frame({ choices: [{ delta: {}, finish_reason: 'tool_calls' }] })
+            response.write('data: [DONE]\n\n')
+            response.end()
+            return
+          }
           planCalls += 1
           callTool('call-plan-2', 'generate_plan', {
             ...PLAN_CONTENT,
@@ -269,6 +302,18 @@ const toolResultFor = (probe: PlanProbe, callId: string): string => {
     if (hit) return hit.text
   }
   return ''
+}
+
+// The sentence the model last received that matches `pattern`. Used where the app composes the tool
+// message itself and therefore carries no call id — the text is the reading, the id is not.
+const lastToolResultMatching = (probe: PlanProbe, pattern: RegExp): string => {
+  let found = ''
+  for (const turn of probe.turns()) {
+    for (const result of turn.toolResults) {
+      if (pattern.test(result.text)) found = result.text
+    }
+  }
+  return found
 }
 
 test.setTimeout(420_000)
@@ -440,6 +485,57 @@ test('a typed reply is routed as feedback, and the model can propose a revised p
     // Revision 3 is the service's own count across this loop: generation 1, the typed reply's decision 2,
     // the revised generation 3 — so the click approved the revised artifact version, not the first plan.
     expect(approvedAgain).toMatch(/revision 3/)
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a typed verdict is recorded as a decision, and no second plan is proposed', async ({
+  app
+}) => {
+  const probe = await startPlanProvider({ onFeedback: 'decide' })
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    await createProject(page, 'Built-in plan typed verdict')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+
+    // The human says yes in their own words. The app routes any typed reply as feedback (the same
+    // sentence as the third case), and the model is licensed to record it as a verdict with
+    // `generate_plan { decision }` alone — the branch that had unit coverage only.
+    const response = card.locator('textarea')
+    await expect(response).toBeVisible()
+    await response.fill(VERDICT)
+    await card.getByRole('button', { name: 'Send', exact: true }).click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_APPROVED, { timeout: 180_000 })
+
+    const decided = lastToolResultMatching(probe, /approved the plan/i)
+    console.log(`[builtin-plan] verdict recorded: ${decided.slice(0, 220)}`)
+    expect(decided).toMatch(/approved the plan/i)
+    // The model recorded the verdict on the plan already on the table instead of proposing another one:
+    // `generate_plan` fired once with content, and once with a decision and no content.
+    expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(1)
+    expect(probe.toolCalls()).toContain('generate_plan:decision')
+
+    // The recorded verdict unblocked the turn: the step call was accepted, and the card resolved.
+    const stepResult = lastToolResultMatching(probe, /Recorded "in_progress"/i)
+    console.log(`[builtin-plan] step after the recorded verdict: ${stepResult.slice(0, 160)}`)
+    expect(stepResult).toContain(FIRST_STEP)
+    const chip = page.getByRole('button', { name: /Open plan, step 0 of 3/ })
+    await expect(chip).toBeVisible({ timeout: 30_000 })
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }
