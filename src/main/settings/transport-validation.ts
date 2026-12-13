@@ -37,6 +37,16 @@ const readConversationSkillImportEnabled = (request: unknown): boolean => {
   return enabled
 }
 
+// Same shape as the Skill-import flag: a switch that reaches the runtime, so a truthy string must not
+// be read as "on".
+const readChemistryToolsEnabled = (request: unknown): boolean => {
+  const enabled = readField(request, 'enabled')
+  if (typeof enabled !== 'boolean') {
+    throw new Error(`Invalid chemistry-tools-enabled flag: ${String(enabled)}`)
+  }
+  return enabled
+}
+
 const readClosePreference = (request: unknown): CloseActionPreference | undefined => {
   const preference = readField(request, 'preference')
   if (preference !== undefined && preference !== 'minimize' && preference !== 'quit') {
@@ -150,6 +160,7 @@ const readIsolatedClaudeToken = (token: unknown): string => {
 
 export {
   readAppIconVariant,
+  readChemistryToolsEnabled,
   readClosePreference,
   readConversationSkillImportEnabled,
   readDefaultPermissionProfile,

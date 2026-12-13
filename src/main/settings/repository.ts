@@ -989,6 +989,13 @@ const sanitizeSettings = (value: unknown): StoredSettings => {
     settings.conversationSkillImportEnabled = conversationSkillImportEnabled
   }
 
+  // Chemistry (RDKit) MCP server preference; only a real boolean survives.
+  const chemistryToolsEnabled = asBoolean(value.chemistryToolsEnabled)
+
+  if (chemistryToolsEnabled !== undefined) {
+    settings.chemistryToolsEnabled = chemistryToolsEnabled
+  }
+
   const closePreference = asString(value.closePreference)
 
   if (closePreference === 'minimize' || closePreference === 'quit') {
@@ -1578,6 +1585,11 @@ class SettingsRepository {
   // Persists whether subsequent conversations receive the Skill import MCP and its instructions.
   async setConversationSkillImportEnabled(enabled: boolean): Promise<StoredSettings> {
     return this.mutate((settings) => ({ ...settings, conversationSkillImportEnabled: enabled }))
+  }
+
+  // Persists whether subsequent sessions are handed the app-owned chemistry MCP server.
+  async setChemistryToolsEnabled(enabled: boolean): Promise<StoredSettings> {
+    return this.mutate((settings) => ({ ...settings, chemistryToolsEnabled: enabled }))
   }
 
   // Persists the Windows titlebar-close behavior; undefined restores the confirmation dialog.

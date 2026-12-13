@@ -303,6 +303,7 @@ import type {
   SetActiveProviderRequest,
   SetPackageMirrorRequest,
   SetAgentFrameworkRequest,
+  SetChemistryToolsEnabledRequest,
   SetConversationSkillImportEnabledRequest,
   SetNotificationsEnabledRequest,
   SetBuiltinAgentRequest,
@@ -678,6 +679,8 @@ export interface PureScienceAPI {
     setConversationSkillImportEnabled(
       request: SetConversationSkillImportEnabledRequest
     ): Promise<SettingsSnapshot>
+    /** App-owned chemistry (RDKit) MCP server: off means sessions are handed no chemistry tools. */
+    setChemistryToolsEnabled(request: SetChemistryToolsEnabledRequest): Promise<SettingsSnapshot>
     setClosePreference(request: SetClosePreferenceRequest): Promise<SettingsSnapshot>
     setDefaultPermissionProfile(
       request: SetDefaultPermissionProfileRequest

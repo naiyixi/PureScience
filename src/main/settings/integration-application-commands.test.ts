@@ -24,6 +24,7 @@ import {
   settingsConnectorApplicationCommandGroup,
   settingsIntegrationApplicationCommands,
   settingsSkillApplicationCommandGroup,
+  settingsToolApplicationCommandGroup,
   type IntegrationSettingsApplicationCommandDependencies
 } from './integration-application-commands'
 
@@ -54,6 +55,8 @@ const expectedConnectorChannels = [
   'settings:authenticate-custom-server',
   'settings:cancel-custom-server-authentication'
 ] as const
+
+const expectedToolChannels = ['settings:set-chemistry-tools-enabled'] as const
 
 const expectedApprovalChannels = [
   'connectors:approval-respond',
@@ -113,12 +116,14 @@ const createDependencies = (): Readonly<{
   ) => ReturnType<typeof vi.fn>
 }> => {
   const skills = createMethodPort<IntegrationSettingsApplicationCommandDependencies['skills']>()
+  const tools = createMethodPort<IntegrationSettingsApplicationCommandDependencies['tools']>()
   const connectors =
     createMethodPort<IntegrationSettingsApplicationCommandDependencies['connectors']>()
 
   return {
     dependencies: {
       skills: skills.port,
+      tools: tools.port,
       connectors: connectors.port,
       connectorApprovals: { respond: vi.fn() },
       skillImportApprovals: { respond: vi.fn(), replayPending: vi.fn() }
@@ -129,9 +134,10 @@ const createDependencies = (): Readonly<{
 }
 
 describe('Settings integration application commands', () => {
-  it('defines the exact 25-command Skill, Connector, and approval inventory', () => {
+  it('defines the exact 26-command Skill, Tool, Connector, and approval inventory', () => {
     const groups = [
       settingsSkillApplicationCommandGroup,
+      settingsToolApplicationCommandGroup,
       settingsConnectorApplicationCommandGroup,
       settingsApprovalApplicationCommandGroup
     ]
@@ -140,6 +146,7 @@ describe('Settings integration application commands', () => {
     )?.contracts.map((contract) => contract.channel)
     const expectedChannels = [
       ...expectedSkillChannels,
+      ...expectedToolChannels,
       ...expectedConnectorChannels,
       ...expectedApprovalChannels
     ]
@@ -160,25 +167,30 @@ describe('Settings integration application commands', () => {
     expect(
       settingsConnectorApplicationCommandGroup.commands.map((command) => command.name)
     ).toEqual(expectedConnectorChannels)
+    expect(settingsToolApplicationCommandGroup.commands.map((command) => command.name)).toEqual(
+      expectedToolChannels
+    )
     expect(settingsApprovalApplicationCommandGroup.commands.map((command) => command.name)).toEqual(
       expectedApprovalChannels
     )
-    expect(groups.reduce((count, group) => count + group.commands.length, 0)).toBe(25)
+    expect(groups.reduce((count, group) => count + group.commands.length, 0)).toBe(26)
     expect(router.dispatcher.commandNames()).toEqual([...expectedChannels].sort())
     expect(settingsChannels).toEqual(
       expect.arrayContaining([
         ...expectedSkillChannels,
+        ...expectedToolChannels,
         ...expectedConnectorChannels,
         ...expectedApprovalChannels
       ])
     )
-    expect(integrationContracts).toHaveLength(25)
+    expect(integrationContracts).toHaveLength(26)
     expect(
       integrationContracts
         ?.filter(
           (contract) =>
             contract.channel !== 'settings:authenticate-custom-server' &&
-            contract.channel !== 'settings:cancel-custom-server-authentication'
+            contract.channel !== 'settings:cancel-custom-server-authentication' &&
+            contract.channel !== 'settings:set-chemistry-tools-enabled'
         )
         .every(
           (contract) =>
@@ -192,7 +204,8 @@ describe('Settings integration application commands', () => {
         ?.filter(
           (contract) =>
             contract.channel === 'settings:authenticate-custom-server' ||
-            contract.channel === 'settings:cancel-custom-server-authentication'
+            contract.channel === 'settings:cancel-custom-server-authentication' ||
+            contract.channel === 'settings:set-chemistry-tools-enabled'
         )
         .every(
           (contract) =>

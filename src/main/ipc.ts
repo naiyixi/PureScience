@@ -510,7 +510,8 @@ import { ConversationSkillImporter, SkillImportApprovalBroker } from './skills/c
 import { SkillCreator } from './skills/skill-creator'
 import { createMethodSkillCompiler } from './skills/method-skill-compiler'
 import type { ConversationSkillImportApprovalResponse } from '../shared/settings'
-import { toAgentFrameworkId } from '../shared/settings'
+import { DEFAULT_CHEMISTRY_TOOLS_ENABLED, toAgentFrameworkId } from '../shared/settings'
+import { writeChemistryToolsSwitch } from './chemistry/tools-switch'
 import type { TaskAgentPort } from './tasks/task-runner'
 
 // The window sends the same three kinds the model's tools send. Anything else is refused by name HERE, with a
@@ -706,6 +707,11 @@ const createApplicationModules = async (
   const storedSettings = await composeSteps.step('read-stored-settings', () =>
     settingsService.getBootstrapSettings()
   )
+  // The chemistry MCP server is opt-out, and the switch has to be readable from the synchronous
+  // path that assembles a session's tool surface. Prime it from the stored value here (the same read
+  // that already decided the data root) so the first runtime generation honours it; the settings
+  // command keeps it current from then on.
+  writeChemistryToolsSwitch(storedSettings.chemistryToolsEnabled ?? DEFAULT_CHEMISTRY_TOOLS_ENABLED)
   const storageLog = createLogger('storage')
   // Prime the data-root cache from settings before any data repository is constructed below. A change
   // to this value only takes effect after a restart, so reading it once here is sufficient.
@@ -3321,6 +3327,14 @@ const createApplicationModules = async (
       applyModelChange: (target) => runtime.applyModelChange(target)
     },
     skills: { requestSkillsReload: () => void runtime.requestSkillsReload() },
+    tools: {
+      applyChemistryToolsSwitch: (enabled) => {
+        writeChemistryToolsSwitch(enabled)
+        // The tool surface is part of a runtime generation, like Skills: retire it so idle
+        // conversations detach and every later turn resumes through a freshly assembled runtime.
+        void runtime.requestSkillsReload()
+      }
+    },
     connectors: {
       invalidatePermissionProjection: () => permissionGrantProjection.invalidateProjection(),
       refreshConnectorSkillDocs: () => connectorRuntimeSettings.refresh(),
@@ -4187,7 +4201,12 @@ const createApplicationModules = async (
       // 导入落盘后要像任何新会话一样被广播出去，否则侧栏里看不见它（磁盘上有、界面上没有，重启才出现）。
       // 会话文档由导入自己写下，这里只把它读回来广播 —— 不重新构造一份，免得广播的和落盘的差一点。
       announceImportedSession: async ({ sessionId, targetProjectId, event }) => {
-        const documentPath = join(resolveConfigRoot(), 'sessions', targetProjectId, `${sessionId}.json`)
+        const documentPath = join(
+          resolveConfigRoot(),
+          'sessions',
+          targetProjectId,
+          `${sessionId}.json`
+        )
         const raw = await readFile(documentPath, 'utf8').catch((): undefined => undefined)
         if (!raw) return
         broadcastLifecycleEvent(LIFECYCLE_CHANNELS.sessionCreated, {
@@ -4414,6 +4433,7 @@ const createApplicationModules = async (
     },
     settingsIntegration: {
       skills: settingsWorkflows.skills,
+      tools: settingsWorkflows.tools,
       connectors: settingsWorkflows.connectors,
       connectorApprovals: approvalBroker,
       skillImportApprovals: skillImportApprovalBroker

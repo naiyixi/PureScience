@@ -133,6 +133,17 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.skills': 'Habilidades',
   'settings.memory': 'Memoria',
   'settings.credentials': 'Credenciales',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'Herramientas',
+  'settings.builtinTools': 'Servidores de herramientas integrados',
+  'settings.builtinToolsDescription':
+    'Servidores de herramientas que la propia aplicación entrega a cada conversación.',
+  'settings.chemistryTools': 'Herramientas de química',
+  'settings.chemistryToolsDescription':
+    'Descriptores moleculares, coincidencia de subestructuras y búsqueda por similitud, calculados localmente con RDKit en el entorno Python de la aplicación. Al desactivarlo, las conversaciones nuevas dejan de recibir estas herramientas.',
+  'settings.toggleChemistryTools': 'Activar o desactivar las herramientas de química',
+  'settings.builtinToolsAppliesToNextSession':
+    'Los cambios se aplican a las conversaciones que empiecen después del cambio. Una respuesta en curso conserva las herramientas con las que empezó.',
   'settings.connectors': 'Conectores',
   'settings.specialists': 'Especialistas',
   'settings.compute': 'Cómputo',
@@ -2779,6 +2790,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'No se pudo guardar la preferencia de notificaciones. Inténtalo de nuevo.',
   'settings.saveFailedConversationSkillImport':
     'No se pudo guardar la preferencia de importación de skills. Inténtalo de nuevo.',
+  'settings.saveFailedChemistryTools': 'No se pudieron cambiar las herramientas de química.',
   'settings.saveFailedClosePreference':
     'No se pudo guardar la preferencia de cierre de ventana. Inténtalo de nuevo.',
   'settings.saveFailedUseIntent':

@@ -11,6 +11,7 @@ import {
   type ArtifactMcpEnvironment
 } from '../artifacts/mcp-server'
 import { getArtifactCurrentRunFilePath } from '../artifacts/repository'
+import { chemistryToolsEnabled } from '../chemistry/tools-switch'
 import { createLogger, diagnosticErrorFields } from '../logger'
 import {
   NOTEBOOK_MCP_SERVER_NAME,
@@ -829,7 +830,12 @@ export class AcpSessionCapabilityOwner {
     const knowledgeAllowed = policyAllowsSessionCapability(request.policy, 'knowledge')
     const figureAllowed = policyAllowsSessionCapability(request.policy, 'figure')
     const queryAllowed = policyAllowsSessionCapability(request.policy, 'query')
-    const chemistryAllowed = policyAllowsSessionCapability(request.policy, 'chemistry')
+    // The Tools switch decides whether a session is handed the chemistry server at all. It is read on
+    // this path too, not only where the server is composed: composition runs once per process, so a
+    // switch consulted there alone would need an app restart. The toggle retires the runtime
+    // generation, and this function is what the fresh generation calls.
+    const chemistryAllowed =
+      policyAllowsSessionCapability(request.policy, 'chemistry') && chemistryToolsEnabled()
 
     const servers =
       transport === 'stdio'
@@ -1266,9 +1272,14 @@ export class AcpSessionCapabilityOwner {
         policyAllowsSessionCapability(input.policy, 'query'),
       // Chemistry rides the stdio path only: the server is a local child process with the managed
       // interpreter, so there is no HTTP host to serve it from (see buildHttpServers).
+      //
+      // The switch is read here, not only where the server is composed: composition happens once per
+      // process, so a switch that was only consulted there would need an app restart to take effect.
+      // Capabilities are rebuilt whenever the runtime generation is, which is what the toggle triggers.
       chemistry:
         input.framework.acceptsStdioMcp &&
         Boolean(this.options.chemistry) &&
+        chemistryToolsEnabled() &&
         policyAllowsSessionCapability(input.policy, 'chemistry')
     })
   }

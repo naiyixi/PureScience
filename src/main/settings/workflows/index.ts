@@ -18,15 +18,22 @@ import {
   type SkillSettingsWorkflowEffects,
   type SkillSettingsWorkflowStore
 } from './skills'
+import {
+  ToolSettingsWorkflows,
+  type ToolSettingsWorkflowEffects,
+  type ToolSettingsWorkflowStore
+} from './tools'
 
 type SettingsWorkflowStore = RuntimeSettingsWorkflowStore &
   SkillSettingsWorkflowStore &
+  ToolSettingsWorkflowStore &
   ConnectorSettingsWorkflowStore &
   AppearanceSettingsWorkflowStore
 
 type SettingsWorkflowEffects = {
   runtime: RuntimeSettingsWorkflowEffects
   skills: SkillSettingsWorkflowEffects
+  tools: ToolSettingsWorkflowEffects
   connectors: ConnectorSettingsWorkflowEffects
   appearance: AppearanceSettingsWorkflowEffects
 }
@@ -34,6 +41,7 @@ type SettingsWorkflowEffects = {
 type SettingsWorkflows = {
   runtime: RuntimeSettingsWorkflows
   skills: SkillSettingsWorkflows
+  tools: ToolSettingsWorkflows
   connectors: ConnectorSettingsWorkflows
   appearance: AppearanceSettingsWorkflows
 }
@@ -46,6 +54,7 @@ const createSettingsWorkflows = (
 ): SettingsWorkflows => ({
   runtime: new RuntimeSettingsWorkflows(settings, effects.runtime),
   skills: new SkillSettingsWorkflows(settings, effects.skills),
+  tools: new ToolSettingsWorkflows(settings, effects.tools),
   connectors: new ConnectorSettingsWorkflows(settings, effects.connectors),
   appearance: new AppearanceSettingsWorkflows(settings, effects.appearance)
 })

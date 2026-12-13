@@ -75,7 +75,8 @@ describe('renderer contract catalog', () => {
     // 506 with the case bundle pair (cases.export-bundle / cases.import-bundle, both LOCAL): two more.
     // 512 with settings.installHermes on top of the five detectors.
     // 517 with the session record sheet (sessions.recordSheet, ELECTRON): a read-only request contract.
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(521)
+    // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(522)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -94,7 +95,8 @@ describe('renderer contract catalog', () => {
     // 383 with reading text out of an image (pdf.ocr, LOCAL): one more invoke-map entry.
     // 398 with the citation graph's expansion (references:expand-citation-node, LOCAL): one more invoke-map
     // entry, and the same profile as the walk it continues.
-    expect(Object.keys(projection.invoke)).toHaveLength(399)
+    // 400 with the Tools page's chemistry switch (LOCAL): one more invoke-map entry.
+    expect(Object.keys(projection.invoke)).toHaveLength(400)
     expect(Object.keys(projection.event)).toHaveLength(34)
   })
 
@@ -123,7 +125,7 @@ describe('renderer contract catalog', () => {
     // channel, so the local-Web installation set moves with it.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb !== 'unavailable')
-    ).toHaveLength(429)
+    ).toHaveLength(430)
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'browser-native')
     ).toEqual(['getRuntimeVersions', 'saveBlobFile', 'saveManagedFile', 'window.close'])
@@ -170,7 +172,7 @@ describe('renderer contract catalog', () => {
     // 144 with settings.installHermes (LOCAL): it runs pipx on this machine.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
-    ).toHaveLength(151)
+    ).toHaveLength(152)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

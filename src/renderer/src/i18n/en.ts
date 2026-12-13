@@ -1234,6 +1234,7 @@ export const en: Record<ZhKey, string> = {
   'settings.saveFailedBuiltinAgent': 'Could not save the built-in runtime setting. Try again.',
   'settings.saveFailedConversationSkillImport':
     'Could not save conversation Skill import preference. Try again.',
+  'settings.saveFailedChemistryTools': 'Could not change chemistry tools.',
   'settings.saveFailedClosePreference': 'Could not save window close preference. Try again.',
   'settings.saveFailedUseIntent': 'Could not save the licensed-skill use intent. Try again.',
   'settings.saveFailedAppIcon': 'Could not save app icon preference. Try again.',
@@ -1267,6 +1268,17 @@ export const en: Record<ZhKey, string> = {
   'settings.capabilities': 'Capabilities',
   'settings.workspace': 'Workspace',
   'settings.remoteAccess': 'Remote access',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'Tools',
+  'settings.builtinTools': 'Built-in tool servers',
+  'settings.builtinToolsDescription':
+    'Tool servers that the app itself hands to every conversation.',
+  'settings.chemistryTools': 'Chemistry tools',
+  'settings.chemistryToolsDescription':
+    "Molecular descriptors, substructure matching and similarity search, computed locally with RDKit in the app's own Python environment. Turning this off removes the chemistry tools from new conversations.",
+  'settings.toggleChemistryTools': 'Toggle chemistry tools',
+  'settings.builtinToolsAppliesToNextSession':
+    'Changes apply to conversations started after the switch. A reply already in progress keeps the tools it started with.',
   'settings.connectors': 'Connectors',
   'settings.specialists': 'Specialists',
   'settings.compute': 'Compute',

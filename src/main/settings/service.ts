@@ -480,6 +480,7 @@ class SettingsService {
       notificationsEnabled: preferences.notificationsEnabled,
       builtinAgent: settings.builtinAgent ?? DEFAULT_BUILTIN_AGENT,
       conversationSkillImportEnabled: preferences.conversationSkillImportEnabled,
+      chemistryToolsEnabled: preferences.chemistryToolsEnabled,
       closePreference: preferences.closePreference,
       appIconVariant: preferences.appIconVariant,
       // 导出署名/机构/许可：视图里必须带上，否则渲染进程每次拿到快照都当成「没填」，
@@ -1371,6 +1372,18 @@ class SettingsService {
 
   async setConversationSkillImportEnabled(enabled: boolean): Promise<SettingsSnapshot> {
     await this.preferences.setConversationSkillImportEnabled(enabled)
+
+    return this.getSettingsView()
+  }
+
+  // Read by the runtime composition when a generation is created; the toggle also writes the
+  // in-memory switch, so this is the cold-start path (app launch, runtime rebuild after a crash).
+  async getChemistryToolsEnabled(): Promise<boolean> {
+    return (await this.preferences.getSnapshot()).chemistryToolsEnabled
+  }
+
+  async setChemistryToolsEnabled(enabled: boolean): Promise<SettingsSnapshot> {
+    await this.preferences.setChemistryToolsEnabled(enabled)
 
     return this.getSettingsView()
   }

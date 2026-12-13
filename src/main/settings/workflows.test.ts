@@ -33,6 +33,7 @@ const COORDINATION_WINDOW_MS = 30_000
 type TestSettingsWorkflowEffects = Partial<
   SettingsWorkflowEffects['runtime'] &
     SettingsWorkflowEffects['skills'] &
+    SettingsWorkflowEffects['tools'] &
     SettingsWorkflowEffects['connectors'] &
     SettingsWorkflowEffects['appearance']
 >
@@ -47,6 +48,7 @@ const testEffects = (effects: TestSettingsWorkflowEffects = {}): SettingsWorkflo
     applyModelChange: effects.applyModelChange ?? (async () => false)
   },
   skills: { requestSkillsReload: effects.requestSkillsReload ?? (() => undefined) },
+  tools: { applyChemistryToolsSwitch: effects.applyChemistryToolsSwitch ?? (() => undefined) },
   connectors: {
     invalidatePermissionProjection: effects.invalidatePermissionProjection ?? (() => undefined),
     refreshConnectorSkillDocs: effects.refreshConnectorSkillDocs ?? (async () => undefined),
@@ -75,6 +77,7 @@ const snapshot = (overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot =
   reasoningEffort: 'default',
   notificationsEnabled: true,
   conversationSkillImportEnabled: true,
+  chemistryToolsEnabled: true,
   appIconVariant: 'light',
   ...overrides
 })

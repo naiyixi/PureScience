@@ -135,6 +135,16 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.skills': 'Fähigkeiten',
   'settings.memory': 'Speicher',
   'settings.credentials': 'Anmeldedaten',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'Werkzeuge',
+  'settings.builtinTools': 'Eingebaute Werkzeugserver',
+  'settings.builtinToolsDescription': 'Werkzeugserver, die die App selbst jedem Gespräch übergibt.',
+  'settings.chemistryTools': 'Chemiewerkzeuge',
+  'settings.chemistryToolsDescription':
+    'Molekulare Deskriptoren, Teilstruktur-Abgleich und Ähnlichkeitssuche, lokal mit RDKit in der Python-Umgebung der App berechnet. Ausgeschaltet erhalten neue Gespräche diese Werkzeuge nicht mehr.',
+  'settings.toggleChemistryTools': 'Chemiewerkzeuge umschalten',
+  'settings.builtinToolsAppliesToNextSession':
+    'Änderungen gelten für Gespräche, die nach dem Umschalten beginnen. Eine laufende Antwort behält die Werkzeuge, mit denen sie gestartet ist.',
   'settings.connectors': 'Konnektoren',
   'settings.specialists': 'Spezialisten',
   'settings.compute': 'Compute',
@@ -2807,6 +2817,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Die Benachrichtigungseinstellung konnte nicht gespeichert werden. Bitte erneut versuchen.',
   'settings.saveFailedConversationSkillImport':
     'Die Einstellung zum Skill-Import im Gespräch konnte nicht gespeichert werden. Bitte erneut versuchen.',
+  'settings.saveFailedChemistryTools': 'Die Chemiewerkzeuge konnten nicht geändert werden.',
   'settings.saveFailedClosePreference':
     'Die Einstellung zum Schließen des Fensters konnte nicht gespeichert werden. Bitte erneut versuchen.',
   'settings.saveFailedUseIntent':

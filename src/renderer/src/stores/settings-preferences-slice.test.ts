@@ -23,6 +23,7 @@ type PreferencesCommands = Pick<
   | 'setNotificationsEnabled'
   | 'setBuiltinAgent'
   | 'setConversationSkillImportEnabled'
+  | 'setChemistryToolsEnabled'
   | 'setClosePreference'
   | 'setUseIntent'
   | 'setAppIconVariant'
@@ -42,6 +43,7 @@ type TestStore = SettingsPreferencesActions & {
   notificationsEnabled: boolean
   builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
+  chemistryToolsEnabled: boolean
   closePreference: CloseActionPreference | undefined
   useIntent: 'commercial' | 'non-commercial' | undefined
   appIconVariant: AppIconVariant
@@ -72,6 +74,7 @@ const snapshot = (patch: Partial<SettingsSnapshot> = {}): SettingsSnapshot => ({
   notificationsEnabled: true,
   builtinAgent: { enabled: false, percent: 100 },
   conversationSkillImportEnabled: true,
+  chemistryToolsEnabled: true,
   appIconVariant: 'light',
   defaultPermissionProfile: 'ask',
   ...patch
@@ -101,6 +104,9 @@ const createCommands = (): CommandMocks => ({
   ),
   setConversationSkillImportEnabled: vi.fn(({ enabled }) =>
     Promise.resolve(snapshot({ conversationSkillImportEnabled: enabled }))
+  ),
+  setChemistryToolsEnabled: vi.fn(({ enabled }) =>
+    Promise.resolve(snapshot({ chemistryToolsEnabled: enabled }))
   ),
   setClosePreference: vi.fn(({ preference }) =>
     Promise.resolve(snapshot({ closePreference: preference }))
@@ -138,6 +144,7 @@ const createHarness = (): {
       notificationsEnabled: next.notificationsEnabled,
       builtinAgent: next.builtinAgent ?? { enabled: false, percent: 100 },
       conversationSkillImportEnabled: next.conversationSkillImportEnabled,
+      chemistryToolsEnabled: next.chemistryToolsEnabled,
       closePreference: next.closePreference,
       useIntent: next.useIntent,
       appIconVariant: next.appIconVariant,
@@ -153,6 +160,7 @@ const createHarness = (): {
     notificationsEnabled: true,
     builtinAgent: { enabled: false, percent: 100 },
     conversationSkillImportEnabled: true,
+    chemistryToolsEnabled: true,
     closePreference: undefined,
     useIntent: undefined,
     appIconVariant: 'light',

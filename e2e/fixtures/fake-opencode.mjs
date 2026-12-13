@@ -64,6 +64,9 @@ const COALESCING_PROMPT = 'Verify the transcript coalescing.'
 // That is the whole point — "the server is configured" and "the model's agent can see and call it" are two
 // different claims, and only the second one is worth reporting as working.
 const CHEMISTRY_PROBE_PROMPT = 'Verify the chemistry tools.'
+// Answers with the MCP servers the app actually handed this session — the read a settings switch has to
+// change, without depending on whether a tool call happens to succeed on the machine running the spec.
+const ROUTED_SERVERS_PROMPT = 'List the routed MCP servers.'
 const COALESCING_REPLY =
   'One agent turn lands in this transcript as a single message: the summary sentence that states the ' +
   'result, the three findings the result rests on, the caveat that limits it, and the next step the ' +
@@ -277,6 +280,14 @@ const toolResult = (name, result) => {
 }
 
 const frameworkServerName = (name) => name.replaceAll('-', '_')
+
+// The persisted route for this session, as the app handed it over at spawn time. Sorted so the reply is
+// stable; `none` is spelled out because an empty string reads like a fixture that forgot to answer.
+const routedServersReply = (sessionId) => {
+  const route = sessionRoutes.get(sessionId)
+  const names = (route?.mcpServers ?? []).map((candidate) => candidate.name).sort()
+  return `Routed servers: ${names.length > 0 ? names.join(',') : 'none'}`
+}
 
 const PROVISION_AWARE_TIMEOUT_MS = 15 * 60_000
 
@@ -1268,6 +1279,8 @@ if (process.argv.includes('--version')) {
       if (prompt.includes(COALESCING_PROMPT)) reply = COALESCING_REPLY
       if (prompt.includes(CHEMISTRY_PROBE_PROMPT))
         reply = await verifyChemistryTools(context.params.sessionId)
+      if (prompt.includes(ROUTED_SERVERS_PROMPT))
+        reply = routedServersReply(context.params.sessionId)
       // P3 acceptance: a failed call that carries no title and no output — the shape hermes produced 22
       // times on this machine (2026-12-01). The row has to name the tool and say why it failed; before the
       // runtime filled the gap it was a red row with an empty reason.

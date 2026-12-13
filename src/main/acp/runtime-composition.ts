@@ -33,6 +33,7 @@ import {
 import type { NotificationInboxController } from '../notifications/notification-inbox-controller'
 import type { FolderGrantsService } from '../folder-grants'
 import type { PermissionGrantRegistry } from '../permission-grants/registry'
+import { chemistryToolsEnabled } from '../chemistry/tools-switch'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createPureBioAgent } from '../agent-runtime/assemble'
@@ -632,16 +633,28 @@ const createAcpRuntime = ({
         // interpreter rather than left to guess among system ones. A machine where the environment has not
         // been provisioned yet still gets the server: the resolver falls back and the tools report
         // "RDKit is not available" instead of silently answering from nothing.
-        chemistry: {
-          mcpEntryPath,
-          // Only pin an interpreter that is actually there. A data root whose runtime has never been
-          // provisioned must fall back to probing (env var, then PATH) instead of handing every call a path
-          // that cannot exist — that is the difference between "RDKit is not installed" and "we pointed at
-          // nothing".
-          ...(existsSync(pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)))
-            ? { pythonPath: pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)) }
-            : {})
-        },
+        //
+        // Opt-out: when the user switched chemistry tools off, the session is handed no server at all.
+        // Assembling the capability away (rather than handing it over and refusing at call time) is what
+        // keeps the agent's tool list honest — a capability that cannot be used should not be advertised.
+        ...(chemistryToolsEnabled()
+          ? {
+              chemistry: {
+                mcpEntryPath,
+                // Only pin an interpreter that is actually there. A data root whose runtime has never been
+                // provisioned must fall back to probing (env var, then PATH) instead of handing every call a
+                // path that cannot exist — that is the difference between "RDKit is not installed" and "we
+                // pointed at nothing".
+                ...(existsSync(pythonBin(envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)))
+                  ? {
+                      pythonPath: pythonBin(
+                        envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)
+                      )
+                    }
+                  : {})
+              }
+            }
+          : {}),
         elicitation: {
           requestElicitation: (request, sessionId) =>
             elicitationBroker.requestElicitation(request, sessionId),

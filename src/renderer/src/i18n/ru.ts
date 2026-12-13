@@ -132,6 +132,17 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.skills': 'Навыки',
   'settings.memory': 'Память',
   'settings.credentials': 'Учётные данные',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'Инструменты',
+  'settings.builtinTools': 'Встроенные серверы инструментов',
+  'settings.builtinToolsDescription':
+    'Серверы инструментов, которые приложение само передаёт каждому разговору.',
+  'settings.chemistryTools': 'Химические инструменты',
+  'settings.chemistryToolsDescription':
+    'Молекулярные дескрипторы, поиск по подструктуре и по сходству — всё считается локально через RDKit в собственной среде Python приложения. Если выключить, новые разговоры больше не получат эти инструменты.',
+  'settings.toggleChemistryTools': 'Переключить химические инструменты',
+  'settings.builtinToolsAppliesToNextSession':
+    'Изменения действуют для разговоров, начатых после переключения. Идущий ответ сохраняет инструменты, с которыми начался.',
   'settings.connectors': 'Коннекторы',
   'settings.specialists': 'Специалисты',
   'settings.compute': 'Вычисления',
@@ -2718,6 +2729,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Не удалось сохранить настройку уведомлений. Повторите попытку.',
   'settings.saveFailedConversationSkillImport':
     'Не удалось сохранить настройку импорта навыков в беседе. Повторите попытку.',
+  'settings.saveFailedChemistryTools': 'Не удалось изменить химические инструменты.',
   'settings.saveFailedClosePreference':
     'Не удалось сохранить настройку закрытия окна. Повторите попытку.',
   'settings.saveFailedUseIntent':

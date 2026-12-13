@@ -302,6 +302,8 @@ const api: PureScienceAPI = {
       electronRendererContracts.invoke('settings.setBuiltinAgent', request),
     setConversationSkillImportEnabled: (request) =>
       electronRendererContracts.invoke('settings.setConversationSkillImportEnabled', request),
+    setChemistryToolsEnabled: (request) =>
+      electronRendererContracts.invoke('settings.setChemistryToolsEnabled', request),
     setClosePreference: (request) =>
       electronRendererContracts.invoke('settings.setClosePreference', request),
     setDefaultPermissionProfile: (request) =>

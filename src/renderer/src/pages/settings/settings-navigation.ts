@@ -6,6 +6,7 @@ export type SettingsPanelId =
   | 'model'
   | 'agent'
   | 'skills'
+  | 'tools'
   | 'connectors'
   | 'credentials'
   | 'specialists'

@@ -23,6 +23,8 @@ export type SettingsPreferencesSnapshot = {
   // Built-in runtime (PureBio-agent) preference; resolved against the default.
   builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
+  // Whether sessions are handed the app-owned chemistry MCP server.
+  chemistryToolsEnabled: boolean
   closePreference?: CloseActionPreference
   appIconVariant: AppIconVariant
   uiLanguage?: string
@@ -46,6 +48,7 @@ export interface SettingsPreferences {
   setNotificationsEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot>
   setBuiltinAgent(preference: BuiltinAgentPreference): Promise<SettingsPreferencesSnapshot>
   setConversationSkillImportEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot>
+  setChemistryToolsEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot>
   setClosePreference(
     preference: CloseActionPreference | undefined
   ): Promise<SettingsPreferencesSnapshot>

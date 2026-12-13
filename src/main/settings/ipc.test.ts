@@ -253,6 +253,7 @@ const registerTestSettingsIpcHandlers = ({
         applyModelChange: async () => false
       },
       skills: { requestSkillsReload: onSkillsChanged ?? (() => undefined) },
+      tools: { applyChemistryToolsSwitch: () => undefined },
       connectors: {
         invalidatePermissionProjection: onConnectorsChanged ?? (() => undefined),
         refreshConnectorSkillDocs: async () => undefined,

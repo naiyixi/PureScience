@@ -84,6 +84,16 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.skills': '技能',
   'settings.memory': '記憶',
   'settings.credentials': '憑證',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': '工具',
+  'settings.builtinTools': '內建工具伺服器',
+  'settings.builtinToolsDescription': '應用程式自己交給每個工作階段的工具伺服器。',
+  'settings.chemistryTools': '化學工具',
+  'settings.chemistryToolsDescription':
+    '分子描述符、子結構比對、相似度檢索，全部在本機由應用程式內建 Python 環境裡的 RDKit 計算。關閉後，新建的工作階段不再帶這些工具。',
+  'settings.toggleChemistryTools': '開關化學工具',
+  'settings.builtinToolsAppliesToNextSession':
+    '改動對之後新開的工作階段生效；正在進行的回覆仍沿用開場時拿到的工具。',
   'settings.connectors': '連接器',
   'settings.specialists': '專才',
   'settings.compute': '運算',
@@ -2515,6 +2525,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.saveFailedReasoningEffort': '儲存推理強度失敗，請重試。',
   'settings.saveFailedNotifications': '儲存通知偏好失敗，請重試。',
   'settings.saveFailedConversationSkillImport': '儲存對話技能匯入偏好失敗，請重試。',
+  'settings.saveFailedChemistryTools': '沒能改動化學工具開關。',
   'settings.saveFailedClosePreference': '儲存視窗關閉偏好失敗，請重試。',
   'settings.saveFailedUseIntent': '儲存授權技能使用意向失敗，請重試。',
   'settings.saveFailedAppIcon': '儲存應用程式圖示偏好失敗，請重試。',

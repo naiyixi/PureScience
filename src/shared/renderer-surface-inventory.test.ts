@@ -250,6 +250,8 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
     'set-app-icon-variant',
     // 内置运行时开关：改的是这台机器上新会话由谁执行，配对的浏览器被拒。
     'set-builtin-agent',
+    // 工具页的化学开关：改的是这台机器上新会话拿到的工具面，配对的浏览器被拒。
+    'set-chemistry-tools-enabled',
     'set-close-preference',
     // 4.3 导出署名/许可：本机设置写入，配对的浏览器被拒（窗口之外没人该改这个人的署名）。
     'set-export-author',
@@ -383,7 +385,8 @@ describe('renderer surface inventory', () => {
     // contract, so the inventory and the catalog move together.
     // 520 with the citation graph's expansion (references.expandCitationNode, LOCAL): one preload method,
     // so the inventory and the catalog stay equal.
-    expect(electronPaths).toHaveLength(521)
+    // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
+    expect(electronPaths).toHaveLength(522)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -407,7 +410,9 @@ describe('renderer surface inventory', () => {
     // 398 with the citation graph's expansion (references:expand-citation-node, LOCAL): one more invoke
     // entry in the generated map; LOCAL keeps it off the paired remote surface only.
     // 399 with restoring an Artifact Version (artifacts:restore-version, LOCAL): one more invoke entry.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(399)
+    // 400 with the Tools page's chemistry switch (settings:set-chemistry-tools-enabled): one more invoke
+    // entry in the generated map.
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(400)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -465,7 +470,9 @@ describe('renderer surface inventory', () => {
     // sessions on this machine is refused before dispatch.
     // 151 with restoring an Artifact Version (artifacts:restore-version, LOCAL): it reads this machine's
     // version store and publishes, so a paired browser is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(151)
+    // 152 with the Tools page's chemistry switch (settings:set-chemistry-tools-enabled, LOCAL): it changes
+    // which tools sessions on this machine are handed, so a paired remote browser is refused before dispatch.
+    expect(expectedRemoteLocalOnly).toHaveLength(152)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

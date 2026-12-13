@@ -23,6 +23,8 @@ type SettingsPreferencesState = {
   // Built-in runtime switch (PureBio-agent).
   builtinAgent: BuiltinAgentPreference
   conversationSkillImportEnabled: boolean
+  // Whether sessions are handed the app-owned chemistry (RDKit) MCP server.
+  chemistryToolsEnabled: boolean
   closePreference: CloseActionPreference | undefined
   useIntent: 'commercial' | 'non-commercial' | undefined
   appIconVariant: AppIconVariant
@@ -41,6 +43,7 @@ type OptimisticPreferenceField =
   | 'notificationsEnabled'
   | 'builtinAgent'
   | 'conversationSkillImportEnabled'
+  | 'chemistryToolsEnabled'
   | 'closePreference'
   | 'useIntent'
   | 'appIconVariant'
@@ -55,6 +58,7 @@ export type SettingsPreferencesActions = {
   setNotificationsEnabled: (enabled: boolean) => Promise<void>
   setBuiltinAgent: (preference: BuiltinAgentPreference) => Promise<void>
   setConversationSkillImportEnabled: (enabled: boolean) => Promise<void>
+  setChemistryToolsEnabled: (enabled: boolean) => Promise<void>
   setClosePreference: (preference: CloseActionPreference | undefined) => Promise<void>
   setUseIntent: (intent: 'commercial' | 'non-commercial') => Promise<void>
   setAppIconVariant: (variant: AppIconVariant) => Promise<void>
@@ -73,6 +77,7 @@ type SettingsPreferencesCommands = Pick<
   | 'setNotificationsEnabled'
   | 'setBuiltinAgent'
   | 'setConversationSkillImportEnabled'
+  | 'setChemistryToolsEnabled'
   | 'setClosePreference'
   | 'setUseIntent'
   | 'setAppIconVariant'
@@ -96,6 +101,7 @@ const SETTINGS_WRITE_ERRORS: Record<OptimisticSettingsWriteKey, SettingsWriteErr
   notifications: SETTINGS_WRITE_ERROR_KEYS.notifications,
   builtinAgent: SETTINGS_WRITE_ERROR_KEYS.builtinAgent,
   conversationSkillImport: SETTINGS_WRITE_ERROR_KEYS.conversationSkillImport,
+  chemistryTools: SETTINGS_WRITE_ERROR_KEYS.chemistryTools,
   closePreference: SETTINGS_WRITE_ERROR_KEYS.closePreference,
   useIntent: SETTINGS_WRITE_ERROR_KEYS.useIntent,
   appIcon: SETTINGS_WRITE_ERROR_KEYS.appIcon,
@@ -177,6 +183,18 @@ export const createSettingsPreferencesSlice = ({
         enabled,
         () => getCommands().setConversationSkillImportEnabled({ enabled }),
         'Failed to set conversation Skill import enabled'
+      ),
+
+    // The value only says what the next session will be handed, but it still goes through the shared
+    // optimistic settlement: a rejected write must spring the switch back to what the runtime actually
+    // uses, and say why, rather than leaving a switch that silently lies.
+    setChemistryToolsEnabled: (enabled) =>
+      runOptimisticWrite(
+        'chemistryToolsEnabled',
+        'chemistryTools',
+        enabled,
+        () => getCommands().setChemistryToolsEnabled({ enabled }),
+        'Failed to set chemistry tools enabled'
       ),
 
     setClosePreference: (preference) =>

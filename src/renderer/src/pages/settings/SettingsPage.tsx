@@ -7,6 +7,7 @@ import {
   Brain,
   CalendarClock,
   Flag,
+  FlaskConical,
   CircleDot,
   Cloud,
   Globe,
@@ -62,6 +63,7 @@ import { StoragePanel } from './StoragePanel'
 import { RuntimesPanel } from './RuntimesPanel'
 import { RemoteControlPanel } from './RemoteControlPanel'
 import { SkillsPanel, type SkillsView } from './SkillsPanel'
+import { ToolsPanel } from './ToolsPanel'
 import { ConnectorsPanel, type ConnectorsView } from './ConnectorsPanel'
 import { KnowledgePanel } from './KnowledgePanel'
 import { SpecialistsPanel, type SpecialistsView } from './SpecialistsPanel'
@@ -195,6 +197,12 @@ const buildSettingsGroups = (t: (key: TranslationKey) => string): ReadonlyArray<
         label: t('settings.skills'),
         Icon: ScrollText,
         keywords: ['skill', 'plugin', 'extension', '技能', '插件']
+      },
+      {
+        id: 'tools',
+        label: t('settings.tools'),
+        Icon: FlaskConical,
+        keywords: ['tool', 'mcp', 'chemistry', 'rdkit', '工具', '化学']
       },
       {
         id: 'connectors',
@@ -1402,6 +1410,8 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
                   ) : (
                     <ConnectorsPanel onNavigate={navigateConnectors} />
                   )
+                ) : activePanel === 'tools' ? (
+                  <ToolsPanel />
                 ) : activePanel === 'compute' ? (
                   computeView.kind === 'add' ? (
                     <ComputeAddForm

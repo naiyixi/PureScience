@@ -434,6 +434,10 @@ export const DEFAULT_NOTIFICATIONS_ENABLED = true
 // app-owned import MCP server and its prompt/attachment guidance from subsequent conversations.
 export const DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED = true
 
+// The RDKit-backed chemistry tools are opt-out. When the switch is off, sessions are not handed the
+// chemistry MCP server at all, so the agent sees no chemistry tools instead of tools that fail on call.
+export const DEFAULT_CHEMISTRY_TOOLS_ENABLED = true
+
 const REASONING_EFFORTS: readonly ReasoningEffort[] = [
   'default',
   'low',
@@ -580,6 +584,8 @@ export type SettingsSnapshot = {
   notificationsEnabled: boolean
   // Whether conversations may detect attached Skill packages and request an app-owned import flow.
   conversationSkillImportEnabled: boolean
+  // Whether sessions get the app-owned chemistry MCP server (RDKit descriptors, substructure, similarity).
+  chemistryToolsEnabled: boolean
   // Saved Windows titlebar-close behavior. Undefined means ask every time.
   closePreference?: CloseActionPreference
   // The selected built-in app-icon look for non-macOS windows and the Windows tray. Defaults to 'light'.
@@ -623,6 +629,10 @@ export type SetNotificationsEnabledRequest = {
 }
 
 export type SetConversationSkillImportEnabledRequest = {
+  enabled: boolean
+}
+
+export type SetChemistryToolsEnabledRequest = {
   enabled: boolean
 }
 

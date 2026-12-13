@@ -133,6 +133,17 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.skills': 'Compétences',
   'settings.memory': 'Mémoire',
   'settings.credentials': 'Identifiants',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'Outils',
+  'settings.builtinTools': "Serveurs d'outils intégrés",
+  'settings.builtinToolsDescription':
+    "Serveurs d'outils que l'application elle-même fournit à chaque conversation.",
+  'settings.chemistryTools': 'Outils de chimie',
+  'settings.chemistryToolsDescription':
+    "Descripteurs moléculaires, correspondance de sous-structures et recherche par similarité, calculés localement avec RDKit dans l'environnement Python de l'application. Désactivé, les nouvelles conversations ne reçoivent plus ces outils.",
+  'settings.toggleChemistryTools': 'Activer ou désactiver les outils de chimie',
+  'settings.builtinToolsAppliesToNextSession':
+    "Les changements s'appliquent aux conversations démarrées après le basculement. Une réponse en cours garde les outils avec lesquels elle a commencé.",
   'settings.connectors': 'Connecteurs',
   'settings.specialists': 'Spécialistes',
   'settings.compute': 'Calcul',
@@ -2798,6 +2809,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Impossible d’enregistrer la préférence de notification. Réessayez.',
   'settings.saveFailedConversationSkillImport':
     'Impossible d’enregistrer la préférence d’import de compétences. Réessayez.',
+  'settings.saveFailedChemistryTools': 'Impossible de modifier les outils de chimie.',
   'settings.saveFailedClosePreference':
     'Impossible d’enregistrer la préférence de fermeture de fenêtre. Réessayez.',
   'settings.saveFailedUseIntent':

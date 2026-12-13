@@ -132,6 +132,16 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skills': '스킬',
   'settings.memory': '메모리',
   'settings.credentials': '자격 증명',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': '도구',
+  'settings.builtinTools': '내장 도구 서버',
+  'settings.builtinToolsDescription': '앱이 모든 대화에 직접 제공하는 도구 서버입니다.',
+  'settings.chemistryTools': '화학 도구',
+  'settings.chemistryToolsDescription':
+    '분자 기술자, 부분 구조 일치, 유사도 검색을 앱에 내장된 Python 환경의 RDKit으로 로컬에서 계산합니다. 끄면 새 대화에는 이 도구가 제공되지 않습니다.',
+  'settings.toggleChemistryTools': '화학 도구 전환',
+  'settings.builtinToolsAppliesToNextSession':
+    '변경은 전환 후 시작되는 대화에 적용됩니다. 진행 중인 응답은 시작할 때 받은 도구를 그대로 사용합니다.',
   'settings.connectors': '커넥터',
   'settings.specialists': '전문가',
   'settings.compute': '컴퓨팅',
@@ -2677,6 +2687,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.saveFailedNotifications': '알림 환경설정을 저장하지 못했습니다. 다시 시도하세요.',
   'settings.saveFailedConversationSkillImport':
     '대화 스킬 가져오기 환경설정을 저장하지 못했습니다. 다시 시도하세요.',
+  'settings.saveFailedChemistryTools': '화학 도구를 변경하지 못했습니다.',
   'settings.saveFailedClosePreference': '창 닫기 환경설정을 저장하지 못했습니다. 다시 시도하세요.',
   'settings.saveFailedUseIntent': '라이선스 스킬 사용 의향을 저장하지 못했습니다. 다시 시도하세요.',
   'settings.saveFailedAppIcon': '앱 아이콘 환경설정을 저장하지 못했습니다. 다시 시도하세요.',

@@ -35,6 +35,7 @@ describe('SettingsPreferencesModule', () => {
       notificationsEnabled: true,
       builtinAgent: { enabled: false, percent: 100 },
       conversationSkillImportEnabled: true,
+      chemistryToolsEnabled: true,
       appIconVariant: 'light',
       defaultPermissionProfile: 'ask'
     })
@@ -64,6 +65,7 @@ describe('SettingsPreferencesModule', () => {
       notificationsEnabled: false,
       builtinAgent: { enabled: false, percent: 100 },
       conversationSkillImportEnabled: false,
+      chemistryToolsEnabled: true,
       closePreference: 'quit',
       appIconVariant: 'dark',
       defaultPermissionProfile: 'auto'

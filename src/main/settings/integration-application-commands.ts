@@ -11,9 +11,13 @@ import {
 import { canSatisfyHumanApproval, type CallerContext } from '../caller-context'
 import type { ApprovalBroker } from '../connectors/approval-broker'
 import type { SkillImportApprovalBroker } from '../skills/conversation-import'
-import { readConversationSkillImportEnabled } from './transport-validation'
+import {
+  readChemistryToolsEnabled,
+  readConversationSkillImportEnabled
+} from './transport-validation'
 import type { ConnectorSettingsWorkflows } from './workflows/connectors'
 import type { SkillSettingsWorkflows } from './workflows/skills'
+import type { ToolSettingsWorkflows } from './workflows/tools'
 
 type SkillIntegrationWorkflows = Pick<
   SkillSettingsWorkflows,
@@ -27,6 +31,8 @@ type SkillIntegrationWorkflows = Pick<
   | 'importSkillZip'
   | 'importSkillZipBatch'
 >
+
+type ToolIntegrationWorkflows = Pick<ToolSettingsWorkflows, 'setChemistryToolsEnabled'>
 
 type ConnectorIntegrationWorkflows = Pick<
   ConnectorSettingsWorkflows,
@@ -69,6 +75,11 @@ const settingsIntegrationApplicationCommands = Object.freeze({
     OwnerArgs<SkillIntegrationWorkflows, 'setConversationSkillImportEnabled'>,
     OwnerResult<SkillIntegrationWorkflows, 'setConversationSkillImportEnabled'>
   >('settings:set-conversation-skill-import-enabled'),
+  setChemistryToolsEnabled: defineApplicationCommand<
+    'settings:set-chemistry-tools-enabled',
+    OwnerArgs<ToolIntegrationWorkflows, 'setChemistryToolsEnabled'>,
+    OwnerResult<ToolIntegrationWorkflows, 'setChemistryToolsEnabled'>
+  >('settings:set-chemistry-tools-enabled'),
   setSkillEnabled: defineApplicationCommand<
     'settings:set-skill-enabled',
     OwnerArgs<SkillIntegrationWorkflows, 'setSkillEnabled'>,
@@ -203,6 +214,10 @@ const settingsSkillApplicationCommandGroup = defineApplicationCommandGroup('sett
   settingsIntegrationApplicationCommands.importSkillZipBatch
 ] as const)
 
+const settingsToolApplicationCommandGroup = defineApplicationCommandGroup('settings-tools', [
+  settingsIntegrationApplicationCommands.setChemistryToolsEnabled
+] as const)
+
 const settingsConnectorApplicationCommandGroup = defineApplicationCommandGroup(
   'settings-connectors',
   [
@@ -233,6 +248,7 @@ const settingsApprovalApplicationCommandGroup = defineApplicationCommandGroup(
 
 type IntegrationSettingsApplicationCommandDependencies = Readonly<{
   skills: SkillIntegrationWorkflows
+  tools: ToolIntegrationWorkflows
   connectors: ConnectorIntegrationWorkflows
   connectorApprovals: Pick<ApprovalBroker, 'respond'>
   skillImportApprovals: Pick<SkillImportApprovalBroker, 'respond' | 'replayPending'>
@@ -245,6 +261,12 @@ const registerIntegrationSettingsApplicationCommands = (
   const scope = registrar.createScope()
 
   try {
+    scope.registerGroup(settingsToolApplicationCommandGroup, {
+      'settings:set-chemistry-tools-enabled': ({ args }) =>
+        dependencies.tools.setChemistryToolsEnabled({
+          enabled: readChemistryToolsEnabled(args[0])
+        })
+    })
     scope.registerGroup(settingsSkillApplicationCommandGroup, {
       'settings:set-conversation-skill-import-enabled': ({ args }) =>
         dependencies.skills.setConversationSkillImportEnabled({
@@ -321,7 +343,8 @@ export {
   settingsApprovalApplicationCommandGroup,
   settingsConnectorApplicationCommandGroup,
   settingsIntegrationApplicationCommands,
-  settingsSkillApplicationCommandGroup
+  settingsSkillApplicationCommandGroup,
+  settingsToolApplicationCommandGroup
 }
 export type {
   ConnectorIntegrationWorkflows,

@@ -6,6 +6,7 @@ export const SETTINGS_WRITE_ERROR_KEYS = {
   notifications: 'settings.saveFailedNotifications',
   builtinAgent: 'settings.saveFailedBuiltinAgent',
   conversationSkillImport: 'settings.saveFailedConversationSkillImport',
+  chemistryTools: 'settings.saveFailedChemistryTools',
   closePreference: 'settings.saveFailedClosePreference',
   useIntent: 'settings.saveFailedUseIntent',
   appIcon: 'settings.saveFailedAppIcon',

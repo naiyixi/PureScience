@@ -36,6 +36,7 @@ type SettingsApi = {
   setReasoningEffort: ReturnType<typeof vi.fn>
   setNotificationsEnabled: ReturnType<typeof vi.fn>
   setConversationSkillImportEnabled: ReturnType<typeof vi.fn>
+  setChemistryToolsEnabled: ReturnType<typeof vi.fn>
   setClosePreference: ReturnType<typeof vi.fn>
   setAppIconVariant: ReturnType<typeof vi.fn>
   setDefaultPermissionProfile: ReturnType<typeof vi.fn>
@@ -104,6 +105,7 @@ const snapshot = (providers: SettingsSnapshot['providers']): SettingsSnapshot =>
   reasoningEffort: 'default',
   notificationsEnabled: true,
   conversationSkillImportEnabled: true,
+  chemistryToolsEnabled: true,
   appIconVariant: 'light'
 })
 
@@ -185,6 +187,11 @@ beforeEach(() => {
       .fn()
       .mockImplementation((request: { enabled: boolean }) =>
         Promise.resolve({ ...snapshot([]), conversationSkillImportEnabled: request.enabled })
+      ),
+    setChemistryToolsEnabled: vi
+      .fn()
+      .mockImplementation((request: { enabled: boolean }) =>
+        Promise.resolve({ ...snapshot([]), chemistryToolsEnabled: request.enabled })
       ),
     setClosePreference: vi
       .fn()
@@ -1955,6 +1962,40 @@ describe('settings store: setConversationSkillImportEnabled', () => {
     await useSettingsStore.getState().load()
 
     expect(useSettingsStore.getState().conversationSkillImportEnabled).toBe(false)
+  })
+})
+
+describe('settings store: setChemistryToolsEnabled', () => {
+  it('forwards the flag to main and caches what main says it stored', async () => {
+    await useSettingsStore.getState().setChemistryToolsEnabled(false)
+
+    expect(api.setChemistryToolsEnabled).toHaveBeenCalledWith({ enabled: false })
+    expect(useSettingsStore.getState().chemistryToolsEnabled).toBe(false)
+  })
+
+  it('leaves the switch alone and exposes a visible failure when main rejects', async () => {
+    // The value describes the tool surface the next session is handed. A rejected write must not move
+    // it, and must not fail silently either — the switch springing back with no explanation is the
+    // failure mode this asserts against.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    api.setChemistryToolsEnabled.mockRejectedValue(new Error('ipc down'))
+
+    await useSettingsStore.getState().setChemistryToolsEnabled(false)
+
+    expect(useSettingsStore.getState().chemistryToolsEnabled).toBe(true)
+    expect(useSettingsStore.getState().settingsWriteError).toBe('settings.saveFailedChemistryTools')
+    expect(consoleError).toHaveBeenCalledWith(
+      'Failed to set chemistry tools enabled',
+      expect.any(Error)
+    )
+  })
+
+  it('load() picks up a disabled switch from the settings snapshot', async () => {
+    api.getSettings.mockResolvedValue({ ...snapshot([]), chemistryToolsEnabled: false })
+
+    await useSettingsStore.getState().load()
+
+    expect(useSettingsStore.getState().chemistryToolsEnabled).toBe(false)
   })
 })
 

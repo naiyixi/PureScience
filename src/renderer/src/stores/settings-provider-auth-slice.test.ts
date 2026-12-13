@@ -76,6 +76,7 @@ const snapshot = (
   reasoningEffort: 'default',
   notificationsEnabled: true,
   conversationSkillImportEnabled: true,
+  chemistryToolsEnabled: true,
   appIconVariant: 'light',
   ...patch
 })

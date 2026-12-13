@@ -74,6 +74,7 @@ const snapshot = (): SettingsSnapshot => ({
   reasoningEffort: 'default',
   notificationsEnabled: true,
   conversationSkillImportEnabled: true,
+  chemistryToolsEnabled: true,
   appIconVariant: 'light'
 })
 
@@ -81,7 +82,8 @@ const preflight = (): Preflight => ({
   claudeReady: false,
   opencodeReady: false,
   codebuddyReady: false,
-  hermesReady: false, deepseekHarnessReady: false,
+  hermesReady: false,
+  deepseekHarnessReady: false,
   codexReady: false,
   agentFrameworkId: 'claude-code',
   agentReady: false,

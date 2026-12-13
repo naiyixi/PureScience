@@ -64,6 +64,7 @@ import {
   type SetClosePreferenceRequest,
   type SetDefaultPermissionProfileRequest,
   type SetConversationSkillImportEnabledRequest,
+  type SetChemistryToolsEnabledRequest,
   type SetNotificationsEnabledRequest,
   type SetReasoningEffortRequest,
   type SetSkillEnabledRequest,
@@ -92,6 +93,7 @@ import {
   readClosePreference,
   readDefaultPermissionProfile,
   readConversationSkillImportEnabled,
+  readChemistryToolsEnabled,
   readIsolatedClaudeToken,
   readNotificationsEnabled,
   readReasoningEffort,
@@ -273,6 +275,14 @@ const registerSettingsIpcHandlers = ({
       const enabled = readConversationSkillImportEnabled(request)
       log.info('set conversation Skill import enabled requested', { enabled })
       return workflows.skills.setConversationSkillImportEnabled({ enabled })
+    }
+  )
+  ipcMainHandle(
+    'settings:set-chemistry-tools-enabled',
+    async (_event, request: SetChemistryToolsEnabledRequest) => {
+      const enabled = readChemistryToolsEnabled(request)
+      log.info('set chemistry tools enabled requested', { enabled })
+      return workflows.tools.setChemistryToolsEnabled({ enabled })
     }
   )
   ipcMainHandle(

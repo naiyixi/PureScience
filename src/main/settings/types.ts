@@ -180,6 +180,8 @@ export type StoredSettings = {
   notificationsEnabled?: boolean
   // Conversation-driven Skill package import. Absent means enabled.
   conversationSkillImportEnabled?: boolean
+  // App-owned chemistry (RDKit) MCP server. Absent means enabled.
+  chemistryToolsEnabled?: boolean
   // Windows titlebar-close behavior. Absent means ask every time.
   closePreference?: CloseActionPreference
   // Selected built-in app-icon look. Absent means the default ('light').

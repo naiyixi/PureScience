@@ -3,6 +3,7 @@ import { create, type StoreApi } from 'zustand'
 import type { OfficialVendorId } from '../../../shared/provider-registry'
 import {
   DEFAULT_APP_ICON_VARIANT,
+  DEFAULT_CHEMISTRY_TOOLS_ENABLED,
   DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
   DEFAULT_NOTIFICATIONS_ENABLED,
   DEFAULT_REASONING_EFFORT,
@@ -127,6 +128,8 @@ type SettingsStoreData = RuntimeSetupState &
     builtinAgent: BuiltinAgentPreference
     // Whether conversations receive the app-owned Skill package import tool and instructions.
     conversationSkillImportEnabled: boolean
+    // Whether sessions are handed the app-owned chemistry (RDKit) MCP server.
+    chemistryToolsEnabled: boolean
     // Saved Windows titlebar-close behavior. Undefined means ask every time.
     closePreference: CloseActionPreference | undefined
     // Selected built-in app-icon look, applied to the window and dock/taskbar. Defaults to 'light'.
@@ -194,6 +197,7 @@ export const createInitialSettingsState = (): SettingsStoreData => ({
   notificationsEnabled: DEFAULT_NOTIFICATIONS_ENABLED,
   builtinAgent: DEFAULT_BUILTIN_AGENT,
   conversationSkillImportEnabled: DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
+  chemistryToolsEnabled: DEFAULT_CHEMISTRY_TOOLS_ENABLED,
   closePreference: undefined,
   useIntent: undefined,
   appIconVariant: DEFAULT_APP_ICON_VARIANT,
@@ -222,6 +226,8 @@ const applySnapshot = (snapshot: SettingsSnapshot): Partial<SettingsStoreData> =
   builtinAgent: normalizeBuiltinAgent(snapshot.builtinAgent),
   conversationSkillImportEnabled:
     snapshot.conversationSkillImportEnabled ?? DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
+  // Same defensive default as above: chemistry is on unless a value says otherwise.
+  chemistryToolsEnabled: snapshot.chemistryToolsEnabled ?? DEFAULT_CHEMISTRY_TOOLS_ENABLED,
   closePreference: snapshot.closePreference,
   useIntent: snapshot.useIntent,
   appIconVariant: snapshot.appIconVariant ?? DEFAULT_APP_ICON_VARIANT,

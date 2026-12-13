@@ -134,6 +134,16 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.skills': 'スキル',
   'settings.memory': 'メモリ',
   'settings.credentials': '認証情報',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': 'ツール',
+  'settings.builtinTools': '組み込みツールサーバー',
+  'settings.builtinToolsDescription': 'アプリ自身が各会話に渡すツールサーバーです。',
+  'settings.chemistryTools': '化学ツール',
+  'settings.chemistryToolsDescription':
+    '分子記述子、部分構造の照合、類似度検索を、アプリ内蔵の Python 環境の RDKit でローカルに計算します。オフにすると、新しい会話にはこれらのツールが渡されません。',
+  'settings.toggleChemistryTools': '化学ツールの切り替え',
+  'settings.builtinToolsAppliesToNextSession':
+    '変更は切り替え後に始まる会話に適用されます。進行中の応答は開始時に受け取ったツールをそのまま使います。',
   'settings.connectors': 'コネクタ',
   'settings.specialists': 'スペシャリスト',
   'settings.compute': 'コンピュート',
@@ -2717,6 +2727,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.saveFailedNotifications': '通知設定を保存できませんでした。再試行してください。',
   'settings.saveFailedConversationSkillImport':
     '会話スキル取り込み設定を保存できませんでした。再試行してください。',
+  'settings.saveFailedChemistryTools': '化学ツールを変更できませんでした。',
   'settings.saveFailedClosePreference':
     'ウィンドウを閉じるときの設定を保存できませんでした。再試行してください。',
   'settings.saveFailedUseIntent':

@@ -1,5 +1,6 @@
 import {
   DEFAULT_APP_ICON_VARIANT,
+  DEFAULT_CHEMISTRY_TOOLS_ENABLED,
   DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
   DEFAULT_NOTIFICATIONS_ENABLED,
   DEFAULT_REASONING_EFFORT,
@@ -36,6 +37,7 @@ const toSettingsPreferencesSnapshot = (settings: StoredSettings): SettingsPrefer
   builtinAgent: settings.builtinAgent ?? DEFAULT_BUILTIN_AGENT,
   conversationSkillImportEnabled:
     settings.conversationSkillImportEnabled ?? DEFAULT_CONVERSATION_SKILL_IMPORT_ENABLED,
+  chemistryToolsEnabled: settings.chemistryToolsEnabled ?? DEFAULT_CHEMISTRY_TOOLS_ENABLED,
   ...(settings.closePreference === undefined ? {} : { closePreference: settings.closePreference }),
   appIconVariant: settings.appIconVariant ?? DEFAULT_APP_ICON_VARIANT,
   ...(settings.uiLanguage === undefined ? {} : { uiLanguage: settings.uiLanguage }),
@@ -94,6 +96,10 @@ class SettingsPreferencesModule implements SettingsPreferences {
     return toSettingsPreferencesSnapshot(
       await this.repository.setConversationSkillImportEnabled(enabled)
     )
+  }
+
+  async setChemistryToolsEnabled(enabled: boolean): Promise<SettingsPreferencesSnapshot> {
+    return toSettingsPreferencesSnapshot(await this.repository.setChemistryToolsEnabled(enabled))
   }
 
   async setClosePreference(

@@ -1166,6 +1166,7 @@ export const zh = {
   'settings.toggleBuiltinAgent': '切换内置运行时',
   'settings.saveFailedBuiltinAgent': '内置运行时设置没保存成功，请再试一次。',
   'settings.saveFailedConversationSkillImport': '保存对话技能导入偏好失败，请重试。',
+  'settings.saveFailedChemistryTools': '没能改动化学工具开关。',
   'settings.saveFailedClosePreference': '保存窗口关闭偏好失败，请重试。',
   'settings.saveFailedUseIntent': '保存授权技能使用意向失败，请重试。',
   'settings.saveFailedAppIcon': '保存应用图标偏好失败，请重试。',
@@ -1197,6 +1198,16 @@ export const zh = {
   'settings.capabilities': '能力',
   'settings.workspace': '工作区',
   'settings.remoteAccess': '远程访问',
+  // settings — tools panel (app-owned MCP servers)
+  'settings.tools': '工具',
+  'settings.builtinTools': '内置工具服务器',
+  'settings.builtinToolsDescription': '应用自己交给每个会话的工具服务器。',
+  'settings.chemistryTools': '化学工具',
+  'settings.chemistryToolsDescription':
+    '分子描述符、子结构匹配、相似度检索，全部在本机由应用自带 Python 环境里的 RDKit 计算。关闭后，新建的会话不再带这些工具。',
+  'settings.toggleChemistryTools': '开关化学工具',
+  'settings.builtinToolsAppliesToNextSession':
+    '改动对之后新开的会话生效；正在进行的回复仍沿用开场时拿到的工具。',
   'settings.connectors': '连接器',
   'settings.specialists': '专才',
   'settings.compute': '计算',

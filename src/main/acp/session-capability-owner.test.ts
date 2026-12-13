@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { claudeCodeFramework, codexFramework, opencodeFramework } from '../agent-framework'
+import { writeChemistryToolsSwitch } from '../chemistry/tools-switch'
 import type { AgentMcpHttpHost } from './mcp-http-host'
 import {
   AcpSessionCapabilityOwner,
@@ -155,6 +156,49 @@ describe('ACP session capability owner', () => {
     ])
     provision.commit('session-1')
     owner.revokeSession('session-1')
+  })
+
+  it('drops the chemistry server when the Tools switch is off, and restores it when back on', async () => {
+    // The window toggle retires the runtime generation; this is the read that generation performs. If
+    // this only looked at the composed option, turning the switch off would need an app restart — which
+    // is exactly what the first real-window run showed before this gate existed.
+    const owner = createOwner({
+      artifacts: undefined,
+      notebook: undefined,
+      skillImport: undefined,
+      chemistry: {
+        mcpEntryPath: '/app/main.js',
+        pythonPath: '/runtime/envs/default-python/bin/python3'
+      }
+    })
+    const provisionSession = (): ReturnType<typeof owner.provision> =>
+      owner.provision({
+        stableAppSessionId: 'session-1',
+        framework: opencodeFramework,
+        nativeMcpEnabled: true,
+        bridgeMcpAliasesEnabled: false,
+        policy: CURRENT_PRIMARY_SESSION_CAPABILITY_POLICY,
+        sessionCwd: '/workspace',
+        projectName: 'project-1'
+      })
+
+    writeChemistryToolsSwitch(false)
+    try {
+      const off = await provisionSession()
+      expect(off.descriptor.capabilities).not.toContain('chemistry')
+      expect(off.mcpServers.map((server) => server.name)).not.toContain('purescience_chemistry')
+      off.commit('session-1')
+      owner.revokeSession('session-1')
+
+      writeChemistryToolsSwitch(true)
+      const on = await provisionSession()
+      expect(on.descriptor.capabilities).toEqual(['chemistry'])
+      expect(on.descriptor.canonicalMcpServerNames).toEqual(['purescience_chemistry'])
+      on.commit('session-1')
+      owner.revokeSession('session-1')
+    } finally {
+      writeChemistryToolsSwitch(true)
+    }
   })
 
   it('aliases a provisional Plan capability to the stable app Session on commit', async () => {

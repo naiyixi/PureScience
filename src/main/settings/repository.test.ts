@@ -392,6 +392,30 @@ describe('settings repository', () => {
     expect(sanitizeSettings({}).conversationSkillImportEnabled).toBeUndefined()
   })
 
+  it('persists the chemistry tools preference across a sanitized read and a reload', async () => {
+    const root = await createStorageRoot()
+    const repository = new SettingsRepository(root)
+
+    await repository.setChemistryToolsEnabled(false)
+
+    expect((await repository.getSettings()).chemistryToolsEnabled).toBe(false)
+    expect((await new SettingsRepository(root).getSettings()).chemistryToolsEnabled).toBe(false)
+  })
+
+  it.each([true, false])('keeps the %s chemistry tools preference on load', (enabled) => {
+    expect(sanitizeSettings({ chemistryToolsEnabled: enabled }).chemistryToolsEnabled).toBe(enabled)
+  })
+
+  it('drops a non-boolean chemistry tools preference on load', () => {
+    // A switch that reaches the runtime must not read `'false'` or `0` as a value at all: the only
+    // way to say "off" is the boolean.
+    expect(
+      sanitizeSettings({ chemistryToolsEnabled: 'false' }).chemistryToolsEnabled
+    ).toBeUndefined()
+    expect(sanitizeSettings({ chemistryToolsEnabled: 0 }).chemistryToolsEnabled).toBeUndefined()
+    expect(sanitizeSettings({}).chemistryToolsEnabled).toBeUndefined()
+  })
+
   it('persists, sanitizes, and clears the close action preference', async () => {
     const root = await createStorageRoot()
     const repository = new SettingsRepository(root)
