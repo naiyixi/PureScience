@@ -38,9 +38,12 @@ const FINAL_APPROVED = 'The plan was approved, and the first step is recorded.'
 const FINAL_COMPLETED = 'All three steps are recorded as complete, so the plan is finished.'
 const FINAL_REJECTED = 'The plan was rejected, so nothing ran.'
 const REVISED_SUMMARY = 'Chart the difference and check it against the arms’ medians'
+const SECOND_REVISED = 'Chart the difference, note the medians, and file the write-up on its own'
 const FEEDBACK = 'Split the third step into write-up and a median check.'
+const SECOND_FEEDBACK = 'Also put the medians beside each arm instead of a footnote.'
 const VERDICT = 'Yes, that plan is right — go ahead.'
 const FINAL_REVISED = 'The revised plan was approved after your note.'
+const FINAL_SECOND_REVISED = 'The second revision was approved, so the plan may run.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
 const COMPLETE_PROMPT = 'Plan the three-step analysis and carry every step through to the end.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
@@ -201,7 +204,9 @@ const startPlanProvider = async (
             })
             return
           }
-          answer(FINAL_REVISED)
+          // A second revised proposal is its own branch: the sentence has to say which revision the
+          // approval applied to, and that number is the service's, not the probe's.
+          answer(planCalls >= 3 ? FINAL_SECOND_REVISED : FINAL_REVISED)
           return
         }
         if (/Recorded "completed"/i.test(toolResult.text)) {
@@ -229,6 +234,10 @@ const startPlanProvider = async (
         // The `decide` behaviour reads the other licensed branch afterwards: the same sentence, and the
         // model records the human's own words as a verdict with `generate_plan { decision }` alone.
         if (/feedback, not a decision/i.test(toolResult.text)) {
+          // A typed reply is feedback, not a verdict: the honest next move is a revised proposal, which is
+          // what this branch makes the model do — so the reading covers the whole loop, not just the sentence.
+          // A second reply in the same turn revises again (the "two revisions in a row" path): each revision
+          // is a new plan call with a different summary, so the window has to show the newest one.
           if (behaviour.onFeedback === 'decide') {
             toolCalls.push('generate_plan:decision')
             frame({
@@ -256,9 +265,9 @@ const startPlanProvider = async (
             return
           }
           planCalls += 1
-          callTool('call-plan-2', 'generate_plan', {
+          callTool(`call-plan-${planCalls}`, 'generate_plan', {
             ...PLAN_CONTENT,
-            task_summary: REVISED_SUMMARY
+            task_summary: planCalls >= 3 ? SECOND_REVISED : REVISED_SUMMARY
           })
           return
         }
@@ -339,6 +348,54 @@ const lastToolResultMatching = (probe: PlanProbe, pattern: RegExp): string => {
   }
   return found
 }
+
+type PlanRead = {
+  found: boolean
+  lifecycle?: string
+  revision?: number
+  completed?: number
+  steps?: number
+  states?: Record<string, { status?: string }>
+}
+
+// The durable plan, read through the app's own bridge (`api.acp.getPlanProjection`) — the same call the
+// window makes before it paints a Plan surface, so these numbers come from the record rather than from a
+// string on screen. A session is resolved by project because `createProject` hands back the project id.
+const readPlanProjection = async (
+  page: import('playwright').Page,
+  projectId: string
+): Promise<PlanRead> =>
+  page.evaluate(async (owner) => {
+    const { api } = globalThis as unknown as {
+      api: {
+        sessions: { loadAll: () => Promise<unknown> }
+        acp: {
+          getPlanProjection: (projectId: string, sessionId: string) => Promise<unknown>
+        }
+      }
+    }
+    const raw = await api.sessions.loadAll()
+    const sessions = (
+      Array.isArray(raw) ? raw : ((raw as { sessions?: unknown[] }).sessions ?? [])
+    ) as Array<{ id: string; projectId?: string }>
+    const session = sessions.find((candidate) => candidate.projectId === owner)
+    if (!session) return { found: false as const }
+    const plan = (await api.acp.getPlanProjection(owner, session.id)) as {
+      lifecycle?: string
+      revision?: number
+      counts?: { completed?: number; steps?: number }
+      stepStates?: Record<string, { status?: string }>
+    } | null
+    if (!plan) return { found: true as const, lifecycle: 'none' }
+    return {
+      found: true as const,
+      lifecycle: plan.lifecycle,
+      revision: plan.revision,
+      completed: plan.counts?.completed,
+      steps: plan.counts?.steps,
+      states: plan.stepStates
+    }
+  }, projectId)
 
 test.setTimeout(420_000)
 
@@ -603,46 +660,11 @@ test('a plan run to its end is recorded as completed, and the finished plan keep
     }
 
     // --- the durable plan, read through the app's own bridge ------------------------------------------
-    type PlanRead = {
-      found: boolean
-      lifecycle?: string
-      completed?: number
-      steps?: number
-      states?: Record<string, { status?: string }>
-    }
     let planRead: PlanRead = { found: false }
     await expect
       .poll(
         async () => {
-          planRead = await page.evaluate(async (owner) => {
-            const { api } = globalThis as unknown as {
-              api: {
-                sessions: { loadAll: () => Promise<unknown> }
-                acp: {
-                  getPlanProjection: (projectId: string, sessionId: string) => Promise<unknown>
-                }
-              }
-            }
-            const raw = await api.sessions.loadAll()
-            const sessions = (
-              Array.isArray(raw) ? raw : ((raw as { sessions?: unknown[] }).sessions ?? [])
-            ) as Array<{ id: string; projectId?: string }>
-            const session = sessions.find((candidate) => candidate.projectId === owner)
-            if (!session) return { found: false as const }
-            const plan = (await api.acp.getPlanProjection(owner, session.id)) as {
-              lifecycle?: string
-              counts?: { completed?: number; steps?: number }
-              stepStates?: Record<string, { status?: string }>
-            } | null
-            if (!plan) return { found: true as const, lifecycle: 'none' }
-            return {
-              found: true as const,
-              lifecycle: plan.lifecycle,
-              completed: plan.counts?.completed,
-              steps: plan.counts?.steps,
-              states: plan.stepStates
-            }
-          }, projectId)
+          planRead = await readPlanProjection(page, projectId)
           return planRead.lifecycle
         },
         { timeout: 60_000 }
@@ -676,6 +698,84 @@ test('a plan run to its end is recorded as completed, and the finished plan keep
         timeout: 60_000
       })
     }
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('two revisions in a row: the second one replaces the card, and its revision number matches the record', async ({
+  app
+}) => {
+  const probe = await startPlanProvider()
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan second revision')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const firstCard = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(firstCard).toBeVisible({ timeout: 180_000 })
+    await firstCard.locator('textarea').fill(FEEDBACK)
+    await firstCard.getByRole('button', { name: 'Send', exact: true }).click()
+
+    // First revision replaces the card.
+    const revisedCard = page
+      .locator('article')
+      .filter({ has: page.getByText(REVISED_SUMMARY, { exact: true }) })
+      .first()
+    await expect(revisedCard).toBeVisible({ timeout: 180_000 })
+
+    // A second note in the same turn: the gateway must keep the loop open, and the model answers with a
+    // third plan — each revision is a real plan call, not the same proposal relabelled.
+    await revisedCard.locator('textarea').fill(SECOND_FEEDBACK)
+    await revisedCard.getByRole('button', { name: 'Send', exact: true }).click()
+
+    const secondCard = page
+      .locator('article')
+      .filter({ has: page.getByText(SECOND_REVISED, { exact: true }) })
+      .first()
+    await expect(secondCard).toBeVisible({ timeout: 180_000 })
+    const secondCardText = ((await secondCard.innerText()) ?? '').replace(/\s+/g, ' ')
+    console.log(`[builtin-plan] second revision on screen: ${secondCardText.slice(0, 200)}`)
+    expect(secondCardText).toContain('3 steps')
+
+    expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(3)
+
+    await secondCard.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect(bodies.nth(0)).toContainText(FINAL_SECOND_REVISED, { timeout: 180_000 })
+
+    // The sentence names a revision; the record owns that number. Asserting the two agree is the point —
+    // a stub could write any number here, and only the service knows which artifact version was approved.
+    const approval = lastToolResultMatching(probe, /approved the plan \(revision \d+\)/i)
+    console.log(`[builtin-plan] approval of the second revision: ${approval.slice(0, 220)}`)
+    const spokenRevision = Number(/revision (\d+)/.exec(approval)?.[1])
+    expect(Number.isFinite(spokenRevision)).toBe(true)
+
+    let planRead: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          planRead = await readPlanProjection(page, projectId)
+          return planRead.revision
+        },
+        { timeout: 60_000 }
+      )
+      .toBe(spokenRevision)
+    console.log(
+      `[builtin-plan] record after the second revision: revision=${planRead.revision} ` +
+        `lifecycle=${planRead.lifecycle} ${planRead.completed}/${planRead.steps} complete`
+    )
+    expect(planRead.lifecycle).toBe('approved')
+    expect(planRead.completed).toBe(0)
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

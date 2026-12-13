@@ -98,10 +98,28 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 产品口径而不是巧合 —— `isPlanProgressVisible` 只对 `approved` / `in_progress` / `interrupted` 挂条，计划做完就把
 条收掉，改由 `View plan` 承担“回头看”的入口（同一条 `plan-progress.ts` 注释写明）。
 
-## 六 边界（具名，未做就是未做）
+## 六 第六例：连提两轮修订（同日补上，`6 passed / 1.8 m`）
+
+前几例每次只改一轮。这一例在**同一个回合里连提两条意见**，读两件事：第二轮修订会不会把第一轮那张卡替换掉（而不是
+并排挂两张、或干脆不响应），以及批准时模型读到的那句 `revision N` 与持久记录里的 `revision` 是否同一个数。
+
+| 判据 | 读数（本机现取，逐字） |
+| --- | --- |
+| 第一次意见后卡换成第一版修订 | `Plan ready for review Chart the difference and check it against the arms’ medians 1 phase · 1 delegation · 3 steps` |
+| 同一张卡里再提一条意见，卡换成第二版修订 | `Plan ready for review Chart the difference, note the medians, and file the write-up on its own 1 phase · 1 delegation · 3 steps Open Dismiss Approve` |
+| 两轮修订各自是一次真的提案 | `generate_plan` 带内容的调用 **3** 次（初版 + 两版修订），不是同一份改标题 |
+| 批准第二版修订后模型读到什么 | `The user approved the plan (revision 4). 0 of 3 steps are complete. …` |
+| 那句话里的 revision 与持久记录一致 | 经 `api.acp.getPlanProjection` 读回 `revision=4`、`lifecycle=approved`、`0/3 complete`；断言是「两者相等」，不是写死 4 |
+
+**为什么不写死那个 4**：revision 是服务自己的计数（生成、裁决、再生成各占一版），写死等于把实现细节钉进判据；
+断言「模型读到的那句话里的数与记录里的数相等」既证明了这句话不是桩编的，也不怕以后计数规则变化。这一例的 4 与
+第三例的 3 之间差 1，正好是「第二次意见 + 第二次修订」这一段；具体怎么记属于服务的口径，这里只读、不解释成公式。
+
+## 七 边界（具名，未做就是未做）
 
 1. **两条被许可的分支现在都有读数**：打字回话要么被模型拿去做修订版（第三例），要么被它记成裁决（第四例，
-   `generate_plan` 只带 `decision`）。**仍未覆盖**：连提两轮修订（第二份修订版本身）。
+   `generate_plan` 只带 `decision`）；连提两轮修订另有读数（第六例：卡被第二版修订替换、批准句的 revision 与记录相等）。
+   仍未覆盖：修订之后的**拒绝**（第三版被 Dismiss 而不是批准）、以及「先拒绝、再被要求改一版」这条次序。
    另有一条**判据本身的口径**要写明：「这句话算不算一句明确的裁决」是**模型自己的判断**，服务侧只校验「有人的话在前」，
    不做语义判断 —— 所以第四例证明的是「这条支路能通、且不重新提案」，不是「服务能识别裁决」。
 2. **桩的一处修正（读数是它逼出来的，不是产品改动）**：第一趟把「哪份计划被批准」按 `tool_call_id` 判，测试 1 当场红 ——
