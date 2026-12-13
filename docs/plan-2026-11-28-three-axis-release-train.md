@@ -60,7 +60,7 @@
 | 波 | 起止 | 版本 | 主题 | 项 | 认证 |
 | --- | --- | --- | --- | --- | --- |
 | A | 12-02 → 12-13 | **3.2.0** | 可用性收口（先能用，再谈能力） | P1 P2 P3 P4 P24 | 必须 |
-| B | 12-14 → 12-27 | **3.2.1** | 记录可验证收口 | P5 P6 P7 P8 P9 P10 P11 | 必须 |
+| B | 12-14 → 12-27 | **3.2.1** | 记录可验证收口 | P5 P6 P7 P8 P9 P10 P11（＋ N35 限制收窄复核） | 必须 |
 | C | 12-28 → 01-10 | **3.2.2** | 工作台面 | P12 P13 P14 P15 | 必须 |
 | D | 01-11 → 01-31 | **3.2.3** | 宽度与临床 | P16 P17 P18 P19 | 必须 |
 | E | 02-01 → 02-21 | **3.2.4** | 对外交付物（名义 3.0 的真正补足） | P20 P21 P22 P23 | 必须 |
@@ -173,7 +173,8 @@ P4 ✅ 自动化在（指针切换 + 6 小时漂移采样 + 去重 issue）、P2
 | ~~P11-R2~~ | ✅ **2026-12-10 按建议修**：检查侧用记录自带 `content_type` 推比对声明（文本类 → `mode:'text'`，二进制/数值不推）；显式声明仍优先。`reproducibility-service.test.ts` 22 passed（新增「文本自动声明」「PNG 不造比对」两条）。**仍未解**：数值容差须作者声明 | 无（文本类已满足；数值类按设计不推） | 已满足（文本类） |
 | ~~P11-R2a~~ | ✅ **2026-12-11 收口**：production 侧补上 `readReproductionOutputs`（owner + 组合根），复现检查读到并核过摘要的文件落一份副本（`reproduction/<versionId>/…` + `check.json`），full 包携带；真窗口 `artifact-numeric-tolerance.spec.ts` **1 passed (11.0s，终版源码 ×2)** 第五段：包内 `reproduction/<versionId>/numeric-series.csv` 逐字节等于重跑文件、`notes` 不再含 `reproduction-outputs-unavailable`；变异（摘掉端口）⇒ 同 spec 红在该断言。见 `docs/evidence/2026-12-11-p11-r2a-package-carries-reproduction-outputs.md` | 「哪些输出算重跑证据」= 检查真的读到并核过摘要的文件；`reexecute` 自跑路径工作目录跑完即删，仍写未包含 | 已满足 |
 | P16-作业 | K8s / HF Jobs / Ray 各跑一个真作业并回取产物 | 需真集群或免费额度 | 至少 kind/minikube + 本地 Ray 各一条真作业读数 |
-| ~~P10-余~~ | ✅ **2026-12-11 收口**：版本页「比对声明」真入口（`exact bytes / text / numbers` + 相对/绝对容差 + 选重跑产物文件夹，九语种 11 键），声明经 `sanitizeDeclaredComparison` 过形状后进 `declaredComparison`；`artifact-numeric-tolerance.spec.ts` 真窗口 **1 passed (13.1s)**：相对 1e-6 → `within-tolerance` + `largest deviation at #3`，改成 0 → `content-mismatch`。变异（摘掉声明透传）⇒ 同 spec 红。见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` §五 | 无（判据已满足；「应用自己重跑再比数值」仍是具名边界，走 `reexecute:true` 那条分支） |
+| ~~P10-余~~ | ✅ **2026-12-11 收口**：版本页「比对声明」真入口（`exact bytes / text / numbers` + 相对/绝对容差 + 选重跑产物文件夹，九语种 11 键），声明经 `sanitizeDeclaredComparison` 过形状后进 `declaredComparison`；`artifact-numeric-tolerance.spec.ts` 真窗口 **1 passed (13.1s)**：相对 1e-6 → `within-tolerance` + `largest deviation at #3`，改成 0 → `content-mismatch`。变异（摘掉声明透传）⇒ 同 spec 红。见 `docs/evidence/2026-12-10-p10-numeric-tolerance-gap.md` §五 | 无（判据已满足；「应用自己重跑再比数值」仍是具名边界，走 `reexecute:true` 那条分支） | 已满足 |
+| N35-余 | **3.2.1 必须把 N35 的已知限制复核改成 `narrowed`**。3.2.0 那条（`verdict: unchanged`，正文「化学工具只有 MCP 这一条通路，且没有界面开关」）在 3.2.0 发布时是真话，按「补记不回填」的规矩**没有回改**；界面开关已随 3.2.0 之后的提交落地（`053fbb919`，真窗口 `tools-switch.spec.ts` 1 passed：关掉那支路由清单无 `purescience_chemistry`、打开那支有），所以 3.2.1 的复核行不能继续写 `unchanged`，也不能写 `fixed`（HTTP 传输仍只有 parity 证据、开关粒度仍是整机）。见 `docs/evidence/2026-12-12-chemistry-tools-switch.md` | 不改 json 是刻意的：`reviewedAt` 是「上一次复核在哪个版本」，提前改成 3.2.1 等于替还没发生的复核签字 | 3.2.1 发版时 `docs/known-limitations.json` 的 N35 行改成：`limitation` =「化学工具只有 MCP 这一条通路，HTTP 传输只到 parity 级证据；开关粒度是整机（没有按项目/按会话关）」、`verdict` = `narrowed`、`reviewedAt` = `3.2.1`、`note` 记「3.2.1 起有界面开关（设置 → 工具），关掉即不给新会话挂服务器」，`evidence` 补 `path:docs/evidence/2026-12-12-chemistry-tools-switch.md`；判据是 `node scripts/ci/known-limitations.mjs --version 3.2.1` 退出码 0，且 CHANGELOG 的「已知限制复核」块与 json 逐条相同。**这条不会漏**：N35 在台账里仍是 `partial`，`known-limitations.mjs` 对每个非 verified 条目都要求本版复核行，`reviewedAt` 不等于发布版本会直接报 `re-review it for this release` |
 
 ---
 

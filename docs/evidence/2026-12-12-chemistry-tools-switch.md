@@ -72,3 +72,12 @@ Tests  28 passed | 6 skipped
 - HTTP 传输那条通路仍是单测/parity 级证据，真窗口读数走的是 stdio（台账 N35 的原缺口，未变）。
 - 远端（配对浏览器）不能改这个开关，会走 pre-dispatch 拒绝；这是刻意的。
 - 关闭后正在进行的会话不会被追改，见上。
+
+## 下一版怎么记账
+
+`docs/known-limitations.json` 里 N35 现在仍是 **3.2.0 的复核行**（`verdict: unchanged`，正文写着「没有界面
+开关」）——那是 3.2.0 发布时的真话，按「补记不回填」不改。**3.2.1 必须把它改成 `narrowed`**，具体到字段
+的写法与判据已落在排期文档 `docs/plan-2026-11-28-three-axis-release-train.md` §6「N35-余」一行，
+并已在 §2 的波 B 行标注。这条漏不掉：N35 在台账里仍是 `partial`，`scripts/ci/known-limitations.mjs`
+对每个非 verified 条目都要求本版复核行，`reviewedAt` 不等于发布版本会直接报
+`re-review it for this release`。
