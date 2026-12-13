@@ -82,7 +82,10 @@ import type {
   ReviewerSessionResult
 } from './reviewer-session-owner'
 import type { ArtifactTurnOwner } from './artifact-turn-owner'
-import type { AcpSessionInteractionOwner } from './session-interaction-owner'
+import type {
+  AcpPromptSessionInteractionScope,
+  AcpSessionInteractionOwner
+} from './session-interaction-owner'
 import type { AcpSessionRegistry } from './session-registry'
 import type {
   AcpConnectionResourceOwner,
@@ -186,6 +189,13 @@ type AcpRuntimeOptions = {
       toolKind?: AcpPermissionRequest['toolKind']
       rawInput: unknown
     }) => Promise<boolean>
+    // The Session Plan capability, bound to this session. A built-in turn runs inside the same runtime as an
+    // ACP turn, so it uses the same plan service — the projection, the approval card and the durable record
+    // are the ones the ACP path already publishes, not a second plan surface.
+    planCommand?: (input: {
+      operation: 'generate' | 'approve' | 'reject' | 'updateStepStatus'
+      input?: unknown
+    }) => Promise<unknown>
   }) => Promise<BuiltinTurnAgent | undefined>
   // Whether this session belongs to the built-in runtime, asked once at creation time so the record the
   // renderer persists says which runtime ran it. Same predicate as `builtinTurn`; kept separate because
@@ -556,6 +566,10 @@ class AcpRuntime {
   private readonly artifactOptions: AcpRuntimeArtifactOptions | undefined
   private readonly artifactTurns: ArtifactTurnOwner | undefined
   private readonly sessionPlanWorkflow: AcpRuntimePlanWorkflow
+  // Whether a Plan service exists at all. Asked once at construction because it decides whether the
+  // built-in turn may offer the Plan tools: a tool whose only answer is "the Plan capability is not
+  // configured" costs the model a turn and teaches it nothing.
+  private readonly planConfigured: boolean
   private readonly contextCompactionWorkflow: AcpContextCompactionWorkflow
   private readonly promptTurnWorkflow: AcpPromptTurnWorkflow
   private readonly connectionClose: AcpConnectionCloseWorkflow
@@ -600,6 +614,9 @@ class AcpRuntime {
     this.reviewerSessions = session.reviewerSessions
     this.sessionUpdateProjector = session.sessionUpdateProjector
     this.sessionPlanWorkflow = composeAcpRuntimePlanWorkflow(options, base, session)
+    // Read from the composed owners, not from `options.plan`: the service is only built when artifacts and
+    // their provenance are wired too, so `options.plan` alone would over-promise.
+    this.planConfigured = base.planService !== undefined
     const prompt = composeAcpRuntimePromptOwners(options, base, session, {
       plan: this.sessionPlanWorkflow.prompt,
       reload: {
@@ -1155,6 +1172,22 @@ class AcpRuntime {
     // and kept here for the stop control. Without it a stop has no handle: measured on 2026-12-02, the
     // stop control on a built-in session was a no-op and the reply kept streaming.
     const builtinToken = new CancellationToken()
+    // The Plan service, bound to this session. Bound here rather than inside the factory: the service keys
+    // everything by (projectId, sessionId), and the factory would have to re-derive both. Only a built-in
+    // turn gets it — the turn is what the plan needs, so a token without a turn would have no owner.
+    const builtinPlanCommand =
+      this.options.builtinTurn && this.planConfigured
+        ? (input: {
+            operation: 'generate' | 'approve' | 'reject' | 'updateStepStatus'
+            input?: unknown
+          }): Promise<unknown> =>
+            this.sessionPlanWorkflow.call({
+              projectId: this.resolveSessionProjectName(request.sessionId),
+              sessionId: request.sessionId,
+              operation: input.operation,
+              ...(input.input === undefined ? {} : { input: input.input })
+            })
+        : undefined
     const builtin = this.options.builtinTurn
       ? await this.options.builtinTurn({
           sessionId: request.sessionId,
@@ -1181,7 +1214,10 @@ class AcpRuntime {
               title: input.title,
               rawInput: input.rawInput,
               ...(input.toolKind === undefined ? {} : { toolKind: input.toolKind })
-            })
+            }),
+          // Bound to this session here, not inside the factory: the plan service keys everything by
+          // (projectId, sessionId), and the factory would have to re-derive both.
+          ...(builtinPlanCommand === undefined ? {} : { planCommand: builtinPlanCommand })
         })
       : undefined
     if (builtin) {
@@ -1199,9 +1235,17 @@ class AcpRuntime {
             ? { ...event, promptMessageId: builtinPromptMessageId }
             : event
         )
+      // Declared outside the try so the `finally` can release it even when the turn throws: a leaked prompt
+      // lease would make every later prompt on this session wait for a turn that already ended.
+      let builtinInteraction: AcpPromptSessionInteractionScope | undefined
       try {
-        // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow, and it does
-        // not pretend to: no session interaction lease is taken, so nothing else can believe a turn is busy.
+        // The built-in turn owns its own tool loop; it does not enter the ACP prompt workflow. It does take a
+        // prompt interaction lease when the Plan service is wired, because the Plan's authority is expressed
+        // in exactly that vocabulary: feedback routing and the agent's decision are both refused without a
+        // live prompt interaction (`runtime-plan-composition.ts` respond()), so `generate_plan` would block on
+        // a card whose answer can never be accepted. The lease also makes a second prompt on the same session
+        // wait instead of running beside the first.
+        builtinInteraction = builtinPlanCommand ? this.claimBuiltinInteraction(request) : undefined
         // 内置运行时也开一个产物轮：不开的话，`shell`/`write` 写下的文件没有任何人登记，
         // 实测内置会话 2 个、产物 0 条、工作区里却躺着文件。
         const builtinTurnStartedAt = Date.now()
@@ -1278,6 +1322,7 @@ class AcpRuntime {
         if (this.builtinTurnsInFlight.get(request.sessionId) === builtinToken) {
           this.builtinTurnsInFlight.delete(request.sessionId)
         }
+        if (builtinInteraction) this.sessionInteractions.release(builtinInteraction)
       }
     }
     return this.withOperationLease(() =>
@@ -1288,6 +1333,33 @@ class AcpRuntime {
         })
       )
     )
+  }
+
+  // One prompt interaction for one built-in turn: the lease the Plan service reads its authority from, and
+  // the same object the ACP prompt workflow takes. Only the plan path claims it, so a composition without a
+  // Plan service behaves exactly as it did before this existed.
+  private claimBuiltinInteraction(request: AcpPromptRequest): AcpPromptSessionInteractionScope {
+    if (this.sessionInteractions.current(request.sessionId)) {
+      throw new Error(
+        'A turn is already running for this session; wait for it to finish before sending another prompt.'
+      )
+    }
+    const reservation = this.sessionInteractions.reservePrompt({
+      sessionId: request.sessionId,
+      kind: 'prompt',
+      ...(request.provenanceContext?.promptMessageId === undefined
+        ? {}
+        : { promptMessageId: request.provenanceContext.promptMessageId }),
+      ...(request.continuation?.originatingTurnToken === undefined
+        ? {}
+        : { turnToken: request.continuation.originatingTurnToken })
+    })
+    try {
+      return this.sessionInteractions.activatePrompt(reservation)
+    } catch (error) {
+      this.sessionInteractions.release(reservation)
+      throw error
+    }
   }
 
   // App-owned continuations participate in the same prompt ownership, cancellation, provenance, and

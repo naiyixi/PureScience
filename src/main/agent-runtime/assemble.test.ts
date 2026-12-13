@@ -162,6 +162,57 @@ describe('createPureBioAgent', () => {
     expect(JSON.stringify(sent.tools)).toContain('"verify"')
   })
 
+  it('tells the model to plan first only when the Plan tools exist', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(
+        streamOf([sse({ content: 'ok' }), sse({}, { finish_reason: 'stop' }), 'data: [DONE]\n\n']),
+        { status: 200 }
+      )
+    })
+    const provider = {
+      baseUrl: 'https://vendor.example/v1',
+      apiKey: 'test',
+      model: 'test-model',
+      fetchImpl: fetchImpl as unknown as typeof fetch
+    }
+    const plan = {
+      propose: async () => ({ text: 'awaiting', approval: 'pending' as const }),
+      decide: async () => ({ text: 'awaiting', approval: 'pending' as const }),
+      updateStep: async () => ({ text: 'recorded', approval: 'pending' as const })
+    }
+
+    const withPlan = createPureBioAgent({
+      root,
+      provider,
+      gate: allowAll,
+      sandbox: { disabled: true },
+      plan
+    })
+    for await (const _event of withPlan.run('做个分析')) {
+      // Drain: what matters is the request the provider received.
+    }
+
+    const withoutPlan = createPureBioAgent({
+      root,
+      provider,
+      gate: allowAll,
+      sandbox: { disabled: true }
+    })
+    for await (const _event of withoutPlan.run('打个招呼')) {
+      // Drain, same reason.
+    }
+
+    const promptOf = (index: number): string => {
+      const messages = bodies[index]!.messages as Array<{ role: string; content: string }>
+      return messages[0]!.content
+    }
+    expect(promptOf(0)).toContain('generate_plan')
+    // The policy travels with the tools: naming a tool the agent does not have would cost a turn on a wall.
+    expect(promptOf(1)).not.toContain('generate_plan')
+  })
+
   it('lets a stop reach the provider stream through run(), not just the loop', async () => {
     // The provider adapter aborts its request on the token; the loop turns that into a `cancelled` event.
     // If assembly replaced the caller's token, this test would hang instead of ending as cancelled.

@@ -162,6 +162,27 @@ describe('workspace gate', () => {
     expect(records[0]).toMatchObject({ capability: 'read', decision: 'allow', source: 'grant' })
   })
 
+  it('lets the Plan tools through without drawing a second card for the same question', async () => {
+    const approvals = { request: vi.fn(async () => ({ decision: 'allow' as const })) }
+    const records: Array<Record<string, unknown>> = []
+    const gate = gateFor('ask', { approvals, onDecision: (record) => records.push(record) })
+
+    await expect(gate.authorize(call('generate_plan', {}), spec)).resolves.toEqual({
+      decision: 'allow'
+    })
+    await expect(
+      gate.authorize(call('update_step_status', { title: 'x', status: 'in_progress' }), spec)
+    ).resolves.toEqual({ decision: 'allow' })
+
+    // The Plan card is the approval; a permission card here would ask in a place the user cannot see
+    // the plan it is about.
+    expect(approvals.request).not.toHaveBeenCalled()
+    expect(records).toEqual([
+      expect.objectContaining({ capability: 'plan', decision: 'allow', source: 'tier' }),
+      expect.objectContaining({ capability: 'plan', decision: 'allow', source: 'tier' })
+    ])
+  })
+
   it('works end to end through the registry: a denied call becomes a result, not an exception', async () => {
     const registry = new ToolRegistry(
       gateFor('ask', {

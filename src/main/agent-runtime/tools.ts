@@ -57,6 +57,11 @@ export type WorkspaceToolOptions = {
   // net, which honours the user's proxy) and the egress policy. Absent ⇒ no `fetch` tool is registered:
   // a hidden network call here would bypass both the proxy and the allowlist.
   fetchUrl?: (url: string, context: { cwd: string }) => Promise<FetchResult>
+  // The Session Plan seam. The composition root owns the Plan service — it knows which session and which
+  // artifact turn the plan belongs to, and it owns the approval the user clicks. This module only names
+  // what a tool may ask for. Absent ⇒ no plan tools are registered: a plan nobody can approve is worse
+  // than no plan tool at all, because the model would keep proposing one.
+  plan?: PlanToolSeam
   // Which shell the wired backend actually runs. Named in the tool description because the model writes the
   // command: on Windows `rm -rf` is not a command, and pretending otherwise costs a turn and a wrong answer.
   shellLabel?: string
@@ -79,6 +84,30 @@ export type FetchResult = {
   contentType: string
   bytes: number
   text: string
+}
+
+// What one plan call results in, as the model reads it. The service speaks documents and projections; a
+// tool result is one sentence plus the decision, so the model never has to parse the projection.
+export type PlanToolOutcome = {
+  text: string
+  // The approval state the Plan is in when the call returns. `pending` only happens when the call could
+  // not park an approval (no live turn) — the tool says so rather than pretending a decision was made.
+  approval: 'approved' | 'rejected' | 'pending'
+}
+
+export type PlanStepStatus = 'in_progress' | 'completed' | 'blocked' | 'skipped'
+
+export type PlanToolSeam = {
+  // Blocks until the user approves, rejects, or replies with feedback; the plan service owns that wait.
+  propose(content: Record<string, unknown>): Promise<PlanToolOutcome>
+  // The decision a human's reply licenses. The plan service refuses this when nobody has spoken, so the
+  // tool cannot approve a plan on its own.
+  decide(decision: 'approved' | 'rejected'): Promise<PlanToolOutcome>
+  updateStep(input: {
+    title: string
+    status: PlanStepStatus
+    notes?: string
+  }): Promise<PlanToolOutcome>
 }
 
 const DEFAULT_MAX_OUTPUT_BYTES = 24_000
@@ -134,6 +163,19 @@ const requireString = (arguments_: Record<string, unknown>, key: string): string
   const value = arguments_[key]
   if (typeof value !== 'string' || value.length === 0) {
     throw new AgentRuntimeError('tool', `argument "${key}" must be a non-empty string`, {
+      detail: `received ${typeof value}`
+    })
+  }
+  return value
+}
+
+// Absent is not the same as empty: a missing `notes` keeps the field out of the record, and an empty one is
+// treated as absent by the caller. Anything that is neither a string nor absent is a refusal, not a guess.
+const optionalString = (arguments_: Record<string, unknown>, key: string): string | undefined => {
+  const value = arguments_[key]
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string') {
+    throw new AgentRuntimeError('tool', `argument "${key}" must be a string when present`, {
       detail: `received ${typeof value}`
     })
   }
@@ -864,6 +906,114 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
             ...(saved.revised_prompt ? { revised_prompt: saved.revised_prompt } : {})
           }
         }
+      }
+    })
+  }
+
+  if (options.plan) {
+    const plan = options.plan
+    // The approval wait is a human, not a network timeout. The registry's default budget is two minutes;
+    // a reviewer reading a five-phase plan takes longer than that, and a timeout here would hand the model
+    // "the plan tool failed" while the plan is still on the user's screen waiting for a click.
+    const PLAN_WAIT_TIMEOUT_MS = 30 * 60_000
+    const PLAN_CONTENT_KEYS = ['task_summary', 'phases', 'desired_outputs', 'feasibility'] as const
+    tools.push({
+      name: 'generate_plan',
+      description:
+        "Propose an execution plan for a multi-step task, or record the user's verdict on the active plan. " +
+        'With plan content ({task_summary, phases: [{name, delegations: [{name, steps: [{title, ' +
+        'description}]}]}], desired_outputs: string[], feasibility: {confidence: "high"|"medium"|"low", ' +
+        'rationale}}) the call blocks until the user replies in the Plan card; the text they type arrives ' +
+        'as feedback, never as an automatic decision. With only decision: "approved" or "rejected" it ' +
+        'records an unambiguous verdict — approval also binds this turn to the plan. Do not combine a ' +
+        'decision with plan content. Nothing may run before the plan is approved.',
+      // Either a decision or plan content is required, so neither is listed as required on its own.
+      requiredArguments: [],
+      defaultTimeoutMs: PLAN_WAIT_TIMEOUT_MS,
+      run: async (arguments_): Promise<ToolOutput> => {
+        const decision = optionalString(arguments_, 'decision')
+        const content = Object.fromEntries(
+          PLAN_CONTENT_KEYS.filter((key) => arguments_[key] !== undefined).map((key) => [
+            key,
+            arguments_[key]
+          ])
+        )
+        const hasContent = Object.keys(content).length > 0
+        if (decision !== undefined) {
+          if (decision !== 'approved' && decision !== 'rejected') {
+            throw new AgentRuntimeError(
+              'tool',
+              'argument "decision" must be "approved" or "rejected"',
+              {
+                detail: `received ${JSON.stringify(decision)}`
+              }
+            )
+          }
+          if (hasContent) {
+            throw new AgentRuntimeError(
+              'tool',
+              'a plan decision cannot be combined with plan content',
+              { detail: `received decision together with ${Object.keys(content).join(', ')}` }
+            )
+          }
+          const outcome = await plan.decide(decision)
+          return { text: outcome.text, meta: { approval: outcome.approval } }
+        }
+        if (!hasContent) {
+          throw new AgentRuntimeError(
+            'tool',
+            'generate_plan needs plan content, or decision "approved"/"rejected"',
+            { detail: `no plan field was present (${PLAN_CONTENT_KEYS.join(', ')})` }
+          )
+        }
+        const taskSummary = requireString(arguments_, 'task_summary').trim()
+        if (!taskSummary) {
+          throw new AgentRuntimeError('tool', 'argument "task_summary" must not be empty', {
+            detail: 'say in one sentence what the multi-step objective is'
+          })
+        }
+        const phases = arguments_.phases
+        if (!Array.isArray(phases) || phases.length === 0) {
+          throw new AgentRuntimeError('tool', 'argument "phases" must be a non-empty array', {
+            detail: 'a plan needs at least one phase with one delegation and one step'
+          })
+        }
+        const outcome = await plan.propose({ ...content, task_summary: taskSummary })
+        return { text: outcome.text, meta: { approval: outcome.approval } }
+      }
+    })
+    tools.push({
+      name: 'update_step_status',
+      description:
+        'Record the status of one step of the approved plan, by its exact title ' +
+        '(in_progress / completed / blocked / skipped). Steps cannot finish out of order.',
+      requiredArguments: ['title', 'status'],
+      defaultTimeoutMs: 60_000,
+      run: async (arguments_): Promise<ToolOutput> => {
+        const title = requireString(arguments_, 'title').trim()
+        if (!title) {
+          throw new AgentRuntimeError('tool', 'argument "title" must not be empty', {
+            detail: 'use the exact step title from the approved plan'
+          })
+        }
+        const status = requireString(arguments_, 'status').trim()
+        if (
+          status !== 'in_progress' &&
+          status !== 'completed' &&
+          status !== 'blocked' &&
+          status !== 'skipped'
+        ) {
+          throw new AgentRuntimeError('tool', `argument "status" is not a plan step status`, {
+            detail: 'one of in_progress / completed / blocked / skipped'
+          })
+        }
+        const notes = optionalString(arguments_, 'notes')
+        const outcome = await plan.updateStep({
+          title,
+          status,
+          ...(notes === undefined || notes.trim() === '' ? {} : { notes: notes.trim() })
+        })
+        return { text: outcome.text, meta: { approval: outcome.approval } }
       }
     })
   }

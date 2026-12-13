@@ -1,4 +1,148 @@
-# 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
+## 四百一十四、本轮追加（执行器，2026-12-14 02:5x–04:1x）—— N8 的真窗口读数：计划卡上屏、Approve 决定那个停住的调用、同一回合续跑
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 1fe1a0c9a`；隔离树 `/tmp/ps-exec-1212` 在其上领先 **8 笔**，且**工作树里有上一轮中断时
+  未提交的 12 个改动 + 3 个新文件**（00:45–00:51 那趟，正是 §四百一十三 的交付，代码/用例/证据都写完了、没提交）。
+  主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 在制路径）⇒ **一字节没碰**。
+- 所以本轮**不重做**：先核那批未提交的交付是否自洽（`git status` + `tsc` + 定向 vitest），结论是**自洽的**
+  （node/web typecheck **0/0**；`src/main/agent-runtime` + 四个计划相关 acp 用例 **23 files / 256 passed / 3 skipped**），
+  于是原样收下，本轮只补它自己写明的唯一残留：**真窗口读数**。
+- 推送仍被拦（`approvals.cron_mode=deny`，本轮未再试第二次，未换路）。≡ 本地待推累计 **9 笔 + 本轮 1–2 笔**。
+
+### 一 交付：`e2e/certification/builtin-agent-plan.spec.ts`（新，两个用例，2 passed / 36.5 s）
+
+provider 是桩（没有厂商会按需吐出固定计划），其余每一段都是应用自己的代码：工具注册表 → Plan 服务 → 持久记录 →
+投影事件 → 渲染层那张卡。两个用例各自一个新窗口：
+
+| 判据 | 读数（逐字） |
+| --- | --- |
+| `generate_plan` 真的在这个回合的工具表里 | `tools offered: read, write, edit, undo, list, repo_map, search, shell, verify, fetch, generate_image, generate_plan, update_step_status` |
+| 计划卡上屏、显示的是模型发来的那份 | `Plan ready for review … 1 phase · 1 delegation · 3 steps Open Dismiss Approve ● high confidence Respond to Plan` |
+| 调用**真的停住**等回话 | 卡片可见后 3 s 内 provider 只收到 **1** 个请求 |
+| 点 Approve 后模型读到的句子 | `The user approved the plan (revision 2). 0 of 3 steps are complete. …` |
+| 同一回合继续执行 | `Recorded "in_progress" for step "Load the table and count rows per arm". 0 of 3 steps are complete.` |
+| 收口后的界面 | 卡收起，出现 `button "Open plan, step 0 of 3, 1 running"`；`GENERATED · 1` 的 `plan-….json`（966 B）|
+| 点 Dismiss 后模型读到的句子 | `The user rejected the plan. Do not execute it or any of its steps; …` |
+| 拒绝后没有偷跑 | `update_step_status` 调用 0 次；`generate_plan` 只 1 次 |
+
+**一处被读数纠正的断言**：第一趟把 `revision` 写死成 1，实测是 **2** —— 生成是计划产物第 1 版，人的裁决本身写成第 2 版。
+改的是断言不是产品（真服务才给得出这个数）。另一条比它重：`update_step_status` 在服务侧要求「当前 interaction 绑定的
+正是已批准的那份计划产物版本」，它通过 ⇒ 批准真的把**装出来的这个回合**绑上了那份计划，不只是界面换了徽章。
+
+### 二 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 新 spec（真窗口，两用例） | **2 passed (36.5 s)**；两趟各自全套（onboarding → 配 provider → 重启 → 建项目 → 一回合） |
+| 定向 vitest（agent-runtime + 四个计划用例） | **23 files / 256 passed / 3 skipped** |
+| 全量 `vitest --maxWorkers=4` | **1619 files passed / 35 skipped（1654）**；**20132 passed / 243 skipped**，0 failed，331.9 s |
+| `tsc` node / web | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`，否则 tsc 在本机 abort 134） |
+| `eslint --no-cache`（12 文件） | **0 error / 0 warning**（新 spec 三处 prettier 已 `--fix`） |
+| `npm run build:e2e` | ✓ `built in 29.27s`（真窗口跑的是这一份产物） |
+
+### 三 台账
+
+- `docs/capability-ledger.json/md` 的 **N8 仍是 ⚠️ 部分**，但 gap 改成事实：两半都有真窗口读数，仍未覆盖的是
+  「计划卡里打字回话（非裁决）的路径只在单测」「`PlanReviewBoard`（另一套表面）未接线」「只有 macOS」「走完 3 步转 completed 未观察」。
+- **✅ 翻转没有做**：`known-limitations.json` 的 N8 行锁在已发布的 3.2.0 复核块上，单独把台账翻成 verified 会让
+  `known-limitations.mjs` 当场红（§四百一十三 里 N31 就是这条，已撤回过一次）。⇒ 翻转与下一次发布的复核块同笔。
+- 新增两条 `repro`：`grep -c "generate_plan" src/main/agent-runtime/gate.ts`（offline，期望 1）与
+  `npx playwright test e2e/certification/builtin-agent-plan.spec.ts --workers=1`（window）。
+
+### 四 边界（具名）
+
+1. 反馈（打字回话）路径、计划走完 3 步的生命周期、`PlanReviewBoard` 都没有真窗口读数；macOS 本机读数，不是 CI 读数。
+2. 推送仍未解禁 ⇒ 这 10 笔没有任何 CI 判决；`#75`/`#78` 的 CI 侧读数同样还欠着。
+3. 真窗口桩 provider 只能证明「给定这个工具调用之后，应用这一段怎么走」；模型什么时候会想调用 `generate_plan` 属提示层，
+   由 `assemble.ts` 那句政策与真实模型行为决定，本轮没有真模型读数。
+
+### 五 下一轮第一步
+
+- ① 推送：`cd /tmp/ps-exec-1212 && git fetch origin && git rebase origin/main`（main 可能已越过 `1fe1a0c9a`）→
+  `HUSKY=0 git push origin HEAD:main`；推后按 40 位 SHA 读 `Nightly` + `Windows Full Test`。被 `cron_mode` 拦就照旧记 notepad。
+- ② N8 收官后的候选：反馈路径的真窗口读数（同一 spec 加一条用例：在卡里打字 → 模型收到「feedback, not a decision」）；
+  或 W1 剩下的 **N9 上下文压缩真窗口**（台账 N9 已 ✅，但 `#32` 那条压缩在长会话里的读数仍欠）。
+- ③ 队列未动：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
+
+## 四百一十三、本轮追加（执行器，2026-12-14 00:4x–）—— 内置回合接上同一个 Session Plan：两个工具、一层翻译、一道门，先把上一轮中断留下的半成品修绿
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 1fe1a0c9a`（12-13 20:08 会话自推），隔离树 `/tmp/ps-exec-1212` 在其上**领先 8 笔**
+  （`b621b2ec8`…`c646978c0`，全部是前几轮执行器自己的）；主检出仍在 `probe/upgrade-instrument-and-sweep`
+  （`5eefd84eb`，138 在制路径）⇒ **一字节没碰**。
+- 进场先把上一轮（20:28 那趟，被工具调用上限截断、且**没写成 notepad**）的断点核一遍：隔离树上有 6 个改动 +
+  1 个未跟踪文件（`builtin-plan-seam.ts`），`tsc -p tsconfig.node.json` **EXIT=2**。所以本轮不从零开始，也不重写它
+  已写好的东西 —— 先修那五条错，再补接线与用例。
+- 推送仍被 `approvals.cron_mode=deny` 拦（本轮又试一次，守卫原话不变：`git push` to main 需
+  `cron_mode: approve`；**未换路绕过**）。⇒ 本地 9 笔待推。
+- N8 对应 issue #31；台账 N8 自 12-10 起是「部分」，缺的正是「计划审批」这一半 ⇒ 本轮就收它。
+
+### 一 半成品的五条错，其中一条是真回归
+
+```text
+builtin-plan-seam.ts(33,7)        TS6133 'countOf' declared but never read          （死代码，删）
+runtime-composition.ts(444,30)    TS2339 'apiKey' does not exist on {url,model,key?} （真回归，见下）
+runtime-composition.ts(457,23)    TS2322 ToolCapability 不能赋给 read|write|network|execute
+runtime.ts(1237,15) / (1316,13)   TS6133 未读 + TS2304 找不到 builtinInteraction   （作用域，声明挪出 try）
+```
+
+第二条不是笔误可以带过的那种：`HEAD` 那行是 `apiKey: target.key ?? '',`，半成品把值改成了 `target.apiKey`
+（`resolveAuxiliaryChatTarget` 的返回类型只有 `key?: string`）。照原样提交，**任何**内置回合拿到的键都会是
+`undefined` —— 与「模型没配 key」同一个症状。已按 `HEAD` 的原意改回。
+
+### 二 交付（N8 的计划那一半）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/agent-runtime/tools.ts` | `PlanToolSeam` / `PlanToolOutcome` / `PlanStepStatus`；`generate_plan`（带内容 ⇒ 等人在计划卡里回话；只带 `decision` ⇒ 记一个明确裁决；两者同时出现即拒）与 `update_step_status`（按标题记账，四个状态）；等待预算 **30 分钟**（注册表默认 2 分钟会把「用户还在读计划」读成工具失败）；`optionalString`：缺席 ≠ 空串 |
+| `src/main/agent-runtime/gate.ts` | 能力档增 `plan`；两个计划工具归它；门在**文件围栏与审批经纪之前**放行并记 `source:'tier'`（计划卡本身就是那次授权，再画一张卡等于在看不见计划的地方问同一个问题）；`ApprovalRequester.request` 的 `capability` 收窄为 `Exclude<ToolCapability,'plan'>` |
+| `src/main/acp/builtin-plan-seam.ts`（新，160 行） | `createPlanDocumentV1` 校验（与 ACP MCP 服务器同一个函数，没有第二套「什么算计划」的意见）→ 调服务 → 把 `{projection,changed}` / 反馈消息 / 读不懂的形状各翻成**一句**；`PlanCommandError` → `AgentRuntimeError('tool')` 且 `detail` 带 `code` |
+| `src/main/acp/runtime.ts` | `builtinTurn` 选项增 `planCommand`；按 `(projectId,sessionId)` 绑到 `sessionPlanWorkflow.call`；**只在 `base.planService` 真的存在时绑**（`options.plan` 单独存在不算 —— 服务还要 artifacts + provenance 才建得起来，否则模型会拿到一把只答「未配置」的工具）；绑定时领一份 prompt interaction（计划服务的授权词汇就是它），`finally` 必释放 |
+| `src/main/acp/runtime-composition.ts` | `createBuiltinPlanSeam` → `plan` 交给 `createPureBioAgent`；无服务时该键**不出现**（同时修掉上面那条 `apiKey` 回归） |
+| `src/main/agent-runtime/assemble.ts` | `plan` 透传；系统提示里「多步任务先出计划」那句**只随工具出现** |
+| `src/main/acp/builtin-runtime-routing.ts` | `TOOL_KIND_FOR_CAPABILITY` 补 `plan:'think'`（只为映射全序；计划档从不问经纪） |
+| 测试 | `builtin-plan-seam.test.ts`（新，13 例）+ `tools.test.ts`（+11）+ `gate.test.ts`（+1）+ `assemble.test.ts`（+1） |
+| `docs/evidence/2026-12-14-builtin-plan-tools-wiring.md`（新） | 五条错的逐条、交付表、读数、四条具名边界 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 四个改动/新增测试文件 | **4 files / 71 passed** |
+| `agent-runtime` + `permission-grants` | **29 files / 426 passed / 3 skipped** |
+| `src/main/acp` | **101 files / 1593 passed** |
+| 全量 `vitest --maxWorkers=4` | **1619 files passed / 35 skipped（1654）**；**20132 passed / 243 skipped**，339.7 s |
+| `tsc` node / web | **0 / 0** |
+| `eslint --no-cache`（11 文件） | **0 error / 0 warning** |
+| 台账 | `capability-ledger.test.ts` + `known-limitations.test.ts` **28 passed**；`known-limitations.mjs --version 3.2.0` **EXIT=0**（8 未变 / 5 收窄 / 0 已修） |
+
+判据层面的几条（不是行数）：无接缝时不注册两个工具；`task_summary` 为空 / `phases` 为空 / 只有 decision /
+两者同时出现，四条各自具名拒；坏内容在**调用服务之前**被 `createPlanDocumentV1` 拒（`call` 未被调用）；
+门在 `ask` 档对两个计划工具放行且**经纪零调用**；读不懂的服务答复**明说读不懂**；系统提示只在有工具时提到它。
+
+### 四 边界（具名）
+
+1. **没有真窗口读数**：这一轮证明的是「工具 / 接缝 / 门 / 接线」四层的判据与整体类型闭合，**不证明**内置会话上
+   那张计划卡真的上屏、点「批准」之后同一个回合真的继续执行 —— 台账 N8 因此**仍是「部分」**（状态没动，
+   只把 gap 从「内置回合没有计划面板」改成「接上了，缺真窗口读数」）。
+2. **裁决授权沿用 ACP 那条路径**（`pending` 时的「生成之后的人的回话」授权）；内置回合现在领了 prompt interaction，
+   理论上具备同一份授权，但**没有真机证据**说按钮点下去这一路通。
+3. `PlanReviewBoard`（工具调用级计划板）与这里接的 Session Plan 是**两套东西**，前者仍未接线。
+4. 只有 macOS 本机；认证 spec 不进 `Nightly` / `Windows Full Test`。
+
+### 五 下一轮第一步
+
+- ① 推送解禁后先 rebase（main 可能已越过 `1fe1a0c9a`）再 `HUSKY=0 git push origin HEAD:main`（本地 **9 笔**），
+  推后按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+- ② N8 的收官单元：写真窗口 spec（假 provider 发 `generate_plan` 工具调用 → 计划卡上屏 → 点「Approve」→
+  同一回合继续、最终文本落进会话），读数进证据档后 N8 才谈得上「已验收」。**先查 `SessionPlanSurfaces` 挂在哪、
+  内置会话是否也渲染**（本轮没查完，别假设）。
+- ③ 队列：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定；
+  N35-余 与 N31 的 ✅ 都要等 3.2.1 发布窗。
+
 
 ## 四百一十二、本轮追加（执行器，2026-12-13 15:3x–17:5x）—— issue #78 的真因不是署名字段，是导航列多了一行「工具」
 

@@ -1,0 +1,88 @@
+# 内置回合接上同一个 Session Plan：工具、接缝、权限门与接线（2026-12-14）
+
+## 一 进轮时的状态（上一轮中断留下的半成品，先修再续）
+
+隔离树 `/tmp/ps-exec-1212` 在 `c646978c0` 上有 6 个改动 + 1 个未跟踪文件（`src/main/acp/builtin-plan-seam.ts`），
+`tsc -p tsconfig.node.json` **EXIT=2**，五条错误：
+
+```text
+src/main/acp/builtin-plan-seam.ts(33,7): TS6133: 'countOf' is declared but its value is never read.
+src/main/acp/runtime-composition.ts(444,30): TS2339: Property 'apiKey' does not exist on type
+  '{ url: string; model: string; key?: string | undefined; }'.
+src/main/acp/runtime-composition.ts(457,23): TS2322: Type 'ToolCapability' is not assignable to type
+  '"read" | "write" | "network" | "execute"'.
+src/main/acp/runtime.ts(1237,15): TS6133: 'builtinInteraction' is declared but its value is never read.
+src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
+```
+
+第一条与第四条是死代码/作用域；第二条是**真回归**：`HEAD` 上那行是 `apiKey: *** ?? '',`，半成品把它改成了
+`apiKey: ***,`（`target` 的类型只有 `key?: string`，没有 `apiKey`）—— 照原样提交会让任何内置回合都解析出
+`undefined` 的键；第三条是 `describeBuiltinApproval` 的能力联合里还没有 `plan`。
+
+## 二 这一单元交付的东西
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/agent-runtime/tools.ts` | `PlanToolSeam` / `PlanToolOutcome` / `PlanStepStatus`；两个工具 `generate_plan`（带内容 ⇒ 等人在计划卡里回话；只带 `decision` ⇒ 记一个明确裁决；两者同时出现即拒）与 `update_step_status`（按标题记账）；`optionalString` 助手（缺席与空串不是一回事） |
+| `src/main/agent-runtime/gate.ts` | `ToolCapability` 增 `plan`；`generate_plan` / `update_step_status` 归到 `plan`；门在**文件围栏与审批经纪之前**放行，并写明理由（计划卡本身就是那次授权）；`ApprovalRequester.request` 的 `capability` 收窄成 `Exclude<ToolCapability,'plan'>`，所以「计划」这一档**不可能**再画一张权限卡 |
+| `src/main/acp/builtin-plan-seam.ts`（新） | `createBuiltinPlanSeam`：`createPlanDocumentV1` 校验（与 ACP MCP 服务器同一个函数）→ `{operation,input}` → 把 `{projection,changed}` / 反馈消息 / 读不懂的形状翻成**一句话**；`PlanCommandError` → `AgentRuntimeError('tool')`，`detail` 里带 `code` |
+| `src/main/acp/runtime.ts` | `builtinTurn` 的选项新增 `planCommand`；由运行时按 `(projectId, sessionId)` 绑定到 `sessionPlanWorkflow.call`；**只在 Plan 服务真的存在时**绑定（`planConfigured = base.planService !== undefined`，`options.plan` 单独存在不算）；绑定时该回合领一份 prompt interaction（计划服务的「人在回话」授权就是这个词汇，没有它 `generate_plan` 会卡在一张永远无法被接受的卡上），`finally` 里必释放 |
+| `src/main/acp/runtime-composition.ts` | 把 `planCommand` 接成 `createBuiltinPlanSeam(...)` 并作为 `plan` 交给 `createPureBioAgent`；没有 Plan 服务时这个键**不出现** |
+| `src/main/agent-runtime/assemble.ts` | `plan` 透传；系统提示里那句「多步任务先出计划」**只在有计划工具时**追加 —— 让模型去用一把它没有的工具有代价 |
+| `src/main/acp/builtin-runtime-routing.ts` | `TOOL_KIND_FOR_CAPABILITY` 补 `plan: 'think'`（只为映射保持全序；计划档从不问经纪） |
+
+## 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 新增/改动的四个测试文件 | **4 files / 71 passed** |
+| `src/main/agent-runtime` + `src/main/permission-grants` | **29 files / 426 passed / 3 skipped** |
+| `src/main/acp`（含新接缝用例） | **101 files / 1593 passed** |
+| 全量 `vitest run --maxWorkers=4` | **1619 files passed / 35 skipped（1654）**；**20132 passed / 243 skipped（20375）**，339.7 s |
+| `tsc --noEmit -p tsconfig.node.json` | **EXIT=0** |
+| `tsc --noEmit -p tsconfig.web.json` | **EXIT=0** |
+| `eslint --no-cache` 11 个改动文件 | **0 error / 0 warning** |
+
+新用例钉住的是判据本身，不是行数：
+
+- 没有接缝时**不注册**两个计划工具；接了给 `generate_plan` 的等待预算 **30 分钟**（注册表默认 2 分钟会把「用户还在读计划」读成工具失败）；
+- 带内容 ⇒ 交给服务、只回报服务给的裁决；只带 `decision` ⇒ 不重新提案；两者同时出现 / 都没有 / `task_summary` 为空 / `phases` 为空 ⇒ 四条各自具名拒绝；
+- `update_step_status` 只接受四个状态，空 `notes` 不落一条空文本；
+- 门在 `ask` 档对两个计划工具**放行且不问经纪**（记录 `source: 'tier'`）；
+- 接缝把四种答复（批准 / 拒绝 / 仍在等 / 反馈）各翻成一句，读不懂的形状**明说读不懂**，不装扮成裁决；
+- `createPlanDocumentV1` 在调用服务**之前**拒绝坏内容（实测 `call` 未被调用）；
+- 系统提示里的计划政策**只随工具出现**（同一次运行里，有接缝那版含 `generate_plan`、无接缝那版不含）。
+
+## 四 真窗口读数（同一天补上：`e2e/certification/builtin-agent-plan.spec.ts`，2 passed / 36.5 s）
+
+上一节那四层判据全在单测里；这一节是同一个功能在真窗口里的读数。provider 是**桩**（没有厂商会按需吐出固定的
+计划），除此之外每一段都是应用自己的代码：工具注册表 → Plan 服务 → 持久记录 → 投影事件 → 渲染层那张卡。
+
+| 判据 | 读数（本机现取，逐字） |
+| --- | --- |
+| 工具真的在这个回合的工具表里 | `tools offered: read, write, edit, undo, list, repo_map, search, shell, verify, fetch, generate_image, generate_plan, update_step_status` |
+| 计划卡上屏，且显示的是模型发来的那份 | `Plan ready for review … 1 phase · 1 delegation · 3 steps Open Dismiss Approve ● high confidence Respond to Plan` |
+| 调用真的**停住**等回话 | 卡片可见后 3 s 内 provider 只收到 **1** 个请求（工具提前返回会立刻产生第二个） |
+| 点 Approve 后模型读到什么 | `The user approved the plan (revision 2). 0 of 3 steps are complete. Start with the first unfinished step and record progress with update_step_status; nothing outside the plan may run.` |
+| 同一回合继续执行（服务接受步骤记账） | `Recorded "in_progress" for step "Load the table and count rows per arm". 0 of 3 steps are complete.` |
+| 回合收口后的界面 | 计划卡收起，出现 `button "Open plan, step 0 of 3, 1 running"`；会话里留下 `GENERATED · 1` 的 `plan-….json`（966 B） |
+| 点 Dismiss（拒绝）后模型读到什么 | `The user rejected the plan. Do not execute it or any of its steps; wait for the user to say what to change, then propose a revised plan with generate_plan.` |
+| 拒绝之后没有偷跑 | `update_step_status` 一次都没有被调用，`generate_plan` 只调用过 1 次 |
+
+两处值得单独说：
+
+1. **revision 是 2 而不是 1**：生成是计划产物的第 1 版，人的裁决本身写成了第 2 版。这条数字只有真服务会给出，
+   桩给不了 —— 第一趟断言写死 `revision 1` 就是被这个读数纠正的（当场红，改的是断言不是产品）。
+2. **步骤记账被接受**这件事比它看起来重：`updateStepStatus` 在服务侧要求「当前 interaction 绑定的正是已批准的那份
+   计划产物版本」，所以它通过 ⇒ 批准真的把装配出来的这个回合绑到了那份计划上，而不是只在界面上换了个徽章。
+
+## 五 边界（具名，未做就是未做）
+
+1. **反馈（非裁决）路径没有真窗口读数**：§四 覆盖的是「批准」与「拒绝」两个按钮；在计划卡里**打字**回话
+   （`onSubmitResponse` → `respond({feedback})`）那条路只有单测（`describePlanAnswer` 的四种答复各一条）。它走的
+   是另一条服务方法，不能由裁决那两个读数代证。
+2. **真窗口读数只有 macOS 本机**：认证 spec 不进 `Nightly` / `Windows Full Test`（两车道都不跑 `e2e/certification`），
+   所以这不是 Windows/CI 读数。
+3. **批准之后「跑完整份计划」没有读数**：这一轮只走到第一步记为 `in_progress`；计划走完 3 步、生命周期转 `completed` 仍未观察。
+4. **`PlanReviewBoard` 仍未接线**：它（工具调用级计划板）与这里接的 Session Plan 是两套东西；本轮接的是后者
+   —— 与 ACP 路径同一张卡、同一份持久记录，没有新造表面。台账 N8 的措辞已按这个事实改写。

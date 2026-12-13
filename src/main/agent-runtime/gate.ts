@@ -7,7 +7,7 @@ import type { ToolCall } from './types'
 // surface — an approval request is delegated to the caller, which in production is the same broker that
 // already puts the card on screen.
 
-export type ToolCapability = 'read' | 'write' | 'execute' | 'network'
+export type ToolCapability = 'read' | 'write' | 'execute' | 'network' | 'plan'
 
 // A tool with no mapping is not "assumed safe": it is refused by name, so a new tool cannot silently
 // inherit permission to run.
@@ -30,7 +30,12 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   // `generate_image` writes a new artifact version through the composition root's writer. It names no path,
   // so no folder grant can speak for it — but it still writes, so it must not be filed under `read` just
   // because it has no `path` argument.
-  generate_image: 'write'
+  generate_image: 'write',
+  // The Plan tools touch app-owned Plan state and never the workspace. Their approval is the Plan card
+  // itself — `generate_plan` blocks until the user answers — so a second permission card would ask the
+  // same question twice, in a place where the user cannot see the plan it is about.
+  generate_plan: 'plan',
+  update_step_status: 'plan'
 }
 
 // Mirrors the three tiers the app already exposes to users.
@@ -46,7 +51,10 @@ export type ApprovalOutcome = {
 export interface ApprovalRequester {
   request(input: {
     tool: string
-    capability: ToolCapability
+    // `plan` is absent on purpose: plan state is authorized by the Plan card the call itself waits on, so
+    // the gate returns before asking. Typing it out of the broker keeps a second card from being drawn for
+    // the same question.
+    capability: Exclude<ToolCapability, 'plan'>
     path?: string
     arguments: Record<string, unknown>
   }): Promise<ApprovalOutcome>
@@ -96,6 +104,20 @@ export const createWorkspaceGate = (options: WorkspaceGateOptions): ToolGate => 
           decision: 'deny',
           reason: `tool "${call.name}" has no capability mapping, so it cannot be authorized`
         }
+      }
+
+      // The Plan review is the authorization for plan state: `generate_plan` blocks until the user answers,
+      // and no tier can hand the model a plan the user has not seen. No file is involved, so neither the
+      // folder fence nor the approval broker has anything to add.
+      if (capability === 'plan') {
+        options.onDecision?.({
+          tool: call.name,
+          capability,
+          decision: 'allow',
+          source: 'tier',
+          reason: 'authorized by the Plan review the call itself waits on'
+        })
+        return { decision: 'allow' }
       }
 
       const relativePath = requestedPath(call)

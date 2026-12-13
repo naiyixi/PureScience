@@ -36,6 +36,7 @@ import type { PermissionGrantRegistry } from '../permission-grants/registry'
 import { chemistryToolsEnabled } from '../chemistry/tools-switch'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
+import { createBuiltinPlanSeam } from './builtin-plan-seam'
 import { createPureBioAgent } from '../agent-runtime/assemble'
 import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
@@ -387,7 +388,8 @@ const createAcpRuntime = ({
           cwd,
           writeArtifactForCurrentRun,
           permissionTier,
-          requestApproval
+          requestApproval,
+          planCommand
         }) => {
           if (!(await resolvesToBuiltin(sessionId))) return undefined
           const target = await settingsService.resolveAuxiliaryChatTarget()
@@ -428,6 +430,11 @@ const createAcpRuntime = ({
           // The conversation this prompt continues. Read and written per turn, because the agent that
           // carries messages inside itself is dropped when the turn ends (see builtin-conversations.ts).
           const builtinConversation = builtinConversations.forSession(sessionId, cwd)
+
+          // The Plan tools are the same Plan the ACP path already publishes: this only translates between
+          // the service's projections and one sentence per tool result. Absent when the runtime had no Plan
+          // service, so the agent is built without plan tools rather than with tools that cannot be approved.
+          const plan = planCommand === undefined ? undefined : createBuiltinPlanSeam(planCommand)
 
           const agent = createPureBioAgent({
             root: cwd,
@@ -475,7 +482,8 @@ const createAcpRuntime = ({
             ...(verifyDeclaration.kind === 'invalid'
               ? { verifyCommandProblem: verifyDeclaration.problem }
               : {}),
-            ...(generateImage ? { generateImage } : {})
+            ...(generateImage ? { generateImage } : {}),
+            ...(plan === undefined ? {} : { plan })
           })
           return {
             run: (input, options) =>

@@ -106,12 +106,15 @@ export const describeBuiltinApproval = (input: {
 // The card's icon and wording follow the same vocabulary a provider request uses. `fetch` is the kind the
 // renderer turns into "Access network resource?", which is exactly what this call does.
 export const TOOL_KIND_FOR_CAPABILITY: Readonly<
-  Record<'read' | 'write' | 'execute' | 'network', AcpPermissionRequest['toolKind']>
+  Record<'read' | 'write' | 'execute' | 'network' | 'plan', AcpPermissionRequest['toolKind']>
 > = {
   read: 'read',
   write: 'edit',
   execute: 'execute',
-  network: 'fetch'
+  network: 'fetch',
+  // Plan state never asks the broker for a card, so this entry exists only so the map stays total: a plan
+  // tool that started asking would say `think` rather than crash on a missing key.
+  plan: 'think'
 }
 
 export type ScopedWorkspaceGateOptions = {

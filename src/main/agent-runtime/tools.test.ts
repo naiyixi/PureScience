@@ -11,8 +11,8 @@ import {
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createWorkspaceTools, type FsLike } from './tools'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createWorkspaceTools, type FsLike, type PlanToolSeam } from './tools'
 import type { ToolSpec } from './tool-registry'
 
 const nodeFs: FsLike = {
@@ -360,5 +360,149 @@ describe('workspace tools', () => {
     )
 
     expect(result.text).toContain('[truncated: showing 1000 of')
+  })
+
+  it('offers no plan tools when no Plan seam was wired', () => {
+    const names = [...tools().keys()]
+    expect(names).not.toContain('generate_plan')
+    expect(names).not.toContain('update_step_status')
+  })
+
+  describe('plan tools', () => {
+    const PLAN_CONTENT = {
+      task_summary: 'Compare the two groups in the CSV',
+      phases: [
+        {
+          name: 'Analysis',
+          delegations: [
+            { name: 'statistics', steps: [{ title: 'Load the CSV', description: 'read the file' }] }
+          ]
+        }
+      ],
+      desired_outputs: ['one figure'],
+      feasibility: { confidence: 'high', rationale: 'small local file' }
+    }
+
+    // The seam is the boundary under test: what the tool hands it, and what it does with the answer.
+    const seam = (): {
+      plan: PlanToolSeam
+      propose: ReturnType<typeof vi.fn>
+      decide: ReturnType<typeof vi.fn>
+      updateStep: ReturnType<typeof vi.fn>
+    } => {
+      const propose = vi.fn(async () => ({
+        text: 'The user approved the plan (revision 1).',
+        approval: 'approved' as const
+      }))
+      const decide = vi.fn(async () => ({
+        text: 'The user rejected the plan.',
+        approval: 'rejected' as const
+      }))
+      const updateStep = vi.fn(async () => ({
+        text: 'Recorded "completed" for step "Load the CSV".',
+        approval: 'approved' as const
+      }))
+      return { plan: { propose, decide, updateStep }, propose, decide, updateStep }
+    }
+
+    it('registers both tools and gives the approval wait a human-sized budget', () => {
+      const { plan } = seam()
+      const specs = tools({ plan })
+      expect([...specs.keys()]).toEqual(
+        expect.arrayContaining(['generate_plan', 'update_step_status'])
+      )
+      // Two minutes is the registry default; a person reading a plan takes longer, and a timeout here
+      // would tell the model the tool failed while the card is still on screen.
+      expect(specs.get('generate_plan')!.defaultTimeoutMs).toBe(30 * 60_000)
+    })
+
+    it('hands the plan content to the service and returns the verdict it got back', async () => {
+      const { plan, propose } = seam()
+      const result = await run('generate_plan', PLAN_CONTENT, { plan })
+
+      expect(propose).toHaveBeenCalledTimes(1)
+      expect(propose).toHaveBeenCalledWith(
+        expect.objectContaining({
+          task_summary: PLAN_CONTENT.task_summary,
+          phases: PLAN_CONTENT.phases,
+          desired_outputs: ['one figure']
+        })
+      )
+      expect(result.text).toContain('approved the plan')
+      expect(result.meta).toEqual({ approval: 'approved' })
+    })
+
+    it('records an unambiguous verdict without re-proposing the plan', async () => {
+      const { plan, propose, decide } = seam()
+      const result = await run('generate_plan', { decision: 'rejected' }, { plan })
+
+      expect(propose).not.toHaveBeenCalled()
+      expect(decide).toHaveBeenCalledWith('rejected')
+      expect(result.meta).toEqual({ approval: 'rejected' })
+    })
+
+    it('refuses a decision that cannot be read as a verdict', async () => {
+      const { plan, decide } = seam()
+      await expect(run('generate_plan', { decision: 'maybe' }, { plan })).rejects.toThrow(
+        /must be "approved" or "rejected"/
+      )
+      expect(decide).not.toHaveBeenCalled()
+    })
+
+    it('refuses a decision combined with plan content', async () => {
+      const { plan, decide, propose } = seam()
+      await expect(
+        run('generate_plan', { ...PLAN_CONTENT, decision: 'approved' }, { plan })
+      ).rejects.toThrow(/cannot be combined with plan content/)
+      expect(decide).not.toHaveBeenCalled()
+      expect(propose).not.toHaveBeenCalled()
+    })
+
+    it('refuses a call that carries neither content nor a decision', async () => {
+      const { plan, propose } = seam()
+      await expect(run('generate_plan', {}, { plan })).rejects.toThrow(/needs plan content/)
+      expect(propose).not.toHaveBeenCalled()
+    })
+
+    it('refuses an empty task summary and a plan without phases', async () => {
+      const { plan, propose } = seam()
+      await expect(
+        run('generate_plan', { ...PLAN_CONTENT, task_summary: '  ' }, { plan })
+      ).rejects.toThrow(/task_summary" must not be empty/)
+      await expect(run('generate_plan', { ...PLAN_CONTENT, phases: [] }, { plan })).rejects.toThrow(
+        /phases" must be a non-empty array/
+      )
+      expect(propose).not.toHaveBeenCalled()
+    })
+
+    it('records a step status and drops an empty note instead of writing blank text', async () => {
+      const { plan, updateStep } = seam()
+      await run(
+        'update_step_status',
+        { title: 'Load the CSV', status: 'completed', notes: '   ' },
+        { plan }
+      )
+      expect(updateStep).toHaveBeenCalledWith({ title: 'Load the CSV', status: 'completed' })
+
+      const withNote = seam()
+      await run(
+        'update_step_status',
+        { title: 'Load the CSV', status: 'in_progress', notes: '  rows read  ' },
+        { plan: withNote.plan }
+      )
+      expect(withNote.updateStep).toHaveBeenCalledWith({
+        title: 'Load the CSV',
+        status: 'in_progress',
+        notes: 'rows read'
+      })
+    })
+
+    it('refuses a status the Plan service does not have', async () => {
+      const { plan, updateStep } = seam()
+      await expect(
+        run('update_step_status', { title: 'Load the CSV', status: 'done' }, { plan })
+      ).rejects.toThrow(/not a plan step status/)
+      expect(updateStep).not.toHaveBeenCalled()
+    })
   })
 })

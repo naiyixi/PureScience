@@ -1,0 +1,356 @@
+import { expect } from '@playwright/test'
+import { createServer } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+
+import { test } from '../fixtures/electron-app'
+import { createProject } from './helpers'
+
+// Real-window acceptance for the built-in runtime's Session Plan round (N8, #31/#32).
+//
+// What unit coverage could not say: that a built-in turn offers the Plan tools at all, that the plan the
+// model proposes reaches the Plan card in the window, and that a click on that card really decides the
+// call the turn is parked on — so the same turn continues (or stops) with the verdict it was given.
+//
+// The provider is a stub because no vendor emits a fixed plan on demand; everything between the request
+// and the rendered card is the app's own code — the tool registry, the Plan service, the durable record,
+// the projection event and the renderer surface.
+//
+//   1. `generate_plan` is in the tool list the app offers the model (read from the request body).
+//   2. The call really parks: the card is on screen with the plan's own summary and counts, and the
+//      provider has received no further request while it waits.
+//   3. Approve resumes the SAME turn: the tool result the model receives names the approval and the
+//      revision, and the model's next call (`update_step_status`) is accepted — which the plan service
+//      only does for an interaction bound to the approved Plan Artifact Version.
+//   4. Reject ends it: the model is told the plan was rejected and that nothing may run, and no step call
+//      is ever offered afterwards.
+
+const TASK_SUMMARY = 'Chart the treated-versus-control difference from the workspace table'
+const FIRST_STEP = 'Load the table and count rows per arm'
+const SECOND_STEP = 'Compute the difference in means'
+const THIRD_STEP = 'Draft the two-paragraph result'
+const FINAL_APPROVED = 'The plan was approved, and the first step is recorded.'
+const FINAL_REJECTED = 'The plan was rejected, so nothing ran.'
+const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
+const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
+
+// The plan the stub proposes. Byte-for-byte the shape `createPlanDocumentV1` validates, so a rejection
+// here would be the tool refusing bad content rather than a probe sending nonsense.
+const PLAN_CONTENT = {
+  task_summary: TASK_SUMMARY,
+  phases: [
+    {
+      name: 'Analysis',
+      delegations: [
+        {
+          name: 'Main track',
+          steps: [
+            { title: FIRST_STEP, description: 'Read the CSV and group the arms.' },
+            { title: SECOND_STEP, description: 'Subtract the means and keep the arithmetic.' },
+            { title: THIRD_STEP, description: 'Write the two paragraphs into the workspace.' }
+          ]
+        }
+      ]
+    }
+  ],
+  desired_outputs: ['A short written result backed by the table'],
+  feasibility: {
+    confidence: 'high',
+    rationale: 'The table is in the workspace and needs no network.'
+  }
+} as const
+
+type ProbeBody = {
+  stream?: boolean
+  tools?: Array<{ type?: string; function?: { name?: string } }>
+  messages?: Array<{ role?: string; content?: unknown; tool_call_id?: string }>
+}
+
+type ProbeTurn = {
+  tools: string[]
+  toolResults: Array<{ id: string; text: string }>
+}
+
+type PlanProbe = {
+  server: Server
+  port: number
+  turns: () => ProbeTurn[]
+  toolCalls: () => string[]
+}
+
+// One stub per test. It proposes the plan on the first agent request and then answers whatever the app
+// sends back, keyed on the tool result text — which is the sentence the model actually reads, so the
+// reading is about that sentence and not about an internal code path.
+const startPlanProvider = async (): Promise<PlanProbe> => {
+  const turns: ProbeTurn[] = []
+  const toolCalls: string[] = []
+
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    if (!request.url?.endsWith('/chat/completions')) {
+      response.writeHead(404)
+      response.end()
+      return
+    }
+    const chunks: Buffer[] = []
+    request.on('data', (chunk: Buffer) => chunks.push(chunk))
+    request.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8')
+      let parsed: ProbeBody
+      try {
+        parsed = JSON.parse(raw) as ProbeBody
+      } catch {
+        response.writeHead(400)
+        response.end()
+        return
+      }
+      const messages = parsed.messages ?? []
+      const tools = parsed.tools ?? []
+      const last = messages[messages.length - 1]
+
+      response.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive'
+      })
+      const frame = (payload: unknown): void => {
+        response.write(`data: ${JSON.stringify(payload)}\n\n`)
+      }
+      const answer = (text: string): void => {
+        frame({ choices: [{ delta: { content: text } }] })
+        frame({ choices: [{ delta: {}, finish_reason: 'stop' }] })
+        response.write('data: [DONE]\n\n')
+        response.end()
+      }
+      const callTool = (id: string, name: string, args: Record<string, unknown>): void => {
+        toolCalls.push(name)
+        frame({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id,
+                    type: 'function',
+                    function: { name, arguments: JSON.stringify(args) }
+                  }
+                ]
+              }
+            }
+          ]
+        })
+        frame({ choices: [{ delta: {}, finish_reason: 'tool_calls' }] })
+        response.write('data: [DONE]\n\n')
+        response.end()
+      }
+
+      // Title/summary requests carry no tool list; answering them with text keeps this probe from being
+      // mistaken for a turn (the app issues them on the same provider).
+      if (tools.length === 0) {
+        answer('ok')
+        return
+      }
+
+      const toolResult =
+        last?.role === 'tool' && typeof last.content === 'string'
+          ? { id: '', text: last.content }
+          : undefined
+      turns.push({
+        tools: tools.map((tool) => tool.function?.name ?? ''),
+        toolResults:
+          last?.role === 'tool' ? [{ id: last.tool_call_id ?? '', text: String(last.content) }] : []
+      })
+
+      if (toolResult) {
+        if (/approved the plan/i.test(toolResult.text)) {
+          callTool('call-step-1', 'update_step_status', {
+            title: FIRST_STEP,
+            status: 'in_progress'
+          })
+          return
+        }
+        if (/Recorded "in_progress"/i.test(toolResult.text)) {
+          answer(FINAL_APPROVED)
+          return
+        }
+        if (/rejected the plan/i.test(toolResult.text)) {
+          answer(FINAL_REJECTED)
+          return
+        }
+        answer('ok')
+        return
+      }
+
+      callTool('call-plan-1', 'generate_plan', PLAN_CONTENT)
+    })
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('The plan probe did not bind.')
+  return { server, port: address.port, turns: () => turns, toolCalls: () => toolCalls }
+}
+
+// Point the active provider at the probe and put new sessions on the built-in runtime, through the app's
+// own settings channel. `full` profile: this spec is about the Plan card, not about the permission card
+// (which has its own spec), and a second card would only obscure which surface was answered.
+const configureBuiltinProvider = async (
+  page: import('playwright').Page,
+  baseUrl: string
+): Promise<void> => {
+  await page.evaluate(
+    async ({ url, providerName }) => {
+      const bridge = globalThis as unknown as {
+        api: {
+          settings: {
+            getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+            upsertProvider: (request: unknown) => Promise<{ providers: Array<{ id: string }> }>
+            setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+            setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+            setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+          }
+        }
+      }
+      const settings = await bridge.api.settings.getSettings()
+      const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+      if (!existing) throw new Error('The E2E provider is not in the settings view.')
+      await bridge.api.settings.upsertProvider({
+        id: existing.id,
+        type: 'custom',
+        name: providerName,
+        apiEndpoints: ['openai'],
+        baseUrl: url,
+        model: 'probe-model',
+        key: 'probe-key'
+      })
+      await bridge.api.settings.setActiveProvider({ id: existing.id, model: 'probe-model' })
+      await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+      await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
+    },
+    { url: baseUrl, providerName: 'Electron E2E provider' }
+  )
+}
+
+const firstTurnWithTool = (probe: PlanProbe, tool: string): ProbeTurn | undefined =>
+  probe.turns().find((turn) => turn.tools.includes(tool))
+
+const toolResultFor = (probe: PlanProbe, callId: string): string => {
+  for (const turn of probe.turns()) {
+    const hit = turn.toolResults.find((result) => result.id === callId)
+    if (hit) return hit.text
+  }
+  return ''
+}
+
+test.setTimeout(420_000)
+
+test('a built-in turn proposes a plan, and the card’s Approve decides the call it is parked on', async ({
+  app
+}) => {
+  const probe = await startPlanProvider()
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    await createProject(page, 'Built-in plan round')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    // --- the tool is offered, and the plan reaches the window's own card -----------------------------
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+
+    const offered = firstTurnWithTool(probe, 'generate_plan')
+    expect(offered, 'the built-in turn must offer generate_plan').toBeTruthy()
+    console.log(`[builtin-plan] tools offered: ${(offered?.tools ?? []).join(', ')}`)
+    expect(offered?.tools).toEqual(
+      expect.arrayContaining(['generate_plan', 'update_step_status', 'read', 'write'])
+    )
+
+    const cardText = ((await card.innerText()) ?? '').replace(/\s+/g, ' ')
+    console.log(`[builtin-plan] card on screen: ${cardText.slice(0, 240)}`)
+    // The counts are computed from the document the model sent, so they prove the card is showing this
+    // plan and not a placeholder.
+    expect(cardText).toContain('1 phase')
+    expect(cardText).toContain('3 steps')
+    expect(cardText).toContain('high')
+
+    // The call is parked: nothing has come back to the model while the card waits. A tool that returned
+    // early would have produced a second request by now.
+    await page.waitForTimeout(3_000)
+    expect(probe.turns().length).toBe(1)
+
+    // --- Approve decides the parked call, and the same turn continues --------------------------------
+    const approve = card.getByRole('button', { name: 'Approve', exact: true })
+    await expect(approve).toBeVisible()
+    await approve.click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_APPROVED, { timeout: 180_000 })
+
+    const approvedResult = toolResultFor(probe, 'call-plan-1')
+    console.log(`[builtin-plan] approved result to the model: ${approvedResult.slice(0, 240)}`)
+    expect(approvedResult).toMatch(/approved/i)
+    // The revision is the plan service's own number — a stub cannot produce it. It is 2 here, not 1:
+    // generation created revision 1 and the decision itself is the second revision of the plan artifact.
+    expect(approvedResult).toMatch(/revision 2/)
+
+    // The step call was accepted by the plan service, which only accepts it for an interaction bound to
+    // the approved Plan Artifact Version — so this is the reading that the approval really bound the turn.
+    expect(probe.toolCalls()).toContain('update_step_status')
+    const stepResult = toolResultFor(probe, 'call-step-1')
+    console.log(`[builtin-plan] step result to the model: ${stepResult.slice(0, 200)}`)
+    expect(stepResult).toContain('Recorded "in_progress"')
+    expect(stepResult).toContain(FIRST_STEP)
+    // The counts come from the durable projection: three steps, none completed yet, one now running.
+    expect(stepResult).toContain('0 of 3 steps are complete')
+
+    // The card is resolved and the transcript keeps a running plan chip instead of the approval surface.
+    const chip = page.getByRole('button', { name: /Open plan, step 0 of 3/ })
+    await expect(chip).toBeVisible({ timeout: 30_000 })
+    console.log('[builtin-plan] plan chip visible after approval')
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a rejected plan stops the turn: the model is told nothing may run', async ({ app }) => {
+  const probe = await startPlanProvider()
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    await createProject(page, 'Built-in plan rejection')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(REJECT_PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+    const dismiss = card.getByRole('button', { name: 'Dismiss', exact: true })
+    await expect(dismiss).toBeVisible()
+    await dismiss.click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_REJECTED, { timeout: 180_000 })
+
+    const rejectedResult = toolResultFor(probe, 'call-plan-1')
+    console.log(`[builtin-plan] rejected result to the model: ${rejectedResult.slice(0, 240)}`)
+    expect(rejectedResult).toMatch(/rejected/i)
+    // Nothing was executed: no step call was ever offered after the rejection.
+    expect(probe.toolCalls()).not.toContain('update_step_status')
+    expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(1)
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})

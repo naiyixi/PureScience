@@ -81,6 +81,9 @@ export type PureBioAgentOptions = {
   // The web-fetch seam. The composition root owns the network stack (Electron net honours the user's
   // proxy) and the egress policy; absent ⇒ `fetch` is not registered at all.
   fetchUrl?: WorkspaceToolOptions['fetchUrl']
+  // The Session Plan seam. Absent ⇒ `create_plan` / `update_plan_step` are not registered: this agent has
+  // no plan service behind it, and a plan tool that cannot be approved is a wall the model keeps hitting.
+  plan?: WorkspaceToolOptions['plan']
 }
 
 export type PureBioAgent = {
@@ -280,6 +283,7 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
       : { verifyCommandProblem: options.verifyCommandProblem }),
     ...(options.generateImage === undefined ? {} : { generateImage: options.generateImage }),
     ...(options.fetchUrl === undefined ? {} : { fetchUrl: options.fetchUrl }),
+    ...(options.plan === undefined ? {} : { plan: options.plan }),
     // The model writes the command, so the description has to name the shell it actually runs through.
     ...(sandbox.shell === undefined ? {} : { shellLabel: sandbox.shell.file })
   })
@@ -316,7 +320,17 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
     ...(options.now === undefined ? {} : { now: options.now })
   })
 
-  const systemPrompt = options.systemPrompt ?? DEFAULT_PUREBIO_SYSTEM_PROMPT
+  // The plan policy travels with the prompt, not with the tool: a tool description says what a call does, a
+  // prompt says when the agent is expected to make it. Only added when the plan seam exists — telling a model
+  // to plan with a tool it does not have is how a turn gets spent on a wall.
+  const PLAN_FIRST_LINE =
+    '- 多步任务先出计划：用 `generate_plan` 提交，等用户在计划卡里回话（回的是反馈，不是批准）；' +
+    '用户明确批准后才开工，每步用 `update_step_status` 记账。'
+  const systemPrompt =
+    options.systemPrompt ??
+    (options.plan === undefined
+      ? DEFAULT_PUREBIO_SYSTEM_PROMPT
+      : [DEFAULT_PUREBIO_SYSTEM_PROMPT, PLAN_FIRST_LINE].join('\n'))
 
   return {
     name: PUREBIO_AGENT_NAME,
