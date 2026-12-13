@@ -1,5 +1,57 @@
 # 下一阶段队列与轮次约定（2026-10-03 起用；每轮开工前先读这一份）
 
+## 四百一十二、本轮追加（执行器，2026-12-13 15:3x–17:5x）—— issue #78 的真因不是署名字段，是导航列多了一行「工具」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 3dc360a98`（15:09 会话自推）→ 收尾时 `17fdfa0e5`（17:25，只动
+  `docs/evidence/2026-12-12-chemistry-tools-switch.md`，与本轮无重叠）。主检出仍在
+  `probe/upgrade-instrument-and-sweep`（138 在制路径）⇒ **一字节没碰**；工作在隔离树 `/tmp/ps-exec-1212`
+  （先 rebase 到 `3dc360a98`，本地六笔新 SHA `0e6b6b3c5…852e72e1f`）。
+- 「已完成（别再重做）」核对：`git log --since="3 days"` 里 Export attribution 那处已在 12-01 `f25cf4db6` 修过；
+  notepad 里三条候选（fetch / verify 接线 / undo turn 号）**全部已过时**，没有重做。
+- A 段 #78（2026-11-30 提单）已 ≥3 天无人动 ⇒ 按约定接手 A 段第 78 项。
+- 推送仍被 `approvals.cron_mode=deny` 拦（本轮再试一次，未绕路）。
+
+### 一 定因：issue 的前提已过时
+
+按当前树重建 `out/`（5m19s）后原样跑视觉用例，红读数：差异区 `box {x:173,y:131,w:167,h:648}`，
+元素名逐条点是 `BUTTON “Tools” @173,131` / `BUTTON “Tags” @173,293` / `LI “Execution protection” @173,455` /
+`BUTTON “Runtimes” @173,617`；指纹 `…CapabilitiesSkillsToolsConnectors…`。⇒ 差异在**左侧导航列**，
+不是 issue 说的 Export attribution（那处早修好）。真因：`053fbb919` 新增「设置 → 工具」导航项，插入一行后
+下方各项整体下移一行的高度。
+
+### 二 阈值边界（自解 PNG，不过色彩管理）
+
+| 判据 | 差异像素 | 落点 |
+| --- | --- | --- |
+| 通道和 > 30 | 22,597 | 全在 x 173–339；**栏外 0 px** |
+| 通道和 > 51 | 13,859 | 同上，栏外 0 px |
+| 通道和 ≤ 12（不看） | ≈33,000 | 整帧 1–2 单位字形抖动（4 个背景采样点改前后都是 255,255,255） |
+
+### 三 重生成与复跑
+
+- `--update-snapshots` 只重写 `settings-general-local-darwin.png`（`53239632…` → `f4144096…`），
+  其余三张面与 `-ci` 档（`109eedef…`）**逐字节相同**；复跑 `1 passed (50.2s)` 四面全绿。
+- 图证三张入库：`docs/evidence/visual-local-nav-{old,new,diff}.png`（旧 24 项无 Tools / 新
+  `Skills→Tools→Connectors` / 洋红差异全在这一列）。
+
+### 四 具名风险（刻意没动）
+
+1. **`-ci` 档同样缺 Tools 行**（裁图 24 项）。`053fbb919` 的 Nightly 红在 `Verify`、build 矩阵 skipped
+   ⇒ 车道上的视觉那步从未跑过；`3dc360a98` 的 Nightly 取数时仍 `pending` ⇒ 车道读数尚未产生。
+   本机 `CI=true` 复现的 `6670 px` 混了字形差，只当方向性证据。
+2. 修法：dispatch `visual-baseline.yml`（`macos-26` 产）→ 取制品 → 提交。需推送，本轮被拦。
+3. dev 构建 / 只有 macOS 一台 / 产品代码零改动 —— 见证据档 §六。
+
+### 五 下一轮第一步
+
+- ① 推送解禁后先 rebase（main 已到 `17fdfa0e5`）再 `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`
+  （本地七笔），推后按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+- ② 推后 dispatch `visual-baseline.yml` 重生成 `-ci` 档，再把 issue #78 的读数（红/绿 + 裁图）贴上并关闭。
+- ③ 队列：B 段仍耗尽；#74 已修（`settings:detect-codex` 已注册）；P21 需外部人、P22 需已签包+离线机、
+  P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 四百一十一、本轮追加（执行器，2026-12-13 13:2x–）—— issue #75 定因：不是同一份环境渲染三次，是三个同名环境共用一个标题（真机红→绿）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
