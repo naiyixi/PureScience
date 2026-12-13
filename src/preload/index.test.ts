@@ -633,6 +633,7 @@ describe('preload bridge — public surface inventory', () => {
       'settings.setAppIconVariant',
       'settings.setAutoApply',
       'settings.setBuiltinAgent',
+      'settings.setChemistryToolsEnabled',
       'settings.setClosePreference',
       'settings.setConnectorAutoAllow',
       'settings.setConnectorEnabled',
@@ -781,7 +782,8 @@ describe('preload bridge — runtime renderer contract catalog', () => {
 
     // 243 with the deployed-plugin catalogue (specialist.pluginCatalog): one method, one contract.
     // 4.3 追加两条导出署名/许可通道 → 247。
-    expect(runtimeContracts).toHaveLength(254)
+    // 255 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled): one method, one contract.
+    expect(runtimeContracts).toHaveLength(255)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()
