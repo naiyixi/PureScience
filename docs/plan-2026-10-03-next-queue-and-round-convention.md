@@ -1,3 +1,72 @@
+## 四百一十五、本轮追加（执行器，2026-12-14 05:1x–05:5x）—— N8 第三条真窗口路径收口：打字回话被当作反馈，模型据此提修订版并被批准（桩的判据换了两次）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main = 1fe1a0c9a`（未动）；隔离树 `/tmp/ps-exec-1212` 领先 **9 笔**、工作树只有一处未提交
+  （`e2e/certification/builtin-agent-plan.spec.ts`，正是上一轮写完但**没绿**的第三条用例）。主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 在制路径，mtime 未变）⇒ **一字节没碰**。
+- 本轮不重做 §四百一十四 的两个用例（它们已提交在 `e86502663` 里、已绿），只收它具名留下的那一条断点。
+- 推送仍未解禁（`approvals.cron_mode=deny`）⇒ 本地待推 **9 笔 + 本轮 1 笔**，没有任何 CI 判决。
+
+### 一 断点定因：不是产品，是**桩的判据用了应用会改写的字段**
+
+上一轮断在 `spec:426`：点修订卡的 Approve 后，`bodies.nth(0)` 里是 `FINAL_APPROVED`
+（「The plan was approved, and the first step is recorded.」）而不是 `FINAL_REVISED`。两趟试错把原因钉死：
+
+| 桩怎么判「哪份计划被批准」 | 结果 | 读数 |
+| --- | --- | --- |
+| 按 `approvals` 计数（第 1 次批准 ⇒ 跑第一步） | 第三条红 | 反馈路径上**没人**批准第一份计划 ⇒ 修订版的那次批准被当成第 1 次，桩去调 `update_step_status`，于是模型读到 `FINAL_APPROVED` |
+| 按 `tool_call_id === 'call-plan-1'` | **第一条红**（原本绿的那条） | 日志逐字 `approval arrived for plan #1 (tool call id: )` —— 批准那条工具消息**不带 `tool_call_id`**（应用自己组装的），任何 id 判别都只会拿到空串 |
+| 按「本桩提过几份计划」（`planCalls`） | 三条全绿 | 桩只依赖它自己知道的事实：`planCalls === 1` ⇒ 跑第一步；`=== 2` ⇒ 收修订版的批准 |
+
+⇒ 记一条口径：**真窗口用例里，判据不能落在应用会重写或省略的字段上**（工具消息 id、可选字段），
+只能落在「桩自己确知的事实」或「应用对模型说的话」上 —— 后者正是这些断言的主体，前者只能用来分流。
+
+### 二 交付（同一个文件，一处逻辑 + 一条更锋利的断言）
+
+- `startPlanProvider` 的分流从 `approvals` 计数改成 `planCalls`，并把「这次批准的是第几个计划 + 它带的 id」
+  打进日志（`approval arrived for plan #N (tool call id: …)`）—— 下一次再有人怀疑分流，日志里直接能读。
+- 第三条用例新增一条断言 `expect(approvedAgain).toMatch(/revision 3/)`：这一圈里生成是第 1 版、打字回话的裁决写成
+  第 2 版、修订生成第 3 版 ⇒ 点下去批准的是**修订版产物**，不是第一份。这是服务自己的计数，桩给不出来。
+
+### 三 读数（本机现取，逐字）
+
+| 判据 | 读数 |
+| --- | --- |
+| 全文件 | **3 passed (50.9 s)**（第一条 17 s 量级、第二条 12 s 量级、第三条 17.7 s 单跑） |
+| 打字回话，模型读到什么 | `The user replied to the plan: "Split the third step into write-up and a median check.". That is feedback, not a decision: revise the plan and call generate_plan again, …` |
+| 修订版卡上屏 | `Plan ready for review Chart the difference and check it against the arms’ medians 1 phase · 1 delegation · 3 steps Open Dismiss Approve ● high confidence …` |
+| 批准修订版后模型读到什么 | `The user approved the plan (revision 3). 0 of 3 steps are complete. …` |
+| 台账守卫 | `scripts/ci/capability-ledger.test.ts` + `scripts/ci/known-limitations.test.ts` **28 passed** |
+| `tsc --noEmit` | node **0** / web **0** |
+| `eslint --no-cache` 改动文件 | **0 error / 0 warning**（一行 prettier 折行已就地修掉） |
+
+反向自证：上面第一节那两行「桩怎么判」本身就是两次**真实的红**（改回 `approvals` 计数 ⇒ 第三条红；
+改成按 id 判 ⇒ 第一条红），不是推演。
+
+### 四 台账与边界（具名）
+
+- `capability-ledger.json` / `.md` 的 N8 gap 从「2 passed」改写成「3 passed」并加上反馈那条读数；**✅ 翻转仍没做**
+  —— 与 N31 同一条口径（`known-limitations.json` 的 N8 行锁在已发布 3.2.0 的复核块上，单翻当场红）。
+- **仍未覆盖**：反馈之后**不**改计划而直接给出裁决（`generate_plan` 只带 `decision`）那条支路仍只有单测；
+  连提两轮修订未读；计划**未跑完整份**（只到第一步 `in_progress`）；只有 macOS 本机 —— 认证 spec 不进
+  `Nightly` / `Windows Full Test`，这不是 CI 读数。
+
+### 五 本轮没做什么（具名）
+
+- 没跑全量 vitest：本笔只改 `e2e/certification/**`（vitest 的 unit 项目 `exclude` 里有 `e2e/**`）与 `docs/**`，
+  没有一行生产代码；`build:e2e` 也没重跑（应用源码与 `e86502663` 逐字相同，`out/` 仍是那一份）。
+- 没有推送、没有打 tag、没有碰主检出的 138 个在制路径。
+
+### 六 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（10 笔），推后按 40 位 SHA 读
+   `Nightly` + `Windows Full Test`。
+2. N8 收口后的下一条候选（不撞会话在制）：反馈后直接给裁决那条支路补真窗口读数（服务方法 `respond({decision})`
+   只带裁决，不经重新提案）—— 它现在也是「只有单测」的一格；或计划**跑完整份 3 步**的读数（生命周期转 `completed`）。
+3. 队列未动：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定；
+   N35-余 与 N31 的 ✅ 都要等 3.2.1 发布窗。
+
 ## 四百一十四、本轮追加（执行器，2026-12-14 02:5x–04:1x）—— N8 的真窗口读数：计划卡上屏、Approve 决定那个停住的调用、同一回合续跑
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

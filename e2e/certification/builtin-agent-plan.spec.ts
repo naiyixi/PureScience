@@ -30,6 +30,9 @@ const SECOND_STEP = 'Compute the difference in means'
 const THIRD_STEP = 'Draft the two-paragraph result'
 const FINAL_APPROVED = 'The plan was approved, and the first step is recorded.'
 const FINAL_REJECTED = 'The plan was rejected, so nothing ran.'
+const REVISED_SUMMARY = 'Chart the difference and check it against the arms’ medians'
+const FEEDBACK = 'Split the third step into write-up and a median check.'
+const FINAL_REVISED = 'The revised plan was approved after your note.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
 
@@ -83,6 +86,9 @@ type PlanProbe = {
 const startPlanProvider = async (): Promise<PlanProbe> => {
   const turns: ProbeTurn[] = []
   const toolCalls: string[] = []
+  // How many plans this probe has proposed. The approval comes back as a tool message with no
+  // `tool_call_id` at all (the app composes it), so no branch here can be keyed on the call id.
+  let planCalls = 0
 
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
     if (!request.url?.endsWith('/chat/completions')) {
@@ -162,10 +168,23 @@ const startPlanProvider = async (): Promise<PlanProbe> => {
 
       if (toolResult) {
         if (/approved the plan/i.test(toolResult.text)) {
-          callTool('call-step-1', 'update_step_status', {
-            title: FIRST_STEP,
-            status: 'in_progress'
-          })
+          // Keyed on how many plans this probe has proposed, not on a running approval count: in the
+          // feedback path nobody approves the first plan, so the first approval anyone gives is the
+          // *revised* plan's — counting approvals would run a step there and the third case would read
+          // the wrong final sentence.
+          // Only the first plan executes here; the revised one ends with text, so the third case can
+          // assert a second approval without a step call blurring it.
+          console.log(
+            `[builtin-plan] approval arrived for plan #${planCalls} (tool call id: ${toolResult.id})`
+          )
+          if (planCalls === 1) {
+            callTool('call-step-1', 'update_step_status', {
+              title: FIRST_STEP,
+              status: 'in_progress'
+            })
+            return
+          }
+          answer(FINAL_REVISED)
           return
         }
         if (/Recorded "in_progress"/i.test(toolResult.text)) {
@@ -176,10 +195,21 @@ const startPlanProvider = async (): Promise<PlanProbe> => {
           answer(FINAL_REJECTED)
           return
         }
+        // A typed reply is feedback, not a verdict: the honest next move is a revised proposal, which is
+        // what this branch makes the model do — so the reading covers the whole loop, not just the sentence.
+        if (/feedback, not a decision/i.test(toolResult.text)) {
+          planCalls += 1
+          callTool('call-plan-2', 'generate_plan', {
+            ...PLAN_CONTENT,
+            task_summary: REVISED_SUMMARY
+          })
+          return
+        }
         answer('ok')
         return
       }
 
+      planCalls += 1
       callTool('call-plan-1', 'generate_plan', PLAN_CONTENT)
     })
   })
@@ -350,6 +380,66 @@ test('a rejected plan stops the turn: the model is told nothing may run', async 
     // Nothing was executed: no step call was ever offered after the rejection.
     expect(probe.toolCalls()).not.toContain('update_step_status')
     expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(1)
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a typed reply is routed as feedback, and the model can propose a revised plan from it', async ({
+  app
+}) => {
+  const probe = await startPlanProvider()
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    await createProject(page, 'Built-in plan feedback')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const firstCard = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(firstCard).toBeVisible({ timeout: 180_000 })
+
+    // Type into the card rather than pressing a verdict button: this is the path that had unit coverage
+    // only, and it goes through `respond({feedback})` — a different service method from approve/reject.
+    const response = firstCard.locator('textarea')
+    await expect(response).toBeVisible()
+    await response.fill(FEEDBACK)
+    await firstCard.getByRole('button', { name: 'Send', exact: true }).click()
+
+    // The model is told what it is: a reply, not a decision — and that it may not run anything yet.
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(REVISED_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+    const feedbackResult = toolResultFor(probe, 'call-plan-1')
+    console.log(`[builtin-plan] feedback routed to the model: ${feedbackResult.slice(0, 260)}`)
+    expect(feedbackResult).toContain(FEEDBACK)
+    expect(feedbackResult).toMatch(/feedback, not a decision/i)
+    expect(feedbackResult).toContain('generate_plan')
+
+    // The revised proposal is a new revision of the plan artifact, and it carries the new summary.
+    const revisedCardText = ((await card.innerText()) ?? '').replace(/\s+/g, ' ')
+    console.log(`[builtin-plan] revised card: ${revisedCardText.slice(0, 200)}`)
+    expect(revisedCardText).toContain(REVISED_SUMMARY)
+    expect(revisedCardText).toContain('3 steps')
+
+    await card.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect(bodies.nth(0)).toContainText(FINAL_REVISED, { timeout: 180_000 })
+    const approvedAgain = toolResultFor(probe, 'call-plan-2')
+    console.log(`[builtin-plan] second approval: ${approvedAgain.slice(0, 200)}`)
+    expect(approvedAgain).toMatch(/approved/i)
+    // Revision 3 is the service's own count across this loop: generation 1, the typed reply's decision 2,
+    // the revised generation 3 — so the click approved the revised artifact version, not the first plan.
+    expect(approvedAgain).toMatch(/revision 3/)
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

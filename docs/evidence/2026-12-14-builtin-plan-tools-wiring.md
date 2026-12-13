@@ -53,7 +53,7 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 - `createPlanDocumentV1` 在调用服务**之前**拒绝坏内容（实测 `call` 未被调用）；
 - 系统提示里的计划政策**只随工具出现**（同一次运行里，有接缝那版含 `generate_plan`、无接缝那版不含）。
 
-## 四 真窗口读数（同一天补上：`e2e/certification/builtin-agent-plan.spec.ts`，2 passed / 36.5 s）
+## 四 真窗口读数（同一天补上：`e2e/certification/builtin-agent-plan.spec.ts`，3 passed / 50.9 s）
 
 上一节那四层判据全在单测里；这一节是同一个功能在真窗口里的读数。provider 是**桩**（没有厂商会按需吐出固定的
 计划），除此之外每一段都是应用自己的代码：工具注册表 → Plan 服务 → 持久记录 → 投影事件 → 渲染层那张卡。
@@ -68,6 +68,9 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 | 回合收口后的界面 | 计划卡收起，出现 `button "Open plan, step 0 of 3, 1 running"`；会话里留下 `GENERATED · 1` 的 `plan-….json`（966 B） |
 | 点 Dismiss（拒绝）后模型读到什么 | `The user rejected the plan. Do not execute it or any of its steps; wait for the user to say what to change, then propose a revised plan with generate_plan.` |
 | 拒绝之后没有偷跑 | `update_step_status` 一次都没有被调用，`generate_plan` 只调用过 1 次 |
+| 在计划卡里**打字**回话，模型读到什么 | `The user replied to the plan: "Split the third step into write-up and a median check.". That is feedback, not a decision: revise the plan and call generate_plan again, or, when the reply is an unambiguous verdict, call generate_plan with only decision "approve…` |
+| 模型据此提出修订版，卡上屏的是修订那份 | `Plan ready for review Chart the difference and check it against the arms’ medians 1 phase · 1 delegation · 3 steps Open Dismiss Approve ● high confidence` |
+| 批准修订版后模型读到什么 | `The user approved the plan (revision 3). 0 of 3 steps are complete. Start with the first unfinished step and record progress with update_step_status; nothing outside the plan may run.` |
 
 两处值得单独说：
 
@@ -78,11 +81,16 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 
 ## 五 边界（具名，未做就是未做）
 
-1. **反馈（非裁决）路径没有真窗口读数**：§四 覆盖的是「批准」与「拒绝」两个按钮；在计划卡里**打字**回话
-   （`onSubmitResponse` → `respond({feedback})`）那条路只有单测（`describePlanAnswer` 的四种答复各一条）。它走的
-   是另一条服务方法，不能由裁决那两个读数代证。
-2. **真窗口读数只有 macOS 本机**：认证 spec 不进 `Nightly` / `Windows Full Test`（两车道都不跑 `e2e/certification`），
+1. **反馈路径这次有读数了，但读的是「提出修订版」这一段**：打字回话 → 模型被明确告知那是一条反馈、不是裁决 →
+   它提出修订版 → 修订卡上屏 → 批准后模型读到 `revision 3`。**没有覆盖**的：反馈之后**不**改计划而直接给出裁决
+   （`generate_plan` 只带 `decision`）那条支路仍只有单测；多人/多轮反馈（连提两轮修订）也没有读数。
+2. **桩的一处修正（读数是它逼出来的，不是产品改动）**：第一趟把「哪份计划被批准」按 `tool_call_id` 判，测试 1 当场红 ——
+   日志显示批准那条工具消息**根本不带 `tool_call_id`**（`approval arrived for plan #1 (tool call id: )`），它由应用自己
+   组装。改成按「本桩提过几份计划」判后三条全绿；同一处先前按 `approvals` 计数也错过（反馈路径上没人批准第一份，
+   于是修订版的那次批准被当成第 1 次，测试 3 读到的是 `FINAL_APPROVED` 而不是 `FINAL_REVISED`）。
+   ⇒ **判据只能是「桩自己知道的事实」，不能是应用会重写/缺省的字段**。
+3. **真窗口读数只有 macOS 本机**：认证 spec 不进 `Nightly` / `Windows Full Test`（两车道都不跑 `e2e/certification`），
    所以这不是 Windows/CI 读数。
-3. **批准之后「跑完整份计划」没有读数**：这一轮只走到第一步记为 `in_progress`；计划走完 3 步、生命周期转 `completed` 仍未观察。
-4. **`PlanReviewBoard` 仍未接线**：它（工具调用级计划板）与这里接的 Session Plan 是两套东西；本轮接的是后者
+4. **批准之后「跑完整份计划」没有读数**：这一轮只走到第一步记为 `in_progress`；计划走完 3 步、生命周期转 `completed` 仍未观察。
+5. **`PlanReviewBoard` 仍未接线**：它（工具调用级计划板）与这里接的 Session Plan 是两套东西；本轮接的是后者
    —— 与 ACP 路径同一张卡、同一份持久记录，没有新造表面。台账 N8 的措辞已按这个事实改写。
