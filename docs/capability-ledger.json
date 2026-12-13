@@ -8,9 +8,9 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 24,
+    "verified": 23,
     "partial": 10,
-    "missing": 2
+    "missing": 3
   },
   "items": [
     {
@@ -723,28 +723,15 @@
     {
       "id": "N31",
       "title": "中文临床 benchmark 公开（脱敏数据 + 判分脚本 + 基线分）",
-      "status": "verified",
+      "status": "missing",
       "plan": "P21",
-      "evidence": [
-        "path:benchmarks/README.md",
-        "path:benchmarks/cmb-exam-test-choice-30.jsonl",
-        "path:benchmarks/pubmedqa-30.jsonl",
-        "path:benchmarks/mmlu-college-biology-30.jsonl",
-        "path:scripts/bench/public-benchmark-runner.mjs",
-        "path:docs/bench-runs/2026-12-08-cmb-exam-test-choice-30.jsonl",
-        "path:docs/evidence/2026-12-08-p19-p21-cmb-baseline.md"
-      ],
-      "gap": null,
+      "evidence": [],
+      "gap": "无脱敏数据集、判分脚本与基线分数",
       "repro": [
         {
-          "cmd": "node scripts/bench/public-benchmark-runner.mjs --score-from docs/bench-runs/2026-12-08-cmb-exam-test-choice-30.jsonl",
+          "cmd": "ls docs/evidence | grep -i benchmark || echo 'none'",
           "kind": "offline",
-          "expect": "\"correct\": 28"
-        },
-        {
-          "cmd": "node scripts/bench/public-benchmark-runner.mjs --score-from docs/bench-runs/2026-12-08-mmlu-college-biology-30.jsonl",
-          "kind": "offline",
-          "expect": "\"correct\": 29"
+          "expect": "none"
         }
       ]
     },

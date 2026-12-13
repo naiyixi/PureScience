@@ -156,8 +156,13 @@ export const reviewLimitations = ({
     }
     const status = statusById.get(id)
     if (status === 'verified') {
+      // The two files are locked to the *same* release on purpose (`the shipped review ledger` tests compare
+      // this list with the CHANGELOG block for `package.json`'s version), so a row cannot be dropped on its
+      // own: flipping a capability to `verified` between releases leaves the released block saying it was
+      // reviewed. Drop the row in the release that records the fix — bump `package.json`, add that version's
+      // CHANGELOG block, and drop the row in the same change.
       errors.push(
-        `${id} is reviewed as a limitation, but the capability ledger calls it verified — a fixed limitation must not keep printing`
+        `${id} is reviewed as a limitation, but the capability ledger calls it verified — a fixed limitation must not keep printing (drop this row in the release that records the fix: the CHANGELOG block for package.json's version must drop it too)`
       )
     }
     if (normaliseVersion(item.reviewedAt) !== wanted) {
