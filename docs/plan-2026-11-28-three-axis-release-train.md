@@ -51,7 +51,7 @@
 | P20 | 离线安装包 + 内网升级（签名校验 + 回滚） | N30 | L | 断网机器装得上、升得动、坏包被拒 |
 | P20a | ✅ **坏包被拒有读数**（26.7s）：清单钉错 sha256、线上发真字节 → `state=error reason=integrity`、无 `ready`、`Open installer` 不存在、**目标文件与 `.part` 都不存在**、日志 `failures=1`。顺手把"无法确定原因"改成完整性专属句子（新增 `UpdateFailureReason='integrity'`，9 语言，因果链识别 `DownloadChecksumError`）。同文件 3 passed (1.6m)。见 `docs/evidence/2026-12-08-p20-corrupt-package-refused.md` | N30 | M | 已满足（第三项） |
 | P20b | ⚠️ **「升得动」✅ 双架构**（2026-12-10）：x64 与 arm64 各一条真读数，起点都是 `gh release download v3.1.1` 的发布包、终点都是镜像 feed 的 3.2.0（`downloadedBytes` 与 `latest-mac.yml` 的 zip `size` 逐字节相等；`on disk now 3.2.0`、`Gatekeeper accepted`、`data=userData:kept storage:kept`）。x64 由发布流水线自动派发，arm64 是手动 `workflow_dispatch` 补跑（首发那趟被 GitHub 15 分钟排队上限取消，`steps:[]`）。**断网安装仍 ⚠️**：断网首启成立，但无票据 `.app` 被判 accepted 是 syspolicyd 缓存，不能归因于票据。见 `docs/evidence/2026-12-10-p20b-in-place-upgrade-3.1.1-to-3.2.0.md` | N30 | L | 剩断网安装那一格 |
-| P22 | 全链路验收（断网安装 → 真实课题 → 签名包 → 第三方校验 → R1 还原） | N32 | M | 全程日志/录像归档 |
+| P22 | 全链路验收（断网安装 → 真实课题 → 签名包 → 第三方校验 → R1 还原） | N32 | M | **本机段 2026-12-14 有读数**（`docs/evidence/2026-12-13-p22-acceptance-local.md` + `2026-12-14-p22-acceptance-s3-s5.md`）：镜像 zip 逐字节对 feed、codesign+notarized、断网等效首启进首次设置、打包版真课题 15m44s（km.png 72801 B / log-rank 10.3267 p=0.001311 / 中位 270 vs 426 天）、exportPackage 83532 B、干净环境零依赖校验 ok true 8 项 intact、另一解释器复算数字逐位相等（图不逐字节同，CJK 字体缺口）。**仍缺**：界面上的 R1 一键还原、全程录像归档、真·断网（这次只对该进程封网） |
 | P23 | 能力台账（已验收 / 未验收 / 已知边界，含「未达」如实标注） | N33 | S | 台账逐条可指向证据文件 |
 | P24 | 认证证据制度化：每个 3.2.x 都落 `docs/evidence/`，发版清单加「feed 指针已切」 | N34 | S | 清单落 `docs/release-checklist.md`（17 条，可勾选），缺项即不发；feed 判据由 `scripts/check-feed-pointer.sh` 执行 |
 
