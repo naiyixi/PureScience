@@ -33,18 +33,20 @@
 | `typecheck:node` / `typecheck:web`（8 GB） | **0 / 0** |
 | `eslint --no-cache` 改动文件（先修 2 条 prettier warning） | 0 error / 0 warning |
 | `scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` | **28 passed** |
+| e2e `artifact-reproduction-grade.spec.ts`（真窗口，显式开预览→Provenance→Replay，`app.restart()` 后重开会话） | **1 passed（18.1 s）**：检查后 `artifact-grade-badge` = R0；重启后 `artifact-grade-saved-badge` = `R0 — the record can be read`，`-saved-gaps` / `-saved-at` 可见、`artifact-grade-badge` 计数 0 |
+| 改动后门禁 | spec `eslint --no-cache` 0、`prettier --check` 过；`build:e2e` 28.05 s；`typecheck:node` / `typecheck:web` 0 / 0 |
 
 ### 三 边界与具名未办
 
-1. **仍未推送**：`approvals.cron_mode: deny` ⇒ 本地 17 笔、无 CI 判决。
-2. **真窗口 reload 读数尚未取**：e2e `artifact-reproduction-grade.spec.ts` 的 `artifact-grade-saved-badge` reload 断言未加（本轮读数来自单测含真 renderer 容器 + repository 真 SQLite 往返）。
+1. **仍未推送**：`approvals.cron_mode: deny` ⇒ 本地 18 笔、无 CI 判决。
+2. **真窗口断言已补**：原 spec 的界面段包在 `if (await gradeButton.isVisible())` 里且从未打开预览面板（界面断言会整段跳过）；本轮删条件、显式打开 Replay 标签，并在 `app.restart()` 后读 `artifact-grade-saved-badge`。
 3. **没有新增 Prisma 列**：落的是版本目录旁的衍生文件，DB 不知道它存在；无审计行；无历史保留（后一次检查覆盖前一次）。
 4. `unreadable` 在界面上静默（不显示徽标，也暂无解释文案）；`checkedAt` 原样显示 ISO 串。
 
 ### 四 下一轮第一步
 
 1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（17 笔），按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
-2. 下一步候选：给 e2e 加 reload 后 `artifact-grade-saved-badge` 真窗口断言并跑一趟；或回到 N8 `PlanReviewBoard` 接线（功能件）。
+2. 下一步候选：回到 N8 `PlanReviewBoard` 接线（功能件）；或 N16 历史保留（多次检查留档，目前后一次覆盖前一次）。
 3. 队列其余不变：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
 
 ## 四百一十八、本轮追加（执行器，2026-12-14 18:5x–12-15 00:3x）—— 被拒绝的那一回合结束后发送键永久锁死：最后一份快照发早了（N8 第十读数 + 真缺陷修复）

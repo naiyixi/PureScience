@@ -31,6 +31,8 @@
 | `typecheck:node` / `typecheck:web`（`NODE_OPTIONS=--max-old-space-size=8192`） | **0 / 0** |
 | `eslint --no-cache`（改动的 6 个生产文件 + 4 个测试文件） | 0 error / 0 warning（先修掉 2 条 prettier warning） |
 | `scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` | **28 passed** |
+| e2e `artifact-reproduction-grade.spec.ts`（真窗口） | **1 passed（18.1 s）**：预览→File actions→Provenance→Replay 点「跑检查」拿到 `artifact-grade-badge`（R0）；**重启应用**→重开该会话→同一个面板→`artifact-grade-saved-badge` 显示 `R0 — the record can be read`，`artifact-grade-saved-gaps` / `-saved-at` 可见、`artifact-grade-badge` 计数 0 |
+| 改动后门禁 | 该 spec `eslint --no-cache` 0、`prettier --check` 过；`build:e2e` 28.05 s 绿；`typecheck:node` / `typecheck:web` 0 / 0 |
 
 ## 四 边界（具名）
 
@@ -39,4 +41,4 @@
 3. **本次检查覆盖上次存下的**：重开面板看到的是最近一次定级；没有历史保留。
 4. **`unreadable` 在界面上静默**：读不出的文件不显示徽标（不冒充「没定过级」也不冒充「通过」），面板上暂时没有一句解释文案。
 5. **`checkedAt` 原样显示 ISO 串**（`ws.grade.savedAt` 只负责前缀），没有本地化时间格式。
-6. **真窗口 reload 读数尚未取**（认证 spec 的 reload 断言未加）：本单元读数来自单测（含真 renderer 容器）与 repository 真 SQLite 往返。
+6. **真窗口读数已取**（重启应用而非仅 reload）：e2e 用例原先把界面段包在 `if (await gradeButton.isVisible())` 里、又从未打开预览面板，界面断言实际会整段跳过；本轮改为**显式打开** 预览 → File actions → Provenance → Replay 标签，删掉条件，并在 `app.restart()` 后重开会话读 `artifact-grade-saved-badge`。**重启前**的旧行为（只靠组件 state）下该 badge 不会出现。
