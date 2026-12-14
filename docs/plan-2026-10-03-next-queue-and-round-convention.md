@@ -1,3 +1,51 @@
+## 四百一十七、本轮追加（执行器，2026-12-14 11:56–12:1x）—— N8 第九读数：修订版之后再被拒绝，裁决落在**第二份**提案上
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个在制路径）⇒ **一字节没碰**；本轮全部工作在
+  隔离树 `/tmp/ps-exec-1212`（进轮 `HEAD = ea6032405`，工作树只有上一轮写完未提交的
+  `e2e/certification/builtin-agent-plan.spec.ts`）。
+- `origin/main` 仍是 `1fe1a0c9a`；隔离树本地领先 **14 笔**（本轮提交后 15 笔）。推送仍被拦：
+  `approvals.cron_mode: deny`（`~/.hermes/config.yaml:351`，现读，未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；本单元不在任何「已完成（别再重做）」清单里（第八例
+  已记进台账但仍把「修订之后的拒绝」列为未覆盖）⇒ 不重复劳动。
+
+### 一 交付：第九例 + 上一轮欠的两处落档
+
+1. **第九例**（`e2e/certification/builtin-agent-plan.spec.ts`，上一轮写完未提交）：在修订卡上点 `Dismiss`，读四件事 ——
+   裁决句落在**第二份**提案（`call-plan-2`）、`generate_plan` 带内容的调用恰好 2 次、没有任何 `update_step_status`、
+   持久记录 `approval=rejected` / `lifecycle=rejected` / `0/3`，并且运行条 `toHaveCount(0)`、修订卡上不再有 `Approve`。
+2. `readPlanProjection` 增读 `approval` 字段（拒绝的分辨率在裁决上，不在 `lifecycle` 单独一句）。
+3. 证据档新增 §九（判据表 + 「为什么值得单独一例」+ 边界）；台账 N8 gap 去掉「修订之后的拒绝」这条未覆盖，
+   状态仍 ⚠️（✅ 翻转要等发布窗，同 N31 口径）。
+
+### 二 读数（本机现取，逐字）
+
+| 判据 | 读数 |
+| --- | --- |
+| 全文件 | **9 passed (2.4 m)**；第九例单跑 **1 passed (16.9s)** |
+| 模型收到的裁决 | `The user rejected the plan. Do not execute it or any of its steps; wait for the user to say what to change, then propose a revised plan with generate_plan.` |
+| 持久记录 | `approval=rejected lifecycle=rejected 0/3 complete` |
+| 零步骤执行 | `probe.toolCalls()` 无 `update_step_status`；`generate_plan` 带内容调用 **2 次** |
+| `eslint --no-cache` 该文件 | **0**（exit 0） |
+| 台账守卫 | `capability-ledger` + `known-limitations` → **28 passed** |
+
+### 三 边界（具名）
+
+1. 「先拒后改」的次序（拒绝之后用户在**后续回合**要求改，模型再提新计划）仍未读 —— 本例的拒绝发生在修订版上，
+   之后回合就结束。
+2. `PlanReviewBoard`（工具调用级计划板，与 Session Plan 是两套表面）仍未接线。
+3. 仍只有 macOS 本机真窗口，不是 CI 读数（认证 spec 不进 `Nightly` / `Windows Full Test`）。
+4. 本笔仍**没有推送**（`approvals.cron_mode=deny`）⇒ 本地 15 笔，没有任何 CI 判决。
+
+### 四 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（15 笔），推后按 40 位 SHA 读
+   `Nightly` + `Windows Full Test`；#75 的 CI 侧读数要另派 `Release/P0`。
+2. N8 计划那一半只剩两条：**先拒后改的次序**（可在同一支 spec 上再加一例：拒绝之后用户在后续回合说「改成只做前两步」，
+   模型提新计划并被批准）与 `PlanReviewBoard` 接线（后者是功能件，不是读数）。
+3. 队列未动：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 四百一十六、本轮追加（执行器，2026-12-14 05:5x–06:2x）—— N8 第四读数：一句明确的同意被模型记成裁决，且没有重新提案
 
 ### 一 补的是哪一格

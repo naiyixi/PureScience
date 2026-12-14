@@ -181,3 +181,32 @@ interaction」（`plan-service.ts:614`）。被阻塞的计划里，剩余步骤
   只有服务侧单测（`plan-service.test.ts`）覆盖，本轮的窗口读数没有重读它。
 - `notes` 只显示在 `blocked` / `skipped` 两种状态上（`PlanDocumentSurfaces.tsx` 的既有口径），这是渲染层的选择，
   本轮没有改动它，只在读数里确认了它按这个口径工作。
+
+## 九 第九例：修订之后再被拒绝（同日补上，`9 passed / 2.4 m`）
+
+§七 第 4 条点名「修订之后的拒绝」未读：前八例里，修订版**被批准**走过（第三、六例），被**拒绝**的只有**第一版**（第二例）。
+这两条路径落到的不是同一个停住的调用 —— 第一版回话后被回答，修订版是**第二个** `generate_plan` 调用（`call-plan-2`）——
+所以「拒绝」这件事要在第二份提案上再读一遍，不能由第一版代证。
+
+### 一 判据与读数（本机现取，逐字）
+
+| 判据 | 读数 |
+| --- | --- |
+| 修订版上卡且可被拒绝 | 修订卡（`REVISED_SUMMARY`）可见，`Dismiss` 按钮可见并点下 |
+| 模型收到的裁决句 | `The user rejected the plan. Do not execute it or any of its steps; wait for the user to say what to change, then propose a revised plan with generate_plan.` |
+| 这条裁决落在**第二份**提案上 | `toolResultFor(probe, 'call-plan-2')` 命中上句；`generate_plan` 带内容的调用 **2 次**（第一版、修订版） |
+| 拒绝不执行任何步骤 | `probe.toolCalls()` 里 **没有** `update_step_status` |
+| 持久记录 | `approval=rejected`、`lifecycle=rejected`、`0/3 complete` |
+| 窗口 | 运行条 `Open plan, step …` **toHaveCount(0)**；修订卡上不再有 `Approve` |
+
+### 二 为什么值得单独一例
+
+`plan-service` 的拒绝路径不改步骤状态、只改裁决：如果它误落在第一份已答复的提案上，窗口会照样收掉运行条、
+持久记录的 `0/3` 也照样成立 —— 只有「`call-plan-2` 的工具结果里有那句拒绝」与「`generate_plan` 带内容调用恰好 2 次」
+这两条能把它区分开。本轮的断言就是钉住这两条。
+
+### 三 边界
+
+- 仍是 **macOS 本机真窗口**，不是 CI 读数。
+- 「先拒后改」的次序（拒绝之后用户在后续回合要求改，模型再提一份新计划）仍未读 —— 本例拒绝发生在修订版上，
+  之后回合就结束了。

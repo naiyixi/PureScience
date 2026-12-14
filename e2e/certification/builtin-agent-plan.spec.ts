@@ -459,6 +459,7 @@ const lastToolResultMatching = (probe: PlanProbe, pattern: RegExp): string => {
 type PlanRead = {
   found: boolean
   lifecycle?: string
+  approval?: string
   revision?: number
   completed?: number
   steps?: number
@@ -490,6 +491,7 @@ const readPlanProjection = async (
     if (!session) return { found: false as const }
     const plan = (await api.acp.getPlanProjection(owner, session.id)) as {
       lifecycle?: string
+      approval?: string
       revision?: number
       requiresExplicitContinuation?: boolean
       counts?: { completed?: number; steps?: number }
@@ -499,6 +501,7 @@ const readPlanProjection = async (
     return {
       found: true as const,
       lifecycle: plan.lifecycle,
+      approval: plan.approval,
       revision: plan.revision,
       completed: plan.counts?.completed,
       steps: plan.counts?.steps,
@@ -1077,6 +1080,77 @@ test('a skipped step counts as finished and is labelled as skipped', async ({ ap
       timeout: 60_000
     })
     await expect(page.locator(`[aria-label="${FIRST_STEP} status: completed"]`)).toBeVisible()
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a revised plan can still be rejected: nothing runs, and the record says rejected', async ({
+  app
+}) => {
+  const probe = await startPlanProvider()
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan revision rejected')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const firstCard = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(firstCard).toBeVisible({ timeout: 180_000 })
+    await firstCard.locator('textarea').fill(FEEDBACK)
+    await firstCard.getByRole('button', { name: 'Send', exact: true }).click()
+
+    // The revised plan is the one on the table now, and it is a NEW parked call (call-plan-2): the first
+    // one was already answered with feedback, so rejecting this one has to decide the second proposal.
+    const revisedCard = page
+      .locator('article')
+      .filter({ has: page.getByText(REVISED_SUMMARY, { exact: true }) })
+      .first()
+    await expect(revisedCard).toBeVisible({ timeout: 180_000 })
+    const dismiss = revisedCard.getByRole('button', { name: 'Dismiss', exact: true })
+    await expect(dismiss).toBeVisible()
+    await dismiss.click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_REJECTED, { timeout: 180_000 })
+
+    const rejectedRevised = toolResultFor(probe, 'call-plan-2')
+    console.log(`[builtin-plan] revised plan rejected: ${rejectedRevised.slice(0, 240)}`)
+    expect(rejectedRevised).toMatch(/rejected/i)
+    expect(rejectedRevised).toContain('Do not execute it')
+    // A rejection after a revision is still a rejection: no step call was ever offered.
+    expect(probe.toolCalls()).not.toContain('update_step_status')
+    expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(2)
+
+    // --- the durable record owns the verdict, not the card ------------------------------------------
+    let planRead: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          planRead = await readPlanProjection(page, projectId)
+          return planRead.approval
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('rejected')
+    console.log(
+      `[builtin-plan] durable plan after the revised rejection: approval=${planRead.approval} ` +
+        `lifecycle=${planRead.lifecycle} ${planRead.completed}/${planRead.steps} complete`
+    )
+    expect(planRead.lifecycle).toBe('rejected')
+    expect(planRead.completed).toBe(0)
+
+    // A rejected plan is terminal: no running chip, and the composer keeps the plan readable.
+    await expect(page.getByRole('button', { name: /Open plan, step/ })).toHaveCount(0)
+    await expect(revisedCard.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0)
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }
