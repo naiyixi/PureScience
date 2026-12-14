@@ -130,7 +130,54 @@ src/main/acp/runtime.ts(1316,13): TS2304: Cannot find name 'builtinInteraction'.
 3. **真窗口读数只有 macOS 本机**：认证 spec 不进 `Nightly` / `Windows Full Test`（两车道都不跑 `e2e/certification`），
    所以这不是 Windows/CI 读数。
 4. **「跑完整份」覆盖的是三步全 `completed` 这一条路**：`blocked` 与 `skipped` 的收尾、以及「做完之后再收到新的
-   步骤记账」这两条没有读数。前者是生命周期 `blocked` + 需要显式续跑那条分支，后者要一次「终态之后仍记账」的调用
-   —— 服务此刻会怎么答没有测过，不写「会拒」也不写「会接受」。
+   步骤记账」这两条已由 §八 补上读数（第七、八例）；仍未读的是「修订之后再被拒绝」与「先拒绝、再被要求改一版」这条次序。
 5. **`PlanReviewBoard` 仍未接线**：它（工具调用级计划板）与这里接的 Session Plan 是两套东西；本轮接的是后者
    —— 与 ACP 路径同一张卡、同一份持久记录，没有新造表面。台账 N8 的措辞已按这个事实改写。
+
+## 八 第七、八例：`blocked` / `skipped` 的收尾与「终态之后仍记账」（同日补上，`8 passed / 2.1 m`）
+
+这两例补的是 §七 第 4 条点名没读的三件事，以及被它们逼出来的**一句假汇报**。
+
+### 一 先修的那句话
+
+`builtin-plan-seam.ts` 在步骤记账成功时一律回 `Recorded "<status>" for step "<title>".`。但服务在「重复记一条终态」时
+返回的是 `{projection, changed: false}` 且**不 bump revision**（`plan-service.ts` 的 `sameTerminal` 分支）——原句会让
+模型以为它刚改了计划。改成按 `changed` 分三支：`true` ⇒ `Recorded …`；`false` ⇒ `Nothing changed: step "…" is already
+<status>.`；形状里没有这个字段 ⇒ `Recorded … The service did not say whether that was a change.`（第三种宁可说不知道，
+也不把「没读到」说成「记上了」）。单测三条钉住三种形状。
+
+### 二 第七例：一条步骤被阻塞之后
+
+桩在批准后先记 `in_progress`、再记 `blocked`（`blocked` 只能从 `in_progress` 转移，服务的转移表如此），然后依次
+尝试「把这条改成 completed」「开始下一步」「再记一次 blocked」。读数：
+
+| 判据 | 读数（本机现取，逐字） |
+| --- | --- |
+| 阻塞被记下，且不计入完成数 | `Recorded "blocked" for step "Load the table and count rows per arm". 0 of 3 steps are complete.` |
+| 想把阻塞的步骤改成 completed | `[tool] Invalid Plan step transition: "Load the table and count rows per arm" is blocked; the plan needs an explicit continuation authorized by the user before this step can change. — plan command refused: invalid-transition` |
+| 想开始下一步 | `[tool] The Plan step dependencies are not satisfied: earlier steps in this delegation are not finished: "Load the table and count rows per arm"; start with "Load the table and count rows per arm" first. — plan command refused: dependency-not-satisfied` |
+| 再记一次同一条 blocked（终态之后仍记账） | `Nothing changed: step "Load the table and count rows per arm" is already blocked. 0 of 3 steps are complete.` |
+| 重复记账**没有**移动 revision | 阻塞生效时经 `api.acp.getPlanProjection` 读回 `revision=4`；整回合收口后再读仍是 `revision=4`（两次拒答与一次重复记账都没 bump） |
+| 持久记录的生命周期与步骤状态 | `lifecycle=blocked`、`0/3 complete`、`stepStates` 第一条 `blocked`、后两条 `not_run` |
+| `requiresExplicitContinuation` | **`false`** —— 见下面的口径说明 |
+| 窗口 | 运行条 `Open plan, step …` **toHaveCount(0)**；`View plan` 条目读作 `View plan 0/3`；预览里三条 `aria-label` 逐字是 `… status: blocked`、`… status: not run`、`… status: not run`；记 blocked 时写的 notes `Arm B has no rows in the table.` 上卡 |
+
+**`requiresExplicitContinuation` 为什么是 false**（这个名字容易被读反）：它的实现口径是「已批准 **且** 不是终态且没有活着的
+interaction」（`plan-service.ts:614`）。被阻塞的计划里，剩余步骤投影成 `not_run`，`isPlanTerminalOutcome` 因此为真
+⇒ 这是终态，运行时手里没有可续跑的东西。写 `true` 等于宣称「运行时可以自己接着跑」，那才是假的。
+
+### 三 第八例：一条步骤被跳过之后
+
+| 判据 | 读数（本机现取，逐字） |
+| --- | --- |
+| 跳过的记账句与计数 | `Recorded "skipped" for step "Compute the difference in means". 2 of 3 steps are complete.`（`skipped` 计入完成数，`isPlanComplete` 的口径） |
+| 计划走完 | `lifecycle=completed`、`3/3 complete`、`stepStates[SECOND_STEP].status = skipped` |
+| 窗口不把跳过说成完成 | 预览里 `… status: skipped` 与第一步 `… status: completed` 各自成立；`View plan` 条目 `3/3` |
+
+### 四 边界
+
+- 两例仍是 **macOS 本机真窗口**，不是 CI 读数（认证 spec 不进 `Nightly` / `Windows Full Test`）。
+- 第七例的「重复记账」是**同一条终态**；把一条 `completed` 的步骤改回 `in_progress` 仍是 `invalid-transition`，那条
+  只有服务侧单测（`plan-service.test.ts`）覆盖，本轮的窗口读数没有重读它。
+- `notes` 只显示在 `blocked` / `skipped` 两种状态上（`PlanDocumentSurfaces.tsx` 的既有口径），这是渲染层的选择，
+  本轮没有改动它，只在读数里确认了它按这个口径工作。

@@ -4366,6 +4366,61 @@ Windows 单元分片那三条。三条的成因与修法、本机复现探针、
 - ③ 空闲内核回收仍等拍板（回收会丢命名空间）；W0 的 2.33.12 认证版按 11-28 那份排期在 12-04 到期，
   四件套与基线六项数字尚未落档 —— 下一轮若不接 B 段，就按那份排期核 W0 的欠账。
 
+## 二百一十六、本轮追加（执行器，2026-12-14 09:3x–10:0x）—— `blocked`/`skipped` 的收尾与「终态之后仍记账」有读数；先改掉那句会谎称「记上了」的答话
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍是会话的 `probe/upgrade-instrument-and-sweep`（138 个在制路径，一字节没碰）；本轮全部工作在隔离树
+  `/tmp/ps-exec-1212`（进轮 `HEAD = db4ceb80f`，工作区干净）。
+- `origin/main` 仍是 `1fe1a0c9a`；隔离树**本地领先 13 笔**，推送仍被 `approvals.cron_mode=deny` 拦
+  （`BLOCKED: git push to main … cron jobs run without a user present`，未绕路）。
+- W1（N5–N10）在制；N8 台账缺的三条里，`blocked`/`skipped` 收尾与「终态之后仍记账」正是本轮接手的那条。
+
+### 一 交付甲：接缝不再把「没变」说成「记上了」（`src/main/acp/builtin-plan-seam.ts`）
+
+服务在「重复记一条终态」时返回 `{projection, changed:false}` 且不 bump revision（`plan-service.ts` 的 `sameTerminal`
+分支），而接缝原文一律回 `Recorded "<status>" …`。改成按 `changed` 三支：`true` ⇒ `Recorded …`；`false` ⇒
+`Nothing changed: step "…" is already <status>.`；字段缺席 ⇒ `Recorded … The service did not say whether that was a
+change.`。三条单测各钉一种形状（`builtin-plan-seam.test.ts` 12 passed）。
+
+### 二 交付乙：第七例「阻塞之后」与第八例「跳过之后」（`e2e/certification/builtin-agent-plan.spec.ts`，现取 `8 passed / 2.1 m`）
+
+| 判据 | 读数（逐字） |
+| --- | --- |
+| blocked 记账 | `Recorded "blocked" for step "Load the table…". 0 of 3 steps are complete.` |
+| 把阻塞步骤改成 completed | `[tool] Invalid Plan step transition: "…" is blocked; the plan needs an explicit continuation authorized by the user before this step can change. — plan command refused: invalid-transition` |
+| 开始下一步 | `[tool] The Plan step dependencies are not satisfied: earlier steps in this delegation are not finished: "…"; start with "…" first. — plan command refused: dependency-not-satisfied` |
+| 重复记 blocked | `Nothing changed: step "…" is already blocked. 0 of 3 steps are complete.` |
+| revision 不移动 | 阻塞生效时经 `api.acp.getPlanProjection` 读回 `revision=4`，回合收口后再读仍 `4`（两次拒答 + 一次重复记账都没 bump） |
+| 持久记录 | `lifecycle=blocked`、`0/3`、`stepStates` 第一条 `blocked`、后两条 `not_run`、`requiresExplicitContinuation=false` |
+| 窗口 | 运行条 `toHaveCount(0)`；`View plan` 条目 `0/3`；预览 aria 逐字 `… status: blocked` / `… status: not run`；notes `Arm B has no rows in the table.` 上卡 |
+| skipped | `Recorded "skipped" for step "Compute the difference in means". 2 of 3 steps are complete.`；`lifecycle=completed`、`3/3`、预览 `… status: skipped` |
+
+`requiresExplicitContinuation` 的实现口径是「已批准且非终态且无活 interaction」；阻塞计划的剩余步骤投影成 `not_run`
+⇒ 终态 ⇒ `false`。写成 `true` 等于宣称运行时可以自己接着跑 —— 那是假的。
+
+### 三 门禁（全部现取）
+
+- `npx playwright test e2e/certification/builtin-agent-plan.spec.ts` → **8 passed (2.1 m)**
+- `npx vitest run src/main/acp src/main/agent-runtime src/main/session-plan` → **124 files / 1848 passed / 3 skipped**
+- `npm run typecheck:node` **0**、`typecheck:web` **0**（`--composite false`，`NODE_OPTIONS=--max-old-space-size=8192`）
+- `eslint --no-cache` 三个改动文件 **0 error / 0 warning**；`build:e2e` 绿
+- 台账守卫 `capability-ledger` + `known-limitations` → **28 passed**
+
+### 四 边界
+
+- 两例仍是 **macOS 本机真窗口**；认证 spec 不进 `Nightly` / `Windows Full Test`，所以没有 CI 侧读数。
+- 重复记账读的是**同一条终态**；`completed → in_progress` 那条仍是服务侧单测覆盖，窗口没重读。
+- N8 仍未覆盖：修订之后再被拒绝、先拒后改的次序、`PlanReviewBoard`（另一套表面）未接线、只有 macOS。
+
+### 五 下一轮第一步
+
+1. 推送解禁后 `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（**14 笔**），按 40 位 SHA 读 `Nightly` +
+   `Windows Full Test`；#75 的 CI 侧读数仍要另派一次 `Release/P0`。
+2. N8 下一个缺口：**修订之后再被拒绝** + 「先拒后改」的次序（同一 spec 里加一例：第三版被打字回话换成第四版后点
+   Dismiss，读模型收到的句子与持久记录的 `approval=rejected`、卡是否收掉）。
+3. 队列未动：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包 + 离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 二百一十五、本轮追加（执行器，2026-11-24 14:4x–）—— 闸门攒到 3/3（三份 passed）；先改正文里那条被撤回的机制，再把 tag 改指到改对的那一笔
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

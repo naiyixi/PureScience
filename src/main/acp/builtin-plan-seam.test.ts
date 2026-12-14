@@ -93,6 +93,34 @@ describe('plan tool sentences', () => {
     expect(outcome.text).toContain('nothing here says whether the plan changed')
   })
 
+  it('does not claim a record when the service says nothing changed', () => {
+    // The service returns `changed: false` for a repeat of a terminal status (completed / blocked /
+    // skipped) and leaves the revision alone. Saying "Recorded" there would be a false report.
+    const outcome = describePlanAnswer(
+      {
+        projection: projection({
+          counts: { phases: 1, delegations: 1, steps: 3, completed: 3, inProgress: 0 }
+        }),
+        changed: false
+      },
+      { action: 'step', title: 'Draft the result', status: 'completed' }
+    )
+
+    expect(outcome.text).toContain('Nothing changed: step "Draft the result" is already completed')
+    expect(outcome.text).toContain('3 of 3 steps are complete')
+    expect(outcome.text).not.toContain('Recorded')
+  })
+
+  it('says so when the answer omits whether the step actually changed', () => {
+    const outcome = describePlanAnswer(
+      { projection: projection() },
+      { action: 'step', title: 'Load the CSV', status: 'in_progress' }
+    )
+
+    expect(outcome.text).toContain('Recorded "in_progress" for step "Load the CSV"')
+    expect(outcome.text).toContain('did not say whether that was a change')
+  })
+
   it('names the step and the counts when a step status is recorded', () => {
     const outcome = describePlanAnswer(
       {

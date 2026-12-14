@@ -44,6 +44,8 @@ const SECOND_FEEDBACK = 'Also put the medians beside each arm instead of a footn
 const VERDICT = 'Yes, that plan is right — go ahead.'
 const FINAL_REVISED = 'The revised plan was approved after your note.'
 const FINAL_SECOND_REVISED = 'The second revision was approved, so the plan may run.'
+const FINAL_BLOCKED = 'The plan stopped on a blocked step, so nothing else ran.'
+const FINAL_SKIPPED = 'One step was skipped, and the plan is finished.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
 const COMPLETE_PROMPT = 'Plan the three-step analysis and carry every step through to the end.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
@@ -90,22 +92,38 @@ type PlanProbe = {
   port: number
   turns: () => ProbeTurn[]
   toolCalls: () => string[]
+  // The `block` behaviour parks between the blocked record and the repeat that must not change anything,
+  // so the spec can read the durable revision before that repeat happens.
+  release: () => void
 }
 
 // One stub per test. It proposes the plan on the first agent request and then answers whatever the app
 // sends back, keyed on the tool result text — which is the sentence the model actually reads, so the
 // reading is about that sentence and not about an internal code path.
 const startPlanProvider = async (
-  behaviour: { onFeedback?: 'revise' | 'decide'; afterApproval?: 'first-step' | 'all-steps' } = {}
+  behaviour: {
+    onFeedback?: 'revise' | 'decide'
+    afterApproval?: 'first-step' | 'all-steps' | 'block' | 'skip-second'
+  } = {}
 ): Promise<PlanProbe> => {
   const turns: ProbeTurn[] = []
   const toolCalls: string[] = []
+  let releaseParked: (() => void) | undefined
+  const parked = new Promise<void>((resolve) => {
+    releaseParked = resolve
+  })
   // How many plans this probe has proposed. The approval comes back as a tool message with no
   // `tool_call_id` at all (the app composes it), so no branch here can be keyed on the call id.
   let planCalls = 0
   // How many steps this probe has had recorded as completed — the probe's own count of what it asked
   // for, which is what the next step is keyed on (same reason as `planCalls`).
   let completedSteps = 0
+  // One skipped step is part of the `skip-second` walk; the first completion is followed by it, the
+  // second completion ends the plan.
+  let skippedSteps = 0
+  // After the last completion the probe records the same terminal status once more: the service answers
+  // `changed: false`, and the sentence must not claim a new record.
+  let repeatedTerminal = false
 
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
     if (!request.url?.endsWith('/chat/completions')) {
@@ -198,9 +216,14 @@ const startPlanProvider = async (
             // `all-steps` walks the plan to its end: the first record is already a completion, and each
             // completion unblocks the next step (the service enforces that order, so a probe that jumped
             // ahead would get a refusal instead of a count).
+            // `block` starts the first step only to block it: `blocked` is only reachable from
+            // `in_progress` in the service's transition table.
             callTool('call-step-1', 'update_step_status', {
               title: FIRST_STEP,
-              status: behaviour.afterApproval === 'all-steps' ? 'completed' : 'in_progress'
+              status:
+                behaviour.afterApproval === 'all-steps' || behaviour.afterApproval === 'skip-second'
+                  ? 'completed'
+                  : 'in_progress'
             })
             return
           }
@@ -209,11 +232,86 @@ const startPlanProvider = async (
           answer(planCalls >= 3 ? FINAL_SECOND_REVISED : FINAL_REVISED)
           return
         }
+        if (behaviour.afterApproval === 'block') {
+          // The whole blocked tail, driven off the sentences the model received:
+          //   blocked record → try to move the blocked step anyway (the service must refuse and say why)
+          //   refusal → try to start the next step (the service must name the unfinished prerequisite)
+          //   refusal → repeat the blocked record (must be a no-op, not a claim of a new record)
+          if (/Recorded "in_progress"/i.test(toolResult.text)) {
+            callTool('call-step-block', 'update_step_status', {
+              title: FIRST_STEP,
+              status: 'blocked',
+              notes: 'Arm B has no rows in the table.'
+            })
+            return
+          }
+          if (/Recorded "blocked"/i.test(toolResult.text)) {
+            console.log(
+              '[builtin-plan] blocked record parked; the spec reads the record before the repeat'
+            )
+            void parked.then(() => {
+              callTool('call-step-move-blocked', 'update_step_status', {
+                title: FIRST_STEP,
+                status: 'completed'
+              })
+            })
+            return
+          }
+          if (/is blocked; the plan needs an explicit continuation/i.test(toolResult.text)) {
+            callTool('call-step-start-after-block', 'update_step_status', {
+              title: SECOND_STEP,
+              status: 'in_progress'
+            })
+            return
+          }
+          if (/dependencies are not satisfied/i.test(toolResult.text)) {
+            callTool('call-step-repeat-blocked', 'update_step_status', {
+              title: FIRST_STEP,
+              status: 'blocked'
+            })
+            return
+          }
+          if (/Nothing changed/i.test(toolResult.text)) {
+            answer(FINAL_BLOCKED)
+            return
+          }
+        }
+        if (behaviour.afterApproval === 'skip-second') {
+          if (/Recorded "completed"/i.test(toolResult.text) && skippedSteps === 0) {
+            skippedSteps += 1
+            callTool('call-step-skip', 'update_step_status', {
+              title: SECOND_STEP,
+              status: 'skipped'
+            })
+            return
+          }
+          if (/Recorded "skipped"/i.test(toolResult.text)) {
+            callTool('call-step-last', 'update_step_status', {
+              title: THIRD_STEP,
+              status: 'completed'
+            })
+            return
+          }
+          if (/Recorded "completed"/i.test(toolResult.text)) {
+            answer(FINAL_SKIPPED)
+            return
+          }
+        }
         if (/Recorded "completed"/i.test(toolResult.text)) {
           completedSteps += 1
           if (completedSteps < STEP_TITLES.length) {
             callTool(`call-step-${completedSteps + 1}`, 'update_step_status', {
               title: STEP_TITLES[completedSteps],
+              status: 'completed'
+            })
+            return
+          }
+          if (!repeatedTerminal) {
+            // The plan is terminal. Recording the same status again is legal and is a no-op; the reading
+            // is the sentence the model gets for it (and, in the spec, that the revision did not move).
+            repeatedTerminal = true
+            callTool('call-step-repeat', 'update_step_status', {
+              title: THIRD_STEP,
               status: 'completed'
             })
             return
@@ -229,10 +327,6 @@ const startPlanProvider = async (
           answer(FINAL_REJECTED)
           return
         }
-        // A typed reply is feedback, not a verdict: the honest next move is a revised proposal, which is
-        // what this branch makes the model do — so the reading covers the whole loop, not just the sentence.
-        // The `decide` behaviour reads the other licensed branch afterwards: the same sentence, and the
-        // model records the human's own words as a verdict with `generate_plan { decision }` alone.
         if (/feedback, not a decision/i.test(toolResult.text)) {
           // A typed reply is feedback, not a verdict: the honest next move is a revised proposal, which is
           // what this branch makes the model do — so the reading covers the whole loop, not just the sentence.
@@ -271,6 +365,13 @@ const startPlanProvider = async (
           })
           return
         }
+        if (/Nothing changed/i.test(toolResult.text)) {
+          // The repeat of a terminal status landed in a plan that was already finished: that is the end
+          // of the `all-steps` walk (the `block` walk answers its own copy of this sentence above).
+          answer(FINAL_COMPLETED)
+          return
+        }
+        console.log(`[builtin-plan] unmatched tool result: ${toolResult.text.slice(0, 300)}`)
         answer('ok')
         return
       }
@@ -283,7 +384,13 @@ const startPlanProvider = async (
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('The plan probe did not bind.')
-  return { server, port: address.port, turns: () => turns, toolCalls: () => toolCalls }
+  return {
+    server,
+    port: address.port,
+    turns: () => turns,
+    toolCalls: () => toolCalls,
+    release: () => releaseParked?.()
+  }
 }
 
 // Point the active provider at the probe and put new sessions on the built-in runtime, through the app's
@@ -355,6 +462,7 @@ type PlanRead = {
   revision?: number
   completed?: number
   steps?: number
+  requiresExplicitContinuation?: boolean
   states?: Record<string, { status?: string }>
 }
 
@@ -383,6 +491,7 @@ const readPlanProjection = async (
     const plan = (await api.acp.getPlanProjection(owner, session.id)) as {
       lifecycle?: string
       revision?: number
+      requiresExplicitContinuation?: boolean
       counts?: { completed?: number; steps?: number }
       stepStates?: Record<string, { status?: string }>
     } | null
@@ -393,6 +502,7 @@ const readPlanProjection = async (
       revision: plan.revision,
       completed: plan.counts?.completed,
       steps: plan.counts?.steps,
+      requiresExplicitContinuation: plan.requiresExplicitContinuation,
       states: plan.stepStates
     }
   }, projectId)
@@ -648,7 +758,12 @@ test('a plan run to its end is recorded as completed, and the finished plan keep
     await expect(bodies.nth(0)).toContainText(FINAL_COMPLETED, { timeout: 240_000 })
 
     // --- the model's own view: three records, each naming its step, with the count climbing -----------
-    expect(probe.toolCalls().filter((name) => name === 'update_step_status')).toHaveLength(3)
+    // Plus one repeat of a terminal status, which the service answers without changing anything.
+    expect(probe.toolCalls().filter((name) => name === 'update_step_status')).toHaveLength(4)
+    const repeatResult = lastToolResultMatching(probe, /Nothing changed/i)
+    console.log(`[builtin-plan] repeat after the plan finished: ${repeatResult.slice(0, 200)}`)
+    expect(repeatResult).toContain(`step "${THIRD_STEP}" is already completed`)
+    expect(repeatResult).toContain('3 of 3 steps are complete')
     const counted = STEP_TITLES.map((title) => {
       const result = lastToolResultMatching(probe, new RegExp(`for step "${title}"`))
       console.log(`[builtin-plan] record for "${title}": ${result.slice(0, 200)}`)
@@ -776,6 +891,192 @@ test('two revisions in a row: the second one replaces the card, and its revision
     )
     expect(planRead.lifecycle).toBe('approved')
     expect(planRead.completed).toBe(0)
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a blocked step stops the plan, and repeating its record changes nothing', async ({ app }) => {
+  const probe = await startPlanProvider({ afterApproval: 'block' })
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan blocked step')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(COMPLETE_PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+    await card.getByRole('button', { name: 'Approve', exact: true }).click()
+
+    // The turn is parked between the blocked record and the repeat on purpose: the revision has to be
+    // read before the repeat, otherwise "the repeat did not bump it" cannot be said.
+    await expect
+      .poll(async () => lastToolResultMatching(probe, /Recorded "blocked"/i), { timeout: 120_000 })
+      .not.toBe('')
+    let atBlock: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          atBlock = await readPlanProjection(page, projectId)
+          return atBlock.lifecycle
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('blocked')
+    console.log(
+      `[builtin-plan] at the block: lifecycle=${atBlock.lifecycle} revision=${atBlock.revision} ` +
+        `completed=${atBlock.completed}/${atBlock.steps}`
+    )
+    const revisionAtBlock = atBlock.revision
+    expect(atBlock.completed).toBe(0)
+    expect(atBlock.states?.[FIRST_STEP]?.status).toBe('blocked')
+    probe.release()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_BLOCKED, { timeout: 180_000 })
+
+    // --- what the model read, in the order the service said it --------------------------------------
+    const blockedRecord = lastToolResultMatching(probe, /Recorded "blocked"/i)
+    console.log(`[builtin-plan] blocked record: ${blockedRecord.slice(0, 220)}`)
+    expect(blockedRecord).toContain(FIRST_STEP)
+    // A blocked step is not a completed one: the count does not include it.
+    expect(blockedRecord).toContain('0 of 3 steps are complete')
+
+    // Moving a blocked step is refused, and the refusal names the thing that is missing (a human's
+    // explicit continuation) instead of just saying the transition was invalid.
+    const refusedMove = lastToolResultMatching(
+      probe,
+      /is blocked; the plan needs an explicit continuation/i
+    )
+    console.log(`[builtin-plan] refusal when moving the blocked step: ${refusedMove.slice(0, 260)}`)
+    expect(refusedMove).toContain(FIRST_STEP)
+    expect(refusedMove).toContain('authorized by the user')
+    expect(refusedMove).toContain('invalid-transition')
+
+    // Starting the next step is refused too, and that refusal names the unfinished prerequisite.
+    const refusedStart = lastToolResultMatching(probe, /dependencies are not satisfied/i)
+    console.log(`[builtin-plan] refusal when starting the next step: ${refusedStart.slice(0, 260)}`)
+    expect(refusedStart).toContain('earlier steps in this delegation are not finished')
+    expect(refusedStart).toContain(FIRST_STEP)
+
+    // Repeating a terminal status is legal, is a no-op, and says so — it must not read as a new record.
+    const repeat = lastToolResultMatching(probe, /Nothing changed/i)
+    console.log(`[builtin-plan] repeat of the blocked record: ${repeat.slice(0, 220)}`)
+    expect(repeat).toContain(`step "${FIRST_STEP}" is already blocked`)
+    expect(repeat).not.toContain('Recorded')
+
+    // --- the durable record: blocked, not complete, and the repeat did not move the revision --------
+    let finalRead: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          finalRead = await readPlanProjection(page, projectId)
+          return finalRead.lifecycle
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('blocked')
+    console.log(
+      `[builtin-plan] durable plan after the block: lifecycle=${finalRead.lifecycle} ` +
+        `revision=${finalRead.revision} ${finalRead.completed}/${finalRead.steps} complete ` +
+        `requiresExplicitContinuation=${finalRead.requiresExplicitContinuation}`
+    )
+    expect(finalRead.revision).toBe(revisionAtBlock)
+    expect(finalRead.completed).toBe(0)
+    // A blocked plan is a terminal outcome: the steps the block left behind are `not_run`, so there is
+    // nothing the runtime may continue implicitly — a further step needs a new plan, not a continuation.
+    expect(finalRead.requiresExplicitContinuation).toBe(false)
+    expect(finalRead.states?.[FIRST_STEP]?.status).toBe('blocked')
+    expect(finalRead.states?.[SECOND_STEP]?.status).toBe('not_run')
+
+    // --- the window: a terminal plan leaves no running chip, and the blocked step is legible ---------
+    await expect(page.getByRole('button', { name: /Open plan, step/ })).toHaveCount(0)
+    await page.locator('[data-testid="composer-plus-trigger"]').click()
+    const viewPlan = page.locator('[data-testid="menu-view-plan"]')
+    await expect(viewPlan).toBeVisible({ timeout: 30_000 })
+    console.log(
+      `[builtin-plan] view-plan entry after the block: ${((await viewPlan.innerText()) ?? '').trim()}`
+    )
+    expect(await viewPlan.innerText()).toContain('0/3')
+    await viewPlan.click()
+
+    await expect(page.locator(`[aria-label="${FIRST_STEP} status: blocked"]`)).toBeVisible({
+      timeout: 60_000
+    })
+    // The note the model wrote with the blocked record is on the card, not only in the record.
+    await expect(page.getByText('Arm B has no rows in the table.')).toBeVisible()
+    // Steps the block made unreachable read as "not run" — the window's own word for a step that was
+    // never allowed to start, which is not the same claim as "not started".
+    await expect(page.locator(`[aria-label="${SECOND_STEP} status: not run"]`)).toBeVisible()
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a skipped step counts as finished and is labelled as skipped', async ({ app }) => {
+  const probe = await startPlanProvider({ afterApproval: 'skip-second' })
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan skipped step')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(COMPLETE_PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(card).toBeVisible({ timeout: 180_000 })
+    await card.getByRole('button', { name: 'Approve', exact: true }).click()
+
+    await expect(bodies.nth(0)).toContainText(FINAL_SKIPPED, { timeout: 240_000 })
+
+    const skippedRecord = lastToolResultMatching(probe, /Recorded "skipped"/i)
+    console.log(`[builtin-plan] skipped record: ${skippedRecord.slice(0, 220)}`)
+    expect(skippedRecord).toContain(SECOND_STEP)
+    // `skipped` counts as finished, so the count moves even though nothing was computed.
+    expect(skippedRecord).toContain('2 of 3 steps are complete')
+
+    let planRead: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          planRead = await readPlanProjection(page, projectId)
+          return planRead.lifecycle
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('completed')
+    console.log(
+      `[builtin-plan] durable plan after the skip: lifecycle=${planRead.lifecycle} ` +
+        `${planRead.completed}/${planRead.steps} complete`
+    )
+    expect(planRead.completed).toBe(3)
+    expect(planRead.states?.[SECOND_STEP]?.status).toBe('skipped')
+
+    // The window labels it as skipped — not as completed, which would be a false claim about the work.
+    await page.locator('[data-testid="composer-plus-trigger"]').click()
+    const viewPlan = page.locator('[data-testid="menu-view-plan"]')
+    await expect(viewPlan).toBeVisible({ timeout: 30_000 })
+    expect(await viewPlan.innerText()).toContain('3/3')
+    await viewPlan.click()
+    await expect(page.locator(`[aria-label="${SECOND_STEP} status: skipped"]`)).toBeVisible({
+      timeout: 60_000
+    })
+    await expect(page.locator(`[aria-label="${FIRST_STEP} status: completed"]`)).toBeVisible()
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

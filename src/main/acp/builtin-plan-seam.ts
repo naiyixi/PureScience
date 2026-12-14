@@ -48,6 +48,11 @@ const planCountsSentence = (projection: ActivePlanProjection): string => {
 
 // One sentence per shape the service actually returns. The shapes come from `PlanResponseResult`:
 // a decision answers with `{projection, changed}`, feedback answers with the routed user message.
+//
+// `changed` is not decoration: the service answers `changed: false` when the step is already in the
+// requested terminal status (completed / blocked / skipped), and it does not bump the revision for that.
+// A sentence that says "Recorded" there would tell the model it moved the plan when nothing moved — and
+// the next thing a model does after a false record is carry on as if the state had changed.
 export const describePlanAnswer = (
   result: unknown,
   context: PlanAnswerContext
@@ -56,13 +61,22 @@ export const describePlanAnswer = (
   if (projection) {
     const approval = approvalOf(projection.approval)
     const typed = projection as unknown as ActivePlanProjection
+    const changed =
+      isRecord(result) && typeof result.changed === 'boolean' ? result.changed : undefined
     if (context.action === 'step') {
       const counts = planCountsSentence(typed)
+      if (changed === false) {
+        return {
+          approval,
+          text: `Nothing changed: step "${context.title}" is already ${context.status}.` + counts
+        }
+      }
       return {
         approval,
         text:
           `Recorded "${context.status}" for step "${context.title}".` +
-          (counts === '' ? '' : counts)
+          (changed === true ? '' : ' The service did not say whether that was a change.') +
+          counts
       }
     }
     if (approval === 'approved') {
