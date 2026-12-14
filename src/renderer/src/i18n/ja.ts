@@ -443,6 +443,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.save': '環境 lock を保存',
   'ws.grade.lock.notSaved': '環境 lock を保存できませんでした',
   'ws.grade.check': 'このバージョンを判定',
+  'ws.grade.savedAt': '確認日 {when}',
   'ws.grade.checking': '判定中…',
   'ws.grade.files.files': 'ファイルごとの比較',
   'ws.grade.files.identical': '一致',

@@ -98,6 +98,7 @@ import { buildEnvironmentLock } from '../shared/environment-lock'
 import { createArtifactReproducibilityService } from './artifacts/reproducibility-service'
 import { createReproductionFileObserver } from './artifacts/reproduction-file-observer'
 import { readReproductionEvidenceOutputs } from './artifacts/reproduction-evidence'
+import { storeReproductionGrade } from './artifacts/reproduction-grade-store'
 import { runSealedRecipeReplay } from './artifacts/reproducibility-replay-runner'
 import {
   replayEnvironmentName,
@@ -2452,12 +2453,12 @@ const createApplicationModules = async (
 
   // 复现检查的装配只有一份：agent/notebook 的 RPC 与窗口里的按钮走的必须是同一段代码 ——
   // 否则「窗口说 R1、agent 说 R2」这类分歧会以两份实现的形式长期存在。
-  const checkArtifactReproduction = (
+  const checkArtifactReproduction = async (
     request: ArtifactReproducibilityCheckRequest
   ): Promise<ArtifactReproducibilityReport> => {
     const dataRoot = resolveDataRoot()
 
-    return createArtifactReproducibilityService({
+    const report = await createArtifactReproducibilityService({
       getVersionProvenance: (query, sections) =>
         artifactProvenanceRepository.getVersionProvenance(query, sections),
       observeFile: createReproductionFileObserver({
@@ -2508,6 +2509,26 @@ const createApplicationModules = async (
         })
       }
     }).check(request)
+    // 结论落在版本旁的衍生文件里，重开面板时读回；写失败只记一行具名日志，不改写这次检查的结论。
+    await storeReproductionGrade({
+      report,
+      write: (serialized) =>
+        artifactProvenanceRepository.writeReproductionGradeCache(
+          {
+            projectId: request.projectId,
+            appSessionId: request.appSessionId,
+            artifactId: request.artifactId,
+            versionId: request.versionId
+          },
+          serialized
+        ),
+      onError: (error) =>
+        createLogger('artifacts').warn('reproduction grade was not stored', {
+          versionId: request.versionId,
+          ...errorLogFields(error)
+        })
+    })
+    return report
   }
 
   const notebookRpcServer = await modules.add(
@@ -4097,7 +4118,8 @@ const createApplicationModules = async (
           messages: false,
           review: false,
           readings: false,
-          structureObservations: false
+          structureObservations: false,
+          reproduction: false
         }
       )
       if (!provenance) return undefined

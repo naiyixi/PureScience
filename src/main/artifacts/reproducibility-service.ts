@@ -74,6 +74,7 @@ export type ArtifactReproducibilityServiceOptions = {
       review: boolean
       readings?: boolean
       structureObservations?: boolean
+      reproduction?: boolean
     }
   ) => Promise<ArtifactVersionProvenance | undefined>
   // Resolves the path (allow-root checked) and returns its size + SHA-256. Never throws for a
@@ -161,7 +162,9 @@ export const createArtifactReproducibilityService = (
           messages: false,
           review: false,
           readings: false,
-          structureObservations: false
+          structureObservations: false,
+          // 定级不看上一次存下的分级（它只读本版的事实），所以这份衍生文件也不必读。
+          reproduction: false
         }
       )
       if (!provenance) {

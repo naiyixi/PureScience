@@ -658,7 +658,8 @@ describe('createArtifactReproducibilityService', () => {
       readings: false,
       // D3: the structure-observation journal is a per-session file read like the readings, so the
       // verdict's read says so explicitly as well instead of paying for it implicitly.
-      structureObservations: false
+      structureObservations: false,
+      reproduction: false
     })
   })
 })

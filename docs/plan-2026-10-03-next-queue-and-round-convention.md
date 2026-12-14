@@ -1,3 +1,52 @@
+## 四百一十九、本轮追加（执行器，2026-12-15 00:3x–06:2x）—— N16 复现分级落盘：结论存到版本旁的衍生文件，重开面板读得回来
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个在制路径）⇒ **一字节没碰**；全部工作在隔离树
+  `/tmp/ps-exec-1212`（进轮 `HEAD = 89940569b`，工作树只有上一轮写完未提交的 25 个改动 + 3 个新文件，本轮开场先提交）。
+- `origin/main` 仍是 `1fe1a0c9a`；隔离树本地领先 **17 笔**（本轮提交后）；推送仍被 `approvals.cron_mode: deny` 拦（未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；本单元取 N16（台账 gap：「复现分级不落库」），不在任何
+  「已完成（别再重做）」清单里。
+
+### 一 交付：复现分级从「组件 state」改为版本旁衍生文件 `reproduction-grade.json`
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/shared/reproduction-grade.ts` | 新增 `StoredReproductionGrade {schemaVersion:1, checkedAt, verdict, grade, gaps}` + `storedReproductionGradeFromReport` / `serialize…` / `parse…`（严格校验，坏 JSON / 未知 schema / 未知级别 / 未知或非字符串缺口 / 时间解析不了 ⇒ `undefined`） |
+| `src/shared/artifact-provenance.ts` | `ArtifactVersionProvenance.reproduction?` 可选段（缺席≠通过；`unavailable/unreadable` 具名） |
+| `src/main/artifacts/provenance-repository.ts` | 新增 `readReproductionGradeCache` / `writeReproductionGradeCache`（同 `resolveVersionDerivedPath`，原子写）；`getVersionProvenance` 读回该段，`sections.reproduction` 默认开；单节读取（core/execution/messages/review 及 3 处调用方）显式 `reproduction:false` |
+| `src/main/artifacts/reproduction-grade-store.ts`（新） | `storeReproductionGrade({report, write, onError})`：写失败返回 `false` 交 `onError`，不抛回检查调用方 |
+| `src/main/ipc.ts` | `checkArtifactReproduction` 改 `async`：`await service.check()` 后写入缓存；失败只打具名 `warn('reproduction grade was not stored', …)`，返回值仍是检查报告 |
+| `ArtifactReplaySection.tsx` / `ArtifactProvenancePanel.tsx` | 新 `savedGrade` prop：本次未检查时显示存下的级别/缺口/检查时刻（`artifact-grade-saved-badge` / `-gaps` / `-at`）；本次检查一跑即让位；`unreadable` 不显示徽标 |
+| 9 份 i18n | 新增 `ws.grade.savedAt`（zh ≠ en，均带 `{when}`） |
+| `docs/capability-ledger.{md,json}`、`docs/known-limitations.{md,json}` | N16 改口径为「落盘在版本旁衍生文件 `reproduction-grade.json`，未进 Prisma 列」，verdict 保持 `unchanged`（未动 CHANGELOG v3.2.0 复核块） |
+| `docs/evidence/2026-12-15-reproduction-grade-persisted.md`（新） | 缺口、改法、读数、6 条具名边界 |
+
+### 二 读数（本机现取）
+
+| 判据 | 读数 |
+| --- | --- |
+| `src/shared/reproduction-grade.test.ts` + `src/main/artifacts/reproduction-grade-store.test.ts` | **20 passed** |
+| `src/main/artifacts` 整目录 | **26 files / 346 passed** |
+| `src/main/artifacts/provenance-repository.test.ts` | **45 passed**（新增 1 例：缺席→写入读回→`unreadable`→越权会话拒写） |
+| `ArtifactReplaySection.render.test.tsx` + `translation-quality.test.ts` | **57 passed** |
+| `typecheck:node` / `typecheck:web`（8 GB） | **0 / 0** |
+| `eslint --no-cache` 改动文件（先修 2 条 prettier warning） | 0 error / 0 warning |
+| `scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` | **28 passed** |
+
+### 三 边界与具名未办
+
+1. **仍未推送**：`approvals.cron_mode: deny` ⇒ 本地 17 笔、无 CI 判决。
+2. **真窗口 reload 读数尚未取**：e2e `artifact-reproduction-grade.spec.ts` 的 `artifact-grade-saved-badge` reload 断言未加（本轮读数来自单测含真 renderer 容器 + repository 真 SQLite 往返）。
+3. **没有新增 Prisma 列**：落的是版本目录旁的衍生文件，DB 不知道它存在；无审计行；无历史保留（后一次检查覆盖前一次）。
+4. `unreadable` 在界面上静默（不显示徽标，也暂无解释文案）；`checkedAt` 原样显示 ISO 串。
+
+### 四 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（17 笔），按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+2. 下一步候选：给 e2e 加 reload 后 `artifact-grade-saved-badge` 真窗口断言并跑一趟；或回到 N8 `PlanReviewBoard` 接线（功能件）。
+3. 队列其余不变：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 四百一十八、本轮追加（执行器，2026-12-14 18:5x–12-15 00:3x）—— 被拒绝的那一回合结束后发送键永久锁死：最后一份快照发早了（N8 第十读数 + 真缺陷修复）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

@@ -20,6 +20,7 @@ import type {
 } from './session-persistence'
 import type { RecordedConnectorReading } from './reading-fingerprint'
 import type { ArtifactVersionReviewProjection } from './reviewer'
+import type { StoredReproductionGrade } from './reproduction-grade'
 
 export type CreateArtifactVersionRequest = {
   projectId: string
@@ -513,6 +514,17 @@ export type ArtifactVersionProvenance = {
    * recomputable from the run record rather than trusted.
    */
   aliasLineage?: ArtifactAliasLineage
+
+  /**
+   * The reproduction grade last stored beside this Version (`reproduction-grade.json`).
+   *
+   * Absent means no grade has been stored for this Version (or this read did not load the section) —
+   * it never means the version passed. `unavailable / unreadable` means a file exists but cannot be
+   * parsed as a stored grade, which is not the same as "never graded" and is named as such.
+   */
+  reproduction?:
+    | ({ state: 'available' } & StoredReproductionGrade)
+    | { state: 'unavailable'; reason: 'unreadable' }
 
   readings:
     | {

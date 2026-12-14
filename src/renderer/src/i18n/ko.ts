@@ -438,6 +438,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.save': '환경 lock 저장',
   'ws.grade.lock.notSaved': '환경 lock이 저장되지 않았습니다',
   'ws.grade.check': '이 버전 등급 매기기',
+  'ws.grade.savedAt': '확인 시각 {when}',
   'ws.grade.checking': '등급 매기는 중…',
   'ws.grade.files.files': '파일별 비교',
   'ws.grade.files.identical': '일치',

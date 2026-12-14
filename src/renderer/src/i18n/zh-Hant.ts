@@ -372,6 +372,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.save': '儲存環境 lock',
   'ws.grade.lock.notSaved': '環境 lock 沒有儲存成功',
   'ws.grade.check': '為這個版本定級',
+  'ws.grade.savedAt': '檢查於 {when}',
   'ws.grade.checking': '正在定級…',
   'ws.grade.files.files': '逐檔比對',
   'ws.grade.files.identical': '一致',

@@ -4,8 +4,12 @@ import {
   environmentCaptureFromLock,
   gradeReproduction,
   gradeLabels,
+  parseStoredReproductionGrade,
   REPRODUCTION_GRADE_LEVELS,
-  type ReproductionGradeFacts
+  serializeStoredReproductionGrade,
+  storedReproductionGradeFromReport,
+  type ReproductionGradeFacts,
+  type StoredReproductionGrade
 } from './reproduction-grade'
 
 const facts = (overrides: Partial<ReproductionGradeFacts> = {}): ReproductionGradeFacts => ({
@@ -224,5 +228,48 @@ describe('reproduction grade', () => {
       // 没有 lock 就是没有证据；「报告里没说」不能读成「环境没问题」。
       expect(environmentCaptureFromLock(undefined)).toBe('missing')
     })
+  })
+})
+
+describe('stored reproduction grade', () => {
+  const stored: StoredReproductionGrade = {
+    schemaVersion: 1,
+    checkedAt: '2026-12-15T01:23:45.000Z',
+    verdict: 'bytes-match',
+    grade: 'R1',
+    gaps: ['never-re-executed']
+  }
+
+  it('round-trips what a check concluded, byte for byte', () => {
+    expect(parseStoredReproductionGrade(serializeStoredReproductionGrade(stored))).toEqual(stored)
+  })
+
+  it('builds the stored shape from the report it came from, gaps included', () => {
+    expect(
+      storedReproductionGradeFromReport({
+        checkedAt: stored.checkedAt,
+        verdict: stored.verdict,
+        grade: { grade: 'R1', reached: ['R0', 'R1'], gaps: ['never-re-executed'], labels: [] }
+      })
+    ).toEqual(stored)
+  })
+
+  it('refuses a file it cannot recognise instead of reading it as a pass', () => {
+    // 坏 JSON / 未知 schema / 未知级别 / 未知缺口 / 缺口不是字符串 / 时间解析不了 —— 全部按「读不出」。
+    const cases: string[] = [
+      '{not json',
+      JSON.stringify({ ...stored, schemaVersion: 2 }),
+      JSON.stringify({ ...stored, grade: 'R9' }),
+      JSON.stringify({ ...stored, verdict: 'looks-fine' }),
+      JSON.stringify({ ...stored, gaps: ['never-re-executed', 'made-up-gap'] }),
+      JSON.stringify({ ...stored, gaps: [42] }),
+      JSON.stringify({ ...stored, gaps: 'never-re-executed' }),
+      JSON.stringify({ ...stored, checkedAt: 'yesterday' }),
+      JSON.stringify({ ...stored, checkedAt: '' }),
+      JSON.stringify([stored])
+    ]
+    for (const serialized of cases) {
+      expect(parseStoredReproductionGrade(serialized), serialized).toBeUndefined()
+    }
   })
 })

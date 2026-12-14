@@ -41,14 +41,15 @@
     },
     {
       "id": "N16",
-      "limitation": "R0–R3 复现分级不落库，R3 永不可达",
+      "limitation": "R0–R3 复现分级不落库（未进 Prisma 列），R3 永不可达",
       "verdict": "unchanged",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-15",
       "note": "本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。",
       "evidence": [
         "path:docs/capability-ledger.json",
-        "path:docs/evidence/2026-12-12-p11-r2-real-window.md"
+        "path:docs/evidence/2026-12-12-p11-r2-real-window.md",
+        "path:docs/evidence/2026-12-15-reproduction-grade-persisted.md"
       ]
     },
     {

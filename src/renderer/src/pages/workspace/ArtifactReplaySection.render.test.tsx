@@ -471,4 +471,60 @@ describe('ArtifactReplaySection comparison declaration', () => {
     )
     expect(checkReproduction).not.toHaveBeenCalled()
   })
+
+  it('shows the grade stored beside the version on reopen, labelled as an earlier check', async () => {
+    await act(async () => {
+      root.render(
+        <ArtifactReplaySection
+          projectId="project-1"
+          appSessionId="session-1"
+          artifactId="artifact-1"
+          versionId="version-2"
+          savedGrade={{
+            state: 'available',
+            schemaVersion: 1,
+            checkedAt: '2026-12-15T01:23:45.000Z',
+            verdict: 'bytes-match',
+            grade: 'R1',
+            gaps: ['never-re-executed']
+          }}
+        />
+      )
+    })
+
+    expect(
+      container.querySelector('[data-testid="artifact-grade-saved-badge"]')?.textContent
+    ).toContain('R1')
+    expect(
+      container.querySelector('[data-testid="artifact-grade-saved-gaps"]')?.textContent
+    ).toContain('nobody has re-run it')
+    expect(
+      container.querySelector('[data-testid="artifact-grade-saved-at"]')?.textContent
+    ).toContain('Checked 2026-12-15T01:23:45.000Z')
+    // 存下来的那一次不能冒充本次检查：本次检查的徽标此刻不该出现。
+    expect(container.querySelector('[data-testid="artifact-grade-badge"]')).toBeNull()
+
+    // 本次真的跑了一次检查之后，显示的是这次的结果，存下来的那一块让位。
+    checkReproduction.mockResolvedValue(gradeReport)
+    await click('artifact-grade-run')
+    expect(container.querySelector('[data-testid="artifact-grade-badge"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="artifact-grade-saved-badge"]')).toBeNull()
+  })
+
+  it('says nothing about a stored grade it could not read', async () => {
+    await act(async () => {
+      root.render(
+        <ArtifactReplaySection
+          projectId="project-1"
+          appSessionId="session-1"
+          artifactId="artifact-1"
+          versionId="version-2"
+          savedGrade={{ state: 'unavailable', reason: 'unreadable' }}
+        />
+      )
+    })
+
+    expect(container.querySelector('[data-testid="artifact-grade-saved-badge"]')).toBeNull()
+    expect(container.querySelector('[data-testid="artifact-grade-badge"]')).toBeNull()
+  })
 })

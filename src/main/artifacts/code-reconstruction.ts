@@ -495,7 +495,8 @@ export class ArtifactCodeReconstructionService {
         review: false,
         // Source for a reconstruction: the execution section only, so the readings journal is not read.
         readings: false,
-        structureObservations: false
+        structureObservations: false,
+        reproduction: false
       })
     )
   }

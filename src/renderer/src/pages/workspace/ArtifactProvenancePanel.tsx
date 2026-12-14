@@ -1342,6 +1342,7 @@ const ArtifactProvenancePanel = ({
             appSessionId={item.sessionId}
             artifactId={item.artifactId}
             versionId={selectedVersionId}
+            savedGrade={provenance.reproduction}
           />
         ) : null}
 

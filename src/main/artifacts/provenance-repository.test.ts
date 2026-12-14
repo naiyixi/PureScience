@@ -15,6 +15,7 @@ import { dirname, join, sep } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ArtifactVersionFile } from '../../shared/artifact-provenance'
+import { serializeStoredReproductionGrade } from '../../shared/reproduction-grade'
 import {
   createLinearConversationGraph,
   resolveInheritablePromptContext
@@ -127,6 +128,108 @@ describe('artifact provenance repository', () => {
     ).resolves.toBe('{"schemaVersion":1}\n')
     await expect(
       repository.readCodeReconstructionCache({ ...request, appSessionId: 'other-session' })
+    ).rejects.toThrow('Artifact Version not found')
+  })
+
+  it('stores a reproduction grade beside the Version: absent before any check, read back by provenance, named when unreadable', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'purescience-artifact-reproduction-grade-'))
+    const client = createProjectDbClient(storageRoot)
+    disconnect = () => client.$disconnect()
+    await ensureProjectSchema(client)
+    const repository = new ArtifactProvenanceRepository({
+      storageRoot,
+      getClient: () => Promise.resolve(client)
+    })
+    const contentStorageKey = 'artifacts/project-1/session-1/.provenance/versions/version-1/content'
+    const contentPath = join(storageRoot, ...contentStorageKey.split('/'))
+    const evidenceStorageKey =
+      'artifacts/project-1/session-1/.provenance/versions/version-1/evidence.json'
+    const evidencePath = join(storageRoot, ...evidenceStorageKey.split('/'))
+    const evidenceJson = '{}'
+    await mkdir(dirname(contentPath), { recursive: true })
+    await writeFile(contentPath, 'artifact bytes')
+    await mkdir(dirname(evidencePath), { recursive: true })
+    await writeFile(evidencePath, evidenceJson, 'utf8')
+    await client.fileOriginSession.create({
+      data: { projectId: 'project-1', sessionId: 'session-1' }
+    })
+    await client.artifactLineage.create({
+      data: {
+        id: 'artifact-1',
+        projectId: 'project-1',
+        sessionId: 'session-1',
+        normalizedFilename: 'plot.png',
+        filename: 'plot.png'
+      }
+    })
+    await client.artifactVersion.create({
+      data: {
+        id: 'version-1',
+        artifactId: 'artifact-1',
+        versionNumber: 1,
+        filename: 'plot.png',
+        artifactRunId: 'artifact-run-1',
+        rootFrameId: 'root-1',
+        agentFrameId: 'agent-1',
+        messageBranchId: 'branch-1',
+        runtimeSegmentId: 'segment-1',
+        promptMessageId: 'prompt-1',
+        state: 'finalized',
+        contentStorageKey,
+        evidenceStorageKey,
+        sizeBytes: BigInt(14),
+        checksum: 'a'.repeat(64),
+        evidenceJson,
+        evidenceChecksum: createHash('sha256').update(evidenceJson).digest('hex')
+      }
+    })
+    const request = {
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactId: 'artifact-1',
+      versionId: 'version-1'
+    }
+    const gradePath = join(dirname(contentPath), 'reproduction-grade.json')
+
+    // 没定过级：字段缺席（缺席不是通过），也不该弄丢这条记录的其它段。
+    const before = await repository.getVersionProvenance(request)
+    expect(before.reproduction).toBeUndefined()
+    expect(before.descriptor.id).toBe('version-1')
+
+    const serialized = serializeStoredReproductionGrade({
+      schemaVersion: 1,
+      checkedAt: '2026-12-15T01:23:45.000Z',
+      verdict: 'bytes-match',
+      grade: 'R1',
+      gaps: ['never-re-executed']
+    })
+    await expect(repository.readReproductionGradeCache(request)).resolves.toBeUndefined()
+    await repository.writeReproductionGradeCache(request, serialized)
+    await expect(readFile(gradePath, 'utf8')).resolves.toBe(serialized)
+    await expect(repository.readReproductionGradeCache(request)).resolves.toBe(serialized)
+    const after = await repository.getVersionProvenance(request)
+    expect(after.reproduction).toEqual({
+      state: 'available',
+      schemaVersion: 1,
+      checkedAt: '2026-12-15T01:23:45.000Z',
+      verdict: 'bytes-match',
+      grade: 'R1',
+      gaps: ['never-re-executed']
+    })
+
+    // 单节读取不该去付这份文件的读：它把该段关着，返回里不带分级。
+    expect((await repository.getVersionCore(request)).reproduction).toBeUndefined()
+
+    // 文件在但读不出来：具名 unreadable，而不是当作没定过级。
+    await writeFile(gradePath, '{"schemaVersion":1,"grade":"R9"}\n', 'utf8')
+    expect((await repository.getVersionProvenance(request)).reproduction).toEqual({
+      state: 'unavailable',
+      reason: 'unreadable'
+    })
+
+    // 写读都按同一条归属规则：别的会话读不到、也写不进这个版本。
+    await expect(
+      repository.writeReproductionGradeCache({ ...request, appSessionId: 'other-session' }, '{}')
     ).rejects.toThrow('Artifact Version not found')
   })
 

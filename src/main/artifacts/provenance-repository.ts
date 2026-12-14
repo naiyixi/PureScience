@@ -65,6 +65,7 @@ import {
 import { figureDerivationStatuses } from '../../shared/figure-observation'
 import { dirSize } from '../storage/usage'
 import type { RecordedContent } from '../../shared/reproducibility'
+import { parseStoredReproductionGrade } from '../../shared/reproduction-grade'
 import type { RecordedConnectorReading } from '../../shared/reading-fingerprint'
 import type {
   NotebookEnvironmentManifest,
@@ -3883,6 +3884,9 @@ class ArtifactProvenanceRepository {
       readings?: boolean
       structureObservations?: boolean
       aliasLineage?: boolean
+      // The stored reproduction grade is one small file read beside the Version, the same cost as
+      // the journal above ⇒ same default and same opt-out for the single-section reads.
+      reproduction?: boolean
     } = {
       execution: true,
       messages: true,
@@ -3896,7 +3900,8 @@ class ArtifactProvenanceRepository {
       structureObservations: true,
       // B2-3: one run-document read per session, the same shape of cost as the journal above, so the
       // same default and the same opt-out.
-      aliasLineage: true
+      aliasLineage: true,
+      reproduction: true
     }
   ): Promise<ArtifactVersionProvenance> {
     const projectId = assertSafeSegment(request.projectId, 'project id')
@@ -4293,6 +4298,30 @@ class ArtifactProvenanceRepository {
       }
     }
 
+    // The reproduction grade last stored beside this Version. Absent when no file exists (never
+    // graded) — which is not a pass; a file that exists but cannot be parsed is named unreadable
+    // rather than dropped, so "we could not read the record" never reads as "never checked".
+    let reproduction: ArtifactVersionProvenance['reproduction']
+    if (sections.reproduction !== false) {
+      try {
+        const serialized = await readFile(
+          join(dirname(contentPath), 'reproduction-grade.json'),
+          'utf8'
+        )
+        const stored = parseStoredReproductionGrade(serialized)
+        reproduction = stored
+          ? { state: 'available', ...stored }
+          : { state: 'unavailable', reason: 'unreadable' }
+      } catch (error) {
+        const missing =
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          (error as { code?: unknown }).code === 'ENOENT'
+        if (!missing) reproduction = { state: 'unavailable', reason: 'unreadable' }
+      }
+    }
+
     return {
       descriptor: await this.toDescriptor(version, projectId, version.artifact.sessionId),
       contentStatus,
@@ -4302,7 +4331,8 @@ class ArtifactProvenanceRepository {
       review,
       readings,
       structureObservations,
-      aliasLineage
+      aliasLineage,
+      ...(reproduction === undefined ? {} : { reproduction })
     }
   }
 
@@ -4366,7 +4396,8 @@ class ArtifactProvenanceRepository {
       // Core projections are read in bulk (one per card); the journal is a file read per session, so
       // the listing path says so explicitly rather than paying it.
       readings: false,
-      structureObservations: false
+      structureObservations: false,
+      reproduction: false
     })
   }
 
@@ -4418,7 +4449,8 @@ class ArtifactProvenanceRepository {
       messages: false,
       review: false,
       readings: false,
-      structureObservations: false
+      structureObservations: false,
+      reproduction: false
     })
     return { execution: value.execution }
   }
@@ -4431,7 +4463,8 @@ class ArtifactProvenanceRepository {
       messages: true,
       review: false,
       readings: false,
-      structureObservations: false
+      structureObservations: false,
+      reproduction: false
     })
     return { messages: value.messages }
   }
@@ -4444,7 +4477,8 @@ class ArtifactProvenanceRepository {
       messages: false,
       review: true,
       readings: false,
-      structureObservations: false
+      structureObservations: false,
+      reproduction: false
     })
     return { review: value.review }
   }
@@ -4471,6 +4505,40 @@ class ArtifactProvenanceRepository {
     serialized: string
   ): Promise<void> {
     const path = await this.resolveVersionDerivedPath(request, 'code-reconstruction.json')
+    const temporaryPath = `${path}.${this.createId()}.tmp`
+    try {
+      await writeFile(temporaryPath, serialized, { encoding: 'utf8', flag: 'wx' })
+      await this.durability.syncFile(temporaryPath)
+      await rename(temporaryPath, path)
+      await this.durability.syncDirectory(dirname(path))
+    } finally {
+      await rm(temporaryPath, { force: true }).catch(() => undefined)
+    }
+  }
+
+  // 复现分级的落盘与 code-reconstruction 同一种形状：版本生目录里的衍生文件，原子写、不逃逸。
+  async readReproductionGradeCache(
+    request: GetArtifactVersionProvenanceRequest
+  ): Promise<string | undefined> {
+    const path = await this.resolveVersionDerivedPath(request, 'reproduction-grade.json')
+    return readFile(path, 'utf8').catch((error: unknown) => {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: unknown }).code === 'ENOENT'
+      ) {
+        return undefined
+      }
+      throw error
+    })
+  }
+
+  async writeReproductionGradeCache(
+    request: GetArtifactVersionProvenanceRequest,
+    serialized: string
+  ): Promise<void> {
+    const path = await this.resolveVersionDerivedPath(request, 'reproduction-grade.json')
     const temporaryPath = `${path}.${this.createId()}.tmp`
     try {
       await writeFile(temporaryPath, serialized, { encoding: 'utf8', flag: 'wx' })

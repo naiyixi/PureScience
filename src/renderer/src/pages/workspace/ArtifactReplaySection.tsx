@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useLanguage } from '@/i18n'
 import type { ReplayVersionResult } from '../../../../shared/artifact-replay'
+import type { ArtifactVersionProvenance } from '../../../../shared/artifact-provenance'
 import {
   environmentLockFilename,
   serializeEnvironmentLock
@@ -123,6 +124,11 @@ type ArtifactReplaySectionProps = {
   appSessionId: string
   artifactId: string
   versionId: string
+  /**
+   * 上一次落盘的定级（`reproduction-grade.json`，由面板的 provenance 读回）。它**不是**这一次的检查：
+   * 只在本次还没检查时显示，并明确标出它是存下来的结论与检查时刻。
+   */
+  savedGrade?: ArtifactVersionProvenance['reproduction']
 }
 
 // 比对声明：模式与容忍度都是**人做的决定**，所以它们从这里的控件进来，而不是由应用猜一个默认值。
@@ -141,7 +147,8 @@ const ArtifactReplaySection = ({
   projectId,
   appSessionId,
   artifactId,
-  versionId
+  versionId,
+  savedGrade
 }: ArtifactReplaySectionProps): React.JSX.Element => {
   const { t } = useLanguage()
   const [running, setRunning] = useState(false)
@@ -349,6 +356,33 @@ const ArtifactReplaySection = ({
         >
           {grading ? t('ws.grade.checking') : t('ws.grade.check')}
         </Button>
+        {/* 重开面板时读回的那一次：级别与缺口照抄存下来的记录，并写明检查时刻 ——
+            不冒充本次检查（本次检查一跑，下面那一块就取代它）。 */}
+        {report === undefined && savedGrade?.state === 'available' ? (
+          <>
+            <Badge
+              variant={
+                savedGrade.grade === 'R2' || savedGrade.grade === 'R3' ? 'default' : 'secondary'
+              }
+              data-testid="artifact-grade-saved-badge"
+            >
+              {t(`ws.grade.level.${savedGrade.grade}` as Parameters<Translate>[0])}
+            </Badge>
+            {savedGrade.gaps.length > 0 ? (
+              <ul
+                data-testid="artifact-grade-saved-gaps"
+                className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+              >
+                {savedGrade.gaps.map((gap) => (
+                  <li key={gap}>{t(`ws.grade.gap.${gap}` as Parameters<Translate>[0])}</li>
+                ))}
+              </ul>
+            ) : null}
+            <span data-testid="artifact-grade-saved-at" className="text-xs text-muted-foreground">
+              {t('ws.grade.savedAt', { when: savedGrade.checkedAt })}
+            </span>
+          </>
+        ) : null}
         {report !== undefined ? (
           <>
             <Badge

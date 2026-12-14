@@ -13,6 +13,30 @@ import type { ArtifactReproducibilityReport, ReproducibilityVerdict } from './re
 // 这一层存在的意义是把「我们认为它能复现」换成「它被复现到了哪一步」。
 export type ReproductionGrade = 'R0' | 'R1' | 'R2' | 'R3'
 
+const REPRODUCTION_GRADES: readonly ReproductionGrade[] = ['R0', 'R1', 'R2', 'R3']
+
+const REPRODUCIBILITY_VERDICTS: readonly ReproducibilityVerdict[] = [
+  'reproduced',
+  'bytes-match',
+  'not-reproduced',
+  'inconclusive',
+  'not-checkable'
+]
+
+const REPRODUCTION_GRADE_GAPS: readonly ReproductionGradeGap[] = [
+  'record-not-readable',
+  'recipe-not-sealed',
+  'environment-capture-incomplete',
+  'input-content-unavailable',
+  'never-re-executed',
+  're-execution-failed',
+  're-execution-timed-out',
+  're-execution-refused',
+  'bytes-match-is-not-a-re-run',
+  'no-third-party-attestation',
+  'third-party-attestation-not-reproduced'
+]
+
 export type ReproductionGradeLevel = {
   grade: ReproductionGrade
   /** 这一级到底证明了什么，一句话。 */
@@ -211,3 +235,72 @@ export const gradeFactsFromReport = (
   localKeyId: identity.localKeyId,
   attestations: identity.attestations ?? []
 })
+
+/**
+ * 落盘的复现分级：一次定级检查结束后写在版本旁的 `reproduction-grade.json`，重开面板时读回。
+ *
+ * 它只保存那次检查**算出来的结论**（级别、缺口、判定、检查时刻）与它自己的 schema 版本，不保存
+ * 任何「当时看到了什么」的现场。读回时逐字段校验：读不出来的记录按「没存过」处理，绝不把一份
+ * 坏文件当成通过。
+ */
+export const STORED_REPRODUCTION_GRADE_SCHEMA_VERSION = 1
+
+export type StoredReproductionGrade = {
+  schemaVersion: typeof STORED_REPRODUCTION_GRADE_SCHEMA_VERSION
+  checkedAt: string
+  verdict: ReproducibilityVerdict
+  grade: ReproductionGrade
+  gaps: ReproductionGradeGap[]
+}
+
+export const storedReproductionGradeFromReport = (
+  report: Pick<ArtifactReproducibilityReport, 'checkedAt' | 'verdict' | 'grade'>
+): StoredReproductionGrade => ({
+  schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
+  checkedAt: report.checkedAt,
+  verdict: report.verdict,
+  grade: report.grade.grade,
+  gaps: [...report.grade.gaps]
+})
+
+export const serializeStoredReproductionGrade = (value: StoredReproductionGrade): string =>
+  `${JSON.stringify(value, null, 2)}\n`
+
+export const parseStoredReproductionGrade = (
+  serialized: string
+): StoredReproductionGrade | undefined => {
+  let raw: unknown
+  try {
+    raw = JSON.parse(serialized) as unknown
+  } catch {
+    return undefined
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
+  const candidate = raw as Record<string, unknown>
+  if (candidate.schemaVersion !== STORED_REPRODUCTION_GRADE_SCHEMA_VERSION) return undefined
+  if (
+    typeof candidate.checkedAt !== 'string' ||
+    candidate.checkedAt.length === 0 ||
+    !Number.isFinite(Date.parse(candidate.checkedAt))
+  ) {
+    return undefined
+  }
+  if (!REPRODUCIBILITY_VERDICTS.includes(candidate.verdict as ReproducibilityVerdict)) {
+    return undefined
+  }
+  if (!REPRODUCTION_GRADES.includes(candidate.grade as ReproductionGrade)) return undefined
+  if (!Array.isArray(candidate.gaps)) return undefined
+  const gaps: ReproductionGradeGap[] = []
+  for (const gap of candidate.gaps as unknown[]) {
+    if (typeof gap !== 'string') return undefined
+    if (!REPRODUCTION_GRADE_GAPS.includes(gap as ReproductionGradeGap)) return undefined
+    gaps.push(gap as ReproductionGradeGap)
+  }
+  return {
+    schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
+    checkedAt: candidate.checkedAt,
+    verdict: candidate.verdict as ReproducibilityVerdict,
+    grade: candidate.grade as ReproductionGrade,
+    gaps
+  }
+}
