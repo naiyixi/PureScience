@@ -49,6 +49,10 @@ const FINAL_SKIPPED = 'One step was skipped, and the plan is finished.'
 const PROMPT = 'Plan a three-step analysis of the workspace table, then start it.'
 const COMPLETE_PROMPT = 'Plan the three-step analysis and carry every step through to the end.'
 const REJECT_PROMPT = 'Propose a plan for the analysis; I want to review it first.'
+// After a rejection the human's next message is a new instruction in a new turn; the plan that comes out
+// of it is a second proposal, not a revision of the rejected one.
+const REJECT_FOLLOW_UP_PROMPT = 'Drop the last step — just compare the two arms.'
+const AFTER_REJECT_SUMMARY = 'Compare the two arms and leave the write-up for later'
 
 // The plan the stub proposes. Byte-for-byte the shape `createPlanDocumentV1` validates, so a rejection
 // here would be the tool refusing bad content rather than a probe sending nonsense.
@@ -104,6 +108,7 @@ const startPlanProvider = async (
   behaviour: {
     onFeedback?: 'revise' | 'decide'
     afterApproval?: 'first-step' | 'all-steps' | 'block' | 'skip-second'
+    afterRejection?: 'revise-next-turn'
   } = {}
 ): Promise<PlanProbe> => {
   const turns: ProbeTurn[] = []
@@ -212,6 +217,16 @@ const startPlanProvider = async (
           console.log(
             `[builtin-plan] approval arrived for plan #${planCalls} (tool call id: ${toolResult.id})`
           )
+          if (behaviour.afterRejection === 'revise-next-turn') {
+            // The plan proposed after the rejection is a second proposal; approving it must still start its
+            // first step — that step call is what says the approval landed on the new plan, not on the
+            // rejected one.
+            callTool('call-step-1', 'update_step_status', {
+              title: FIRST_STEP,
+              status: 'in_progress'
+            })
+            return
+          }
           if (planCalls === 1) {
             // `all-steps` walks the plan to its end: the first record is already a completion, and each
             // completion unblocks the next step (the service enforces that order, so a probe that jumped
@@ -373,6 +388,29 @@ const startPlanProvider = async (
         }
         console.log(`[builtin-plan] unmatched tool result: ${toolResult.text.slice(0, 300)}`)
         answer('ok')
+        return
+      }
+
+      // A follow-up turn after a rejection: the human's message says what to change, so the model proposes
+      // a new plan. It is a second proposal in a new turn, not a revision of the rejected one.
+      if (
+        behaviour.afterRejection === 'revise-next-turn' &&
+        raw.includes(REJECT_FOLLOW_UP_PROMPT)
+      ) {
+        planCalls += 1
+        callTool(`call-plan-${planCalls}`, 'generate_plan', {
+          ...PLAN_CONTENT,
+          task_summary: AFTER_REJECT_SUMMARY
+        })
+        return
+      }
+      // Any other request the app makes after the rejection (the runtime asks again before the turn really
+      // ends) gets text, not a second plan: proposing here would park a call the human never saw.
+      if (behaviour.afterRejection === 'revise-next-turn' && planCalls >= 1) {
+        console.log(
+          '[builtin-plan] request after the rejection without a new instruction; answering text'
+        )
+        answer('Nothing to add until you say what to change.')
         return
       }
 
@@ -816,6 +854,14 @@ test('a plan run to its end is recorded as completed, and the finished plan keep
         timeout: 60_000
       })
     }
+
+    // A turn that ran to its end releases its prompt interaction before the window is told about it, so the
+    // composer must be usable again. This is the send-path half of the same guard the rejection path carries.
+    await page.keyboard.press('Escape')
+    await page.locator('[data-perf="composer-input"]').fill('probe')
+    await expect(page.locator('[data-perf="composer-send"]').first()).toBeEnabled({
+      timeout: 20_000
+    })
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }
@@ -1151,6 +1197,117 @@ test('a revised plan can still be rejected: nothing runs, and the record says re
     // A rejected plan is terminal: no running chip, and the composer keeps the plan readable.
     await expect(page.getByRole('button', { name: /Open plan, step/ })).toHaveCount(0)
     await expect(revisedCard.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0)
+    // Rejecting the revised plan ends that turn; the composer must be usable again (the turn's prompt
+    // interaction is released, and the release has to reach this window as a published snapshot).
+    await page.locator('[data-perf="composer-input"]').fill('probe')
+    await expect(page.locator('[data-perf="composer-send"]').first()).toBeEnabled({
+      timeout: 20_000
+    })
+  } finally {
+    await new Promise<void>((resolve) => probe.server.close(() => resolve()))
+  }
+})
+
+test('a rejected plan is replaced in the next turn, and the replacement is what approval starts', async ({
+  app
+}) => {
+  const probe = await startPlanProvider({ afterRejection: 'revise-next-turn' })
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+    await configureBuiltinProvider(page, `http://127.0.0.1:${probe.port}`)
+    page = await app.restart()
+    const projectId = await createProject(page, 'Built-in plan rejected then replaced')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    await page.locator('[data-perf="composer-input"]').fill(REJECT_PROMPT)
+    await page.locator('[data-perf="composer-send"]').first().click()
+
+    const firstCard = page
+      .locator('article')
+      .filter({ has: page.getByText(TASK_SUMMARY, { exact: true }) })
+      .first()
+    await expect(firstCard).toBeVisible({ timeout: 180_000 })
+    await firstCard.getByRole('button', { name: 'Dismiss', exact: true }).click()
+    await expect(bodies.nth(0)).toContainText(FINAL_REJECTED, { timeout: 180_000 })
+
+    // The rejected plan is terminal and nothing ran.
+    let afterReject: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          afterReject = await readPlanProjection(page, projectId)
+          return afterReject.approval
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('rejected')
+    console.log(
+      `[builtin-plan] after the rejection: approval=${afterReject.approval} ` +
+        `lifecycle=${afterReject.lifecycle} revision=${afterReject.revision} ` +
+        `${afterReject.completed}/${afterReject.steps}`
+    )
+    expect(probe.toolCalls()).not.toContain('update_step_status')
+    console.log(`[builtin-plan] turns after the rejection: ${probe.turns().length}`)
+
+    // --- the next turn: a new instruction, and a plan that is a second proposal ----------------------
+    // The composer unlocks only once the turn that carried the rejection has really ended. That turn holds
+    // a prompt interaction lease which the runtime releases in its `finally`; the release reaches this window
+    // only as a published snapshot, and a release that was never published left the send control disabled
+    // for the rest of the session's life (measured 2026-12-14). Waiting for the control here guards that —
+    // but only after typing: `canSendMessage` also requires a non-empty draft (`!docIsEmpty(draftDoc)`), so
+    // an empty composer disables Send whatever the turn state is. Typing first turns this into a read of
+    // the lock, not of the draft.
+    const send = page.locator('[data-perf="composer-send"]').first()
+    const composer = page.locator('[data-perf="composer-input"]')
+    await composer.fill(REJECT_FOLLOW_UP_PROMPT)
+    await expect(send).toBeEnabled({ timeout: 60_000 })
+    await send.click()
+
+    const replacementCard = page
+      .locator('article')
+      .filter({ has: page.getByText(AFTER_REJECT_SUMMARY, { exact: true }) })
+      .first()
+    await expect(replacementCard).toBeVisible({ timeout: 180_000 })
+    expect(probe.toolCalls().filter((name) => name === 'generate_plan')).toHaveLength(2)
+
+    await replacementCard.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect(bodies.last()).toContainText(FINAL_APPROVED, { timeout: 180_000 })
+
+    // The approval landed on the replacement: the first step of the *new* plan was accepted, which the
+    // service only does for an interaction bound to that plan's approved version.
+    const approved = lastToolResultMatching(probe, /approved the plan/i)
+    console.log(`[builtin-plan] replacement approved: ${approved.slice(0, 200)}`)
+    expect(approved).toMatch(/approved the plan/i)
+    expect(lastToolResultMatching(probe, /Recorded "in_progress"/i)).toContain(
+      `Recorded "in_progress" for step "${FIRST_STEP}"`
+    )
+
+    let afterApproval: PlanRead = { found: false }
+    await expect
+      .poll(
+        async () => {
+          afterApproval = await readPlanProjection(page, projectId)
+          return afterApproval.approval
+        },
+        { timeout: 60_000 }
+      )
+      .toBe('approved')
+    console.log(
+      `[builtin-plan] durable plan after the replacement was approved: approval=${afterApproval.approval} ` +
+        `lifecycle=${afterApproval.lifecycle} revision=${afterApproval.revision} ` +
+        `${afterApproval.completed}/${afterApproval.steps}`
+    )
+    // The replacement was approved and its first step recorded in progress; the turn that recorded it is
+    // over, so the projection reads `interrupted` — the app's own reading of "approved, unfinished, no live
+    // turn". `in_progress` here would mean a turn is still running.
+    expect(afterApproval.lifecycle).toBe('interrupted')
+    expect(afterApproval.completed).toBe(0)
+    // A replacement in a later turn is a new version of the plan, so the revision moved past the rejected one.
+    expect(afterApproval.revision).toBeGreaterThan(afterReject.revision ?? 0)
+
+    await expect(page.getByRole('button', { name: 'Open plan, step 0 of 3' })).toBeVisible()
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

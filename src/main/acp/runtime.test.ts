@@ -20448,6 +20448,52 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     expect(runtime.getSnapshot().promptInFlightSessionIds).toEqual([])
   })
 
+  it('publishes the released prompt lease, so a finished turn leaves nothing in flight', async () => {
+    // A built-in turn takes a prompt interaction lease when a Plan service is wired — that lease is what
+    // gives the Plan's feedback and the agent's decision their authority. The turn ended its state
+    // emission BEFORE the `finally` released the lease, and nothing emitted afterwards, so the last
+    // snapshot the renderer saw still listed the session as in flight. The composer's send gate reads
+    // exactly that list (`promptInFlightSessionIds`, see WorkspacePage), so the window stayed locked while
+    // the pull path already answered "nothing in flight" — measured on a real window 2026-12-14: a plan
+    // rejected, the main process reported no prompt in flight, and the send control stayed disabled for
+    // 117 s and beyond, with no further snapshot ever pushed.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-lease'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const snapshots: string[][] = []
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: {
+        onStateChanged: (snapshot) => snapshots.push([...snapshot.promptInFlightSessionIds])
+      },
+      builtinTurn: async () => ({
+        async *run() {
+          yield { kind: 'text-delta', turn: 1, text: 'ok' }
+        }
+      })
+    })
+    // The lease is claimed only when a Plan service exists. What this test reads is the emission order
+    // around that lease, not the service, so the flag is set here instead of composing a whole Plan.
+    Object.defineProperty(runtime, 'planConfigured', { value: true })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    await runtime.sendPrompt({ sessionId: session.sessionId, text: 'go' })
+
+    // The turn really did hold the lease (otherwise the assertion below would be vacuous) …
+    expect(snapshots.some((ids) => ids.includes(session.sessionId))).toBe(true)
+    // … and the last snapshot the renderer receives must be the post-release one.
+    expect(snapshots.at(-1)).toEqual([])
+  })
+
   it('scopes a built-in turn’s events to the prompt that asked for them', async () => {
     // The renderer keys assistant text by `promptMessageId ?? runId ?? sessionId` (stream-segments.ts).
     // Unscoped, a second text-only built-in turn appends to the first turn's message; measured on a real

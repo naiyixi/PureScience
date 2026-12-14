@@ -208,5 +208,101 @@ interaction」（`plan-service.ts:614`）。被阻塞的计划里，剩余步骤
 ### 三 边界
 
 - 仍是 **macOS 本机真窗口**，不是 CI 读数。
-- 「先拒后改」的次序（拒绝之后用户在后续回合要求改，模型再提一份新计划）仍未读 —— 本例拒绝发生在修订版上，
-  之后回合就结束了。
+- 「先拒后改」的次序（拒绝之后用户在后续回合要求改，模型再提一份新计划）原来未读，已由 §十 第十例补上。
+
+## 十 第十例：被拒绝的一回合结束后，输入框必须能再发（同日补上）
+
+### 一 缺陷与定因（真窗口取证）
+
+现象：在窗口里 `Dismiss` 一份刚提出的计划之后，输入框的发送键**永久** disabled（117 秒无变化，之后也没有变）。
+
+| 判据 | 读数（真窗口，逐字） |
+| --- | --- |
+| 主进程推了几个 `acp:state` 快照 | `pushCount: 4`（两个空 → 两个带 `prompt:["e2e-session-1"]`），**拒绝之后一个都没有** |
+| 同一时刻的拉取路径 | `api.acp.getState()` → `promptInFlightSessionIds: []`、`promptInFlight: false` |
+| 界面 | `runtimeInteraction:true`、`promptInFlight:["e2e-session-1"]`、`agentPromptInFlight:true`、`thinkingRow:true`、发送键 `disabled` |
+
+根因在 `src/main/acp/runtime.ts` 的内置回合分支：`pushEvent({kind:'stop'})` 之后紧跟 `this.emitState()`，而释放 prompt
+租约的 `sessionInteractions.release(builtinInteraction)` 在**它之后的 `finally`** 里 —— 最后一个快照仍把会话列在「在飞」，
+此后再也没有任何快照。渲染层的发送门禁直接读这份列表（`WorkspacePage` 的 `activeSessionHasRuntimeInteraction`，
+`canSendMessage` 里的一条），`session-store` 的 `agentPromptInFlight` 也由同一份列表派生 ⇒ 发送键与 `Thinking` 行一起卡死，
+而主进程早就不认为在跑。上一轮猜的「`contentEditable=false`」是误判：编辑器一直可编辑。
+
+### 二 修法
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/acp/runtime.ts` | `emitState()` 从 `try` 里移到 `finally`，放在 `release(builtinInteraction)` **之后**（顺带覆盖「回合抛错」那条路径） |
+| `src/main/acp/runtime.test.ts` | 新用例 *publishes the released prompt lease, so a finished turn leaves nothing in flight*：先断言本轮确实持有过租约（否则断言是空的），再断言**最后一个**快照 `promptInFlightSessionIds` 为空。修前 RED `expected [ 'builtin-lease' ] to deeply equal []`，修后 GREEN |
+
+本机现取读数：
+
+| 判据 | 读数 |
+| --- | --- |
+| `src/main/acp/runtime.test.ts` | **454 passed** |
+| `src/main/acp` + `src/main/session-plan` + `src/main/agent-runtime` | **124 files / 1849 passed / 3 skipped** |
+| 真窗口（第十例单跑，修后） | `pushCount: 5`，第 5 个快照 `prompt: []`、`agent: []`；门禁 `runtimeInteraction:false`、`promptInFlight:[]`、`agentPromptInFlight:null`、`thinkingRow:false`、`canSendMessage:true`；随后第二份计划提出 → 获批 → `update_step_status` 被接受 |
+
+### 三 第十例：拒绝之后在下一回合换一份新计划，批准落在**新**那份上
+
+| 判据 | 读数（本机现取） |
+| --- | --- |
+| 拒绝后发送键可用（先填草稿，再读门禁） | `toBeEnabled` 通过 |
+| 新回合的提案是第二份 | `generate_plan` 带内容的调用 **2 次**；新卡摘要 `Compare the two arms and leave the write-up for later` 上屏 |
+| 批准落在替换版上 | 模型收到 `The user approved the plan (revision 4)…`；`update_step_status` 结果含 ``Recorded "in_progress" for step "Load the table and count rows per arm"`` |
+| 持久记录 | `approval=approved`、`lifecycle=interrupted`、`revision=5`、`0/3`（`interrupted` = 已批准但该回合已结束，没有活着的回合） |
+| 窗口 | `Open plan, step 0 of 3` 可见 |
+
+解读 `interrupted`：替换版被批准、第一步记成 `in_progress` 之后回合结束（探针没有继续跑步骤）；`in_progress` 会宣称还有回合在跑，
+本例没有，所以记录的正确读法是 `interrupted`。
+
+### 四 全文件跑红的那一格：不是产品，是 spec 的次序
+
+修后第一次全文件跑 **9 passed / 1 failed (5.1 m)**：第十例在 `expect(send).toBeEnabled({ timeout: 60_000 })` 上红，
+而同一用例单跑立刻通过。定因：
+
+- `canSendMessage`（`WorkspacePage.tsx`）除了「没有在飞交互」还要求**草稿非空**：`(!docIsEmpty(draftDoc) || attachments.length > 0)`。
+- 该用例把 `toBeEnabled` 放在 `composer.fill(REJECT_FOLLOW_UP_PROMPT)` **之前** ⇒ 空草稿天然 disabled，
+  与回合有没有结束无关。单跑之所以绿，是那一趟的探针先 `fill` 再读门禁（读数里 `draft:"Drop the last step — just compare the tw"`）。
+- 改法：**先填草稿，再读发送键**；注释写明「先 typing 才能把这条读成锁的读数，而不是草稿的读数」。第九例（修订版上拒绝）与第五例
+  （计划跑完）的两处新断言原本就是先 `fill` 再读，未受影响。
+
+### 五 第二次全文件红：`respondPlan` 抢在会话快照落盘之前（竞态 + `flushSessionPersistence`）
+
+改完次序后再跑全文件：**9 passed / 1 failed (6.2 m)**，第十例红在批准句 `FINAL_APPROVED`；单跑却绿。
+真窗口（`app-process.log`）给出主进程逐字拒绝：
+
+```
+PlanCommandError: The active Session Plan does not belong to the durable active Message Branch.
+```
+
+（`interaction-mismatch`，由 `assertVisibleToDurableBranch` 发出。）
+
+| 判据 | 读数 |
+| --- | --- |
+| 单跑 | 1 passed（22 s） |
+| `--repeat-each=3`（修前） | **2 failed / 1 passed** |
+| `--repeat-each=6`（修前） | **5 failed / 1 passed** |
+| 失败后数秒读持久记录（`DIAG-FAIL`） | 新回合的 prompt 消息**已经在**活跃分支上：`chain: [user:…-3, agent:…-2, user:…-1]`，`planOrigin = …-3` |
+
+定因：渲染层的会话快照写入走 `createOrderedSessionPersistence`，有一个 **350 ms 合并窗口 + 串行队列**
+（`LATEST_SAVE_COALESCE_MS = 350`），而主进程 `respondPlan` 的耐久分支检查读的是磁盘上的会话。
+本地探针回得极快 ⇒ 点击 `Approve` 时最新快照还捏在渲染层手里，磁盘上还没有那颗挂计划的 prompt 消息。
+
+修法：`src/renderer/src/pages/workspace/session-plan/respond-to-session-plan.ts` 在
+`window.api.acp.respondPlan(request)` 之前 `await flushSessionPersistence()`；冲刷失败不吞响应（`try/catch` 后照发），
+耐久判决仍归主进程。同目录 `respond-to-session-plan.test.ts` 新增 2 例（先 flush 后 respond 的次序；flush 拒了仍发响应），
+文件 **7 passed**。
+
+复测（重建 `out/` 后，2026-12-15 00:1x）：
+
+| 判据 | 读数 |
+| --- | --- |
+| 第十例 `--repeat-each=3` | **3 passed（44.0 s）** |
+| 全文件 `builtin-agent-plan.spec.ts`（10 例） | **10 passed（2.9 m）** |
+
+### 六 边界
+
+- 仍是 **macOS 本机真窗口**读数，认证 spec 不进 `Nightly` / `Windows Full Test`。
+- 这次改动只修「租约释放后不发快照」这一条路径；`waiting-plan-approval` / `compacting` 等其它 `canSendMessage` 条件不属本轮。
+- 租约的释放时机没有变（仍在回合收尾）；变的只是最后一个快照在释放**之后**才发。

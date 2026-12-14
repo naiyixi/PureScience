@@ -1314,7 +1314,6 @@ class AcpRuntime {
           title: 'Prompt stopped',
           text: result.stopReason
         })
-        this.emitState()
         return { stopReason: result.stopReason } as PromptResponse
       } finally {
         // Only forget the token this turn owns: a queued second turn for the same session must not have
@@ -1323,6 +1322,13 @@ class AcpRuntime {
           this.builtinTurnsInFlight.delete(request.sessionId)
         }
         if (builtinInteraction) this.sessionInteractions.release(builtinInteraction)
+        // The release above is invisible to the renderer until a snapshot says so, and the composer's send
+        // gate reads `promptInFlightSessionIds` straight out of that snapshot (WorkspacePage). Emitting
+        // before the release — the shape this had until 2026-12-14 — published a snapshot that still listed
+        // this session as in flight, and nothing published after it: on a real window a rejected Plan left
+        // the send control disabled for 117 s and beyond while the pull path already answered "nothing in
+        // flight". Emitting here covers both outcomes, including a turn that throws.
+        this.emitState()
       }
     }
     return this.withOperationLease(() =>

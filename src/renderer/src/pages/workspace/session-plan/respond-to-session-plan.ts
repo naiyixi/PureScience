@@ -1,4 +1,5 @@
 import type { ActivePlanProjection } from '../../../../../shared/session-plan/contract'
+import { flushSessionPersistence } from '@/lib/session-persistence/session-persistence'
 import { useSessionStore } from '@/stores/session-store'
 
 type SessionPlanResponseTarget = Readonly<{
@@ -65,6 +66,19 @@ export const respondToSessionPlan = async (
             expectedRevision: target.projection.revision,
             decision: payload.decision
           }
+    // Main checks a Plan response against the durable Message Branch: the prompt Message the Plan hangs
+    // off has to be on the active Branch of the persisted Session (`interaction-mismatch` otherwise). A
+    // Session snapshot is written behind a coalescing window (up to 350 ms, plus the queue), so a
+    // response sent while the newest snapshot is still held was refused although the window already
+    // showed the card — measured on a fast probe in `builtin-agent-plan.spec.ts` (approve on the
+    // replacement Plan after a rejection). Flushing first makes the durable Session hold the prompt
+    // Message before the response is checked. A failed flush is not fatal here: the response still
+    // reaches main, and main's own durability check decides.
+    try {
+      await flushSessionPersistence()
+    } catch {
+      // Fall through: the response below is the command whose refusal belongs to main.
+    }
     const result = await window.api.acp.respondPlan(request)
     const projectedReturnedMessage = projectReturnedFeedbackMessage(target.sessionId, result)
     if ('feedback' in payload && !projectedReturnedMessage) {

@@ -1,3 +1,89 @@
+## 四百一十八、本轮追加（执行器，2026-12-14 18:5x–12-15 00:3x）—— 被拒绝的那一回合结束后发送键永久锁死：最后一份快照发早了（N8 第十读数 + 真缺陷修复）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个在制路径）⇒ **一字节没碰**；全部工作在隔离树
+  `/tmp/ps-exec-1212`（进轮 `HEAD = afbec7fea`，工作树只有上一轮写完未提交的三处：`src/main/acp/runtime.ts`、
+  `src/main/acp/runtime.test.ts`、`e2e/certification/builtin-agent-plan.spec.ts`）。
+- `origin/main` 仍是 `1fe1a0c9a`；隔离树本地领先 **16 笔**（本轮提交后）；推送仍被 `approvals.cron_mode: deny` 拦（未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；本单元接上一轮断点（第十例 + composer 锁死），不在任何「已完成（别再重做）」清单里。
+
+### 一 定因：真窗口的推送记录（推翻上一轮的「contentEditable=false」）
+
+在页面里挂 `acp:state` 推送记录器，取到决定性读数：
+
+| 判据 | 读数（真窗口，逐字） |
+| --- | --- |
+| 主进程推了几个快照 | `pushCount: 4`（两个空 → 两个带 `prompt:["e2e-session-1"]`），**拒绝之后一个都没有** |
+| 同一时刻的拉取路径 | `api.acp.getState()` → `promptInFlightSessionIds: []`、`promptInFlight: false` |
+| 界面 | `runtimeInteraction:true`、`promptInFlight:["e2e-session-1"]`、`agentPromptInFlight:true`、`thinkingRow:true`、发送键 `disabled`，117 秒无变化 |
+
+根因在 `src/main/acp/runtime.ts` 的内置回合分支：`pushEvent({kind:'stop'})` 之后紧跟 `this.emitState()`（在 `try` 里），
+而 `sessionInteractions.release(builtinInteraction)` 在它之后的 `finally` 里 —— 最后一个快照仍把会话列在「在飞」，此后再无快照。
+渲染层的发送门禁读的正是这份列表（`WorkspacePage` 的 `activeSessionHasRuntimeInteraction` → `canSendMessage`）。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/acp/runtime.ts` | `emitState()` 移到 `finally`、`release(builtinInteraction)` **之后**（顺带覆盖回合抛错那条路径） |
+| `src/main/acp/runtime.test.ts` | 新用例 *publishes the released prompt lease…*：先证本轮持有过租约，再断言最后一个快照 `promptInFlightSessionIds` 为空；修前 RED `expected [ 'builtin-lease' ] to deeply equal []` → GREEN |
+| `e2e/certification/builtin-agent-plan.spec.ts` | **第十例**（先拒后改：拒绝后在下一回合提新计划，批准落在新那份上）+ 三处「回合结束后发送键可用」的断言（先填草稿再读 `toBeEnabled`） |
+| `src/renderer/src/pages/workspace/session-plan/respond-to-session-plan.ts` | 发 `respondPlan` 前先 `await flushSessionPersistence()`（冲刷失败不吞响应，耐久判决仍归主进程） |
+| 同目录 `respond-to-session-plan.test.ts` | 新增 2 例：先 flush 后 respond 的次序；flush 拒了仍发响应（文件 **7 passed**） |
+| `docs/evidence/2026-12-14-builtin-plan-tools-wiring.md` | 新增 §十（定因、修法、读数、全文件那次红的定因、边界） |
+| `docs/capability-ledger.md` / `.json` | N8 补第十读数；未覆盖去掉「先拒后改」 |
+
+### 三 读数（本机现取）
+
+| 判据 | 读数 |
+| --- | --- |
+| `src/main/acp/runtime.test.ts` | **454 passed** |
+| `src/main/acp` + `src/main/session-plan` + `src/main/agent-runtime` | **124 files / 1849 passed / 3 skipped** |
+| 全文件 `builtin-agent-plan.spec.ts`（10 例） | **10 passed（2.9 m，2026-12-15 00:2x，修 flush 后重建 `out/`）** |
+| 第十例 `--repeat-each=3`（修 flush 后） | **3 passed（44.0 s）**；修前同命令 2 failed / 1 passed（复现竞态） |
+| 第十例单跑 | 1 passed（2.8 m；本轮机器 load 24–58） |
+| 第十例真窗口读数 | `generate_plan` 带内容调用 **2 次**；批准句 `The user approved the plan (revision 4)…`；`update_step_status` → ``Recorded "in_progress" for step "Load the table and count rows per arm"``；持久记录 `approval=approved` / `lifecycle=interrupted` / `revision=5` / `0/3`；`Open plan, step 0 of 3` 可见 |
+| 修后单跑的门禁读数 | `pushCount: 5`，第 5 个快照 `prompt: []` / `agent: []`；`runtimeInteraction:false`、`agentPromptInFlight:null`、`thinkingRow:false`、`canSendMessage:true` |
+| 门禁 | `eslint --no-cache` 五文件 0 error / 0 warning；`prettier --check` 五文件全过；`typecheck:web` 0；`typecheck:node` 0（`NODE_OPTIONS=--max-old-space-size=8192`）；`build:e2e` 绿（00:13，41.3 s）；台账守卫 `capability-ledger` + `known-limitations` **28 passed**；`respond-to-session-plan.test.ts` **7 passed** |
+
+### 四 全文件那次红是 spec 的次序，不是产品
+
+修后第一次全文件 **9 passed / 1 failed (5.1 m)**：第十例红在 `toBeEnabled({ timeout: 60_000 })`，同一用例单跑却绿。定因：
+`canSendMessage` 除了「没有在飞交互」还要求**草稿非空**（`!docIsEmpty(draftDoc) || attachments.length > 0`，`WorkspacePage.tsx`），
+而该用例把 `toBeEnabled` 放在 `composer.fill()` 之前 ⇒ 空草稿天然 disabled；单跑那趟绿是因为探针先填了草稿（读数里
+`draft:"Drop the last step — just compare the tw"`）。改成**先填草稿、再读发送键**（第九例与第五例的断言原本就是先填）。
+
+### 五 第二次全文件红：写入合并窗口里的竞态（定因 + `flushSessionPersistence`）
+
+改完次序后再跑全文件：**9 passed / 1 failed (6.2 m)**，第十例红在 `FINAL_APPROVED`。真窗口日志给出主进程逐字拒绝：
+`PlanCommandError: The active Session Plan does not belong to the durable active Message Branch.`（`interaction-mismatch`，
+`assertVisibleToDurableBranch`）—— 而同一用例单跑绿。
+
+- **是竞态**：临时诊断代码（已还原，快照 `test-results/spec-before-diag.ts`）抓重复读数 —— 单跑 1 passed (22 s)；
+  `--repeat-each=6` ⇒ **5 failed / 1 passed**；`--repeat-each=3` ⇒ **2 failed / 1 passed**。
+- **定因**：`DIAG-FAIL` 在点击失败后数秒读，持久记录**已经有**新回合的 prompt 消息在活跃分支上
+  （`chain: [user:…-3, agent:…-2, user:…-1]`，`planOrigin = …-3`）⇒ 点击那一刻磁盘上还没写到。
+  渲染层会话快照写在 `createOrderedSessionPersistence` 里有 **350 ms 合并窗口 + 串行队列**（`LATEST_SAVE_COALESCE_MS = 350`），
+  而 `respondPlan` 的耐久分支检查读的是磁盘；本地探针回得极快，点击抢在写入之前。
+- **修法**：`respond-to-session-plan.ts` 在 `window.api.acp.respondPlan(request)` 之前
+  `await flushSessionPersistence()`；冲刷失败不吞响应（`try/catch` 后照发），耐久判决仍归主进程。
+  同目录单测补 2 例（先 flush 后 respond 的次序 / flush 拒了仍发）。
+- **复测**：`--repeat-each=3` **3 passed（44.0 s）**；全文件 **10 passed（2.9 m）**。
+
+### 六 边界与具名未办
+
+1. **仍未推送**：`approvals.cron_mode: deny` ⇒ 本地 16 笔、无 CI 判决；#75 的 CI 侧读数要另派 `Release/P0`。
+2. N8 计划那一半只剩 `PlanReviewBoard`（另一套表面）未接线 + 只有 macOS 真窗口（认证 spec 不在 `Nightly` / `Windows Full Test`）。
+3. 本轮机器内存吃满（swap 15 GB 用满、load 24–58）：全文件墙钟明显拉长，读数里全是本机负载下的数值。
+4. 只修了「租约释放后不发快照」这一条路径；`waiting-plan-approval` / `compacting` 等其它 `canSendMessage` 条件不属本轮。
+
+### 七 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（16 笔），按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+2. N8 下一件是功能件 `PlanReviewBoard` 接线（不是读数）；`#74` 仍卡会话在制 `settings/**`。
+3. 队列其余不变：P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 四百一十七、本轮追加（执行器，2026-12-14 11:56–12:1x）—— N8 第九读数：修订版之后再被拒绝，裁决落在**第二份**提案上
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

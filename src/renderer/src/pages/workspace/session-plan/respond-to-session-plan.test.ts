@@ -7,6 +7,12 @@ import { useSessionStore } from '@/stores/session-store'
 
 import { respondToSessionPlan } from './respond-to-session-plan'
 
+const { flushSessionPersistence } = vi.hoisted(() => ({ flushSessionPersistence: vi.fn() }))
+
+vi.mock('@/lib/session-persistence/session-persistence', () => ({
+  flushSessionPersistence: () => flushSessionPersistence()
+}))
+
 const projection = {
   artifactVersionId: 'version-1',
   revision: 3
@@ -34,6 +40,7 @@ const feedbackMessage = {
 beforeEach(() => {
   respondPlan.mockReset().mockResolvedValue({ changed: true, projection: approvedProjection })
   getPlanProjection.mockReset().mockResolvedValue(approvedProjection)
+  flushSessionPersistence.mockReset().mockResolvedValue(undefined)
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: { acp: { respondPlan, getPlanProjection } }
@@ -104,6 +111,45 @@ describe('respondToSessionPlan', () => {
         'approved'
       )
     ).rejects.toBe(failure)
+  })
+
+  it('flushes the held Session snapshot before the response reaches main', async () => {
+    // Main checks the response against the durable active Message Branch, and the renderer writes a
+    // Session snapshot behind a coalescing window. A response sent while the newest snapshot is still
+    // held was refused with `interaction-mismatch` although the card was already on screen (measured
+    // on a fast probe): the flush has to come first, and its refusal must not swallow the response.
+    const order: string[] = []
+    flushSessionPersistence.mockImplementation(async () => {
+      order.push('flush')
+    })
+    respondPlan.mockImplementation(async () => {
+      order.push('respond')
+      return { changed: true, projection: approvedProjection }
+    })
+
+    await respondToSessionPlan(
+      { projectId: 'project-1', sessionId: 'session-1', projection },
+      'approved'
+    )
+
+    expect(order).toEqual(['flush', 'respond'])
+  })
+
+  it('still sends the response when the flush fails, leaving the durability verdict to main', async () => {
+    flushSessionPersistence.mockRejectedValue(new Error('write refused'))
+
+    await respondToSessionPlan(
+      { projectId: 'project-1', sessionId: 'session-1', projection },
+      'rejected'
+    )
+
+    expect(respondPlan).toHaveBeenCalledWith({
+      projectId: 'project-1',
+      sessionId: 'session-1',
+      artifactVersionId: 'version-1',
+      expectedRevision: 3,
+      decision: 'rejected'
+    })
   })
 
   it('projects returned feedback immediately as a standard user Message', async () => {
