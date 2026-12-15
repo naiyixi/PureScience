@@ -156,16 +156,47 @@ describe('capability ledger', () => {
     }
   })
 
-  it('(markdown) lists every id with the same status symbol', () => {
-    const rows = new Map<string, string>()
+  // A Map keyed by id hides duplicates (the last row wins) and never asked which section a row sat in,
+  // so the markdown drifted: verified rows reappeared under 部分, partial rows sat under 未做, and that
+  // section's heading said 4 while three rows were 未做. Pin each row's section and the headings too.
+  it('(markdown) lists every id once, in the section that matches its status', () => {
+    const headingFor: Record<Status, string> = {
+      verified: '## 2. 已验收',
+      partial: '## 3. 部分',
+      missing: '## 4. 未做'
+    }
+    let section: Status | null = null
+    const rows = new Map<string, { symbol: string; section: Status | null }>()
+    const duplicates: string[] = []
     for (const line of markdown.split('\n')) {
+      if (line.startsWith('## ')) {
+        section = STATUSES.find((status) => line.startsWith(headingFor[status])) ?? null
+        continue
+      }
       // Padded cells are still rows: the table is hand-aligned, so match the cell rather than its spacing.
       const match = line.match(/^\|\s*(N\d+)\s*\|\s*(✅|⚠️|❌)\s*\|/)
-      if (match) rows.set(match[1], match[2])
+      if (!match) continue
+      if (rows.has(match[1])) duplicates.push(match[1])
+      rows.set(match[1], { symbol: match[2], section })
     }
+    expect(duplicates, 'each id may appear in exactly one table row').toEqual([])
     for (const item of ledger.items) {
-      expect(rows.get(item.id), `${item.id} row in docs/capability-ledger.md`).toBe(
-        SYMBOL[item.status]
+      const row = rows.get(item.id)
+      expect(row, `${item.id} row in docs/capability-ledger.md`).toBeDefined()
+      expect(row?.symbol, `${item.id} status symbol`).toBe(SYMBOL[item.status])
+      expect(row?.section, `${item.id} sits under the wrong section heading`).toBe(item.status)
+    }
+    const headingCounts: Partial<Record<Status, number>> = {}
+    for (const line of markdown.split('\n')) {
+      for (const status of STATUSES) {
+        if (!line.startsWith(`${headingFor[status]}（`)) continue
+        const match = line.match(/（(\d+)）/)
+        if (match) headingCounts[status] = Number(match[1])
+      }
+    }
+    for (const status of STATUSES) {
+      expect(headingCounts[status], `section heading count for ${status}`).toBe(
+        ledger.counts[status]
       )
     }
   })

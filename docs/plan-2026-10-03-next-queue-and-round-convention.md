@@ -1,3 +1,65 @@
+## 四百二十六、本轮追加（执行器，2026-12-16 01:1x–01:3x）—— 能力台账 md 的三张表与清单对不上：重建 §2/§3/§4 并把守卫补到「每行只出现一次、坐在对的节、标题数字对得上」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `8a24066d2`；主检出仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，
+  `git status` 仍是那 138 个会话在制路径）⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`
+  （进轮 HEAD `6671505ea`，领先 `origin/main` 25 笔、树干净；`git push origin HEAD:main` 仍被
+  `approvals.cron_mode: deny` 拦，未改配置、未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。
+  本轮取的是台账自身的真缺陷（`docs/capability-ledger.md` 与 `.json` 对不上，`origin/main` 上就有）——
+  不占任何 P 编号、不碰会话在制路径、也不在「已完成（别再重做）」清单里。
+
+### 一 缺陷（`origin/main` 现况，不是本轮引入）
+
+`.json` 写 `verified 23 / partial 10 / missing 3`，md 的三张表却是：
+
+| 节 | 实际 | 应然 |
+| --- | --- | --- |
+| `## 2. 已验收（23）` | 23 行，含 `N35 ⚠️`/`N36 ⚠️`，缺 `N7`/`N29` | 23 条 ✅ |
+| `## 3. 部分（10）` | 7 行：N6/N8/N10/N16/N22 + `N7 ✅` + `N13 ✅`（与 §2 重复） | 10 条 ⚠️ |
+| `## 4. 未做（4）` | 标题 4，实际只有 3 条 ❌，混入 N24⚠️/N25⚠️/N28⚠️/N29✅，另有 N25 一句被拆出的孤立行 | 标题 3，只有 N30/N31/N32 |
+| §5 第 2 条 | 「N7 的 ⚠️ 是缺真 key 的一次请求」 | `.json`/§2 里 N7 是 ✅（真 DeepSeek 真窗口两轮） |
+
+守卫没拦住的原因：`capability-ledger.test.ts` 那条 md 用例用 `Map<id, symbol>` 收行（重复行被覆盖）、
+只比符号不问所在小节、也从不看小节标题括号里的数字。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `docs/capability-ledger.md` | 按 `.json` 重建 §2/§3/§4：21 条已验证与 5 条部分行原文保留；挪节的 7 行（N7/N29→§2；N24/N25/N28/N35/N36→§3）按 `.json` 的 title/gap/evidence 重写；§4 标题 `未做（4）`→`未做（3）`，N25 断行并回行内；§5 第 2 条改成 N7 ✅ 的事实与边界 |
+| `scripts/ci/capability-ledger.test.ts` | md 用例加强：重复行即红；每行所在小节（按 `## 2. 已验收`/`## 3. 部分`/`## 4. 未做` 标题判定）必须等于该项 status；三个小节标题括号数字必须等于 `.json` 的 counts |
+| `docs/evidence/2026-12-16-capability-ledger-markdown-sections.md`（新） | 缺陷、守卫缺口、修法、读数、边界 |
+
+**没改 `.json`**：状态、计数、证据指针一字未动。**没翻 N31**：N31 的 ✅ 要与已知限制复核块同笔，
+v3.2.1 的复核块（`239021bef`）已把它写成「未变」，动它要改 CHANGELOG v3.2.1 块与 `known-limitations.*`
+两份文件 —— 留作具名边界。
+
+### 三 读数（本机现取，改前后同一棵树）
+
+| 环 | 读数 |
+| --- | --- |
+| md 三节行数 | §2 23 ✅ / §3 10 ⚠️ / §4 3 ❌（改前 23 含 2⚠️ / 7 含 2⚠️与 2重复 / 7 行+1 孤立行） |
+| `vitest scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 28 passed** |
+| 变异（md 换回改前那版跑新用例） | **1 failed** —— `duplicates` = `['N13']` |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`） |
+| `eslint --no-cache scripts/ci/capability-ledger.test.ts` | **0 error / 0 warning** |
+| `scripts/pre-push-checks.sh` | 见本轮汇报（新证据档与台账过敏感词扫描） |
+
+### 四 边界与下一轮第一步
+
+1. **26 笔仍待推**（25 笔来自前两轮 + 本轮 1 笔）：`approvals.cron_mode` 仍 `deny`，需改 `approve` 或人工
+   `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`。推完按 40 位 SHA 读 `Nightly` +
+   `Windows Full Test`，绿了给 issue #32 / #74 留评论并关单。
+2. **v3.2.1 Release 恢复仍留给用户**：闸门 3/3 satisfied，远端 tag 在 `239021bef`，Release 页不存在。
+   删 tag（`gh api -X DELETE`）与 `git push main` 受同一道 cron 审批拦截。若本轮这笔也要进 v3.2.1，
+   重建的 tag 应指向推完后的新 HEAD（package.json 仍是 3.2.1）。
+3. 下一轮第一件事：先试 `git push origin HEAD:main`（解禁则按 ① 走两条车道）；仍被拦则继续取独立单元。
+   候选：P22-余 前半格（要动会话在制 `settings-runtime-slice.ts` / `AgentPanel.tsx`，等会话落定）；
+   N6「与四个外部后端工具面的对照矩阵」；N10「四后端互切矩阵读数」；N31 翻转 + N6/N8/N35 复核行订正
+   （要动 v3.2.1 复核块，需先决定 tag 是否移到新 HEAD）。
+
 ## 四百二十五、本轮追加（执行器，2026-12-15 22:0x–）—— 重放那行「清单」哈希口径查清：本次重放自己的环境捕获文档哈希，不参与判定
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
