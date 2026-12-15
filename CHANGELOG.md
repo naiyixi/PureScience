@@ -1,5 +1,53 @@
 # PureScience 更新日记
 
+## v3.2.1 — 2026-12-15
+
+> 波 B「记录可验证收口」的发版。这一版回答的问题是：**一份记录拿给别人，对方能不能不看你的机器就验出真假**。
+
+### 这一版里真跑出来的
+
+- **篡改过的包默认被拒，只有显式接受才落地**（P5/N13，`d2a7afaa4`）：`signature-invalid` 是默认回答；
+  只有调用方显式带 `acceptInvalidSignature` 才导入，且记录与横幅仍写 invalid。真窗口
+  `session-package-invalid-signature.spec.ts` 1 passed；顺带修掉「导入按钮永远灰」「导入后侧栏不出现新会话」两处真缺陷。
+- **一页纸说清六个问题**（P6/N14）：清单带上 `origin{model, planApproval}`；第 4 问从包内字节算逐工具次数/返回量/最慢一次，
+  缺席原因五种分开写；第 6 问带 Notebook 风险回执的三种状态。真窗口导出 + 独立校验器读到
+  `3. Which model — e2e-model`、`6. Approvals — plan approval: not recorded`。
+- **零依赖独立校验器**（P7/N15）：仓库外、`env -i` 里跑 `verify-session-package.mjs`——应用导出的包 `--json`/`--markdown` 双 exit 0、
+  改一字节 exit 1、非包 exit 2；用法写在 `docs/verifying-a-record.md`。
+- **环境 lock 能导入也能删干净**（P8/N17）：`lock-import.spec.ts` 2 passed (1.7m)，缺依赖时列出缺项、不建半截环境。
+- **给版本判级并说清该级别没证明什么**（P9/N18）、**输出比较器三件套**（P10/N19：文件哈希 + 数值容差 + 图表元数据，
+  真窗口两条读数：容差内 `within-tolerance`、零容差 `content-mismatch`）。
+- **三类分析样例走应用自己的内核**（P11/N20）：`analysis-samples-notebook-channel.spec.ts` 1 passed (56.3s)——
+  描述统计 `rows=150 / setosa mean=1.462`、差异表达 `significant=27/30`、生存分析 `chi2=10.3267 / p=0.001311`；
+  重跑 2090 B 逐字节相同，判级 `R2`。
+- **中文临床模板整份 16 章真模型成稿**（P18-余）：真 DeepSeek、`profile=full` 从持久化会话读出 `bytes=9629 / h2=16 / 占位 66/66`，
+  旧「回合预算」结论撤回；三份模板（伦理/统计分析计划/病例系列）仍只有离线结构校验。
+- **工具维度记账**（N36，`857afba58`）：从已持久化的工具活动汇总调用/失败/中位耗时/会话数，9 语表格。
+- **化学工具**（N35）：RDKit 描述符/子结构/相似度 MCP server 接进会话（`929fe829a`、`472a405c0`），HTTP 传输同步（`94c744338`），
+  设置 → 工具 加界面开关（`053fbb919`）。
+- **全链路本机段验收有读数**（P22 本机段，见 `docs/evidence/2026-12-13-p22-acceptance-local.md` 等四份）：
+  镜像包逐字节对 feed、签名+公证、断网等效首启、打包版真课题 15m44s（`km.png` 72801 B、log-rank 10.3267、p=0.001311）、
+  导出 83532 B、仓库外 `env -i` 零依赖校验 ok、导入后界面「运行重放」判「所有可比对的产物逐字节一致」。
+
+### 已知限制复核（v3.2.1 · 2026-12-15）
+
+> 复核于 2026-12-15，针对 v3.2.0 之后的 main（`848149b83`）。范围 = 能力台账里全部 13 条未验收项，逐条见 `docs/known-limitations.json`。
+> 本版没有把任何一条限制判成「已修」；两条由未变变收窄（N32 全链路本机段贯通、N35 化学工具界面开关），其余照旧逐条看过。
+
+- N6：未变 —— 本版没有动它：`fetch` 与 `verify` 仍只在内建最小工具集（d03bf3d7a、e0895f3f6），与四个外部后端工具面等价的对照矩阵仍缺。
+- N8：未变 —— 本版没有动它：生产组合仍是 `createScopedWorkspaceGate(cwd)`（`runtime-composition.ts:439`），`gate.ts` 的三档审批仍只在单测里被构造。
+- N10：未变 —— 本版没有动它：`setBuiltinAgent(100%)` 后的窗口读数仍在；与四个外部后端互切的矩阵仍未测。
+- N16：未变 —— 本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。
+- N22：未变 —— 本版没有动它：`generate_image` 仍只在内置 agent 工具面，`src/renderer/src` 无它的引用（界面无入口）；预览不渲染图像版本、未向真厂商发过请求。
+- N24：未变 —— 本版没有动它：虚拟化与 V8 缓存仍在；长任务与 DOM 上限仍缺读数。
+- N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍是 `modal | nvidia_nim | ray`（`src/shared/compute.ts:102`），K8s 与 HF Jobs 仍不存在。
+- N28：收窄 —— 真模型整份 16 章成稿有读数（2026-12-14：`bytes=9629 chars=4223 h2=16 placeholders=66/66`、`profile=full`），旧「回合预算」结论撤回（07fadaba2）；仍缺伦理/统计分析计划/病例系列三份的真模型成稿（只有离线 `--check`）。
+- N30：未变 —— 本版没有动它：断网首启仍只有 syspolicyd 缓存判定、内网升级仍缺一个更高版本的签名包；篡改读数仍是 v3.1.1 dmg。
+- N31：未变 —— 本版没有动它：仍无脱敏数据集、判分脚本与公开基线分（`benchmarks/*.jsonl` 是公共子集原始日志）。
+- N32：收窄 —— 本机段一次贯通已取到读数（2026-12-14/15，打包版 v3.2.0）：镜像包逐字节对 feed → 断网等效首启 → 真课题 15m44s（km.png 72801 B、log-rank 10.3267）→ 导出 83532 B → 仓库外 `env -i` 零依赖校验 ok → 导入后界面「运行重放」判「逐字节一致」；仍缺整机真断网（只做到进程树 OS 级禁网）与内网升级。
+- N35：收窄 —— 界面开关已落（053fbb919，设置 → 工具）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0）；仍缺 ChemCrow 本体、相似度只 Morgan/Tanimoto 一种口径、HTTP 传输只有 parity 证据。
+- N36：未变 —— 本版没有动它：记账只从会话图里的工具活动派生（857afba58 起），每工具 token 归属未做，老会话与不落活动的后端不进表。
+
 ## v3.2.0 — 2026-12-09
 
 > 波 A「可用性收口」的发版，同时把 3.1.1 之后 186 个提交里真正跑通的东西一起发出去。

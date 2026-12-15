@@ -7,10 +7,10 @@
     {
       "id": "N6",
       "limitation": "最小工具集没有 `fetch`",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "`fetch` 与 `verify` 都已上岗并有真窗口读数（提交 d03bf3d7a、e0895f3f6）；仍欠与四个外部后端工具面等价的对照矩阵。",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：`fetch` 与 `verify` 仍只在内建最小工具集（d03bf3d7a、e0895f3f6），与四个外部后端工具面等价的对照矩阵仍缺。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -19,9 +19,9 @@
       "id": "N8",
       "limitation": "生产组合的计划与审批档位没接线（只判路径）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "生产组合仍是 `createScopedWorkspaceGate(cwd)`（只判路径）；`gate.ts` 的三档与 `ApprovalRequester` 仍无调用方。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：生产组合仍是 `createScopedWorkspaceGate(cwd)`（`runtime-composition.ts:439`），`gate.ts` 的三档审批仍只在单测里被构造。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -29,10 +29,10 @@
     {
       "id": "N10",
       "limitation": "内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "开关打开后的窗口路径已有读数（`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；仍缺与四个外部后端互切的矩阵读数。",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：`setBuiltinAgent(100%)` 后的窗口读数仍在；与四个外部后端互切的矩阵仍未测。",
       "evidence": [
         "path:e2e/certification/builtin-agent-usage.spec.ts",
         "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
@@ -43,9 +43,9 @@
       "id": "N16",
       "limitation": "R0–R3 复现分级不落库，R3 永不可达",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "分级仍不落库，R3 仍不可达；R2 已由图上的通路取到真窗口读数（2026-12-12：`grade=R2 … verdict=reproduced`，重跑产出写在子目录也能被找到并比对），旧结论「R2 对任何用户结构上不可达」据此撤回（docs/evidence/2026-12-12-p11-r2-real-window.md）。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。",
       "evidence": [
         "path:docs/capability-ledger.json",
         "path:docs/evidence/2026-12-12-p11-r2-real-window.md"
@@ -54,10 +54,10 @@
     {
       "id": "N22",
       "limitation": "图像生成没有界面入口，图像版本不能并排对比",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "`generate_image` 已接进内置 agent（工具按「能不能真的工作」决定是否注册，提交 78c6c6a74）；仍缺界面入口、预览面板不渲染图像版本、且未向真厂商发过请求。",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：`generate_image` 仍只在内置 agent 工具面，`src/renderer/src` 无它的引用（界面无入口）；预览不渲染图像版本、未向真厂商发过请求。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -66,9 +66,9 @@
       "id": "N24",
       "limitation": "会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "虚拟化与 V8 缓存已落地；长任务与 DOM 上限仍缺读数，主进程启动归因仍待运行时探针。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：虚拟化与 V8 缓存仍在；长任务与 DOM 上限仍缺读数。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -76,10 +76,10 @@
     {
       "id": "N25",
       "limitation": "K8s / HF Jobs / Ray 三后端不存在",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "Ray 后端已通：真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度路径读数 `status=success exit=0 artifact=yes`（6dc4286b0、ca7d9858d）；K8s 与 HF Jobs 仍为零（`ExternalComputeKind` 只有 modal/nvidia_nim/ray）。",
+      "verdict": "unchanged",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：`ExternalComputeKind` 仍是 `modal | nvidia_nim | ray`（`src/shared/compute.ts:102`），K8s 与 HF Jobs 仍不存在。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -88,9 +88,9 @@
       "id": "N28",
       "limitation": "中文临床文档模板：真实模型读技能正文并写成稿这一步没有读数（应用内链路已有真窗口读数）",
       "verdict": "narrowed",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "真实模型读技能正文并成稿已有读数：真 DeepSeek 真窗口连续两轮 1 passed，四个章标题为 `templates/01-protocol.md` 原话、占位符保留（docs/evidence/2026-12-08-p18-builtin-skill-wired.md）；范围限于前四章，整份 16 章受回合预算限制。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "真模型整份 16 章成稿有读数（2026-12-14：`bytes=9629 chars=4223 h2=16 placeholders=66/66`、`profile=full`），旧「回合预算」结论撤回（07fadaba2）；仍缺伦理/统计分析计划/病例系列三份的真模型成稿（只有离线 `--check`）。",
       "evidence": [
         "path:resources/skills/zh-clinical-documents/templates/contract.json",
         "path:docs/evidence/2026-12-08-draft-citation-check.md",
@@ -102,9 +102,9 @@
       "id": "N30",
       "limitation": "离线安装包与内网升级不存在",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "公开产物一侧有读数：v3.1.1 dmg 篡改后应用层 `codesign/spctl` exit 1、映像层 `hdiutil attach` exit 1；断网首启仍未能证明（判定来自 syspolicyd 缓存），内网升级仍缺一个更高版本的签名包。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：断网首启仍只有 syspolicyd 缓存判定、内网升级仍缺一个更高版本的签名包；篡改读数仍是 v3.1.1 dmg。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -113,9 +113,9 @@
       "id": "N31",
       "limitation": "中文临床 benchmark 未公开（无脱敏数据 / 判分脚本 / 基线分）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "仍无脱敏数据集、判分脚本与公开基线分；仓里的 `benchmarks/*.jsonl` 是跑公共子集的原始日志，不等于本项交付物。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：仍无脱敏数据集、判分脚本与公开基线分（`benchmarks/*.jsonl` 是公共子集原始日志）。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
@@ -123,21 +123,21 @@
     {
       "id": "N32",
       "limitation": "全链路验收没有一次贯通读数",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-09",
-      "note": "没有一次贯通的真机读数；分段能力里 N30 的断网安装仍未证明、内网升级未做。",
+      "verdict": "narrowed",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本机段一次贯通已取到读数（2026-12-14/15，打包版 v3.2.0）：镜像包逐字节对 feed → 断网等效首启 → 真课题 15m44s（km.png 72801 B、log-rank 10.3267）→ 导出 83532 B → 仓库外 `env -i` 零依赖校验 ok → 导入后界面「运行重放」判「逐字节一致」；仍缺整机真断网（只做到进程树 OS 级禁网）与内网升级。",
       "evidence": [
         "path:docs/capability-ledger.json"
       ]
     },
     {
       "id": "N35",
-      "limitation": "化学工具只有 MCP 这一条通路，且没有界面开关；HTTP 传输只到 parity 级证据",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-12",
-      "note": "ChemCrow 本体（合成规划 / paper-qa）未接；相似度只有 Morgan(r=2,2048)/Tanimoto 一种口径；许可与依赖体积未核。",
+      "limitation": "化学工具只覆盖 RDKit（描述符/子结构/相似度），没有 ChemCrow；HTTP 传输只到 parity 级证据",
+      "verdict": "narrowed",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "界面开关已落（053fbb919，设置 → 工具）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0）；仍缺 ChemCrow 本体、相似度只 Morgan/Tanimoto 一种口径、HTTP 传输只有 parity 证据。",
       "evidence": [
         "path:docs/capability-ledger.json",
         "path:docs/evidence/2026-12-12-tool-usage-accounting.md"
@@ -147,9 +147,9 @@
       "id": "N36",
       "limitation": "工具维度记账只能从会话图里的工具活动派生",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.0",
-      "reviewedOn": "2026-12-12",
-      "note": "每工具的 token 归属未做（provider 只按回合报总量）；没有 conversationGraph 的老会话与不落活动的后端不进表；无时间序列；渲染证据来自 jsdom 容器而非打包态窗口。",
+      "reviewedAt": "3.2.1",
+      "reviewedOn": "2026-12-15",
+      "note": "本版没有动它：记账只从会话图里的工具活动派生（857afba58 起），每工具 token 归属未做，老会话与不落活动的后端不进表。",
       "evidence": [
         "path:docs/evidence/2026-12-12-tool-usage-accounting.md"
       ]
