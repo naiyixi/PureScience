@@ -45,7 +45,7 @@
       "verdict": "unchanged",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-15",
-      "note": "本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。",
+      "note": "分级现落盘在版本旁的衍生文件 `reproduction-grade.json`（未进 Prisma 列），重开面板读回并标明检查时刻，同一版本再检查把上一次推进 history（上限 20）；R3 仍被 `no-third-party-attestation` 挡死；R2 已由图上的通路取到真窗口读数（2026-12-12）。",
       "evidence": [
         "path:docs/capability-ledger.json",
         "path:docs/evidence/2026-12-12-p11-r2-real-window.md",

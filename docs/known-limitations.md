@@ -21,7 +21,7 @@
 | N6 | 最小工具集没有 `fetch` | 未变 | 本版没有动它：`fetch` 与 `verify` 仍只在内建最小工具集（d03bf3d7a、e0895f3f6），与四个外部后端工具面等价的对照矩阵仍缺。 |
 | N8 | 生产组合的计划与审批档位没接线（只判路径） | 未变 | 本版没有动它：生产组合仍是 `createScopedWorkspaceGate(cwd)`（`runtime-composition.ts:439`），`gate.ts` 的三档审批仍只在单测里被构造。 |
 | N10 | 内建运行时的灰度开关：只剩四后端互切互不回归的矩阵读数 | 未变 | 本版没有动它：`setBuiltinAgent(100%)` 后的窗口读数仍在；与四个外部后端互切的矩阵仍未测。 |
-| N16 | R0–R3 复现分级不落库，R3 永不可达 | 未变 | 本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。 |
+| N16 | R0–R3 复现分级不落库（未进 Prisma 列），R3 永不可达 | 未变 | 分级现落盘在版本旁的衍生文件 `reproduction-grade.json`（未进 Prisma 列），重开面板读回并标明检查时刻，同一版本再检查把上一次推进 history（上限 20）；R3 仍被 `no-third-party-attestation` 挡死；R2 已由图上的通路取到真窗口读数（2026-12-12）。 |
 | N22 | 图像生成没有界面入口，图像版本不能并排对比 | 未变 | 本版没有动它：`generate_image` 仍只在内置 agent 工具面，`src/renderer/src` 无它的引用（界面无入口）；预览不渲染图像版本、未向真厂商发过请求。 |
 | N24 | 会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数） | 未变 | 本版没有动它：虚拟化与 V8 缓存仍在；长任务与 DOM 上限仍缺读数。 |
 | N25 | K8s / HF Jobs / Ray 三后端不存在 | 未变 | 本版没有动它：`ExternalComputeKind` 仍是 `modal | nvidia_nim | ray`（`src/shared/compute.ts:102`），K8s 与 HF Jobs 仍不存在。 |
