@@ -101,7 +101,8 @@ const isPermissionRefusal = (activity: RecordSheetActivity): boolean =>
 const describeTool = (activity: RecordSheetActivity): string => {
   const provider = activity.providerToolName ?? activity.toolKind ?? 'tool'
   const title = (activity.title ?? '').trim()
-  return title === '' || title === '[object Object]' ? provider : `${provider} · ${title}`
+  if (title === '' || title === '[object Object]' || title === provider) return provider
+  return `${provider} · ${title}`
 }
 
 const failureLine = (activity: RecordSheetActivity): string | undefined => {

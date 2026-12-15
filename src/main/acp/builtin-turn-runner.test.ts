@@ -57,11 +57,57 @@ describe('runBuiltinTurn', () => {
     ])
 
     expect(published).toHaveLength(2)
-    expect(published[0]).toMatchObject({ kind: 'tool', title: 'read', status: 'in_progress' })
-    expect(published[1]).toMatchObject({ kind: 'tool', title: 'read', status: 'completed' })
+    expect(published[0]).toMatchObject({
+      kind: 'tool',
+      title: 'read',
+      providerToolName: 'read',
+      status: 'in_progress'
+    })
+    expect(published[1]).toMatchObject({
+      kind: 'tool',
+      title: 'read',
+      providerToolName: 'read',
+      status: 'completed'
+    })
     // The transcript keeps an excerpt, not a 9 KB file.
     expect(String(published[1]!.rawOutput)).toHaveLength(4_000)
     expect(result.toolCalls).toBe(1)
+  })
+
+  it('names each built-in tool by its own name, not one family label for every call', async () => {
+    // Every built-in call used to publish `providerToolName: 'purebio'` (the runtime's family label).
+    // The tool-usage table groups by that field first, so every built-in tool collapsed into one row
+    // whatever actually ran. Two reads of different tools must stay two names.
+    const { published } = await collect([
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-a', name: 'read', arguments: { path: 'a.ts' } }
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-a', name: 'read', ok: true, text: 'ok' }
+      },
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-b', name: 'list', arguments: { path: '.' } }
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-b', name: 'list', ok: true, text: 'a.ts' }
+      }
+    ])
+
+    expect(published.map((event) => event.providerToolName)).toEqual([
+      'read',
+      'read',
+      'list',
+      'list'
+    ])
+    expect(published.map((event) => event.title)).toEqual(['read', 'read', 'list', 'list'])
   })
 
   it('marks a failed tool as failed rather than hiding it', async () => {

@@ -1,3 +1,63 @@
+## 四百二十七、本轮追加（执行器，2026-12-16 05:3x–06:0x）—— 内置运行时的工具事件把 `providerToolName` 写成家族标签：工具表全部塌成一行 `purebio`，改好并把真窗口读数取到
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个会话在制路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮 HEAD `4814a9487`，领先 `origin/main`
+  `8a24066d2` **26 笔**，树里有上一轮留下未提交的 4 个改动 + 1 个新 spec —— 本轮先把它们收尾并提交）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。
+  `git push origin HEAD:main` 仍被 `approvals.cron_mode: deny` 拦（未改配置、未绕路）。
+
+### 一 缺陷（`origin/main` 上就有，不是本轮引入）
+
+`src/main/acp/builtin-turn-runner.ts` 的 `tool-started` / `tool-finished` 把 `providerToolName` 写成常量
+`'purebio'`（运行时家族标签）而不是工具名（`title` 才是工具名）：
+
+| 消费方 | 位置 | 后果 |
+| --- | --- | --- |
+| 设置 → Token 用量 → 工具调用表 | `src/renderer/src/pages/settings/tool-usage-analytics.ts:63`（`toolActivityName` 先取 `providerToolName`） | 内置工具每次调用都归到同一行 `purebio`，`write`/`read`/`list` 分不开 |
+| 审计一页纸 `byTool` | `src/main/audit/record-sheet.ts` 的 `describeTool` | 只剩一个桶；`title === provider` 时会印两遍名字（`read · read`） |
+
+这也解释了 N36 台账「渲染证据来自 jsdom 容器而非打包态窗口」那条缺口为什么没人补：真窗口里
+表格只有一行 `purebio`，读出来没有意义。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/acp/builtin-turn-runner.ts` | `tool-started` 的 `providerToolName` = `event.call.name`；`tool-finished` 的 = 收尾工具名 `name`；注释写明旧值与后果 |
+| `src/main/audit/record-sheet.ts` | `describeTool`：`title === provider` 时不再拼 `provider · title` |
+| `src/main/acp/builtin-turn-runner.test.ts` | 既有断言改为工具名；新增「两个工具两名」回归用例 |
+| `src/main/audit/record-sheet.test.ts` | 新增内置形状用例：`byTool` 按工具分两行、拒绝详情不重复名字 |
+| `e2e/certification/builtin-agent-tool-usage.spec.ts`（新） | 真窗口：内置回合 `write` → `read`，读持久会话图 + Settings → Token usage 表格，断言每工具一行、无 `purebio` |
+| `docs/evidence/2026-12-16-builtin-tool-usage-attribution.md`（新） | 缺陷、修法、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N36 的 gap 去掉「渲染证据来自 jsdom 容器而非打包态窗口」；evidence 增新证据档（状态/计数不动） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1212`）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口 `playwright test e2e/certification/builtin-agent-tool-usage.spec.ts` | **1 passed (18.0s)** |
+| 持久会话图 | `providerToolName` 两条分别 `write` / `read`（`activities` 逐字见证据档 §三） |
+| Token usage 表格行 | `["read 1 — 1ms 1 Dec 16, 05:30 AM","write 1 — 3ms 1 Dec 16, 05:30 AM"]` |
+| `vitest builtin-turn-runner + record-sheet + TokenUsagePanel.tools.render` | **3 files / 25 passed** |
+| `vitest scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 28 passed** |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`） |
+| `eslint --no-cache` 五个改动/新增文件 | **0 error / 0 warning** |
+| `NODE_OPTIONS=… npm run build:e2e` | 成功（built in 32.66s，上一轮取的） |
+| 上一轮新 spec 首跑失败 | 停在权限卡（默认 `ask` 档挡住 `write`）⇒ 补 `setDefaultPermissionProfile({profile:'full'})` 后本轮通过 |
+
+### 四 边界与下一轮第一步
+
+1. **`providerToolName` 的语义定死为「提供方自己的工具名」**：内置运行时没有第三方提供方，就填工具自己的名字。
+   旧会话里已写成 `purebio` 的活动**不回填**（只改写出侧）。
+2. **只取了 `write`/`read` 两个工具各一行的真窗口读数**：其余内置工具走同一个 `event.call.name`，但没有逐个取。
+3. **N36 仍是 ⚠️**：另三条缺口（每工具 token 归属 / 只覆盖进入会话图的回合 / 无时间序列）未动。
+4. **26 + 1 笔仍待推**：`approvals.cron_mode` 仍是 `deny`；推完按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+   v3.2.1 Release 恢复（删远端 tag `v3.2.1` → 推完后的新 HEAD 重建）同样待推。
+5. 下一轮候选：N6「与四个外部后端工具面的对照矩阵」；N10「四后端互切矩阵读数」；或 N6 的 fetch 工具
+   （需先查现有 network/allowlist 与权限门模块）。
+
 ## 四百二十六、本轮追加（执行器，2026-12-16 01:1x–01:3x）—— 能力台账 md 的三张表与清单对不上：重建 §2/§3/§4 并把守卫补到「每行只出现一次、坐在对的节、标题数字对得上」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

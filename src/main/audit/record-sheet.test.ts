@@ -119,6 +119,48 @@ describe('collectRecordSheet', () => {
     expect(facts.notClaimed).toContain('the-analysis-is-correct')
   })
 
+  it('lists one row per built-in tool when the activity carries the tool name, without repeating it', async () => {
+    // A built-in activity names its tool in `providerToolName`/`title` alike. The sheet must report
+    // `read` and `list` as two tools — not one family label — and must not print `read · read`.
+    const session: RecordSheetSession = {
+      ...SESSION,
+      conversationGraph: {
+        ...SESSION.conversationGraph,
+        activities: [
+          {
+            kind: 'tool',
+            status: 'completed',
+            providerToolName: 'read',
+            title: 'read',
+            createdAt: 1_800_000_010_000
+          },
+          {
+            kind: 'tool',
+            status: 'failed',
+            providerToolName: 'list',
+            title: 'list',
+            rawOutput:
+              '[permission] "list" was not authorized — "/tmp/ws" is outside the folder this session was opened on',
+            createdAt: 1_800_000_020_000
+          }
+        ]
+      }
+    }
+    const result = await collectRecordSheet(
+      { projectId: 'project-1', sessionId: 'session-1' },
+      ports({ loadSession: async () => ({ status: 'found', session }) })
+    )
+    expect(result.status).toBe('ok')
+    if (result.status !== 'ok') return
+    expect(result.facts.work.byTool).toEqual([
+      { tool: 'read', completed: 1, failed: 0, names: ['read'] },
+      { tool: 'list', completed: 0, failed: 1, names: ['list'] }
+    ])
+    const refusal = result.facts.approvals.find((approval) => approval.kind === 'refusal')
+    expect(refusal?.detail.startsWith('list: ')).toBe(true)
+    expect(refusal?.detail).not.toContain('list · list')
+  })
+
   it('names the runtime that owns the session, not the provider it reports as', async () => {
     // Real reading that forced this: a builtin session whose segments all report `claude-code`, because
     // that is the provider the built-in runtime calls. The sheet said `claude-code` and the session

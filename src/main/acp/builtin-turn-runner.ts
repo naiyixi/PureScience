@@ -127,7 +127,11 @@ export const runBuiltinTurn = async ({
           sessionId,
           toolCallId: event.call.id,
           title: event.call.name,
-          providerToolName: 'purebio',
+          // `providerToolName` is the provider's own tool name. This used to be the runtime's family
+          // label (`purebio`), which is what turned every built-in call into one row in the tool-usage
+          // table (`toolActivityName` groups by this field first) and one `byTool` bucket in the audit
+          // record sheet, whatever tool actually ran.
+          providerToolName: event.call.name,
           toolKind: 'other',
           status: 'in_progress',
           rawInput: event.call.arguments
@@ -141,7 +145,7 @@ export const runBuiltinTurn = async ({
           sessionId,
           toolCallId: event.result.callId,
           title: name,
-          providerToolName: 'purebio',
+          providerToolName: name,
           toolKind: 'other',
           status: event.result.ok ? 'completed' : 'failed',
           rawOutput: event.result.text.slice(0, TOOL_OUTPUT_EXCERPT)
