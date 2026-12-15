@@ -1,3 +1,81 @@
+## 四百二十四、本轮追加（执行器，2026-12-15 19:5x–）—— 23 笔 rebase 到 v3.2.1 之后（冲突只在复核表）；推送仍被 cron 审批拒；v3.2.1 的 preflight 红在 windows 闸门 0/3
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `8a24066d2`（会话 18:52 的合并转写读数修复）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，`git status` 138 个会话在制路径）⇒ **一字节没碰**；
+  全部工作在隔离树 `/tmp/ps-exec-1212`。
+- 上一轮断点：22 笔在隔离树、未推送（顶 `17965e80f` 内置压缩通知）。本轮先把它对齐到 `origin/main`：
+  base 从 `848149b83` 移到 `8a24066d2`（中间隔了 `239021bef` **v3.2.1 发版**与 `8a24066d2` 两条）。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；本轮不另取新单元（见 §五）。
+
+### 一 交付：rebase 后 23 笔（22 笔原样 + 1 笔复核表补回）
+
+- `git rebase -X ours origin/main`：冲突只在 `docs/known-limitations.md` / `.json` —— `239021bef` 把复核表
+  重写成 v3.2.1 的四列表（13 条、10 未变 / 3 收窄），与在制 4 笔对同一文件的改动撞上。取发版那版表，
+  22 笔其余文件全部干净落上。
+- 补 1 笔 `5073352e4`：「N16 复核行跟上落盘与 history」——`-X ours` 把在制那两处（md 的 N16 行、json 的
+  N16 `note`）留在了「本版没有动它：分级仍不落库」的旧话上，与能力台账的 `gap`（已落盘衍生文件
+  `reproduction-grade.json` + history 上限 20）矛盾；按在制原文改回四列表写法，verdict 仍 `未变`
+  （仍未进 Prisma 列，未改计数 13 条）。
+- `git rev-list --count origin/main..HEAD` = **23**，树干净，`git merge-base --is-ancestor origin/main HEAD` ✓。
+
+### 二 读数（本机现取，rebase 后同一棵树）
+
+| 环 | 读数 |
+| --- | --- |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`，日志各 0 行） |
+| 改动文件对应的 21 个测试文件 + `translation-quality` | **22 files / 1036 passed** |
+| 契约 pin（surface-inventory / surface-matrix / entry-coverage / application-command-composition / ipc-channel-coverage / preload 两份） | **7 files / 131 passed** |
+| 台账 `known-limitations` + `capability-ledger` | **2 files / 28 passed**（补回那笔之后复跑） |
+| `scripts/pre-push-checks.sh`（随 dry-run 触发） | **66 个文件通过（7 problems，提醒项不阻断）** |
+| `HUSKY=0 git push --dry-run origin HEAD:main` | `8a24066d2..5073352e4  HEAD -> main`（快进，无 force） |
+
+### 三 推送仍被拦（逐字，本轮现取）
+
+```
+BLOCKED: Command writes to a remote repository (git push to main/master (default branch)) but cron jobs
+run without a user present to approve it. Do not retry it by another route; leave the merge or push for
+the user and report that it is waiting for them. To allow remote repository writes in cron jobs, set
+approvals.cron_mode: approve in config.yaml.
+```
+
+- `~/.hermes/config.yaml` 的 `approvals.cron_mode` = `deny`（六份历史备份里也一直是 `deny`）⇒ 不是本轮引入。
+  **没有改配置、也没有绕路**（dry-run 只读，不写远端）。
+- 需要用户一侧的动作：把 `approvals.cron_mode` 改成 `approve`（或由人工执行一次
+  `cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`）。
+- 推送在飞的车道（本轮结束时 `gh run list`）：`49523292514`（Nightly @ `8a24066d2`）`pending`、
+  `49521968852`（Nightly @ `239021bef`）`pending` —— 本轮**没有**推送，所以没有取消任何一趟。
+
+### 四 现取：v3.2.1 的 Release preflight 红在 windows 闸门 0/3（与我的推送无关）
+
+- `Release` run **`49521966778`**（`push` @ `239021bef01bea5fb3b3ddd2d9f5a923f2f0ed40`）`failure`；
+  `Release preflight` 10:45:37Z→10:45:57Z，`build` / `notarize-mac` / `publish` / `windows-upgrade-smoke`
+  全 **skipped**。`gh release view v3.2.1` → **release not found**；`gh release list` 的 Latest 仍是 **v3.2.0**。
+- 失败步骤日志逐字：
+
+```
+windows gate streak: 0/3 (not yet)
+  skipped: 49521968852 — no windows job
+  skipped: 49080362091 — reading=failed
+##[error]Process completed with exit code 1.
+```
+
+- 那条 `reading=failed`（`49080362091`）正是会话 18:52 `8a24066d2` 修的那条（合并转写读数读到半截回复）。
+- 现取（`node scripts/windows-gate-streak.mjs --need 3 --limit 8 --token …`）：`0/3`，
+  `49523292514` 与 `49521968852` 两条 windows 作业 **in_progress**。
+- **v3.2.1 的 tag 在远端、Release 页不存在** ⇒ 按发版恢复口径可删 tag 重建；但那是发版窗口（`release.yml`
+  的 `windows lane must have three readings in a row` 要先 3/3），**本轮不动 tag**。
+
+### 五 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（23 笔，`5073352e4` 在顶）；
+   按 40 位 SHA 读 `Nightly` + `Windows Full Test`；绿了给 issue **#32**（仍 `OPEN`）留带 8× + 重启读数的
+   评论并关单。
+2. 闸门 3/3 之后按恢复规程处理 v3.2.1（删 tag 重建，不重跑单个 job）；未到 3/3 之前不动。
+3. 候选（未开工）：`§6` 的 **P22-余** 前半格 —— 断网下点「Install」→ App-managed download 66.6 ms 返回
+   后界面 48 s 零反馈；判据是「安装源走不通时给明确错误文案」。本轮未动（推送被拦，先保 rebase 那批）。
+
 ## 四百二十三、本轮追加（执行器，2026-12-15 17:4x–）—— 内置压缩在界面上说了出来：对话顶部一行 + 会话文档记录，重启仍在
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
