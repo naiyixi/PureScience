@@ -376,3 +376,214 @@ test('a real model writes all sixteen chapters to a workspace file under the ful
   expect(missingPlaceholders).toEqual([])
   expect(draftPlaceholders.size).toBeGreaterThanOrEqual(66)
 })
+
+// ---------------------------------------------------------------------------------------------------------
+// The other three templates: the 12-13 reading only covered `01-protocol.md`. The remaining gap in N28 was
+// that 伦理 / 统计分析计划 / 病例系列 had offline structure checks but no real-model draft reading — so
+// "a real model drafts from the skill" was only shown for one of the four scaffolds.
+//
+// Each template asks for its OWN first four chapters by file name and asserts the four chapter titles that
+// appear are the ones that template carries (and at least one placeholder token from that template's own
+// chapter text). A model that ignored the requested file and wrote a protocol draft would fail here.
+// ---------------------------------------------------------------------------------------------------------
+
+const OTHER_TEMPLATES = [
+  { id: '02-ethics-submission', file: '02-ethics-submission.md', label: '伦理审查送审材料' },
+  {
+    id: '03-statistical-analysis-plan',
+    file: '03-statistical-analysis-plan.md',
+    label: '统计分析计划'
+  },
+  { id: '04-case-series', file: '04-case-series.md', label: '病例系列报告' }
+] as const
+
+const normalizeChapterText = (value: string): string =>
+  value.replace(/^[\d一二三四五六七八九十]+[、.．)）\s]+/, '').replace(/[\s\p{P}\p{S}]/gu, '')
+
+// Under the `full` tier a real model sometimes writes the draft to a workspace file and answers the
+// transcript with a summary (measured: 04-case-series put all four chapters in `病例系列报告-前四章-v0.1.md`).
+// The reading is about what the model produced, so look in both places: the transcript bodies and every
+// markdown file under each session's own `cwd` (read from `sessions.loadAll()`, not the process cwd).
+const collectMarkdownText = (dir: string, depth = 0): string => {
+  if (depth > 2) return ''
+  let entries: Array<{ name: string; isDirectory: () => boolean }> = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true }) as unknown as Array<{
+      name: string
+      isDirectory: () => boolean
+    }>
+  } catch {
+    return ''
+  }
+  let out = ''
+  for (const entry of entries) {
+    const name = entry.name
+    if (name.startsWith('.')) continue
+    const full = join(dir, name)
+    if (entry.isDirectory()) {
+      out += collectMarkdownText(full, depth + 1)
+      continue
+    }
+    if (!name.toLowerCase().endsWith('.md')) continue
+    try {
+      out += `\n${readFileSync(full, 'utf8')}`
+    } catch {
+      // Unreadable mid-write — the next poll reads again.
+    }
+  }
+  return out
+}
+
+for (const template of OTHER_TEMPLATES) {
+  test(`a real model drafts the first four chapters of ${template.file} (${template.label})`, async ({
+    app
+  }) => {
+    const templatePath = resolve(
+      __dirname,
+      '..',
+      '..',
+      'resources',
+      'skills',
+      'zh-clinical-documents',
+      'templates',
+      template.file
+    )
+    const templateText = readFileSync(templatePath, 'utf8')
+    const headingMatches = [...templateText.matchAll(/^## .*$/gm)]
+    const headings = [...templateText.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
+    expect(headings.length).toBeGreaterThanOrEqual(10)
+
+    // Placeholders inside the first four chapters only: the ask is chapters 1–4, so tokens from later
+    // chapters are not expected to appear. `{{?var:…}}` is the optional form the earlier regex missed.
+    const firstFour = templateText.slice(
+      headingMatches[0]!.index,
+      headingMatches[4]?.index ?? templateText.length
+    )
+    const chapterPlaceholders = new Set(
+      [...firstFour.matchAll(/\{\{\??(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
+    )
+    expect(chapterPlaceholders.size).toBeGreaterThan(0)
+
+    const prompt =
+      `用「中文临床文档模板」技能里的 templates/${template.file}（${template.label}）：按它的原文，` +
+      '写这份文档的**前四章**，章标题用模板里的原话，每章 3 到 5 句，' +
+      '把原文中出现的 {{var:…}} / {{?var:…}} / {{cite:…}} 占位符逐字原样保留，不要写后面的章节。'
+
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+
+    await page.evaluate(
+      async ({ baseUrl, model, key, providerName }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            settings: {
+              getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+              upsertProvider: (request: unknown) => Promise<unknown>
+              setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+              setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+            }
+          }
+        }
+        const settings = await bridge.api.settings.getSettings()
+        const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+        if (!existing) throw new Error('The E2E provider is not in the settings view.')
+        await bridge.api.settings.upsertProvider({
+          id: existing.id,
+          type: 'custom',
+          name: providerName,
+          apiEndpoints: ['openai'],
+          baseUrl,
+          model,
+          key
+        })
+        await bridge.api.settings.setActiveProvider({ id: existing.id, model })
+        await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
+      },
+      { baseUrl: BASE_URL, model: MODEL, key: API_KEY!, providerName: 'Electron E2E provider' }
+    )
+
+    page = await app.restart()
+    await createProject(page, `Clinical draft, ${template.id}`)
+
+    const composer = page.getByRole('textbox', { name: 'Ask anything' })
+    await composer.click()
+    await page.keyboard.type(prompt)
+    await page.keyboard.type(' ')
+    await page.keyboard.type('/')
+
+    const popup = page.getByRole('listbox', { name: 'Skill suggestions' })
+    await expect(popup).toBeVisible({ timeout: 30_000 })
+    const option = popup.getByRole('option').filter({ hasText: '中文临床文档模板' })
+    await expect(option).toBeVisible()
+    await option.click()
+    await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
+
+    const presentationsBefore = presentationCount()
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect.poll(presentationCount, { timeout: 90_000 }).toBeGreaterThan(presentationsBefore)
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    const readTranscript = async (): Promise<string> =>
+      (await bodies.allInnerTexts().catch(() => [] as string[])).join('\n').trim()
+    const readProduced = async (): Promise<string> => {
+      const transcript = await readTranscript()
+      const dirs = await page.evaluate(async () => {
+        const bridge = globalThis as unknown as {
+          api: { sessions: { loadAll: () => Promise<{ sessions?: Array<{ cwd?: string }> }> } }
+        }
+        const all = await bridge.api.sessions.loadAll()
+        return (all.sessions ?? []).map((item) => item.cwd ?? '').filter((cwd) => cwd.length > 0)
+      })
+      const filesText = dirs.map((dir) => collectMarkdownText(dir)).join('\n')
+      return `${transcript}\n${filesText}`
+    }
+    // Wait for the four chapter headings themselves, not a length threshold: a real model opens with a
+    // short acknowledgement (measured 259 characters), and a length poll returned before any chapter was
+    // written. The four titles only appear once the model has actually drafted from this template.
+    await expect
+      .poll(
+        async () => {
+          const text = normalizeChapterText(await readProduced())
+          return headings.filter((heading) => {
+            const needle = normalizeChapterText(heading)
+            // Length 2 is a real title here (二、摘要 → 摘要, 三、引言 → 引言); a `> 2` threshold dropped
+            // both and made 04-case-series read as "two chapters missing" when it had all four.
+            return needle.length >= 2 && text.includes(needle)
+          }).length
+        },
+        { timeout: 300_000, intervals: [3_000] }
+      )
+      .toBeGreaterThanOrEqual(4)
+    await page.waitForTimeout(4_000)
+    const draft = await readProduced()
+    const haystack = normalizeChapterText(draft)
+    const matched = headings.filter((heading) => {
+      const needle = normalizeChapterText(heading)
+      return needle.length >= 2 && haystack.includes(needle)
+    })
+    const placeholders = [...draft.matchAll(/\{\{\??(?:var|cite):[^}]+\}\}/g)].map(
+      (match) => match[0]
+    )
+    const ownPlaceholders = [...new Set(placeholders)].filter((token) =>
+      chapterPlaceholders.has(token)
+    )
+
+    console.log(
+      `[p18-real] ${template.id}: chars=${draft.length} chapters=${matched.slice(0, 4).join(' | ')}`
+    )
+    console.log(
+      `[p18-real] ${template.id}: placeholders=${placeholders.length} own-in-first-four=${ownPlaceholders.length}/${chapterPlaceholders.size}`
+    )
+
+    expect(draft.length).toBeGreaterThan(250)
+    expect(matched.length).toBeGreaterThanOrEqual(4)
+    expect(matched.slice(0, 4)).toEqual(headings.slice(0, 4))
+    // Note: a model that paraphrases placeholder names still preserves the placeholder syntax; the exact-token
+    // overlap is logged as a diagnostic. The chapter titles above are what separate this template from
+    // the protocol one, and the placeholder tokens from that template's own first four chapters are the
+    // second witness that the right scaffold was read.
+    expect(ownPlaceholders.length).toBeGreaterThan(0)
+  })
+}

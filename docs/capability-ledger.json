@@ -687,9 +687,10 @@
         "path:docs/evidence/2026-12-08-draft-citation-check.md",
         "path:e2e/certification/skill-to-draft.spec.ts",
         "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
+        "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
         "path:e2e/certification/clinical-draft-real-model.spec.ts"
       ],
-      "gap": "真模型成稿读数已于 2026-12-13 取到（deepseek-chat：四章 4/16、整份 16 章 9629 B、66 处占位全保留，见 docs/evidence/2026-12-13-p18-real-model-draft.md），但仍缺两块：① 那条「整份 16 章」用例在负载高时偶发 300 秒内不落文件（同代码两次跑出两种结果，未定性，见证据档 §二）；② 只有「方案」这一份模板有真模型成稿，伦理 / 统计分析计划 / 病例系列三份只有离线结构校验。台账不翻成 verified 是刻意的：known-limitations.json 与CHANGELOG v3.2.0 的复核块按 3.2.0 发布时的状态逐条对齐，中途改会回写已发布的记录。",
+      "gap": "真模型成稿读数两批：2026-12-13 取「方案」四章 4/16 与整份 16 章（9629 B、66 处占位全保留，docs/evidence/2026-12-13-p18-real-model-draft.md）；2026-12-15 取伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 token 分别 21/21、24/24、20/20，3 passed 1.4m，docs/evidence/2026-12-15-p18-three-templates-real-model.md）。仍缺两块：① 那条「整份 16 章」用例在负载高时偶发 300 秒内不落文件（同代码两次跑出两种结果，未定性，见证据档 §二）；② 三份新模板只验了前四章，全文（12/14/12 章）仍无各自的真模型成稿。台账不翻成 verified 是刻意的：known-limitations.json 与CHANGELOG v3.2.0 的复核块按 3.2.0 发布时的状态逐条对齐，中途改会回写已发布的记录。",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
@@ -702,10 +703,10 @@
           "expect": "^[1-9]$"
         },
         {
-          "cmd": "set -a; . ~/.hermes/.env; set +a; npx playwright test e2e/certification/clinical-draft-real-model.spec.ts --workers=1 --reporter=line",
+          "cmd": "set -a; . ~/.hermes/.env; set +a; npx playwright test e2e/certification/clinical-draft-real-model.spec.ts -g \"first four chapters|own chapters\" --workers=1 --reporter=line",
           "kind": "manual",
-          "expect": "2 passed",
-          "note": "真模型（deepseek-chat）真窗口；无 key 时 skip 并打印原因。整份那条在负载高时会偶发 0 字节超时，单独复跑可过，见证据档 §二"
+          "expect": "4 passed",
+          "note": "真模型（deepseek-chat）真窗口；无 key 时 skip 并打印原因。选的是方案前四章 + 三份模板前四章（4 条）；整份 16 章那条不在 -g 里，因它在负载高时会偶发 0 字节超时，单独复跑可过，见证据档 §二"
         }
       ]
     },

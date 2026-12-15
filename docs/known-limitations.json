@@ -97,7 +97,8 @@
         "path:resources/skills/zh-clinical-documents/templates/contract.json",
         "path:docs/evidence/2026-12-08-draft-citation-check.md",
         "path:e2e/certification/skill-to-draft.spec.ts",
-        "path:docs/evidence/2026-12-08-skill-to-draft-chain.md"
+        "path:docs/evidence/2026-12-08-skill-to-draft-chain.md",
+        "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md"
       ]
     },
     {

@@ -1,3 +1,47 @@
+## 四百二十一、本轮追加（执行器，2026-12-15 09:1x–13:0x）—— P18 第二格：伦理 / 统计分析计划 / 病例系列三份模板各取一次真模型成稿读数
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，大量在制路径）⇒ **一字节没碰**；全部工作在隔离树
+  `/tmp/ps-exec-1212`（`HEAD = 0fee6784c`，本地领先 origin/main 19 笔；推送仍被 `approvals.cron_mode: deny` 拦，未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；N8 `PlanReviewBoard` 按 §四.1 既结论
+  （「计划从哪来」属产品分叉）不动。本轮取台账 N28 具名缺口②——只有「方案」这一份模板有真模型成稿。
+
+### 一 交付（`e2e/certification/clinical-draft-real-model.spec.ts` + 台账/局限 + 证据档）
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/clinical-draft-real-model.spec.ts` | 新增 `OTHER_TEMPLATES` 三条真模型用例（每份模板点名自己的文件、问前四章）；读数合并「会话正文 ∪ 各会话 `cwd` 下 `.md`」；占位符正则补 `{{?var:…}}`；章标题长度门槛 `> 2` → `>= 2`；轮询改等四章标题都出现 |
+| `docs/evidence/2026-12-15-p18-three-templates-real-model.md`（新） | 缺口、改法、读数、两次假红定因、7 条边界 |
+| `docs/capability-ledger.{json,md}` | N28 口径补 12-15 读数（status 仍 `partial`）；repro 改 `-g "first four chapters|own chapters"` 期望 `4 passed` |
+| `docs/known-limitations.{json,md}` | N28 note 补记（verdict 仍 `narrowed`） |
+
+### 二 读数（本机现取，`deepseek-chat` 真窗口）
+
+```
+[p18-real] 02-ethics-submission: chars=2174 chapters=一、申请基本信息 | 二、研究者与机构信息 | 三、研究背景与目的 | 四、研究设计与方法  placeholders=47 own-in-first-four=21/21
+[p18-real] 03-statistical-analysis-plan: chars=2419 chapters=一、文件信息与修订记录 | 二、研究概述 | 三、分析人群 | 四、主要终点与估计目标  placeholders=46 own-in-first-four=24/24
+[p18-real] 04-case-series: chars=2268 chapters=一、标题与关键词 | 二、摘要 | 三、引言 | 四、病例资料  placeholders=46 own-in-first-four=20/20
+  3 passed (1.4m)
+```
+
+两次假红定因：长度轮询被 ~250 字开场白提前触发（改判四章标题出现）；旧占位符正则漏 `{{?var:}}` 且承诺不够明确
+（03 从 0/24 变 24/24）；04 成稿落在工作区文件且 `摘要`/`引言` 被 `> 2` 门槛滤掉（改合并读取 + `>= 2`）。
+
+### 三 边界与具名未办
+
+1. **仍只验四章**：伦理 12 章 / 统计计划 14 章 / 病例系列 12 章全文无各自真模型成稿。
+2. 模型只有 `deepseek-chat`；无 key 时 skip ⇒ 不在 CI 车道。
+3. 12-13 记的整份 16 章高负载偶发 300 秒超时仍在，本轮未动、未定性。
+4. `chars=` 是合并长度，未单记哪份落在文件里；只覆盖 macOS 本机真窗口。
+5. N28 仍 `partial`（上 1、3 两格）。
+
+### 四 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（20 笔），按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+2. 候选：N28 全文各份（要长回合预算，可能超时）；或台账里其它 `partial` 的窄口。队列其余不变：`#74` 卡会话在制 `settings/**`；
+   P21/P22/P20b/P17 各卡外部/用户；M2 与空闲内核回收卡产品决定。
+
 ## 四百二十、本轮追加（执行器，2026-12-15 08:3x–09:1x）—— N16 分级历史保留：再检查一次不抹掉上一次，真窗口两次重启读到 2 条更早记录
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
