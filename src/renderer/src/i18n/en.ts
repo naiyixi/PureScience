@@ -101,6 +101,7 @@ export const en: Record<ZhKey, string> = {
   'ws.grade.lock.notSaved': 'The environment lock was not saved',
   'ws.grade.check': 'Grade this version',
   'ws.grade.savedAt': 'Checked {when}',
+  'ws.grade.history.title': '{count} earlier checks stored',
   'ws.grade.checking': 'Grading…',
   'ws.grade.files.files': 'Files compared',
   'ws.grade.files.identical': 'identical',

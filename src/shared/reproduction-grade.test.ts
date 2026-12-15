@@ -7,6 +7,7 @@ import {
   parseStoredReproductionGrade,
   REPRODUCTION_GRADE_LEVELS,
   serializeStoredReproductionGrade,
+  STORED_REPRODUCTION_GRADE_HISTORY_LIMIT,
   storedReproductionGradeFromReport,
   type ReproductionGradeFacts,
   type StoredReproductionGrade
@@ -233,11 +234,12 @@ describe('reproduction grade', () => {
 
 describe('stored reproduction grade', () => {
   const stored: StoredReproductionGrade = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     checkedAt: '2026-12-15T01:23:45.000Z',
     verdict: 'bytes-match',
     grade: 'R1',
-    gaps: ['never-re-executed']
+    gaps: ['never-re-executed'],
+    history: []
   }
 
   it('round-trips what a check concluded, byte for byte', () => {
@@ -254,11 +256,87 @@ describe('stored reproduction grade', () => {
     ).toEqual(stored)
   })
 
+  it('keeps the earlier check as history when the same version is graded again', () => {
+    const next = storedReproductionGradeFromReport(
+      {
+        checkedAt: '2026-12-15T02:00:00.000Z',
+        verdict: 'reproduced',
+        grade: {
+          grade: 'R2',
+          reached: ['R0', 'R1', 'R2'],
+          gaps: ['no-third-party-attestation'],
+          labels: []
+        }
+      },
+      stored
+    )
+
+    expect(next.grade).toBe('R2')
+    expect(next.history).toEqual([
+      {
+        checkedAt: stored.checkedAt,
+        verdict: stored.verdict,
+        grade: stored.grade,
+        gaps: stored.gaps
+      }
+    ])
+  })
+
+  it('keeps history newest-first and caps it instead of growing without bound', () => {
+    let current: StoredReproductionGrade = {
+      schemaVersion: 2,
+      checkedAt: '2026-12-01T00:00:00.000Z',
+      verdict: 'bytes-match',
+      grade: 'R0',
+      gaps: ['record-not-readable'],
+      history: []
+    }
+    for (let day = 2; day <= 30; day += 1) {
+      current = storedReproductionGradeFromReport(
+        {
+          checkedAt: `2026-12-${String(day).padStart(2, '0')}T00:00:00.000Z`,
+          verdict: 'bytes-match',
+          grade: {
+            grade: 'R1',
+            reached: ['R0', 'R1'],
+            gaps: ['never-re-executed'],
+            labels: []
+          }
+        },
+        current
+      )
+    }
+
+    expect(current.checkedAt).toBe('2026-12-30T00:00:00.000Z')
+    expect(current.history).toHaveLength(STORED_REPRODUCTION_GRADE_HISTORY_LIMIT)
+    expect(current.history[0]?.checkedAt).toBe('2026-12-29T00:00:00.000Z')
+    expect(current.history.at(-1)?.checkedAt).toBe('2026-12-10T00:00:00.000Z')
+  })
+
+  it('reads a v1 file back as one check with no history', () => {
+    const legacy = {
+      schemaVersion: 1,
+      checkedAt: '2026-12-15T01:23:45.000Z',
+      verdict: 'bytes-match',
+      grade: 'R1',
+      gaps: ['never-re-executed']
+    }
+
+    expect(parseStoredReproductionGrade(JSON.stringify(legacy))).toEqual({
+      schemaVersion: 2,
+      checkedAt: legacy.checkedAt,
+      verdict: legacy.verdict,
+      grade: 'R1',
+      gaps: ['never-re-executed'],
+      history: []
+    })
+  })
+
   it('refuses a file it cannot recognise instead of reading it as a pass', () => {
-    // 坏 JSON / 未知 schema / 未知级别 / 未知缺口 / 缺口不是字符串 / 时间解析不了 —— 全部按「读不出」。
+    // 坏 JSON / 未知 schema / 未知级别 / 未知缺口 / 缺口不是字符串 / 时间解析不了 / 坏历史 —— 全部按「读不出」。
     const cases: string[] = [
       '{not json',
-      JSON.stringify({ ...stored, schemaVersion: 2 }),
+      JSON.stringify({ ...stored, schemaVersion: 3 }),
       JSON.stringify({ ...stored, grade: 'R9' }),
       JSON.stringify({ ...stored, verdict: 'looks-fine' }),
       JSON.stringify({ ...stored, gaps: ['never-re-executed', 'made-up-gap'] }),
@@ -266,6 +344,9 @@ describe('stored reproduction grade', () => {
       JSON.stringify({ ...stored, gaps: 'never-re-executed' }),
       JSON.stringify({ ...stored, checkedAt: 'yesterday' }),
       JSON.stringify({ ...stored, checkedAt: '' }),
+      JSON.stringify({ ...stored, history: undefined }),
+      JSON.stringify({ ...stored, history: 'none' }),
+      JSON.stringify({ ...stored, history: [{ ...stored, history: undefined, grade: 'R9' }] }),
       JSON.stringify([stored])
     ]
     for (const serialized of cases) {

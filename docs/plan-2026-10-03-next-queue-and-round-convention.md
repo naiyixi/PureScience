@@ -1,3 +1,54 @@
+## 四百二十、本轮追加（执行器，2026-12-15 08:3x–09:1x）—— N16 分级历史保留：再检查一次不抹掉上一次，真窗口两次重启读到 2 条更早记录
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，大量在制路径）⇒ **一字节没碰**；全部工作在隔离树
+  `/tmp/ps-exec-1212`（进轮先把上一轮 18 笔 rebase 到 `origin/main = aac2164b8`，会话 4 笔全是 P22 文档/证据，无冲突）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；取 §四百一十九 §四 ② 自己写下的候选「N16 历史保留（多次检查留档，目前后一次覆盖前一次）」，
+  不在任何「已完成（别再重做）」清单里。
+- 推送仍被 `approvals.cron_mode: deny` 拦（未绕路）⇒ 本地领先 **19 笔**（18 + 本轮 1），无 CI 判决。
+
+### 一 交付：`reproduction-grade.json` 升到 schemaVersion 2，多次检查进 `history`
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/shared/reproduction-grade.ts` | 存储形状 `schemaVersion: 2`：顶层仍是最近一次（v1 读者兼容），新增 `history`（最新在前，上限 20）；`storedReproductionGradeFromReport(report, previous?)` 把上一份最近一次推到队首；解析接受 v1（`history: []`）与 v2（逐条校验，坏条目整份 `undefined`） |
+| `src/main/artifacts/reproduction-grade-store.ts` | `storeReproductionGrade` 新增 `previousSerialized?`：解析得出就接上历史，读不出/没给按空历史写（坏文件不拖垮新结论） |
+| `src/main/ipc.ts` | 落盘前 `readReproductionGradeCache` 取上一份；读失败只打具名 warn `previous reproduction grade history was not readable`，不阻断检查 |
+| `ArtifactReplaySection.tsx` | 存下记录那一块新增 `artifact-grade-saved-history` / `-entry` 列表：每条 = 级别 + 缺口 + 检查时刻（不单列级别）；本次检查跑完让位给本次结果 |
+| 9 份 i18n | 新增 `ws.grade.history.title`（zh ≠ en，均带 `{count}`） |
+| `docs/capability-ledger.{md,json}`、`docs/known-limitations.{md,json}` | N16 口径补「history 保留（上限 20）」；`verdict` 仍 `unchanged`（未动复核块/CHANGELOG） |
+| `docs/evidence/2026-12-15-reproduction-grade-history.md`（新） | 缺口、改法、读数、7 条具名边界 |
+
+### 二 读数（本机现取）
+
+| 判据 | 读数 |
+| --- | --- |
+| `reproduction-grade.test.ts` + `reproduction-grade-store.test.ts` + `ArtifactReplaySection.render.test.tsx` + `translation-quality.test.ts` | **4 files / 83 passed** |
+| `src/main/artifacts` 整目录 | **26 files / 348 passed** |
+| `src/renderer/src/i18n` + 该 render 测试 | **7 files / 78 passed** |
+| `renderer-surface-matrix` + `packages/purescience/{client,cli}` + `application-command-composition` | 4 files / **42 passed** |
+| `scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` | **28 passed** |
+| `typecheck:node` / `typecheck:web`（8 GB） | **0 / 0** |
+| `eslint --no-cache` 改动文件 / `prettier --check` | 0 error / 0 warning；格式过 |
+| `build:e2e` | 28.66 s 绿 |
+| e2e `artifact-reproduction-grade.spec.ts`（真窗口，**两次** `app.restart()`） | **1 passed（20.5 s）**：第一次重启后 `artifact-grade-saved-badge` = `R0 — the record can be read`、历史 1 条；再点一次定级 → 重启 → 历史 **2 条**、首条含刚才界面读到的级别；控制台 `2 earlier checks stored / R0 … / Checked 2026-12-15T00:39:50.471Z / R0 … / Checked 2026-12-15T00:39:50.038Z`。首发失败（断言历史为 0，但 spec 早先经桥调过一次检查也已落盘）已据真实时序改正为 1→2 |
+
+### 三 边界与具名未办
+
+1. **仍未推送**：`approvals.cron_mode: deny` ⇒ 本地 19 笔、无 CI 判决。
+2. **上限 20 条，超了从队尾丢**，无分页、无提示。
+3. **上一份文件读不出时历史归零**：新结论照写，旧历史无法恢复。
+4. 历史只在下一次「存下的记录」块里显示；本次检查刚跑完时让位（与 saved 块同一规则）。
+5. 仍不落 Prisma 列、无审计行；`checkedAt` 原样 ISO 串。
+6. e2e 只在 macOS 真窗口跑过；Windows 车道看 CI。
+
+### 四 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（19 笔），按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+2. 下一步候选：N8 `PlanReviewBoard` 接线（功能件，但 §1090 记着「计划从哪来」是产品分叉，需先看台账口径）；或 N16 剩余小口（历史分页/更多，低值）。
+3. 队列其余不变：`#74` 卡会话在制 `settings/**`；P21 需外部人、P22 需已签包+离线机、P20b 需用户、P17 复跑；M2 卡产品决定。
+
 ## 四百一十九、本轮追加（执行器，2026-12-15 00:3x–06:2x）—— N16 复现分级落盘：结论存到版本旁的衍生文件，重开面板读得回来
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

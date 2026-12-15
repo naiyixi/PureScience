@@ -2510,18 +2510,28 @@ const createApplicationModules = async (
       }
     }).check(request)
     // 结论落在版本旁的衍生文件里，重开面板时读回；写失败只记一行具名日志，不改写这次检查的结论。
+    // 先读上一份：它是这次的「更早一次」，读不出来就按没有历史写（坏文件不拖垮新结论）。
+    const gradeRequest = {
+      projectId: request.projectId,
+      appSessionId: request.appSessionId,
+      artifactId: request.artifactId,
+      versionId: request.versionId
+    }
+    let previousSerialized: string | undefined
+    try {
+      previousSerialized =
+        await artifactProvenanceRepository.readReproductionGradeCache(gradeRequest)
+    } catch (error) {
+      createLogger('artifacts').warn('previous reproduction grade history was not readable', {
+        versionId: request.versionId,
+        ...errorLogFields(error)
+      })
+    }
     await storeReproductionGrade({
       report,
+      ...(previousSerialized === undefined ? {} : { previousSerialized }),
       write: (serialized) =>
-        artifactProvenanceRepository.writeReproductionGradeCache(
-          {
-            projectId: request.projectId,
-            appSessionId: request.appSessionId,
-            artifactId: request.artifactId,
-            versionId: request.versionId
-          },
-          serialized
-        ),
+        artifactProvenanceRepository.writeReproductionGradeCache(gradeRequest, serialized),
       onError: (error) =>
         createLogger('artifacts').warn('reproduction grade was not stored', {
           versionId: request.versionId,

@@ -454,6 +454,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.notSaved': 'Le verrou d’environnement n’a pas été enregistré',
   'ws.grade.check': 'Évaluer cette version',
   'ws.grade.savedAt': 'Vérifié le {when}',
+  'ws.grade.history.title': '{count} vérifications antérieures enregistrées',
   'ws.grade.checking': 'Évaluation…',
   'ws.grade.files.files': 'Fichiers comparés',
   'ws.grade.files.identical': 'identique',

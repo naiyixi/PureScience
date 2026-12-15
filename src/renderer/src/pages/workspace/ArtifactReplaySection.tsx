@@ -381,6 +381,34 @@ const ArtifactReplaySection = ({
             <span data-testid="artifact-grade-saved-at" className="text-xs text-muted-foreground">
               {t('ws.grade.savedAt', { when: savedGrade.checkedAt })}
             </span>
+            {/* 更早的检查留着：级别、缺口、检查时刻三样一起出现 —— 单列一个级别会像奖章。 */}
+            {savedGrade.history.length > 0 ? (
+              <div
+                data-testid="artifact-grade-saved-history"
+                className="w-full space-y-1 text-xs text-muted-foreground"
+              >
+                <p>{t('ws.grade.history.title', { count: savedGrade.history.length })}</p>
+                <ul className="space-y-1">
+                  {savedGrade.history.map((entry, index) => (
+                    <li
+                      key={`${entry.checkedAt}-${index}`}
+                      data-testid="artifact-grade-saved-history-entry"
+                      className="flex flex-wrap items-center gap-x-2"
+                    >
+                      <span>{t(`ws.grade.level.${entry.grade}` as Parameters<Translate>[0])}</span>
+                      {entry.gaps.length > 0 ? (
+                        <span>
+                          {entry.gaps
+                            .map((gap) => t(`ws.grade.gap.${gap}` as Parameters<Translate>[0]))
+                            .join(' · ')}
+                        </span>
+                      ) : null}
+                      <span>{t('ws.grade.savedAt', { when: entry.checkedAt })}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </>
         ) : null}
         {report !== undefined ? (

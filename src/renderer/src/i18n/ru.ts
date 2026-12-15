@@ -445,6 +445,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.notSaved': 'Замок среды не сохранён',
   'ws.grade.check': 'Оценить эту версию',
   'ws.grade.savedAt': 'Проверено: {when}',
+  'ws.grade.history.title': 'Сохранено более ранних проверок: {count}',
   'ws.grade.checking': 'Оценка…',
   'ws.grade.files.files': 'Сравнение файлов',
   'ws.grade.files.identical': 'совпадает',

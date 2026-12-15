@@ -197,11 +197,19 @@ describe('artifact provenance repository', () => {
     expect(before.descriptor.id).toBe('version-1')
 
     const serialized = serializeStoredReproductionGrade({
-      schemaVersion: 1,
+      schemaVersion: 2,
       checkedAt: '2026-12-15T01:23:45.000Z',
       verdict: 'bytes-match',
       grade: 'R1',
-      gaps: ['never-re-executed']
+      gaps: ['never-re-executed'],
+      history: [
+        {
+          checkedAt: '2026-12-14T09:00:00.000Z',
+          verdict: 'bytes-match',
+          grade: 'R0',
+          gaps: ['record-not-readable']
+        }
+      ]
     })
     await expect(repository.readReproductionGradeCache(request)).resolves.toBeUndefined()
     await repository.writeReproductionGradeCache(request, serialized)
@@ -210,11 +218,19 @@ describe('artifact provenance repository', () => {
     const after = await repository.getVersionProvenance(request)
     expect(after.reproduction).toEqual({
       state: 'available',
-      schemaVersion: 1,
+      schemaVersion: 2,
       checkedAt: '2026-12-15T01:23:45.000Z',
       verdict: 'bytes-match',
       grade: 'R1',
-      gaps: ['never-re-executed']
+      gaps: ['never-re-executed'],
+      history: [
+        {
+          checkedAt: '2026-12-14T09:00:00.000Z',
+          verdict: 'bytes-match',
+          grade: 'R0',
+          gaps: ['record-not-readable']
+        }
+      ]
     })
 
     // 单节读取不该去付这份文件的读：它把该段关着，返回里不带分级。

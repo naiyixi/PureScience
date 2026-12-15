@@ -99,6 +99,7 @@ export const zh = {
   'ws.grade.lock.notSaved': '环境 lock 没有保存成功',
   'ws.grade.check': '给这个版本定级',
   'ws.grade.savedAt': '检查于 {when}',
+  'ws.grade.history.title': '已存下 {count} 次更早的检查',
   'ws.grade.checking': '正在定级…',
   'ws.grade.files.files': '逐文件比对',
   'ws.grade.files.identical': '一致',

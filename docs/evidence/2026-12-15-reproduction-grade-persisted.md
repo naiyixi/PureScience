@@ -38,7 +38,7 @@
 
 1. **没有新增 Prisma 列**：落的是版本目录旁的衍生文件（`content` 的兄弟文件），数据库不知道它存在；删除版本目录时随之消失，且没有「谁在何时写的」审计行。
 2. **写入发生在检查的调用方进程中**：`checkArtifactReproduction` 是窗口按钮与 agent/notebook RPC 共用的那一段，因此两条路都会写；若某条路直接调用 `createArtifactReproducibilityService` 而不经这段装配（单测/其它工具），那份检查不会落盘。
-3. **本次检查覆盖上次存下的**：重开面板看到的是最近一次定级；没有历史保留。
+3. **本次检查覆盖上次存下的**：重开面板看到的是最近一次定级；没有历史保留。（**2026-12-15 补记**：已补 history 保留，见 `docs/evidence/2026-12-15-reproduction-grade-history.md`）
 4. **`unreadable` 在界面上静默**：读不出的文件不显示徽标（不冒充「没定过级」也不冒充「通过」），面板上暂时没有一句解释文案。
 5. **`checkedAt` 原样显示 ISO 串**（`ws.grade.savedAt` 只负责前缀），没有本地化时间格式。
 6. **真窗口读数已取**（重启应用而非仅 reload）：e2e 用例原先把界面段包在 `if (await gradeButton.isVisible())` 里、又从未打开预览面板，界面断言实际会整段跳过；本轮改为**显式打开** 预览 → File actions → Provenance → Replay 标签，删掉条件，并在 `app.restart()` 后重开会话读 `artifact-grade-saved-badge`。**重启前**的旧行为（只靠组件 state）下该 badge 不会出现。

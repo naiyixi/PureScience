@@ -482,11 +482,12 @@ describe('ArtifactReplaySection comparison declaration', () => {
           versionId="version-2"
           savedGrade={{
             state: 'available',
-            schemaVersion: 1,
+            schemaVersion: 2,
             checkedAt: '2026-12-15T01:23:45.000Z',
             verdict: 'bytes-match',
             grade: 'R1',
-            gaps: ['never-re-executed']
+            gaps: ['never-re-executed'],
+            history: []
           }}
         />
       )
@@ -509,6 +510,42 @@ describe('ArtifactReplaySection comparison declaration', () => {
     await click('artifact-grade-run')
     expect(container.querySelector('[data-testid="artifact-grade-badge"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="artifact-grade-saved-badge"]')).toBeNull()
+  })
+
+  it('lists earlier checks with their gaps and times beside the latest one', async () => {
+    await act(async () => {
+      root.render(
+        <ArtifactReplaySection
+          projectId="project-1"
+          appSessionId="session-1"
+          artifactId="artifact-1"
+          versionId="version-2"
+          savedGrade={{
+            state: 'available',
+            schemaVersion: 2,
+            checkedAt: '2026-12-15T01:23:45.000Z',
+            verdict: 'bytes-match',
+            grade: 'R1',
+            gaps: ['never-re-executed'],
+            history: [
+              {
+                checkedAt: '2026-12-14T09:00:00.000Z',
+                verdict: 'bytes-match',
+                grade: 'R0',
+                gaps: ['record-not-readable']
+              }
+            ]
+          }}
+        />
+      )
+    })
+
+    const history = container.querySelector('[data-testid="artifact-grade-saved-history"]')
+    expect(history?.textContent).toContain('1 earlier checks stored')
+    const entry = container.querySelector('[data-testid="artifact-grade-saved-history-entry"]')
+    expect(entry?.textContent).toContain('R0')
+    expect(entry?.textContent).toContain('record')
+    expect(entry?.textContent).toContain('Checked 2026-12-14T09:00:00.000Z')
   })
 
   it('says nothing about a stored grade it could not read', async () => {

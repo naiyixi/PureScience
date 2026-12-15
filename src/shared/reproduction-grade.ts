@@ -239,45 +239,66 @@ export const gradeFactsFromReport = (
 /**
  * 落盘的复现分级：一次定级检查结束后写在版本旁的 `reproduction-grade.json`，重开面板时读回。
  *
- * 它只保存那次检查**算出来的结论**（级别、缺口、判定、检查时刻）与它自己的 schema 版本，不保存
- * 任何「当时看到了什么」的现场。读回时逐字段校验：读不出来的记录按「没存过」处理，绝不把一份
- * 坏文件当成通过。
+ * 它只保存每次检查**算出来的结论**（级别、缺口、判定、检查时刻）与它自己的 schema 版本，不保存
+ * 任何「当时看到了什么」的现场。最新一次在顶层（与 v1 的读者兼容），更早的检查进 `history`
+ * （最新在前，最多 `STORED_REPRODUCTION_GRADE_HISTORY_LIMIT` 条）—— 再检查一次不再把上一次抹掉。
+ *
+ * 读回时逐字段校验：读不出来的记录按「没存过」处理，绝不把一份坏文件当成通过。v1 文件没有
+ * `history`，按「只有那一次、没有更早的」读回。
  */
-export const STORED_REPRODUCTION_GRADE_SCHEMA_VERSION = 1
+export const STORED_REPRODUCTION_GRADE_SCHEMA_VERSION = 2
+export const STORED_REPRODUCTION_GRADE_HISTORY_LIMIT = 20
 
-export type StoredReproductionGrade = {
-  schemaVersion: typeof STORED_REPRODUCTION_GRADE_SCHEMA_VERSION
+export type StoredReproductionGradeCheck = {
   checkedAt: string
   verdict: ReproducibilityVerdict
   grade: ReproductionGrade
   gaps: ReproductionGradeGap[]
 }
 
-export const storedReproductionGradeFromReport = (
+export type StoredReproductionGrade = StoredReproductionGradeCheck & {
+  schemaVersion: typeof STORED_REPRODUCTION_GRADE_SCHEMA_VERSION
+  /** 更早的检查，最新在前。每条都自带缺口 —— 级别不能单独出现。 */
+  history: StoredReproductionGradeCheck[]
+}
+
+const checkFromReport = (
   report: Pick<ArtifactReproducibilityReport, 'checkedAt' | 'verdict' | 'grade'>
-): StoredReproductionGrade => ({
-  schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
+): StoredReproductionGradeCheck => ({
   checkedAt: report.checkedAt,
   verdict: report.verdict,
   grade: report.grade.grade,
   gaps: [...report.grade.gaps]
 })
 
+const checkFromStored = (check: StoredReproductionGradeCheck): StoredReproductionGradeCheck => ({
+  checkedAt: check.checkedAt,
+  verdict: check.verdict,
+  grade: check.grade,
+  gaps: [...check.gaps]
+})
+
+export const storedReproductionGradeFromReport = (
+  report: Pick<ArtifactReproducibilityReport, 'checkedAt' | 'verdict' | 'grade'>,
+  previous?: StoredReproductionGrade
+): StoredReproductionGrade => ({
+  schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
+  ...checkFromReport(report),
+  history:
+    previous === undefined
+      ? []
+      : [checkFromStored(previous), ...previous.history.map(checkFromStored)].slice(
+          0,
+          STORED_REPRODUCTION_GRADE_HISTORY_LIMIT
+        )
+})
+
 export const serializeStoredReproductionGrade = (value: StoredReproductionGrade): string =>
   `${JSON.stringify(value, null, 2)}\n`
 
-export const parseStoredReproductionGrade = (
-  serialized: string
-): StoredReproductionGrade | undefined => {
-  let raw: unknown
-  try {
-    raw = JSON.parse(serialized) as unknown
-  } catch {
-    return undefined
-  }
+const parseStoredGradeCheck = (raw: unknown): StoredReproductionGradeCheck | undefined => {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
   const candidate = raw as Record<string, unknown>
-  if (candidate.schemaVersion !== STORED_REPRODUCTION_GRADE_SCHEMA_VERSION) return undefined
   if (
     typeof candidate.checkedAt !== 'string' ||
     candidate.checkedAt.length === 0 ||
@@ -297,10 +318,47 @@ export const parseStoredReproductionGrade = (
     gaps.push(gap as ReproductionGradeGap)
   }
   return {
-    schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
     checkedAt: candidate.checkedAt,
     verdict: candidate.verdict as ReproducibilityVerdict,
     grade: candidate.grade as ReproductionGrade,
     gaps
+  }
+}
+
+export const parseStoredReproductionGrade = (
+  serialized: string
+): StoredReproductionGrade | undefined => {
+  let raw: unknown
+  try {
+    raw = JSON.parse(serialized) as unknown
+  } catch {
+    return undefined
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
+  const candidate = raw as Record<string, unknown>
+  // v1 是只有最近一次的旧形状：读得回来，但没有更早的检查（不假装有历史）。
+  if (
+    candidate.schemaVersion !== 1 &&
+    candidate.schemaVersion !== STORED_REPRODUCTION_GRADE_SCHEMA_VERSION
+  ) {
+    return undefined
+  }
+  const latest = parseStoredGradeCheck(candidate)
+  if (latest === undefined) return undefined
+  if (candidate.schemaVersion === 1) {
+    return { schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION, ...latest, history: [] }
+  }
+  if (!Array.isArray(candidate.history)) return undefined
+  const history: StoredReproductionGradeCheck[] = []
+  for (const entry of candidate.history as unknown[]) {
+    const parsed = parseStoredGradeCheck(entry)
+    // 一条历史读不出来就整份按读不出处理：半份历史比没有历史更容易被当真。
+    if (parsed === undefined) return undefined
+    history.push(parsed)
+  }
+  return {
+    schemaVersion: STORED_REPRODUCTION_GRADE_SCHEMA_VERSION,
+    ...latest,
+    history: history.slice(0, STORED_REPRODUCTION_GRADE_HISTORY_LIMIT)
   }
 }

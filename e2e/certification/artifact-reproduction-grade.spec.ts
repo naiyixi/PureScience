@@ -150,5 +150,36 @@ test('grading a version says which level it reached, and what that level did not
   await expect(page.getByTestId('artifact-grade-saved-gaps').first()).toBeVisible()
   await expect(page.getByTestId('artifact-grade-saved-at').first()).toBeVisible()
   await expect(page.getByTestId('artifact-grade-badge')).toHaveCount(0)
+  // The bridge check earlier in this test was already stored, so the UI check above is the second
+  // stored conclusion for this version: it must show up as one earlier check, not be overwritten.
+  await expect(page.getByTestId('artifact-grade-saved-history').first()).toBeVisible()
+  await expect(page.getByTestId('artifact-grade-saved-history-entry')).toHaveCount(1)
   console.log(`[grade] saved badge after restart: ${JSON.stringify(await savedBadge.innerText())}`)
+
+  // Grade it a second time through the window: the UI check that was just stored must join the
+  // history instead of replacing it. Restart again so the list can only come from the stored file.
+  await page.getByTestId('artifact-grade-run').first().click()
+  await expect(page.getByTestId('artifact-grade-badge').first()).toBeVisible({ timeout: 120_000 })
+  page = await app.restart()
+  await openRecentSession(page, 'Create a provenance artifact.')
+  await page
+    .getByRole('button', { name: /^Preview generated file provenance-evidence\.txt$/ })
+    .first()
+    .click()
+  await expect(page.getByTestId('preview-card')).toBeVisible({ timeout: 60_000 })
+  await page
+    .getByRole('button', { name: /^File actions for / })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: 'Provenance' }).click()
+  await expect(page.getByTestId('artifact-provenance')).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('tab', { name: 'Replay' }).click()
+  const history = page.getByTestId('artifact-grade-saved-history').first()
+  await expect(history).toBeVisible({ timeout: 60_000 })
+  const entries = page.getByTestId('artifact-grade-saved-history-entry')
+  await expect(entries).toHaveCount(2)
+  await expect(entries.first()).toContainText(checkedGrade)
+  console.log(
+    `[grade] saved history after second check: ${JSON.stringify(await history.innerText())}`
+  )
 })

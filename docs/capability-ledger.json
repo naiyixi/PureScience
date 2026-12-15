@@ -391,9 +391,10 @@
         "path:src/renderer/src/pages/workspace/ArtifactReplaySection.tsx",
         "path:src/main/artifacts/provenance-repository.ts",
         "path:docs/evidence/2026-12-15-reproduction-grade-persisted.md",
+        "path:docs/evidence/2026-12-15-reproduction-grade-history.md",
         "path:src/main/artifacts/reproduction-grade-store.ts"
       ],
-      "gap": "分级落盘在版本旁的衍生文件 `reproduction-grade.json`（未进 Prisma 列），重开面板读回并标明检查时刻；R3 永不达（缺口自述 `no-third-party-attestation` 阻挡）",
+      "gap": "分级落盘在版本旁的衍生文件 `reproduction-grade.json`（未进 Prisma 列），重开面板读回并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条，每条带级别/缺口/检查时刻）；R3 永不达（缺口自述 `no-third-party-attestation` 阻挡）",
       "repro": [
         {
           "cmd": "grep -n \"gradeFactsFromReport\\|gradeReproduction\" src/main/artifacts/reproducibility-service.ts | head -3",

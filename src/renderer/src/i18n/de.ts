@@ -456,6 +456,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'ws.grade.lock.notSaved': 'Das Umgebungs-Lock wurde nicht gespeichert',
   'ws.grade.check': 'Diese Version bewerten',
   'ws.grade.savedAt': 'Geprüft am {when}',
+  'ws.grade.history.title': '{count} frühere Prüfungen gespeichert',
   'ws.grade.checking': 'Wird bewertet…',
   'ws.grade.files.files': 'Dateien im Vergleich',
   'ws.grade.files.identical': 'identisch',
