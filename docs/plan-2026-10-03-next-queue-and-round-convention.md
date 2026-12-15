@@ -1,3 +1,63 @@
+## 四百二十五、本轮追加（执行器，2026-12-15 22:0x–）—— 重放那行「清单」哈希口径查清：本次重放自己的环境捕获文档哈希，不参与判定
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `8a24066d2`（会话 18:52 的合并转写读数修复）；主检出仍在
+  `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，`git status` 138 个会话在制路径）⇒ **一字节没碰**；
+  全部工作在隔离树 `/tmp/ps-exec-1212`（进轮领先 `origin/main` 24 笔、树干净；推送仍被
+  `approvals.cron_mode: deny` 拦，未改配置、未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；本轮取 §四百二十四
+  §五③ 点名的候选前半格之一 —— **P22-余 第二格**（`§6` 表：「两次重放判词相同但『清单』哈希不同，
+  口径未查清」）。它是纯取证/文档单元，不碰会话在制的 `settings/**`。
+
+### 一 结论（写进 `docs/verifying-a-record.md` §十）
+
+界面上「清单 `<hash>`」= **本次重放自己**的环境捕获文档的字节哈希：文档落在
+`runtime/provenance/environment-manifests/<sha256>.json`，文件名就是文件内容的 SHA-256，文档里有
+采集时刻 `capturedAt`。隔时重放同一版本，`capturedAt` 不同 ⇒ 哈希必不同。判词里「环境指纹相同」用的
+是另一把哈希（`environmentManifestDigest`：去时刻、去采集方式/来源、包序排序）。所以两次重放
+**判词相同、清单哈希不同是设计如此，不是缺陷**；它也不是包内产物清单的哈希。
+
+### 二 真数据读数（P22 沙箱数据根 `/tmp/ps-p22`，两份文档都在，本机现取）
+
+```
+2f0d9664…json  38697 B  sha256(file)=文件名 ✓  capturedAt=2026-12-14T12:32:30.345Z  164 packages
+ecdad4b8…json  38697 B  sha256(file)=文件名 ✓  capturedAt=2026-12-15T03:48:39.265Z  164 packages
+diff：只差顶层 capturedAt 一行
+environmentManifestDigest：两者同为 1b80cee2ee045f0fbbaffdc835e8c57b21e18e478a9e6151a03f54d539a719a4
+```
+
+合成对照（只改 `capturedAt` 的两份 manifest，用真 `environmentManifestDigest`）：文档哈希
+`eeb44940…` vs `bd7d8f42…` 不同，环境摘要 `aa7e0320…` 两次相同。
+
+### 三 交付（只动 docs）
+
+| 文件 | 改动 |
+| --- | --- |
+| `docs/verifying-a-record.md` | 新增 §十「重放结果里那行「清单 `<哈希>`」是什么」（含两把哈希与真读数表） |
+| `docs/evidence/2026-12-15-replay-manifest-checksum-scope.md`（新） | 代码路径、真数据读数、结论、三条边界 |
+| `docs/plan-2026-11-28-three-axis-release-train.md` | P22-余 行：清单哈希口径标记 ✅ 已查清；断网安装零反馈那格仍未修（会话在制路径） |
+
+### 四 门禁
+
+- 只改 docs：`scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` 复跑见本轮汇报；
+  `bash scripts/pre-push-checks.sh` 全过（新文档已过敏感词扫描）。
+
+### 五 边界与下一轮第一步
+
+1. **断网安装零反馈（P22-余 前半格）仍未修**：要动 `settings-runtime-slice.ts` / `AgentPanel.tsx`（会话在制）。
+2. 界面把两把哈希放同一行，读者略易误读；本轮只落文档，没改 9 语 i18n（会话在制）。
+3. **25 笔仍待推**（24 笔来自 §四百二十四 + 本轮 1 笔）：等 `approvals.cron_mode` 改 `approve` 或人工推。
+4. v3.2.1 Release 恢复：**闸门现在 3/3（satisfied）** —— 本轮现取
+   `windows gate streak: 3/3  credited: 49551199396, 49523292514, 49521968852`（`49551199396` 是
+   workflow_dispatch @ `8a24066d2`，windows-x64 job success）。`gh release view v3.2.1` 仍 `release not found`。
+   按恢复规程第一步（删远端 tag 引用）被 cron 审批拦（BLOCKED：gh api 写操作；与 `git push main` 同一道
+   `approvals.cron_mode: deny`）⇒ **删 tag / 重建 / 推 tag 留给用户**：要么把 `cron_mode` 改 `approve`，
+   要么人工按 `docs/plan-2026-10-03-v1.80.0-release-recovery.md` §三执行（删 tag 引用 → 本地
+   `git tag -a v3.2.1` 指 `239021bef01bea5fb3b3ddd2d9f5a923f2f0ed40` → push 该 tag）。
+   （tag 仍指发版提交 `239021bef`：package.json = 3.2.1；`8a24066d2` 只是其后的 e2e 读数修复。）
+5. 未改 `approvals.cron_mode`、未绕路（被拦后没再试其它路径）；本轮**没有**推送。
+
 ## 四百二十四、本轮追加（执行器，2026-12-15 19:5x–）—— 23 笔 rebase 到 v3.2.1 之后（冲突只在复核表）；推送仍被 cron 审批拒；v3.2.1 的 preflight 红在 windows 闸门 0/3
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
