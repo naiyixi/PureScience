@@ -3,6 +3,7 @@ import type { PersistedUploadedAttachment } from './uploads'
 import type { BackgroundDeliveryRef } from './background-delivery'
 import type { SessionCatalogSummary } from './session-catalog-summary'
 import { sanitizeSessionRetention, type SessionRetention } from './session-retention'
+import { sanitizeSessionCompaction, type SessionCompactionRecord } from './session-compaction'
 import {
   ANNOTATION_MAX_SOURCE_LENGTH,
   ANNOTATION_MAX_TEXT_LENGTH,
@@ -340,6 +341,9 @@ export type PersistedChatSession = {
   // how many of the oldest messages are gone and the time the record resumes from. Absent means the
   // document holds every message it ever did, so nothing is ever trimmed silently.
   retention?: SessionRetention
+  // How many times this conversation's context was compacted and when the last one finished. Kept
+  // with the session so a restart still says context was shortened rather than silently lost.
+  compaction?: SessionCompactionRecord
   // Per-conversation approval posture. Older session files omit it and safely restore to Ask.
   permissionProfile?: PermissionProfileId
   // Per-conversation auto-review toggle. Absent (older files) or non-true is treated as disabled;
@@ -1725,6 +1729,9 @@ const sanitizeSession = (
     ...(sanitizeSessionRetention(session.retention) === undefined
       ? {}
       : { retention: sanitizeSessionRetention(session.retention) as SessionRetention }),
+    ...(sanitizeSessionCompaction(session.compaction) === undefined
+      ? {}
+      : { compaction: sanitizeSessionCompaction(session.compaction) as SessionCompactionRecord }),
     permissionProfile:
       session.permissionProfile === undefined
         ? DEFAULT_PERMISSION_PROFILE

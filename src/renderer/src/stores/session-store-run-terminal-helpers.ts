@@ -1,6 +1,10 @@
 import type { AcpRecoverableFailure } from '../../../shared/acp'
 import type { AcpTurnTokenUsage, AcpContextWindowSample } from '../../../shared/acp'
 import { isReportableRunFailure } from '../../../shared/run-error-classification'
+import {
+  recordSessionCompaction,
+  sanitizeSessionCompaction
+} from '../../../shared/session-compaction'
 import type {
   PersistedActivityGroup,
   PersistedChatSession
@@ -287,6 +291,18 @@ export const projectCompactionFailed = (session: ChatSession, error: string): Ch
         updatedAt: Date.now()
       }
     : session
+
+// A completed compaction is durable evidence that earlier evidence left the window. Stored on the
+// session document beside `retention` so a restart still says so, and so the reader sees it in the
+// transcript rather than only in a live indicator that disappears once the turn ends.
+export const projectCompactionRecorded = (session: ChatSession, at: number): ChatSession => {
+  if (!Number.isFinite(at) || at <= 0) return session
+  return {
+    ...session,
+    compaction: recordSessionCompaction(sanitizeSessionCompaction(session.compaction), at),
+    updatedAt: Date.now()
+  }
+}
 
 export const projectDisconnectedSession = (session: ChatSession, error: string): ChatSession => ({
   ...session,

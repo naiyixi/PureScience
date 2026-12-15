@@ -153,6 +153,12 @@ export const runBuiltinTurn = async ({
           kind: 'compaction',
           level: 'info',
           sessionId,
+          // A built-in compaction happens synchronously inside the turn, so it is published already
+          // finished. Sending `in_progress` would clear the active run and flip the session to idle
+          // while the turn is still running. The reason lets the renderer date the event the same way
+          // it dates a native compaction.
+          status: 'completed',
+          compactionReason: 'automatic',
           title: 'Context compacted',
           text: event.reason
         })

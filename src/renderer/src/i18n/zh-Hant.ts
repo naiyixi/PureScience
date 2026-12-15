@@ -779,6 +779,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': '所有專案',
   'ws.historyTrimmed': '本工作階段較早的 {count} 則訊息已不再保留。',
   'ws.historyTrimmedResumes': '紀錄從 {time} 起繼續。',
+  'ws.contextCompacted': '上下文已壓縮 {count} 次，較早的訊息已用摘要替代。',
+  'ws.contextCompactedAt': '最近一次壓縮於 {time}。',
   'ws.switchProject': '切換專案',
   'ws.moreProjects': '還有 {count} 個專案…',
   'ws.sessionNotebook': '工作階段筆記本',

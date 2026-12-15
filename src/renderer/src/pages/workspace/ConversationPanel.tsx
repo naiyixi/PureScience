@@ -83,6 +83,7 @@ import { findInterruptedUserTurn } from '@/lib/acp/useWorkspaceAgentRuntime'
 import { SessionInterruptedBanner } from './SessionInterruptedBanner'
 import { ExtensionPreservingFileName } from './ExtensionPreservingFileName'
 import { TrimmedHistoryNotice } from './TrimmedHistoryNotice'
+import { ContextCompactedNotice } from './ContextCompactedNotice'
 import { WorkspaceMessageScroller } from './WorkspaceMessageScroller'
 import { PlanProgressChip, WorkspacePlanCard } from './session-plan/SessionPlanSurfaces'
 import { selectActiveBranchPlan } from './session-plan/active-branch-plan'
@@ -620,6 +621,7 @@ const ConversationPanel = ({
 
           {/* A bounded history is stated before the transcript, never silently implied (P3-9 / 3.7). */}
           <TrimmedHistoryNotice retention={activeSession?.retention} />
+          <ContextCompactedNotice compaction={activeSession?.compaction} />
 
           <WorkspaceMessageEditStateProvider canEditMessage={canEditMessage}>
             <WorkspaceMessageScroller

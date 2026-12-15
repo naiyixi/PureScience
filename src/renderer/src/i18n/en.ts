@@ -171,6 +171,8 @@ export const en: Record<ZhKey, string> = {
   'ws.allProjects': 'All projects',
   'ws.historyTrimmed': '{count} earlier messages are no longer stored in this conversation.',
   'ws.historyTrimmedResumes': 'The record resumes at {time}.',
+  'ws.contextCompacted': 'Context compacted {count}× — earlier messages were replaced by a summary.',
+  'ws.contextCompactedAt': 'Last compacted at {time}.',
   'ws.switchProject': 'Switch project',
   'ws.moreProjects': '{count} more projects…',
   'ws.egressApprovalTitle': 'Network access blocked',

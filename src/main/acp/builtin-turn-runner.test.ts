@@ -156,7 +156,15 @@ describe('runBuiltinTurn', () => {
   it('publishes compaction so the reader sees why context changed', async () => {
     const { published } = await collect([{ kind: 'compacted', at: 0, reason: 'budget' }])
 
-    expect(published[0]).toMatchObject({ kind: 'compaction', text: 'budget' })
+    expect(published[0]).toMatchObject({
+      kind: 'compaction',
+      status: 'completed',
+      compactionReason: 'automatic',
+      text: 'budget'
+    })
+    // A built-in compaction already finished inside the turn; an in-progress lifecycle would read as
+    // the session being idle mid-turn.
+    expect(published.some((event) => event.status === 'in_progress')).toBe(false)
   })
 
   it('sums the provider’s per-step usage into one whole-turn total', async () => {

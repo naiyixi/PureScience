@@ -27,7 +27,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { test } from '../fixtures/electron-app'
-import { createProject } from './helpers'
+import { createProject, openRecentSession } from './helpers'
 
 const TURNS = 30
 const FILE_CHARS = 2_000
@@ -290,8 +290,12 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
     )
 
     // --- the compaction is also said out loud on the page, not only in the request body ---
-    const compactionRows = await page.getByText('Context compacted', { exact: false }).count()
-    console.log(`[long-session] compaction rows on page=${compactionRows}`)
+    const compactionNotice = page.getByTestId('context-compacted-notice')
+    await expect(compactionNotice).toBeVisible({ timeout: 30_000 })
+    const noticeText = (await compactionNotice.innerText()).replace(/\s+/g, ' ').trim()
+    console.log(`[long-session] compactionNotice="${noticeText}"`)
+    expect(noticeText).toContain('Context compacted')
+    expect(noticeText).toMatch(/Last compacted at/)
 
     // --- usage: the last turn's popover shows that turn's two steps -----------------------------------
     const usageButton = page.locator('[data-slot="turn-token-usage"] button').last()
@@ -315,6 +319,8 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
           sessions: {
             loadAll: () => Promise<{
               sessions: Array<{
+                title: string
+                compaction?: { count?: number; lastAt?: number }
                 messages: Array<{
                   role: string
                   turnUsage?: { inputTokens?: number; outputTokens?: number; model?: string }
@@ -329,8 +335,12 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
         inputTokens: number
         outputTokens: number
         models: string[]
+        title: string
+        compactionCount: number
+        compactionLastAt: number
       }> => {
         const result = await bridge.api.sessions.loadAll()
+        const session = result.sessions[0]
         const rows = result.sessions.flatMap((session) =>
           session.messages.filter((message) => message.role === 'agent' && message.turnUsage)
         )
@@ -338,12 +348,15 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
           count: rows.length,
           inputTokens: rows.reduce((sum, row) => sum + (row.turnUsage?.inputTokens ?? 0), 0),
           outputTokens: rows.reduce((sum, row) => sum + (row.turnUsage?.outputTokens ?? 0), 0),
-          models: [...new Set(rows.map((row) => row.turnUsage?.model ?? ''))]
+          models: [...new Set(rows.map((row) => row.turnUsage?.model ?? ''))],
+          title: session?.title ?? '',
+          compactionCount: session?.compaction?.count ?? 0,
+          compactionLastAt: session?.compaction?.lastAt ?? 0
         }
       }
       const deadline = Date.now() + 20_000
       let snapshot = await read()
-      while (snapshot.count < 31 && Date.now() < deadline) {
+      while ((snapshot.count < 31 || snapshot.compactionCount < 1) && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 250))
         snapshot = await read()
       }
@@ -354,6 +367,10 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
     expect(persisted.models).toEqual(['probe-model'])
     expect(persisted.inputTokens).toBe(steps.length * STEP_INPUT)
     expect(persisted.outputTokens).toBe(steps.length * STEP_OUTPUT)
+    // The compaction note is on the document, not only in the renderer: it has a count and a moment.
+    expect(persisted.compactionCount).toBeGreaterThanOrEqual(1)
+    expect(persisted.compactionLastAt).toBeGreaterThan(0)
+    expect(noticeText).toContain(`Context compacted ${persisted.compactionCount}×`)
 
     // --- usage: the Settings Token usage table's row for the model is the sum -----------------------
     await page.getByRole('button', { name: 'Settings' }).first().click()
@@ -379,6 +396,15 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
       expectedOutput.toLocaleString('en-US'),
       expectedTotal.toLocaleString('en-US')
     ])
+
+    // --- the notice survives a restart, because it is read back off the session document ----------
+    page = await app.restart()
+    await openRecentSession(page, persisted.title)
+    const reopenedNotice = page.getByTestId('context-compacted-notice')
+    await expect(reopenedNotice).toBeVisible({ timeout: 60_000 })
+    const reopenedText = (await reopenedNotice.innerText()).replace(/\s+/g, ' ').trim()
+    console.log(`[long-session] reopenedNotice="${reopenedText}"`)
+    expect(reopenedText).toBe(noticeText)
   } finally {
     await new Promise<void>((resolve) => probe.server.close(() => resolve()))
   }

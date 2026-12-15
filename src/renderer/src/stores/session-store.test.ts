@@ -2609,6 +2609,7 @@ describe('session store public contract', () => {
         'markSessionRead',
         'markSpecialistSwitchResetRequired',
         'recordArtifactError',
+        'recordSessionCompaction',
         'removeMessage',
         'removeSessionsForProject',
         'renameSession',

@@ -824,6 +824,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': 'すべてのプロジェクト',
   'ws.historyTrimmed': 'この会話の古いメッセージ {count} 件は保存されていません。',
   'ws.historyTrimmedResumes': '記録は {time} から再開します。',
+  'ws.contextCompacted': 'コンテキストを {count} 回圧縮しました。古いメッセージは要約に置き換えられています。',
+  'ws.contextCompactedAt': '最後の圧縮: {time}。',
   'ws.switchProject': 'プロジェクトを切り替え',
   'ws.moreProjects': '他 {count} 件のプロジェクト…',
   'ws.sessionNotebook': 'セッションノートブック',

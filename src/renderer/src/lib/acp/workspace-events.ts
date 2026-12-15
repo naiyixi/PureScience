@@ -738,7 +738,8 @@ const applyWorkspaceRuntimeEvent = async (
     } else if (event.status === 'completed' || event.status === 'cancelled') {
       store.finishCompaction(event.sessionId)
       // A finished compaction is exactly when earlier evidence left the window, so the supervisor is
-      // told about it. Recorded as a runtime signal: nothing about it survives in the session record.
+      // told about it. The supervisor signal is consumed on delivery; the durable trace is the
+      // session's own compaction record below.
       recordSupervisorEvent(
         event.sessionId,
         {
@@ -747,6 +748,15 @@ const applyWorkspaceRuntimeEvent = async (
         },
         store.sessions.find((candidate) => candidate.id === event.sessionId)?.messages.length ?? 0
       )
+      // An automatic or manual compaction that ran to completion also leaves a durable note on the
+      // session (a cancelled one shortened nothing): the transcript says context was compacted and
+      // the record survives a restart. Events without a reason are stale control-turn echoes.
+      if (event.status === 'completed' && event.compactionReason !== undefined) {
+        store.recordSessionCompaction(
+          event.sessionId,
+          Number.isFinite(event.timestamp) && event.timestamp > 0 ? event.timestamp : Date.now()
+        )
+      }
     } else if (event.status === 'failed') {
       store.failCompaction(event.sessionId, getEventErrorText(event))
     }

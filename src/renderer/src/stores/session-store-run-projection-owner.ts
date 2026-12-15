@@ -31,6 +31,7 @@ import {
   projectAwaitingFirstAgentOutput,
   projectCompactionFailed,
   projectCompactionFinished,
+  projectCompactionRecorded,
   projectCompactionStarted,
   projectFailedRun,
   projectFinishedRun,
@@ -65,6 +66,7 @@ export type SessionRunProjectionActions = {
   beginCompaction: (sessionId: string, options?: { supersedeActiveRun?: boolean }) => void
   finishCompaction: (sessionId: string) => void
   failCompaction: (sessionId: string, error: string) => void
+  recordSessionCompaction: (sessionId: string, at: number) => void
   upsertToolActivity: (input: UpsertToolActivityInput) => void
   setActivePlanProjection: (sessionId: string, projection: ActivePlanProjection) => void
   beginActivityGroup: (
@@ -272,6 +274,14 @@ export const createSessionRunProjectionOwner = <
       setSessionState((state) => ({
         sessions: projectSession(state.sessions, sessionId, (session) =>
           projectCompactionFailed(session, message)
+        )
+      }))
+    },
+
+    recordSessionCompaction: (sessionId, at) => {
+      setSessionState((state) => ({
+        sessions: projectSession(state.sessions, sessionId, (session) =>
+          projectCompactionRecorded(session, at)
         )
       }))
     }

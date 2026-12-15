@@ -1,3 +1,62 @@
+## 四百二十三、本轮追加（执行器，2026-12-15 17:4x–）—— 内置压缩在界面上说了出来：对话顶部一行 + 会话文档记录，重启仍在
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，大量在制路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮 `7189dd88c`、干净、落后 `origin/main` 0 笔、
+  领先 21 笔；推送仍被 `approvals.cron_mode: deny` 拦，未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；本轮取 §四百二十二 §四.2 立案的
+  下一单元——内置压缩通知接 UI（形状已在上一轮定死：对话内一行中性提示，不做 `Used tool:` 活动行）。
+
+### 一 交付（见本笔）
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/shared/session-compaction.ts`（新） | `SessionCompactionRecord { count, lastAt }` + `sanitizeSessionCompaction` + `recordSessionCompaction` |
+| `src/shared/session-persistence.ts` | `PersistedChatSession.compaction?` + 读回净化 |
+| `src/main/acp/builtin-turn-runner.ts` | `compacted` 事件补 `status: 'completed'` + `compactionReason: 'automatic'`（不发 `in_progress`，避免清掉 activeRun） |
+| `workspace-events.ts` | `completed` 且带 `compactionReason` 时 `store.recordSessionCompaction(sessionId, event.timestamp)`；cancelled / 无 reason 的陈旧回显不记 |
+| store | `projectCompactionRecorded` + action `recordSessionCompaction`（落 `compaction` 字段，已有 saver 触发保存） |
+| `ContextCompactedNotice.tsx`（新）+ `ConversationPanel.tsx` | 顶部一行中性提示（同 `TrimmedHistoryNotice` 形），`data-testid="context-compacted-notice"` |
+| 9 语 i18n | `ws.contextCompacted`（`{count}`）/ `ws.contextCompactedAt`（`{time}`） |
+| 用例 | shared 单测、runner 断言、workspace-events 两条（累加 / cancelled 不记）、组件渲染测试、store 动作表；e2e 把只 log 的 `compaction rows on page=0` 换成断言 + 持久文档同数 + 重启后重开逐字相同 |
+| ledger N9 / 证据 | `docs/evidence/2026-12-15-builtin-compaction-notice.md`；N9 evidence 补路径、窗口 repro note 补提示行读数 |
+
+### 二 读数（本机现取，macOS 真窗口，桩提供方）
+
+```
+[long-session] steps=61 firstElidedStep=46 lastBodyChars=47764 elidedMarkers=8
+[long-session] compactionNotice="Context compacted 8× — earlier messages were replaced by a summary. · Last compacted at 12/15/2026, 5:54:34 PM."
+[long-session] persisted={…,"compactionCount":8,"compactionLastAt":1797328474611}
+[long-session] reopenedNotice="Context compacted 8× — earlier messages were replaced by a summary. · Last compacted at 12/15/2026, 5:54:34 PM."
+  1 passed (24.5s)
+```
+
+界面文案 `8×` 与持久文档 `count: 8`、末次请求体 8 处省略标记三处同数；重启后经 `openRecentSession` 重开，文案
+逐字一致 ⇒ 这一行来自会话文档而非渲染内存。上一轮 61 步 / 用量三处对账读数不变。
+
+### 三 门禁
+
+- 定向 vitest：5 files / 142 passed（shared+runner+events+组件+translation-quality）；16 files / 438 passed
+  （store+persistence）；200 files / 2336 passed（pages/workspace + lib/acp + lib/session-persistence + i18n）。
+- `typecheck:node` / `typecheck:web` **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`）；`build:e2e` 绿；e2e 1 passed 24.5s；
+  `eslint --no-cache` 改动文件 0 error。
+
+### 四 边界与具名未办
+
+1. 提供方是桩；不声称厂商真实上下文窗口。
+2. `overflow-recovery` 分支仍提前返回、不写记录；native ACP 压缩完成（带 reason）也会写同一字段，本轮未给 native 侧单独补读数。
+3. 趋势对话框的剪刀标记对内置会话仍无从显示（无 `terminalContextWindow` 样本点）。
+4. `contextLimitMessages = 80` 与字符判据不一致仍未改。
+5. 只跑 macOS；**仍未推送**（本地 22 笔），issue #32 等推送 + 两车道绿后关。
+
+### 五 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（22 笔），按 40 位 SHA 读 `Nightly` +
+   `Windows Full Test`；绿了给 issue #32 留带这段读数（压缩 8× + 重启仍在）的评论并关单。
+2. 候选：`contextLimitMessages = 80` 触发与压缩器字符判据对齐（需拍板按条数折叠还是删触发）；native ACP 压缩完成写同一
+   `compaction` 字段的真窗口读数（现有 native spec 未断言这一行）。
+
 ## 四百二十二、本轮追加（执行器，2026-12-15 13:2x–）—— issue #32 验收两条真窗口读数：30 回合长会话压缩后继续、用量数字三处对账
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

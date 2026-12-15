@@ -848,6 +848,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.historyTrimmed':
     '{count} messages plus anciens ne sont plus conservés dans cette conversation.',
   'ws.historyTrimmedResumes': 'Le compte rendu reprend à {time}.',
+  'ws.contextCompacted': 'Contexte compacté {count}× — les messages précédents ont été remplacés par un résumé.',
+  'ws.contextCompactedAt': 'Dernière compaction : {time}.',
   'ws.switchProject': 'Changer de projet',
   'ws.moreProjects': '{count} autres projets…',
   'ws.sessionNotebook': 'Bloc-notes de session',

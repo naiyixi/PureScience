@@ -826,6 +826,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': 'Все проекты',
   'ws.historyTrimmed': '{count} более старых сообщений больше не хранятся в этом диалоге.',
   'ws.historyTrimmedResumes': 'Запись продолжается с {time}.',
+  'ws.contextCompacted': 'Контекст сжат {count} раз — прежние сообщения заменены сводкой.',
+  'ws.contextCompactedAt': 'Последнее сжатие: {time}.',
   'ws.switchProject': 'Переключить проект',
   'ws.moreProjects': 'Ещё {count} проектов…',
   'ws.sessionNotebook': 'Блокнот сеанса',

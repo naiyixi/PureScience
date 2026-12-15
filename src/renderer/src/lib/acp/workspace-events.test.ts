@@ -441,6 +441,53 @@ describe('workspace runtime events', () => {
     expect(session.messages).toHaveLength(messageCount)
   })
 
+  it('records each completed compaction on the session so the transcript can say so', async () => {
+    useSessionStore.getState().finishRun('transport-session-1')
+
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'builtin-compacted-1',
+        kind: 'compaction',
+        status: 'completed',
+        compactionReason: 'automatic',
+        timestamp: 1710000001234
+      })
+    )
+    expect(useSessionStore.getState().sessions[0].compaction).toEqual({
+      count: 1,
+      lastAt: 1710000001234
+    })
+
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'builtin-compacted-2',
+        kind: 'compaction',
+        status: 'completed',
+        compactionReason: 'automatic',
+        timestamp: 1710000002345
+      })
+    )
+    expect(useSessionStore.getState().sessions[0].compaction).toEqual({
+      count: 2,
+      lastAt: 1710000002345
+    })
+  })
+
+  it('does not record a cancelled compaction as a completed one', async () => {
+    useSessionStore.getState().finishRun('transport-session-1')
+
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'builtin-compact-cancelled',
+        kind: 'compaction',
+        status: 'cancelled',
+        compactionReason: 'automatic'
+      })
+    )
+
+    expect(useSessionStore.getState().sessions[0].compaction).toBeUndefined()
+  })
+
   it('settles cancelled native compaction without surfacing a session error', async () => {
     useSessionStore.getState().finishRun('transport-session-1')
     await applyWorkspaceRuntimeEvent(
