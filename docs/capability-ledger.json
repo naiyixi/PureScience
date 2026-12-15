@@ -243,7 +243,9 @@
         "path:src/main/agent-runtime/turn-loop.ts",
         "path:e2e/certification/builtin-agent-compaction.spec.ts",
         "path:e2e/certification/builtin-agent-usage.spec.ts",
+        "path:e2e/certification/builtin-agent-long-session.spec.ts",
         "path:docs/evidence/2026-12-09-builtin-context-compaction.md",
+        "path:docs/evidence/2026-12-15-builtin-long-session-compaction-usage.md",
         "path:docs/evidence/2026-12-08-builtin-turn-usage.md",
         "path:docs/evidence/2026-12-10-usage-attribution.md"
       ],
@@ -253,6 +255,12 @@
           "cmd": "grep -n \"case 'usage'\" src/main/acp/builtin-turn-runner.ts",
           "kind": "offline",
           "expect": "case 'usage'"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/builtin-agent-long-session.spec.ts --workers=1 --reporter=line",
+          "kind": "window",
+          "expect": "1 passed",
+          "note": "真窗口 + 本机 HTTP SSE 桩提供方（61 个模型步 × 137 in / 19 out）：30 回合长会话在第 46 步触发字符预算省略后继续，用量弹层/持久 turnUsage/Settings 表三处一致，见 docs/evidence/2026-12-15-builtin-long-session-compaction-usage.md"
         }
       ]
     },

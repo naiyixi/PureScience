@@ -1,3 +1,59 @@
+## 四百二十二、本轮追加（执行器，2026-12-15 13:2x–）—— issue #32 验收两条真窗口读数：30 回合长会话压缩后继续、用量数字三处对账
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出仍在会话的 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，大量在制路径）⇒ **一字节没碰**；全部工作在隔离树
+  `/tmp/ps-exec-1212`（进轮先提交上一轮遗留 5 文件 + 证据档 = `74af2e06a`，`capability-ledger` + `known-limitations`
+  28 passed 复判，`UPDATE-PLAN` 已追加；推送仍被 `approvals.cron_mode: deny` 拦，未绕路）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；N8 仍按 §四.1 分叉不动。本轮取
+  issue **#32**（W1 全 open）：台账 N9 已是 ✅，但验收句「长会话（≥30 回合）触发一次压缩后仍能继续；用量数字在现有 UI 面
+  可见且与日志对得上」没有一条读数同时覆盖两半（12-09 是 8 回合字符触发；12-08 是单回合用量）。
+
+### 一 交付（只加 spec + 证据 + 台账）
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/builtin-agent-long-session.spec.ts`（新） | 真窗口 + 本机 HTTP SSE 桩：1 回合热身 + 30 回合各读一份 2,000 字符文件；每个带 `tools` 的响应回 usage 帧（137 in / 19 out）。断言 61 个模型步；第 46 步首次出现 `[elided read output`、末次请求体 47,764 字符 < 48,000 且老 sentinel 已去、最新 sentinel 原文；压缩后第 30 回合照常答复；最后一回合用量弹层 274/38/312（2 steps）；持久 31 条 `turnUsage` 求和 8,357/1,159；Settings Token usage 的 `probe-model` 行六格逐格等于 `31 · 8,357 · 0 · 1,159 · 9,516` |
+| `docs/evidence/2026-12-15-builtin-long-session-compaction-usage.md`（新） | 缺口、交付、读数、两次首跑红定因、7 条边界 |
+| `docs/capability-ledger.{json,md}` | N9 补证据路径 + 窗口 repro（status 仍 verified；条目描述补「30 回合长会话真窗口读数」） |
+
+### 二 读数（本机现取，macOS 真窗口，桩提供方；两次独立跑同一组数字）
+
+```
+[long-session] steps=61 firstElidedStep=46 lastBodyChars=47764 elidedMarkers=8
+[long-session] compaction rows on page=0
+[long-session] lastTurnPopover="Usage | 2 turns | Input | 274 | Cache | 0 | Output | 38 | Total | 312 | Agent: PureBio-agent (built-in) | Model: probe-model"
+[long-session] persisted={"count":31,"inputTokens":8357,"outputTokens":1159,"models":["probe-model"]}
+[long-session] settingsRow="probe-model	31	8,357	0	1,159	9,516"
+  1 passed (22.0s)  /  1 passed (21.2s)
+```
+
+两次首跑红定因：自动审查（默认开）也打同一 active provider 且带 `submit_findings`，桩把它当会话回合（回纯文本、不计
+usage、不记入列表解决）；桩的第二步把 `freshPrompts` 当回合号 ⇒ 偏 1（改 `freshPrompts - 1`）。
+
+### 三 门禁
+
+- `eslint --no-cache` + `prettier --check` 新 spec 0；`build:e2e` 1m56s 绿；`typecheck:node` / `typecheck:web` **0 / 0**；
+  `scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` **28 passed**；`scripts/pre-push-checks.sh` 8 段全过
+  （含 52 文件 lint、敏感词零命中）。
+
+### 四 边界与具名未办
+
+1. **提供方是桩**：证明的是应用自己决定发什么、记什么，不声称任何厂商的真实账单或上下文窗口。
+2. **内置压缩在界面上没有提示**（实测 `compaction rows on page=0`）：`builtin-turn-runner` 发布的 `kind: 'compaction'`
+   没有 `status`，`workspace-events.ts` 的 compaction 分支只认带 status 的原生 ACP 事件 ⇒ 被 `return true` 吞掉；
+   `context-window-trend.ts` 也只认原生压缩 activity。**已立案**：把内置压缩通知接到现有 UI（先定形状）。
+3. **`contextLimitMessages = 80` 的触发在压缩器里没有对应分支**（`compactTranscript` 只按字符判 `compacted`）：
+   条数触发调了压缩器但返回 `within-budget`，无回执无事件；注释与行为不一致，本轮不改、具名留下。
+4. 只测了一次压缩节点（第 46 步，字符预算路径）；换 `maxCharacters` / `keepTailTurns` 的形状未测；自动审查请求
+   （每回合 2 次）不计入用量；只跑 macOS；**仍未推送** ⇒ 本地 21 笔、无 CI 判决；issue #32 先不关，等推送 + 双车道绿后关单。
+
+### 五 下一轮第一步
+
+1. 推送解禁后：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（21 笔），按 40 位 SHA 读 `Nightly` +
+   `Windows Full Test`；绿了给 issue #32 留带读数的评论并关单。
+2. 候选：内置压缩通知接 UI（边界 2）；或 `contextLimitMessages` 口径对齐（边界 3，需拍板按条数折叠还是删触发）。
+
 ## 四百二十一、本轮追加（执行器，2026-12-15 09:1x–13:0x）—— P18 第二格：伦理 / 统计分析计划 / 病例系列三份模板各取一次真模型成稿读数
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
