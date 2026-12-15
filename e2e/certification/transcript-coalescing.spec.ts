@@ -130,6 +130,32 @@ const readMountedTranscript = async (
   return reading
 }
 
+/**
+ * A reading taken while the fixture is still streaming is not a verdict about coalescing.
+ *
+ * Measured on the Windows lane (Nightly 49080362091, 2026-12-13): the transcript mounts after the first
+ * chunks, the read landed at that instant and saw `lengths=53,207 wholeReplyMessages=0 fragments=0`
+ * — both attempts, so the run's gate reading was `failed`. The reply is 357 characters; 207 is a
+ * prefix of the stream, not a fragmented reply (fragments was 0). The macOS lane reads after the
+ * stream has finished and reports one 357-character message, which is why the same tree passed there.
+ *
+ * So: wait until the turn has settled (one node holds the whole reply), then take the reading. A reply
+ * that really fragmented never settles and still fails — on the assertions below, with the reading
+ * printed — it just fails after the budget instead of at the first millisecond the DOM existed.
+ */
+const readSettledTranscript = async (
+  page: Page,
+  timeoutMs = 60_000
+): Promise<TranscriptReading> => {
+  const startedAt = Date.now()
+  let reading = await readMountedTranscript(page)
+  while (reading.wholeReplyMessages === 0 && Date.now() - startedAt < timeoutMs) {
+    await page.waitForTimeout(200)
+    reading = await readTranscript(page)
+  }
+  return reading
+}
+
 const describeReading = (label: string, reading: TranscriptReading): string =>
   `[coalescing] ${label} reading=${JSON.stringify(reading)}`
 
@@ -142,7 +168,7 @@ test('one turn from an adapter without messageId is one transcript message, befo
 
   await sendPrompt(page, PROMPT, 'One agent turn lands in this transcript', 60_000)
 
-  const rendered = await readMountedTranscript(page)
+  const rendered = await readSettledTranscript(page)
   console.log(describeReading('live', rendered))
   // The failure this replaces: 40 nodes of a few characters each, and no node holding the reply.
   expect(
@@ -165,7 +191,7 @@ test('one turn from an adapter without messageId is one transcript message, befo
     page.getByRole('region', { name: 'Conversation' }).getByText(REPLY, { exact: true })
   ).toBeVisible()
 
-  const restored = await readMountedTranscript(page)
+  const restored = await readSettledTranscript(page)
   console.log(describeReading('restored', restored))
   expect(restored.fragments, `nodes=${restored.nodes} lengths=${restored.lengths.join(',')}`).toBe(
     0
