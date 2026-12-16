@@ -84,11 +84,35 @@ const similarity = await call('chem_similarity', {
   smilesA: 'CC(=O)Oc1ccccc1C(=O)O',
   smilesB: 'OC(=O)c1ccccc1O'
 })
-console.log(`[chem-roundtrip] aspirin-vs-salicylic tanimoto: ${similarity.tanimoto}`)
+console.log(
+  `[chem-roundtrip] aspirin-vs-salicylic ${similarity.fingerprint} (${similarity.bits} bits): ` +
+    `tanimoto=${similarity.tanimoto} dice=${similarity.dice} cosine=${similarity.cosine}`
+)
+
+const maccs = await call('chem_similarity', {
+  smilesA: 'CC(=O)Oc1ccccc1C(=O)O',
+  smilesB: 'OC(=O)c1ccccc1O',
+  fingerprint: 'maccs'
+})
+console.log(
+  `[chem-roundtrip] aspirin-vs-salicylic ${maccs.fingerprint} (${maccs.bits} bits): ` +
+    `tanimoto=${maccs.tanimoto} dice=${maccs.dice} cosine=${maccs.cosine}`
+)
 
 await client.close()
 
+const metricsPresent = (payload) =>
+  ['tanimoto', 'dice', 'cosine'].every((key) => typeof payload[key] === 'number') &&
+  payload.dice >= payload.tanimoto &&
+  payload.cosine >= payload.dice
 const ok =
-  benzene.formula === 'C6H6' && acid.matchCount === 1 && typeof similarity.tanimoto === 'number'
+  benzene.formula === 'C6H6' &&
+  acid.matchCount === 1 &&
+  similarity.fingerprint === 'morgan' &&
+  similarity.bits === 2048 &&
+  metricsPresent(similarity) &&
+  maccs.fingerprint === 'maccs' &&
+  maccs.bits === 167 &&
+  metricsPresent(maccs)
 console.log(`[chem-roundtrip] ${ok ? 'PASS' : 'FAIL'}`)
 process.exit(ok ? 0 : 1)

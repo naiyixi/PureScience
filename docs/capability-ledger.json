@@ -872,7 +872,8 @@
       "plan": null,
       "evidence": [
         "path:docs/evidence/2026-12-11-chemistry-mcp.md",
-        "path:docs/evidence/2026-12-12-chemistry-tools-switch.md"
+        "path:docs/evidence/2026-12-12-chemistry-tools-switch.md",
+        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md"
       ],
       "gap": "HTTP 传输只有单测/parity 证据，真窗口读数走的是 stdio；开关粒度是整机（没有按项目/按会话关）",
       "repro": [

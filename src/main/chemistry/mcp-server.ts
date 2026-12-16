@@ -1,4 +1,4 @@
-// Agent-facing chemistry MCP server (RDKit-backed descriptors, substructure search, Tanimoto similarity).
+// Agent-facing chemistry MCP server (RDKit-backed descriptors, substructure search, fingerprint similarity).
 //
 // Unlike figure/pdf/host-query this one has no app state to reach: the compute runs in a Python interpreter
 // that already carries RDKit, so the server is self-contained and can also be launched by an outside client
@@ -16,6 +16,7 @@ import { z } from 'zod'
 import {
   CHEMISTRY_DESCRIPTORS_TOOL_DESCRIPTION,
   CHEMISTRY_DESCRIPTORS_TOOL_NAME,
+  CHEMISTRY_FINGERPRINT_NAMES,
   CHEMISTRY_MCP_SERVER_NAME,
   CHEMISTRY_SIMILARITY_TOOL_DESCRIPTION,
   CHEMISTRY_SIMILARITY_TOOL_NAME,
@@ -51,11 +52,17 @@ const substructureToolDefinition = {
 }
 
 const similarityToolDefinition = {
-  title: 'Tanimoto similarity (Morgan fingerprint)',
+  title: 'Fingerprint similarity (Morgan / MACCS keys)',
   description: CHEMISTRY_SIMILARITY_TOOL_DESCRIPTION,
   inputSchema: {
     smilesA: smilesSchema.describe('First structure (SMILES).'),
-    smilesB: smilesSchema.describe('Second structure (SMILES).')
+    smilesB: smilesSchema.describe('Second structure (SMILES).'),
+    fingerprint: z
+      .enum(CHEMISTRY_FINGERPRINT_NAMES)
+      .optional()
+      .describe(
+        'Fingerprint to compare: "morgan" (radius 2, 2048 bits; the default) or "maccs" (the 166 MACCS keys).'
+      )
   }
 }
 
@@ -98,11 +105,15 @@ const createChemistryMcpServer = ({
   server.registerTool(
     CHEMISTRY_SIMILARITY_TOOL_NAME,
     similarityToolDefinition,
-    async ({ smilesA, smilesB }) => ({
+    async ({ smilesA, smilesB, fingerprint }) => ({
       content: [
         {
           type: 'text',
-          text: JSON.stringify(await computeSimilarity(smilesA, smilesB, pythonPath), null, 2)
+          text: JSON.stringify(
+            await computeSimilarity(smilesA, smilesB, pythonPath, fingerprint),
+            null,
+            2
+          )
         }
       ]
     })

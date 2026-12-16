@@ -14,7 +14,7 @@ import {
   CHEMISTRY_SUBSTRUCTURE_TOOL_NAME
 } from '../../shared/chemistry'
 import { createChemistryMcpServer } from './mcp-server'
-import { resetChemPythonCache, resolveChemPython } from './tools'
+import { computeSimilarity, resetChemPythonCache, resolveChemPython } from './tools'
 
 const interpreter = await resolveChemPython()
 
@@ -108,8 +108,64 @@ describe.skipIf(!interpreter)('chemistry MCP server (RDKit)', () => {
         arguments: { smilesA: 'CC(=O)Oc1ccccc1C(=O)O', smilesB: 'CCCCCCCC' }
       })
     )
+    expect(near.fingerprint).toBe('morgan')
+    expect(near.bits).toBe(2048)
     expect(near.tanimoto as number).toBeGreaterThan(0.4)
     expect(near.tanimoto as number).toBeGreaterThan(far.tanimoto as number)
+    // The same fingerprint pair carries all three metrics; for binary vectors Dice ≥ Tanimoto and
+    // cosine ≥ Dice (AM–GM), and both rank this pair above the unrelated one.
+    expect(near.dice as number).toBeGreaterThan(near.tanimoto as number)
+    expect(near.cosine as number).toBeGreaterThanOrEqual(near.dice as number)
+    expect(near.dice as number).toBeGreaterThan(far.dice as number)
+    expect(near.cosine as number).toBeGreaterThan(far.cosine as number)
+  })
+
+  it('reports all three metrics as 1 for identical structures', async () => {
+    for (const fingerprint of ['morgan', 'maccs'] as const) {
+      const payload = readPayload(
+        await client.callTool({
+          name: CHEMISTRY_SIMILARITY_TOOL_NAME,
+          arguments: {
+            smilesA: 'CC(=O)Oc1ccccc1C(=O)O',
+            smilesB: 'OC(=O)c1ccccc1OC(C)=O',
+            fingerprint
+          }
+        })
+      )
+      expect(payload.fingerprint).toBe(fingerprint)
+      expect(payload.tanimoto).toBe(1)
+      expect(payload.dice).toBe(1)
+      expect(payload.cosine).toBe(1)
+    }
+  })
+
+  it('can compare the same pair with MACCS keys instead of Morgan', async () => {
+    const maccs = readPayload(
+      await client.callTool({
+        name: CHEMISTRY_SIMILARITY_TOOL_NAME,
+        arguments: {
+          smilesA: 'CC(=O)Oc1ccccc1C(=O)O',
+          smilesB: 'OC(=O)c1ccccc1O',
+          fingerprint: 'maccs'
+        }
+      })
+    )
+    // RDKit's MACCS vector is 167 bits: bit 0 is unused, bits 1–166 are the 166 MACCS keys.
+    expect(maccs.fingerprint).toBe('maccs')
+    expect(maccs.bits).toBe(167)
+    expect(maccs.tanimoto as number).toBeGreaterThan(0.4)
+    expect(maccs.dice as number).toBeGreaterThan(maccs.tanimoto as number)
+    expect(maccs.cosine as number).toBeGreaterThanOrEqual(maccs.dice as number)
+  })
+
+  it('names an unknown fingerprint instead of returning a number', async () => {
+    const payload = (await computeSimilarity(
+      'CC(=O)Oc1ccccc1C(=O)O',
+      'OC(=O)c1ccccc1O',
+      undefined,
+      'pubchem' as never
+    )) as { error?: string }
+    expect(String(payload.error)).toContain("unknown fingerprint: 'pubchem'")
   })
 
   it('reports an invalid SMILES as an error instead of a fake number', async () => {

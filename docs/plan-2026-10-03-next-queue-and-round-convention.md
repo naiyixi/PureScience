@@ -1,3 +1,61 @@
+## 四百三十二、本轮追加（执行器，2026-12-16 23:0x–）—— 化学相似度从「一种口径」扩到三种度量 + MACCS 指纹可选
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`，138 个改动路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮顶 `196193ac3`，领先 `origin/main`
+  `1f742ba80` 33 笔）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞
+  ⇒ 取 `docs/known-limitations.md` N35 复核行里具名的一条：「相似度只有 Morgan/Tanimoto 一种口径」
+  （notepad `round-candidate` 那四条是更早一轮的旧候选，现取代码核对：fetch 已接
+  `builtin-web-fetch.ts` + `runtime-composition.ts:326`、verify 已接
+  `runtime-composition.ts:480`、undo turn 号已在 `checkpoints.test.ts:122` 钉住、#32 压缩已由
+  `29693e277` 取读数 ⇒ 那四条不作本轮候选）。
+- 防重做核对：`git log --oneline --since="3 days ago"` 无相似度/指纹相关改动；`git grep` 只找到
+  `chem_similarity` 的描述、两个测试与 roundtrip 脚本。
+
+### 一 缺口
+
+`chem_similarity` 只回 `{tanimoto}`，指纹写死 Morgan(r=2, 2048)。用户要 Dice / 余弦或 MACCS keys 时
+没有那个口径；而二值指纹上 Dice 恒 ≥ Tanimoto，报错口径的数字对不上文献。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/shared/chemistry.ts` | `CHEMISTRY_FINGERPRINT_NAMES` / `ChemFingerprint`；`ChemSimilarityResult` 增 `fingerprint` `bits` `dice` `cosine`（`tanimoto` 保留）；描述写清两种指纹与三种度量 |
+| `src/main/chemistry/tools.ts` | `similarity(..., fingerprint='morgan')`：Morgan 或 `MACCSkeys.GenMACCSKeys`，一次算 Tanimoto/Dice/Cosine（round 6），未知指纹抛 `unknown fingerprint: '<name>'`；`computeSimilarity` 末尾增可选 `fingerprint` |
+| `src/main/chemistry/mcp-server.ts` | `chem_similarity` 入参增可选 `fingerprint: z.enum(...)`；标题 `Fingerprint similarity (Morgan / MACCS keys)` |
+| `src/main/chemistry/mcp-server.test.ts` | 排序用例补断言 + 新增 3 例（同结构三度量=1 / MACCS 167 位 / 未知指纹错误） |
+| `scripts/chem-mcp-roundtrip.mjs` | 真进程冒烟多打一条 MACCS 读数，PASS 判据增 `fingerprint`/`bits`/三度量单调性 |
+| `docs/evidence/2026-12-16-chemistry-similarity-metrics.md`（新） | 缺口、改法、读数、五条边界 |
+| `docs/capability-ledger.{json,md}` / `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N35 evidence 增证据档；复核行划掉「相似度只有 Morgan/Tanimoto 一种口径」这句（仍缺：开关粒度整机、ChemCrow 未接）；台账 counts 不变（25/11/0） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1212`）
+
+| 环 | 读数 |
+| --- | --- |
+| 真进程 `node scripts/chem-mcp-roundtrip.mjs`（Electron 入口 + 真 MCP stdio，RDKit 2026.03.5） | **PASS**：morgan(2048) `0.448276 / 0.619048 / 0.625463`，maccs(167) `0.73913 / 0.85 / 0.851064` |
+| `vitest run src/main/chemistry/`（default-python，RDKit 2026.03.5） | **2 files / 12 passed** |
+| 同文件换 `mdff` 解释器（RDKit 2026.09.2） | **9 passed**（两版本数字一致） |
+| 变异 ① dice↔tanimoto / ② handler 不透传 fingerprint | 各 **2 failed / 7 passed**，恢复后 12 passed |
+| `vitest run src/main/agent-framework/app-mcp-names.test.ts` | **168 passed** |
+| `vitest run scripts/` | **67 files / 847 passed / 17 skipped**（与上轮同基线） |
+| `vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` + `known-limitations.mjs --version 3.2.1` | **28 passed**；`3 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed` |
+| `tsc` node / web、`eslint --no-cache` 五文件、`electron-vite build` | **exit 0 / exit 0 / 0 problems / BUILD_EXIT=0（6m32s）** |
+
+### 四 边界与下一轮第一步
+
+1. **没重跑真窗口 e2e**（`chemistry-tools.spec.ts` 只走 `chem_descriptors` 与路由层，本轮没改路由/前端）；
+   新参数由真进程 stdio roundtrip 同一构建产物覆盖，真窗口里让假 agent 调 `chem_similarity` + `maccs` 的读数未取。
+2. 只加了第二种指纹与三种度量，**没加 radius/fpSize 或其它指纹族**；`bits` 对 MACCS 报 167（RDKit 向量长度，bit 0 不用）。
+3. N35 仍「部分」：HTTP 传输 parity 证据与开关粒度整机未动，ChemCrow 本体未接。
+4. **推送仍待用户**：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（34 笔，顶本轮提交）
+   → 按 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1
+   --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数（tag / Release 页勿删）。
+5. 下一轮候选：① N35 开关粒度按项目/按会话（要动 prisma 与 settings，主检出在制，暂缓）；② N8 `PlanReviewBoard` 生产接线；
+   ③ N10 claude-code / codex 互切读数（需各自 ACP 适配器夹具，非一轮量）；④ N36 每工具 token 归属（provider 只按回合报总量）。
+
 ## 四百三十一、本轮追加（执行器，2026-12-16 20:5x–21:1x）—— 打包冒烟的启动读数也接上同步 `[startup-step]` 标记：卡死的打包启动不再与「没起来」同形
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

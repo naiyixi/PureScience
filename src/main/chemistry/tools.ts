@@ -13,6 +13,7 @@ import { promisify } from 'node:util'
 
 import type {
   ChemDescriptors,
+  ChemFingerprint,
   ChemSimilarityResult,
   ChemSubstructureResult,
   ChemToolError
@@ -25,7 +26,7 @@ const execFileAsync = promisify(execFile)
 const CHEM_SCRIPT = String.raw`
 import json, sys
 from rdkit import Chem, RDLogger
-from rdkit.Chem import Crippen, DataStructs, Descriptors, rdMolDescriptors, rdFingerprintGenerator
+from rdkit.Chem import Crippen, DataStructs, Descriptors, MACCSkeys, rdMolDescriptors, rdFingerprintGenerator
 
 RDLogger.DisableLog('rdApp.*')
 
@@ -56,11 +57,22 @@ def substructure(smiles, smarts):
     matches = mol.GetSubstructMatches(pattern, uniquify=True)
     return {'matchCount': len(matches), 'matches': [list(match) for match in matches[:20]]}
 
-def similarity(smilesA, smilesB):
-    generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
-    fpA = generator.GetFingerprint(_mol(smilesA))
-    fpB = generator.GetFingerprint(_mol(smilesB))
-    return {'tanimoto': round(DataStructs.TanimotoSimilarity(fpA, fpB), 6)}
+def similarity(smilesA, smilesB, fingerprint='morgan'):
+    molA, molB = _mol(smilesA), _mol(smilesB)
+    if fingerprint == 'morgan':
+        generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+        fpA, fpB = generator.GetFingerprint(molA), generator.GetFingerprint(molB)
+    elif fingerprint == 'maccs':
+        fpA, fpB = MACCSkeys.GenMACCSKeys(molA), MACCSkeys.GenMACCSKeys(molB)
+    else:
+        raise ValueError('unknown fingerprint: ' + repr(fingerprint))
+    return {
+        'fingerprint': fingerprint,
+        'bits': fpA.GetNumBits(),
+        'tanimoto': round(DataStructs.TanimotoSimilarity(fpA, fpB), 6),
+        'dice': round(DataStructs.DiceSimilarity(fpA, fpB), 6),
+        'cosine': round(DataStructs.CosineSimilarity(fpA, fpB), 6),
+    }
 
 request = json.loads(sys.stdin.read())
 try:
@@ -134,7 +146,7 @@ export const resetChemPythonCache = (): void => {
 type ChemRequest =
   | { op: 'descriptors'; smiles: string }
   | { op: 'substructure'; smiles: string; smarts: string }
-  | { op: 'similarity'; smilesA: string; smilesB: string }
+  | { op: 'similarity'; smilesA: string; smilesB: string; fingerprint?: ChemFingerprint }
 
 type ChemResponse = { ok: true; result: unknown } | { ok: false; error: string }
 
@@ -216,8 +228,17 @@ export const computeSubstructure = async (
 export const computeSimilarity = async (
   smilesA: string,
   smilesB: string,
-  pythonPath?: string
+  pythonPath?: string,
+  fingerprint?: ChemFingerprint
 ): Promise<ChemSimilarityResult | ChemToolError> => {
-  const response = await runRequest({ op: 'similarity', smilesA, smilesB }, pythonPath)
+  const response = await runRequest(
+    {
+      op: 'similarity',
+      smilesA,
+      smilesB,
+      ...(fingerprint === undefined ? {} : { fingerprint })
+    },
+    pythonPath
+  )
   return response.ok ? (response.result as ChemSimilarityResult) : { error: response.error }
 }

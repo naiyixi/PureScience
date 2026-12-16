@@ -123,10 +123,11 @@
       "verdict": "narrowed",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-16",
-      "note": "本版界面开关已落（053fbb919，设置 → 工具，关掉即不给新会话挂服务器；真窗口 `tools-switch.spec.ts` 1 passed）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0），HTTP 传输只有 parity 级证据；仍缺：开关粒度只有整机（没有按项目/按会话关）；ChemCrow 本体未接、相似度只有 Morgan/Tanimoto 一种口径。",
+      "note": "本版界面开关已落（053fbb919，设置 → 工具，关掉即不给新会话挂服务器；真窗口 `tools-switch.spec.ts` 1 passed）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0），HTTP 传输只有 parity 级证据；相似度三种度量（Tanimoto / Dice / 余弦）同出一对指纹，指纹可选 Morgan(r=2, 2048) 或 MACCS keys（真进程 roundtrip PASS：morgan 0.448276 / 0.619048 / 0.625463，maccs 0.73913 / 0.85 / 0.851064）；仍缺：开关粒度只有整机（没有按项目/按会话关）；ChemCrow 本体未接。",
       "evidence": [
         "path:docs/evidence/2026-12-12-chemistry-tools-switch.md",
-        "path:docs/evidence/2026-12-11-chemistry-mcp.md"
+        "path:docs/evidence/2026-12-11-chemistry-mcp.md",
+        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md"
       ]
     },
     {
