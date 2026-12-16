@@ -5,19 +5,6 @@
   "rule": "范围 = 能力台账里状态为 partial / missing 的全部条目，一条不多一条不少。每版发布前逐条复核：未变要有说明，收窄要写缺口怎么变小，已修要给出提交并同时把能力台账改为 verified。同一版 CHANGELOG 的「已知限制复核」块必须逐条相同 —— 发布页正文由 CHANGELOG 生成，所以这一条同时保证页面与 CHANGELOG 一致。",
   "items": [
     {
-      "id": "N6",
-      "limitation": "最小工具集：`fetch` / `verify` 已有真窗口读数，但缺与四个外部后端工具面等价的对照矩阵",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.1",
-      "reviewedOn": "2026-12-16",
-      "note": "本版把权限三档接到生产路径（`permissionTierFor` → `createScopedWorkspaceGate(cwd, { tier, approvals })`，真窗口读数见 `docs/evidence/2026-12-10-builtin-permission-tier.md`）；`fetch`（d03bf3d7a）与 `verify`（e0895f3f6）的真窗口读数仍在；仍欠与四个外部后端工具面等价的对照矩阵。",
-      "evidence": [
-        "path:docs/evidence/2026-12-10-builtin-permission-tier.md",
-        "path:docs/evidence/2026-12-09-builtin-fetch.md",
-        "path:docs/evidence/2026-12-09-builtin-verify-declared-check.md"
-      ]
-    },
-    {
       "id": "N8",
       "limitation": "内置回合的计划审批只接了 Session Plan（`PlanReviewBoard` 未接线，且只在 macOS 有读数）",
       "verdict": "narrowed",

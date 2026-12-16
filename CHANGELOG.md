@@ -31,10 +31,9 @@
 
 ### 已知限制复核（v3.2.1 · 2026-12-16）
 
-> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 12 条未验收项，逐条见 `docs/known-limitations.json`。
-> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark 已并入已验收，随复核同笔改台账）；3 条未变、9 条收窄。
+> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 11 条未验收项，逐条见 `docs/known-limitations.json`。
+> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark、N6 最小工具集已并入已验收，随复核改台账）；3 条未变、8 条收窄。
 
-- N6：收窄 —— 本版把权限三档接到生产路径（`permissionTierFor` → `createScopedWorkspaceGate(cwd, { tier, approvals })`，真窗口读数见 `docs/evidence/2026-12-10-builtin-permission-tier.md`）；`fetch`（d03bf3d7a）与 `verify`（e0895f3f6）的真窗口读数仍在；仍欠与四个外部后端工具面等价的对照矩阵。
 - N8：收窄 —— 本版：三档权限门在生产路径生效并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问）；内置回合接上同一条 Session Plan（`generate_plan` / `update_step_status`，`builtin-agent-plan.spec.ts` 10 passed / 2.9 m：批准、拒绝、打字反馈提修订、修订被批准、修订再被拒绝、blocked/skipped 收尾、终态重复记账），并修掉「被拒绝的回合结束后发送键锁死」的快照竞态（`runtime.ts` 的 `emitState` 移到 `release` 之后；批准前先 `flushSessionPersistence`）；仍未覆盖：`PlanReviewBoard`（工具调用级计划板）没有生产调用方、只有 macOS 读数。
 - N10：未变 —— 本版没有动它：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；与四个外部后端互切的矩阵仍未测。
 - N16：收窄 —— 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。

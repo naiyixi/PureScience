@@ -1,3 +1,71 @@
+## 四百二十九、本轮追加（执行器，2026-12-16 11:4x–12:1x）—— N6 的最后一格缺口：四个外部后端实际发出的工具面对照矩阵
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个会话在制路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮 `80de9767f`，领先 `origin/main` `8a24066d2` 28 笔）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上一轮
+  §四百二十八 §四 5 的第一个候选（N6「与四个外部后端工具面的对照矩阵」）。上一轮记事本里的「fetch 工具未实现」
+  已过期：`fetch` 在 `src/main/agent-runtime/tools.ts:843`，真窗口读数在 `docs/evidence/2026-12-09-builtin-fetch.md`。
+- 推送仍被 `approvals.cron_mode: deny` 拦（BLOCKED，未改配置、未绕路）。
+
+### 一 读数怎么取的
+
+本机起一个只记录、只回最小成功响应的 mock 模型端点；四家 CLI（空 `HOME`、无 MCP、无插件）分别指向它跑
+`"reply ok"`，从**请求体的 `tools` 数组**取各家真正发给模型的工具面（版本：Claude Code 2.1.206 / Codex CLI
+0.139.0 / OpenCode 1.19.3 / CodeBuddy 2.179.2）。内置运行时从 `src/main/agent-runtime/tools.ts` 的 `name:` 字面量取
+（10 个固定 + 3 个条件注册：`generate_image` / `generate_plan` / `update_step_status`）。
+
+| 后端 | 实际发出的条目 |
+| --- | --- |
+| Claude Code 2.1.206 | **25** 条（`Agent` `Bash` `CronCreate` `CronDelete` `CronList` `DesignSync` `Edit` `EnterWorktree` `ExitWorktree` `NotebookEdit` `Read` `ReportFindings` `ScheduleWakeup` `SendMessage` `Skill` `TaskCreate` `TaskGet` `TaskList` `TaskOutput` `TaskStop` `TaskUpdate` `WebFetch` `WebSearch` `Workflow` `Write`） |
+| Codex CLI 0.139.0 | **10** 条（`exec_command` `write_stdin` `update_plan` `request_user_input` `view_image` `namespace multi_agent_v1 {5}` `get_goal` `create_goal` `update_goal` `web_search`） |
+| OpenCode 1.19.3 | **10** 条（`bash` `edit` `glob` `grep` `read` `skill` `task` `todowrite` `webfetch` `write`；`debug agent build` 另列 `invalid/question/websearch` 但本次未外发） |
+| CodeBuddy 2.179.2 | **23** 条（`Read` `Write` `Edit` `Bash` `Glob` `Grep` `EnterPlanMode` `ExitPlanMode` `TaskCreate` `TaskGet` `TaskUpdate` `WebFetch` `WebSearch` `TaskStop` `TaskOutput` `DeferExecuteTool` `SendMessage` `ViewImage` `WaitForMcpServers` `Agent` `TaskList` `Skill` `ToolSearch`） |
+
+两处原样观察：Claude Code 2.1.206 的这次请求里没有 `Glob`/`Grep`/`MultiEdit`；Codex CLI 0.139.0 的 `tools`
+数组里没有 `apply_patch`，但同请求 `instructions` 五处写用它（载体未查明，具名缺口）。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `docs/evidence/2026-12-16-agent-tool-surface-matrix.md`（新） | 方法、四家逐字工具面、与内置逐项对照表、结论与六条具名边界 |
+| `docs/capability-ledger.json` | N6 → `verified`（gap → null，evidence 增矩阵文件，repro 增一条 offline 查矩阵里 `namespace multi_agent_v1 {`）；counts = **25 / 11 / 0** |
+| `docs/capability-ledger.md` | §1 三行合计（25 / 11 / 0）与对外口径；§2 标题 25 并插入 N6 行；§3 标题 11 并删 N6 行；§5 第 1 条改写、新增第 10 条（矩阵的 ✅ 覆盖什么、不覆盖什么） |
+| `docs/known-limitations.json` | 删 N6 一行 → **11 条**（3 未变 / 8 收窄 / 0 已修） |
+| `docs/known-limitations.md` | 头部 11 条与移出名单（N5/N6/N9/N13/N31）、删 N6 表行、合计 11 条 —— 3 未变 · 8 收窄 · 0 已修 |
+| `CHANGELOG.md` | v3.2.1 复核块导语改 11 条 / 8 收窄、删 N6 行（v3.2.0 与更早的块不动） |
+| `scripts/ci/known-limitations.test.ts` | 夹具默认 id 从写死 `N6` 改为读台账第一条仍在册的 id（N6 移出后夹具会抛「no longer has N6」） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1212`）
+
+| 环 | 读数 |
+| --- | --- |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | **exit 0** —— `3 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed and stated in CHANGELOG` |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` | **2 files / 28 passed** |
+| `node scripts/ci/capability-ledger-repros.mjs --id N6` | 4 offline 全 `ok`（含新增的矩阵条目）、1 window skip |
+| `node scripts/check-readme-sync.mjs` | exit 0 |
+| `bash scripts/pre-push-checks.sh` | EXIT=0（含 71 文件 lint） |
+| `npx eslint --no-cache scripts/ci/known-limitations.test.ts` | exit 0 |
+| `npm run typecheck:node` / `typecheck:web`（`NODE_OPTIONS=--max-old-space-size=8192`） | **0 / 0** |
+
+### 四 边界与下一轮第一步
+
+1. **N6 的 ✅ 只证明最小七件有对应能力**（且各有真窗口读数），不证明五方工具面「一样」：内置独有
+   `undo` / `verify` / `repo_map`；外部独有网页搜索、子代理、任务清单工具化 CRUD、计划模式进出、图像查看、
+   Notebook 编辑等 —— 矩阵里逐项具名，是否补属另外的能力决定，不折算进 N6。
+2. **矩阵只覆盖「四个外部后端」**（claude-code / codex / opencode / codebuddy）；11 月后接入的 `hermes`、
+   `deepseek-harness` 未测；抓的是默认非 ACP 会话、空 `HOME`、无 MCP 的工具面，应用通过 ACP 挂的自家 MCP
+   服务器不在比较里；工具名与版本绑定。
+3. **v3.2.1 的 Release 页正文仍嵌旧块**（且推送被拦）：推上去后照旧跑
+   `node scripts/release-notes.mjs 3.2.1 --certification RELEASE-CERTIFICATION.json --apply` 重生成并回读字节数；
+   页面届时是 11 条复核块。
+4. **29 笔仍未推**：`HUSKY=0 git push origin HEAD:main` 被 `approvals.cron_mode: deny` 拦（BLOCKED）。推完按
+   40 位 SHA 读 `Nightly` + `Windows Full Test`。
+5. 下一轮候选：N10「四后端互切互不回归的矩阵读数」（真窗口逐后端切一次，需各后端凭据，能取到几家写几家、
+   取不到具名）；或 `docs/known-limitations` 里 N10 以外的部分收窄项。
+
 ## 四百二十八、本轮追加（执行器，2026-12-16 09:4x–10:1x）—— v3.2.1 的已知限制复核块与能力台账对不上：改成同一份 12 条，N30/N32 由「未做」上移到「部分」，N31 随复核同笔翻 ✅
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

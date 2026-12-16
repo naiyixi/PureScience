@@ -10,15 +10,14 @@
 > **已修**（必须给出提交，并把能力台账同时改成 ✅ —— 修了却让台账继续写「部分」是矛盾，不是修）。
 > 同一版 CHANGELOG 里的「已知限制复核」块必须逐条一致；发布页正文由 CHANGELOG 生成，所以这一条
 > 同时保证页面与 CHANGELOG 说同一件事。
-> 本轮复核：**v3.2.1 · 2026-12-16**，针对 v3.2.0 之后的 main。范围 = 能力台账里 12 条未验收项，
+> 本轮复核：**v3.2.1 · 2026-12-16**，针对 v3.2.0 之后的 main。范围 = 能力台账里 11 条未验收项，
 > 逐条见 `docs/known-limitations.json`。v3.1.1 的补记与 v3.2.0 的复核分别记在 CHANGELOG 对应版本的「已知限制复核」块里；
-> 已验收的 N5、N9、N13、N31 已按规则移出，下表是 12 条。
+> 已验收的 N5、N6、N9、N13、N31 已按规则移出，下表是 11 条。
 
 ## 一、本轮复核
 
 | id | 已知限制 | 结论 | 这次看到什么 |
 | --- | --- | --- | --- |
-| N6 | 最小工具集：`fetch` / `verify` 已有真窗口读数，但缺与四个外部后端工具面等价的对照矩阵 | 收窄 | 本版把权限三档接到生产路径（`permissionTierFor` → `createScopedWorkspaceGate(cwd, { tier, approvals })`，真窗口读数见 `docs/evidence/2026-12-10-builtin-permission-tier.md`）；`fetch`（d03bf3d7a）与 `verify`（e0895f3f6）的真窗口读数仍在；仍欠与四个外部后端工具面等价的对照矩阵。 |
 | N8 | 内置回合的计划审批只接了 Session Plan（`PlanReviewBoard` 未接线，且只在 macOS 有读数） | 收窄 | 本版：三档权限门在生产路径生效并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问）；内置回合接上同一条 Session Plan（`generate_plan` / `update_step_status`，`builtin-agent-plan.spec.ts` 10 passed / 2.9 m：批准、拒绝、打字反馈提修订、修订被批准、修订再被拒绝、blocked/skipped 收尾、终态重复记账），并修掉「被拒绝的回合结束后发送键锁死」的快照竞态（`runtime.ts` 的 `emitState` 移到 `release` 之后；批准前先 `flushSessionPersistence`）；仍未覆盖：`PlanReviewBoard`（工具调用级计划板）没有生产调用方、只有 macOS 读数。 |
 | N10 | 内建运行时的灰度开关：只剩与四个外部后端互切互不回归的矩阵读数 | 未变 | 本版没有动它：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；与四个外部后端互切的矩阵仍未测。 |
 | N16 | 复现分级不落 Prisma 列（落版本旁衍生文件 `reproduction-grade.json`），R3 永不可达 | 收窄 | 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。 |
@@ -31,7 +30,7 @@
 | N35 | 化学工具：HTTP 传输只有 parity 级证据、开关粒度是整机（没有按项目/按会话关） | 收窄 | 本版界面开关已落（053fbb919，设置 → 工具，关掉即不给新会话挂服务器；真窗口 `tools-switch.spec.ts` 1 passed）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0），HTTP 传输只有 parity 级证据；仍缺：开关粒度只有整机（没有按项目/按会话关）；ChemCrow 本体未接、相似度只有 Morgan/Tanimoto 一种口径。 |
 | N36 | 工具维度记账：每工具 token 归属未做、只覆盖活动已进会话图的回合、无时间序列 | 收窄 | 本版：内置工具事件把 `providerToolName` 写成工具自己的名字（旧值 `purebio` 让内置工具在工具表里全塌成一行，741d7cd19），真窗口 `builtin-agent-tool-usage.spec.ts` 1 passed：持久会话图两条 `providerToolName` = `write` / `read`，Settings → Token usage 表每工具一行（`read` 1 / `write` 1）且无 `purebio` 行；仍缺：每工具 token 归属（provider 只按回合报总量）、只覆盖活动已进入会话图的回合（老会话与不落活动的后端不进表）、无时间序列。 |
 
-合计：**12 条** —— 3 未变 · 9 收窄 · 0 已修。本表只列仍未验收的条目（N5、N9、N13、N31 已验收移出，能力台账同时是 ✅）。
+合计：**11 条** —— 3 未变 · 8 收窄 · 0 已修。本表只列仍未验收的条目（N5、N6、N9、N13、N31 已验收移出，能力台账同时是 ✅）。
 
 ## 二、这一栏不做什么
 

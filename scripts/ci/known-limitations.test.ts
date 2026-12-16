@@ -124,7 +124,10 @@ describe('the shipped review ledger', () => {
 describe('reviewLimitations refuses a release that has not reviewed its limitations', () => {
   // Fixtures patch a row by id, never by position: the ledger drops a row as soon as that capability
   // is verified, and a positional fixture would then quietly start patching a different limitation.
-  const withItem = (patch: Record<string, unknown>, id = 'N6'): Ledger => {
+  // Pick whatever the ledger still lists as partial/missing: a hard-coded id goes stale the day that
+  // capability is verified and then every fixture here throws instead of testing the rule.
+  const fixtureId = (): string => limitations().items[0]?.id ?? ''
+  const withItem = (patch: Record<string, unknown>, id = fixtureId()): Ledger => {
     const ledger = limitations()
     const index = ledger.items.findIndex((item) => item.id === id)
     if (index < 0) throw new Error(`the review ledger no longer has ${id} — pick a partial one`)
@@ -137,14 +140,14 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
     const result = judge({ limitations: withItem({ reviewedAt: '3.1.0' }) })
     expect(result.ok).toBe(false)
     expect(result.errors.join('\n')).toContain(
-      `N6 was reviewed at v3.1.0, not v${releaseVersion()}`
+      `${fixtureId()} was reviewed at v3.1.0, not v${releaseVersion()}`
     )
   })
 
   it('refuses an `已修` with no commit, and one whose commit is not on this tree', () => {
     const missing = judge({ limitations: withItem({ verdict: 'fixed', verified: true }) })
     expect(missing.errors.join('\n')).toContain(
-      'N6 is fixed without naming the commit that fixed it'
+      `${fixtureId()} is fixed without naming the commit that fixed it`
     )
     const offTree = judge({
       limitations: withItem({ verdict: 'fixed', fixedBy: { commit: 'deadbee' } }),
