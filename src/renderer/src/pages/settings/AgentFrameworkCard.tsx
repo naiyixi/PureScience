@@ -24,6 +24,9 @@ type AgentFrameworkCardProps = {
   description: React.ReactNode
   // Preflight-passed runtimes are selectable and sit in the Installed group.
   ready: boolean
+  // Selectable is a separate question from ready: a bundled runtime (the built-in agent) is never
+  // "not installed", its card just starts switched off, and it still has to be clickable to be turned on.
+  selectable?: boolean
   // The selected runtime failed the full environment check, even if detection found no path.
   needsRepair: boolean
   // Detected version, rendered as a muted `vX.Y.Z` right after the name.
@@ -87,6 +90,7 @@ const AgentFrameworkCard = ({
   name,
   description,
   ready,
+  selectable,
   needsRepair,
   version,
   nativeVersion,
@@ -121,9 +125,10 @@ const AgentFrameworkCard = ({
   const found = Boolean(path)
   const repair = needsRepair || found
   const canRequestRepair = !ready && repair && Boolean(onRepairRequired)
+  const canSelect = selectable ?? ready
   const activateCard = selectDisabled
     ? undefined
-    : ready
+    : canSelect
       ? onSelect
       : canRequestRepair
         ? onRepairRequired
@@ -149,13 +154,13 @@ const AgentFrameworkCard = ({
 
   return (
     <Card
-      role={ready ? 'radio' : canRequestRepair ? 'button' : undefined}
-      aria-checked={ready ? active : undefined}
+      role={canSelect ? 'radio' : canRequestRepair ? 'button' : undefined}
+      aria-checked={canSelect ? active : undefined}
       aria-label={
-        ready ? `Use ${name}` : canRequestRepair ? `Repair required for ${name}` : undefined
+        canSelect ? `Use ${name}` : canRequestRepair ? `Repair required for ${name}` : undefined
       }
-      aria-disabled={(ready || canRequestRepair) && selectDisabled ? true : undefined}
-      tabIndex={ready || canRequestRepair ? 0 : undefined}
+      aria-disabled={(canSelect || canRequestRepair) && selectDisabled ? true : undefined}
+      tabIndex={canSelect || canRequestRepair ? 0 : undefined}
       onClick={activateCard}
       onKeyDown={
         activateCard
@@ -174,11 +179,11 @@ const AgentFrameworkCard = ({
       }
       className={cn(
         'gap-0 rounded-lg py-0',
-        (ready || canRequestRepair) && 'cursor-pointer transition-colors',
+        (canSelect || canRequestRepair) && 'cursor-pointer transition-colors',
         // Unselected-but-selectable cards fill with a faint wash on hover to advertise the
         // whole-card click target; the active card keeps its primary tint instead.
-        ((ready && !active) || canRequestRepair) && 'hover:bg-muted/60',
-        (ready || canRequestRepair) && selectDisabled && 'pointer-events-none opacity-60',
+        ((canSelect && !active) || canRequestRepair) && 'hover:bg-muted/60',
+        (canSelect || canRequestRepair) && selectDisabled && 'pointer-events-none opacity-60',
         // Active gets the strongest treatment (primary ring + faint tint); a not-installed card
         // recedes with a dashed "placeholder" outline so the two groups read differently at a glance.
         ready && active && 'bg-primary/[0.04] ring-1 ring-primary',

@@ -1230,6 +1230,14 @@ if (process.argv.includes('--version')) {
 } else {
   let nextMessageId = 1
   let nextSessionId = 1
+  // One app run can spawn several fake-agent processes (one per backend binary, and again after a
+  // restart). Each process restarts the counter at 1, so a second process would hand out the same
+  // session id the app already persisted and overwrite that session document. Specs that want
+  // per-process ids opt in; every spec reading the literal `e2e-session-1` keeps the old shape.
+  const sessionIdPrefix =
+    process.env.PURESCIENCE_E2E_UNIQUE_SESSION_IDS === '1'
+      ? `e2e-session-${process.pid}-`
+      : 'e2e-session-'
 
   const app = acp
     .agent({ name: 'purescience-e2e-agent' })
@@ -1246,7 +1254,7 @@ if (process.argv.includes('--version')) {
     })
     .onRequest(acp.methods.agent.authenticate, () => ({}))
     .onRequest(acp.methods.agent.session.new, (context) => {
-      const sessionId = `e2e-session-${nextSessionId++}`
+      const sessionId = `${sessionIdPrefix}${nextSessionId++}`
       sessionRoutes.set(sessionId, {
         cwd: context.params.cwd,
         mcpServers: context.params.mcpServers ?? []

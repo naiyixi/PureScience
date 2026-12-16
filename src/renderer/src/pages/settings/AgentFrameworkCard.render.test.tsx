@@ -154,6 +154,17 @@ describe('AgentFrameworkCard', () => {
     expect(container.textContent).toContain('Install Claude Agent below.')
   })
 
+  it('keeps a not-ready selectable card clickable, so a bundled runtime can be switched on from it', () => {
+    const onSelect = vi.fn()
+    renderCard({ ready: false, selectable: true, name: 'PureBio-agent (built-in)', onSelect })
+
+    const radio = container.querySelector<HTMLElement>('[role="radio"]')
+    expect(radio?.getAttribute('aria-label')).toBe('Use PureBio-agent (built-in)')
+    expect(radio?.getAttribute('aria-checked')).toBe('false')
+    act(() => radio?.click())
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     ['App-managed download', 'managed'],
     ['npm (global install)', 'npm'],

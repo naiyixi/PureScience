@@ -367,6 +367,7 @@ const AgentPanel = ({
     icon: React.ReactNode
     description: string
     ready: boolean
+    selectable?: boolean
     version?: string
     // Two-piece runtimes (Codex) report both halves; single-binary runtimes leave these unset.
     nativeVersion?: string
@@ -403,7 +404,9 @@ const AgentPanel = ({
       icon: <AgentFrameworkIcon frameworkId="builtin" size={24} />,
       description: t('settings.agentBuiltinRuntimeDesc'),
       // Ready only when the switch is on: off is a real state the grouping can show, not a fake install.
+      // Selectable either way: off is the state the user turns on from this very card.
       ready: builtinAgent.enabled,
+      selectable: true,
       sourceLabel: t('settings.agentBuiltinBundled'),
       sourceUrl: 'https://purescience.work',
       notReadyHint: t('settings.agentBuiltinRuntimeOffHint'),
@@ -661,6 +664,7 @@ const AgentPanel = ({
         name={card.name}
         description={card.description}
         ready={card.ready}
+        selectable={card.selectable}
         needsRepair={acpFrameworkId ? cardNeedsRepair(card) : false}
         version={card.version}
         nativeVersion={card.nativeVersion}

@@ -244,7 +244,12 @@ const launchEnvironment = (
     for (const key of Object.keys(environment)) {
       if (key.toLowerCase() === 'path') delete environment[key]
     }
-    environment.PURESCIENCE_AGENT_FRAMEWORK = 'opencode'
+    // The suite-wide opencode override exists so a spec never depends on which runtime the machine
+    // happens to have installed. Specs that switch frameworks through Settings need the stored
+    // selection to win instead — they opt out with PURESCIENCE_E2E_FRAMEWORK_OVERRIDE=0.
+    if (environment.PURESCIENCE_E2E_FRAMEWORK_OVERRIDE !== '0') {
+      environment.PURESCIENCE_AGENT_FRAMEWORK = 'opencode'
+    }
     environment.PATH = `${fakeAgentBinRoot}${delimiter}${inheritedPath ?? ''}`
   }
   return environment
@@ -311,23 +316,34 @@ const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")
 
 const writeFakeAgentLauncher = async (binRoot: string): Promise<void> => {
   await mkdir(binRoot, { recursive: true })
+  // A spec that switches between external backends needs more than one fake binary to exist on PATH.
+  // Opt-in (default stays opencode-only) so every existing spec sees the same environment it did
+  // before and codebuddy detection never changes an unrelated run's settings snapshot.
+  const commands = [
+    'opencode',
+    ...(process.env.PURESCIENCE_E2E_FAKE_CODEBUDDY === '1' ? ['codebuddy'] : [])
+  ]
 
   if (process.platform === 'win32') {
-    await writeFile(
-      join(binRoot, 'opencode.cmd'),
-      `@echo off\r\n"${process.execPath}" "${FAKE_AGENT_PATH}" %*\r\n`,
-      'utf8'
-    )
+    for (const command of commands) {
+      await writeFile(
+        join(binRoot, `${command}.cmd`),
+        `@echo off\r\n"${process.execPath}" "${FAKE_AGENT_PATH}" %*\r\n`,
+        'utf8'
+      )
+    }
     return
   }
 
-  const launcher = join(binRoot, 'opencode')
-  await writeFile(
-    launcher,
-    `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(FAKE_AGENT_PATH)} "$@"\n`,
-    'utf8'
-  )
-  await chmod(launcher, 0o755)
+  for (const command of commands) {
+    const launcher = join(binRoot, command)
+    await writeFile(
+      launcher,
+      `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(FAKE_AGENT_PATH)} "$@"\n`,
+      'utf8'
+    )
+    await chmod(launcher, 0o755)
+  }
 }
 
 const writeFakeRemoteItCommands = async (root: string): Promise<void> => {
