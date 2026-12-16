@@ -15,8 +15,10 @@ import {
   describeSmokeFailure,
   describeSignatureReading,
   describeStartupPhases,
+  describeStartupSteps,
   describeStartupTimeout,
   extractStartupPhases,
+  extractStartupSteps,
   findAppBundle,
   findArtifact,
   packagedLaunchArguments,
@@ -241,6 +243,50 @@ describe('macOS package smoke', () => {
     expect(describeStartupPhases('nothing but noise')).toBe(
       'none — the app never reported a startup phase'
     )
+  })
+
+  // A launch whose main thread stops in a native call never drains the async log stream, so the phase
+  // blocks stay in the queue while the app's synchronous `[startup-step]` markers are already on stdout
+  // (src/main/diagnostics/startup-step.ts). Reporting only the phases called that launch "never reported a
+  // startup phase" even though its last step was in the very same output — the failure now names it.
+  it('names the synchronous startup step when the log stream never flushed', () => {
+    const steps = [
+      '[startup-step] window-creation-start at 2026-11-26T05:12:30.100Z',
+      '[startup-step] window-created at 2026-11-26T05:12:30.480Z',
+      '[startup-step] tray-call-start at 2026-11-26T05:12:30.512Z'
+    ].join('\n')
+    const message = describeStartupTimeout({
+      label: 'DMG-mounted bundle zerolink-purescience-2.33.12-mac-arm64.dmg',
+      elapsedMs: 90_000,
+      timeoutMs: 240_000,
+      stallMs: 90_000,
+      criterion: 'stall',
+      processState: { status: 'running', pid: 4101 },
+      output: steps
+    })
+
+    // The phase line still says none — that is true of this output, and the step line is what carries
+    // the reading instead of leaving the reader with a bare "never reported".
+    expect(message).toContain('- startup phases: none — the app never reported a startup phase')
+    expect(message).toContain(
+      "- startup steps: 3 reported, last 'tray-call-start' at 2026-11-26T05:12:30.512Z ⇒ " +
+        'window-creation-start → window-created → tray-call-start'
+    )
+    expect(describeStartupSteps('nothing but noise')).toBe(
+      'none — the app wrote no synchronous startup-step marker'
+    )
+    // Only the app's own line shape counts: a step without its timestamp, a case-folded name, and a
+    // marker quoted inside prose are not steps.
+    expect(
+      extractStartupSteps(
+        [
+          '[startup-step] at 2026-11-27T00:11:03.000Z',
+          'note: [startup-step] explained in the module comment',
+          '[startup-step] Tray-Created at 2026-11-27T00:11:04.000Z',
+          '[startup-step] tray-created at 2026-11-27T00:11:04.100Z'
+        ].join('\n')
+      )
+    ).toEqual([{ name: 'tray-created', at: '2026-11-27T00:11:04.100Z' }])
   })
 
   // Two consecutive x64 runs died at the same 60 s limit with the tail ending on `electron-ready` and

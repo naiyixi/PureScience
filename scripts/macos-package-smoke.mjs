@@ -142,6 +142,39 @@ const describeStartupPhases = (output) => {
   }`
 }
 
+// The app writes a second startup record synchronously to fd 1: `[startup-step] <name> at <iso>` (see
+// src/main/diagnostics/startup-step.ts). The phase timeline above only leaves the process through the
+// ordinary async log stream, so a main thread stopped in a native call never flushes it — which is the
+// very case those markers exist for. Reading only phases therefore told a wedged launch "none — the app
+// never reported a startup phase" while its last synchronous step sat in the same output.
+// The step names are the app module's closed vocabulary; a line that only quotes the marker, or has no
+// timestamp, is not a step and is skipped rather than counted.
+const STARTUP_STEP_LINE = /^\[startup-step\] ([a-z-]+) at (.+)$/
+const MAX_STEPS_NAMED = 6
+
+const extractStartupSteps = (output) => {
+  const steps = []
+  for (const line of output.split('\n')) {
+    const match = STARTUP_STEP_LINE.exec(line.trim())
+    if (match !== null) steps.push({ name: match[1], at: match[2] })
+  }
+  return steps
+}
+
+const describeStartupSteps = (output) => {
+  const steps = extractStartupSteps(output)
+  if (steps.length === 0) return 'none — the app wrote no synchronous startup-step marker'
+  const last = steps[steps.length - 1]
+  const named = steps
+    .slice(-MAX_STEPS_NAMED)
+    .map((step) => step.name)
+    .join(' → ')
+  const omitted = steps.length - MAX_STEPS_NAMED
+  return `${steps.length} reported, last '${last.name}' at ${last.at} ⇒ ${named}${
+    omitted > 0 ? ` (${omitted} earlier omitted)` : ''
+  }`
+}
+
 // Silence is a reading of its own: when the app last said anything is what separates "still working,
 // just slowly" from "wedged after <phase>". A phase timeline without it can be read either way.
 const describeOutputActivity = (activity) =>
@@ -192,6 +225,7 @@ export const describeStartupTimeout = ({
     `- process: ${describeProcessState(processState)}`,
     `- service announcements: ${announcementSummary}`,
     `- startup phases: ${describeStartupPhases(output)}`,
+    `- startup steps: ${describeStartupSteps(output)}`,
     `- output activity: ${describeOutputActivity(outputActivity)}`,
     `- after the wait tripped: ${describePostTripObservation(postTripObservation, elapsedMs, criterion)}`,
     ...(describeProcessDetail(processDetail) ? [describeProcessDetail(processDetail)] : []),
@@ -389,7 +423,8 @@ export const launchAndProbe = async ({
     // slow, or did the app get slower?) has no baseline on the platforms that did pass.
     console.log(
       `packaged startup (${label}): endpoint announced after ${Date.now() - startedAt} ms; ` +
-        `startup phases: ${describeStartupPhases(output)}`
+        `startup phases: ${describeStartupPhases(output)}; ` +
+        `startup steps: ${describeStartupSteps(output)}`
     )
     const response = await fetch(`${service.endpoint}/api/bootstrap?${service.auth}`, {
       signal: AbortSignal.timeout(PROBE_REQUEST_BUDGET_MS)
@@ -696,7 +731,9 @@ export {
   assertPackagedResources,
   describeSmokeFailure,
   describeStartupPhases,
+  describeStartupSteps,
   extractStartupPhases,
+  extractStartupSteps,
   findAppBundle,
   findArtifact,
   packagedLaunchArguments,

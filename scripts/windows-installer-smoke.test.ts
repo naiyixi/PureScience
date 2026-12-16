@@ -368,4 +368,50 @@ PureScience Web: http://127.0.0.1:52378/?token=iUFHGSACwBz2k1kSJfPixHbclDywVg0Cr
       'Timed out waiting for the process-lock app web service. No startup phase was logged before the wait expired.'
     )
   })
+
+  // The phase block goes through the async log stream; a main thread stopped in a native call never
+  // drains it, while the app's synchronous `[startup-step]` markers have already reached stdout
+  // (src/main/diagnostics/startup-step.ts). A launch that wrote `tray-call-start` and stopped must not
+  // read the same as one that never started.
+  it('names the synchronous startup step when no phase block ever arrived', async () => {
+    let now = 0
+    const tracker = createStartupPhaseTracker(() => now)
+
+    now = 90_000
+    expect(
+      tracker.observe(
+        '[startup-step] window-creation-start at 2026-11-26T05:12:30.100Z\r\n' +
+          '[startup-step] tray-call-start at 2026-11-26T05:12:30.512Z\r\n'
+      )
+    ).toEqual([])
+    expect(tracker.describe()).toBe(
+      'No startup phase was logged before the wait expired. Last synchronous startup step ' +
+        "'tray-call-start' at 2026-11-26T05:12:30.512Z."
+    )
+
+    // Both records together: the phase sentence stays first, the step follows it.
+    now = 91_000
+    tracker.observe("     phase: 'compose-runtime'\n")
+    tracker.observe('[startup-step] tray-created at 2026-11-26T05:12:31.000Z\n')
+    expect(tracker.describe()).toBe(
+      "Startup had reached phase 'compose-runtime' at +91000ms. Last synchronous startup step " +
+        "'tray-created' at 2026-11-26T05:12:31.000Z."
+    )
+
+    // A marker quoted in prose or without its timestamp is not a step.
+    const quoted = createStartupPhaseTracker(() => 0)
+    quoted.observe('note: [startup-step] explained in the module comment\n[startup-step] at T\n')
+    expect(quoted.describe()).toBe('No startup phase was logged before the wait expired.')
+
+    await expect(
+      waitFor(
+        'the installed app web service',
+        async () => undefined,
+        5,
+        () => tracker.describe()
+      )
+    ).rejects.toThrow(
+      "Timed out waiting for the installed app web service. Startup had reached phase 'compose-runtime' at +91000ms. Last synchronous startup step 'tray-created' at 2026-11-26T05:12:31.000Z."
+    )
+  })
 })

@@ -291,6 +291,12 @@ const waitFor = async (description, check, timeoutMs = STARTUP_TIMEOUT_MS, descr
 // The app logs a startup phase as a block: `[main] operation phase {`, then its keys, one of which is
 // `phase: '<name>'`. Only that key is matched, so the timeline stays one line per phase.
 const STARTUP_PHASE_PATTERN = /^\s*phase: '([^']+)'/
+// The app also writes a synchronous startup step to fd 1: `[startup-step] <name> at <iso>` (see
+// src/main/diagnostics/startup-step.ts). The phase block above travels through the async log stream,
+// which a main thread wedged in a native call never drains — the case those markers exist for. Without
+// reading them, a launch that wrote `tray-call-start` and then stopped still failed with "No startup
+// phase was logged", which cannot be told apart from never starting.
+const STARTUP_STEP_PATTERN = /^\[startup-step\] ([a-z-]+) at (.+)$/
 
 // Tracks how far startup got, so an expired wait can name the phase it expired in. A wait that expires
 // with no phase at all is its own reading: the process never reached the first logged phase, which is a
@@ -301,12 +307,18 @@ export const createStartupPhaseTracker = (clock = Date.now) => {
   // next chunk rather than dropped: a missing phase would make the timeout line name the phase before it.
   let pending = ''
   let last
+  let lastStep
   return {
     observe(chunk) {
       const reached = []
       const lines = (pending + String(chunk)).split('\n')
       pending = lines.pop() ?? ''
       for (const line of lines) {
+        const step = STARTUP_STEP_PATTERN.exec(line.trim())
+        if (step !== null) {
+          lastStep = { name: step[1], at: step[2] }
+          continue
+        }
         const name = STARTUP_PHASE_PATTERN.exec(line)?.[1]
         if (!name) continue
         last = { name, elapsedMs: clock() - launchedAt }
@@ -315,9 +327,14 @@ export const createStartupPhaseTracker = (clock = Date.now) => {
       return reached
     },
     describe() {
-      return last
+      const phase = last
         ? `Startup had reached phase '${last.name}' at +${last.elapsedMs}ms.`
         : 'No startup phase was logged before the wait expired.'
+      // Appended only when a step marker was actually read, so the two sentences that existed before
+      // this reading stay exactly as they were for a launch that wrote none.
+      return lastStep
+        ? `${phase} Last synchronous startup step '${lastStep.name}' at ${lastStep.at}.`
+        : phase
     }
   }
 }
