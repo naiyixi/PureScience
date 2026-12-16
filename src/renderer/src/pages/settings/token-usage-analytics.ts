@@ -126,11 +126,18 @@ const addLocalDays = (timestamp: number, days: number): number => {
   return date.getTime()
 }
 
-const localDateKey = (timestamp: number): string => {
+export const localDateKey = (timestamp: number): string => {
   const date = new Date(timestamp)
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
+}
+
+// The same 30 local days the daily heatmap plots, oldest first. Shared so a per-tool daily series
+// lands on the same day axis as the heatmap instead of inventing its own window.
+export const recentLocalDayStarts = (now: number, days: number = 30): number[] => {
+  const today = startOfLocalDay(now)
+  return Array.from({ length: days }, (_, index) => addLocalDays(today, index - (days - 1)))
 }
 
 export const periodStart = (now: number, period: TokenUsagePeriod): number => {
@@ -332,10 +339,7 @@ export const buildTokenUsageAnalytics = (
     return timestamp === undefined ? [] : [timestamp]
   })
 
-  const today = startOfLocalDay(now)
-  const last30Days = Array.from({ length: 30 }, (_, index) =>
-    createEmptyDailyPoint(addLocalDays(today, index - 29))
-  )
+  const last30Days = recentLocalDayStarts(now).map(createEmptyDailyPoint)
   const dailyByKey = new Map(last30Days.map((point) => [point.dateKey, point]))
 
   for (const timestamp of sessionCreatedAt) {

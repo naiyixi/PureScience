@@ -3656,6 +3656,8 @@ export const en: Record<ZhKey, string> = {
   'settings.toolUsageColumnMedian': 'Median time',
   'settings.toolUsageColumnSessions': 'Sessions',
   'settings.toolUsageColumnLastUsed': 'Last used',
+  'settings.toolUsageColumnTrend': '30-day trend',
+  'settings.toolUsageTrendSummary': '{total} calls in the last 30 days · peak {peak} on {date}',
   'settings.toolUsageNoCalls': 'No tool calls recorded yet.',
   'settings.toolUsageNoneInPeriod': 'No tool calls in this period.',
   'settings.toolUsageMcpBadge': 'MCP',

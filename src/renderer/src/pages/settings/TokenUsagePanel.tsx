@@ -18,7 +18,11 @@ import {
   type TokenUsageHeatmapMetric,
   type TokenUsagePeriod
 } from './token-usage-analytics'
-import { buildToolUsageAnalytics, formatToolDuration } from './tool-usage-analytics'
+import {
+  buildToolUsageAnalytics,
+  formatToolDuration,
+  type ToolUsageRow
+} from './tool-usage-analytics'
 
 // Hallmark · macrostructure: Stat-Led · theme: application-native · tone: technical / utilitarian
 // Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · contrast: pass (40–41) · slop: pass
@@ -247,6 +251,25 @@ function TokenUsagePanel({
       .replace('{input}', formatNumber(point.inputTokens))
       .replace('{cache}', formatNumber(point.cacheTokens))
       .replace('{output}', formatNumber(point.outputTokens))
+
+  // Per-tool daily series summary: the table cell is a 30-bar sparkline, so the numbers live in its
+  // accessible label / tooltip rather than as 30 separate hover targets per row.
+  const toolTrendSummary = (row: ToolUsageRow): string => {
+    let total = 0
+    let peak = 0
+    let peakDayStart = 0
+    row.dailyCalls.forEach((count, index) => {
+      total += count
+      if (count > peak) {
+        peak = count
+        peakDayStart = analytics.last30Days[index]?.dayStart ?? 0
+      }
+    })
+    return t('settings.toolUsageTrendSummary')
+      .replace('{total}', formatNumber(total))
+      .replace('{peak}', formatNumber(peak))
+      .replace('{date}', peak > 0 ? shortDateFormatter.format(peakDayStart) : '—')
+  }
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -797,7 +820,7 @@ function TokenUsagePanel({
             </div>
           ) : (
             <div className="mt-4 min-w-0 overflow-x-auto" data-slot="tool-usage-list">
-              <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="pb-2 pr-3 font-medium">{t('settings.toolUsageColumnTool')}</th>
@@ -816,47 +839,84 @@ function TokenUsagePanel({
                     <th className="pb-2 pr-3 text-right font-medium">
                       {t('settings.toolUsageColumnLastUsed')}
                     </th>
+                    <th className="pb-2 font-medium">{t('settings.toolUsageColumnTrend')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {toolUsage.rows.map((row) => (
-                    <tr
-                      key={row.tool}
-                      data-slot="tool-usage-row"
-                      className="border-b border-border/50 last:border-b-0"
-                    >
-                      <td className="py-2 pr-3 text-foreground">
-                        <span className="break-all">{row.tool}</span>
-                        {row.surface === 'mcp' && row.server ? (
-                          <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
-                            {t('settings.toolUsageMcpBadge')}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-foreground">
-                        {formatNumber(row.calls)}
-                      </td>
-                      <td
-                        className={cn(
-                          'py-2 pr-3 text-right tabular-nums',
-                          row.failed > 0 ? 'text-destructive' : 'text-muted-foreground'
-                        )}
+                  {toolUsage.rows.map((row) => {
+                    const trendPeak = Math.max(0, ...row.dailyCalls)
+                    const trendSummary = toolTrendSummary(row)
+                    return (
+                      <tr
+                        key={row.tool}
+                        data-slot="tool-usage-row"
+                        className="border-b border-border/50 last:border-b-0"
                       >
-                        {row.failed > 0 ? formatNumber(row.failed) : '—'}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
-                        {row.medianDurationMs === undefined
-                          ? '—'
-                          : formatToolDuration(row.medianDurationMs)}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
-                        {formatNumber(row.sessions)}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
-                        {timeFormatter.format(row.lastUsedAt)}
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="py-2 pr-3 text-foreground">
+                          <span className="break-all">{row.tool}</span>
+                          {row.surface === 'mcp' && row.server ? (
+                            <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                              {t('settings.toolUsageMcpBadge')}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-foreground">
+                          {formatNumber(row.calls)}
+                        </td>
+                        <td
+                          className={cn(
+                            'py-2 pr-3 text-right tabular-nums',
+                            row.failed > 0 ? 'text-destructive' : 'text-muted-foreground'
+                          )}
+                        >
+                          {row.failed > 0 ? formatNumber(row.failed) : '—'}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                          {row.medianDurationMs === undefined
+                            ? '—'
+                            : formatToolDuration(row.medianDurationMs)}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                          {formatNumber(row.sessions)}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                          {timeFormatter.format(row.lastUsedAt)}
+                        </td>
+                        <td className="py-2">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div
+                                role="img"
+                                data-slot="tool-usage-trend"
+                                aria-label={trendSummary}
+                                className="flex h-4 items-end gap-px"
+                              >
+                                {row.dailyCalls.map((count, index) => {
+                                  const height =
+                                    count <= 0 || trendPeak <= 0
+                                      ? 2
+                                      : Math.max(2, Math.round((count / trendPeak) * 16))
+                                  return (
+                                    <span
+                                      key={analytics.last30Days[index]?.dateKey ?? index}
+                                      data-slot="tool-usage-trend-bar"
+                                      data-count={count}
+                                      className={cn(
+                                        'w-[3px] shrink-0 rounded-sm',
+                                        count > 0 ? 'bg-primary/75' : 'bg-muted/40'
+                                      )}
+                                      style={{ height: `${height}px` }}
+                                    />
+                                  )
+                                })}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>{trendSummary}</TooltipContent>
+                          </Tooltip>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

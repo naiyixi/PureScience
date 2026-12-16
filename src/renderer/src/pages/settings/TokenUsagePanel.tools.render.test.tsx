@@ -128,6 +128,34 @@ describe('the usage panel tool section', () => {
     expect(row?.textContent).toContain('MCP')
   })
 
+  it('draws a 30-day daily series per tool and summarises it in the accessible label', async () => {
+    const now = Date.now()
+    const today = new Date(now)
+    const middayYesterday = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - 1,
+      12
+    ).getTime()
+    await renderWith([
+      sessionWith([
+        activity('a1', 'shell', 'completed', now - 30_000, now - 29_800),
+        activity('a2', 'shell', 'completed', now - 20_000, now - 19_900),
+        activity('a3', 'shell', 'completed', middayYesterday, middayYesterday + 100)
+      ])
+    ])
+
+    const trend = container.querySelector('[data-slot="tool-usage-trend"]')
+    expect(trend).not.toBeNull()
+    expect(trend?.getAttribute('aria-label')).toContain('3 calls in the last 30 days')
+    expect(trend?.getAttribute('aria-label')).toContain('peak 2')
+    const bars = container.querySelectorAll('[data-slot="tool-usage-trend-bar"]')
+    expect(bars.length).toBe(30)
+    // Today's bar is the last one; yesterday's sits right before it.
+    expect(bars[29].getAttribute('data-count')).toBe('2')
+    expect(bars[28].getAttribute('data-count')).toBe('1')
+  })
+
   it('says why the table is empty instead of showing a bare zero', async () => {
     await renderWith([sessionWith([])])
 

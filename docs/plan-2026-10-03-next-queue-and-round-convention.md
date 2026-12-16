@@ -1,3 +1,60 @@
+## 四百三十四、本轮追加（执行器，2026-12-17 05:4x–）—— 工具表的每工具 30 天逐日调用柱：N36 的「无按工具的时间序列」收口
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 上轮断点先收口：`/tmp/ps-exec-1214` 里 staged 的 20 个文件补提交为 `bc2b83602`（N36 热图 Tool calls 维度），
+  隔离树干净、领先 `origin/main` `1f742ba80` 35 笔；`HUSKY=0 git push origin HEAD:main` 仍被 cron 审批 **BLOCKED**。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`，138 个改动路径）⇒ **一字节没碰**。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上轮
+  §四百三十三 §四 5 ⑤ 自己写下的候选：**每工具 × 每日的矩阵（按工具的时间序列）**。
+- 防重做核对：`git log --oneline --since="3 days ago"` 无 `tool-usage-analytics` 日序列相关改动；`ToolUsageRow`
+  此前只有期间合计与 `lastUsedAt`，没有逐日字段。
+
+### 一 缺口
+
+N36 上一轮收窄到「无按工具的时间序列」：热图有了 30 天逐日**总**调用数，但每工具表每行只有一个期间合计 +
+`lastUsedAt` —— 看不出 `read` 是昨天在用还是三周前在用，也看不出某工具某天突然翻倍。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/token-usage-analytics.ts` | 导出 `localDateKey` 与 `recentLocalDayStarts(now, days = 30)`（热图原有 30 天本地日轴提成共享函数）；`buildTokenUsageAnalytics` 改用它（行为不变，原有 5 例全绿） |
+| `src/renderer/src/pages/settings/tool-usage-analytics.ts` | `ToolUsageRow` 增 `dailyCalls: readonly number[]`（30 项旧→新，无活动为共享冻结零数组）；累加在 **period 过滤之前**，凡 `kind === 'tool'`、`createdAt` 有限、`createdAt <= now` 且落在 `recentLocalDayStarts(now, 30)` 本地日内的 call 就 `+= 1`（与热图同轴同边界，period 只决定列哪些行） |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | 工具表加最后一列「30 天趋势」：每行 30 根 3px 柱（按该行峰值归一化 2–16px，零值 `bg-muted/40`、非零 `bg-primary/75`），`role="img"` 的 `aria-label` 与悬停 `TooltipContent` 同为一串摘要（30 天合计 + 峰值日），每柱带 `data-count`；`min-w-[520px]` → `min-w-[640px]` |
+| `src/renderer/src/i18n/{en,zh,zh-Hant,de,es,fr,ja,ko,ru}.ts` | 9 语新增 `settings.toolUsageColumnTrend` 与 `settings.toolUsageTrendSummary`（`{total}` / `{peak}` / `{date}`），zh ≠ en |
+| `src/renderer/src/pages/settings/tool-usage-analytics.test.ts` | 新增 1 例：固定 `now`/`periodStart`，calls 落今天 ×2 / 昨天 / -29 / -30 / 明天 ⇒ `dailyCalls` 30 项、`[29]=2`、`[28]=1`、`[0]=1`、合计 4，行 `calls` 仍按 period = 2 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx` | 新增 1 例：jsdom 真渲染，趋势格 `aria-label` 含 `3 calls in the last 30 days` 与 `peak 2`，30 根柱，`[29]`/`[28]` `data-count` = 2 / 1 |
+| `docs/evidence/2026-12-17-tool-usage-per-tool-daily-series.md`（新） | 缺口、改法、读数、五条边界 |
+| `docs/known-limitations.{json,md}` / `docs/capability-ledger.{json,md}` / `CHANGELOG.md` | N36：limitation 去掉「无按工具的时间序列」；note / gap 写入本单元与仍缺项；evidence 增新档；台账 §1 部分行 12-17 补「同日再收窄」（counts 仍 25/11/0） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx vitest run src/renderer/src/pages/settings/tool-usage-analytics.test.ts src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx` | **11 passed**（7 + 4） |
+| 同批 `token-usage-analytics` / `TokenUsagePanel.render` / `TokenUsagePanelContainer.render` / `translation-quality` / `languages` | **7 files / 71 passed** |
+| 变异 ① `series[daySlot] += 1` → `+= 0` / ② 面板 `aria-label={trendSummary}` → `""` | ① **2 failed / 9 passed**；② **1 failed / 10 passed**；恢复后 **11 passed** |
+| `npx tsc --noEmit -p tsconfig.node.json --composite false` / `tsconfig.web.json`（`NODE_OPTIONS=--max-old-space-size=8192`） | **exit 0 / exit 0**（日志均 0 行） |
+| `npx eslint --no-cache` 改动源码 + 9 语 i18n | **0 errors / 6 warnings**（6 条均为 HEAD 上既有 prettier 警告；新增 3 条长行已手折为 prettier 形状） |
+| `npx electron-vite build` | **BUILD_EXIT=0**（built in 26.00s） |
+| `scripts/ci/known-limitations.test.ts` / `capability-ledger.test.ts` + `known-limitations.mjs --version 3.2.1` | **28 passed**；`3 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed and stated in CHANGELOG` |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 四 边界与下一轮第一步
+
+1. **没重跑真窗口 e2e**：只改渲染层分析函数 / 工具表列 / 9 语，没有改路由、主进程或通道；新列由 jsdom 渲染测试
+   （真 `<table>` 行、30 根柱、`aria-label` 与 `data-count`）与纯函数单测覆盖，**真窗口里看一眼工具表的读数未取**。
+2. **柱固定 30 个本地日、不随 period 变化**（与热图同口径，列头与注释写明）；跨月对比、按项目/模型拆分、导出 CSV 未做。
+3. **只覆盖 `conversationGraph.activities` 里 `kind === 'tool'` 的活动**（与表内总计同边界）；`limit=20` 截掉的行同无柱。
+4. **每工具 token 归属仍未做**：provider 只按回合报总量，这一条还在 N36 的 gap 里（N36 现只剩两条：token 归属、
+   只覆盖进会话图的活动）。
+5. **推送仍待用户**：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（36 笔，顶本轮提交）→ 按 40 位 SHA 读
+   `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1 --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数。
+6. 下一轮候选：① N35 开关粒度按项目/按会话（要动 prisma + settings，主检出在制，暂缓）；② N8 `PlanReviewBoard` 生产接线；
+   ③ N10 claude-code / codex 互切读数（需各自 ACP 适配器夹具，非一轮量）；④ N36 每工具 token 归属；⑤ 工具表趋势柱随
+   period 联动 / 导出 CSV（低风险，可一轮）。
+
 ## 四百三十三、本轮追加（执行器，2026-12-17 03:38–04:0x）—— 每日活动热图加 «Tool calls» 维度：N36 的「无时间序列」收窄为「无按工具的时间序列」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

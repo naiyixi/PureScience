@@ -2,6 +2,7 @@ import type {
   PersistedChatSession,
   PersistedToolActivity
 } from '../../../../shared/session-persistence'
+import { localDateKey, recentLocalDayStarts } from './token-usage-analytics'
 
 // Tool-level accounting, derived from what the app already persists rather than from a new ledger.
 //
@@ -23,7 +24,18 @@ export type ToolUsageRow = {
   lastUsedAt: number
   /** Distinct sessions that called it — one session hammering a tool is not the same as many sessions. */
   sessions: number
+  /**
+   * Calls per local day over the last 30 days, oldest first — the same day axis as the daily
+   * activity heatmap (`recentLocalDayStarts`). Independent of the period filter, like the heatmap,
+   * so a "today" view still shows the tool's month shape.
+   */
+  dailyCalls: readonly number[]
 }
+
+const DAILY_WINDOW_DAYS = 30
+const EMPTY_DAILY_CALLS: readonly number[] = Object.freeze(
+  new Array<number>(DAILY_WINDOW_DAYS).fill(0)
+)
 
 export type ToolUsageAnalytics = {
   rows: ToolUsageRow[]
@@ -92,6 +104,13 @@ export const buildToolUsageAnalytics = (
   const now = options.now ?? Date.now()
   const periodStart = options.periodStart ?? Number.NEGATIVE_INFINITY
   const accumulators = new Map<string, Accumulator>()
+  const dailyByTool = new Map<string, number[]>()
+  const dayIndexByKey = new Map(
+    recentLocalDayStarts(now, DAILY_WINDOW_DAYS).map((dayStart, index) => [
+      localDateKey(dayStart),
+      index
+    ])
+  )
   const seenTools = new Set<string>()
   let totalCalls = 0
   let failedCalls = 0
@@ -104,6 +123,16 @@ export const buildToolUsageAnalytics = (
       const tool = toolActivityName(activity)
       seenTools.add(tool)
       if (!Number.isFinite(activity.createdAt)) continue
+
+      // The daily series is counted before the period filter so it always spans the 30-day window,
+      // mirroring the heatmap; the period filter below only decides which rows the table lists.
+      const daySlot = dayIndexByKey.get(localDateKey(activity.createdAt))
+      if (daySlot !== undefined && activity.createdAt <= now) {
+        const series = dailyByTool.get(tool) ?? new Array<number>(DAILY_WINDOW_DAYS).fill(0)
+        series[daySlot] += 1
+        dailyByTool.set(tool, series)
+      }
+
       if (activity.createdAt < periodStart || activity.createdAt > now) continue
 
       const accumulator =
@@ -152,7 +181,8 @@ export const buildToolUsageAnalytics = (
           ? {}
           : { p95DurationMs: percentile(durations, 0.95) }),
         lastUsedAt: accumulator.lastUsedAt,
-        sessions: accumulator.sessionIds.size
+        sessions: accumulator.sessionIds.size,
+        dailyCalls: dailyByTool.get(tool) ?? EMPTY_DAILY_CALLS
       }
     })
     .sort(

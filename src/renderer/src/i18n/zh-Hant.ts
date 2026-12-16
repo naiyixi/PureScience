@@ -3034,6 +3034,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': '中位耗時',
   'settings.toolUsageColumnSessions': '工作階段數',
   'settings.toolUsageColumnLastUsed': '最近使用',
+  'settings.toolUsageColumnTrend': '30 天趨勢',
+  'settings.toolUsageTrendSummary': '近 30 天 {total} 次呼叫 · 峰值 {peak}（{date}）',
   'settings.toolUsageNoCalls': '還沒有記錄到工具呼叫。',
   'settings.toolUsageNoneInPeriod': '本期沒有工具呼叫。',
   'settings.toolUsageMcpBadge': 'MCP',

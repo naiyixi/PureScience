@@ -3290,6 +3290,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': '中央値',
   'settings.toolUsageColumnSessions': 'セッション数',
   'settings.toolUsageColumnLastUsed': '最終使用',
+  'settings.toolUsageColumnTrend': '30 日間の推移',
+  'settings.toolUsageTrendSummary': '過去 30 日間で {total} 回 · ピーク {peak}（{date}）',
   'settings.toolUsageNoCalls': 'ツール呼び出しはまだ記録されていません。',
   'settings.toolUsageNoneInPeriod': 'この期間のツール呼び出しはありません。',
   'settings.toolUsageMcpBadge': 'MCP',

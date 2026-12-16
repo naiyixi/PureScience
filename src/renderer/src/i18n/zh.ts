@@ -3391,6 +3391,8 @@ export const zh = {
   'settings.toolUsageColumnMedian': '中位耗时',
   'settings.toolUsageColumnSessions': '会话数',
   'settings.toolUsageColumnLastUsed': '最近使用',
+  'settings.toolUsageColumnTrend': '30 天趋势',
+  'settings.toolUsageTrendSummary': '近 30 天 {total} 次调用 · 峰值 {peak}（{date}）',
   'settings.toolUsageNoCalls': '还没有记录到工具调用。',
   'settings.toolUsageNoneInPeriod': '本期没有工具调用。',
   'settings.toolUsageMcpBadge': 'MCP',

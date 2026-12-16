@@ -132,12 +132,13 @@
     },
     {
       "id": "N36",
-      "limitation": "工具维度记账：每工具 token 归属未做、只覆盖活动已进会话图的回合、无按工具的时间序列",
+      "limitation": "工具维度记账：每工具 token 归属未做、只覆盖活动已进会话图的回合",
       "verdict": "narrowed",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-16",
-      "note": "本版：内置工具事件把 `providerToolName` 写成工具自己的名字（旧值 `purebio` 让内置工具在工具表里全塌成一行，741d7cd19），真窗口 `builtin-agent-tool-usage.spec.ts` 1 passed：持久会话图两条 `providerToolName` = `write` / `read`，Settings → Token usage 表每工具一行（`read` 1 / `write` 1）且无 `purebio` 行；「每日活动」热图加 Tool calls 维度（30 天逐日总调用数，取自同一份会话图 `kind === 'tool'` 活动，30 天合计 = 工具表 `totalCalls`；9 语下拉项 `settings.toolCalls`；单测 2 新例 + 渲染 1 新例）；仍缺：每工具 token 归属（provider 只按回合报总量）、只覆盖活动已进入会话图的回合（老会话与不落活动的后端不进表）、无按工具的时间序列（只有日粒度总调用数）。",
+      "note": "本版：内置工具事件把 `providerToolName` 写成工具自己的名字（旧值 `purebio` 让内置工具在工具表里全塌成一行，741d7cd19），真窗口 `builtin-agent-tool-usage.spec.ts` 1 passed：持久会话图两条 `providerToolName` = `write` / `read`，Settings → Token usage 表每工具一行（`read` 1 / `write` 1）且无 `purebio` 行；「每日活动」热图加 Tool calls 维度（30 天逐日总调用数，取自同一份会话图 `kind === 'tool'` 活动，30 天合计 = 工具表 `totalCalls`；9 语下拉项 `settings.toolCalls`；单测 2 新例 + 渲染 1 新例）；工具表每工具一行加 30 天逐日调用柱（`recentLocalDayStarts` 同一日轴、period 过滤前累加，悬停 / `aria-label` 给出 30 天合计与峰值日，9 语列头与摘要，单测 1 新例 + 渲染 1 新例）；仍缺：每工具 token 归属（provider 只按回合报总量）、只覆盖活动已进入会话图的回合（老会话与不落活动的后端不进表）。",
       "evidence": [
+        "path:docs/evidence/2026-12-17-tool-usage-per-tool-daily-series.md",
         "path:docs/evidence/2026-12-17-tool-usage-daily-series.md",
         "path:docs/evidence/2026-12-16-builtin-tool-usage-attribution.md",
         "path:docs/evidence/2026-12-12-tool-usage-accounting.md"

@@ -125,6 +125,34 @@ describe('buildToolUsageAnalytics', () => {
     expect(analytics.rows[1].sessions).toBe(1)
   })
 
+  it('keeps a 30-day daily series per tool on the same local-day axis as the heatmap', () => {
+    const now = new Date(2026, 11, 17, 12, 0, 0).getTime()
+    const at = (dayOffset: number): number => new Date(2026, 11, 17 + dayOffset, 9, 0, 0).getTime()
+    const analytics = buildToolUsageAnalytics(
+      [
+        session('s1', [
+          activity({ id: 'a1', createdAt: at(0), updatedAt: at(0) + 100 }),
+          activity({ id: 'a2', createdAt: at(0), updatedAt: at(0) + 100 }),
+          activity({ id: 'a3', createdAt: at(-1), updatedAt: at(-1) + 100 }),
+          activity({ id: 'a4', createdAt: at(-29), updatedAt: at(-29) + 100 }),
+          activity({ id: 'a5', createdAt: at(-30), updatedAt: at(-30) + 100 }),
+          activity({ id: 'a6', createdAt: at(1), updatedAt: at(1) + 100 })
+        ])
+      ],
+      { now, periodStart: new Date(2026, 11, 17, 0, 0, 0).getTime() }
+    )
+
+    const row = analytics.rows[0]
+    expect(row.dailyCalls).toHaveLength(30)
+    // The axis ends today: 29 is today, 28 yesterday, 0 is 29 days ago.
+    expect(row.dailyCalls[29]).toBe(2)
+    expect(row.dailyCalls[28]).toBe(1)
+    expect(row.dailyCalls[0]).toBe(1)
+    // The series spans the 30-day window regardless of the period filter (today = 2 calls).
+    expect(row.dailyCalls.reduce((total, count) => total + count, 0)).toBe(4)
+    expect(row.calls).toBe(2)
+  })
+
   it('trusts the provider name over the display title, and falls back when it is absent', () => {
     expect(toolActivityName(activity({}) as never)).toBe('chem_descriptors')
     expect(

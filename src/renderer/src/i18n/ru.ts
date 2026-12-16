@@ -3293,6 +3293,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': 'Медиана',
   'settings.toolUsageColumnSessions': 'Сеансы',
   'settings.toolUsageColumnLastUsed': 'Последний вызов',
+  'settings.toolUsageColumnTrend': 'Динамика за 30 дней',
+  'settings.toolUsageTrendSummary': '{total} вызовов за последние 30 дней · пик {peak} ({date})',
   'settings.toolUsageNoCalls': 'Вызовы инструментов пока не записаны.',
   'settings.toolUsageNoneInPeriod': 'За этот период вызовов нет.',
   'settings.toolUsageMcpBadge': 'MCP',

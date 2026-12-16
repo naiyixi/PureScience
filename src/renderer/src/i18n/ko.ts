@@ -3231,6 +3231,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': '중앙값',
   'settings.toolUsageColumnSessions': '세션 수',
   'settings.toolUsageColumnLastUsed': '마지막 사용',
+  'settings.toolUsageColumnTrend': '30일 추이',
+  'settings.toolUsageTrendSummary': '최근 30일 {total}회 · 최대 {peak} ({date})',
   'settings.toolUsageNoCalls': '아직 도구 호출이 기록되지 않았습니다.',
   'settings.toolUsageNoneInPeriod': '이 기간에는 도구 호출이 없습니다.',
   'settings.toolUsageMcpBadge': 'MCP',
