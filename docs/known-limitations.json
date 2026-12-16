@@ -63,17 +63,6 @@
       ]
     },
     {
-      "id": "N24",
-      "limitation": "会话虚拟化的判据仍未达（长任务与 DOM 上限缺读数）",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.1",
-      "reviewedOn": "2026-12-15",
-      "note": "本版没有动它：虚拟化与 V8 缓存仍在；长任务与 DOM 上限仍缺读数。",
-      "evidence": [
-        "path:docs/capability-ledger.json"
-      ]
-    },
-    {
       "id": "N25",
       "limitation": "K8s / HF Jobs / Ray 三后端不存在",
       "verdict": "unchanged",

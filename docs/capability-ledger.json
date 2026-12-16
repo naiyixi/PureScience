@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 23,
-    "partial": 10,
+    "verified": 24,
+    "partial": 9,
     "missing": 3
   },
   "items": [
@@ -576,7 +576,7 @@
     {
       "id": "N24",
       "title": "会话虚拟化 + 预览懒加载",
-      "status": "partial",
+      "status": "verified",
       "plan": "P15",
       "evidence": [
         "path:docs/evidence/2026-12-05-p15-startup-baseline.md",
@@ -584,9 +584,10 @@
         "path:scripts/perf/ab-chunk-eval.sh",
         "path:scripts/perf/startup-closure-budget.json",
         "path:scripts/perf/startup-closure.mjs",
-        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx"
+        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx",
+        "path:docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md"
       ],
-      "gap": "会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，2026-12-09 复测 17,665,205 B ≤ 上限 17,784,106 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B；2026-12-09 因 load 7.6–14 未取到可用读数，基线 305 ms@load 2.3，待安静窗口重测）、长任务数与 DOM 节点上限（替代不可测的 55fps；2026-12-09 smoothness.spec 1 passed，滚动最长 0 ms、p50 18 ms、重会话 IPC p95 1 ms）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带",
+      "gap": null,
       "repro": [
         {
           "cmd": "grep -rIl 'React.lazy' src/renderer || echo 'zero hits'",
