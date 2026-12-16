@@ -1,3 +1,57 @@
+## 四百二十八、本轮追加（执行器，2026-12-16 09:4x–10:1x）—— v3.2.1 的已知限制复核块与能力台账对不上：改成同一份 12 条，N30/N32 由「未做」上移到「部分」，N31 随复核同笔翻 ✅
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍在 `probe/upgrade-instrument-and-sweep`（`5eefd84eb`，138 个会话在制路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮 `741d7cd19`，领先 `origin/main` `8a24066d2` 27 笔）；
+  进轮树里已有上一轮改完未提交的 3 个文件，本轮先把它们收尾。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。
+- **v3.2.1 的 Release 页面已经在 GitHub 上**（`publishedAt 2026-12-15T23:19:27Z`、17 资产、tag `v3.2.1` 在 `239021bef`）——
+  上一轮记事本里「Release 页仍不存在」已过期。tag 与 Release 页都不删（有 Release 页的 tag 勿删）。
+
+### 一 缺陷（`origin/main` 上就有，不是本轮引入）
+
+`docs/known-limitations.{md,json}` 的 v3.2.1 复核块（13 条）与同一棵树上的能力台账/证据互相矛盾：N6 写「没有 fetch」、
+N8 写「生产组合只判路径、三档审批只在单测里构造」、N22 写「界面无入口、预览不渲染图像版本」、N25 写「K8s/HF Jobs/Ray 不存在」、
+N28 写「三份模板只有离线校验」、N31 写「仍无脱敏数据集/判分脚本/公开基线分」、N32 写「ledger 里仍是 missing」。
+台账 `N30`/`N32` 还停在 `❌` 且 gap 是旧结论；`N31` 的 ✅ 在 `9924bfd60` 被刻意撤回并写明「状态翻转改与 3.2.1 的复核块同笔」。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `docs/capability-ledger.json` | N31 → verified（恢复 `70dc9ffd7` 的证据与两条 offline repro）；N30、N32 → partial 并重写 gap/evidence（P20 四份、P22 四份）；counts = 24 / 12 / 0 |
+| `docs/capability-ledger.md` | §1 三行合计与对外口径（截至 2026-12-16）；§2 标题（24）+ N31 行；§3 标题（12）+ N30/N32 行；§4 改「未做（0）」；§5 第 1、6 条改写 + 新增第 8、9 条；**顺带修回上一笔误改的 §0 口径表**（三行判据被合计行覆盖） |
+| `docs/known-limitations.json` | 12 行（N31 随 verified 移出）、`reviewedOn 2026-12-16`；未变 = N10/N24/N25，收窄 = 其余 9 条；每条 note 写本版读数与仍缺部分 |
+| `docs/known-limitations.md` | 头部（v3.2.1 · 2026-12-16、12 条）、表体重生成、合计「12 条 —— 3 未变 · 9 收窄 · 0 已修」 |
+| `CHANGELOG.md` | v3.2.1「已知限制复核」块改 12 条、verdict 与 json 逐条同词；块标题日期 2026-12-16；「三份模板仍只有离线结构校验」改成 12-15 真模型读数 |
+| `scripts/ci/known-limitations.test.ts` | 「漏复核」夹具把判词写死成 `missing`（N32 上移后假红）⇒ 改为从台账读 N32 自己的状态词 |
+| `docs/evidence/2026-12-16-v321-review-block-alignment.md`（新） | 缺陷、改法、读数、边界 |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1212`）
+
+| 环 | 读数 |
+| --- | --- |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | **exit 0** —— `3 未变 · 9 收窄 · 0 已修` |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` | **2 files / 28 passed** |
+| `capability-ledger-repros.mjs --id N30/N31/N32` | N30 两条 ok；N31 两条 ok（CMB 28、MMLU 29）；N32 一条 ok + 一条 skip（gh） |
+| N31 第三条离线复算 | PubMedQA `"total": 30, "correct": 17` |
+| `node scripts/check-readme-sync.mjs` | exit 0 |
+| `bash scripts/pre-push-checks.sh` | 全过 |
+| `npx eslint --no-cache scripts/ci/known-limitations.test.ts` | exit 0 |
+| `typecheck:node` / `typecheck:web` | **0 / 0**（`NODE_OPTIONS=--max-old-space-size=8192`） |
+
+### 四 边界与下一轮第一步
+
+1. **v3.2.1 的 Release 页正文里嵌的是旧的 13 条复核块**（页面由 CHANGELOG 生成）。本笔推上去之后要跑
+   `node scripts/release-notes.mjs 3.2.1 --certification RELEASE-CERTIFICATION.json --apply` 重生成并**回读字节数**；
+   推之前不改页面（否则页面会引用尚未推上去的证据文件）。tag 与 Release 页都不删。
+2. **N31 的 ✅ 只覆盖「公开仓里有数据集 + 判分 + 读数」**：第三方复跑未发生，对外口径是区间 26–28/30。
+3. **N30 / N32 的 ⚠️ 不是没做过**：两者都缺整机断网与内网升级。
+4. **27+1 笔仍未推**：`HUSKY=0 git push origin HEAD:main` 仍被 `approvals.cron_mode: deny` 拦（未改配置、未绕路）。
+   推完按 40 位 SHA 读 `Nightly` + `Windows Full Test`，再处理页面正文。
+5. 下一轮候选：N6「与四个外部后端工具面的对照矩阵」；N10「四后端互切矩阵读数」；N6 的 fetch 工具（先查 network/allowlist 与权限门模块）。
+
 ## 四百二十七、本轮追加（执行器，2026-12-16 05:3x–06:0x）—— 内置运行时的工具事件把 `providerToolName` 写成家族标签：工具表全部塌成一行 `purebio`，改好并把真窗口读数取到
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

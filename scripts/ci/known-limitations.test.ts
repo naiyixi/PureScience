@@ -179,8 +179,13 @@ describe('reviewLimitations refuses a release that has not reviewed its limitati
     const ledger = limitations()
     ledger.items = ledger.items.filter((item: { id: string }) => item.id !== 'N32')
     const result = judge({ limitations: ledger })
+    // The wording names the capability ledger's own status word, so read it instead of hard-coding
+    // one — an item promoted from missing to partial must not turn this fixture into a false red.
+    const status = capabilities().items.find((item: { id: string }) => item.id === 'N32')?.status
+    expect(status).toBeDefined()
+    expect(status).not.toBe('verified')
     expect(result.errors.join('\n')).toContain(
-      'N32 is missing in the capability ledger, but this release did not review it'
+      `N32 is ${status} in the capability ledger, but this release did not review it`
     )
   })
 
