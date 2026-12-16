@@ -1,3 +1,74 @@
+## 四百三十一、本轮追加（执行器，2026-12-16 20:5x–21:1x）—— 打包冒烟的启动读数也接上同步 `[startup-step]` 标记：卡死的打包启动不再与「没起来」同形
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`，138 个改动路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮顶 `944cb6608`，领先 `origin/main`
+  `1f742ba80` 31 笔）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取
+  上一轮 §四 5 的 ② 之外的自拟候选（notepad `round-candidate`）：**「macOS 冒烟的启动阶段也接同一套
+  tracker（对称补齐）」**。
+- **为什么本轮不取 §四百三十 §四 5 的 ①（给 claude-code / codex 补互切读数）**：现取代码后确认两条链都
+  不认 PATH 上的假二进制 —— `codex-detect.ts:90` 在 `managedAdapterPath` 存在时**只**试那一个（生产由
+  `agent-runtime-manager.ts` 传内置包路径），`claude-code.ts:54` 走 `spawnClaudeAgentAcp` 由 SDK 起包内
+  `@agentclientprotocol/claude-agent-acp` 再起真 `claude` CLI。要补读数得各自造一个 ACP 适配器夹具
+  （或替身 Claude CLI 的流式协议），不是一轮的量；具名留给下一轮，N10 台账不动。
+- 防重做核对：`[startup-step]` 的解析**已有两处**（`e2e/fixtures/app-process-log.ts` 的
+  `describeStartupSteps`、`scripts/perf/startup-timeline.mjs`），`git log --since="3 days"` 里没有打包冒烟
+  侧的同形改动 —— 缺的正是两个打包冒烟脚本（macOS / Windows）。
+
+### 一 缺口
+
+应用自 2026-11-27 起把启动步骤同步写到 fd 1（`src/main/diagnostics/startup-step.ts`，`writeSync(1, …)`），
+理由就是主线程卡在原生调用里时异步日志流排不出去（§三百六十六、`docs/evidence/2026-11-27-startup-step-marker-durable.md`）。
+但两个打包冒烟脚本只读异步阶段块：
+
+| 脚本 | 只读到什么 | 失败判词 |
+| --- | --- | --- |
+| `scripts/macos-package-smoke.mjs` | `[main] operation phase` 块的 `phase` + `elapsedMs` | `- startup phases: none — the app never reported a startup phase` |
+| `scripts/windows-installer-smoke.mjs` | 同一块里的 `phase: '<name>'` 行 | `No startup phase was logged before the wait expired.` |
+
+⇒ 一台卡在 `tray-call-start` 的打包启动，与「根本没起来」在判词里同形，而最后一步就写在同一段输出里。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `scripts/macos-package-smoke.mjs` | 新增 `extractStartupSteps` / `describeStartupSteps`（`/^\[startup-step\] ([a-z-]+) at (.+)$/`，trim 后逐行匹配；列最近 6 条、更早的 `omitted`）；`describeStartupTimeout` 新增 `- startup steps: …` 一行；成功路径的 `packaged startup (…)` 行同带读数；导出两个新函数 |
+| `scripts/windows-installer-smoke.mjs` | `createStartupPhaseTracker.observe` 在同一个逐行循环里先认 `[startup-step]` 再看 `phase:`（返回值仍只含阶段项）；`describe()` 读到过标记时在阶段句后追加 `Last synchronous startup step '<name>' at <iso>.`，没读到则**逐字**维持原句 |
+| `scripts/macos-package-smoke.test.ts` | 新增 1 例：只有同步步骤、没有阶段块时的失败判词 + 三种「不算步骤」的行（无时间戳 / 大小写不符 / 被正文引用） |
+| `scripts/windows-installer-smoke.test.ts` | 新增 1 例：只有步骤 / 两者都有 / 被引用或无时间戳 三种输入，并走一次 `waitFor` 的失败句 |
+| `docs/evidence/2026-12-16-packaged-smoke-startup-steps.md`（新） | 缺口、改法、读数、四条边界 |
+
+应用侧一个字节没改（标记词表、写入时机都不变）。
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1212`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx vitest run scripts/macos-package-smoke.test.ts` | **25 passed**（24 + 1） |
+| `npx vitest run scripts/windows-installer-smoke.test.ts` | **22 passed**（21 + 1） |
+| `npx vitest run scripts/` | **67 files passed / 13 skipped，847 passed / 17 skipped** |
+| 变异 ① macOS 删 `- startup steps` 行 / ② Windows `describe()` 的 `lastStep` 分支置恒假 | 各 **1 failed**（47 → 2 failed / 45 passed）；恢复后 47 passed |
+| `npx eslint --no-cache` 四文件 | EXIT=0，0 problems |
+| **真日志对照**：新解析器跑本机 `test-results/app-process/` 的 **61 份**真 Electron 启动日志 | 61/61 认出 4 步、共 **244** 条标记，序列一致 `window-creation-start > window-created > tray-call-start > tray-created`；同批日志 `extractStartupPhases` 读到 **0** 份（开发车道没有 `elapsedMs` 阶段块）—— 正是「只有步骤可读」的形状 |
+| `bash scripts/pre-push-checks.sh`（含新增证据档在索引里后的敏感词扫描） | EXIT=0（96 个脚本入口可解析、77 文件 lint 通过） |
+
+### 四 边界与下一轮第一步
+
+1. **没有新的真机打包冒烟读数**：本机不跑打包冒烟（要签名/公证的 `.app` 与 runner）；本单元证明的是两个
+   脚本现在会读这条尾巴并在判词里说出最后一步。打包态 `[startup-step]` 确实到达 stdout 这一环由应用侧
+   同一段 `writeSync(1, …)` 与 61 份真启动日志（非打包）作证，**打包态本身未取**。
+2. **Windows 侧没有逐条实时打印步骤**（阶段块仍逐条实时打印），只有失败句带最后一步；**Linux 打包冒烟
+   本来就没有启动阶段读数**，本轮不新建这一层。
+3. **没有重跑 e2e 全套**：改的是 `scripts/**` 的对照脚本，不动产品代码与 e2e 夹具。
+4. **推送仍待用户一条命令**：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（32 笔，顶本轮提交）
+   → 按 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1
+   --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数（tag / Release 页勿删）。
+5. 下一轮候选：① claude-code / codex 互切读数（需各自 ACP 适配器夹具，见 §〇）；② `known-limitations`
+   其余收窄项里挑一格（N8 的 `PlanReviewBoard` 既有结论不动、N22 出图入口属产品口径、N35 按项目/按会话
+   开关要动 prisma 与 settings、N36 时间序列已有 `last30Days` 聚合但仍缺每工具 token 归属）。
+
 ## 四百三十、本轮追加（执行器，2026-12-16 18:4x–19:1x）—— N10 的互切矩阵：真窗口跑通 OpenCode→CodeBuddy→内置→OpenCode，四条会话各自归属；顺带修掉内置卡 Off 不可点
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
