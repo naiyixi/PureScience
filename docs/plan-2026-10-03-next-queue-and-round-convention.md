@@ -1,3 +1,61 @@
+## 四百三十、本轮追加（执行器，2026-12-16 18:4x–19:1x）—— N10 的互切矩阵：真窗口跑通 OpenCode→CodeBuddy→内置→OpenCode，四条会话各自归属；顺带修掉内置卡 Off 不可点
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`，`5eefd84eb`，
+  数百个改动路径）⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1212`（进轮顶 `63b354933`，领先
+  `origin/main` `1f742ba80` 29 笔；上一轮留下的 4 个改动文件 + 1 个新 spec 还在工作区，本轮把它们收尾）。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；C 段外部阻塞 ⇒ 取上一轮 §五 的第 1 项（N10
+  「互切矩阵」）。上一轮留下的确切断点：spec 能跑完四回合但最终对账只看到 2 份会话文档、旧会话标题被覆盖；
+  改用 `createProject` 时项目内找不到 `New project` 按钮（30 s 超时）。
+- 推送仍被 `approvals.cron_mode: deny` 拦（BLOCKED，未改配置、未绕路）。
+
+### 一 定因：不是产品覆盖了旧会话，是夹具的会话 id 跨进程碰撞 + 导航选择器没命中
+
+1. `e2e/fixtures/fake-opencode.mjs` 的 `nextSessionId` 每个进程从 1 起，而一轮里会起多个假 agent 进程
+   （opencode / codebuddy 各一个、重启后又一次）；应用把 agent 回话的 sessionId 当会话文档 id ⇒ 第二个进程
+   再发 `e2e-session-1`，把前一份文档覆盖（修复前 `loadAll()` 只剩 2 条、标题被新 prompt 覆盖）。夹具加
+   opt-in `PURESCIENCE_E2E_UNIQUE_SESSION_IDS=1`（前缀带 pid；默认不变，读字面量 `e2e-session-1` 的既有
+   spec 不受影响）。
+2. `createProject` 只能在项目主页点 `New project`；回合之后应用仍在工作区，`All projects` 藏在 `<aside>`
+   里（role complementary，不是 navigation），上一版按 `navigation` 定位没命中 ⇒ 没离开工作区。改成直接按
+   按钮名定位 `All projects` 再等 `New project`。
+
+### 二 交付（提交 `81c05978b`）
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/agent-backend-switching.spec.ts`（新） | 真窗口互切：OpenCode 基线 → Settings→Agent Re-detect 认到假 CodeBuddy → 点卡片+确认框 Switch → CodeBuddy 回合 → 本地 SSE 桩 + 点内置卡打开 → 重启 → 内置回合（`Measured answer.`）→ 点 OpenCode 卡切回 → OpenCode 回合；每轮建独立项目，最后一趟按唯一 prompt 标记对账 `sessions.loadAll()` 的 `agentFrameworkId` |
+| `src/renderer/src/pages/settings/AgentFrameworkCard.tsx` / `AgentPanel.tsx` | **修产品缺陷**：内置运行时关着时卡片不可点（`ready` 与「可选」绑死，旧开关又已从 GeneralPanel 删除）⇒ 界面上无法从 Off 打开。新增 `selectable`（内置卡恒 true），Off 时可点、`aria-checked=false`、`aria-label="Use PureBio-agent (built-in)"` |
+| `src/renderer/src/pages/settings/AgentFrameworkCard.render.test.tsx` | 新增一例：not-ready 但 selectable 的卡可点、可被读作 radio；该文件 **22 passed** |
+| `e2e/fixtures/electron-app.ts` | 假二进制 `codebuddy` 改为 opt-in（`PURESCIENCE_E2E_FAKE_CODEBUDDY=1`，默认仍只放 opencode）；套件级 `PURESCIENCE_AGENT_FRAMEWORK=opencode` 覆盖可用 `PURESCIENCE_E2E_FRAMEWORK_OVERRIDE=0` 关掉 |
+| `e2e/fixtures/fake-opencode.mjs` | 上面 §一 1 的 `PURESCIENCE_E2E_UNIQUE_SESSION_IDS` 开关 |
+| `docs/evidence/2026-12-16-agent-backend-switching-matrix.md`（新） | 方法、逐字读数、顺带修的两处、四条边界 |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx playwright test e2e/certification/agent-backend-switching.spec.ts --workers=1` | **1 passed (1.4m)** —— `matrix: {"opencodeBaseline":["opencode"],"codebuddy":["codebuddy"],"builtin":["builtin"],"opencodeAgain":["opencode"]}`；`inventory` 四条会话四个项目、各带自己的 `agentFrameworkId`；opencode/codebuddy 两轮各收到同一份 15 个 MCP 路由；内置回合回 `Measured answer.`（来自本地 SSE 桩） |
+| `npx vitest run src/renderer/src/pages/settings/AgentFrameworkCard.render.test.tsx` | **22 passed** |
+| `npm run typecheck:node`（`NODE_OPTIONS=--max-old-space-size=8192`）/ `typecheck:web` | **0 / 0** |
+| `npx eslint --no-cache` 五个改动文件 | **0 error**（prettier warning 已 `--fix`） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（品牌扫描、README 版本、CHANGELOG、发布提醒、双语同步、lint 71 文件全过） |
+
+### 四 边界与下一轮第一步
+
+1. **claude-code 与 codex 还没有互切读数**（N10 台账本轮没动，仍是 11 条 · 3 未变/8 收窄）：claude-code 走
+   `claude-agent-acp` 适配器、codex 走 `codex-acp`+原生 codex 且 ready 以真 ACP `initialize` 冒烟为准，单一
+   假 ACP 二进制冒充不了这两条启动链。N10 的判词（是否收窄）等这两家补上再定，本轮不改 `known-limitations`。
+2. **夹具是假后端**：证明的是「切换后请求路由到新框架、落盘归属正确、切回来不回归」，不是各家真 CLI 行为。
+3. **内置回合用本地 SSE 桩**，不是真实厂商；**只在 macOS 本机读到**，Windows/Linux P0 没有这条 spec。
+4. **推送仍待用户侧一条命令**：`cd /tmp/ps-exec-1212 && HUSKY=0 git push origin HEAD:main`（30 笔，顶
+   `81c05978b`）→ 按 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1
+   --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数（tag/Release 页勿删）。
+5. 下一轮候选：① 给 claude-code / codex 补互切读数（要各自的 ACP 适配器夹具，或具名"取不到"并决定 N10 收窄
+   判词）；② `known-limitations` 其余收窄项（N8/N16/N22/N28/N30/N32/N35/N36）里挑一格；③ 上轮遗留候选：
+   fetch 工具（已在，过期）、verify 生产接线、undo 文案 turn 号。
+
 ## 四百二十九、本轮追加（执行器，2026-12-16 11:4x–12:1x）—— N6 的最后一格缺口：四个外部后端实际发出的工具面对照矩阵
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
