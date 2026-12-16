@@ -2797,6 +2797,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.runMcpViaCommand': '透過指令執行 MCP 伺服器',
   'settings.runThisCommand': '執行此指令',
   'settings.runs': '執行',
+  'settings.toolCalls': '工具呼叫',
   'settings.runtime': '執行環境',
   'settings.save': '儲存',
   'settings.saveChanges': '儲存變更',

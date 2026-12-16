@@ -2972,6 +2972,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.runMcpViaCommand': '명령을 통해 MCP 서버 실행',
   'settings.runThisCommand': '이 명령 실행',
   'settings.runs': '실행',
+  'settings.toolCalls': '도구 호출',
   'settings.runtime': '런타임',
   'settings.save': '저장',
   'settings.saveChanges': '변경 사항 저장',

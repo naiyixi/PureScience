@@ -3418,6 +3418,7 @@ export const zh = {
   'settings.newArtifacts': '新产物',
   'settings.totalArtifacts': '产物总计',
   'settings.runs': '运行',
+  'settings.toolCalls': '工具调用',
   'settings.tokenTotalsAvailable': '此期间的 {reported} 次运行（共 {count} 次）有词元总计。',
   'settings.inputTokensShort': '输入',
   'settings.cacheTokensShort': '缓存',

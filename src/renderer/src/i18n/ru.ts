@@ -3029,6 +3029,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.runMcpViaCommand': 'Запуск MCP-сервера через команду',
   'settings.runThisCommand': 'Выполнить эту команду',
   'settings.runs': 'Запуски',
+  'settings.toolCalls': 'Вызовы инструментов',
   'settings.runtime': 'Среда выполнения',
   'settings.save': 'Сохранить',
   'settings.saveChanges': 'Сохранить изменения',

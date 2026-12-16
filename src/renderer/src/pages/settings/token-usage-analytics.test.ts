@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildTokenUsageAnalytics, selectTokenUsageByModel } from './token-usage-analytics'
+import {
+  buildTokenUsageAnalytics,
+  periodStart,
+  selectTokenUsageByModel
+} from './token-usage-analytics'
+import { buildToolUsageAnalytics } from './tool-usage-analytics'
 import type { PersistedChatSession } from '../../../../shared/session-persistence'
 
 // Loose fixture builders — the analytics function only reads role/turnUsage/agentFrameId/createdAt
@@ -249,5 +254,86 @@ describe('selectTokenUsageByModel', () => {
       'model-a'
     ])
     expect(selectTokenUsageByModel(analytics, 'all').models).toHaveLength(2)
+  })
+})
+
+const toolActivity = (
+  createdAt: number,
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> => ({
+  id: `a-${createdAt}-${String(overrides.kind ?? 'tool')}-${String(overrides.status ?? 'completed')}`,
+  kind: 'tool',
+  title: 'read',
+  providerToolName: 'read',
+  toolKind: 'read',
+  status: 'completed',
+  createdAt,
+  updatedAt: createdAt + 10,
+  ...overrides
+})
+
+const sessionWithActivities = (
+  activities: Record<string, unknown>[],
+  id = 's1'
+): PersistedChatSession =>
+  ({
+    id,
+    title: 'S',
+    createdAt: 1000,
+    updatedAt: 2000,
+    conversationGraph: {
+      schemaVersion: 1,
+      rootFrameId: 'frame-root',
+      activeFrameId: 'frame-root',
+      frames: [],
+      branches: [],
+      messages: [],
+      activities,
+      activityGroups: [],
+      runtimeSegments: []
+    },
+    messages: []
+  }) as unknown as PersistedChatSession
+
+describe('buildTokenUsageAnalytics daily tool-call series', () => {
+  const now = new Date(2026, 11, 17, 10, 0, 0).getTime()
+  const at = (daysAgo: number, hour = 9): number =>
+    new Date(2026, 11, 17 - daysAgo, hour, 0, 0).getTime()
+  const keyOf = (timestamp: number): string => {
+    const date = new Date(timestamp)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  }
+
+  it('buckets tool activities by local day and ignores other kinds, out-of-window and future times', () => {
+    const session = sessionWithActivities([
+      toolActivity(at(0, 8)),
+      toolActivity(at(0, 9)),
+      toolActivity(at(2)),
+      toolActivity(at(35)),
+      toolActivity(now + 3_600_000),
+      toolActivity(Number.NaN),
+      toolActivity(at(1), { kind: 'message' })
+    ])
+    const analytics = buildTokenUsageAnalytics([session], now)
+    const byKey = new Map(analytics.last30Days.map((point) => [point.dateKey, point.toolCalls]))
+
+    expect(byKey.get(keyOf(at(0)))).toBe(2)
+    expect(byKey.get(keyOf(at(2)))).toBe(1)
+    expect(byKey.get(keyOf(at(1)))).toBe(0)
+    expect(analytics.last30Days.reduce((total, point) => total + point.toolCalls, 0)).toBe(3)
+  })
+
+  it('sums to the per-tool table totalCalls over the same 30-day window', () => {
+    const sessionA = sessionWithActivities([toolActivity(at(0)), toolActivity(at(5))], 's1')
+    const sessionB = sessionWithActivities([toolActivity(at(1), { status: 'failed' })], 's2')
+    const analytics = buildTokenUsageAnalytics([sessionA, sessionB], now)
+    const seriesTotal = analytics.last30Days.reduce((total, point) => total + point.toolCalls, 0)
+    const table = buildToolUsageAnalytics([sessionA, sessionB], {
+      now,
+      periodStart: periodStart(now, '30-days')
+    })
+
+    expect(seriesTotal).toBe(3)
+    expect(seriesTotal).toBe(table.totalCalls)
   })
 })

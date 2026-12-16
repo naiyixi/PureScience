@@ -3683,6 +3683,7 @@ export const en: Record<ZhKey, string> = {
   'settings.newArtifacts': 'New artifacts',
   'settings.totalArtifacts': 'Total artifacts',
   'settings.runs': 'Runs',
+  'settings.toolCalls': 'Tool calls',
   'settings.tokenTotalsAvailable':
     'Token totals are available for {reported} of {count} runs in this period.',
   'settings.inputTokensShort': 'Input',

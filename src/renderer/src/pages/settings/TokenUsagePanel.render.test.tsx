@@ -6,6 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PersistedChatSession } from '../../../../shared/session-persistence'
 import { TokenUsagePanel } from './TokenUsagePanel'
 
+if (!Element.prototype.hasPointerCapture) {
+  Element.prototype.hasPointerCapture = (): boolean => false
+  Element.prototype.setPointerCapture = (): void => undefined
+  Element.prototype.releasePointerCapture = (): void => undefined
+}
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = (): void => undefined
+}
+
 let container: HTMLDivElement
 let root: Root
 
@@ -206,5 +215,82 @@ describe('TokenUsagePanel usage-by-model section', () => {
 
     expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
     expect(container.querySelector('[data-slot="token-usage-model-empty"]')).not.toBeNull()
+  })
+})
+
+describe('TokenUsagePanel daily activity metric', () => {
+  const now = new Date(2026, 11, 17, 10, 0, 0).getTime()
+  const toolSession = {
+    id: 's-tools',
+    title: 'T',
+    createdAt: now - 3_600_000,
+    updatedAt: now - 1_000,
+    conversationGraph: {
+      schemaVersion: 1,
+      rootFrameId: 'frame-root',
+      activeFrameId: 'frame-root',
+      frames: [],
+      branches: [],
+      messages: [],
+      activities: [
+        {
+          id: 'a1',
+          kind: 'tool',
+          title: 'read',
+          providerToolName: 'read',
+          status: 'completed',
+          createdAt: now - 1_000,
+          updatedAt: now - 500
+        },
+        {
+          id: 'a2',
+          kind: 'tool',
+          title: 'write',
+          providerToolName: 'write',
+          status: 'completed',
+          createdAt: now - 2_000,
+          updatedAt: now - 1_500
+        }
+      ],
+      activityGroups: [],
+      runtimeSegments: []
+    },
+    messages: []
+  } as unknown as PersistedChatSession
+
+  it('adds a tool-call dimension to the daily heatmap', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root.render(<TokenUsagePanel sessions={[toolSession]} projects={[]} now={now} />)
+    })
+
+    const trigger = document.body.querySelector<HTMLButtonElement>(
+      '[aria-label="Daily activity metric"]'
+    )
+    expect(trigger?.textContent).toContain('Total tokens')
+    await act(async () => {
+      trigger?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+      trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    const option = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (candidate) => candidate.textContent?.includes('Tool calls')
+    )
+    expect(option).toBeTruthy()
+    await act(async () => {
+      option?.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }))
+      option?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    const cells = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        '[role="group"][aria-label="Daily activity for the last 30 days"] button'
+      )
+    )
+    expect(cells).toHaveLength(30)
+    const labels = cells.map((cell) => cell.getAttribute('aria-label') ?? '')
+    expect(labels.some((label) => label.includes('2 tool calls'))).toBe(true)
+    expect(trigger?.textContent).toContain('Tool calls')
   })
 })

@@ -51,7 +51,8 @@ const HEATMAP_METRICS: ReadonlyArray<{
   { value: 'newConversations', label: 'settings.newSessions' },
   { value: 'newProjects', label: 'settings.newProjects' },
   { value: 'newArtifacts', label: 'settings.newArtifacts' },
-  { value: 'runs', label: 'settings.runs' }
+  { value: 'runs', label: 'settings.runs' },
+  { value: 'toolCalls', label: 'settings.toolCalls' }
 ]
 
 const HEATMAP_INTENSITY_CLASSES = [

@@ -1,3 +1,62 @@
+## 四百三十三、本轮追加（执行器，2026-12-17 03:38–04:0x）—— 每日活动热图加 «Tool calls» 维度：N36 的「无时间序列」收窄为「无按工具的时间序列」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`，138 个改动路径）
+  ⇒ **一字节没碰**；全部工作在隔离树 `/tmp/ps-exec-1214`（进轮顶 `476d01262`，领先 `origin/main`
+  `1f742ba80` 34 笔）。上一轮的 `/tmp/ps-exec-1212` 工作树已被清扫（7160 条 ` D`），勿再用。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞
+  ⇒ 取 `docs/known-limitations.md` N36 复核行里具名的一条：「无时间序列」。
+- 防重做核对：`git log --oneline --since="3 days ago"` 42 笔里没有热图 / toolCalls 相关改动；
+  `token-usage-analytics.ts` 的 `TokenUsageHeatmapMetric` 只有旧的 8 个值。
+
+### 一 缺口
+
+N36 复核行写着「无时间序列」：Settings → Token usage 的「每日活动」热图有 8 个指标
+（总词元 / 输入 / 输出 / 缓存 / 新会话 / 新项目 / 新产物 / 运行），没有「当天调了多少次工具」这一维；
+工具表只有整段期间的汇总行，看趋势要自己翻会话。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/token-usage-analytics.ts` | `TokenUsageHeatmapMetric` 增 `'toolCalls'`；`TokenUsageDailyPoint` 增 `toolCalls: number`（`createEmptyDailyPoint` 置 0）；从 `session.conversationGraph.activities` 里取 `kind === 'tool'` 且 `createdAt` 有限的时间戳，按 `localDateKey` 落到 30 天窗口的日桶（`timestamp <= now`），口径与 `buildToolUsageAnalytics` 逐字一致 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | `HEATMAP_METRICS` 增 `{ value: 'toolCalls', label: 'settings.toolCalls' }` |
+| `src/renderer/src/i18n/{en,zh,zh-Hant,de,es,fr,ja,ko,ru}.ts` | 9 语新增 `settings.toolCalls`（Tool calls / 工具调用 / 工具呼叫 / Werkzeugaufrufe / Llamadas a herramientas / Appels d’outils / ツール呼び出し / 도구 호출 / Вызовы инструментов） |
+| `src/renderer/src/pages/settings/token-usage-analytics.test.ts` | 新增 2 例：按本地日落桶 + 忽略非 tool / 超 30 天 / 未来 / 非有限时间戳；30 天合计与 `buildToolUsageAnalytics({ periodStart: periodStart(now,'30-days'), now }).totalCalls` 相等 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.render.test.tsx` | 新增 1 例：真打开「Daily activity metric」下拉 → 选 Tool calls → 30 格中有一格 `aria-label` 为 `… 2 tool calls` |
+| `docs/evidence/2026-12-17-tool-usage-daily-series.md`（新） | 缺口、改法、读数、五条边界 |
+| `docs/known-limitations.{json,md}` / `CHANGELOG.md` / `docs/capability-ledger.{json,md}` | N36 复核行与台账：limitation 改「无按工具的时间序列」，note / gap 写本版改动与仍缺项，evidence 增新证据档，台账 §1 部分行追加 12-17 一条；counts 不变（25/11/0） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx vitest run src/renderer/src/pages/settings/token-usage-analytics.test.ts` | **7 passed**（5 + 2） |
+| `npx vitest run src/renderer/src/pages/settings/TokenUsagePanel.render.test.tsx` | **4 passed**（3 + 1） |
+| 同批 `translation-quality` / `languages` / `TokenUsagePanel.tools` / `TokenUsagePanelContainer` / `tool-usage-analytics` | **5 files / 58 passed** |
+| 变异 ① `point.toolCalls += 1` 改 `+= 0` / ② 删面板 `HEATMAP_METRICS` 的 `toolCalls` 项 | ① **2 failed / 5 passed**；② **1 failed / 3 passed**；恢复后 11 passed |
+| `npx tsc --noEmit -p tsconfig.node.json --composite false` / `tsconfig.web.json`（`NODE_OPTIONS=--max-old-space-size=8192`） | **exit 0 / exit 0**（日志 0 行） |
+| `npx eslint --no-cache` 四个改动源码文件 | **0 problems**（i18n 文件里 6 条 prettier 警告是 HEAD 上已有的） |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` + `known-limitations.mjs --version 3.2.1` | **28 passed**；`3 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed` |
+| `npx electron-vite build` | **BUILD_EXIT=0**（built in 31.97s） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（86 个文件通过，7 problems 都是既有 prettier 警告；敏感词扫描零命中） |
+
+### 四 边界与下一轮第一步
+
+1. **没重跑真窗口 e2e**：本轮只改渲染层分析函数 / 面板下拉 / 9 语，没有改路由、主进程或通道；新指标由
+   jsdom 渲染测试（真打开下拉、点选、读 30 格 `aria-label`）与纯函数单测覆盖，真窗口里点一次下拉的读数**未取**。
+2. **只有日粒度总调用数，没有按工具的时间序列**：每工具 × 每日的矩阵未做；N36 的 limitation 相应从
+   「无时间序列」收窄为「无按工具的时间序列」。
+3. **只覆盖 `conversationGraph.activities` 里 `kind === 'tool'` 的活动**（与每工具表同一边界）；每工具 token 归属
+   仍未做（provider 只按回合报总量）。
+4. **推送仍待用户**：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（35 笔，顶本轮提交）
+   → 按 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1
+   --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数（tag / Release 页勿删）。
+5. 下一轮候选：① N35 开关粒度按项目/按会话（要动 prisma + settings，主检出在制，暂缓）；② N8 `PlanReviewBoard` 生产接线；
+   ③ N10 claude-code / codex 互切读数（需各自 ACP 适配器夹具，非一轮量）；④ N36 每工具 token 归属；
+   ⑤ 每工具 × 每日的矩阵（本轮把 gap 收窄到的这一格）。
+
 ## 四百三十二、本轮追加（执行器，2026-12-16 23:0x–）—— 化学相似度从「一种口径」扩到三种度量 + MACCS 指纹可选
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

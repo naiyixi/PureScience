@@ -3022,6 +3022,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.runMcpViaCommand': 'コマンドで MCP サーバーを実行',
   'settings.runThisCommand': 'このコマンドを実行',
   'settings.runs': '実行',
+  'settings.toolCalls': 'ツール呼び出し',
   'settings.runtime': 'ランタイム',
   'settings.save': '保存',
   'settings.saveChanges': '変更を保存',

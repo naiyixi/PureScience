@@ -18,6 +18,7 @@ export type TokenUsageHeatmapMetric =
   | 'newProjects'
   | 'newArtifacts'
   | 'runs'
+  | 'toolCalls'
 
 // One attributed run: a root agent frame with the tokens it consumed directly plus the tokens of
 // every descendant frame (sub-agent delegations, reviewers) so a run's real cost is visible.
@@ -46,6 +47,7 @@ export type TokenUsageDailyPoint = {
   newProjects: number
   newArtifacts: number
   runs: number
+  toolCalls: number
 }
 
 type TokenUsageEvent = {
@@ -157,7 +159,8 @@ const createEmptyDailyPoint = (dayStart: number): TokenUsageDailyPoint => ({
   newConversations: 0,
   newProjects: 0,
   newArtifacts: 0,
-  runs: 0
+  runs: 0,
+  toolCalls: 0
 })
 
 export const buildTokenUsageAnalytics = (
@@ -168,6 +171,7 @@ export const buildTokenUsageAnalytics = (
   const sessionCreatedAt: number[] = []
   const projectCreatedAt = projects.map((project) => project.createdAt)
   const runsAt: number[] = []
+  const toolCallAt: number[] = []
   const usageEvents: TokenUsageEvent[] = []
   const artifactIds = new Set<string>()
   const persistedArtifactCreatedAt = new Map<string, number>()
@@ -184,6 +188,12 @@ export const buildTokenUsageAnalytics = (
     }
 
     const graph = session.conversationGraph
+    // Tool calls are read from the same conversation-graph activities the per-tool table reads
+    // (`buildToolUsageAnalytics`), so a 30-day window's daily series sums to that table's totalCalls.
+    for (const activity of graph?.activities ?? []) {
+      if (activity.kind !== 'tool' || !Number.isFinite(activity.createdAt)) continue
+      toolCallAt.push(activity.createdAt)
+    }
     const messages: ReadonlyArray<{
       message: PersistedChatMessage
       isRootMessage: boolean
@@ -346,6 +356,11 @@ export const buildTokenUsageAnalytics = (
   for (const timestamp of runsAt) {
     const point = dailyByKey.get(localDateKey(timestamp))
     if (point && timestamp <= now) point.runs += 1
+  }
+
+  for (const timestamp of toolCallAt) {
+    const point = dailyByKey.get(localDateKey(timestamp))
+    if (point && timestamp <= now) point.toolCalls += 1
   }
 
   for (const event of usageEvents) {

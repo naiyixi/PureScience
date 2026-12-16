@@ -3118,6 +3118,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.runMcpViaCommand': 'Einen MCP-Server über einen Befehl ausführen',
   'settings.runThisCommand': 'Diesen Befehl ausführen',
   'settings.runs': 'Läufe',
+  'settings.toolCalls': 'Werkzeugaufrufe',
   'settings.runtime': 'Laufzeit',
   'settings.save': 'Speichern',
   'settings.saveChanges': 'Änderungen speichern',
