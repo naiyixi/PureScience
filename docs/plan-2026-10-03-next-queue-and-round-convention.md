@@ -1,3 +1,40 @@
+## 四百三十九、本轮追加（执行器，2026-12-17 23:5x–次 00:3x）—— Nightly 的 linux-x64 红在启动闭包守卫：189 笔功能提交把 1% 容忍带走完，按 HEAD 重设预算并写明原因
+
+### 一 红在哪
+
+`Nightly` run `50061855484`（`5dab5787e`）唯一失败：`build / Build linux-x64` 在打包后 `node scripts/perf/startup-closure.mjs --check`：
+
+```
+TOTAL 17810742 B > ceiling 17784106 B (+26636 B over, budget 17608026 B + 1% tolerance)
+```
+
+本机复现 17,810,777 B（与 runner 差 35 B，与预算档 note 里「跨机差几字节」的既有记录一致）。同一 SHA 的 `Windows Full Test` success。
+
+### 二 取舍（守卫自己给的两条出路）
+
+- 守卫注释：「Either load the new module lazily or, if the growth is intended, raise the budget in the same commit and say why」。
+- 上一基线 `bada954f7`（2026-12-07）之后到 `5dab5787e` 共 **189 笔**提交：`main` 可触达 +119,819 B、
+  `renderer` 闭包 +82,296 B（N22 显式出图对话框、工具表/模型表/每日活动 CSV 导出、9 语新键、N10 互切注册表等）。
+- `main` 是「可触达」口径（lazy 也算），懒加载对这一半无解 ⇒ 取「同笔抬预算并写明原因」，**不写静默抬升**。
+
+### 三 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `scripts/perf/startup-closure-budget.json` | `total 17,608,026 → 17,810,777`；`main 8,071,233 → 8,191,052`；`renderer 8,639,834 → 8,722,130`；`assets 897,595` 不变；`tolerance` 仍 1%；note 记重设日期、原因、本地/runner 读数 |
+| `docs/evidence/2026-12-17-startup-closure-budget-rebase.md`（新） | 红的原文、本机复现、为什么是重设不是砍代码、读数与边界 |
+
+### 四 读数
+
+`node scripts/perf/startup-closure.mjs --check` → `startup closure 17810777 B <= ceiling 17988884 B (headroom 178107 B)`，EXIT=0；
+`npx electron-vite build` BUILD_EXIT=0。仍是代码体积上限，不是启动耗时读数（启动归因属 P15 探针）。
+
+### 五 下一轮第一步
+
+- ① 按本轮新 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿（红了当场修）。
+- ② 预算下一波结束时用 `--write-budget` 收回。
+- ③ 候选队列同 §四百三十七 §四 6：N35 开关粒度 / N8 `PlanReviewBoard` 生产接线 / N10 互切 ACP 夹具 / N36 每工具 token 归属。
+
 ## 四百三十八、本轮追加（执行器，2026-12-17 23:4x–）—— 工具表趋势柱随所选期间联动：今天 1 根、本周周一起 4 根，柱高之和回到同一行的调用数
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

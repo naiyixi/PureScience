@@ -1,8 +1,8 @@
 {
-  "note": "Cold-start ceiling, ratcheted down at each wave end (--write-budget). main = REACHABLE bytes (every module the process can load; its entry is a launcher, so this is a size ceiling, not a startup figure). renderer = entry + static ESM edges, i.e. what a cold start really parses. tolerance covers ordinary feature growth and the fact that builds differ by a few bytes across machines (HEAD: 17,608,026 local vs 17,607,979 on the Linux runner).",
-  "total": 17608026,
-  "main": 8071233,
-  "renderer": 8639834,
-  "assets": 896959,
+  "note": "Cold-start ceiling, ratcheted down at each wave end (--write-budget). main = REACHABLE bytes (every module the process can load; its entry is a launcher, so this is a size ceiling, not a startup figure). renderer = entry + static ESM edges, i.e. what a cold start really parses. tolerance covers ordinary feature growth and the fact that builds differ by a few bytes across machines (2026-12-17: 17,810,777 local vs 17,810,742 on the Linux runner). Rebased 2026-12-17 to the then-HEAD reading after 189 feature commits since the 2026-12-07 baseline (N22 Generate image dialog, token-usage tool/model/daily CSV exports, 9-language keys, N10 backend registry) pushed the closure 26 KB past the old 1% ceiling; see docs/evidence/2026-12-17-startup-closure-budget-rebase.md.",
+  "total": 17810777,
+  "main": 8191052,
+  "renderer": 8722130,
+  "assets": 897595,
   "tolerance": 0.01
 }
