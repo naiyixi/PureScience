@@ -187,6 +187,9 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['writeUserEditedVersion', 'artifacts:write-user-edited-version', LOCAL],
     // P13: 「以这一版为准」 — the older version's text republished as a new one.
     ['restoreVersion', 'artifacts:restore-version', LOCAL],
+    // The Generate image dialog: the call egresses to the configured provider and writes a Version on
+    // this machine, so a paired remote browser is refused it like the other local artifact writes.
+    ['generateImage', 'artifacts:generate-image', LOCAL],
   ]),
   group('cli', 'cli', [
     ['getStatus', 'cli:get-status'], ['install', 'cli:install', LOCAL], ['uninstall', 'cli:uninstall', LOCAL],

@@ -234,7 +234,9 @@ describe('renderer argument-shape characterization', () => {
     // 429 with restoring an Artifact Version (artifacts.restoreVersion, LOCAL): callable on the local Web
     // profile, refused before dispatch on the paired remote one — it reads this machine's version store.
     // 430 with the Tools page's chemistry switch (LOCAL): callable on the local Web surface.
-    expect(actualPaths).toHaveLength(430)
+    // 431 with the composer's Generate image entry (artifacts.generateImage, LOCAL): callable on the
+    // local Web profile, refused before dispatch on the paired remote one.
+    expect(actualPaths).toHaveLength(431)
     expect(actualPaths).toEqual(expectedPaths)
   })
 

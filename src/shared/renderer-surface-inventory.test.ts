@@ -170,6 +170,7 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
   // check-reproduction 在 reexecute 时会让这台机器执行代码，所以配对浏览器只能被拒。
   artifacts: [
     'check-reproduction',
+    'generate-image',
     'open-file',
     'restore-version',
     'reveal-file',
@@ -386,7 +387,7 @@ describe('renderer surface inventory', () => {
     // 520 with the citation graph's expansion (references.expandCitationNode, LOCAL): one preload method,
     // so the inventory and the catalog stay equal.
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
-    expect(electronPaths).toHaveLength(522)
+    expect(electronPaths).toHaveLength(523)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -412,7 +413,8 @@ describe('renderer surface inventory', () => {
     // 399 with restoring an Artifact Version (artifacts:restore-version, LOCAL): one more invoke entry.
     // 400 with the Tools page's chemistry switch (settings:set-chemistry-tools-enabled): one more invoke
     // entry in the generated map.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(400)
+    // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more invoke entry.
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(401)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -472,7 +474,9 @@ describe('renderer surface inventory', () => {
     // version store and publishes, so a paired browser is refused before dispatch.
     // 152 with the Tools page's chemistry switch (settings:set-chemistry-tools-enabled, LOCAL): it changes
     // which tools sessions on this machine are handed, so a paired remote browser is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(152)
+    // 153 with the composer's Generate image entry (artifacts:generate-image, LOCAL): the call egresses
+    // from this machine and writes a Version on it, so a paired browser is refused before dispatch.
+    expect(expectedRemoteLocalOnly).toHaveLength(153)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)

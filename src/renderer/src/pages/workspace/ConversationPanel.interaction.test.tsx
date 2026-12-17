@@ -701,6 +701,16 @@ describe('ConversationPanel + menu', () => {
     expect(reviewItem).not.toBeNull()
   })
 
+  it('offers Generate image in the + menu and keeps it disabled without an active session', () => {
+    renderPanel()
+
+    const generateItem = container.querySelector<HTMLButtonElement>(
+      '[data-testid="menu-generate-image"]'
+    )
+    expect(generateItem).not.toBeNull()
+    expect(generateItem?.disabled).toBe(true)
+  })
+
   it('describes the composer add icon with a tooltip', () => {
     renderPanel()
 

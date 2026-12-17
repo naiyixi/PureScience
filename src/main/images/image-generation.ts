@@ -46,6 +46,8 @@ const DEFAULT_TIMEOUT_MS = 120_000
 type ProviderPayload = {
   data?: unknown
   model?: unknown
+  // Some providers (Zhipu) carry an error object on an HTTP 200 response instead of a status error.
+  error?: unknown
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -155,7 +157,20 @@ export const generateImages = async (
     throw new Error(`Image generation failed: ${await describeFailure(response)}`)
   }
 
-  const payload = (await response.json()) as ProviderPayload
+  let payload: ProviderPayload
+  try {
+    const text = await response.text()
+    payload = (text ? JSON.parse(text) : {}) as ProviderPayload
+  } catch {
+    throw new Error('The image endpoint returned a response that is not JSON.')
+  }
+  // Some providers (Zhipu, for one) answer HTTP 200 with an error object and no `data` array — e.g.
+  // {"error":{"message":"...getModel() is null","code":"500"}} when no model was named. The provider's
+  // message is the actionable reading; "returned no images" would hide it.
+  if (isRecord(payload.error)) {
+    const message = readString(payload.error.message)
+    if (message) throw new Error(`Image generation failed: ${message}`)
+  }
   const entries = Array.isArray(payload.data) ? payload.data : []
   if (entries.length === 0) throw new Error('The image endpoint returned no images.')
 

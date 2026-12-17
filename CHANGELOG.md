@@ -32,13 +32,13 @@
 ### 已知限制复核（v3.2.1 · 2026-12-15）
 
 > 复核于 2026-12-15，针对 v3.2.0 之后的 main（`848149b83`）。范围 = 能力台账里全部 12 条未验收项，逐条见 `docs/known-limitations.json`（原 13 条：N24 于 12-16 取齐 P15 判据读数后移出，见 `docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md`）。
-> 本版没有把任何一条限制判成「已修」；三条由未变变收窄（N28 模板成稿读数、N32 全链路本机段贯通、N35 化学工具界面开关），其余照旧逐条看过。
+> 本版没有把任何一条限制判成「已修」；四条由未变变收窄（N22 显式出图入口与真实图像服务读数、N28 模板成稿读数、N32 全链路本机段贯通、N35 化学工具界面开关），其余照旧逐条看过。
 
 - N6：未变 —— 本版没有动它：`fetch` 与 `verify` 仍只在内建最小工具集（d03bf3d7a、e0895f3f6），与四个外部后端工具面等价的对照矩阵仍缺。
 - N8：未变 —— 本版没有动它：生产组合仍是 `createScopedWorkspaceGate(cwd)`（`runtime-composition.ts:439`），`gate.ts` 的三档审批仍只在单测里被构造。
 - N10：未变 —— 本版没有动它：`setBuiltinAgent(100%)` 后的窗口读数仍在；与四个外部后端互切的矩阵仍未测。
 - N16：未变 —— 本版没有动它：分级仍不落库（`reproducibility-service.ts` 按需算），R3 仍被 `no-third-party-attestation` 挡死。
-- N22：未变 —— 本版没有动它：`generate_image` 仍只在内置 agent 工具面，`src/renderer/src` 无它的引用（界面无入口）；预览不渲染图像版本、未向真厂商发过请求。
+- N22：收窄 —— 显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实 Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍是 `modal | nvidia_nim | ray`（`src/shared/compute.ts:102`），K8s 与 HF Jobs 仍不存在。
 - N28：收窄 —— 真模型整份 16 章成稿有读数（2026-12-14：`bytes=9629 chars=4223 h2=16 placeholders=66/66`、`profile=full`），旧「回合预算」结论撤回（07fadaba2）；仍缺伦理/统计分析计划/病例系列三份的真模型成稿（只有离线 `--check`）。
 - N30：未变 —— 本版没有动它：断网首启仍只有 syspolicyd 缓存判定、内网升级仍缺一个更高版本的签名包；篡改读数仍是 v3.1.1 dmg。

@@ -70,6 +70,7 @@ import { ComposerAgentControlsMenu } from './ComposerAgentControlsMenu'
 import { NotificationBell } from '@/components/NotificationBell'
 import { ComposerContextUsage } from './ComposerContextUsage'
 import { ContextWindowDialog } from './ContextWindowDialog'
+import { GenerateImageDialog } from './GenerateImageDialog'
 import { ComposerModelPicker } from './ComposerModelPicker'
 import { PermissionApprovalControls } from './PermissionApprovalControls'
 import { EgressApprovalCard } from './EgressApprovalCard'
@@ -348,6 +349,9 @@ const ConversationPanel = ({
   // Opens the reviewable, consent-gated error report dialog for a failed run.
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isContextWindowOpen, setIsContextWindowOpen] = useState(false)
+  const [isGenerateImageOpen, setIsGenerateImageOpen] = useState(false)
+  // Remount key for the Generate image dialog: each opening starts with a clean error/success line.
+  const [generateImageEpoch, setGenerateImageEpoch] = useState(0)
   const [reportDialogEpoch, setReportDialogEpoch] = useState(0)
 
   const openReportDialog = (): void => {
@@ -1061,6 +1065,20 @@ const ConversationPanel = ({
                                 />
                                 {t('ws.attachFiles')}
                               </DropdownMenuItem>
+                              <DropdownMenuItem
+                                data-testid="menu-generate-image"
+                                disabled={!activeSession?.id || !activeSession?.projectId}
+                                onSelect={() => {
+                                  setGenerateImageEpoch((epoch) => epoch + 1)
+                                  setIsGenerateImageOpen(true)
+                                }}
+                              >
+                                <ImageIcon
+                                  className="mr-2 size-4 text-text-300"
+                                  aria-hidden="true"
+                                />
+                                {t('ws.generateImage')}
+                              </DropdownMenuItem>
                               <div
                                 className="px-2 py-1.5 text-[11px] leading-4 text-text-300"
                                 data-testid="attachment-limits"
@@ -1340,6 +1358,13 @@ const ConversationPanel = ({
             session={activeSession}
             contextUsage={contextUsage}
             onOpenChange={setIsContextWindowOpen}
+          />
+          <GenerateImageDialog
+            key={generateImageEpoch}
+            open={isGenerateImageOpen}
+            projectId={activeSession?.projectId}
+            sessionId={activeSession?.id}
+            onOpenChange={setIsGenerateImageOpen}
           />
         </section>
       </ResizablePanel>

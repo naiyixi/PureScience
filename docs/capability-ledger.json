@@ -531,9 +531,14 @@
         "path:src/main/connectors/image-generation-preview.ts",
         "path:src/renderer/src/pages/workspace/PreviewFileSurface.tsx",
         "path:src/renderer/src/pages/workspace/preview-file-item.ts",
-        "path:src/shared/artifacts.ts"
+        "path:src/shared/artifacts.ts",
+        "path:docs/evidence/2026-12-16-n22-explicit-image-entry.md",
+        "path:e2e/certification/explicit-image-generation.spec.ts",
+        "path:e2e/certification/explicit-image-generation-real-provider.spec.ts",
+        "path:src/main/images/generated-image-artifact.ts",
+        "path:src/renderer/src/pages/workspace/GenerateImageDialog.tsx"
       ],
-      "gap": "图像生成已通（内置 agent 真窗口：两轮同文件名 ⇒ v1/v2，假厂商端点被真打 2 次，`builtin-agent-image-generation.spec.ts` 1 passed 1.7m，2026-12-09 复跑）；图像版本预览与双版对比均已支持（`artifact-preview.tsx:370` 图像分支、`ArtifactCompareDialog` 图像并排 + checksum 结论，3 files / 17 tests passed）。仍缺：未向**真实**图像服务发过请求（需带 images 端点的 provider）、回退单次上限 8 MB、无显式出图入口（现存路径是对话驱动，是否加按钮属产品口径）——见 `docs/evidence/2026-12-09-n22-image-generation-reaudit.md`",
+      "gap": "工件版本化编辑（文本对比 + 回退）与图像版本预览/对比已通；显式出图入口已落（composer「+」→ Generate image 对话框 → 主进程 POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名第二次生成 ⇒ 同一 artifact 的 v2）。真实图像服务读数已取：Zhipu cogview-3-flash，真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s；Zhipu 不带 model 回 HTTP 200+error 与 image/png 标签配 JPEG magic 两处均已折进代码+单测）——见 docs/evidence/2026-12-16-n22-explicit-image-entry.md。仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）。",
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",

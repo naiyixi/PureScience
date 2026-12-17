@@ -53,13 +53,14 @@
     },
     {
       "id": "N22",
-      "limitation": "图像生成没有界面入口，图像版本不能并排对比",
-      "verdict": "unchanged",
+      "limitation": "图像版本回退单次上限 8 MB（更大的版本以 too-large 具名拒绝）",
+      "verdict": "narrowed",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-15",
-      "note": "本版没有动它：`generate_image` 仍只在内置 agent 工具面，`src/renderer/src` 无它的引用（界面无入口）；预览不渲染图像版本、未向真厂商发过请求。",
+      "note": "显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实 Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB。",
       "evidence": [
-        "path:docs/capability-ledger.json"
+        "path:docs/capability-ledger.json",
+        "path:docs/evidence/2026-12-16-n22-explicit-image-entry.md"
       ]
     },
     {

@@ -67,6 +67,8 @@ import type {
   ArtifactPreviewResult,
   FinalizeRunArtifactsRequest,
   FinalizeRunArtifactsResult,
+  GenerateImageArtifactRequest,
+  GenerateImageArtifactResult,
   ListProjectArtifactsRequest,
   OpenArtifactFileRequest,
   ReadArtifactPreviewRequest,
@@ -1311,6 +1313,8 @@ export interface PureScienceAPI {
     ): Promise<ArtifactReproducibilityReport>
     writeUserEditedVersion(request: WriteUserEditedVersionRequest): Promise<ArtifactFile>
     restoreVersion(request: RestoreArtifactVersionRequest): Promise<RestoreArtifactVersionResult>
+    /** Generates an image through the configured provider and stores it as a new Version. */
+    generateImage(request: GenerateImageArtifactRequest): Promise<GenerateImageArtifactResult>
   }
   uploads: {
     // Desktop-only path fast path; omitted by the Web capability map.
