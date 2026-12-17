@@ -1,3 +1,52 @@
+## 四百四十、本轮追加（执行器，2026-12-18 04:1x–）—— N36 三张表的导出与趋势柱补真窗口读数：趋势柱随期间变窄，导出按钮各写出真文件（从磁盘读回断言）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `/tmp/ps-exec-1214` 顶是 `6bd7e270e`（领先 `origin/main = 5dab5787e` 两笔：`040835bc1` 趋势柱随期间联动、`6bd7e270e` 启动闭包预算重设），
+  上一轮（04:0x）**工作区 2 改 2 新未提交**：本轮单元 `e2e/certification/token-usage-exports.spec.ts` + 证据档 + 两个 JSON 已落，剩 4 份文档联动与提交。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`）⇒ **一字节没碰**。
+- 防重做核对：`git log --oneline -20` 无「token-usage-exports」；`e2e/certification/` 下只有 `builtin-agent-tool-usage.spec.ts` 读过这三张表的工具名归属，
+  没有任何 spec 按过导出按钮或读过趋势柱的柱数 —— 本单元取自 §四百三十七 §四 6 自己写下的候选「N36 导出与趋势柱只在 jsdom 里验过」。
+
+### 一 缺口
+
+12-17 的三笔 N36 界面改动（趋势柱随期间联动、工具表导出写全部命中工具、三表共用一层 CSV 导出）只有 jsdom 渲染测试读数；
+真窗口里读过的只有「工具名不塌成 `purebio`、表格每工具一行」。三张表的导出按钮、落盘 CSV 的字节与状态文案在真窗口里一次都没被按过。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/certification/token-usage-exports.spec.ts`（新，428 行） | 真打包态 Electron 窗口 + 内置运行时 + 回环 `/chat/completions` 假 provider（固定两工具序列 `write` → `read`，带工具的请求回 `prompt_tokens: 12, completion_tokens: 3`）；**只 stub 原生保存对话框**（fixture 的 `app.stubSaveDialog`），其余走应用自己的按钮 → 导出计算 → CSV 渲染 → IPC `file:save-blob` → 写盘，再从磁盘读回断言。期望总量由探针数到的步数乘出（3 步 × 12/3），不抄日志 |
+| `docs/evidence/2026-12-18-token-usage-exports-real-window.md`（新，72 行） | 缺口、夹具、六段断言表、原样 stdout 读数、边界 |
+| `docs/capability-ledger.{json,md}` / `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N36 同步：note 追加真窗口一句，evidence 增本档；§1 汇总行追加 12-18；`known-limitations.json` 里 `Steam BOM` 笔误改回 `UTF-8 BOM` |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx playwright test e2e/certification/token-usage-exports.spec.ts --workers=1 --reporter=line` | **1 passed (14.7s)** |
+| 变异 ①（`trendWindowDays` 的 `today` 改回 30） | 抓到：`Expected "1-day trend" / Received "30-day trend"`，恢复后重跑绿 |
+| 变异 ②（去掉 UTF-8 BOM） | 抓到：`bom` 真/假断言失败，恢复后重跑绿 |
+| `npx vitest run scripts/ci/e2e-portable-writes.test.ts scripts/ci/e2e-launch-budget.test.ts test/spec-environment-scope.test.ts` | **3 files / 13 passed** |
+| `npx eslint --no-cache` 改动文件 | **0 errors**（4 条 prettier 已 `--fix`） |
+| `npx tsc --noEmit -p tsconfig.node.json` / `tsconfig.web.json` | **exit 0 / exit 0** |
+| `npx electron-vite build` | **EXIT=0** |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` | **2 files / 28 passed** |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | EXIT=0（`2 未变 · 8 收窄 · 0 已修`） |
+
+### 四 边界
+
+1. **只有保存对话框是 stub**：导出链路的其余每一步都是应用自己的代码路径；文件名、列数、BOM、行序都从回读的磁盘字节断言。
+2. **「本周」柱数按运行当天算**（`weekTrendDays(Date.now())`，周一 1 … 周日 7）：本轮跑在周五 ⇒ 5 根 `[0,0,0,0,1]`；断言取 `toHaveLength(weekDays)` + 最后一根 = 1，换天跑同样成立（没钉时钟）。
+3. N36 的两条 gap 不变（每工具 token 归属未做、只覆盖活动已进会话图的回合）。
+4. 预算/闭包门禁未在本轮重跑：本轮只加 `e2e/` 下一个 spec 与 5 份文档，`scripts/perf/startup-closure` 的口径不含 e2e 源码（上轮 `6bd7e270e` 已重设到 17,810,777 B）。
+
+### 五 下一轮第一步
+
+- ① 先推：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（三笔：`040835bc1`、`6bd7e270e`、本轮）——上一轮与本轮的 push 都被 `cron_mode=deny` 拦，`origin/main` 仍是 `5dab5787e`（其 Nightly 红在启动闭包守卫，修复在 `6bd7e270e`）；推后按新 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿。
+- ② 候选队列：N35 开关粒度（主检出在制，勿重复）/ N8 `PlanReviewBoard` 生产接线 / N10 claude-code·codex 互切 ACP 夹具 / N36 每工具 token 归属。
+
 ## 四百三十九、本轮追加（执行器，2026-12-17 23:5x–次 00:3x）—— Nightly 的 linux-x64 红在启动闭包守卫：189 笔功能提交把 1% 容忍带走完，按 HEAD 重设预算并写明原因
 
 ### 一 红在哪
