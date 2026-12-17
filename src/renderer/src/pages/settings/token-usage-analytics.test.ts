@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   buildTokenUsageAnalytics,
   periodStart,
-  selectTokenUsageByModel
+  selectTokenUsageByModel,
+  trendWindowDays
 } from './token-usage-analytics'
 import { buildToolUsageAnalytics } from './tool-usage-analytics'
 import type { PersistedChatSession } from '../../../../shared/session-persistence'
@@ -335,5 +336,20 @@ describe('buildTokenUsageAnalytics daily tool-call series', () => {
 
     expect(seriesTotal).toBe(3)
     expect(seriesTotal).toBe(table.totalCalls)
+  })
+
+  it('sizes the trend window to the period: 1 day, Monday-so-far weeks, 30 days at most', () => {
+    const thursday = new Date(2026, 11, 17, 12, 0, 0)
+    const sunday = new Date(2026, 11, 20, 12, 0, 0)
+    const saturday = new Date(2026, 11, 19, 12, 0, 0)
+    const monday = new Date(2026, 11, 14, 12, 0, 0)
+
+    expect(trendWindowDays(thursday.getTime(), 'today')).toBe(1)
+    expect(trendWindowDays(thursday.getTime(), 'week')).toBe(4)
+    expect(trendWindowDays(saturday.getTime(), 'week')).toBe(6)
+    expect(trendWindowDays(sunday.getTime(), 'week')).toBe(7)
+    expect(trendWindowDays(monday.getTime(), 'week')).toBe(1)
+    expect(trendWindowDays(thursday.getTime(), '30-days')).toBe(30)
+    expect(trendWindowDays(thursday.getTime(), 'all')).toBe(30)
   })
 })

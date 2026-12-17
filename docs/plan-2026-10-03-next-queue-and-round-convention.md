@@ -1,3 +1,55 @@
+## 四百三十八、本轮追加（执行器，2026-12-17 23:4x–）—— 工具表趋势柱随所选期间联动：今天 1 根、本周周一起 4 根，柱高之和回到同一行的调用数
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `/tmp/ps-exec-1214` 顶是 `5dab5787e`（上一轮 21:4x 把 CI 两处红修好并已 push），**工作区 15 个改动文件未提交**：
+  上一轮接着做的「工具表趋势柱随 period 联动」只剩一个超时未定性、台账/证据档/计划档未写。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`）⇒ **一字节没碰**。
+- `origin/main = 5dab5787e`（远端 `ls-remote` 因 SSH 偶断失败一次，`gh api` 回读 40 位 SHA 确认已推）。
+- 防重做核对：`git log --oneline -14 -- src/renderer` 里没有任何「趋势柱随 period」的提交；只有 `bf1840025`
+  （三表 CSV）与 `4b5b9ecf1`（导出写全部命中）；本单元取自 §四百三十七 §四 6 ⑤ 自己写下的候选。
+
+### 一 缺口
+
+工具表每工具一行的逐日调用柱固定在 30 天日轴上累加（period 过滤前），而同行左侧的调用数按期间过滤：
+选「今天」时调用数 3、旁边 30 根柱合计 60 —— 一块表里两个数互相矛盾，列头还写死「30 天趋势」，
+导出 CSV 也一律 30 列 `calls_<本地日>`。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/token-usage-analytics.ts` | 新增 `trendWindowDays(now, period)`：`today` → 1；`week` → 周一…今天（周一 1、周六 6、周日 7）；`30-days` / `all` → 30（受面板保留的 30 天轴约束） |
+| `src/renderer/src/pages/settings/tool-usage-analytics.ts` | `ToolUsageOptions.trendDays`（默认 30，夹 1..30）；`buildToolUsageAnalytics` 用 `recentLocalDayStarts(now, trendDays)` 建日槽，`dailyCalls` 按该窗口累加，返回值带 `trendDays`；固定 30 长 `EMPTY_DAILY_CALLS` 换成按窗长的冻结零数组 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | `trendDays = trendWindowDays(now, period)` + `trendDayStarts = analytics.last30Days.slice(-trendDays)`；表格与导出重算都传 `trendDays`；柱 `key` / 峰值日 / 导出 `dayKeys` 改用 `trendDayStarts`；列头与摘要填 `{days}` |
+| `src/renderer/src/i18n/{en,zh,zh-Hant,de,es,fr,ja,ko,ru}.ts` | 9 语 2 键改占位：`settings.toolUsageColumnTrend`（`30-day trend` → `{days}-day trend`）、`settings.toolUsageTrendSummary`（`in the last 30 days` → `in this {days}-day range`）；zh `{days} 天趋势` / `近 {days} 天 {total} 次调用 · 峰值 {peak}（{date}）` |
+| `src/renderer/src/pages/settings/token-usage-analytics.test.ts` | 新 1 例：周四 today 1 / week 4；周六 6、周日 7、周一 1；`30-days` / `all` 30 |
+| `src/renderer/src/pages/settings/tool-usage-analytics.test.ts` | 新 2 例：`trendDays: 1` → `[2]` 和 = `calls`；`trendDays: 4` → `[1,0,1,2]` 和 = `calls=4`（周日那次两边都不算）；`0` 夹 1、`90` 夹 30 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx` | 新 1 例：默认 30 根 + `30-day trend`；This week → 4 根 `[1,0,1,2]` + `4-day trend` + `aria-label` `4 calls in this 4-day range` + 行内 4 + 导出表头 14 列（10 固定 + `calls_2026-12-14`…`17`，无 `12-13`）；Today → 1 根 count 2 + `1-day trend` + `2 calls in this 1-day range` |
+| `docs/evidence/2026-12-17-tool-usage-trend-follows-period.md`（新） | 缺口、改法、读数、边界 |
+| `docs/capability-ledger.{json,md}` / `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N36 同步：repro 期望计数 8→10 / 7→8，evidence 增本档，note 追加联动一句；§1 汇总行追加 |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx vitest run tool-usage-analytics.test.ts` / `token-usage-analytics.test.ts` / `TokenUsagePanel.tools.render.test.tsx` | **10 passed / 8 passed / 8 passed** |
+| `npx vitest run src/renderer/src/i18n` | **6 files / 62 passed**（9 语占位与 zh≠en 门） |
+| `npx tsc --noEmit -p tsconfig.node.json` / `tsconfig.web.json`（`--composite false`，8 GB 堆） | **exit 0 / exit 0**（日志 0 行） |
+| `npx eslint --no-cache` 改动 15 文件 | **0 errors / 9 warnings**（9 条为 HEAD 既有 `ws.contextCompacted` prettier 警告；新代码 3 条 prettier 已按提示折行修掉） |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` | **2 files / 28 passed** |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | `2 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed and stated in CHANGELOG`（EXIT=0） |
+| `node scripts/ci/capability-ledger-repros.mjs --id N36` | 2 条 manual skip（0 offline run，0 failed），计数期望已同步 10 / 8 |
+| `bash scripts/pre-push-checks.sh` | EXIT=0 |
+
+### 四 边界
+
+1. **`all` 仍 30 天**：面板保留的日轴只有 `analytics.last30Days`，更长窗口不在本单元。
+2. **「本周」= 周一…今天**（与 `periodStart(now,'week')` 一致），不是滚动 7 天。
+3. **导出 CSV 逐日列随窗口变窄**（今天 1 列、周四 4 列）：下游若靠列数判期间需改按 `calls_<date>` 表头判。
+4. **没有重跑真窗口 e2e**：读数是 jsdom 渲染测试 + 纯函数单测。
+5. N36 的两条 gap 不变；主检出未碰一字节。
+
 ## 四百三十七、本轮追加（执行器，2026-12-17 18:2x–）—— 工具表导出不再被 20 行截断：命中 22 个导 23 行，表下明说前 N / 共 M
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

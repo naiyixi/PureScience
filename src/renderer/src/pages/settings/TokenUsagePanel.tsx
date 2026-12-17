@@ -14,6 +14,7 @@ import {
   selectTokenUsageSummary,
   periodStart,
   tokenUsageMetricValue,
+  trendWindowDays,
   type TokenUsageDailyPoint,
   type TokenUsageHeatmapMetric,
   type TokenUsagePeriod
@@ -124,13 +125,18 @@ function TokenUsagePanel({
     [sessions, now, projects]
   )
   const summary = useMemo(() => selectTokenUsageSummary(analytics, period), [analytics, period])
+  // The sparkline spans the selected period, not a fixed 30 days: the calls column beside it is
+  // period-scoped, and a 30-day bar total next to a "today" count read as a contradiction.
+  const trendDays = trendWindowDays(now, period)
+  const trendDayStarts = analytics.last30Days.slice(-trendDays)
   const toolUsage = useMemo(
     () =>
       buildToolUsageAnalytics(sessions, {
         now,
-        periodStart: periodStart(now, period)
+        periodStart: periodStart(now, period),
+        trendDays
       }),
-    [sessions, now, period]
+    [sessions, now, period, trendDays]
   )
   const modelBreakdown = useMemo(
     () => selectTokenUsageByModel(analytics, period),
@@ -257,8 +263,8 @@ function TokenUsagePanel({
       .replace('{cache}', formatNumber(point.cacheTokens))
       .replace('{output}', formatNumber(point.outputTokens))
 
-  // Per-tool daily series summary: the table cell is a 30-bar sparkline, so the numbers live in its
-  // accessible label / tooltip rather than as 30 separate hover targets per row.
+  // Per-tool daily series summary: the table cell is one bar per local day of the selected period,
+  // so the numbers live in its accessible label / tooltip rather than as one hover target per bar.
   const toolTrendSummary = (row: ToolUsageRow): string => {
     let total = 0
     let peak = 0
@@ -267,10 +273,11 @@ function TokenUsagePanel({
       total += count
       if (count > peak) {
         peak = count
-        peakDayStart = analytics.last30Days[index]?.dayStart ?? 0
+        peakDayStart = trendDayStarts[index]?.dayStart ?? 0
       }
     })
     return t('settings.toolUsageTrendSummary')
+      .replace('{days}', formatNumber(trendDays))
       .replace('{total}', formatNumber(total))
       .replace('{peak}', formatNumber(peak))
       .replace('{date}', peak > 0 ? shortDateFormatter.format(peakDayStart) : '—')
@@ -296,11 +303,12 @@ function TokenUsagePanel({
     const complete = buildToolUsageAnalytics(sessions, {
       now,
       periodStart: periodStart(now, period),
-      limit: Number.POSITIVE_INFINITY
+      limit: Number.POSITIVE_INFINITY,
+      trendDays
     })
     const result = await exportToolUsageCsv({
       rows: complete.rows,
-      dayKeys: analytics.last30Days.map((point) => point.dateKey),
+      dayKeys: trendDayStarts.map((point) => point.dateKey),
       period,
       now
     })
@@ -959,7 +967,12 @@ function TokenUsagePanel({
                     <th className="pb-2 pr-3 text-right font-medium">
                       {t('settings.toolUsageColumnLastUsed')}
                     </th>
-                    <th className="pb-2 font-medium">{t('settings.toolUsageColumnTrend')}</th>
+                    <th className="pb-2 font-medium">
+                      {t('settings.toolUsageColumnTrend').replace(
+                        '{days}',
+                        formatNumber(trendDays)
+                      )}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1018,7 +1031,7 @@ function TokenUsagePanel({
                                       : Math.max(2, Math.round((count / trendPeak) * 16))
                                   return (
                                     <span
-                                      key={analytics.last30Days[index]?.dateKey ?? index}
+                                      key={trendDayStarts[index]?.dateKey ?? index}
                                       data-slot="tool-usage-trend-bar"
                                       data-count={count}
                                       className={cn(

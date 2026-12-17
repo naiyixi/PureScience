@@ -153,6 +153,51 @@ describe('buildToolUsageAnalytics', () => {
     expect(row.calls).toBe(2)
   })
 
+  it('cuts the daily series to the period window so the bars sum to the calls column', () => {
+    const now = new Date(2026, 11, 17, 12, 0, 0).getTime() // Thursday
+    const at = (dayOffset: number): number => new Date(2026, 11, 17 + dayOffset, 9, 0, 0).getTime()
+    const sessions = [
+      session('s1', [
+        activity({ id: 'a1', createdAt: at(0), updatedAt: at(0) + 100 }),
+        activity({ id: 'a2', createdAt: at(0), updatedAt: at(0) + 100 }),
+        activity({ id: 'a3', createdAt: at(-1), updatedAt: at(-1) + 100 }),
+        activity({ id: 'a4', createdAt: at(-3), updatedAt: at(-3) + 100 }),
+        activity({ id: 'a5', createdAt: at(-4), updatedAt: at(-4) + 100 })
+      ])
+    ]
+    const todayStart = new Date(2026, 11, 17, 0, 0, 0).getTime()
+    const mondayStart = new Date(2026, 11, 14, 0, 0, 0).getTime()
+
+    const today = buildToolUsageAnalytics(sessions, {
+      now,
+      periodStart: todayStart,
+      trendDays: 1
+    })
+    expect(today.trendDays).toBe(1)
+    expect(today.rows[0].dailyCalls).toEqual([2])
+    expect(today.rows[0].calls).toBe(2)
+
+    // Monday 12-14 … Thursday 12-17: the Sunday call drops out of both series and count.
+    const week = buildToolUsageAnalytics(sessions, {
+      now,
+      periodStart: mondayStart,
+      trendDays: 4
+    })
+    expect(week.trendDays).toBe(4)
+    expect(week.rows[0].dailyCalls).toEqual([1, 0, 1, 2])
+    expect(week.rows[0].dailyCalls.reduce((total, count) => total + count, 0)).toBe(
+      week.rows[0].calls
+    )
+    expect(week.rows[0].calls).toBe(4)
+  })
+
+  it('clamps the trend window to the 30-day axis the panel keeps', () => {
+    const narrow = buildToolUsageAnalytics([], { trendDays: 0 })
+    const wide = buildToolUsageAnalytics([], { trendDays: 90 })
+    expect(narrow.trendDays).toBe(1)
+    expect(wide.trendDays).toBe(30)
+  })
+
   it('reports how many tools the row limit cut, so a 20-row table is not read as the whole period', () => {
     const many = Array.from({ length: 25 }, (_, index) =>
       activity({ id: `a${index}`, providerToolName: `tool_${String(index).padStart(2, '0')}` })

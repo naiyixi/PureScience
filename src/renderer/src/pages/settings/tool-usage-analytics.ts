@@ -25,17 +25,13 @@ export type ToolUsageRow = {
   /** Distinct sessions that called it — one session hammering a tool is not the same as many sessions. */
   sessions: number
   /**
-   * Calls per local day over the last 30 days, oldest first — the same day axis as the daily
-   * activity heatmap (`recentLocalDayStarts`). Independent of the period filter, like the heatmap,
-   * so a "today" view still shows the tool's month shape.
+   * Calls per local day over the trend window, oldest first — the same local days the daily
+   * activity heatmap plots (`recentLocalDayStarts`), cut to the selected period by `trendDays`.
    */
   dailyCalls: readonly number[]
 }
 
 const DAILY_WINDOW_DAYS = 30
-const EMPTY_DAILY_CALLS: readonly number[] = Object.freeze(
-  new Array<number>(DAILY_WINDOW_DAYS).fill(0)
-)
 
 export type ToolUsageAnalytics = {
   rows: ToolUsageRow[]
@@ -49,6 +45,8 @@ export type ToolUsageAnalytics = {
    * without it a 20-row cut is indistinguishable from a period that only had 20 tools.
    */
   matchedTools: number
+  /** Days the `dailyCalls` series spans: the period window (1 for today, up to 7 for the week, 30 max). */
+  trendDays: number
 }
 
 export type ToolUsageOptions = {
@@ -58,6 +56,12 @@ export type ToolUsageOptions = {
   /** Rows below this call count are dropped; the table is ranked by calls, so long tails dilute it. */
   minCalls?: number
   limit?: number
+  /**
+   * Local days the per-tool daily series covers, default 30. The panel passes the selected period's
+   * width (`trendWindowDays`) so the sparkline sums to the calls column next to it; clamped to the
+   * 30-day axis the panel keeps.
+   */
+  trendDays?: number
 }
 
 // A tool call older than this in wall-clock terms is a clock skew artefact, not a duration.
@@ -109,13 +113,15 @@ export const buildToolUsageAnalytics = (
 ): ToolUsageAnalytics => {
   const now = options.now ?? Date.now()
   const periodStart = options.periodStart ?? Number.NEGATIVE_INFINITY
+  const trendDays = Math.min(
+    DAILY_WINDOW_DAYS,
+    Math.max(1, Math.floor(options.trendDays ?? DAILY_WINDOW_DAYS))
+  )
+  const emptyDailyCalls: readonly number[] = Object.freeze(new Array<number>(trendDays).fill(0))
   const accumulators = new Map<string, Accumulator>()
   const dailyByTool = new Map<string, number[]>()
   const dayIndexByKey = new Map(
-    recentLocalDayStarts(now, DAILY_WINDOW_DAYS).map((dayStart, index) => [
-      localDateKey(dayStart),
-      index
-    ])
+    recentLocalDayStarts(now, trendDays).map((dayStart, index) => [localDateKey(dayStart), index])
   )
   const seenTools = new Set<string>()
   let totalCalls = 0
@@ -130,11 +136,12 @@ export const buildToolUsageAnalytics = (
       seenTools.add(tool)
       if (!Number.isFinite(activity.createdAt)) continue
 
-      // The daily series is counted before the period filter so it always spans the 30-day window,
-      // mirroring the heatmap; the period filter below only decides which rows the table lists.
+      // The daily series is counted before the period filter so the last day of the window still
+      // shows up at the end of the sparkline, but only inside the trend window itself; the period
+      // filter below decides which rows the table lists.
       const daySlot = dayIndexByKey.get(localDateKey(activity.createdAt))
       if (daySlot !== undefined && activity.createdAt <= now) {
-        const series = dailyByTool.get(tool) ?? new Array<number>(DAILY_WINDOW_DAYS).fill(0)
+        const series = dailyByTool.get(tool) ?? new Array<number>(trendDays).fill(0)
         series[daySlot] += 1
         dailyByTool.set(tool, series)
       }
@@ -188,7 +195,7 @@ export const buildToolUsageAnalytics = (
           : { p95DurationMs: percentile(durations, 0.95) }),
         lastUsedAt: accumulator.lastUsedAt,
         sessions: accumulator.sessionIds.size,
-        dailyCalls: dailyByTool.get(tool) ?? EMPTY_DAILY_CALLS
+        dailyCalls: dailyByTool.get(tool) ?? emptyDailyCalls
       }
     })
     .sort(
@@ -203,7 +210,8 @@ export const buildToolUsageAnalytics = (
     totalCalls,
     failedCalls,
     knownTools: seenTools.size,
-    matchedTools: rows.length
+    matchedTools: rows.length,
+    trendDays
   }
 }
 

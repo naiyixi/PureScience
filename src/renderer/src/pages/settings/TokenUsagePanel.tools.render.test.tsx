@@ -7,6 +7,7 @@ import {
   SESSION_MANIFEST_VERSION,
   type PersistedChatSession
 } from '../../../../shared/session-persistence'
+import { TokenUsagePanel } from './TokenUsagePanel'
 import { TokenUsagePanelContainer } from './TokenUsagePanelContainer'
 
 let container: HTMLDivElement
@@ -150,7 +151,7 @@ describe('the usage panel tool section', () => {
 
     const trend = container.querySelector('[data-slot="tool-usage-trend"]')
     expect(trend).not.toBeNull()
-    expect(trend?.getAttribute('aria-label')).toContain('3 calls in the last 30 days')
+    expect(trend?.getAttribute('aria-label')).toContain('3 calls in this 30-day range')
     expect(trend?.getAttribute('aria-label')).toContain('peak 2')
     const bars = container.querySelectorAll('[data-slot="tool-usage-trend-bar"]')
     expect(bars.length).toBe(30)
@@ -253,5 +254,74 @@ describe('the usage panel tool section', () => {
     const status = container.querySelector('[data-slot="tool-usage-export-status"]')
     expect(status?.textContent).toContain('Export cancelled')
     expect(status?.textContent).not.toContain('Saved')
+  })
+
+  it('cuts the sparkline and its CSV columns to the selected period', async () => {
+    const now = new Date(2026, 11, 17, 12, 0, 0).getTime() // Thursday
+    const at = (dayOffset: number, hour = 9): number =>
+      new Date(2026, 11, 17 + dayOffset, hour, 0, 0).getTime()
+    await act(async () => {
+      root.render(
+        <TokenUsagePanel
+          sessions={[
+            sessionWith([
+              activity('a1', 'shell', 'completed', at(0, 10), at(0, 10) + 100),
+              activity('a2', 'shell', 'completed', at(0, 11), at(0, 11) + 100),
+              activity('a3', 'shell', 'completed', at(-1), at(-1) + 100),
+              activity('a4', 'shell', 'completed', at(-3), at(-3) + 100),
+              activity('a5', 'shell', 'completed', at(-4), at(-4) + 100)
+            ])
+          ]}
+          projects={[]}
+          now={now}
+        />
+      )
+    })
+
+    const trendCell = (): HTMLElement | null =>
+      container.querySelector('[data-slot="tool-usage-trend"]')
+    const periodButton = (label: string): HTMLButtonElement =>
+      container.querySelector(`[aria-label="${label}"]`) as HTMLButtonElement
+
+    // Default 30-day period: the whole axis, and the header says so.
+    expect(container.querySelectorAll('[data-slot="tool-usage-trend-bar"]')).toHaveLength(30)
+    expect(container.textContent).toContain('30-day trend')
+
+    await act(async () => periodButton('This week').click())
+    let bars = container.querySelectorAll('[data-slot="tool-usage-trend-bar"]')
+    // Monday 12-14 … Thursday 12-17: four bars, the Sunday call outside the week in neither.
+    expect(bars).toHaveLength(4)
+    expect(Array.from(bars).map((bar) => bar.getAttribute('data-count'))).toEqual([
+      '1',
+      '0',
+      '1',
+      '2'
+    ])
+    expect(container.textContent).toContain('4-day trend')
+    expect(trendCell()?.getAttribute('aria-label')).toContain('4 calls in this 4-day range')
+    const weekRow = container.querySelector('[data-slot="tool-usage-row"]')
+    expect(weekRow?.textContent).toContain('4')
+
+    await act(async () =>
+      (container.querySelector('[data-slot="tool-usage-export"]') as HTMLButtonElement).click()
+    )
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    const request = saveBlobFile.mock.calls.at(-1)?.[0]
+    expect(request.suggestedName).toMatch(/^tool-usage-week-\d{4}-\d{2}-\d{2}\.csv$/)
+    const weekCsv = new TextDecoder().decode(request.data).trim().split('\n')
+    // 10 fixed columns + one calls_<date> column per day of the week window.
+    expect(weekCsv[0].split(',')).toHaveLength(14)
+    expect(weekCsv[0]).toContain('calls_2026-12-14')
+    expect(weekCsv[0]).toContain('calls_2026-12-17')
+    expect(weekCsv[0]).not.toContain('calls_2026-12-13')
+
+    await act(async () => periodButton('Today').click())
+    bars = container.querySelectorAll('[data-slot="tool-usage-trend-bar"]')
+    expect(bars).toHaveLength(1)
+    expect(bars[0].getAttribute('data-count')).toBe('2')
+    expect(container.textContent).toContain('1-day trend')
+    expect(trendCell()?.getAttribute('aria-label')).toContain('2 calls in this 1-day range')
   })
 })

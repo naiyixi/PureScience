@@ -909,20 +909,21 @@
         "path:docs/evidence/2026-12-17-tool-usage-per-tool-daily-series.md",
         "path:docs/evidence/2026-12-17-tool-usage-csv-export.md",
         "path:docs/evidence/2026-12-17-token-usage-tables-csv-export.md",
-        "path:docs/evidence/2026-12-17-tool-usage-export-complete.md"
+        "path:docs/evidence/2026-12-17-tool-usage-export-complete.md",
+        "path:docs/evidence/2026-12-17-tool-usage-trend-follows-period.md"
       ],
       "gap": "每工具的 token 归属未做（provider 只按回合报总量）；只覆盖活动已进入会话图的回合，老会话与不落活动的后端不进表",
       "repro": [
         {
           "cmd": "npx vitest run src/renderer/src/pages/settings/tool-usage-analytics.test.ts",
           "kind": "manual",
-          "expect": "Tests\\s+8 passed",
+          "expect": "Tests\\s+10 passed",
           "note": "台账离线复跑器不跑它：在 vitest 里再起 vitest 会被 runner 截断日志并把 60s 超时算成红"
         },
         {
           "cmd": "npx vitest run src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx",
           "kind": "manual",
-          "expect": "Tests\\s+7 passed",
+          "expect": "Tests\\s+8 passed",
           "note": "台账离线复跑器不跑它：在 vitest 里再起 vitest 会被 runner 截断日志并把 60s 超时算成红"
         }
       ]

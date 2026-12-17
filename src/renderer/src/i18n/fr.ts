@@ -3383,9 +3383,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': 'Médiane',
   'settings.toolUsageColumnSessions': 'Sessions',
   'settings.toolUsageColumnLastUsed': 'Dernier usage',
-  'settings.toolUsageColumnTrend': 'Tendance sur 30 jours',
-  'settings.toolUsageTrendSummary':
-    '{total} appels sur les 30 derniers jours · pic {peak} le {date}',
+  'settings.toolUsageColumnTrend': 'Tendance sur {days} jours',
+  'settings.toolUsageTrendSummary': '{total} appels sur ces {days} jours · pic {peak} le {date}',
   'settings.toolUsageNoCalls': "Aucun appel d'outil enregistré pour l'instant.",
   'settings.toolUsageNoneInPeriod': "Aucun appel d'outil sur cette période.",
   'settings.toolUsageMcpBadge': 'MCP',

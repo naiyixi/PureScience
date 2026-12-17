@@ -3389,9 +3389,9 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': 'Median',
   'settings.toolUsageColumnSessions': 'Sitzungen',
   'settings.toolUsageColumnLastUsed': 'Zuletzt verwendet',
-  'settings.toolUsageColumnTrend': '30-Tage-Verlauf',
+  'settings.toolUsageColumnTrend': '{days}-Tage-Verlauf',
   'settings.toolUsageTrendSummary':
-    '{total} Aufrufe in den letzten 30 Tagen · Spitze {peak} am {date}',
+    '{total} Aufrufe in diesem {days}-Tage-Zeitraum · Spitze {peak} am {date}',
   'settings.toolUsageNoCalls': 'Noch keine Werkzeugaufrufe aufgezeichnet.',
   'settings.toolUsageNoneInPeriod': 'In diesem Zeitraum keine Werkzeugaufrufe.',
   'settings.toolUsageMcpBadge': 'MCP',

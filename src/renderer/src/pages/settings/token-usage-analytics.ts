@@ -150,6 +150,20 @@ export const periodStart = (now: number, period: TokenUsagePeriod): number => {
   return addLocalDays(today, -(weekday === 0 ? 6 : weekday - 1))
 }
 
+// The trend sparkline follows the selected period instead of always plotting 30 days: a "today"
+// view whose call count is 3 next to a 30-day shape summing to 60 reads as one number contradicting
+// the other. `all` is still bounded by the 30-day axis the panel keeps (`last30Days`).
+export const trendWindowDays = (now: number, period: TokenUsagePeriod): number => {
+  const today = startOfLocalDay(now)
+  if (period === 'today') return 1
+  if (period === 'week') {
+    const weekday = new Date(today).getDay()
+    // Monday = 1 … Saturday = 6, Sunday closes the week at 7 days.
+    return weekday === 0 ? 7 : weekday
+  }
+  return 30
+}
+
 const isInPeriod = (timestamp: number, start: number, now: number): boolean =>
   Number.isFinite(timestamp) && timestamp >= start && timestamp <= now
 

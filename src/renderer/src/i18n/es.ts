@@ -3360,9 +3360,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnMedian': 'Mediana',
   'settings.toolUsageColumnSessions': 'Sesiones',
   'settings.toolUsageColumnLastUsed': 'Último uso',
-  'settings.toolUsageColumnTrend': 'Tendencia de 30 días',
+  'settings.toolUsageColumnTrend': 'Tendencia de {days} días',
   'settings.toolUsageTrendSummary':
-    '{total} llamadas en los últimos 30 días · pico {peak} el {date}',
+    '{total} llamadas en este periodo de {days} días · pico {peak} el {date}',
   'settings.toolUsageNoCalls': 'Aún no hay llamadas registradas.',
   'settings.toolUsageNoneInPeriod': 'No hay llamadas en este periodo.',
   'settings.toolUsageMcpBadge': 'MCP',
