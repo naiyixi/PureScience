@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 
 import { test } from '../fixtures/electron-app'
+import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
 import { createProject } from './helpers'
 
 // N10 的真窗口读数：同一个应用里在 OpenCode / CodeBuddy / 内置运行时之间互切，切过去要用新的后端
@@ -23,12 +24,24 @@ const BUILTIN_PROMPT = 'Answer briefly so the usage line has a count to report.'
 const BUILTIN_REPLY = 'Measured answer.'
 
 // Both switches are read from process.env by the fixture; set before the app launches.
-process.env.PURESCIENCE_E2E_FAKE_CODEBUDDY = '1'
-process.env.PURESCIENCE_E2E_FRAMEWORK_OVERRIDE = '0'
-// One run spawns a fake agent per backend binary and again after a restart; each process would
-// otherwise restart its session counter at 1 and overwrite the session document the app already
-// saved under that id. Per-process ids keep all four turn documents in the ledger.
-process.env.PURESCIENCE_E2E_UNIQUE_SESSION_IDS = '1'
+// The values belong to this spec only — see e2e/fixtures/spec-environment.ts for why a module-scope
+// assignment reaches every spec in the worker.
+let restoreEnvironment = (): void => {}
+
+test.beforeAll(() => {
+  restoreEnvironment = scopeEnvironmentToThisSpec({
+    PURESCIENCE_E2E_FAKE_CODEBUDDY: '1',
+    PURESCIENCE_E2E_FRAMEWORK_OVERRIDE: '0',
+    // One run spawns a fake agent per backend binary and again after a restart; each process would
+    // otherwise restart its session counter at 1 and overwrite the session document the app already
+    // saved under that id. Per-process ids keep all four turn documents in the ledger.
+    PURESCIENCE_E2E_UNIQUE_SESSION_IDS: '1'
+  })
+})
+
+test.afterAll(() => {
+  restoreEnvironment()
+})
 
 type ProbeServer = {
   server: Server

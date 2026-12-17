@@ -591,8 +591,9 @@ describe('AgentStep', () => {
 
     await renderStep()
 
+    // 四张卡：内置运行时（开时就绪、两态都可选）+ claude-code + opencode + codex。
     const radios = Array.from(container.querySelectorAll<HTMLElement>('[role="radio"]'))
-    expect(radios).toHaveLength(3)
+    expect(radios).toHaveLength(4)
     expect(radios.every((radio) => radio.getAttribute('aria-disabled') === 'true')).toBe(true)
   })
 

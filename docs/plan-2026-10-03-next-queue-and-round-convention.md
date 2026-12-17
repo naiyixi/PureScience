@@ -55,6 +55,13 @@
 6. 下一轮候选：① N35 开关粒度按项目/按会话（prisma + settings，主检在制暂缓）；② N8 `PlanReviewBoard` 生产接线；
    ③ N10 claude-code / codex 互切（ACP 夹具，非一轮量）；④ N36 每工具 token 归属；⑤ 工具表趋势柱随 period 联动。
 
+7. **推送与 CI 实录**：本轮 `HUSKY=0 git push origin HEAD:main` **成功**（`origin/main` `b470f6696..4b5b9ecf1`）。
+   推送后 `Windows Full Test`（run `50032451680`）两分片红，都是被这批累积提交带出的既有断言（与工具表导出无关）：
+   ① `AgentStep.render.test.tsx` 的「锁卡」断言还按 3 张 radio 数（内置运行时卡片自 N10 互切那笔起两态都可选 ⇒ 4 张），
+   改为 4 并注明哪四张；② `test/spec-environment-scope.test.ts` 抓到 `agent-backend-switching.spec.ts` 在模块级赋 3 个
+   `process.env`（旧做法，会让整个 worker 的其它 spec 受影响）⇒ 改为 `beforeAll` 里 `scopeEnvironmentToThisSpec` +
+   `afterAll` 恢复。两处本机复跑 `2 files / 27 passed`，eslint 0、双 tsc 0；修复笔单独提交再推，等新 SHA 的双车道读数。
+
 
 ## 四百三十六、本轮追加（执行器，2026-12-17 12:0x–）—— 三张表一套 CSV 出口：模型表与每日活动表也能带走
 
