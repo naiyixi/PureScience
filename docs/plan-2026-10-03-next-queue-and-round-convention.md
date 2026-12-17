@@ -1,3 +1,61 @@
+## 四百三十七、本轮追加（执行器，2026-12-17 18:2x–）—— 工具表导出不再被 20 行截断：命中 22 个导 23 行，表下明说前 N / 共 M
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `/tmp/ps-exec-1214` 有上一轮留下的 **13 个未提交文件**（导出写全部命中工具 + 9 语 1 键；上一轮跑到迭代上限，
+  台账 / 证据档 / 计划档联动未做）。本轮先把它收口并提交。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`，138 个改动路径 +
+  会话新提交 `docs/plan-2026-11-28-three-axis-release-train.md`）⇒ **一字节没碰**。
+- `origin/main` 仍是 `b470f6696`（未再前进）；隔离树提交后领先 41 笔，可快进（push 仍待用户，见 §四 5）。
+- 防重做核对：`git log --oneline --since="3 days ago"` 里工具表导出是 `dd5ae31bc`（当前表行集）与 `bf1840025`
+  （三表共用 csv-export），「导出写全部命中工具」无对应提交 ⇒ 取上轮 §四百三十六 §四 6 ⑤ 自己写下的低风险候选
+  （工具表导出不再被 20 行上限截断）。
+
+### 一 缺口
+
+工具区「导出 CSV」上一轮落的是 `toolUsage.rows`，而屏幕上的表是 `buildToolUsageAnalytics` 默认 `limit = 20` 切出来的前 20 行：
+期间命中 25 个工具时文件只有 20 行且**看不出少了 5 个**——20 行截断与「这个期间只有 20 个工具」同形。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/tool-usage-analytics.ts` | `ToolUsageAnalytics` 新增 `matchedTools`：period + `minCalls` 过滤后的行数，在 `rows.slice(0, limit)` 之前取（注释写明没有它 20 行截断与只有 20 个工具无法区分） |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | `handleExportToolUsage` 以 `limit: Number.POSITIVE_INFINITY` 对同一 period 重算一次再导出（写全部命中工具）；表格下方 `totalCalls > 0 && matchedTools > rows.length` 时渲染 `[data-slot="tool-usage-truncated"]`「只显示前 {shown} 个工具（共 {total} 个）—— 导出 CSV 写出全部 {total} 个」（`replaceAll` 填两个占位） |
+| `src/renderer/src/i18n/{en,zh,zh-Hant,de,es,fr,ja,ko,ru}.ts` | 9 语新增 `settings.toolUsageTruncated`（en/zh 值不同；长行按 prettier 拆两行） |
+| `src/renderer/src/pages/settings/tool-usage-analytics.test.ts` | 新 1 例：25 工具 → 表 20 行 / `matchedTools` 25；`limit: Infinity` → 25 行 / `matchedTools` 25 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx` | 新 1 例：22 工具 → 表 20 行 + 提示「Showing the top 20 of 22 tools — Export CSV writes all 22.」+ 点导出读桥收到 CSV 23 行（含 `tool_21` / `tool_00`）+ 状态「Saved 22 rows to …」 |
+| `docs/evidence/2026-12-17-tool-usage-export-complete.md`（新） | 缺口、改法、读数、两个变异、边界 |
+| `docs/capability-ledger.{json,md}` / `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N36 同步：repro 期望计数 6→8 / 3→7；note 写入 `matchedTools` 与提示键；「仍缺」删掉「工具表 CSV 只导出当前表行集（`limit=20`）」；evidence 增本档；台账 §1 部分行追加 12-17 一条（counts 仍 26/10/0） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| 定向 `tool-usage-analytics.test.ts`（8 passed）+ `TokenUsagePanel.tools.render.test.tsx`（7 passed） | **2 files / 15 passed** |
+| `npx vitest run src/renderer/src/pages/settings src/renderer/src/i18n` | **83 files / 854 passed / 1 skipped** |
+| 变异 ① 导出改回 `toolUsage.rows` / ② `matchedTools` 改成 `rows.slice(0, limit).length` | ① **1 failed**；② **2 failed**；恢复后 **15 passed** |
+| `npx tsc --noEmit -p tsconfig.node.json / tsconfig.web.json`（`--composite false`，8 GB 堆） | **exit 0 / exit 0**（日志 0 行） |
+| `npx eslint --no-cache` 13 个改动文件 | **0 errors / 9 warnings**（9 条均为 HEAD 既有 i18n prettier 警告） |
+| `npx electron-vite build` | **BUILD_EXIT=0**（29.98 s） |
+| `npx vitest run scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` | **2 files / 28 passed** |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | `2 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed and stated in CHANGELOG`（EXIT=0） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 四 边界与下一轮第一步
+
+1. **没有重跑真窗口 e2e**：只改渲染层与 9 语；读数是 jsdom 渲染测试（真点按钮、读桥收到的字节与状态文案）加纯函数单测，
+   真窗口里点一次「导出 → 保存对话框」的读数未取。
+2. **`limit` 仍留在公开签名**：默认 20 给表格；界面提示只在 `matchedTools > rows.length` 且期间有调用时出现。
+3. **N36 的两条 gap 不变**：每工具 token 归属未做；只覆盖活动已进入会话图的回合（老会话与不落活动的后端不进表）。
+4. 主检出 `/Users/totota/purescience` 一字节未碰。
+5. **推送仍待用户**：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（41 笔，`origin/main` 未前进，可快进）→
+   按 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1 --certification RELEASE-CERTIFICATION.json --apply`
+   并回读字节数。**不要再为 v3.2.1 起新发版**（发版窗口不许并发推送）。
+6. 下一轮候选：① N35 开关粒度按项目/按会话（prisma + settings，主检在制暂缓）；② N8 `PlanReviewBoard` 生产接线；
+   ③ N10 claude-code / codex 互切（ACP 夹具，非一轮量）；④ N36 每工具 token 归属；⑤ 工具表趋势柱随 period 联动。
+
+
 ## 四百三十六、本轮追加（执行器，2026-12-17 12:0x–）—— 三张表一套 CSV 出口：模型表与每日活动表也能带走
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

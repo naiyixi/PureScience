@@ -289,10 +289,17 @@ function TokenUsagePanel({
 
   // Writing the tool table to a file the reader picked: the outcome is reported with the same honesty
   // the other exports use — a cancelled dialog is not "exported", and a window without the bridge says so.
+  // The on-screen table is a top-20 cut (`limit`), so the export is ranked again with no limit: a file
+  // that silently stopped at row 20 would look complete while dropping the rest of the period.
   const handleExportToolUsage = async (): Promise<void> => {
     setToolExportNotice(null)
+    const complete = buildToolUsageAnalytics(sessions, {
+      now,
+      periodStart: periodStart(now, period),
+      limit: Number.POSITIVE_INFINITY
+    })
     const result = await exportToolUsageCsv({
-      rows: toolUsage.rows,
+      rows: complete.rows,
       dayKeys: analytics.last30Days.map((point) => point.dateKey),
       period,
       now
@@ -1034,6 +1041,13 @@ function TokenUsagePanel({
               </table>
             </div>
           )}
+          {toolUsage.totalCalls > 0 && toolUsage.matchedTools > toolUsage.rows.length ? (
+            <p data-slot="tool-usage-truncated" className="mt-2 text-xs text-muted-foreground">
+              {t('settings.toolUsageTruncated')
+                .replaceAll('{shown}', formatNumber(toolUsage.rows.length))
+                .replaceAll('{total}', formatNumber(toolUsage.matchedTools))}
+            </p>
+          ) : null}
         </section>
       </div>
     </TooltipProvider>

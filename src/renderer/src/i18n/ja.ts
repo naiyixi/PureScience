@@ -3295,6 +3295,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': 'ツール呼び出しはまだ記録されていません。',
   'settings.toolUsageNoneInPeriod': 'この期間のツール呼び出しはありません。',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageTruncated':
+    '{total} 個中上位 {shown} 個のツールを表示 — CSV 書き出しは {total} 個すべてを含みます。',
   'settings.usageExportCsv': 'CSV をエクスポート',
   'settings.usageExportSaved': '{rows} 行を {file} に保存しました',
   'settings.usageExportCancelled':

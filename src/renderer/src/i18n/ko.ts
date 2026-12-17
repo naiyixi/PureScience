@@ -3236,6 +3236,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': '아직 도구 호출이 기록되지 않았습니다.',
   'settings.toolUsageNoneInPeriod': '이 기간에는 도구 호출이 없습니다.',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageTruncated':
+    '도구 {total}개 중 상위 {shown}개만 표시 — CSV 내보내기는 {total}개 모두를 씁니다.',
   'settings.usageExportCsv': 'CSV 내보내기',
   'settings.usageExportSaved': '{rows}행을 {file}에 저장했습니다',
   'settings.usageExportCancelled': '내보내기를 취소했습니다 — 파일이 작성되지 않았습니다.',

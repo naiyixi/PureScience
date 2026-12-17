@@ -3388,6 +3388,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': "Aucun appel d'outil enregistré pour l'instant.",
   'settings.toolUsageNoneInPeriod': "Aucun appel d'outil sur cette période.",
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageTruncated':
+    'Affichage des {shown} premiers outils sur {total} — l’export CSV en écrit les {total}.',
   'settings.usageExportCsv': 'Exporter en CSV',
   'settings.usageExportSaved': '{rows} lignes enregistrées dans {file}',
   'settings.usageExportCancelled': 'Export annulé — aucun fichier écrit.',

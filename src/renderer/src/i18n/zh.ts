@@ -3413,6 +3413,8 @@ export const zh = {
   'settings.toolUsageNoCalls': '还没有记录到工具调用。',
   'settings.toolUsageNoneInPeriod': '本期没有工具调用。',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageTruncated':
+    '只显示前 {shown} 个工具（共 {total} 个）—— 导出 CSV 写出全部 {total} 个。',
   'settings.usageExportCsv': '导出 CSV',
   'settings.usageExportSaved': '已导出 {rows} 行到 {file}',
   'settings.usageExportCancelled': '已取消导出——没有写出文件。',

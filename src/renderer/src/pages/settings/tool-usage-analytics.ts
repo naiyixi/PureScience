@@ -43,6 +43,12 @@ export type ToolUsageAnalytics = {
   failedCalls: number
   /** Every tool name seen at all, before the period filter — so an empty table can say why it is empty. */
   knownTools: number
+  /**
+   * Ranked tools that passed the period and `minCalls` filters, before `limit` cut the list. The table
+   * shows `rows.slice(0, limit)` and an export that wants every tool needs this number to say so —
+   * without it a 20-row cut is indistinguishable from a period that only had 20 tools.
+   */
+  matchedTools: number
 }
 
 export type ToolUsageOptions = {
@@ -196,7 +202,8 @@ export const buildToolUsageAnalytics = (
     rows: rows.slice(0, limit),
     totalCalls,
     failedCalls,
-    knownTools: seenTools.size
+    knownTools: seenTools.size,
+    matchedTools: rows.length
   }
 }
 

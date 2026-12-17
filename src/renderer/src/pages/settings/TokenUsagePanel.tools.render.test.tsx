@@ -200,6 +200,41 @@ describe('the usage panel tool section', () => {
     expect(status?.textContent).toBe(`Saved 2 rows to ${request.suggestedName}`)
   })
 
+  it('says the table is a top-20 cut and exports every ranked tool, not just the shown rows', async () => {
+    const now = Date.now()
+    const activities = Array.from({ length: 22 }, (_, index) =>
+      activity(
+        `a${String(index).padStart(2, '0')}`,
+        `tool_${String(index).padStart(2, '0')}`,
+        'completed',
+        now - 60_000 + index * 1_000,
+        now - 59_000 + index * 1_000
+      )
+    )
+    await renderWith([sessionWith(activities)])
+
+    expect(container.querySelectorAll('[data-slot="tool-usage-row"]').length).toBe(20)
+    const hint = container.querySelector('[data-slot="tool-usage-truncated"]')
+    expect(hint?.textContent).toBe('Showing the top 20 of 22 tools — Export CSV writes all 22.')
+
+    const exportButton = container.querySelector(
+      '[data-slot="tool-usage-export"]'
+    ) as HTMLButtonElement
+    await act(async () => {
+      exportButton.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const request = saveBlobFile.mock.calls[0][0]
+    const text = new TextDecoder().decode(request.data)
+    const lines = text.trim().split('\n')
+    expect(lines).toHaveLength(23)
+    expect(text).toContain('\ntool_21,builtin,')
+    expect(text).toContain('\ntool_00,builtin,')
+    const status = container.querySelector('[data-slot="tool-usage-export-status"]')
+    expect(status?.textContent).toBe(`Saved 22 rows to ${request.suggestedName}`)
+  })
+
   it('does not claim an export when the save dialog was cancelled', async () => {
     saveBlobFile.mockResolvedValueOnce({ saved: false })
     const now = Date.now()

@@ -3039,6 +3039,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': '還沒有記錄到工具呼叫。',
   'settings.toolUsageNoneInPeriod': '本期沒有工具呼叫。',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageTruncated':
+    '只顯示前 {shown} 個工具（共 {total} 個）—— 匯出 CSV 寫出全部 {total} 個。',
   'settings.usageExportCsv': '匯出 CSV',
   'settings.usageExportSaved': '已匯出 {rows} 列到 {file}',
   'settings.usageExportCancelled': '已取消匯出——沒有寫出檔案。',

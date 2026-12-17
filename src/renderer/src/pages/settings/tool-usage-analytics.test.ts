@@ -153,6 +153,22 @@ describe('buildToolUsageAnalytics', () => {
     expect(row.calls).toBe(2)
   })
 
+  it('reports how many tools the row limit cut, so a 20-row table is not read as the whole period', () => {
+    const many = Array.from({ length: 25 }, (_, index) =>
+      activity({ id: `a${index}`, providerToolName: `tool_${String(index).padStart(2, '0')}` })
+    )
+
+    const limited = buildToolUsageAnalytics([session('s1', many)])
+    expect(limited.rows).toHaveLength(20)
+    expect(limited.matchedTools).toBe(25)
+
+    const complete = buildToolUsageAnalytics([session('s1', many)], {
+      limit: Number.POSITIVE_INFINITY
+    })
+    expect(complete.rows).toHaveLength(25)
+    expect(complete.matchedTools).toBe(25)
+  })
+
   it('trusts the provider name over the display title, and falls back when it is absent', () => {
     expect(toolActivityName(activity({}) as never)).toBe('chem_descriptors')
     expect(
