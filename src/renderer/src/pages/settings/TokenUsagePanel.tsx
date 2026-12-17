@@ -24,6 +24,7 @@ import {
   type ToolUsageRow
 } from './tool-usage-analytics'
 import { exportToolUsageCsv } from './tool-usage-csv'
+import { exportDailyActivityCsv, exportModelUsageCsv } from './token-usage-csv'
 
 // Hallmark · macrostructure: Stat-Led · theme: application-native · tone: technical / utilitarian
 // Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · contrast: pass (40–41) · slop: pass
@@ -94,6 +95,8 @@ function TokenUsagePanel({
   const [period, setPeriod] = useState<TokenUsagePeriod>('30-days')
   const [heatmapMetric, setHeatmapMetric] = useState<TokenUsageHeatmapMetric>('totalTokens')
   const [toolExportNotice, setToolExportNotice] = useState<string | null>(null)
+  const [modelExportNotice, setModelExportNotice] = useState<string | null>(null)
+  const [dailyExportNotice, setDailyExportNotice] = useState<string | null>(null)
 
   useEffect(() => {
     if (providedNow !== undefined) return
@@ -273,6 +276,17 @@ function TokenUsagePanel({
       .replace('{date}', peak > 0 ? shortDateFormatter.format(peakDayStart) : '—')
   }
 
+  // Same honesty contract for every table export: only a real save says "saved", a cancelled dialog
+  // and a window without the save bridge each get their own sentence.
+  const exportNoticeText = (result: Awaited<ReturnType<typeof exportModelUsageCsv>>): string =>
+    result.saved
+      ? t('settings.usageExportSaved')
+          .replace('{rows}', formatNumber(result.rows))
+          .replace('{file}', result.fileName)
+      : result.reason === 'no-bridge'
+        ? t('settings.usageExportUnavailable')
+        : t('settings.usageExportCancelled')
+
   // Writing the tool table to a file the reader picked: the outcome is reported with the same honesty
   // the other exports use — a cancelled dialog is not "exported", and a window without the bridge says so.
   const handleExportToolUsage = async (): Promise<void> => {
@@ -283,19 +297,19 @@ function TokenUsagePanel({
       period,
       now
     })
-    if (result.saved) {
-      setToolExportNotice(
-        t('settings.toolUsageExportSaved')
-          .replace('{rows}', formatNumber(result.rows))
-          .replace('{file}', result.fileName)
-      )
-      return
-    }
-    setToolExportNotice(
-      result.reason === 'no-bridge'
-        ? t('settings.toolUsageExportUnavailable')
-        : t('settings.toolUsageExportCancelled')
-    )
+    setToolExportNotice(exportNoticeText(result))
+  }
+
+  const handleExportModelUsage = async (): Promise<void> => {
+    setModelExportNotice(null)
+    const result = await exportModelUsageCsv({ models: modelBreakdown.models, period, now })
+    setModelExportNotice(exportNoticeText(result))
+  }
+
+  const handleExportDailyActivity = async (): Promise<void> => {
+    setDailyExportNotice(null)
+    const result = await exportDailyActivityCsv({ days: analytics.last30Days, now })
+    setDailyExportNotice(exportNoticeText(result))
   }
 
   return (
@@ -332,6 +346,7 @@ function TokenUsagePanel({
                   onClick={() => {
                     setPeriod(item.value)
                     setToolExportNotice(null)
+                    setModelExportNotice(null)
                   }}
                 >
                   <span className="sm:hidden">{t(item.shortLabel)}</span>
@@ -431,7 +446,7 @@ function TokenUsagePanel({
           aria-labelledby="token-activity-title"
           className="border-b border-border px-4 py-6 sm:px-5"
         >
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-end">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0">
               <h2 id="token-activity-title" className="text-base font-semibold text-foreground">
                 {t('settings.dailyActivity')}
@@ -440,22 +455,42 @@ function TokenUsagePanel({
                 {t('settings.dailyActivityDesc')}
               </p>
             </div>
-            <Select
-              value={heatmapMetric}
-              onValueChange={(value) => setHeatmapMetric(value as TokenUsageHeatmapMetric)}
-            >
-              <SelectTrigger aria-label={t('settings.dailyActivityMetric')} className="h-9">
-                {t(metricLabel(heatmapMetric))}
-              </SelectTrigger>
-              <SelectContent>
-                {HEATMAP_METRICS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {t(item.label)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex flex-wrap items-end gap-2">
+              <Select
+                value={heatmapMetric}
+                onValueChange={(value) => setHeatmapMetric(value as TokenUsageHeatmapMetric)}
+              >
+                <SelectTrigger aria-label={t('settings.dailyActivityMetric')} className="h-9">
+                  {t(metricLabel(heatmapMetric))}
+                </SelectTrigger>
+                <SelectContent>
+                  {HEATMAP_METRICS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {t(item.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-slot="daily-activity-export"
+                onClick={() => void handleExportDailyActivity()}
+              >
+                {t('settings.usageExportCsv')}
+              </Button>
+            </div>
           </div>
+          {dailyExportNotice ? (
+            <p
+              role="status"
+              data-slot="daily-activity-export-status"
+              className="mt-2 text-xs text-muted-foreground"
+            >
+              {dailyExportNotice}
+            </p>
+          ) : null}
 
           <div className="mt-6 min-w-0">
             <div
@@ -501,12 +536,36 @@ function TokenUsagePanel({
         </section>
 
         <section aria-labelledby="token-usage-model-title" className="min-w-0 px-4 pb-6 sm:px-5">
-          <h2 id="token-usage-model-title" className="text-base font-semibold text-foreground">
-            {t('settings.usageByModel')}
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            {t('settings.usageByModelDesc')}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="token-usage-model-title" className="text-base font-semibold text-foreground">
+                {t('settings.usageByModel')}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {t('settings.usageByModelDesc')}
+              </p>
+            </div>
+            {modelBreakdown.models.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-slot="model-usage-export"
+                onClick={() => void handleExportModelUsage()}
+              >
+                {t('settings.usageExportCsv')}
+              </Button>
+            ) : null}
+          </div>
+          {modelExportNotice ? (
+            <p
+              role="status"
+              data-slot="model-usage-export-status"
+              className="mt-2 text-xs text-muted-foreground"
+            >
+              {modelExportNotice}
+            </p>
+          ) : null}
           {modelBreakdown.models.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground" data-slot="token-usage-model-empty">
               {t('settings.usageByModelEmpty')}
@@ -853,7 +912,7 @@ function TokenUsagePanel({
                 data-slot="tool-usage-export"
                 onClick={() => void handleExportToolUsage()}
               >
-                {t('settings.toolUsageExportCsv')}
+                {t('settings.usageExportCsv')}
               </Button>
             ) : null}
           </div>

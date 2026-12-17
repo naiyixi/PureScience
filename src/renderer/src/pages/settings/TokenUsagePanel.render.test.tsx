@@ -17,6 +17,7 @@ if (!Element.prototype.scrollIntoView) {
 
 let container: HTMLDivElement
 let root: Root
+let saveBlobFile: ReturnType<typeof vi.fn>
 
 const sessions = [
   {
@@ -86,9 +87,11 @@ const sessions = [
 ] as unknown as PersistedChatSession[]
 
 beforeEach(() => {
+  saveBlobFile = vi.fn().mockResolvedValue({ saved: true, filePath: '/tmp/usage.csv' })
   window.api = {
     ...(window.api ?? {}),
-    getUsageRecords: vi.fn().mockResolvedValue([])
+    getUsageRecords: vi.fn().mockResolvedValue([]),
+    saveBlobFile
   } as unknown as typeof window.api
 })
 
@@ -215,6 +218,49 @@ describe('TokenUsagePanel usage-by-model section', () => {
 
     expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
     expect(container.querySelector('[data-slot="token-usage-model-empty"]')).not.toBeNull()
+    // No rows means no export entry: there is nothing to write.
+    expect(container.querySelector('[data-slot="model-usage-export"]')).toBeNull()
+  })
+
+  it('exports the model table as CSV and says where it went', async () => {
+    renderAt(attributedSessions)
+    const button = container.querySelector(
+      '[data-slot="model-usage-export"]'
+    ) as HTMLButtonElement | null
+    expect(button).not.toBeNull()
+    expect(button?.textContent).toContain('Export CSV')
+    await act(async () => {
+      button?.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(saveBlobFile).toHaveBeenCalledTimes(1)
+    const request = saveBlobFile.mock.calls[0][0]
+    expect(request.mimeType).toBe('text/csv')
+    expect(request.suggestedName).toMatch(/^model-usage-30-days-\d{4}-\d{2}-\d{2}\.csv$/)
+    const text = new TextDecoder().decode(request.data)
+    expect(text).toContain(
+      'model,provider,turns,input_tokens,cache_tokens,output_tokens,total_tokens'
+    )
+    expect(text).toContain('\ndeepseek-chat,builtin,1,1200,0,60,1260\n')
+    expect(text).toContain('\ngpt-4.1-mini,builtin,1,300,0,40,340\n')
+    const status = container.querySelector('[data-slot="model-usage-export-status"]')
+    expect(status?.getAttribute('role')).toBe('status')
+    expect(status?.textContent).toBe(`Saved 2 rows to ${request.suggestedName}`)
+  })
+
+  it('does not claim the model export when the save dialog was cancelled', async () => {
+    saveBlobFile.mockResolvedValueOnce({ saved: false })
+    renderAt(attributedSessions)
+    const button = container.querySelector('[data-slot="model-usage-export"]') as HTMLButtonElement
+    await act(async () => {
+      button.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const status = container.querySelector('[data-slot="model-usage-export-status"]')
+    expect(status?.textContent).toContain('Export cancelled')
+    expect(status?.textContent).not.toContain('Saved')
   })
 })
 
@@ -292,5 +338,65 @@ describe('TokenUsagePanel daily activity metric', () => {
     const labels = cells.map((cell) => cell.getAttribute('aria-label') ?? '')
     expect(labels.some((label) => label.includes('2 tool calls'))).toBe(true)
     expect(trigger?.textContent).toContain('Tool calls')
+  })
+
+  it('exports the 30 daily activity rows as CSV, every metric in its own column', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root.render(<TokenUsagePanel sessions={[toolSession]} projects={[]} now={now} />)
+    })
+
+    const button = container.querySelector(
+      '[data-slot="daily-activity-export"]'
+    ) as HTMLButtonElement | null
+    expect(button).not.toBeNull()
+    expect(button?.textContent).toContain('Export CSV')
+    await act(async () => {
+      button?.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(saveBlobFile).toHaveBeenCalledTimes(1)
+    const request = saveBlobFile.mock.calls[0][0]
+    expect(request.mimeType).toBe('text/csv')
+    expect(request.suggestedName).toMatch(/^daily-activity-\d{4}-\d{2}-\d{2}\.csv$/)
+    const text = new TextDecoder().decode(request.data)
+    const lines = text.trimEnd().split('\n')
+    // Header + one line per local day on the fixed 30-day axis.
+    expect(lines.length).toBe(31)
+    expect(lines[0]).toBe(
+      'date,input_tokens,cache_tokens,output_tokens,total_tokens,new_conversations,new_projects,new_artifacts,runs,tool_calls'
+    )
+    // Today's line (last) carries the two tool calls the heatmap shows for today.
+    const todayCells = lines[30].split(',')
+    expect(todayCells[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(todayCells[9]).toBe('2')
+    const status = container.querySelector('[data-slot="daily-activity-export-status"]')
+    expect(status?.getAttribute('role')).toBe('status')
+    expect(status?.textContent).toBe(`Saved 30 rows to ${request.suggestedName}`)
+  })
+
+  it('reports a window without the save bridge instead of claiming a file', async () => {
+    ;(window as unknown as { api: Record<string, unknown> }).api.saveBlobFile = undefined
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root.render(<TokenUsagePanel sessions={[toolSession]} projects={[]} now={now} />)
+    })
+
+    const button = container.querySelector(
+      '[data-slot="daily-activity-export"]'
+    ) as HTMLButtonElement
+    await act(async () => {
+      button.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const status = container.querySelector('[data-slot="daily-activity-export-status"]')
+    expect(status?.textContent).toContain('cannot open a save dialog')
+    expect(status?.textContent).not.toContain('Saved')
   })
 })

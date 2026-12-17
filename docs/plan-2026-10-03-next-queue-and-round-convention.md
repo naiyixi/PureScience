@@ -1,3 +1,58 @@
+## 四百三十六、本轮追加（执行器，2026-12-17 12:0x–）—— 三张表一套 CSV 出口：模型表与每日活动表也能带走
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `/tmp/ps-exec-1214` 干净、顶 `dd5ae31bc`、领先 `origin/main` `1f742ba80` 37 笔；`HUSKY=0 git push origin HEAD:main`
+  仍被 cron 审批 **BLOCKED**（未绕行，见 §四 5）。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`，138 个改动路径）
+  ⇒ **一字节没碰**；全部工作在隔离树。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上轮
+  §四百三十五 §四 6 ⑤ 自己写下的低风险候选：**模型表与每日活动表导出 CSV**。
+- 防重做核对：`git log --oneline --since="3 days ago"` 里只有工具表导出（`dd5ae31bc`）；模型表与每日活动表无导出入口。
+
+### 一 缺口
+
+工具表上一轮能导出了，但同屏的模型表（period 过滤的每模型回合/输入/缓存/输出/总 token）与「每日活动」（30 天逐日
+9 个指标）仍只能看不能带走；转义 / BOM / `saveBlobFile` 驱动也只坐在工具表一处，再加一张表就得抄一遍。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/csv-export.ts`（新） | 共享层：`csvCell`（RFC 4180 转义、`= + - @ Tab CR` 前缀加 `'`、`undefined`/非有限数留空）、`renderCsv(header, rows)`、`writeCsvFile({fileName, header, rows, saveBlobFile})`（UTF-8 BOM + `text/csv` + 既有 `saveBlobFile` 通道；无桥 `no-bridge`，取消 `saved: false`） |
+| `src/renderer/src/pages/settings/tool-usage-csv.ts` | 改用共享层；对外导出与行为不变 |
+| `src/renderer/src/pages/settings/token-usage-csv.ts`（新） | `renderModelUsageCsv`（7 固定英文列 `model/provider/turns/input_tokens/cache_tokens/output_tokens/total_tokens`，provider 缺失留空；原始计数不是本地化串）、`renderDailyActivityCsv`（`date` + 9 指标列，30 行旧→新）；`exportModelUsageCsv` 文件名 `model-usage-<period>-<本地日>.csv`、`exportDailyActivityCsv` 文件名 `daily-activity-<本地日>.csv` |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | 每日活动区头部（指标下拉旁）与模型表区头部（仅 `models.length > 0` 时）各加「导出 CSV」按钮；各自 `role="status"` 具名三态提示（共用 `exportNoticeText`）；切 period 同时清工具表与模型表提示（行集随 period 变），每日活动提示不清 |
+| `src/renderer/src/i18n/{en,zh,zh-Hant,de,es,fr,ja,ko,ru}.ts` | 4 键改名 `settings.toolUsageExport*` → `settings.usageExport*`（文案不变，三表共用；不新增键，9 语键集合仍一致） |
+| `src/renderer/src/pages/settings/token-usage-csv.test.ts`（新） | 9 例：表头与两行原始计数、provider 缺失留空、转义与公式前缀、每日 10 列 30 行、两个文件名、BOM + mime + 行数、每日导出字节、无桥、取消 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.render.test.tsx` | 新增 3 例：模型表导出（字节 + 状态文案）、取消不称 `Saved`、每日活动导出 31 行（今天 `tool_calls`=2）与无桥文案；无模型行旧例补「无导出按钮」 |
+| `docs/evidence/2026-12-17-token-usage-tables-csv-export.md`（新） / `docs/known-limitations.{json,md}` / `docs/capability-ledger.{json,md}` / `CHANGELOG.md` | N36 note 追加本单元与仍缺项（limitation 不变，仍两条 gap）；evidence 增本档；台账 §1 部分行追加 12-17（counts 仍 25/11/0） |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| 定向 `token-usage-csv` + `tool-usage-csv` + `TokenUsagePanel.render` + `TokenUsagePanel.tools.render` | **4 files / 30 passed** |
+| 同批再加 `translation-quality` / `languages` / `token-usage-analytics` / `tool-usage-analytics` / `TokenUsagePanelContainer.render` | **9 files / 93 passed** |
+| 变异 ① 共享层去掉 BOM / ② 无桥并进取消分支 | ① **2 files / 3 failed / 13 passed**；② **1 failed / 7 passed**；恢复后 **24 passed** |
+| `npx tsc --noEmit -p tsconfig.node.json / tsconfig.web.json`（`--composite false`，8 GB 堆） | **exit 0 / exit 0**（日志均 0 行） |
+| `npx eslint --no-cache` 改动源码 + 新增文件 + 9 语 i18n | **0 errors / 9 warnings**（9 条均为 HEAD 既有 i18n prettier 警告；新增/改动行 0） |
+| `npx electron-vite build` | **BUILD_EXIT=0**（33.63s） |
+| `vitest scripts/ci/known-limitations.test.ts scripts/ci/capability-ledger.test.ts` + `node scripts/ci/known-limitations.mjs --version 3.2.1` | **28 passed**；`3 未变 · 8 收窄 · 0 已修 — v3.2.1 reviewed and stated in CHANGELOG` |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 四 边界与下一轮第一步
+
+1. **没重跑真窗口 e2e**：只改渲染层导出函数 / 两个按钮 / 9 语键名，没有改路由、主进程或通道；读数是 jsdom 渲染测试
+   （真点击按钮、读桥收到的字节与状态文案）加纯函数单测，**真窗口里点一次「导出 → 保存对话框」的读数未取**。
+2. **模型表 CSV 只含表格行**：`unattributedTurns` / `unattributedTokens`（没报模型名的回合）界面在表下方单独一行，不进文件。
+3. **每日活动导出固定 30 天全指标列**：不随 period 与热图指标下拉变化；`date` 为本地 `YYYY-MM-DD`。
+4. **仍只覆盖已进会话图的记录**：N36 的两条 gap 不变（每工具 token 归属、老会话与不落活动的后端不进表）。
+5. **推送仍待用户**：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（38 笔，顶本轮提交）→ 按 40 位 SHA 读
+   `Nightly` + `Windows Full Test` 双绿 → `node scripts/release-notes.mjs 3.2.1 --certification RELEASE-CERTIFICATION.json --apply` 并回读字节数。
+6. 下一轮候选：① N35 开关粒度按项目/按会话（要动 prisma + settings，主检出在制，暂缓）；② N8 `PlanReviewBoard` 生产接线；
+   ③ N10 claude-code / codex 互切（ACP 夹具，非一轮量）；④ N36 每工具 token 归属；⑤ 工具表趋势柱随 period 联动。
+
 ## 四百三十五、本轮追加（执行器，2026-12-17 09:5x–）—— 工具表能带走：工具区加「导出 CSV」（当前表行 + 30 列逐日调用）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

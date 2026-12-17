@@ -3295,11 +3295,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': 'ツール呼び出しはまだ記録されていません。',
   'settings.toolUsageNoneInPeriod': 'この期間のツール呼び出しはありません。',
   'settings.toolUsageMcpBadge': 'MCP',
-  'settings.toolUsageExportCsv': 'CSV をエクスポート',
-  'settings.toolUsageExportSaved': '{rows} 行を {file} に保存しました',
-  'settings.toolUsageExportCancelled':
+  'settings.usageExportCsv': 'CSV をエクスポート',
+  'settings.usageExportSaved': '{rows} 行を {file} に保存しました',
+  'settings.usageExportCancelled':
     'エクスポートを中止しました — ファイルは書き出されていません。',
-  'settings.toolUsageExportUnavailable': 'このウィンドウでは保存ダイアログを開けません。',
+  'settings.usageExportUnavailable': 'このウィンドウでは保存ダイアログを開けません。',
   'settings.totalTokens': 'トークン合計',
   'settings.transport': 'トランスポート',
   'settings.trustConnector':

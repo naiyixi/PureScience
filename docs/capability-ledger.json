@@ -901,7 +901,8 @@
         "path:docs/evidence/2026-12-16-builtin-tool-usage-attribution.md",
         "path:docs/evidence/2026-12-17-tool-usage-daily-series.md",
         "path:docs/evidence/2026-12-17-tool-usage-per-tool-daily-series.md",
-        "path:docs/evidence/2026-12-17-tool-usage-csv-export.md"
+        "path:docs/evidence/2026-12-17-tool-usage-csv-export.md",
+        "path:docs/evidence/2026-12-17-token-usage-tables-csv-export.md"
       ],
       "gap": "每工具的 token 归属未做（provider 只按回合报总量）；只覆盖活动已进入会话图的回合，老会话与不落活动的后端不进表",
       "repro": [
