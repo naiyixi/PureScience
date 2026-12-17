@@ -86,7 +86,8 @@ const createDependencies = () => {
     generateCodeReconstruction: vi.fn(),
     resolveVersionDescriptors: vi.fn(async () => []),
     writeUserEditedVersion: vi.fn(async () => ({}) as never),
-    restoreVersion: vi.fn(async () => ({ status: 'refused', reason: 'not-text' }) as never)
+    restoreVersion: vi.fn(async () => ({ status: 'refused', reason: 'not-text' }) as never),
+    generateImage: vi.fn(async () => ({ images: [] }) as never)
   }
   const events = { publish: vi.fn() }
   const managedPreview = {
@@ -285,6 +286,7 @@ describe('Data and content application commands', () => {
         'artifacts:resolve-version-descriptors',
         'artifacts:write-user-edited-version',
         'artifacts:restore-version',
+        'artifacts:generate-image',
         'lifecycle:client-id',
         'preview:delete',
         'preview:load',
@@ -437,6 +439,11 @@ describe('Data and content application commands', () => {
         key: 'artifactRestoreVersion',
         args: [request('artifact-restore-version')],
         owner: deps.artifacts.restoreVersion
+      },
+      {
+        key: 'artifactGenerateImage',
+        args: [request('artifact-generate-image')],
+        owner: deps.artifacts.generateImage
       },
       { key: 'previewDelete', args: [request('preview-delete')], owner: deps.preview.delete },
       { key: 'previewLoad', args: [request('preview-load')], owner: deps.preview.load },

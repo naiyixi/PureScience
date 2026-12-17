@@ -241,7 +241,11 @@ const GROUP_COUNT = 42
 // +1 for the citation graph's expansion (references:expand-citation-node, LOCAL): the internal surface gains
 // one command, the local Web surface gains the same one, and the remote surface refuses it — a paired browser
 // must not borrow this process's outbound access to keep walking.
-const INTERNAL_COMMAND_COUNT = 394
+// +1 each on internal, local Web and the remote rejections for the composer's Generate image entry
+// (artifacts:generate-image, LOCAL): the call egresses to the configured provider and writes an
+// Artifact Version on this machine, so a paired browser does not get to make it — the remote dispatch
+// count stays and the fail-closed set takes it.
+const INTERNAL_COMMAND_COUNT = 395
 // +1 each on internal, local Web and the remote Web dispatch for the screening read
 // (references:list-journal-metrics): it is a window-reachable read with no local-only flag, so it is
 // counted on both Web surfaces and not on the fail-closed set.
@@ -271,7 +275,9 @@ const INTERNAL_COMMAND_COUNT = 394
 // the remote one beside the other runtime commands.
 // +1 for the Tools page's chemistry switch (settings:set-chemistry-tools-enabled): one plain Web request,
 // reachable from the local Web profile and not in the fail-closed set.
-const LOCAL_WEB_COMMAND_COUNT = 392
+// +1 for the Generate image entry (artifacts:generate-image, LOCAL): reachable from the local Web
+// profile through the same bridge method, refused on the paired remote surface.
+const LOCAL_WEB_COMMAND_COUNT = 393
 // Two more as well: the same two channels are mapped, so they count on both the local and the remote Web
 // surfaces. The rejected (fail-closed) and task counts are untouched.
 // 236 with the session run-data measurement (sessions:read-notebook-usage), which is mapped the same way.
@@ -301,7 +307,9 @@ const REMOTE_WEB_COMMAND_COUNT = 240
 // 4.3: +2 fail-closed rejections — the export attribution writes are LOCAL, so a remote caller is refused.
 // +2 for the environment-lock pair: LOCAL, so they land in the fail-closed set rather than the remote
 // dispatch count — exporting or assessing a lock is this machine's business.
-const REMOTE_REJECTED_COMMAND_COUNT = 152
+// +1 for the Generate image entry (artifacts:generate-image, LOCAL): refused on the remote surface, so
+// it lands in the fail-closed set rather than the remote dispatch count.
+const REMOTE_REJECTED_COMMAND_COUNT = 153
 // +2 for the portable-session package: the command line exports and imports through the same narrow
 // Task view the rest of its machine-readable work uses, so these two land here as well as on the local
 // Web profile. They are LOCAL, so they add nothing to the remote dispatch.

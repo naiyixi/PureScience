@@ -77,6 +77,35 @@ describe('generateImages', () => {
     ).rejects.toThrow(/HTTP 429: Your quota is exhausted\./)
   })
 
+  it('surfaces a provider error carried on an HTTP 200 response', async () => {
+    // Zhipu without a model answers 200 with this body and no `data` array: the provider's message is
+    // the reading, not "the image endpoint returned no images".
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ error: { message: 'The model is required. getModel() is null', code: '500' } })
+    )
+
+    await expect(
+      generateImages({ prompt: 'x' }, target, { fetch: fetchMock as unknown as typeof fetch })
+    ).rejects.toThrow(/Image generation failed: The model is required\. getModel\(\) is null/)
+  })
+
+  it('sniffs the bytes of a url response whose content-type is mislabeled', async () => {
+    // Zhipu's CDN serves JPEG bytes labelled image/png; the extension must follow the magic bytes.
+    const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])
+    const fetchMock = vi.fn(async (url: string) =>
+      url === target.url
+        ? jsonResponse({ data: [{ url: 'https://cdn.example/a.png' }] })
+        : new Response(jpegBytes, { headers: { 'content-type': 'image/png' } })
+    )
+
+    const outcome = await generateImages({ prompt: 'x' }, target, {
+      fetch: fetchMock as unknown as typeof fetch
+    })
+
+    expect(outcome.images).toHaveLength(1)
+    expect(outcome.images[0]?.mimeType).toBe('image/jpeg')
+  })
+
   it('names an unreachable endpoint and a timeout differently', async () => {
     const offline = vi.fn(async () => {
       throw new TypeError('fetch failed')

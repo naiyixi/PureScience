@@ -75,6 +75,7 @@ import { ScreeningAcpModelRunner } from './acp/screening-model-runner'
 import { ArchiveCoordinator } from './archive/coordinator'
 import { ArtifactCodeReconstructionService } from './artifacts/code-reconstruction'
 import { createArtifactReplayAdapter } from './artifacts/replay-composition'
+import { generateImageArtifact } from './images/generated-image-artifact'
 import {
   createArtifactHandlers,
   createDefaultArtifactRepository,
@@ -3855,7 +3856,39 @@ const createApplicationModules = async (
     // Availability probes for uploads need the upload repository: their locators and their bytes live under
     // the uploads root, which the artifact resolver rightly refuses. Without this the window badged every
     // uploaded file "Missing" and disabled every action on it, OCR included.
-    resolveUploadPath: (request, scope) => uploadRepository.resolveManagedUploadPath(request, scope)
+    resolveUploadPath: (request, scope) =>
+      uploadRepository.resolveManagedUploadPath(request, scope),
+    // The composer's Generate image dialog: resolve the configured provider, call its images endpoint,
+    // and store the result as a finalized Version of the session. The Files panel learns about the new
+    // file through the same broadcast standalone uploads use, since no agent turn will save the session.
+    generateImage: async (request) => {
+      const result = await generateImageArtifact(request, {
+        resolveTarget: () => settingsService.resolveImageGenerationTarget(),
+        repository: artifactRepository,
+        provenance: artifactProvenanceRepository
+      })
+      // The Version was finalized in main with no renderer save behind it, so the Files projection has
+      // not been rebuilt since it appeared. The handler runs inside the coordinator's session-mutation
+      // queue (`artifact-generate-image`), so the re-projection is started, not awaited here — awaiting
+      // an enqueued task from inside the queue would wait on itself. When it finishes, the sync
+      // broadcasts `project-files:changed`; on failure the Files view is told to reset and re-read.
+      void sessionPersistenceCoordinator
+        .resyncSessionFiles(request.projectId, request.sessionId)
+        .catch((error: unknown) => {
+          createLogger('images').warn('file projection resync after image generation failed', {
+            projectId: request.projectId,
+            sessionId: request.sessionId,
+            error: error instanceof Error ? error.message : String(error)
+          })
+          broadcastToRenderers('project-files:changed', {
+            projectId: request.projectId,
+            sessionId: request.sessionId,
+            sources: ['artifact'],
+            kind: 'reset'
+          })
+        })
+      return result
+    }
   })
   // Now that the artifact surface exists, the search can read artifact file text through it.
   artifactPreviewForSearch = (request) => artifactHandlers.readPreview(request)

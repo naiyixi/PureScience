@@ -76,7 +76,8 @@ describe('renderer contract catalog', () => {
     // 512 with settings.installHermes on top of the five detectors.
     // 517 with the session record sheet (sessions.recordSheet, ELECTRON): a read-only request contract.
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(522)
+    // 523 with the composer's Generate image entry (artifacts.generateImage, LOCAL).
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(523)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -96,7 +97,8 @@ describe('renderer contract catalog', () => {
     // 398 with the citation graph's expansion (references:expand-citation-node, LOCAL): one more invoke-map
     // entry, and the same profile as the walk it continues.
     // 400 with the Tools page's chemistry switch (LOCAL): one more invoke-map entry.
-    expect(Object.keys(projection.invoke)).toHaveLength(400)
+    // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more.
+    expect(Object.keys(projection.invoke)).toHaveLength(401)
     expect(Object.keys(projection.event)).toHaveLength(34)
   })
 
@@ -125,7 +127,9 @@ describe('renderer contract catalog', () => {
     // channel, so the local-Web installation set moves with it.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb !== 'unavailable')
-    ).toHaveLength(430)
+      // 431 with the composer's Generate image entry (artifacts.generateImage, LOCAL): installed on the
+      // local Web surface like the other local artifact writes, refused on the paired remote one.
+    ).toHaveLength(431)
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'browser-native')
     ).toEqual(['getRuntimeVersions', 'saveBlobFile', 'saveManagedFile', 'window.close'])
@@ -172,7 +176,8 @@ describe('renderer contract catalog', () => {
     // 144 with settings.installHermes (LOCAL): it runs pipx on this machine.
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
-    ).toHaveLength(152)
+      // 153 with the composer's Generate image entry (LOCAL): it egresses and writes a local Version.
+    ).toHaveLength(153)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

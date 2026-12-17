@@ -1872,6 +1872,44 @@ class ArtifactProvenanceRepository {
     return version
   }
 
+  /**
+   * Publishes a Version that a renderer action wrote outside any agent turn (the Generate image
+   * dialog). `createVersion` stages the bytes and the compatibility route but leaves the row
+   * `pending` for the turn that will finalize it — there is no turn here, so nothing would ever
+   * finalize it and startup reconciliation would mark it unpublished. Like `writeUserEditedVersion`,
+   * this flips the row to `finalized`; with no message to own it, messageId stays empty.
+   */
+  async finalizeGeneratedVersion(request: {
+    projectId: string
+    appSessionId: string
+    versionId: string
+  }): Promise<ArtifactVersionFile> {
+    const projectId = assertSafeSegment(request.projectId, 'project id')
+    const appSessionId = assertSafeSegment(request.appSessionId, 'app session id')
+    const versionId = assertSafeSegment(request.versionId, 'version id')
+    const client = await this.options.getClient()
+    const existing = await client.artifactVersion.findFirst({
+      where: {
+        id: versionId,
+        artifact: { is: { projectId, sessionId: appSessionId } }
+      },
+      include: { artifact: true }
+    })
+    if (!existing) throw new Error(`Artifact Version not found: ${versionId}`)
+    if (existing.state === 'finalized') {
+      return this.toArtifactVersionFile(existing, projectId, appSessionId)
+    }
+    if (existing.state !== 'pending') {
+      throw new Error(`Artifact Version cannot be finalized: ${versionId}`)
+    }
+    const finalized = await client.artifactVersion.update({
+      where: { id: versionId },
+      data: { state: 'finalized' },
+      include: { artifact: true }
+    })
+    return this.toArtifactVersionFile(finalized, projectId, appSessionId)
+  }
+
   async createVersion(request: CreateArtifactVersionRequest): Promise<ArtifactVersionFile> {
     return this.createVersionWithOptions(
       request,

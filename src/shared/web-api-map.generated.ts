@@ -23,6 +23,7 @@ export const WEB_INVOKE_CHANNELS = {
   'artifacts.checkReproduction': 'artifacts:check-reproduction',
   'artifacts.finalizeRunArtifacts': 'artifacts:finalize-run',
   'artifacts.generateCodeReconstruction': 'artifacts:generate-code-reconstruction',
+  'artifacts.generateImage': 'artifacts:generate-image',
   'artifacts.getCodeReconstruction': 'artifacts:get-code-reconstruction',
   'artifacts.getLineage': 'artifacts:get-lineage',
   'artifacts.getVersionExecution': 'artifacts:get-version-execution',

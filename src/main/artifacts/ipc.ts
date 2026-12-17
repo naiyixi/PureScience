@@ -8,6 +8,8 @@ import {
   type ArtifactFile,
   type ArtifactPreviewResult,
   type FinalizeRunArtifactsResult,
+  type GenerateImageArtifactRequest,
+  type GenerateImageArtifactResult,
   type ProbeArtifactAvailabilityRequest,
   type ProbeArtifactAvailabilityResult,
   type ResolveArtifactVersionDescriptorsRequest,
@@ -116,6 +118,8 @@ type ArtifactHandlers = {
    * rewriting history. Refusals keep their reason: a binary version says `not-text`, not "failed".
    */
   restoreVersion: (request: RestoreArtifactVersionRequest) => Promise<RestoreArtifactVersionResult>
+  /** The composer's explicit Generate image entry: one provider call, one new finalized Version. */
+  generateImage: (request: GenerateImageArtifactRequest) => Promise<GenerateImageArtifactResult>
   getVersionProvenance: (
     request: GetArtifactVersionProvenanceRequest
   ) => Promise<ArtifactVersionProvenance>
@@ -198,6 +202,8 @@ type ArtifactHandlerDependencies = {
   replay?: {
     replayVersion: (request: ReplayVersionRequest) => Promise<ReplayVersionResult>
   }
+  /** The Generate image action's provider call + Version write; wired from the composition root. */
+  generateImage?: (request: GenerateImageArtifactRequest) => Promise<GenerateImageArtifactResult>
 }
 
 // Serializes finalization per claim so duplicate renderer event processing cannot move files twice.
@@ -571,6 +577,19 @@ const createArtifactHandlers = (
     replayVersion: (request) => {
       if (!dependencies.replay) throw new Error('Artifact replay is not configured.')
       return dependencies.replay.replayVersion(request)
+    },
+    generateImage: (request) => {
+      const generateImage = dependencies.generateImage
+      if (!generateImage) throw new Error('Image generation is not configured in this build.')
+      // Same session lock as an edit or restore: this writes a Version on the session.
+      return dependencies.withSessionMutation
+        ? dependencies.withSessionMutation(
+            request.projectId,
+            request.sessionId,
+            () => generateImage(request),
+            'artifact-generate-image'
+          )
+        : generateImage(request)
     }
   }
 }
@@ -849,6 +868,9 @@ const registerArtifactIpcHandlers = (
   )
   ipcMainHandle('artifacts:restore-version', (_event, request: RestoreArtifactVersionRequest) =>
     handlers.restoreVersion(request)
+  )
+  ipcMainHandle('artifacts:generate-image', (_event, request: GenerateImageArtifactRequest) =>
+    handlers.generateImage(request)
   )
   ipcMainHandle('artifacts:read-preview', (_event, request: ReadArtifactPreviewRequest) =>
     handlers.readPreview(request)

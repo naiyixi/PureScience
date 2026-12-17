@@ -909,6 +909,10 @@ const api: PureScienceAPI = {
     // holds them, so a compromised window cannot publish arbitrary text as an artifact version.
     restoreVersion: (request) =>
       electronRendererContracts.invoke('artifacts.restoreVersion', request),
+    // The composer's Generate image entry: the prompt goes to the configured provider in main, and
+    // the result is stored as an Artifact Version the window can list and preview.
+    generateImage: (request) =>
+      electronRendererContracts.invoke('artifacts.generateImage', request),
     getVersionProvenance: (request) =>
       electronRendererContracts.invoke('artifacts.getVersionProvenance', request),
     // The renderer sends a session and a digest, never a URL: what may be re-issued is decided in the

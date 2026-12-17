@@ -154,6 +154,26 @@ export type RestoreArtifactVersionResult =
   // "failed": "this version is an image" and "the storage went away" are different news.
   | { status: 'refused'; reason: 'not-text' | 'too-large' | 'unavailable' | 'read-failed' }
 
+// Renderer request for the composer's explicit Generate image entry. The prompt is sent to the
+// configured provider's images endpoint and every returned image is stored as an Artifact Version of
+// the named session. No agent turn is involved, so no message owns the result.
+export type GenerateImageArtifactRequest = {
+  projectId: string
+  sessionId: string
+  prompt: string
+  filename?: string
+  // Provider size token, e.g. 1024x1024. Omitted uses the provider default.
+  size?: string
+  // Explicit image model for providers that need one (Zhipu takes cogview-3-flash, for example).
+  model?: string
+}
+
+export type GenerateImageArtifactResult = {
+  images: Array<{ artifactId: string; filename: string; mimeType: string }>
+  model?: string
+  revisedPrompt?: string
+}
+
 export type WriteUserEditedVersionRequest = {
   projectId: string
   appSessionId: string

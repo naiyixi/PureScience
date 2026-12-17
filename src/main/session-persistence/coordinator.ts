@@ -1902,6 +1902,28 @@ class SessionPersistenceCoordinator {
     })
   }
 
+  /**
+   * Re-projects one session's file index from what is durable now (its JSON + the finalized Artifact
+   * Version catalog) and broadcasts whatever changed. Used after a write that no renderer save follows:
+   * the composer's Generate image action finalizes a Version in main only, so without this the Files
+   * view would keep showing the projection from before that Version until something else forced a sync.
+   *
+   * Enqueued like every other coordinator task. A caller that already runs inside the queue (any
+   * `runSessionMutation` handler, e.g. the artifact handler wrapping Generate image) must NOT await
+   * this: the task would wait for the queue to drain behind its own caller. Start it and let the
+   * broadcast tell the window when the projection is ready.
+   */
+  resyncSessionFiles(projectId: string, sessionId: string): Promise<void> {
+    return this.enqueue('resync-session-files', async () => {
+      const loaded = await this.repository.loadSessionWithDiagnostics(projectId, sessionId)
+      if (loaded.status !== 'found') return
+      const changed = await this.fileIndex.syncSession(loaded.session, { force: true })
+      if (changed.length > 0) {
+        this.notifyFilesChanged({ projectId, sessionId, sources: changed, kind: 'upsert' })
+      }
+    })
+  }
+
   saveManifest(request: SaveSessionManifestRequest): Promise<void> {
     return this.enqueue('save-manifest', () => this.repository.saveManifest(request))
   }

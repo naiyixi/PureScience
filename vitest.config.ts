@@ -119,6 +119,8 @@ const DATABASE_TEST_GLOBS = [
   'src/main/reviewer/lifecycle.test.ts',
   'src/main/reviewer/log-capture.test.ts',
   'src/main/artifacts/ipc.test.ts',
+  // Opens a real temp project database to store a generated image as an Artifact Version.
+  'src/main/images/generated-image-artifact.test.ts',
   'src/main/artifacts/provenance-repository.test.ts',
   'src/main/artifacts/provenance-message-snapshot.test.ts',
   'src/main/storage/provenance-migration-validation.test.ts',

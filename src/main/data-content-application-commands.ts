@@ -201,6 +201,8 @@ const dataContentApplicationCommands = Object.freeze({
   // P13: 「以这一版为准」. Grouped beside the edit it is a sibling of: both publish a new Version from an
   // existing one, and the difference (bytes typed by a reader vs. bytes read back from vN) is in the handler.
   artifactRestoreVersion: artifactCommand('artifacts:restore-version', 'restoreVersion'),
+  // The composer's explicit Generate image entry: one provider call, one finalized Version.
+  artifactGenerateImage: artifactCommand('artifacts:generate-image', 'generateImage'),
   artifactResolveVersionDescriptors: artifactCommand(
     'artifacts:resolve-version-descriptors',
     'resolveVersionDescriptors'
@@ -323,7 +325,8 @@ const dataContentApplicationCommandGroups = Object.freeze([
     dataContentApplicationCommands.artifactCheckReproduction,
     dataContentApplicationCommands.artifactResolveVersionDescriptors,
     dataContentApplicationCommands.artifactWriteUserEditedVersion,
-    dataContentApplicationCommands.artifactRestoreVersion
+    dataContentApplicationCommands.artifactRestoreVersion,
+    dataContentApplicationCommands.artifactGenerateImage
   ] as const),
   defineApplicationCommandGroup('lifecycle', [
     dataContentApplicationCommands.lifecycleClientId
@@ -477,7 +480,8 @@ const registerDataContentApplicationCommands = (
         dependencies.artifacts.resolveVersionDescriptors(args[0]),
       'artifacts:write-user-edited-version': ({ args }) =>
         dependencies.artifacts.writeUserEditedVersion(args[0]),
-      'artifacts:restore-version': ({ args }) => dependencies.artifacts.restoreVersion(args[0])
+      'artifacts:restore-version': ({ args }) => dependencies.artifacts.restoreVersion(args[0]),
+      'artifacts:generate-image': ({ args }) => dependencies.artifacts.generateImage(args[0])
     })
     scope.registerGroup(dataContentApplicationCommandGroups[1], {
       'lifecycle:client-id': ({ callerContext }) => callerContext.lifecycleClientId
