@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 25,
-    "partial": 11,
+    "verified": 26,
+    "partial": 10,
     "missing": 0
   },
   "items": [
@@ -570,9 +570,14 @@
         "path:src/main/connectors/image-generation-preview.ts",
         "path:src/renderer/src/pages/workspace/PreviewFileSurface.tsx",
         "path:src/renderer/src/pages/workspace/preview-file-item.ts",
-        "path:src/shared/artifacts.ts"
+        "path:src/shared/artifacts.ts",
+        "path:docs/evidence/2026-12-16-n22-explicit-image-entry.md",
+        "path:e2e/certification/explicit-image-generation.spec.ts",
+        "path:e2e/certification/explicit-image-generation-real-provider.spec.ts",
+        "path:src/main/images/generated-image-artifact.ts",
+        "path:src/renderer/src/pages/workspace/GenerateImageDialog.tsx"
       ],
-      "gap": "图像生成已通（内置 agent 真窗口：两轮同文件名 ⇒ v1/v2，假厂商端点被真打 2 次，`builtin-agent-image-generation.spec.ts` 1 passed 1.7m，2026-12-09 复跑）；图像版本预览与双版对比：组件层早已支持（`artifact-preview.tsx:370` 图像分支、`ArtifactCompareDialog` 图像并排 + checksum 结论），**面板入口已于 2026-12-13 打通**（`PreviewFileSurface` 的对比门从「可编辑文本」拆成 `comparable = editableText || comparableImage`；真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，见 `docs/evidence/2026-12-13-n22-image-version-compare.md`）。边界：TIFF 不在可比集合（Chromium 不解码，对比对话框走 `<img>`）、对比上限 12 MB。仍缺：未向**真实**图像服务发过请求（需带 images 端点的 provider）、回退单次上限 8 MB、无显式出图入口（现存路径是对话驱动，是否加按钮属产品口径）——见 `docs/evidence/2026-12-09-n22-image-generation-reaudit.md`",
+      "gap": "工件版本化编辑（文本对比 + 回退）与图像版本预览/对比已通；图像版本并排比对已接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB）；显式出图入口已落（composer「+」→ Generate image 对话框 → 主进程 POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名第二次生成 ⇒ 同一 artifact 的 v2）；真实图像服务读数已取：Zhipu cogview-3-flash，真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）——见 docs/evidence/2026-12-16-n22-explicit-image-entry.md。仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）。",
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",
@@ -615,7 +620,7 @@
     {
       "id": "N24",
       "title": "会话虚拟化 + 预览懒加载",
-      "status": "partial",
+      "status": "verified",
       "plan": "P15",
       "evidence": [
         "path:docs/evidence/2026-12-05-p15-startup-baseline.md",
@@ -623,9 +628,10 @@
         "path:scripts/perf/ab-chunk-eval.sh",
         "path:scripts/perf/startup-closure-budget.json",
         "path:scripts/perf/startup-closure.mjs",
-        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx"
+        "path:src/renderer/src/pages/workspace/WorkspaceMessageScroller.tsx",
+        "path:docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md"
       ],
-      "gap": "会话虚拟化已落地（WorkspaceMessageScroller 的 boundedRenderWindow，窗口外条目折叠为占位骨架）；V8 编译缓存上线（同一 profile 冷/热 chunk 求值 517→305 ms，四对一致）；mermaid 插件改为挂载后加载（渲染进程入口 9,884,984→8,636,036 B，−12.6%）。判据已于 2026-12-06 改判为三项可测量：启动闭包字节单向下降（scripts/perf/startup-closure.mjs + CI 守卫，2026-12-09 复测 17,665,205 B ≤ 上限 17,784,106 B）、主进程 chunk 求值 ≤350 ms（隔离 A/B；2026-12-09 因 load 7.6–14 未取到可用读数，基线 305 ms@load 2.3，待安静窗口重测）、长任务数与 DOM 节点上限（替代不可测的 55fps；2026-12-09 smoothness.spec 1 passed，滚动最长 0 ms、p50 18 ms、重会话 IPC p95 1 ms）。原「首次可交互 −30%」本机不可测：隔离收益 −205 ms vs 端到端 ±800 ms 噪声带",
+      "gap": null,
       "repro": [
         {
           "cmd": "grep -rIl 'React.lazy' src/renderer || echo 'zero hits'",

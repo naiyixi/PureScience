@@ -10,9 +10,9 @@
 > **已修**（必须给出提交，并把能力台账同时改成 ✅ —— 修了却让台账继续写「部分」是矛盾，不是修）。
 > 同一版 CHANGELOG 里的「已知限制复核」块必须逐条一致；发布页正文由 CHANGELOG 生成，所以这一条
 > 同时保证页面与 CHANGELOG 说同一件事。
-> 本轮复核：**v3.2.1 · 2026-12-16**，针对 v3.2.0 之后的 main。范围 = 能力台账里 11 条未验收项，
+> 本轮复核：**v3.2.1 · 2026-12-16**，针对 v3.2.0 之后的 main。范围 = 能力台账里 10 条未验收项，
 > 逐条见 `docs/known-limitations.json`。v3.1.1 的补记与 v3.2.0 的复核分别记在 CHANGELOG 对应版本的「已知限制复核」块里；
-> 已验收的 N5、N6、N9、N13、N31 已按规则移出，下表是 11 条。
+> 已验收的 N5、N6、N9、N13、N24、N31 已按规则移出，下表是 10 条。
 
 ## 一、本轮复核
 
@@ -21,8 +21,7 @@
 | N8 | 内置回合的计划审批只接了 Session Plan（`PlanReviewBoard` 未接线，且只在 macOS 有读数） | 收窄 | 本版：三档权限门在生产路径生效并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问）；内置回合接上同一条 Session Plan（`generate_plan` / `update_step_status`，`builtin-agent-plan.spec.ts` 10 passed / 2.9 m：批准、拒绝、打字反馈提修订、修订被批准、修订再被拒绝、blocked/skipped 收尾、终态重复记账），并修掉「被拒绝的回合结束后发送键锁死」的快照竞态（`runtime.ts` 的 `emitState` 移到 `release` 之后；批准前先 `flushSessionPersistence`）；仍未覆盖：`PlanReviewBoard`（工具调用级计划板）没有生产调用方、只有 macOS 读数。 |
 | N10 | 内建运行时的灰度开关：只剩与四个外部后端互切互不回归的矩阵读数 | 未变 | 本版没有动它：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；与四个外部后端互切的矩阵仍未测。 |
 | N16 | 复现分级不落 Prisma 列（落版本旁衍生文件 `reproduction-grade.json`），R3 永不可达 | 收窄 | 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。 |
-| N22 | 图像生成没有独立界面入口、未对真实厂商发过请求（对话驱动，读数是桩服务） | 收窄 | 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；内置 agent 两轮同文件名 ⇒ v1/v2、`/images/generations` 被真打 2 次的读数仍在；仍缺：未向真实图像服务发过请求（读数用 OpenAI 形状的桩服务）、没有独立出图入口（现存路径是对话驱动）、TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB、回退单次上限 8 MB。 |
-| N24 | 会话虚拟化的判据仍未达（主进程 chunk 求值 ≤350 ms 缺安静窗口读数，长任务与 DOM 上限缺读数） | 未变 | 本版没有动它：启动闭包 17,665,205 B ≤ 上限 17,784,106 B（2026-12-09 复测）、`smoothness.spec` 1 passed（滚动最长 0 ms / p50 18 ms）仍在；主进程 chunk 求值 ≤350 ms 仍缺安静窗口读数（2026-12-09 读到的 load 7.6–14 污染仪器，不采信）。 |
+| N22 | 图像版本回退单次上限 8 MB（更大的版本以 too-large 具名拒绝） | 收窄 | 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。. |
 | N25 | K8s 与 HF Jobs 后端不存在（Ray 已通并有真集群作业读数） | 未变 | 本版没有动它：Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`）；`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。 |
 | N28 | 中文临床模板：伦理 / 统计分析计划 / 病例系列三份只验了前四章真模型成稿（全文未成稿）；整份 16 章用例负载高时偶发 300 秒不落文件 | 收窄 | 本版取到伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 21/21、24/24、20/20，3 passed 1.4m，2026-12-15）；「方案」整份 16 章成稿读数仍在（9629 B、66/66 占位、`profile=full`）；仍缺：三份新模板全文（12/14/12 章）没有各自的真模型成稿；整份 16 章用例在高负载下偶发 300 秒内不落文件（未定性）。 |
 | N30 | 离线安装包与内网升级：缺整机断网安装的证明与内网升级（更高版本签名包） | 收窄 | 本版读数：x64 与 arm64 各一条原地升级 3.1.1→3.2.0（`downloadedBytes` 与 `latest-mac.yml` 的 zip `size` 逐字节相等、`Gatekeeper accepted`、`data=userData:kept storage:kept`，2026-12-10）；坏包被拒（`state=error reason=integrity`，目标文件与 `.part` 都不存在）；篡改包应用层（codesign/spctl exit 1）与映像层（`hdiutil attach` exit 1）各被拒；仍缺：整机断网安装（无票据 `.app` 被判 accepted 属 syspolicyd 缓存，不能归因于票据）与内网升级。 |
@@ -30,7 +29,7 @@
 | N35 | 化学工具：HTTP 传输只有 parity 级证据、开关粒度是整机（没有按项目/按会话关） | 收窄 | 本版界面开关已落（053fbb919，设置 → 工具，关掉即不给新会话挂服务器；真窗口 `tools-switch.spec.ts` 1 passed）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0），HTTP 传输只有 parity 级证据；相似度三种度量（Tanimoto / Dice / 余弦）同出一对指纹，指纹可选 Morgan(r=2, 2048) 或 MACCS keys（真进程 roundtrip PASS：morgan 0.448276 / 0.619048 / 0.625463，maccs 0.73913 / 0.85 / 0.851064）；仍缺：开关粒度只有整机（没有按项目/按会话关）；ChemCrow 本体未接。 |
 | N36 | 工具维度记账：每工具 token 归属未做、只覆盖活动已进会话图的回合 | 收窄 | 本版：内置工具事件把 `providerToolName` 写成工具自己的名字（旧值 `purebio` 让内置工具在工具表里全塌成一行，741d7cd19），真窗口 `builtin-agent-tool-usage.spec.ts` 1 passed：持久会话图两条 `providerToolName` = `write` / `read`，Settings → Token usage 表每工具一行（`read` 1 / `write` 1）且无 `purebio` 行；「每日活动」热图加 Tool calls 维度（30 天逐日总调用数，取自同一份会话图 `kind === 'tool'` 活动，30 天合计 = 工具表 `totalCalls`；9 语下拉项 `settings.toolCalls`；单测 2 新例 + 渲染 1 新例）；工具表每工具一行加 30 天逐日调用柱（`recentLocalDayStarts` 同一日轴、period 过滤前累加，悬停 / `aria-label` 给出 30 天合计与峰值日，9 语列头与摘要，单测 1 新例 + 渲染 1 新例）；工具区加「导出 CSV」（当前表行：10 个固定英文列 + 30 列 `calls_<本地日>`，逗号/引号/换行转义，公式前缀加 `'`，缺失耗时留空，UTF-8 BOM，走既有 `saveBlobFile` 通道，文件名 `tool-usage-<period>-<本地日>.csv`，取消与无桥各有具名文案，9 语 4 键；单测 7 例 + 渲染 2 新例）；模型表导出 CSV（7 个固定英文列 model/provider/turns/input_tokens/cache_tokens/output_tokens/total_tokens，provider 缺失留空，文件名 model-usage-<period>-<本地日>.csv；单测 3 例 + 渲染 2 新例）；每日活动表导出 CSV（date + 9 个指标列共 10 列，30 行旧→新，daily-activity-<本地日>.csv；单测 4 例 + 渲染 2 新例）；三张表共用一层 CSV 转义 / BOM / saveBlobFile 驱动（csv-export.ts），4 个键改名 settings.usageExport*（9 语）；仍缺：每工具 token 归属（provider 只按回合报总量）、只覆盖活动已进入会话图的回合（老会话与不落活动的后端不进表）、工具表 CSV 只导出当前表行集（`limit=20`）、模型表 CSV 不含未归属回合的汇总（界面单独一行，不进文件）。 |
 
-合计：**11 条** —— 3 未变 · 8 收窄 · 0 已修。本表只列仍未验收的条目（N5、N6、N9、N13、N31 已验收移出，能力台账同时是 ✅）。
+合计：**10 条** —— 2 未变 · 8 收窄 · 0 已修。本表只列仍未验收的条目（N5、N6、N9、N13、N31 已验收移出，能力台账同时是 ✅）。
 
 ## 二、这一栏不做什么
 

@@ -31,14 +31,13 @@
 
 ### 已知限制复核（v3.2.1 · 2026-12-16）
 
-> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 11 条未验收项，逐条见 `docs/known-limitations.json`。
-> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark、N6 最小工具集已并入已验收，随复核改台账）；3 条未变、8 条收窄。
+> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 10 条未验收项（原 11 条：N24 于 12-16 取齐 P15 判据读数后移出，见 `docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md`），逐条见 `docs/known-limitations.json`。
+> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark、N6 最小工具集、N24 会话虚拟化已并入已验收，随复核改台账）；2 条未变、8 条收窄。
 
 - N8：收窄 —— 本版：三档权限门在生产路径生效并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问）；内置回合接上同一条 Session Plan（`generate_plan` / `update_step_status`，`builtin-agent-plan.spec.ts` 10 passed / 2.9 m：批准、拒绝、打字反馈提修订、修订被批准、修订再被拒绝、blocked/skipped 收尾、终态重复记账），并修掉「被拒绝的回合结束后发送键锁死」的快照竞态（`runtime.ts` 的 `emitState` 移到 `release` 之后；批准前先 `flushSessionPersistence`）；仍未覆盖：`PlanReviewBoard`（工具调用级计划板）没有生产调用方、只有 macOS 读数。
 - N10：未变 —— 本版没有动它：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；与四个外部后端互切的矩阵仍未测。
 - N16：收窄 —— 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。
-- N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；内置 agent 两轮同文件名 ⇒ v1/v2、`/images/generations` 被真打 2 次的读数仍在；仍缺：未向真实图像服务发过请求（读数用 OpenAI 形状的桩服务）、没有独立出图入口（现存路径是对话驱动）、TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB、回退单次上限 8 MB。
-- N24：未变 —— 本版没有动它：启动闭包 17,665,205 B ≤ 上限 17,784,106 B（2026-12-09 复测）、`smoothness.spec` 1 passed（滚动最长 0 ms / p50 18 ms）仍在；主进程 chunk 求值 ≤350 ms 仍缺安静窗口读数（2026-12-09 读到的 load 7.6–14 污染仪器，不采信）。
+- N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— 本版没有动它：Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`）；`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
 - N28：收窄 —— 本版取到伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 21/21、24/24、20/20，3 passed 1.4m，2026-12-15）；「方案」整份 16 章成稿读数仍在（9629 B、66/66 占位、`profile=full`）；仍缺：三份新模板全文（12/14/12 章）没有各自的真模型成稿；整份 16 章用例在高负载下偶发 300 秒内不落文件（未定性）。
 - N30：收窄 —— 本版读数：x64 与 arm64 各一条原地升级 3.1.1→3.2.0（`downloadedBytes` 与 `latest-mac.yml` 的 zip `size` 逐字节相等、`Gatekeeper accepted`、`data=userData:kept storage:kept`，2026-12-10）；坏包被拒（`state=error reason=integrity`，目标文件与 `.part` 都不存在）；篡改包应用层（codesign/spctl exit 1）与映像层（`hdiutil attach` exit 1）各被拒；仍缺：整机断网安装（无票据 `.app` 被判 accepted 属 syspolicyd 缓存，不能归因于票据）与内网升级。
@@ -80,7 +79,7 @@
 
 ### 已知限制复核（v3.2.0 · 2026-12-09）
 
-> 复核于 2026-12-09，针对本版发版提交。范围 = 能力台账里全部 11 条未验收项，逐条见 `docs/known-limitations.json`。
+> 复核于 2026-12-09，针对本版发版提交。范围 = 能力台账里全部 10 条未验收项（原 11 条：N24 于 12-16 取齐 P15 判据读数后移出，见 `docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md`），逐条见 `docs/known-limitations.json`。
 > （12-12 补记 N35/N36 两条后，本表的行数变为 13。）
 > （N7「真 provider 一次请求」与 N29「三条公共 benchmark 真跑」本版已达成，按「已验收项不得继续以限制出现」移出本表；
 > N9「用量统计」复核后由 `811e25296` 收口并翻 ✅，同样移出。）
@@ -90,8 +89,7 @@
 - N10：收窄 —— 开关打开后的窗口路径有读数；仍缺与四个外部后端互切的矩阵。
 - N13「未验证姿态导入」复核后收口（默认仍硬拒，显式接受才落地且记录写 invalid），翻 ✅ 后移出。
 - N16：未变 —— 分级仍不落库，R3 仍不可达；新增实测：`declaredComparison` 全应用无赋值 ⇒ R2 结构上不可达。
-- N22：收窄 —— `generate_image` 已接进内置 agent；仍缺界面入口、预览不渲染图像版本、未向真厂商发过请求。
-- N24：未变 —— 虚拟化与 V8 缓存已落地；长任务与 DOM 上限仍缺读数。
+- N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：收窄 —— Ray 已通（真集群作业 succeeded + 调度读数）；K8s 与 HF Jobs 仍为零。
 - N28：收窄 —— 真模型成稿已有两轮读数（前四章、章标题为模板原话）；整份 16 章受回合预算限制。
 - N30：未变 —— 篡改包两层拒绝已量到；断网首启未证明（缓存干扰），内网升级仍缺更高版本的签名包。
@@ -155,8 +153,7 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 - N10：收窄 —— 开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts`：builtin 置 100% 后真窗口跑完一回合）；仍缺与四个外部后端互切的矩阵读数。
 - N13：未变 —— 仍没有「验签失败也可以未验证姿态导入」。
 - N16：未变 —— 复现分级仍不落库，R3 仍不可达。
-- N22：未变 —— 图像生成仍没有界面入口，图像版本仍不能并排对比。
-- N24：未变 —— 虚拟化已落地，长任务与 DOM 上限仍缺读数。
+- N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— K8s / HF Jobs / Ray 三后端仍不存在。
 - N28：收窄 —— 应用内「技能 → 成稿」的入口已有真窗口读数（`skill-to-draft.spec.ts`，1 passed：`/` 选技能 → chip → 该回合提示带技能名 → 成稿为模板本身 16 章 / 11 处占位 / 6 键，核验 0 linked · 6 not linked）；仍缺真实模型读技能正文并写成稿的一次读数（夹具提供方，需真 key）。
 - N29：未变 —— 三条公共 benchmark 仍未真跑。

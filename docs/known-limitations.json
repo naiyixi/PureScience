@@ -43,26 +43,16 @@
     },
     {
       "id": "N22",
-      "limitation": "图像生成没有独立界面入口、未对真实厂商发过请求（对话驱动，读数是桩服务）",
+      "limitation": "图像版本回退单次上限 8 MB（更大的版本以 too-large 具名拒绝）",
       "verdict": "narrowed",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-16",
-      "note": "本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；内置 agent 两轮同文件名 ⇒ v1/v2、`/images/generations` 被真打 2 次的读数仍在；仍缺：未向真实图像服务发过请求（读数用 OpenAI 形状的桩服务）、没有独立出图入口（现存路径是对话驱动）、TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB、回退单次上限 8 MB。",
+      "note": "本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。",
       "evidence": [
         "path:docs/evidence/2026-12-13-n22-image-version-compare.md",
         "path:docs/evidence/2026-12-09-n22-image-generation-reaudit.md",
-        "path:e2e/certification/builtin-agent-image-generation.spec.ts"
-      ]
-    },
-    {
-      "id": "N24",
-      "limitation": "会话虚拟化的判据仍未达（主进程 chunk 求值 ≤350 ms 缺安静窗口读数，长任务与 DOM 上限缺读数）",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.1",
-      "reviewedOn": "2026-12-16",
-      "note": "本版没有动它：启动闭包 17,665,205 B ≤ 上限 17,784,106 B（2026-12-09 复测）、`smoothness.spec` 1 passed（滚动最长 0 ms / p50 18 ms）仍在；主进程 chunk 求值 ≤350 ms 仍缺安静窗口读数（2026-12-09 读到的 load 7.6–14 污染仪器，不采信）。",
-      "evidence": [
-        "path:docs/evidence/2026-12-09-p15-remeasure.md"
+        "path:e2e/certification/builtin-agent-image-generation.spec.ts",
+        "path:docs/evidence/2026-12-16-n22-explicit-image-entry.md"
       ]
     },
     {
