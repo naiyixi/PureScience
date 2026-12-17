@@ -23,6 +23,7 @@ import {
   formatToolDuration,
   type ToolUsageRow
 } from './tool-usage-analytics'
+import { exportToolUsageCsv } from './tool-usage-csv'
 
 // Hallmark · macrostructure: Stat-Led · theme: application-native · tone: technical / utilitarian
 // Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · contrast: pass (40–41) · slop: pass
@@ -92,6 +93,7 @@ function TokenUsagePanel({
   const now = providedNow ?? currentTime
   const [period, setPeriod] = useState<TokenUsagePeriod>('30-days')
   const [heatmapMetric, setHeatmapMetric] = useState<TokenUsageHeatmapMetric>('totalTokens')
+  const [toolExportNotice, setToolExportNotice] = useState<string | null>(null)
 
   useEffect(() => {
     if (providedNow !== undefined) return
@@ -271,6 +273,31 @@ function TokenUsagePanel({
       .replace('{date}', peak > 0 ? shortDateFormatter.format(peakDayStart) : '—')
   }
 
+  // Writing the tool table to a file the reader picked: the outcome is reported with the same honesty
+  // the other exports use — a cancelled dialog is not "exported", and a window without the bridge says so.
+  const handleExportToolUsage = async (): Promise<void> => {
+    setToolExportNotice(null)
+    const result = await exportToolUsageCsv({
+      rows: toolUsage.rows,
+      dayKeys: analytics.last30Days.map((point) => point.dateKey),
+      period,
+      now
+    })
+    if (result.saved) {
+      setToolExportNotice(
+        t('settings.toolUsageExportSaved')
+          .replace('{rows}', formatNumber(result.rows))
+          .replace('{file}', result.fileName)
+      )
+      return
+    }
+    setToolExportNotice(
+      result.reason === 'no-bridge'
+        ? t('settings.toolUsageExportUnavailable')
+        : t('settings.toolUsageExportCancelled')
+    )
+  }
+
   return (
     <TooltipProvider delayDuration={200}>
       <div data-slot="token-usage-panel" className="min-w-0 overflow-x-clip">
@@ -302,7 +329,10 @@ function TokenUsagePanel({
                     period === item.value &&
                       'bg-card text-foreground shadow-sm hover:bg-card hover:text-foreground'
                   )}
-                  onClick={() => setPeriod(item.value)}
+                  onClick={() => {
+                    setPeriod(item.value)
+                    setToolExportNotice(null)
+                  }}
                 >
                   <span className="sm:hidden">{t(item.shortLabel)}</span>
                   <span className="hidden sm:inline">{t(item.label)}</span>
@@ -806,12 +836,36 @@ function TokenUsagePanel({
           aria-labelledby="tool-usage-title"
           className="min-w-0 border-t border-border px-4 py-6 sm:px-5"
         >
-          <div className="flex flex-col gap-1">
-            <h2 id="tool-usage-title" className="text-base font-semibold text-foreground">
-              {t('settings.toolUsageTitle')}
-            </h2>
-            <p className="text-sm leading-6 text-muted-foreground">{t('settings.toolUsageDesc')}</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 id="tool-usage-title" className="text-base font-semibold text-foreground">
+                {t('settings.toolUsageTitle')}
+              </h2>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {t('settings.toolUsageDesc')}
+              </p>
+            </div>
+            {toolUsage.totalCalls > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-slot="tool-usage-export"
+                onClick={() => void handleExportToolUsage()}
+              >
+                {t('settings.toolUsageExportCsv')}
+              </Button>
+            ) : null}
           </div>
+          {toolExportNotice ? (
+            <p
+              role="status"
+              data-slot="tool-usage-export-status"
+              className="mt-2 text-xs text-muted-foreground"
+            >
+              {toolExportNotice}
+            </p>
+          ) : null}
           {toolUsage.totalCalls === 0 ? (
             <div data-slot="tool-usage-empty" className="mt-4 text-sm text-muted-foreground">
               {toolUsage.knownTools === 0

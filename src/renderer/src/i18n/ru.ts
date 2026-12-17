@@ -3298,6 +3298,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': 'Вызовы инструментов пока не записаны.',
   'settings.toolUsageNoneInPeriod': 'За этот период вызовов нет.',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageExportCsv': 'Экспорт CSV',
+  'settings.toolUsageExportSaved': 'Сохранено строк: {rows} → {file}',
+  'settings.toolUsageExportCancelled': 'Экспорт отменён — файл не записан.',
+  'settings.toolUsageExportUnavailable': 'В этом окне нельзя открыть диалог сохранения.',
   'settings.totalTokens': 'Всего токенов',
   'settings.transport': 'Транспорт',
   'settings.trustConnector':

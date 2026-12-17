@@ -12,6 +12,7 @@ import { TokenUsagePanelContainer } from './TokenUsagePanelContainer'
 let container: HTMLDivElement
 let root: Root
 let loadAll: ReturnType<typeof vi.fn>
+let saveBlobFile: ReturnType<typeof vi.fn>
 
 const activity = (
   id: string,
@@ -71,13 +72,15 @@ beforeEach(() => {
   document.body.appendChild(container)
   root = createRoot(container)
   loadAll = vi.fn()
+  saveBlobFile = vi.fn().mockResolvedValue({ saved: true, filePath: '/tmp/tool-usage.csv' })
   window.api = {
     sessions: {
       loadAll,
       saveSession: vi.fn(),
       deleteSession: vi.fn(),
       saveManifest: vi.fn()
-    }
+    },
+    saveBlobFile
   } as unknown as typeof window.api
 })
 
@@ -163,5 +166,57 @@ describe('the usage panel tool section', () => {
     expect(empty).not.toBeNull()
     expect(empty?.textContent).toContain('No tool calls recorded yet.')
     expect(container.querySelector('[data-slot="tool-usage-row"]')).toBeNull()
+  })
+
+  it('exports the table as CSV through the save bridge and reports where it went', async () => {
+    const now = Date.now()
+    await renderWith([
+      sessionWith([
+        activity('a1', 'shell', 'completed', now - 30_000, now - 29_800),
+        activity('a2', 'read', 'failed', now - 20_000, now - 19_900)
+      ])
+    ])
+
+    const exportButton = container.querySelector(
+      '[data-slot="tool-usage-export"]'
+    ) as HTMLButtonElement | null
+    expect(exportButton).not.toBeNull()
+    expect(exportButton?.textContent).toContain('Export CSV')
+    await act(async () => {
+      exportButton?.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(saveBlobFile).toHaveBeenCalledTimes(1)
+    const request = saveBlobFile.mock.calls[0][0]
+    expect(request.mimeType).toBe('text/csv')
+    expect(request.suggestedName).toMatch(/^tool-usage-30-days-\d{4}-\d{2}-\d{2}\.csv$/)
+    const text = new TextDecoder().decode(request.data)
+    expect(text).toContain('tool,surface,server,calls,failed,unfinished')
+    expect(text).toContain('\nshell,builtin,,1,0,0,')
+    expect(text).toContain('\nread,builtin,,1,1,0,')
+    const status = container.querySelector('[data-slot="tool-usage-export-status"]')
+    expect(status?.getAttribute('role')).toBe('status')
+    expect(status?.textContent).toBe(`Saved 2 rows to ${request.suggestedName}`)
+  })
+
+  it('does not claim an export when the save dialog was cancelled', async () => {
+    saveBlobFile.mockResolvedValueOnce({ saved: false })
+    const now = Date.now()
+    await renderWith([
+      sessionWith([activity('a1', 'shell', 'completed', now - 30_000, now - 29_800)])
+    ])
+
+    const exportButton = container.querySelector(
+      '[data-slot="tool-usage-export"]'
+    ) as HTMLButtonElement
+    await act(async () => {
+      exportButton.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const status = container.querySelector('[data-slot="tool-usage-export-status"]')
+    expect(status?.textContent).toContain('Export cancelled')
+    expect(status?.textContent).not.toContain('Saved')
   })
 })

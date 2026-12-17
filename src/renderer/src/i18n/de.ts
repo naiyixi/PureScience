@@ -3394,6 +3394,11 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': 'Noch keine Werkzeugaufrufe aufgezeichnet.',
   'settings.toolUsageNoneInPeriod': 'In diesem Zeitraum keine Werkzeugaufrufe.',
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageExportCsv': 'CSV exportieren',
+  'settings.toolUsageExportSaved': '{rows} Zeilen in {file} gespeichert',
+  'settings.toolUsageExportCancelled': 'Export abgebrochen — es wurde keine Datei geschrieben.',
+  'settings.toolUsageExportUnavailable':
+    'In diesem Fenster lässt sich kein Speichern-Dialog öffnen.',
   'settings.totalTokens': 'Token gesamt',
   'settings.transport': 'Transport',
   'settings.trustConnector':

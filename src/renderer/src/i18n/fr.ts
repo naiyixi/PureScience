@@ -3388,6 +3388,11 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageNoCalls': "Aucun appel d'outil enregistré pour l'instant.",
   'settings.toolUsageNoneInPeriod': "Aucun appel d'outil sur cette période.",
   'settings.toolUsageMcpBadge': 'MCP',
+  'settings.toolUsageExportCsv': 'Exporter en CSV',
+  'settings.toolUsageExportSaved': '{rows} lignes enregistrées dans {file}',
+  'settings.toolUsageExportCancelled': 'Export annulé — aucun fichier écrit.',
+  'settings.toolUsageExportUnavailable':
+    'Impossible d’ouvrir une boîte de dialogue d’enregistrement dans cette fenêtre.',
   'settings.totalTokens': 'Total des tokens',
   'settings.transport': 'Transport',
   'settings.trustConnector':
