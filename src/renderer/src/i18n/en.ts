@@ -171,7 +171,8 @@ export const en: Record<ZhKey, string> = {
   'ws.allProjects': 'All projects',
   'ws.historyTrimmed': '{count} earlier messages are no longer stored in this conversation.',
   'ws.historyTrimmedResumes': 'The record resumes at {time}.',
-  'ws.contextCompacted': 'Context compacted {count}× — earlier messages were replaced by a summary.',
+  'ws.contextCompacted':
+    'Context compacted {count}× — earlier messages were replaced by a summary.',
   'ws.contextCompactedAt': 'Last compacted at {time}.',
   'ws.switchProject': 'Switch project',
   'ws.moreProjects': '{count} more projects…',
@@ -2523,6 +2524,14 @@ export const en: Record<ZhKey, string> = {
   'settings.agentBuiltinRuntimeDesc':
     'The runtime that ships inside the app — nothing to download or install. Turning it on lets sessions run in-process; tool calls stay fenced by the session folder and the permission gate.',
   'settings.agentBuiltinBundled': 'Bundled with the app',
+  'settings.agentBuiltinDownload': 'Download runtime',
+  'settings.agentBuiltinDownloading': 'Downloading and verifying…',
+  'settings.agentBuiltinRedownload': 'Download again',
+  'settings.agentBuiltinRuntimeInstalled': 'Runtime v{{version}} downloaded',
+  'settings.agentBuiltinRuntimeInvalid': 'Runtime check failed ({{reason}})',
+  'settings.agentBuiltinDownloadFailed': 'Download failed: {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    'Download the PureBio-agent runtime first, then enable it from this card.',
 
   'settings.agentBuiltinRuntimeOff': 'Off',
   'settings.agentBuiltinRuntimeOffHint':

@@ -5655,5 +5655,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Идентификатор «{id}» конфликтует с существующим псевдонимом коннектора',
   'settings.exportAuthorKindLabel': 'Тип авторства',
   'settings.exportAuthorKindPerson': 'Физическое лицо',
-  'settings.exportAuthorKindOrganization': 'Организация'
+  'settings.exportAuthorKindOrganization': 'Организация',
+  'settings.agentBuiltinDownload': 'Скачать среду выполнения',
+  'settings.agentBuiltinDownloading': 'Загрузка и проверка…',
+  'settings.agentBuiltinRedownload': 'Скачать снова',
+  'settings.agentBuiltinRuntimeInstalled': 'Среда выполнения v{{version}} загружена',
+  'settings.agentBuiltinRuntimeInvalid': 'Ошибка проверки среды выполнения ({{reason}})',
+  'settings.agentBuiltinDownloadFailed': 'Ошибка загрузки: {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    'Сначала загрузите среду выполнения PureBio-agent, затем включите её на этой карточке.'
 }

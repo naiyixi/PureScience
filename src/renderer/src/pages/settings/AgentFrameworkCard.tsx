@@ -79,6 +79,8 @@ type AgentFrameworkCardProps = {
   npmAvailable: boolean
   blockedInstallSources: Partial<Record<ClaudeInstallSource, string>>
   onInstall: (source: FrameworkInstallSourceId) => void
+  // Extra inline control rendered under the description (the PureBio-agent runtime download line).
+  extraContent?: React.ReactNode
 }
 
 // Unified agent-framework card for the settings Model panel. The whole card is the radio option
@@ -116,7 +118,8 @@ const AgentFrameworkCard = ({
   installRunning,
   npmAvailable,
   blockedInstallSources,
-  onInstall
+  onInstall,
+  extraContent
 }: AgentFrameworkCardProps): React.JSX.Element => {
   const { t } = useLanguage()
   const [showLog, setShowLog] = useState(false)
@@ -247,6 +250,7 @@ const AgentFrameworkCard = ({
               )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+            {extraContent}
             {found ? (
               <div className="mt-1.5 space-y-1">
                 <code

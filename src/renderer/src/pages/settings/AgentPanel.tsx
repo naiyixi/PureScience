@@ -23,6 +23,7 @@ import {
   getOpencodeInstallSources
 } from '../../../../shared/settings'
 import { AgentFrameworkCard } from './AgentFrameworkCard'
+import { PureBioRuntimeControl } from './PureBioRuntimeControl'
 import { ModelFrameworkCompatibilityAlert } from './ModelFrameworkCompatibilityAlert'
 import { AgentFrameworkIcon } from './provider-icons'
 import { RepairFrameworkDialog } from './RepairFrameworkDialog'
@@ -30,6 +31,7 @@ import { SettingsSection } from './SettingsLayout'
 import { SwitchFrameworkDialog } from './SwitchFrameworkDialog'
 import { UninstallRuntimeDialog } from './UninstallRuntimeDialog'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
+import { usePureBioRuntime } from './use-purebio-runtime'
 
 // The agent frameworks the settings page manages, keyed by their short name (used for the
 // uninstall dialog target and the framework card descriptors).
@@ -94,6 +96,12 @@ const AgentPanel = ({
   const codexInstall = useSettingsStore((state) => state.installStates.codex)
   // The app's own runtime is a preference, not an installed CLI: its card carries the toggle.
   const builtinAgent = useSettingsStore((state) => state.builtinAgent)
+  // Downloadable runtime state for the PureBio-agent card: null until the first read answers.
+  const pureBioRuntime = usePureBioRuntime()
+  // Unknown while the first read has not answered (or in windows without the bridge) counts as usable so
+  // nothing changes for surfaces that never show the download state.
+  const pureBioRuntimeUsable =
+    pureBioRuntime.view === null || pureBioRuntime.view.status === 'installed'
   const setBuiltinAgent = useSettingsStore((state) => state.setBuiltinAgent)
   // Any install running locks the framework selector and every card's uninstall button.
   const anyInstalling = useSettingsStore(selectAnyInstalling)
@@ -383,6 +391,8 @@ const AgentPanel = ({
     // each card renders only its own progress/logs/error.
     install: typeof claudeInstall
     onInstall: (source: FrameworkInstallSourceId) => Promise<ClaudeInstallResult | undefined>
+    // Control rendered inside the card body (PureBio-agent's runtime download line).
+    extraContent?: React.ReactNode
   }
 
   // Nothing to install, so every field stays inert; the card renders no install menu for an empty list.
@@ -405,16 +415,26 @@ const AgentPanel = ({
       description: t('settings.agentBuiltinRuntimeDesc'),
       // Ready only when the switch is on: off is a real state the grouping can show, not a fake install.
       // Selectable either way: off is the state the user turns on from this very card.
-      ready: builtinAgent.enabled,
+      ready: builtinAgent.enabled && pureBioRuntimeUsable,
       selectable: true,
       sourceLabel: t('settings.agentBuiltinBundled'),
       sourceUrl: 'https://purescience.work',
-      notReadyHint: t('settings.agentBuiltinRuntimeOffHint'),
+      notReadyHint: pureBioRuntimeUsable
+        ? t('settings.agentBuiltinRuntimeOffHint')
+        : t('settings.agentBuiltinNeedsDownloadHint'),
       uninstallCommand: '',
       managed: false,
       installSources: [],
       install: builtinInstall,
-      onInstall: () => Promise.resolve(undefined)
+      onInstall: () => Promise.resolve(undefined),
+      extraContent: (
+        <PureBioRuntimeControl
+          view={pureBioRuntime.view}
+          installing={pureBioRuntime.installing}
+          error={pureBioRuntime.error}
+          install={pureBioRuntime.install}
+        />
+      )
     },
     {
       key: 'claude',
@@ -720,6 +740,7 @@ const AgentPanel = ({
           acpFrameworkId && acpFrameworkId === agentFrameworkId ? blockedInstallSources : {}
         }
         onInstall={(source) => void installFramework(card, source)}
+        extraContent={card.extraContent}
       />
     )
   }

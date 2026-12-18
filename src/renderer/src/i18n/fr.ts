@@ -848,7 +848,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.historyTrimmed':
     '{count} messages plus anciens ne sont plus conservés dans cette conversation.',
   'ws.historyTrimmedResumes': 'Le compte rendu reprend à {time}.',
-  'ws.contextCompacted': 'Contexte compacté {count}× — les messages précédents ont été remplacés par un résumé.',
+  'ws.contextCompacted':
+    'Contexte compacté {count}× — les messages précédents ont été remplacés par un résumé.',
   'ws.contextCompactedAt': 'Dernière compaction : {time}.',
   'ws.switchProject': 'Changer de projet',
   'ws.moreProjects': '{count} autres projets…',
@@ -5795,5 +5796,13 @@ export const fr: Partial<Record<ZhKey, string>> = {
     "L'identifiant « {id} » entre en conflit avec un alias de connecteur existant",
   'settings.exportAuthorKindLabel': 'Type d’attribution',
   'settings.exportAuthorKindPerson': 'Une personne',
-  'settings.exportAuthorKindOrganization': 'Un établissement'
+  'settings.exportAuthorKindOrganization': 'Un établissement',
+  'settings.agentBuiltinDownload': 'Télécharger le runtime',
+  'settings.agentBuiltinDownloading': 'Téléchargement et vérification…',
+  'settings.agentBuiltinRedownload': 'Télécharger à nouveau',
+  'settings.agentBuiltinRuntimeInstalled': 'Runtime v{{version}} téléchargé',
+  'settings.agentBuiltinRuntimeInvalid': 'Échec de la vérification du runtime ({{reason}})',
+  'settings.agentBuiltinDownloadFailed': 'Échec du téléchargement : {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    'Téléchargez d’abord le runtime PureBio-agent, puis activez-le depuis cette carte.'
 }

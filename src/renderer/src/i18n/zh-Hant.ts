@@ -5185,5 +5185,12 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'mainMessage.connectorIdAliasConflict': '連接器 ID「{id}」與既有連接器別名衝突',
   'settings.exportAuthorKindLabel': '署名類型',
   'settings.exportAuthorKindPerson': '個人',
-  'settings.exportAuthorKindOrganization': '機構'
+  'settings.exportAuthorKindOrganization': '機構',
+  'settings.agentBuiltinDownload': '下載執行環境',
+  'settings.agentBuiltinDownloading': '正在下載並驗證…',
+  'settings.agentBuiltinRedownload': '重新下載',
+  'settings.agentBuiltinRuntimeInstalled': '執行環境 v{{version}} 已下載',
+  'settings.agentBuiltinRuntimeInvalid': '執行環境驗證失敗（{{reason}}）',
+  'settings.agentBuiltinDownloadFailed': '下載失敗：{{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint': '先下載 PureBio-agent 執行環境，再從這張卡片啟用。'
 }

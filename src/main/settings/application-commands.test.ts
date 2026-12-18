@@ -89,7 +89,9 @@ const expectedChannels = [
   'settings:xai-oauth-status',
   'settings:xai-oauth-logout',
   'settings:export-mcp-servers',
-  'settings:import-mcp-servers'
+  'settings:import-mcp-servers',
+  'settings:get-purebio-runtime',
+  'settings:install-purebio-runtime'
 ] as const
 
 type CommandArgs<Command> =

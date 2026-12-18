@@ -824,7 +824,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': 'すべてのプロジェクト',
   'ws.historyTrimmed': 'この会話の古いメッセージ {count} 件は保存されていません。',
   'ws.historyTrimmedResumes': '記録は {time} から再開します。',
-  'ws.contextCompacted': 'コンテキストを {count} 回圧縮しました。古いメッセージは要約に置き換えられています。',
+  'ws.contextCompacted':
+    'コンテキストを {count} 回圧縮しました。古いメッセージは要約に置き換えられています。',
   'ws.contextCompactedAt': '最後の圧縮: {time}。',
   'ws.switchProject': 'プロジェクトを切り替え',
   'ws.moreProjects': '他 {count} 件のプロジェクト…',
@@ -3299,8 +3300,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '{total} 個中上位 {shown} 個のツールを表示 — CSV 書き出しは {total} 個すべてを含みます。',
   'settings.usageExportCsv': 'CSV をエクスポート',
   'settings.usageExportSaved': '{rows} 行を {file} に保存しました',
-  'settings.usageExportCancelled':
-    'エクスポートを中止しました — ファイルは書き出されていません。',
+  'settings.usageExportCancelled': 'エクスポートを中止しました — ファイルは書き出されていません。',
   'settings.usageExportUnavailable': 'このウィンドウでは保存ダイアログを開けません。',
   'settings.totalTokens': 'トークン合計',
   'settings.transport': 'トランスポート',
@@ -5627,5 +5627,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'mainMessage.connectorIdAliasConflict': 'コネクタ ID「{id}」は既存のコネクタ別名と競合します',
   'settings.exportAuthorKindLabel': '署名の種類',
   'settings.exportAuthorKindPerson': '個人',
-  'settings.exportAuthorKindOrganization': '機関'
+  'settings.exportAuthorKindOrganization': '機関',
+  'settings.agentBuiltinDownload': 'ランタイムをダウンロード',
+  'settings.agentBuiltinDownloading': 'ダウンロードして検証中…',
+  'settings.agentBuiltinRedownload': '再ダウンロード',
+  'settings.agentBuiltinRuntimeInstalled': 'ランタイム v{{version}} をダウンロード済み',
+  'settings.agentBuiltinRuntimeInvalid': 'ランタイムの検証に失敗しました（{{reason}}）',
+  'settings.agentBuiltinDownloadFailed': 'ダウンロードに失敗しました：{{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    '先に PureBio-agent ランタイムをダウンロードしてから、このカードで有効にしてください。'
 }

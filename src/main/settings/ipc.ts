@@ -1,6 +1,10 @@
 import { ipcMainHandle } from '../ipc-handler-registry'
 import { resolveDataRoot } from '../storage-root'
 import { downloadLocalParsingModel, readLocalParsingModels } from '../engines/local-parsing-models'
+import {
+  installPureBioRuntimeView,
+  readPureBioRuntimeView
+} from '../agent-runtime/purebio-runtime-view'
 import type { WebContents } from 'electron'
 
 import { EGRESS_APPROVAL_CHANNEL, type EgressApprovalRespondRequest } from '../../shared/egress'
@@ -324,6 +328,10 @@ const registerSettingsIpcHandlers = ({
         fromDir: __dirname
       })
   )
+  // PureBio-agent is a downloadable runtime: one channel reads its state (status + pinned version/sha, no
+  // paths), one installs the published bundle (download → sha256 verify → atomic move, all in main).
+  ipcMainHandle('settings:get-purebio-runtime', () => readPureBioRuntimeView())
+  ipcMainHandle('settings:install-purebio-runtime', () => installPureBioRuntimeView())
   ipcMainHandle(
     'settings:set-app-icon-variant',
     async (_event, request: SetAppIconVariantRequest) => {

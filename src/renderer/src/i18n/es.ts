@@ -842,7 +842,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': 'Todos los proyectos',
   'ws.historyTrimmed': '{count} mensajes anteriores ya no se conservan en esta conversación.',
   'ws.historyTrimmedResumes': 'El registro se reanuda en {time}.',
-  'ws.contextCompacted': 'Contexto compactado {count}×: los mensajes anteriores se sustituyeron por un resumen.',
+  'ws.contextCompacted':
+    'Contexto compactado {count}×: los mensajes anteriores se sustituyeron por un resumen.',
   'ws.contextCompactedAt': 'Última compactación: {time}.',
   'ws.switchProject': 'Cambiar de proyecto',
   'ws.moreProjects': '{count} proyectos más…',
@@ -3370,8 +3371,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.usageExportCsv': 'Exportar CSV',
   'settings.usageExportSaved': 'Se guardaron {rows} filas en {file}',
   'settings.usageExportCancelled': 'Exportación cancelada: no se escribió ningún archivo.',
-  'settings.usageExportUnavailable':
-    'En esta ventana no se puede abrir un diálogo para guardar.',
+  'settings.usageExportUnavailable': 'En esta ventana no se puede abrir un diálogo para guardar.',
   'settings.totalTokens': 'Total de tokens',
   'settings.transport': 'Transporte',
   'settings.trustConnector':
@@ -5759,5 +5759,13 @@ export const es: Partial<Record<ZhKey, string>> = {
     'El identificador «{id}» entra en conflicto con un alias de conector existente',
   'settings.exportAuthorKindLabel': 'Tipo de autoría',
   'settings.exportAuthorKindPerson': 'Una persona',
-  'settings.exportAuthorKindOrganization': 'Una institución'
+  'settings.exportAuthorKindOrganization': 'Una institución',
+  'settings.agentBuiltinDownload': 'Descargar entorno de ejecución',
+  'settings.agentBuiltinDownloading': 'Descargando y verificando…',
+  'settings.agentBuiltinRedownload': 'Descargar de nuevo',
+  'settings.agentBuiltinRuntimeInstalled': 'Entorno v{{version}} descargado',
+  'settings.agentBuiltinRuntimeInvalid': 'Error de verificación del entorno ({{reason}})',
+  'settings.agentBuiltinDownloadFailed': 'Error de descarga: {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    'Descarga primero el entorno de PureBio-agent y luego actívalo desde esta tarjeta.'
 }

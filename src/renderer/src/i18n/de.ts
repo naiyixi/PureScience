@@ -848,7 +848,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'ws.historyTrimmed':
     '{count} ältere Nachrichten werden in diesem Gespräch nicht mehr gespeichert.',
   'ws.historyTrimmedResumes': 'Die Aufzeichnung setzt um {time} wieder ein.',
-  'ws.contextCompacted': 'Kontext {count}× komprimiert – frühere Nachrichten wurden durch eine Zusammenfassung ersetzt.',
+  'ws.contextCompacted':
+    'Kontext {count}× komprimiert – frühere Nachrichten wurden durch eine Zusammenfassung ersetzt.',
   'ws.contextCompactedAt': 'Zuletzt komprimiert um {time}.',
   'ws.switchProject': 'Projekt wechseln',
   'ws.moreProjects': '{count} weitere Projekte…',
@@ -3399,8 +3400,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.usageExportCsv': 'CSV exportieren',
   'settings.usageExportSaved': '{rows} Zeilen in {file} gespeichert',
   'settings.usageExportCancelled': 'Export abgebrochen — es wurde keine Datei geschrieben.',
-  'settings.usageExportUnavailable':
-    'In diesem Fenster lässt sich kein Speichern-Dialog öffnen.',
+  'settings.usageExportUnavailable': 'In diesem Fenster lässt sich kein Speichern-Dialog öffnen.',
   'settings.totalTokens': 'Token gesamt',
   'settings.transport': 'Transport',
   'settings.trustConnector':
@@ -5826,5 +5826,13 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Die ID „{id}“ kollidiert mit einem bestehenden Konnektor-Alias',
   'settings.exportAuthorKindLabel': 'Art der Urheberschaft',
   'settings.exportAuthorKindPerson': 'Eine Person',
-  'settings.exportAuthorKindOrganization': 'Eine Einrichtung'
+  'settings.exportAuthorKindOrganization': 'Eine Einrichtung',
+  'settings.agentBuiltinDownload': 'Laufzeit herunterladen',
+  'settings.agentBuiltinDownloading': 'Wird heruntergeladen und geprüft…',
+  'settings.agentBuiltinRedownload': 'Erneut herunterladen',
+  'settings.agentBuiltinRuntimeInstalled': 'Laufzeit v{{version}} heruntergeladen',
+  'settings.agentBuiltinRuntimeInvalid': 'Laufzeitprüfung fehlgeschlagen ({{reason}})',
+  'settings.agentBuiltinDownloadFailed': 'Download fehlgeschlagen: {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    'Laden Sie zuerst die PureBio-agent-Laufzeit herunter und aktivieren Sie sie dann über diese Karte.'
 }

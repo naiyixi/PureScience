@@ -2351,6 +2351,13 @@ export const zh = {
   'settings.agentBuiltinRuntimeDesc':
     '应用自带的智能体运行时，无需下载或安装；开关打开后会话可在本机直接跑，工具调用仍受会话工作目录与权限门约束。',
   'settings.agentBuiltinBundled': '随应用内置',
+  'settings.agentBuiltinDownload': '下载运行时',
+  'settings.agentBuiltinDownloading': '正在下载并校验…',
+  'settings.agentBuiltinRedownload': '重新下载',
+  'settings.agentBuiltinRuntimeInstalled': '运行时 v{{version}} 已下载',
+  'settings.agentBuiltinRuntimeInvalid': '运行时校验失败（{{reason}}）',
+  'settings.agentBuiltinDownloadFailed': '下载失败：{{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint': '先下载 PureBio-agent 运行时，再从这张卡片启用。',
 
   'settings.agentBuiltinRuntimeOff': '未启用',
   'settings.agentBuiltinRuntimeOffHint':

@@ -236,7 +236,7 @@ describe('renderer argument-shape characterization', () => {
     // 430 with the Tools page's chemistry switch (LOCAL): callable on the local Web surface.
     // 431 with the composer's Generate image entry (artifacts.generateImage, LOCAL): callable on the
     // local Web profile, refused before dispatch on the paired remote one.
-    expect(actualPaths).toHaveLength(431)
+    expect(actualPaths).toHaveLength(433)
     expect(actualPaths).toEqual(expectedPaths)
   })
 

@@ -350,6 +350,8 @@ const api: PureScienceAPI = {
     getLocalParsingModels: () => electronRendererContracts.invoke('settings.getLocalParsingModels'),
     downloadLocalParsingModel: (request) =>
       electronRendererContracts.invoke('settings.downloadLocalParsingModel', request),
+    getPurebioRuntime: () => electronRendererContracts.invoke('settings.getPurebioRuntime'),
+    installPurebioRuntime: () => electronRendererContracts.invoke('settings.installPurebioRuntime'),
     getThirdPartyLicenses: () => electronRendererContracts.invoke('settings.getThirdPartyLicenses'),
     setCredential: (request) => electronRendererContracts.invoke('settings.setCredential', request),
     deleteCredential: (id: string) =>

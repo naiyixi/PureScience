@@ -816,7 +816,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': '모든 프로젝트',
   'ws.historyTrimmed': '이 대화의 이전 메시지 {count}개는 더 이상 저장되지 않습니다.',
   'ws.historyTrimmedResumes': '기록은 {time}부터 이어집니다.',
-  'ws.contextCompacted': '컨텍스트가 {count}번 압축되었습니다. 이전 메시지는 요약으로 대체되었습니다.',
+  'ws.contextCompacted':
+    '컨텍스트가 {count}번 압축되었습니다. 이전 메시지는 요약으로 대체되었습니다.',
   'ws.contextCompactedAt': '마지막 압축: {time}.',
   'ws.switchProject': '프로젝트 전환',
   'ws.moreProjects': '프로젝트 {count}개 더…',
@@ -5528,5 +5529,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'mainMessage.connectorIdAliasConflict': '커넥터 ID 「{id}」이(가) 기존 커넥터 별칭과 충돌합니다',
   'settings.exportAuthorKindLabel': '서명 유형',
   'settings.exportAuthorKindPerson': '개인',
-  'settings.exportAuthorKindOrganization': '기관'
+  'settings.exportAuthorKindOrganization': '기관',
+  'settings.agentBuiltinDownload': '런타임 다운로드',
+  'settings.agentBuiltinDownloading': '다운로드 및 검증 중…',
+  'settings.agentBuiltinRedownload': '다시 다운로드',
+  'settings.agentBuiltinRuntimeInstalled': '런타임 v{{version}} 다운로드됨',
+  'settings.agentBuiltinRuntimeInvalid': '런타임 검증 실패({{reason}})',
+  'settings.agentBuiltinDownloadFailed': '다운로드 실패: {{detail}}',
+  'settings.agentBuiltinNeedsDownloadHint':
+    '먼저 PureBio-agent 런타임을 다운로드한 다음 이 카드에서 활성화하세요.'
 }

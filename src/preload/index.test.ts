@@ -586,6 +586,7 @@ describe('preload bridge — public surface inventory', () => {
       'settings.getPackageMirror',
       'settings.getPreflight',
       'settings.getProxy',
+      'settings.getPurebioRuntime',
       'settings.getSettings',
       'settings.getSkillDetail',
       'settings.getThirdPartyLicenses',
@@ -600,6 +601,7 @@ describe('preload bridge — public surface inventory', () => {
       'settings.installDeepSeekHarness',
       'settings.installHermes',
       'settings.installOpencode',
+      'settings.installPurebioRuntime',
       'settings.isEncryptionAvailable',
       'settings.isNpmAvailable',
       'settings.listAgentHomeSkills',
@@ -784,7 +786,7 @@ describe('preload bridge — runtime renderer contract catalog', () => {
     // 243 with the deployed-plugin catalogue (specialist.pluginCatalog): one method, one contract.
     // 4.3 追加两条导出署名/许可通道 → 247。
     // 255 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled): one method, one contract.
-    expect(runtimeContracts).toHaveLength(255)
+    expect(runtimeContracts).toHaveLength(257)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()
