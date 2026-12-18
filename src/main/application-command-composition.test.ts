@@ -203,7 +203,9 @@ describe('application command composition', () => {
     // Web view, refused on the paired remote surface.
     // The Generate image entry (artifacts:generate-image, LOCAL): the local Web view carries it, the
     // paired remote one refuses it before dispatch.
-    expect(composition.localWeb.commandNames()).toHaveLength(395)
+    // Removing the downloaded PureBio-agent runtime (settings:uninstall-purebio-runtime, LOCAL): the local
+    // Web view carries it, the paired remote one refuses it before dispatch.
+    expect(composition.localWeb.commandNames()).toHaveLength(396)
   })
 
   it('gives the outside MCP client exactly the surface it declares, and nothing wider', async () => {
@@ -259,7 +261,8 @@ describe('application command composition', () => {
     // must never be reachable from a remote browser — an import creates a session.
     // One more for the Generate image entry (artifacts:generate-image, LOCAL): the fail-closed set
     // takes it and the remote dispatch count stays.
-    expect(composition.remoteWeb.rejectedCommandNames()).toHaveLength(155)
+    // One more for removing the downloaded PureBio-agent runtime (settings:uninstall-purebio-runtime, LOCAL).
+    expect(composition.remoteWeb.rejectedCommandNames()).toHaveLength(156)
     await expect(
       composition.remoteWeb.invoke('compute:download', invocation('remote'))
     ).rejects.toThrow('Application command is rejected before dispatch: compute:download')

@@ -118,4 +118,49 @@ describe('ToolRegistry', () => {
 
     expect(result).toMatchObject({ ok: true, text: '42 bytes', meta: { bytes: 42 } })
   })
+
+  it('keeps the kind and detail of an AgentRuntimeError thrown by a foreign copy of the class', async () => {
+    class ForeignRuntimeError extends Error {
+      readonly kind = 'tool'
+      readonly detail = 'plan command refused: invalid-transition'
+      readonly retryable = false
+      constructor() {
+        super('Invalid Plan step transition: "x" is blocked')
+        this.name = 'AgentRuntimeError'
+      }
+      toShape(): {
+        kind: string
+        name: string
+        message: string
+        detail: string
+        retryable: boolean
+      } {
+        return {
+          kind: this.kind,
+          name: 'AgentRuntimeError',
+          message: this.message,
+          detail: this.detail,
+          retryable: this.retryable
+        }
+      }
+    }
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'plan_step',
+      description: 'refuses like the plan seam does',
+      run: async () => {
+        throw new ForeignRuntimeError()
+      }
+    })
+
+    const result = await registry.dispatch(
+      { id: 'c2', name: 'plan_step', arguments: {} },
+      context()
+    )
+
+    expect(result.ok).toBe(false)
+    expect(result.failure?.kind).toBe('tool')
+    expect(result.text).toContain('plan command refused: invalid-transition')
+    expect(result.text).not.toContain('failed: AgentRuntimeError')
+  })
 })

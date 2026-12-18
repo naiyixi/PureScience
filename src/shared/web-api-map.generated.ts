@@ -363,6 +363,7 @@ export const WEB_INVOKE_CHANNELS = {
   'settings.uninstallClaude': 'settings:uninstall-claude',
   'settings.uninstallCodex': 'settings:uninstall-codex',
   'settings.uninstallOpencode': 'settings:uninstall-opencode',
+  'settings.uninstallPurebioRuntime': 'settings:uninstall-purebio-runtime',
   'settings.updateCustomServer': 'settings:update-custom-server',
   'settings.updateSkill': 'settings:update-skill',
   'settings.upsertProvider': 'settings:upsert-provider',

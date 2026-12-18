@@ -671,6 +671,7 @@ describe('preload bridge — public surface inventory', () => {
       'settings.uninstallClaude',
       'settings.uninstallCodex',
       'settings.uninstallOpencode',
+      'settings.uninstallPurebioRuntime',
       'settings.updateCustomServer',
       'settings.updateSkill',
       'settings.upsertProvider',
@@ -786,7 +787,8 @@ describe('preload bridge — runtime renderer contract catalog', () => {
     // 243 with the deployed-plugin catalogue (specialist.pluginCatalog): one method, one contract.
     // 4.3 追加两条导出署名/许可通道 → 247。
     // 255 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled): one method, one contract.
-    expect(runtimeContracts).toHaveLength(257)
+    // 258 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL).
+    expect(runtimeContracts).toHaveLength(258)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()

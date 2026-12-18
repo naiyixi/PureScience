@@ -81,10 +81,21 @@ export class AgentRuntimeError extends Error {
   }
 }
 
+// The PureBio-agent runtime ships as its own CJS bundle (downloaded, not part of the app bundle), so it
+// carries its own copy of this class. An AgentRuntimeError a main-process seam throws across that boundary
+// (the plan seam, for one) is not `instanceof` this copy — recognising it by shape keeps its kind, detail
+// and retryability instead of degrading it to "internal: AgentRuntimeError".
+export const isAgentRuntimeError = (error: unknown): error is AgentRuntimeError =>
+  error instanceof AgentRuntimeError ||
+  (error instanceof Error &&
+    error.name === 'AgentRuntimeError' &&
+    typeof (error as Partial<AgentRuntimeError>).kind === 'string' &&
+    typeof (error as Partial<AgentRuntimeError>).toShape === 'function')
+
 // Turns anything thrown by a provider, a tool or a transport into the same shape. A plain string throw
 // is legal in JS and does happen inside subprocess plumbing, so it is handled rather than assumed away.
 export const describeFailure = (error: unknown): AgentFailureShape => {
-  if (error instanceof AgentRuntimeError) return error.toShape()
+  if (isAgentRuntimeError(error)) return error.toShape()
   if (error instanceof Error) {
     return {
       kind: 'internal',

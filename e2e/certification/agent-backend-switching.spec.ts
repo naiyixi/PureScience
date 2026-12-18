@@ -244,7 +244,7 @@ test('switches between OpenCode, CodeBuddy and the built-in runtime without regr
       { baseUrl: `http://127.0.0.1:${probe.port}`, providerName: 'Electron E2E provider' }
     )
     const builtinCard = page.getByRole('radio', {
-      name: 'Use PureBio-agent (built-in)',
+      name: 'Use PureBio-agent',
       exact: true
     })
     await expect(builtinCard).toBeVisible({ timeout: 30_000 })
@@ -278,7 +278,7 @@ test('switches between OpenCode, CodeBuddy and the built-in runtime without regr
     //    codebuddy, so this is a real switch). Then a turn must reach OpenCode again.
     await openAgentSettings(page)
     const builtinCardAfter = page.getByRole('radio', {
-      name: 'Use PureBio-agent (built-in)',
+      name: 'Use PureBio-agent',
       exact: true
     })
     const opencodeCard = page.getByRole('radio', { name: 'Use OpenCode', exact: true })

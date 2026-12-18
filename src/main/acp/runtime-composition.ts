@@ -437,26 +437,19 @@ const createAcpRuntime = ({
           // service, so the agent is built without plan tools rather than with tools that cannot be approved.
           const plan = planCommand === undefined ? undefined : createBuiltinPlanSeam(planCommand)
 
-          // PureBio-agent's implementation may come from a downloaded bundle (installed under the runtime
-          // root and re-verified on every turn) or from the copy compiled into the app. Resolved per turn so
-          // installing or removing the download takes effect on the next prompt without a restart.
+          // PureBio-agent is a downloadable runtime: its implementation is not part of the app bundle, only
+          // the bundle installed under the runtime root (re-verified on every turn). Resolved per turn so
+          // installing or removing the download takes effect on the next prompt without a restart; a missing
+          // or broken install is a named refusal (the Settings card shows the download key for that state).
           const resolvedPureBio = await resolvePureBioRuntime(getRuntimeRoot(dataRoot))
           if ('ok' in resolvedPureBio) {
             throw new Error(
               `PureBio-agent runtime unavailable: ${resolvedPureBio.reason}: ${resolvedPureBio.detail}`
             )
           }
-          if (resolvedPureBio.downloadedProblem) {
-            log.warn('builtin runtime download unusable — using bundled copy', {
-              reason: resolvedPureBio.downloadedProblem.reason,
-              detail: resolvedPureBio.downloadedProblem.detail
-            })
-          }
           log.info('builtin runtime source', {
-            source: resolvedPureBio.runtime.source,
-            ...(resolvedPureBio.runtime.version === undefined
-              ? {}
-              : { version: resolvedPureBio.runtime.version })
+            source: 'downloaded',
+            version: resolvedPureBio.runtime.version
           })
           const agent = resolvedPureBio.runtime.createPureBioAgent({
             root: cwd,

@@ -245,7 +245,9 @@ const GROUP_COUNT = 42
 // (artifacts:generate-image, LOCAL): the call egresses to the configured provider and writes an
 // Artifact Version on this machine, so a paired browser does not get to make it — the remote dispatch
 // count stays and the fail-closed set takes it.
-const INTERNAL_COMMAND_COUNT = 397
+// +1 for removing the downloaded PureBio-agent runtime (settings:uninstall-purebio-runtime, LOCAL): one
+// internal command, one local Web command, one remote rejection — it deletes this machine's runtime tree.
+const INTERNAL_COMMAND_COUNT = 398
 // +1 each on internal, local Web and the remote Web dispatch for the screening read
 // (references:list-journal-metrics): it is a window-reachable read with no local-only flag, so it is
 // counted on both Web surfaces and not on the fail-closed set.
@@ -277,7 +279,7 @@ const INTERNAL_COMMAND_COUNT = 397
 // reachable from the local Web profile and not in the fail-closed set.
 // +1 for the Generate image entry (artifacts:generate-image, LOCAL): reachable from the local Web
 // profile through the same bridge method, refused on the paired remote surface.
-const LOCAL_WEB_COMMAND_COUNT = 395
+const LOCAL_WEB_COMMAND_COUNT = 396
 // Two more as well: the same two channels are mapped, so they count on both the local and the remote Web
 // surfaces. The rejected (fail-closed) and task counts are untouched.
 // 236 with the session run-data measurement (sessions:read-notebook-usage), which is mapped the same way.
@@ -309,7 +311,7 @@ const REMOTE_WEB_COMMAND_COUNT = 240
 // dispatch count — exporting or assessing a lock is this machine's business.
 // +1 for the Generate image entry (artifacts:generate-image, LOCAL): refused on the remote surface, so
 // it lands in the fail-closed set rather than the remote dispatch count.
-const REMOTE_REJECTED_COMMAND_COUNT = 155
+const REMOTE_REJECTED_COMMAND_COUNT = 156
 // +2 for the portable-session package: the command line exports and imports through the same narrow
 // Task view the rest of its machine-readable work uses, so these two land here as well as on the local
 // Web profile. They are LOCAL, so they add nothing to the remote dispatch.

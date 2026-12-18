@@ -8,10 +8,15 @@ import { getRuntimeRoot } from '../notebook/repository'
 import {
   installPureBioRuntime,
   readInstalledPureBioRuntime,
+  removePureBioRuntime,
   resolvePureBioRuntimeBaseUrl
 } from './runtime-installer'
 import type { PureBioRuntimeInstallState } from './runtime-installer'
-import type { PureBioRuntimeInstallResult, PureBioRuntimeView } from '../../shared/purebio-runtime'
+import type {
+  PureBioRuntimeInstallResult,
+  PureBioRuntimeRemoveResult,
+  PureBioRuntimeView
+} from '../../shared/purebio-runtime'
 
 export const toPureBioRuntimeView = (state: PureBioRuntimeInstallState): PureBioRuntimeView => {
   if (state.status === 'installed') {
@@ -47,4 +52,15 @@ export const installPureBioRuntimeView = async (
   }
   // Re-read rather than trusting the install result so the view always describes what is actually on disk.
   return { ok: true, runtime: await readPureBioRuntimeView(runtimeRoot) }
+}
+
+export const uninstallPureBioRuntimeView = async (
+  runtimeRoot: string = defaultPureBioRuntimeRoot()
+): Promise<PureBioRuntimeRemoveResult> => {
+  const removed = await removePureBioRuntime(runtimeRoot)
+  if (!removed.ok) {
+    return { ok: false, reason: removed.reason, detail: removed.detail }
+  }
+  // Re-read for the same reason install does: the view describes what is on disk now.
+  return { ok: true, view: await readPureBioRuntimeView(runtimeRoot) }
 }

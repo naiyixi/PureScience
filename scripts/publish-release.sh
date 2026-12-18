@@ -240,3 +240,17 @@ if [[ "$REMOTE_KEYNAME" != "$MANIFEST_KEY" ]]; then
 fi
 echo "==> done: https://github.com/${REPO}/releases/tag/${TAG}"
 echo "    client manifest: https://github.com/${REPO}/releases/latest/download/version.json"
+
+# ---------- PureBio-agent runtime channel ----------
+# The downloadable runtime (Settings → Agent → "Download runtime") is served from our own host, not from
+# the GitHub release: the app reads https://purescience.work/download/purebio-agent/latest.json. The
+# upload needs the deploy ssh key, so a machine without it (or a host that refuses) leaves the release
+# published but says loudly that the runtime channel was NOT updated — never a silent stale feed.
+if [[ "${PURESCIENCE_SKIP_PUREBIO_RUNTIME:-0}" == "1" ]]; then
+  echo "==> skipping PureBio-agent runtime publish (PURESCIENCE_SKIP_PUREBIO_RUNTIME=1)"
+else
+  echo "==> publishing PureBio-agent runtime channel…"
+  if ! bash "$ROOT/scripts/push-purebio-runtime.sh"; then
+    echo "warning: PureBio-agent runtime channel was NOT updated — run scripts/push-purebio-runtime.sh by hand and check its output" >&2
+  fi
+fi

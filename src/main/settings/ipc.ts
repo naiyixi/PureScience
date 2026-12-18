@@ -3,7 +3,8 @@ import { resolveDataRoot } from '../storage-root'
 import { downloadLocalParsingModel, readLocalParsingModels } from '../engines/local-parsing-models'
 import {
   installPureBioRuntimeView,
-  readPureBioRuntimeView
+  readPureBioRuntimeView,
+  uninstallPureBioRuntimeView
 } from '../agent-runtime/purebio-runtime-view'
 import type { WebContents } from 'electron'
 
@@ -329,9 +330,11 @@ const registerSettingsIpcHandlers = ({
       })
   )
   // PureBio-agent is a downloadable runtime: one channel reads its state (status + pinned version/sha, no
-  // paths), one installs the published bundle (download → sha256 verify → atomic move, all in main).
+  // paths), one installs the published bundle (download → sha256 verify → atomic move, all in main), one
+  // removes the downloaded tree again (back to not-installed).
   ipcMainHandle('settings:get-purebio-runtime', () => readPureBioRuntimeView())
   ipcMainHandle('settings:install-purebio-runtime', () => installPureBioRuntimeView())
+  ipcMainHandle('settings:uninstall-purebio-runtime', () => uninstallPureBioRuntimeView())
   ipcMainHandle(
     'settings:set-app-icon-variant',
     async (_event, request: SetAppIconVariantRequest) => {

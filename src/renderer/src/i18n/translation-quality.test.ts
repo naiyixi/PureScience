@@ -40,6 +40,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   'Codex',
   'OpenCode',
   'Open Science',
+  'PureBio-agent',
   'Remote.It',
   'GitHub',
   // 2026-10 短标签批次：社区入口的品牌名（与 GitHub 同类，不可译）

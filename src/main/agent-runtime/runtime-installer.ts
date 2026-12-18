@@ -418,3 +418,27 @@ export const installPureBioRuntime = async (
     source: baseUrl
   }
 }
+
+export type RemovePureBioRuntimeResult =
+  { ok: true; removed: boolean } | { ok: false; reason: 'remove-failed'; detail: string }
+
+// Removes the downloaded runtime — the whole `<runtimeRoot>/purebio` tree (marker and every version
+// directory) — so the card returns to its not-installed state. Idempotent: having nothing to remove is a
+// success with `removed: false`. A turn that arrives afterwards re-reads the state and refuses with
+// `not-installed` until the user downloads again; a turn already running keeps its loaded module.
+export const removePureBioRuntime = async (
+  runtimeRoot: string
+): Promise<RemovePureBioRuntimeResult> => {
+  const dir = pureBioInstallDir(runtimeRoot)
+  try {
+    await nodeFs.stat(dir)
+  } catch {
+    return { ok: true, removed: false }
+  }
+  try {
+    await nodeFs.rm(dir, { recursive: true, force: true })
+    return { ok: true, removed: true }
+  } catch (error) {
+    return { ok: false, reason: 'remove-failed', detail: errorDetail(error) }
+  }
+}

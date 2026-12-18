@@ -17,6 +17,7 @@ import {
 } from './app-process-log'
 import { RendererFailureGate } from './renderer-failure-gate'
 import { resolveWindowBudgetMs } from './launch-budget'
+import { seedPureBioRuntime } from './purebio-runtime-seed'
 
 const APP_ROOT = resolve(process.cwd())
 const FAKE_AGENT_PATH = resolve(APP_ROOT, 'e2e', 'fixtures', 'fake-opencode.mjs')
@@ -485,6 +486,12 @@ class ElectronAppHarness implements ElectronApp {
       await writeFile(harness.roots.fakeRemoteItState, JSON.stringify({ services: [] }), 'utf8')
       await writeFakeAgentLauncher(harness.roots.fakeAgentBinRoot)
       await writeFakeRemoteItCommands(harness.roots.fakeRemoteItRoot)
+      // The PureBio-agent runtime is a downloaded component; seed the bundle built for this run so the
+      // app starts from the "runtime installed" state (opt out with PURESCIENCE_E2E_NO_PUREBIO_RUNTIME=1).
+      await seedPureBioRuntime(
+        harness.roots.storageRoot,
+        Boolean(process.env.PURESCIENCE_E2E_EXECUTABLE)
+      )
       await harness.launch()
       return harness
     } catch (error) {

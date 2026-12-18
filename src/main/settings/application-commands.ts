@@ -35,10 +35,15 @@ import type {
   InstallDeepSeekHarnessRequest
 } from '../../shared/settings'
 import type { EgressApprovalRespondRequest } from '../../shared/egress'
-import type { PureBioRuntimeInstallResult, PureBioRuntimeView } from '../../shared/purebio-runtime'
+import type {
+  PureBioRuntimeInstallResult,
+  PureBioRuntimeRemoveResult,
+  PureBioRuntimeView
+} from '../../shared/purebio-runtime'
 import {
   installPureBioRuntimeView,
-  readPureBioRuntimeView
+  readPureBioRuntimeView,
+  uninstallPureBioRuntimeView
 } from '../agent-runtime/purebio-runtime-view'
 import type {
   ExecutionProtectionCommandRequest,
@@ -535,8 +540,8 @@ const settingsCoreApplicationCommands = Object.freeze({
     readonly [json: unknown],
     { imported: string[]; skipped: string[] }
   >('settings:import-mcp-servers'),
-  // PureBio-agent is a downloadable runtime: the window asks for its state and asks to install it,
-  // nothing else (paths and URLs stay in main; the verifier decides what gets written).
+  // PureBio-agent is a downloadable runtime: the window asks for its state and asks to install or remove
+  // it, nothing else (paths and URLs stay in main; the verifier decides what gets written).
   getPurebioRuntime: defineApplicationCommand<
     'settings:get-purebio-runtime',
     readonly [],
@@ -546,7 +551,12 @@ const settingsCoreApplicationCommands = Object.freeze({
     'settings:install-purebio-runtime',
     readonly [],
     PureBioRuntimeInstallResult
-  >('settings:install-purebio-runtime')
+  >('settings:install-purebio-runtime'),
+  uninstallPurebioRuntime: defineApplicationCommand<
+    'settings:uninstall-purebio-runtime',
+    readonly [],
+    PureBioRuntimeRemoveResult
+  >('settings:uninstall-purebio-runtime')
 })
 
 const settingsCoreApplicationCommandGroup = defineApplicationCommandGroup('settings-core', [
@@ -624,7 +634,8 @@ const settingsCoreApplicationCommandGroup = defineApplicationCommandGroup('setti
   settingsCoreApplicationCommands.exportMcpServers,
   settingsCoreApplicationCommands.importMcpServers,
   settingsCoreApplicationCommands.getPurebioRuntime,
-  settingsCoreApplicationCommands.installPurebioRuntime
+  settingsCoreApplicationCommands.installPurebioRuntime,
+  settingsCoreApplicationCommands.uninstallPurebioRuntime
 ] as const)
 
 type CoreSettingsApplicationCommandDependencies = Readonly<{
@@ -944,6 +955,10 @@ const registerCoreSettingsApplicationCommands = (
       'settings:install-purebio-runtime': ({ callerContext }) => {
         requireLocalCaller(callerContext, 'settings:install-purebio-runtime')
         return installPureBioRuntimeView()
+      },
+      'settings:uninstall-purebio-runtime': ({ callerContext }) => {
+        requireLocalCaller(callerContext, 'settings:uninstall-purebio-runtime')
+        return uninstallPureBioRuntimeView()
       }
     })
     return scope.complete()

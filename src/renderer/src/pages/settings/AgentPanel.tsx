@@ -406,17 +406,18 @@ const AgentPanel = ({
 
   const frameworkCards: FrameworkCardModel[] = [
     {
-      // PureBio-agent ships inside the app: always ready, nothing to detect, nothing to install, and no
-      // uninstall. It is listed first so the runtime the user already has is not the one they cannot see.
+      // PureBio-agent is a downloadable runtime: the card carries its download/status line (`extraContent`)
+      // and is only selectable once the bundle is installed and verifies. It is listed first so the runtime
+      // the product centres on is not the one the user cannot see.
       key: 'builtin',
       frameworkId: 'builtin',
       name: t('settings.agentBuiltinRuntimeName'),
       icon: <AgentFrameworkIcon frameworkId="builtin" size={24} />,
       description: t('settings.agentBuiltinRuntimeDesc'),
-      // Ready only when the switch is on: off is a real state the grouping can show, not a fake install.
-      // Selectable either way: off is the state the user turns on from this very card.
+      // Ready only when the switch is on and the runtime is installed: off is a real state the grouping can
+      // show, and not-installed is a different one (the download line below the description).
       ready: builtinAgent.enabled && pureBioRuntimeUsable,
-      selectable: true,
+      selectable: pureBioRuntimeUsable,
       sourceLabel: t('settings.agentBuiltinBundled'),
       sourceUrl: 'https://purescience.work',
       notReadyHint: pureBioRuntimeUsable
@@ -431,8 +432,10 @@ const AgentPanel = ({
         <PureBioRuntimeControl
           view={pureBioRuntime.view}
           installing={pureBioRuntime.installing}
+          removing={pureBioRuntime.removing}
           error={pureBioRuntime.error}
           install={pureBioRuntime.install}
+          remove={pureBioRuntime.remove}
         />
       )
     },
@@ -731,7 +734,13 @@ const AgentPanel = ({
         promptInFlight={promptInFlight}
         onUninstall={() => setPendingUninstall(card.key)}
         showUninstall={!isOnboarding && Boolean(acpFrameworkId)}
-        notReadyLabel={acpFrameworkId ? undefined : t('settings.agentBuiltinRuntimeOff')}
+        notReadyLabel={
+          acpFrameworkId
+            ? undefined
+            : pureBioRuntimeUsable
+              ? t('settings.agentBuiltinRuntimeOff')
+              : undefined
+        }
         installSources={card.installSources}
         install={card.install}
         installRunning={anyInstalling || (!isOnboarding && isSwitching)}

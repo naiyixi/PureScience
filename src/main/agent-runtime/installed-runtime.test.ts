@@ -57,41 +57,36 @@ const installFixture = async (runtimeRoot: string): Promise<string> => {
 }
 
 describe('resolvePureBioRuntime', () => {
-  it('uses the bundled copy when nothing is installed', async () => {
+  it('refuses with not-installed when nothing is installed (no bundled copy exists any more)', async () => {
     const runtimeRoot = await makeRoot()
-    const resolved = await resolvePureBioRuntime(runtimeRoot)
-    expect('runtime' in resolved && resolved.runtime.source).toBe('bundled')
-    if (!('runtime' in resolved)) return
-    expect(resolved.downloadedProblem).toBeUndefined()
+    await expect(resolvePureBioRuntime(runtimeRoot)).resolves.toMatchObject({
+      ok: false,
+      reason: 'not-installed'
+    })
   })
 
-  it('fails with not-installed when the bundled fallback is turned off', async () => {
-    const runtimeRoot = await makeRoot()
-    await expect(
-      resolvePureBioRuntime(runtimeRoot, { fallbackToBundled: false })
-    ).resolves.toMatchObject({ ok: false, reason: 'not-installed' })
-  })
-
-  it('prefers a verified downloaded bundle and reports its version', async () => {
+  it('resolves a verified downloaded bundle and reports its version and digest', async () => {
     const runtimeRoot = await makeRoot()
     await installFixture(runtimeRoot)
     const resolved = await resolvePureBioRuntime(runtimeRoot)
     if (!('runtime' in resolved)) throw new Error('expected a resolved runtime')
-    expect(resolved.runtime.source).toBe('downloaded')
     expect(resolved.runtime.version).toBe('1.2.3')
+    expect(resolved.runtime.sha256).toBe(
+      pureBioRuntimeSha256Hex(Buffer.from(FIXTURE_ENTRY, 'utf8'))
+    )
     expect(resolved.runtime.createPureBioAgent({} as never).name).toBe('PureBio-agent')
   })
 
-  it('falls back to bundled with a named problem when the installed bundle was tampered with', async () => {
+  it('refuses with the verifier reason when the installed bundle was tampered with', async () => {
     const runtimeRoot = await makeRoot()
     const dir = await installFixture(runtimeRoot)
     await writeFile(
       join(dir, PUREBIO_RUNTIME_BUNDLE_ENTRY),
       Buffer.from(FIXTURE_ENTRY.replace('PureBio-agent', 'PureBio-agenX'), 'utf8')
     )
-    const resolved = await resolvePureBioRuntime(runtimeRoot)
-    if (!('runtime' in resolved)) throw new Error('expected a resolved runtime')
-    expect(resolved.runtime.source).toBe('bundled')
-    expect(resolved.downloadedProblem?.reason).toBe('entry-sha256-mismatch')
+    await expect(resolvePureBioRuntime(runtimeRoot)).resolves.toMatchObject({
+      ok: false,
+      reason: 'entry-sha256-mismatch'
+    })
   })
 })

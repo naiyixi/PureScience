@@ -2520,13 +2520,16 @@ export const en: Record<ZhKey, string> = {
     'This Specialist changed. Refresh the preview and review again.',
   'settings.agentClaudeName': 'Claude Agent',
   'settings.agentClaudeDesc': "Anthropic's agentic coding tool for the terminal.",
-  'settings.agentBuiltinRuntimeName': 'PureBio-agent (built-in)',
+  'settings.agentBuiltinRuntimeName': 'PureBio-agent',
   'settings.agentBuiltinRuntimeDesc':
-    'The runtime that ships inside the app — nothing to download or install. Turning it on lets sessions run in-process; tool calls stay fenced by the session folder and the permission gate.',
-  'settings.agentBuiltinBundled': 'Bundled with the app',
+    'A downloadable agent runtime — press "Download runtime" to fetch and verify it; turning it on lets sessions run in-process, with tool calls fenced by the session folder and the permission gate.',
+  'settings.agentBuiltinBundled': 'purescience.work',
   'settings.agentBuiltinDownload': 'Download runtime',
   'settings.agentBuiltinDownloading': 'Downloading and verifying…',
   'settings.agentBuiltinRedownload': 'Download again',
+  'settings.agentBuiltinRemove': 'Remove',
+  'settings.agentBuiltinRemoving': 'Removing…',
+  'settings.agentBuiltinRemoveFailed': 'Remove failed: {detail}',
   'settings.agentBuiltinRuntimeInstalled': 'Runtime v{version} downloaded',
   'settings.agentBuiltinRuntimeInvalid': 'Runtime check failed ({reason})',
   'settings.agentBuiltinDownloadFailed': 'Download failed: {detail}',
@@ -2535,7 +2538,7 @@ export const en: Record<ZhKey, string> = {
 
   'settings.agentBuiltinRuntimeOff': 'Off',
   'settings.agentBuiltinRuntimeOffHint':
-    'Turn on the built-in runtime switch to use it — it ships with the app and has no install command.',
+    'Turn on the PureBio-agent switch to use it — once its runtime is downloaded it runs in-process, with no install command.',
   'settings.agentClaudeNotReady':
     'Install Claude Agent below, or install it manually and re-detect.',
   'settings.agentOpencodeName': 'OpenCode',

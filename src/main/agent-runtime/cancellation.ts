@@ -1,4 +1,4 @@
-import { AgentRuntimeError } from './errors'
+import { AgentRuntimeError, isAgentRuntimeError } from './errors'
 
 // Cancellation for a run that can be half-way through a model stream or a tool call.
 //
@@ -60,4 +60,4 @@ export class CancellationToken {
 }
 
 export const isCancellation = (error: unknown): boolean =>
-  error instanceof AgentRuntimeError && error.kind === 'cancel'
+  isAgentRuntimeError(error) && error.kind === 'cancel'

@@ -97,7 +97,9 @@ test.beforeAll(async () => {
   // Must be in force before the fixture launches the app: the main process reads it when the
   // Settings card asks for an install (see runtime-installer.ts).
   restoreEnvironment = scopeEnvironmentToThisSpec({
-    PURESCIENCE_PUREBIO_RUNTIME_BASE_URL: channel.baseUrl
+    PURESCIENCE_PUREBIO_RUNTIME_BASE_URL: channel.baseUrl,
+    // This spec is about the not-installed state: do not let the fixture seed the bundle it built.
+    PURESCIENCE_E2E_NO_PUREBIO_RUNTIME: '1'
   })
 })
 
@@ -142,7 +144,7 @@ const findInstalledMarker = async (
 
 test.setTimeout(300_000)
 
-test('Download runtime fetches from the channel, verifies the bundle and pins the version across a restart', async ({
+test('Download runtime fetches from the channel, verifies the bundle, pins the version across a restart, and Remove returns the card to its download key', async ({
   app
 }) => {
   let page = await app.completeOnboarding()
@@ -189,6 +191,20 @@ test('Download runtime fetches from the channel, verifies the bundle and pins th
   await expect(statusAfterRestart).toBeVisible({ timeout: 30_000 })
   await expect(statusAfterRestart).toHaveText(`Runtime v${RUNTIME_VERSION} downloaded`)
   await expect(page.getByTestId('purebio-runtime-download')).toHaveCount(0)
+
+  // Remove: the downloaded tree goes (marker and entry), the card returns to its download key, and a
+  // restart reads that from disk rather than from memory — so nothing was "removed" only in the window.
+  await page.getByTestId('purebio-runtime-remove').click()
+  const downloadAgain = page.getByTestId('purebio-runtime-download')
+  await expect(downloadAgain).toBeVisible({ timeout: 30_000 })
+  await expect(downloadAgain).toHaveText('Download runtime')
+  await expect(page.getByTestId('purebio-runtime-status')).toHaveCount(0)
+  expect(await findInstalledMarker(app.storageRoot)).toBeUndefined()
+
+  page = await app.restart()
+  await openAgentSettings(page)
+  await expect(page.getByTestId('purebio-runtime-download')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('purebio-runtime-status')).toHaveCount(0)
 })
 
 test('a refusing channel shows the named reason and leaves nothing installed', async ({ app }) => {

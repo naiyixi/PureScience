@@ -499,20 +499,20 @@ describe('SettingsPage layout', () => {
     )
   })
 
-  it('lists the built-in runtime beside the installed backends', async () => {
+  it('lists the PureBio-agent runtime card beside the installed backends', async () => {
     await act(async () => {
       root.render(<SettingsPage open onClose={vi.fn()} />)
     })
     await openAgentPanel()
 
-    // The app's own runtime ships inside the bundle, so it must be visible without any install step —
+    // PureBio-agent is the runtime the product centres on, so it must be visible without any install step —
     // before this card existed it was reachable only through a toggle on another panel.
     const text = document.body.textContent ?? ''
-    expect(text).toContain('PureBio-agent (built-in)')
-    expect(text).toContain('nothing to download or install')
+    expect(text).toContain('PureBio-agent')
+    expect(text).toContain('downloadable agent runtime')
     // Off by default: the card sits in the available group and says how to turn it on.
-    expect(text).toContain('Turn on the built-in runtime switch to use it')
-    expect(document.body.querySelector('[aria-label="Repair PureBio-agent (built-in)"]')).toBeNull()
+    expect(text).toContain('Turn on the PureBio-agent switch to use it')
+    expect(document.body.querySelector('[aria-label="Repair PureBio-agent"]')).toBeNull()
   })
 
   it('shows Repair for the failed selected runtime even when it has no detected path', async () => {

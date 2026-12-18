@@ -10,7 +10,10 @@ vi.mock('@/i18n', () => {
     'settings.agentBuiltinRedownload': 'Download again',
     'settings.agentBuiltinRuntimeInstalled': 'Runtime v{version} downloaded',
     'settings.agentBuiltinRuntimeInvalid': 'Runtime check failed ({reason})',
-    'settings.agentBuiltinDownloadFailed': 'Download failed: {detail}'
+    'settings.agentBuiltinDownloadFailed': 'Download failed: {detail}',
+    'settings.agentBuiltinRemove': 'Remove',
+    'settings.agentBuiltinRemoving': 'Removing…',
+    'settings.agentBuiltinRemoveFailed': 'Remove failed: {detail}'
   }
   const t = (key: string, vars?: Record<string, string | number>): string =>
     (labels[key] ?? key)
@@ -35,8 +38,10 @@ const Harness = (): React.JSX.Element => {
     <PureBioRuntimeControl
       view={state.view}
       installing={state.installing}
+      removing={state.removing}
       error={state.error}
       install={state.install}
+      remove={state.remove}
     />
   )
 }
@@ -44,6 +49,7 @@ const Harness = (): React.JSX.Element => {
 type Api = {
   getPurebioRuntime?: () => Promise<unknown>
   installPurebioRuntime?: () => Promise<unknown>
+  uninstallPurebioRuntime?: () => Promise<unknown>
 }
 
 const mockApi = (settings: Api | undefined): void => {
@@ -152,6 +158,59 @@ describe('PureBioRuntimeControl', () => {
     expect(byTestId('purebio-runtime-error')?.textContent).toBe(
       'Download failed: entry-unreachable: GET purebio-agent.cjs answered HTTP 404'
     )
+  })
+
+  it('offers to remove an installed runtime, then shows the download button again', async () => {
+    const uninstall = vi.fn(async () => ({ ok: true, view: { status: 'not-installed' } }))
+    mockApi({
+      getPurebioRuntime: async () => ({ status: 'installed', version: '3.2.1' }),
+      installPurebioRuntime: vi.fn(),
+      uninstallPurebioRuntime: uninstall
+    })
+    await render()
+    await flush()
+
+    expect(byTestId('purebio-runtime-download')).toBeNull()
+    const button = byTestId<HTMLButtonElement>('purebio-runtime-remove')
+    expect(button?.textContent).toBe('Remove')
+
+    await act(async () => {
+      button?.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await flush()
+
+    expect(uninstall).toHaveBeenCalledTimes(1)
+    expect(byTestId('purebio-runtime-status')).toBeNull()
+    expect(byTestId('purebio-runtime-remove')).toBeNull()
+    expect(byTestId('purebio-runtime-download')?.textContent).toBe('Download runtime')
+  })
+
+  it('names a failed removal with its reason instead of calling it a download failure', async () => {
+    mockApi({
+      getPurebioRuntime: async () => ({ status: 'installed', version: '3.2.1' }),
+      installPurebioRuntime: vi.fn(),
+      uninstallPurebioRuntime: async () => ({
+        ok: false,
+        reason: 'remove-failed',
+        detail: 'EPERM: operation not permitted'
+      })
+    })
+    await render()
+    await flush()
+
+    await act(async () => {
+      byTestId<HTMLButtonElement>('purebio-runtime-remove')?.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await flush()
+    expect(byTestId('purebio-runtime-error')?.textContent).toBe(
+      'Remove failed: remove-failed: EPERM: operation not permitted'
+    )
+    // The install is still there: the status line and its Remove button stay.
+    expect(byTestId('purebio-runtime-status')?.textContent).toBe('Runtime v3.2.1 downloaded')
   })
 
   it('renders nothing when the window has no such bridge', async () => {

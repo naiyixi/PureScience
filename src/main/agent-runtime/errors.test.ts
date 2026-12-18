@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { AgentRuntimeError, asRuntimeError, describeFailure, redactSecrets } from './errors'
+import {
+  AgentRuntimeError,
+  asRuntimeError,
+  describeFailure,
+  isAgentRuntimeError,
+  redactSecrets
+} from './errors'
 
 describe('failure vocabulary', () => {
   it('keeps the concrete error name and message instead of collapsing to a category', () => {
@@ -48,5 +54,40 @@ describe('failure vocabulary', () => {
     const timeout = new AgentRuntimeError('timeout', 'slow', { retryable: true })
     expect(timeout.toShape().retryable).toBe(true)
     expect(new AgentRuntimeError('permission', 'denied').toShape().retryable).toBe(false)
+  })
+
+  it('recognises an AgentRuntimeError thrown across the runtime bundle boundary by its shape', () => {
+    // The downloaded runtime bundle carries its own copy of the class: an error a main-process seam
+    // throws into it is not `instanceof` this module's class, yet must keep its kind and detail.
+    class ForeignRuntimeError extends Error {
+      readonly kind = 'tool'
+      readonly detail = 'plan command refused: invalid-transition'
+      readonly retryable = false
+      constructor() {
+        super('Invalid Plan step transition: "x" is blocked')
+        this.name = 'AgentRuntimeError'
+      }
+      toShape(): {
+        kind: string
+        name: string
+        message: string
+        detail: string
+        retryable: boolean
+      } {
+        return {
+          kind: this.kind,
+          name: 'AgentRuntimeError',
+          message: this.message,
+          detail: this.detail,
+          retryable: this.retryable
+        }
+      }
+    }
+    const foreign = new ForeignRuntimeError()
+    expect(foreign instanceof AgentRuntimeError).toBe(false)
+    expect(isAgentRuntimeError(foreign)).toBe(true)
+    const shape = describeFailure(foreign)
+    expect(shape.kind).toBe('tool')
+    expect(shape.detail).toBe('plan command refused: invalid-transition')
   })
 })

@@ -91,7 +91,8 @@ const expectedChannels = [
   'settings:export-mcp-servers',
   'settings:import-mcp-servers',
   'settings:get-purebio-runtime',
-  'settings:install-purebio-runtime'
+  'settings:install-purebio-runtime',
+  'settings:uninstall-purebio-runtime'
 ] as const
 
 type CommandArgs<Command> =

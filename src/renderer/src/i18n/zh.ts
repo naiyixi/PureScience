@@ -2347,13 +2347,16 @@ export const zh = {
   'settings.specialistChangedRefresh': '此专才已更改。刷新预览并重新评审。',
   'settings.agentClaudeName': 'Claude Agent',
   'settings.agentClaudeDesc': 'Anthropic 面向终端的智能体编码工具。',
-  'settings.agentBuiltinRuntimeName': 'PureBio-agent（内置）',
+  'settings.agentBuiltinRuntimeName': 'PureBio-agent',
   'settings.agentBuiltinRuntimeDesc':
-    '应用自带的智能体运行时，无需下载或安装；开关打开后会话可在本机直接跑，工具调用仍受会话工作目录与权限门约束。',
-  'settings.agentBuiltinBundled': '随应用内置',
+    '可下载的智能体运行时——点「下载运行时」获取并校验；开关打开后会话可在本机直接跑，工具调用仍受会话工作目录与权限门约束。',
+  'settings.agentBuiltinBundled': '下载源：purescience.work',
   'settings.agentBuiltinDownload': '下载运行时',
   'settings.agentBuiltinDownloading': '正在下载并校验…',
   'settings.agentBuiltinRedownload': '重新下载',
+  'settings.agentBuiltinRemove': '移除',
+  'settings.agentBuiltinRemoving': '正在移除…',
+  'settings.agentBuiltinRemoveFailed': '移除失败：{detail}',
   'settings.agentBuiltinRuntimeInstalled': '运行时 v{version} 已下载',
   'settings.agentBuiltinRuntimeInvalid': '运行时校验失败（{reason}）',
   'settings.agentBuiltinDownloadFailed': '下载失败：{detail}',
@@ -2361,7 +2364,7 @@ export const zh = {
 
   'settings.agentBuiltinRuntimeOff': '未启用',
   'settings.agentBuiltinRuntimeOffHint':
-    '打开「内置运行时」开关即可使用它；它随应用内置，不需要安装命令。',
+    '打开 PureBio-agent 开关即可使用；运行时下载后在本机直接跑，不需要安装命令。',
   'settings.agentClaudeNotReady': '在下方安装 Claude Agent，或手动安装后重新检测。',
   'settings.agentOpencodeName': 'OpenCode',
   'settings.agentOpencodeDesc': '面向终端的开源编码智能体。',

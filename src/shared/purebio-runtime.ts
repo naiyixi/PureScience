@@ -13,3 +13,6 @@ export type PureBioRuntimeView = {
 
 export type PureBioRuntimeInstallResult =
   { ok: true; runtime: PureBioRuntimeView } | { ok: false; reason: string; detail: string }
+
+export type PureBioRuntimeRemoveResult =
+  { ok: true; view: PureBioRuntimeView } | { ok: false; reason: string; detail: string }

@@ -1,5 +1,9 @@
 import type { SetBuiltinAgentRequest } from '../shared/builtin-agent'
-import type { PureBioRuntimeInstallResult, PureBioRuntimeView } from '../shared/purebio-runtime'
+import type {
+  PureBioRuntimeInstallResult,
+  PureBioRuntimeRemoveResult,
+  PureBioRuntimeView
+} from '../shared/purebio-runtime'
 import type {
   KnowledgeCopySweep,
   KnowledgeOverview,
@@ -723,6 +727,7 @@ export interface PureScienceAPI {
     }): Promise<LocalParsingDownloadView>
     getPurebioRuntime(): Promise<PureBioRuntimeView>
     installPurebioRuntime(): Promise<PureBioRuntimeInstallResult>
+    uninstallPurebioRuntime(): Promise<PureBioRuntimeRemoveResult>
     getThirdPartyLicenses(): Promise<{ name: string; version: string; license: string }[]>
     setCredential(request: SetCredentialRequest): Promise<CredentialView>
     deleteCredential(id: string): Promise<CredentialView[]>

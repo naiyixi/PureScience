@@ -77,7 +77,8 @@ describe('renderer contract catalog', () => {
     // 517 with the session record sheet (sessions.recordSheet, ELECTRON): a read-only request contract.
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
     // 523 with the composer's Generate image entry (artifacts.generateImage, LOCAL).
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(525)
+    // 526 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL).
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(526)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -98,7 +99,8 @@ describe('renderer contract catalog', () => {
     // entry, and the same profile as the walk it continues.
     // 400 with the Tools page's chemistry switch (LOCAL): one more invoke-map entry.
     // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more.
-    expect(Object.keys(projection.invoke)).toHaveLength(403)
+    // 404 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): one more.
+    expect(Object.keys(projection.invoke)).toHaveLength(404)
     expect(Object.keys(projection.event)).toHaveLength(34)
   })
 
@@ -129,7 +131,9 @@ describe('renderer contract catalog', () => {
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb !== 'unavailable')
       // 431 with the composer's Generate image entry (artifacts.generateImage, LOCAL): installed on the
       // local Web surface like the other local artifact writes, refused on the paired remote one.
-    ).toHaveLength(433)
+      // 434 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): local-Web
+      // only, refused on the paired remote surface like the install it mirrors.
+    ).toHaveLength(434)
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'browser-native')
     ).toEqual(['getRuntimeVersions', 'saveBlobFile', 'saveManagedFile', 'window.close'])
@@ -177,7 +181,8 @@ describe('renderer contract catalog', () => {
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
       // 153 with the composer's Generate image entry (LOCAL): it egresses and writes a local Version.
-    ).toHaveLength(155)
+      // 156 with the downloadable runtime's Remove (LOCAL): it deletes this machine's runtime tree.
+    ).toHaveLength(156)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

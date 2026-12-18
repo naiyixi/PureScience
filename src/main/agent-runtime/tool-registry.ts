@@ -1,5 +1,5 @@
 import type { CancellationToken } from './cancellation'
-import { asRuntimeError, AgentRuntimeError, describeFailure } from './errors'
+import { asRuntimeError, AgentRuntimeError, describeFailure, isAgentRuntimeError } from './errors'
 import type { ToolCall, ToolResult } from './types'
 
 // Tool dispatch, with the two things the external adapters left to chance:
@@ -141,10 +141,9 @@ export class ToolRegistry {
     } catch (error) {
       // An AgentRuntimeError already carries the right kind (a timeout stays a timeout); only foreign
       // throws need to be wrapped into this vocabulary.
-      const runtimeError =
-        error instanceof AgentRuntimeError
-          ? error
-          : asRuntimeError('tool', error, `tool "${call.name}"`)
+      const runtimeError = isAgentRuntimeError(error)
+        ? error
+        : asRuntimeError('tool', error, `tool "${call.name}"`)
       return this.failure(call, runtimeError.kind, runtimeError.message, {
         detail: runtimeError.detail ?? runtimeError.causeName,
         cause: error
