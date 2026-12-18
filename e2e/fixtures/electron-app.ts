@@ -6,6 +6,8 @@ import { promisify } from 'node:util'
 import { chmod, mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright'
 import { terminateProcessTree } from '../../src/main/process-tree'
 import {
@@ -364,6 +366,89 @@ const writeFakeAgentLauncher = async (binRoot: string): Promise<void> => {
   }
 }
 
+// The app-managed Codex runtime is a pair under <storageRoot>/codex-managed: a JS adapter entry the
+// app spawns itself and a native Codex binary it pins through CODEX_PATH. Neither is a binary on
+// PATH, so a fake binary elsewhere cannot stand in. Opt-in (PURESCIENCE_E2E_FAKE_CODEX=1): both
+// halves are written into the spec's own storage root, and the adapter entry hands over to the same
+// ACP fixture in its codex role (see fake-opencode.mjs) so the app talks to a real ACP server.
+const CODEX_PLATFORM_TARGETS: Record<string, string> = {
+  'darwin-x64': 'x86_64-apple-darwin',
+  'darwin-arm64': 'aarch64-apple-darwin',
+  'linux-x64': 'x86_64-unknown-linux-musl',
+  'linux-arm64': 'aarch64-unknown-linux-musl',
+  'win32-x64': 'x86_64-pc-windows-msvc',
+  'win32-arm64': 'aarch64-pc-windows-msvc'
+}
+
+const writeFakeManagedCodexPair = async (storageRoot: string): Promise<void> => {
+  const root = join(storageRoot, 'codex-managed')
+  const adapterEntry = join(root, 'adapter', 'dist', 'index.js')
+  await mkdir(dirname(adapterEntry), { recursive: true })
+  // A package.json one level up makes the adapter entry an ES module, which is what the real
+  // managed adapter is: the app's pinned patches rewrite the two stand-in functions below, and the
+  // model-catalog replacement is only valid module syntax in ESM (`import.meta.url`).
+  await writeFile(join(root, 'package.json'), '{"type":"module"}\n', 'utf8')
+  // The app re-applies four pinned source patches to every managed adapter before spawning and
+  // throws when the anchors are absent (managed-codex.ts). The two anchors that do not tolerate a
+  // tiny stand-in adapter are carried here, inert until patched — the same shape
+  // managed-codex.test.ts uses for its stand-in adapter. After patching they parse and are never
+  // called: the wrapper below hands over to the shared ACP fixture in its codex role.
+  const pinnedStandIns = [
+    'function buildPromptItems(prompt) {',
+    '  return prompt.map((block) => {',
+    '    switch (block.type) {',
+    '      case "text":',
+    '        return { type: "text", text: block.text, text_elements: [] };',
+    '      default:',
+    '        return null;',
+    '    }',
+    '  }).filter((block) => block !== null);',
+    '}',
+    '',
+    'function startCodexConnection(codexPath, env) {',
+    '  const spawnEnv = env ?? process.env;',
+    '  let codex;',
+    '  if (codexPath) {',
+    '    codex = process.platform === "win32" ? spawn(`"${codexPath}" app-server`, { shell: true, env: spawnEnv }) : spawn(codexPath, ["app-server"], { env: spawnEnv });',
+    '  } else {',
+    '    const bundledCodexPath = createRequire(import.meta.url).resolve("@openai/codex/bin/codex.js");',
+    '    codex = spawn(process.execPath, [bundledCodexPath, "app-server"], { env: spawnEnv });',
+    '  }',
+    '  return codex;',
+    '}'
+  ].join('\n')
+  await writeFile(
+    adapterEntry,
+    [
+      "process.env.PURESCIENCE_E2E_FAKE_AGENT_ROLE = 'codex'",
+      `await import(${JSON.stringify(pathToFileURL(FAKE_AGENT_PATH).href)})`,
+      '',
+      pinnedStandIns,
+      ''
+    ].join('\n'),
+    'utf8'
+  )
+  if (process.platform !== 'win32') await chmod(adapterEntry, 0o755)
+
+  const target = CODEX_PLATFORM_TARGETS[`${process.platform}-${process.arch}`]
+  if (!target) throw new Error(`No fake Codex target for ${process.platform}-${process.arch}.`)
+  const nativePath = join(
+    root,
+    'codex',
+    'vendor',
+    target,
+    'bin',
+    process.platform === 'win32' ? 'codex.exe' : 'codex'
+  )
+  await mkdir(dirname(nativePath), { recursive: true })
+  if (process.platform === 'win32') {
+    await writeFile(nativePath, '@echo off\r\necho codex-cli 0.144.6\r\n', 'utf8')
+  } else {
+    await writeFile(nativePath, '#!/bin/sh\necho "codex-cli 0.144.6"\n', 'utf8')
+    await chmod(nativePath, 0o755)
+  }
+}
+
 const writeFakeRemoteItCommands = async (root: string): Promise<void> => {
   await mkdir(root, { recursive: true })
   const source = `require(${JSON.stringify(FAKE_REMOTEIT_PATH)})\n`
@@ -502,6 +587,9 @@ class ElectronAppHarness implements ElectronApp {
       await mkdir(harness.roots.storageRoot, { recursive: true })
       await writeFile(harness.roots.fakeRemoteItState, JSON.stringify({ services: [] }), 'utf8')
       await writeFakeAgentLauncher(harness.roots.fakeAgentBinRoot)
+      if (process.env.PURESCIENCE_E2E_FAKE_CODEX === '1') {
+        await writeFakeManagedCodexPair(harness.roots.storageRoot)
+      }
       await writeFakeRemoteItCommands(harness.roots.fakeRemoteItRoot)
       // The PureBio-agent runtime is a downloaded component; seed the bundle built for this run so the
       // app starts from the "runtime installed" state (opt out with PURESCIENCE_E2E_NO_PUREBIO_RUNTIME=1).

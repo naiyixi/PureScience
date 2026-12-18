@@ -10,6 +10,20 @@ import { Readable, Writable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 
 const VERSION = '1.0.0'
+// Role switch for an app-managed ACP adapter: the E2E wrapper written at
+// <storageRoot>/codex-managed/adapter/dist/index.js sets this before importing this module, because
+// that adapter is a packaged JS entry rather than a binary on PATH. In the codex role the agent must
+// advertise the three mode ids mapCodexPermissionProfile looks for (read-only / agent /
+// agent-full-access), or session creation refuses the default permission profile.
+const FAKE_AGENT_ROLE = process.env.PURESCIENCE_E2E_FAKE_AGENT_ROLE ?? ''
+const CODEX_SESSION_MODES = {
+  currentModeId: 'read-only',
+  availableModes: [
+    { id: 'read-only', name: 'Read only' },
+    { id: 'agent', name: 'Agent' },
+    { id: 'agent-full-access', name: 'Full access' }
+  ]
+}
 // The repo this fixture ships in: a sample has to come from the checkout, and the kernel cannot see the
 // fixture's cwd, so the copy is driven by a path computed here.
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -1243,6 +1257,7 @@ if (process.argv.includes('--version')) {
     .agent({ name: 'purescience-e2e-agent' })
     .onRequest(acp.methods.agent.initialize, () => {
       agentLog('initialize')
+      if (FAKE_AGENT_ROLE) agentLog(`framework role: ${FAKE_AGENT_ROLE}`)
       return {
         protocolVersion: acp.PROTOCOL_VERSION,
         agentCapabilities: {
@@ -1253,6 +1268,10 @@ if (process.argv.includes('--version')) {
       }
     })
     .onRequest(acp.methods.agent.authenticate, () => ({}))
+    // Codex generations hand the app-owned loopback provider configuration over ACP after
+    // initialize (providers/set). The fixture provider never calls a model, so acknowledging is the
+    // whole contract.
+    .onRequest(acp.methods.agent.providers.set, () => ({}))
     .onRequest(acp.methods.agent.session.new, (context) => {
       const sessionId = `${sessionIdPrefix}${nextSessionId++}`
       sessionRoutes.set(sessionId, {
@@ -1260,8 +1279,14 @@ if (process.argv.includes('--version')) {
         mcpServers: context.params.mcpServers ?? []
       })
       agentLog(`session.new -> ${sessionId}`)
-      return { sessionId }
+      return {
+        sessionId,
+        ...(FAKE_AGENT_ROLE === 'codex' ? { modes: CODEX_SESSION_MODES } : {})
+      }
     })
+    // The runtime applies the selected permission profile through session/set_mode once a framework's
+    // modes match; ignoring it would leave that request pending and the session half-configured.
+    .onRequest(acp.methods.agent.session.setMode, () => ({}))
     .onRequest(acp.methods.agent.session.resume, (context) => {
       agentLog(`session.resume ${context.params.sessionId}`)
       sessionRoutes.set(context.params.sessionId, {

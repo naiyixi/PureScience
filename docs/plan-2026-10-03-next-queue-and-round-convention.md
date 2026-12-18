@@ -1,3 +1,69 @@
+## 四百四十四、本轮追加（执行器，2026-12-18 19:0x–）—— N10 互切矩阵补上 Codex 一格（应用托管的 codex-managed 一对，真窗口 1 passed 26.6s）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214`：HEAD `85910c013`（领先 `origin/main = 355280df4` 六笔），工作区 3 个改动是上一轮写好的
+  N10 Codex 夹具与 spec（门禁 / 文档 / 提交未做）；本轮接着收口。
+- 主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep`、`5eefd84eb` + 139 个改动）**一字节没碰**。
+- 防重做核对：`git log --oneline 355280df4..origin/main` 只有会话 12-18 14:2x–18:3x 的 purebio 运行时可下载两笔
+  （`d597836e8` / `b8cf323ab`，只动 `agent-runtime/purebio-runtime-*`、`settings/application-commands*`、`preload`、`i18n`），
+  与本轮 `e2e/fixtures/*`、`e2e/certification/agent-backend-switching-codex.spec.ts`、`docs/**` 不相交；
+  台账 N10 的 gap 与 known-limitations 仍写「剩四后端互不回归的矩阵读数」⇒ 取 Codex 这一格。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；推送仍待用户（见 §四①）。
+
+### 一 缺口与判定
+
+1. **Codex 不是 PATH 上的二进制**（OpenCode / CodeBuddy 是）：应用托管一对
+   `<storageRoot>/codex-managed/adapter/dist/index.js` + `<storageRoot>/codex-managed/codex/vendor/<target>/bin/codex`，
+   在 PATH 上放假二进制走不到真路径。
+2. **判定（低风险路径）**：夹具在 opt-in `PURESCIENCE_E2E_FAKE_CODEX=1` 时把同一对写进该用例自己的存储根，
+   适配器入口先置角色 `codex` 再导入共享 ACP 夹具（`fake-opencode.mjs`）⇒ ACP 协议面（initialize / session/new /
+   权限档 / 回合）由真窗口里的应用自己走；**不改产品代码**。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `e2e/fixtures/fake-opencode.mjs` | 角色开关 `PURESCIENCE_E2E_FAKE_AGENT_ROLE`：`codex` 角色 `session/new` 回三种 mode（`read-only`/`agent`/`agent-full-access`，`mapCodexPermissionProfile` 找的正是它们），应答 `session/set_mode` 与 `providers/set`，`initialize` 日志带 `framework role: codex`；默认角色不变 |
+| `e2e/fixtures/electron-app.ts` | `writeFakeManagedCodexPair(storageRoot)`（opt-in）：`codex-managed/package.json`（`type: module`）、`adapter/dist/index.js`（置角色 → 导入夹具，并携带 `managed-codex.ts` 补丁要的两段锚点 `buildPromptItems` / `startCodexConnection`，与 `managed-codex.test.ts` 替身同形）、`codex/vendor/<target>/bin/codex`（`--version` 回 `codex-cli 0.144.6`） |
+| `e2e/certification/agent-backend-switching-codex.spec.ts`（新） | 真窗口：OpenCode 基线 → Settings→Agent `Re-detect` → 选 `Use Codex` 确认 → Codex 回合 → 切回 OpenCode → 三段会话 `agentFrameworkId` 对账；Windows 跳过（假 CLI 是 shell 脚本，`codex.exe` 不可 spawn） |
+| `docs/evidence/2026-12-18-agent-backend-switching-codex.md`（新） | 缺口、夹具设计、三次红的定因、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N10 gap 改「矩阵已取 OpenCode↔CodeBuddy↔内置 与 OpenCode↔Codex；只剩 Claude Code 一格」；evidence 增新 spec + 新证据档；repro 增一条 `window`（`agent-backend-switching-codex.spec.ts`）；§3 行与 §1 部分行同步 |
+| `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N10 verdict `unchanged` → `narrowed`（限制文字改成「只剩与 Claude Code 一格」），note 写本轮读数与仍缺；CHANGELOG 复核行 `- N10：未变 ——` → `- N10：收窄 ——`、引言「2 条未变、8 条收窄」→「1 条未变、9 条收窄」、`docs/known-limitations.md` 合计行同步 |
+
+### 三 读数（本机现取，隔离树，HEAD `85910c013`）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口 `npx playwright test e2e/certification/agent-backend-switching-codex.spec.ts --workers=1` | **1 passed (26.6s)**；`[backend-switch-codex] matrix: {"opencodeBaseline":["opencode"],"codex":["codex"],"opencodeAgain":["opencode"]}`；应用日志 `agent backend resolved { framework: 'codex' }`、`executablePath: …/storage/codex-managed/adapter/dist/index.js`、`permission profile applied { framework: 'codex' }`；假 agent 日志 `framework role: codex` |
+| 既有 `e2e/certification/agent-backend-switching.spec.ts --workers=1` | **1 passed (29.1s)**（OpenCode ↔ CodeBuddy ↔ builtin 矩阵不变，无回归） |
+| 复跑（rebase 到 `origin/main = b8cf323ab` 之后两次） | **1 passed (1.8m)** / **1 passed (1.5m)**（load ≈20–26）；中间一次偶发「回复节点刚可见就读 `innerText()` 得空串」⇒ 读取改成 `expect.poll` 等文本落定 |
+| `npx eslint --no-cache` 三个改动文件 | 0 problem |
+| 双 `tsc --noEmit --composite false`（8 GB 堆） | exit 0 / exit 0（node 21 分钟、web 10 分钟：机器 load ≈20–26，会话那侧在跑 Electron 用例） |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | EXIT=0（`1 未变 · 9 收窄 · 0 已修`） |
+| `npx vitest run scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 28 passed**（115.6s） |
+| `node scripts/ci/capability-ledger-repros.mjs --id N10` | EXIT=0（1 offline ok；1 window skipped） |
+| `bash scripts/pre-push-checks.sh` | EXIT=0（段 8：35 个文件通过，0 errors / 10 prettier warnings —— warning 在前几笔提交改过的 `i18n/*.ts` 与 `shared/session-persistence.ts`，非本轮 3 个文件） |
+
+三次红（全部修在夹具侧）：① `Pinned Codex ACP Skill-input patch no longer matches` → 适配器入口带锚点 + ESM 包声明；
+② `"Method not found": providers/set`（应用把自有回环提供方交后端，Codex 代际才有）→ 夹具应答；
+③ 两次 120 秒内无回复 → `session/new` 未回三种 mode 且 `session/set_mode` 无人应答，权限档那一步挂起 → 补齐后转绿。
+
+### 四 边界与下一轮第一步
+
+1. **推送仍待用户**（第九次被 `approvals.cron_mode: deny` 拦，未绕路）：收了口先 rebase 到 `origin/main = b8cf323ab`
+   （会话 12-18 18:13/18:37 又落 `d597836e8` / `b8cf323ab` 两笔，无冲突；七笔仍领先），交给用户推：
+   `cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`，随后按新 40 位 SHA 读 Nightly + Windows Full Test 双绿。
+2. **夹具替身 ≠ 真 Codex 二进制**：证明链路（后端选择 / 托管对解析 / 权限档映射 / 回合与落盘归属），未调真 Codex CLI 或模型；
+   `providers/set` 走的是真路但模型未调；Windows 跳过（假 CLI 是 shell 脚本）。
+3. **Claude Code 一格仍未取**：`resolveClaudeAgentAcpEntry()` 走打包模块入口 `@agentclientprotocol/claude-agent-acp/dist/index.js`
+   （Claude Agent SDK 协议），比 Codex 这格重，仍属「非一轮量」候选。
+4. **观察（不是本轮改动）**：`origin/main = b8cf323ab` 的 `Nightly 50277784501` 是 Verify 作业 **cancelled**
+   （10:37:54→10:52:55，steps 空），`Windows Full Test 50277784517` success；`d597836e8` 的 `Nightly 50273870472` 仍 pending。
+   上一轮记的 `355280df4` 的 Nightly 闭包预算红由未推的 `5aa354df1` 修掉（预算 17,608,026 → 17,810,777 B）。
+5. 下一轮第一步：① rebase 到 `origin/main` 并交用户推送（七笔）→ 读双绿；② 候选：N10 Claude Code 一格 /
+   N35 开关粒度（主检出在制勿碰）/ 会话在制落定后看 settings 侧候选 / `(unattributed)` 汇总行真窗口读数（与 Claude Code 同夹具）。
+
 ## 四百四十三、本轮追加（执行器，2026-12-18 14:4x–）—— N36 收尾：模型表 CSV 追加 `(unattributed)` 汇总行（未归属回合进文件，合计与期间合计对账）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

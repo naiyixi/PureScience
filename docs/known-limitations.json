@@ -20,14 +20,16 @@
     },
     {
       "id": "N10",
-      "limitation": "内建运行时的灰度开关：只剩与四个外部后端互切互不回归的矩阵读数",
-      "verdict": "unchanged",
+      "limitation": "内建运行时的灰度开关：只剩与 Claude Code 互切互不回归的一格矩阵读数",
+      "verdict": "narrowed",
       "reviewedAt": "3.2.1",
       "reviewedOn": "2026-12-16",
-      "note": "本版没有动它：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；与四个外部后端互切的矩阵仍未测。",
+      "note": "本版：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；12-18：外部后端互切矩阵补上 Codex 一格 —— 真窗口 `agent-backend-switching-codex.spec.ts` 1 passed (26.6s)：OpenCode 基线 → Settings→Agent `Re-detect` → `Use Codex` 确认 → Codex 回合 → 切回 OpenCode，三段会话 `agentFrameworkId` = `opencode` / `codex` / `opencode`（Codex 走应用托管的 codex-managed 一对，夹具替身，Windows 跳过，未调真 Codex CLI 或模型）；既有的 OpenCode ↔ CodeBuddy ↔ builtin 矩阵复跑 1 passed (29.1s)，无回归；仍缺：Claude Code 一格（`claude-agent-acp` 打包模块入口，需假启动链夹具）。",
       "evidence": [
         "path:docs/capability-ledger.json",
-        "path:e2e/certification/builtin-agent-usage.spec.ts"
+        "path:e2e/certification/builtin-agent-usage.spec.ts",
+        "path:e2e/certification/agent-backend-switching-codex.spec.ts",
+        "path:docs/evidence/2026-12-18-agent-backend-switching-codex.md"
       ]
     },
     {
