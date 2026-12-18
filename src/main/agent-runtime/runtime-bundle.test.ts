@@ -70,6 +70,15 @@ describe('PureBio runtime bundle manifest', () => {
       reason: 'manifest-name'
     })
     expect(
+      parsePureBioRuntimeBundleManifest(manifestFor(entry, { version: '../evil' }))
+    ).toMatchObject({ ok: false, reason: 'manifest-version' })
+    expect(parsePureBioRuntimeBundleManifest(manifestFor(entry, { version: 'a/b' }))).toMatchObject(
+      {
+        ok: false,
+        reason: 'manifest-version'
+      }
+    )
+    expect(
       parsePureBioRuntimeBundleManifest(manifestFor(entry, { entry: '../evil.cjs' }))
     ).toMatchObject({ ok: false, reason: 'manifest-entry' })
     expect(parsePureBioRuntimeBundleManifest(manifestFor(entry, { sha256: 'abc' }))).toMatchObject({

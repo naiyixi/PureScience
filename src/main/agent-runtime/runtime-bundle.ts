@@ -43,6 +43,7 @@ export type PureBioRuntimeBundleFailureReason =
   | 'manifest-invalid'
   | 'manifest-schema'
   | 'manifest-name'
+  | 'manifest-version'
   | 'manifest-entry'
   | 'manifest-sha256-field'
   | 'manifest-bytes-field'
@@ -104,8 +105,14 @@ export const parsePureBioRuntimeBundleManifest = (
       detail: `manifest name ${JSON.stringify(value.name)} is not ${PUREBIO_RUNTIME_BUNDLE_NAME}`
     }
   }
-  if (typeof value.version !== 'string' || value.version.trim() === '') {
-    return { ok: false, reason: 'manifest-invalid', detail: 'manifest version is missing' }
+  // The version becomes both a URL path segment and a directory name, so it must be one safe path segment:
+  // never `..`, never a separator, never empty. Refused here so no later join can climb out of runtimeRoot.
+  if (typeof value.version !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z._-]*$/u.test(value.version)) {
+    return {
+      ok: false,
+      reason: 'manifest-version',
+      detail: `manifest version ${JSON.stringify(value.version)} is not one safe path segment`
+    }
   }
   if (value.entry !== PUREBIO_RUNTIME_BUNDLE_ENTRY) {
     return {
