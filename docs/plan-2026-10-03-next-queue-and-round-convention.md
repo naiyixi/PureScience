@@ -1,3 +1,54 @@
+## 四百四十二、本轮追加（执行器，2026-12-18 10:3x–）—— N8 收官一格：工具调用级计划板 `PlanReviewBoard` 退役（计划表面只剩 Session Plan），守卫 repro 0 命中
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214` 顶是 `7d67681b1`（领先 `origin/main = 5dab5787e` **四笔**）、工作区干净；
+  主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`，138 个改动）⇒ **一字节没碰**。
+- 推送第五次被 `approvals.cron_mode: deny` 拦（BLOCKED，未绕路）：`origin/main` 仍 `5dab5787e`，隔离树领先四笔
+  （`040835bc1` / `6bd7e270e` / `405bf48cb` / `7d67681b1`），等用户 `cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`。
+- 防重做核对：`git log --oneline --since="3 days ago"` 无 `PlanReviewBoard` / `plan-review` 相关提交；
+  N8 gap 尾巴逐字写着「`PlanReviewBoard`（工具调用级计划板，与 Session Plan 是两套表面）未接线」⇒ 取这一格。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；N10 互切矩阵的 claude-code/codex 需要各自的启动链夹具
+  （假 ACP 二进制冒充不了 `claude-agent-acp` 与 `codex-acp` 两件套），N35 按项目/按会话在主检出在制 ⇒ 本轮取 N8 这一格。
+
+### 一 缺口与判定
+
+`PlanReviewBoard`（`src/main/agent-runtime/plan-review.ts`）是接 Session Plan 之前的一版草图：steps 是「工具 + 参数」，
+只有导出和自己的 8 条单测，`src/main` 里**零调用方**、界面里**零入口**。计划能力已由 Session Plan 交付
+（`generate_plan` / `update_step_status` + 计划卡 + 10 条真窗口读数，计划内容按修订写为工件版本），
+接上它只会造出第二个计划表面（前轮记为产品分叉，已由 Dec-14 的 `generate_plan` 接线落定）⇒ **退役**而不是接线。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/agent-runtime/plan-review.ts` / `.test.ts` | 删除（185 + 100 行） |
+| `src/main/agent-runtime/index.ts` | 去掉 `./plan-review` 导出块 |
+| `docs/evidence/2026-12-18-plan-review-board-retired.md`（新） | 判定理由、改动、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N8 gap 尾巴改为「只有 macOS 真窗口读数；`PlanReviewBoard` 已退役…」；evidence 增本档；离 line repro 改成**守卫**（`grep -rnE "PlanReviewBoard\|plan-review" src` 期望 `0`）；§1 汇总与 §5 边界同步 |
+| `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N8 limitation / note 同步（verdict 仍 `narrowed`） |
+
+### 三 读数（本机现取）
+
+| 环 | 读数 |
+| --- | --- |
+| 退役后守卫 | `grep -rnE "PlanReviewBoard\|plan-review" src --include=*.ts --include=*.tsx \| wc -l` = **0**；`capability-ledger-repros --id N8` = 4 offline ok / 0 failed / 2 window skipped |
+| 定向 vitest | agent-runtime + 两个台账守卫 = **20 files / 218 passed / 3 skipped**（删掉的 8 条不再计入）；`src/main/agent-runtime src/main/acp` = **119 files / 1789 passed / 3 skipped**（27.56s） |
+| `known-limitations.mjs --version 3.2.1` | EXIT=0（`2 未变 · 8 收窄 · 0 已修`） |
+| `eslint --no-cache` 改动文件 | 0 problem |
+| `tsc --noEmit ... --composite false` node / web（8 GB 堆） | exit 0 / exit 0 |
+| `electron-vite build` | EXIT=0（28.39s） |
+| `scripts/pre-push-checks.sh` | EXIT=0 |
+
+### 四 边界与下一轮第一步
+
+1. **N8 仍 `partial`**：还缺「只有 macOS 读数」；✅ 翻转按口径与下一次发布复核块同笔。
+2. **判定是低风险路径，不是能力被删**：计划能力由 Session Plan 交付；被删模块从未有调用方与界面入口（在 `98e2ea2fd` 可取回）。
+3. **无新真窗口读数**：本单元只删死代码 + 改台账/守卫，不改运行时行为。
+4. 下一轮第一步：① 推送仍待用户（四笔，见 §〇；推后按新 40 位 SHA 读 Nightly + Windows Full Test）；
+   ② 候选：N10 claude-code/codex 互切（需假 `claude-agent-acp` / `codex-acp` 启动链夹具，非一轮量）/
+   N35 按项目/按会话（主检出在制）/ N36 余项（模型表 CSV 未归属回合汇总）/ 会话在制落定后看 `settings` 侧候选。
+
 ## 四百四十一、本轮追加（执行器，2026-12-18 08:2x–）—— N36 每工具 token 归属接通：提案步所报总计 ÷ 该步调用数，真窗口导出 CSV 两行 12/3
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

@@ -73,16 +73,6 @@ export {
   type WorkspaceGateOptions
 } from './gate'
 export {
-  PlanReviewBoard,
-  type PlanActor,
-  type PlanAmendment,
-  type PlanReview,
-  type PlanReviewBoardOptions,
-  type PlanStatus,
-  type PlanStep
-} from './plan-review'
-
-export {
   compactTranscript,
   createTranscriptCompactor,
   estimateCharacters,
