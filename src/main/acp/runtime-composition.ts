@@ -37,7 +37,8 @@ import { chemistryToolsEnabled } from '../chemistry/tools-switch'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createBuiltinPlanSeam } from './builtin-plan-seam'
-import { createPureBioAgent } from '../agent-runtime/assemble'
+import { resolvePureBioRuntime } from '../agent-runtime/installed-runtime'
+import { getRuntimeRoot } from '../notebook/repository'
 import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinConversations } from './builtin-conversations'
@@ -436,7 +437,28 @@ const createAcpRuntime = ({
           // service, so the agent is built without plan tools rather than with tools that cannot be approved.
           const plan = planCommand === undefined ? undefined : createBuiltinPlanSeam(planCommand)
 
-          const agent = createPureBioAgent({
+          // PureBio-agent's implementation may come from a downloaded bundle (installed under the runtime
+          // root and re-verified on every turn) or from the copy compiled into the app. Resolved per turn so
+          // installing or removing the download takes effect on the next prompt without a restart.
+          const resolvedPureBio = await resolvePureBioRuntime(getRuntimeRoot(dataRoot))
+          if ('ok' in resolvedPureBio) {
+            throw new Error(
+              `PureBio-agent runtime unavailable: ${resolvedPureBio.reason}: ${resolvedPureBio.detail}`
+            )
+          }
+          if (resolvedPureBio.downloadedProblem) {
+            log.warn('builtin runtime download unusable — using bundled copy', {
+              reason: resolvedPureBio.downloadedProblem.reason,
+              detail: resolvedPureBio.downloadedProblem.detail
+            })
+          }
+          log.info('builtin runtime source', {
+            source: resolvedPureBio.runtime.source,
+            ...(resolvedPureBio.runtime.version === undefined
+              ? {}
+              : { version: resolvedPureBio.runtime.version })
+          })
+          const agent = resolvedPureBio.runtime.createPureBioAgent({
             root: cwd,
             provider: {
               baseUrl: target.url.replace(/\/chat\/completions$/, ''),
