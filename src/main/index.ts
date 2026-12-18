@@ -237,6 +237,10 @@ async function startElectronApp(mainEntryPath: string): Promise<void> {
   // or full disk must not stop the app from starting.
   // PURESCIENCE_DISABLE_V8_CACHE=1 runs the app with the cache off, which is how the optimization is
   // A/B measured and how a suspected stale-bytecode problem is triaged without deleting files.
+  // Dev must be named BEFORE the compile cache below reads `userData`: once read, Electron pins the
+  // path to the default app name (the packaged app's directory), so an installed PureScience that is
+  // running would hold the single-instance lock and the dev launch would exit as a secondary instance.
+  if (!app.isPackaged) app.setName(`${APP_NAME} (DEV)`)
   if (process.env.PURESCIENCE_DISABLE_V8_CACHE === '1') {
     createLogger('main').info('v8 compile cache disabled by environment')
   } else {
@@ -257,7 +261,7 @@ async function startElectronApp(mainEntryPath: string): Promise<void> {
   // Establish identity and single-writer ownership before opening main.log. A secondary launch must
   // never rotate or append to the primary process's file sink. These two modules are lightweight; all
   // backend imports remain behind the lock.
-  app.setName(app.isPackaged ? APP_NAME : `${APP_NAME} (DEV)`)
+  if (app.isPackaged) app.setName(APP_NAME)
   const [{ acquireSingleInstanceLock }, { createSecondInstanceRelay, orchestrateAppStartup }] =
     await Promise.all([import('./single-instance'), import('./app-startup')])
   const preStartupSecondInstanceRelay = createSecondInstanceRelay()
