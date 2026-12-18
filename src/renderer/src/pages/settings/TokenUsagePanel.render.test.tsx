@@ -244,9 +244,12 @@ describe('TokenUsagePanel usage-by-model section', () => {
     )
     expect(text).toContain('\ndeepseek-chat,builtin,1,1200,0,60,1260\n')
     expect(text).toContain('\ngpt-4.1-mini,builtin,1,300,0,40,340\n')
+    // The turn that named no model arrives as a summary line — not a third model row — so the file's
+    // token total covers the same 3 turns the table counts.
+    expect(text.trimEnd().split('\n').at(-1)).toBe('(unattributed),,1,11,0,2,13')
     const status = container.querySelector('[data-slot="model-usage-export-status"]')
     expect(status?.getAttribute('role')).toBe('status')
-    expect(status?.textContent).toBe(`Saved 2 rows to ${request.suggestedName}`)
+    expect(status?.textContent).toBe(`Saved 3 rows to ${request.suggestedName}`)
   })
 
   it('does not claim the model export when the save dialog was cancelled', async () => {

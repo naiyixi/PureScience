@@ -8,7 +8,8 @@ import {
   localDateKey,
   type TokenUsageDailyPoint,
   type TokenUsageModelPoint,
-  type TokenUsagePeriod
+  type TokenUsagePeriod,
+  type TokenUsageUnattributedTurns
 } from './token-usage-analytics'
 import {
   renderCsv,
@@ -52,6 +53,27 @@ const modelRows = (models: readonly TokenUsageModelPoint[]): CsvValue[][] =>
     point.totalTokens
   ])
 
+// Turns whose backend reported no model name are a footnote under the table, not a row of it — the
+// file gets them as one *summary* line, marked by a sentinel that no model id can be, so a spreadsheet
+// summing `total_tokens` still reconciles with the period total without a fake model to select. Left
+// out entirely when there were none: an all-zero line would read as a model that spent nothing.
+export const UNATTRIBUTED_MODEL_LABEL = '(unattributed)'
+
+const unattributedRows = (unattributed?: TokenUsageUnattributedTurns): CsvValue[][] =>
+  unattributed && unattributed.turns > 0
+    ? [
+        [
+          UNATTRIBUTED_MODEL_LABEL,
+          '',
+          unattributed.turns,
+          unattributed.inputTokens,
+          unattributed.cacheTokens,
+          unattributed.outputTokens,
+          unattributed.totalTokens
+        ]
+      ]
+    : []
+
 const dailyRows = (days: readonly TokenUsageDailyPoint[]): CsvValue[][] =>
   days.map((point) => [
     point.dateKey,
@@ -66,9 +88,13 @@ const dailyRows = (days: readonly TokenUsageDailyPoint[]): CsvValue[][] =>
     point.toolCalls
   ])
 
-/** One line per attributed model, exactly the rows of the model table. */
-export const renderModelUsageCsv = (models: readonly TokenUsageModelPoint[]): string =>
-  renderCsv(MODEL_COLUMNS, modelRows(models))
+/** One line per attributed model — exactly the rows of the model table — plus, when the period had
+ * turns no backend named a model for, one `(unattributed)` summary line so the file's token total
+ * still adds up to the period total. */
+export const renderModelUsageCsv = (
+  models: readonly TokenUsageModelPoint[],
+  unattributed?: TokenUsageUnattributedTurns
+): string => renderCsv(MODEL_COLUMNS, [...modelRows(models), ...unattributedRows(unattributed)])
 
 /** One line per local day on the heatmap's 30-day axis, oldest first, every metric as its own column. */
 export const renderDailyActivityCsv = (days: readonly TokenUsageDailyPoint[]): string =>
@@ -87,21 +113,25 @@ export const dailyActivityCsvFileName = (now: number): string =>
 
 export const exportModelUsageCsv = async ({
   models,
+  unattributed,
   period,
   now = Date.now(),
   saveBlobFile
 }: {
   models: readonly TokenUsageModelPoint[]
+  unattributed?: TokenUsageUnattributedTurns
   period: TokenUsagePeriod
   now?: number
   saveBlobFile?: TokenUsageCsvSave
-}): Promise<TokenUsageCsvExportResult> =>
-  writeCsvFile({
+}): Promise<TokenUsageCsvExportResult> => {
+  const rows = [...modelRows(models), ...unattributedRows(unattributed)]
+  return writeCsvFile({
     fileName: modelUsageCsvFileName(period, now),
     header: MODEL_COLUMNS,
-    rows: modelRows(models),
+    rows,
     saveBlobFile
   })
+}
 
 export const exportDailyActivityCsv = async ({
   days,

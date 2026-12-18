@@ -83,6 +83,31 @@ describe('renderModelUsageCsv', () => {
     expect(lines[1]).toContain('"acme, ""pro"""')
     expect(lines[2].startsWith("'=SUM(A1:A9)")).toBe(true)
   })
+
+  // Turns whose backend reported no model name are a footnote under the table; in the file they are
+  // one summary line, last, under a sentinel no model id can be — never a row that reads as a model.
+  it('appends one summary line for turns with no model name, so the token total reconciles', () => {
+    const csv = renderModelUsageCsv([model()], {
+      turns: 2,
+      inputTokens: 1200,
+      cacheTokens: 0,
+      outputTokens: 340,
+      totalTokens: 1540
+    })
+    const lines = csv.trimEnd().split('\n')
+
+    expect(lines).toHaveLength(3)
+    expect(lines[1]).toBe('deepseek-chat,builtin,3,1200,400,60,1660')
+    expect(lines[2]).toBe('(unattributed),,2,1200,0,340,1540')
+    const tokenColumn = lines.slice(1).map((line) => Number(line.split(',')[6]))
+    expect(tokenColumn.reduce((sum, value) => sum + value, 0)).toBe(1660 + 1540)
+  })
+
+  it('adds no summary line when the period had no unattributed turns', () => {
+    const zero = { turns: 0, inputTokens: 0, cacheTokens: 0, outputTokens: 0, totalTokens: 0 }
+    expect(renderModelUsageCsv([model()], zero)).toBe(renderModelUsageCsv([model()]))
+    expect(renderModelUsageCsv([model()], zero).trimEnd().split('\n')).toHaveLength(2)
+  })
 })
 
 describe('renderDailyActivityCsv', () => {
@@ -183,5 +208,30 @@ describe('exportModelUsageCsv / exportDailyActivityCsv', () => {
       fileName: `model-usage-today-${localDateKey(NOW)}.csv`,
       rows: 1
     })
+  })
+
+  it('counts the unattributed summary line it wrote', async () => {
+    const saveBlobFile = vi.fn().mockResolvedValue({ saved: true, filePath: '/tmp/y.csv' })
+    const unattributed = {
+      turns: 1,
+      inputTokens: 1200,
+      cacheTokens: 0,
+      outputTokens: 340,
+      totalTokens: 1540
+    }
+    const result = await exportModelUsageCsv({
+      models: [model()],
+      unattributed,
+      period: 'today',
+      now: NOW,
+      saveBlobFile
+    })
+
+    expect(result.rows).toBe(2)
+    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+      saveBlobFile.mock.calls[0][0].data
+    )
+    expect(text.slice(1)).toBe(renderModelUsageCsv([model()], unattributed))
+    expect(text.trimEnd().split('\n').at(-1)).toBe('(unattributed),,1,1200,0,340,1540')
   })
 })

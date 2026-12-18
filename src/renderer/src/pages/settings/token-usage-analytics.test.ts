@@ -211,7 +211,13 @@ describe('selectTokenUsageByModel', () => {
       outputTokens: 25,
       totalTokens: 165
     })
-    expect(breakdown.unattributedTurns).toBe(0)
+    expect(breakdown.unattributed).toEqual({
+      turns: 0,
+      inputTokens: 0,
+      cacheTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0
+    })
   })
 
   it('counts turns that arrived without a model instead of inventing an “unknown” row', () => {
@@ -229,8 +235,13 @@ describe('selectTokenUsageByModel', () => {
 
     expect(breakdown.models).toHaveLength(1)
     expect(breakdown.models[0].model).toBe('model-a')
-    expect(breakdown.unattributedTurns).toBe(1)
-    expect(breakdown.unattributedTokens).toBe(42)
+    expect(breakdown.unattributed).toEqual({
+      turns: 1,
+      inputTokens: 40,
+      cacheTokens: 0,
+      outputTokens: 2,
+      totalTokens: 42
+    })
   })
 
   it('respects the selected period', () => {

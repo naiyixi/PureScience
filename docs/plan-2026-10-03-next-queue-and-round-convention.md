@@ -1,3 +1,70 @@
+## 四百四十三、本轮追加（执行器，2026-12-18 14:4x–）—— N36 收尾：模型表 CSV 追加 `(unattributed)` 汇总行（未归属回合进文件，合计与期间合计对账）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214`：工作区 **6 个改动未提交**（上一轮 13:xx 写到一半的 N36 余项代码与单测；
+  文档、门禁、提交未做），HEAD 落后 `origin/main` **4 笔**（会话在 14:01 前落的 purebio 运行时可下载链：
+  `660832520` / `d23a80e82` / `f67ee851f` / `355280df4`，只动 `agent-runtime/runtime-*`、`agent-framework/hermes|deepseek-harness`、
+  `package.json`、`scripts/build-purebio-runtime.mjs`、`docs/evidence/2026-12-18-purebio-*.md`、`docs/evidence/2026-12-18-hermes-deepseek-harness-mcp.md`
+  ⇒ 与本轮 6 个 `src/renderer/src/pages/settings/token-usage-*` / `TokenUsagePanel*` 文件**不相交**）⇒ stash → `git rebase origin/main`（无冲突）→ pop。
+  现隔离树领先 `origin/main = 355280df4` **五笔**：`d2bc1bca1` / `5aa354df1` / `59966f7d6` / `89d9a416e` / `6b56ea093`。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep`、`5eefd84eb` + 大量改动）⇒ **一字节没碰**。
+- 防重做核对：`git log --oneline --since="3 days ago"` 里 N36 的提交都到「每工具 token 归属」为止（`89d9a416e`），
+  无「unattributed / 未归属」提交；已知限制 N36 的 note 尾巴逐字写着「模型表 CSV 不含未归属回合的汇总（界面单独一行，不进文件）」
+  ⇒ 取这一格。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；推送仍待用户（见 §四①）。
+
+### 一 缺口与判定
+
+模型表 CSV 只写「有模型名」的行，而界面表下脚注（`settings.usageWithoutModel`）还报了一行
+「N 个回合没有模型名，合计 X tokens」⇒ **导出文件的 token 合计与期间合计对不上**。
+
+判定：**不造 `unknown` 模型行**（界面刻意不这么做：编造一个模型 id 会被读成用户真能选的模型），
+改成在文件**末尾追加一行汇总行**，模型列写哨兵 `(unattributed)`（模型 id 不可能取的字符串）、provider 列留空，
+只带整份拆分（turns / input / cache / output / total），`SUM(total_tokens)` 回到期间合计。
+**无未归属回合时一行不加**（不写全零行）。哨兵与 CSV 列头同为固定英文，沿用既有语键 ⇒ **无新语键、无 9 语改动**。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/token-usage-analytics.ts` | `TokenUsageModelBreakdown` 的两枚标量换成整份拆分 `unattributed: {turns,inputTokens,cacheTokens,outputTokens,totalTokens}`；`selectTokenUsageByModel` 逐字段累加 |
+| `src/renderer/src/pages/settings/token-usage-csv.ts` | `UNATTRIBUTED_MODEL_LABEL = '(unattributed)'` + `unattributedRows()`（仅 `turns > 0` 出一行）；`renderModelUsageCsv(models, unattributed?)` / `exportModelUsageCsv({…, unattributed})` 追加该行；`rows` 计数含它 |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | 导出传 `unattributed: modelBreakdown.unattributed`；表下脚注改读新对象 |
+| 单测 | `token-usage-analytics.test.ts` 改断言（含整份拆分逐字段）；`token-usage-csv.test.ts` 新增 3 例（汇总行 + 合计对账、零回合不追加、导出行数计入）；`TokenUsagePanel.render.test.tsx` 模型表导出断言改 3 行 / 末行 `(unattributed),,1,11,0,2,13` / `Saved 3 rows` |
+| `docs/evidence/2026-12-18-model-csv-unattributed-summary.md`（新） | 缺口、判定、改动、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N36 evidence 增本档；gap 尾巴补 CSV 汇总行口径；§3 行与「部分」合计行同步 |
+| `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N36 note 尾巴「模型表 CSV 不含未归属回合的汇总」改写成本轮结论 + 新的具名缺口（汇总行本身无真窗口读数，立案在 N10）；verdict 仍 `narrowed` |
+
+### 三 读数（本机现取，隔离树，rebase 到 `355280df4` 之后）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx vitest run src/renderer/src/pages/settings/` | **77 files / 803 passed / 1 skipped**（23.36s） |
+| 台账 N36 两条 manual repro | `tool-usage-analytics.test.ts` ⇒ **Tests 12 passed**（0.81s）；`TokenUsagePanel.tools.render.test.tsx` ⇒ **Tests 9 passed**（5.87s） |
+| `npx eslint --no-cache` 六个改动文件 | 0 problem |
+| 双 `tsc --noEmit --composite false`（8 GB 堆） | node exit 0 / web exit 0（日志各 0 行） |
+| `npx electron-vite build` | EXIT=0（32.45s） |
+| 真窗口 `npx playwright test e2e/certification/token-usage-exports.spec.ts --workers=1 --reporter=line` | **1 passed (23.5s)**：模型表 `Saved 1 rows` / `[["probe-model","builtin","1","36","0","9","45"]]`（无未归属回合 ⇒ 逐字节不变，无回归）；工具表 42 列 / 2 行、每日活动 31 行同跑 |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | EXIT=0（`2 未变 · 8 收窄 · 0 已修`） |
+| `node scripts/ci/capability-ledger-repros.mjs --id N36` | EXIT=0（0 offline / 2 manual skipped，与之前一致） |
+| `npx vitest run scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 28 passed** |
+| `bash scripts/pre-push-checks.sh` | EXIT=0 |
+
+### 四 边界与下一轮第一步
+
+1. **推送仍待用户**（第六/七次被 `approvals.cron_mode: deny` 拦，未绕路）：`origin/main` 仍 `355280df4`，
+   隔离树领先**六笔**（上面五笔 + 本轮这一笔）。用户推一次：
+   `cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`，随后按新 40 位 SHA 读 Nightly + Windows Full Test 双绿。
+2. **`(unattributed)` 汇总行没有真窗口读数**：真窗口里造「报了用量但没报模型名」的回合只存在于 ACP 适配器
+   （`claude-code` 走打包模块入口 `@agentclientprotocol/claude-agent-acp/dist/index.js`；`opencode` 伪造件走自己的 storage 快照、报不出用量）
+   ⇒ 需假 `claude-agent-acp` / `codex-acp` 启动链夹具 = N10 的「非一轮量」工作，具名立案，不写 0、不编读数。
+3. **真窗口读数覆盖的是「不回归」**：`token-usage-exports.spec.ts` 断言无未归属回合时模型表文件逐字节不变；汇总行形状由 3 条单测 + 1 条渲染断言钉住。
+4. 哨兵不是机器可判的类型（靠字符串 `(unattributed)` 与模型行区分；没有加「行来源」列，否则改既有 7 列固定列契约）。
+5. 下一轮第一步：① 推送（六笔）→ 按新 40 位 SHA 读 Nightly + Windows Full Test 双绿（红了按「失败文件是否本批碰过」定性）。
+   ② 候选：N10 claude-code/codex 互切（需假 ACP 启动链夹具，非一轮量）/ N35 开关粒度按项目按会话（主检出在制勿碰）/
+   会话在制落定后看 `settings` 侧候选 / `(unattributed)` 汇总行的真窗口读数（同 N10 夹具）。
+
 ## 四百四十二、本轮追加（执行器，2026-12-18 10:3x–）—— N8 收官一格：工具调用级计划板 `PlanReviewBoard` 退役（计划表面只剩 Session Plan），守卫 repro 0 命中
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

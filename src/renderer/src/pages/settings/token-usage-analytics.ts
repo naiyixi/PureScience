@@ -75,12 +75,21 @@ export type TokenUsageModelPoint = {
   totalTokens: number
 }
 
+// Turns in the period whose figures arrived without a model name — the CLI adapters report totals
+// without naming the backend that served them. Counted instead of bucketed under a model called
+// "unknown", which would read as a real model the user could select. The whole split is kept (not
+// just the total) so an export can state the same figures the table's footnote does.
+export type TokenUsageUnattributedTurns = {
+  turns: number
+  inputTokens: number
+  cacheTokens: number
+  outputTokens: number
+  totalTokens: number
+}
+
 export type TokenUsageModelBreakdown = {
   models: readonly TokenUsageModelPoint[]
-  // Turns in the period whose figures arrived without a model name. Counted instead of bucketed under a
-  // model called "unknown", which would read as a real model the user could select.
-  unattributedTurns: number
-  unattributedTokens: number
+  unattributed: TokenUsageUnattributedTurns
 }
 
 export type TokenUsageAnalytics = {
@@ -451,7 +460,7 @@ export const selectTokenUsageSummary = (
 }
 
 // Groups a period's recorded turns by the model that answered them. Only turns whose persisted usage
-// carried a model name land in a row; the rest are reported as a count, because inventing an "unknown"
+// carried a model name land in a row; the rest are reported as a tally, because inventing an "unknown"
 // row would look like a model choice the user never made, and borrowing the session's current model
 // would credit an earlier model's spend to whatever is selected today.
 export const selectTokenUsageByModel = (
@@ -460,15 +469,23 @@ export const selectTokenUsageByModel = (
 ): TokenUsageModelBreakdown => {
   const start = periodStart(analytics.now, period)
   const byKey = new Map<string, TokenUsageModelPoint>()
-  let unattributedTurns = 0
-  let unattributedTokens = 0
+  const unattributed: TokenUsageUnattributedTurns = {
+    turns: 0,
+    inputTokens: 0,
+    cacheTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0
+  }
 
   for (const event of analytics.usageEvents) {
     if (!isInPeriod(event.timestamp, start, analytics.now)) continue
     const totalTokens = event.inputTokens + event.cacheTokens + event.outputTokens
     if (!event.model) {
-      unattributedTurns += 1
-      unattributedTokens += totalTokens
+      unattributed.turns += 1
+      unattributed.inputTokens += event.inputTokens
+      unattributed.cacheTokens += event.cacheTokens
+      unattributed.outputTokens += event.outputTokens
+      unattributed.totalTokens += totalTokens
       continue
     }
     const key = `${event.provider ?? ''}/${event.model}`
@@ -493,7 +510,7 @@ export const selectTokenUsageByModel = (
   const models = Array.from(byKey.values()).sort(
     (left, right) => right.totalTokens - left.totalTokens || left.model.localeCompare(right.model)
   )
-  return { models, unattributedTurns, unattributedTokens }
+  return { models, unattributed }
 }
 
 export const tokenUsageMetricValue = (

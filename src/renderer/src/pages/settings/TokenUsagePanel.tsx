@@ -317,7 +317,12 @@ function TokenUsagePanel({
 
   const handleExportModelUsage = async (): Promise<void> => {
     setModelExportNotice(null)
-    const result = await exportModelUsageCsv({ models: modelBreakdown.models, period, now })
+    const result = await exportModelUsageCsv({
+      models: modelBreakdown.models,
+      unattributed: modelBreakdown.unattributed,
+      period,
+      now
+    })
     setModelExportNotice(exportNoticeText(result))
   }
 
@@ -640,14 +645,14 @@ function TokenUsagePanel({
               </table>
             </div>
           )}
-          {modelBreakdown.unattributedTurns > 0 ? (
+          {modelBreakdown.unattributed.turns > 0 ? (
             <p
               className="mt-3 text-xs text-muted-foreground"
               data-slot="token-usage-model-unattributed"
             >
               {t('settings.usageWithoutModel')
-                .replace('{count}', formatNumber(modelBreakdown.unattributedTurns))
-                .replace('{amount}', formatNumber(modelBreakdown.unattributedTokens))}
+                .replace('{count}', formatNumber(modelBreakdown.unattributed.turns))
+                .replace('{amount}', formatNumber(modelBreakdown.unattributed.totalTokens))}
             </p>
           ) : null}
         </section>
