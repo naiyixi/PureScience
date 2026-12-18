@@ -20,6 +20,7 @@
     "test:affected": "node scripts/ci/module-test-impact.mjs affected",
     "test:affected:explain": "node scripts/ci/module-test-impact.mjs affected --explain",
     "build:e2e": "cross-env NODE_OPTIONS=--max-old-space-size=8192 electron-vite build",
+    "build:purebio-runtime": "node scripts/build-purebio-runtime.mjs",
     "test:e2e": "playwright test",
     "test:e2e:journey": "playwright test e2e/electron-foundation.spec.ts e2e/settings-persistence.spec.ts e2e/support-bundle.spec.ts e2e/windows-window-system.spec.ts",
     "test:e2e:workspace": "playwright test e2e/launch-environment.spec.ts e2e/workspace-conversation.spec.ts e2e/workspace-files.spec.ts",
