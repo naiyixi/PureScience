@@ -5533,9 +5533,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': '런타임 다운로드',
   'settings.agentBuiltinDownloading': '다운로드 및 검증 중…',
   'settings.agentBuiltinRedownload': '다시 다운로드',
-  'settings.agentBuiltinRuntimeInstalled': '런타임 v{{version}} 다운로드됨',
-  'settings.agentBuiltinRuntimeInvalid': '런타임 검증 실패({{reason}})',
-  'settings.agentBuiltinDownloadFailed': '다운로드 실패: {{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': '런타임 v{version} 다운로드됨',
+  'settings.agentBuiltinRuntimeInvalid': '런타임 검증 실패({reason})',
+  'settings.agentBuiltinDownloadFailed': '다운로드 실패: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     '먼저 PureBio-agent 런타임을 다운로드한 다음 이 카드에서 활성화하세요.'
 }

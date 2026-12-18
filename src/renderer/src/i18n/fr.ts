@@ -5800,9 +5800,9 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Télécharger le runtime',
   'settings.agentBuiltinDownloading': 'Téléchargement et vérification…',
   'settings.agentBuiltinRedownload': 'Télécharger à nouveau',
-  'settings.agentBuiltinRuntimeInstalled': 'Runtime v{{version}} téléchargé',
-  'settings.agentBuiltinRuntimeInvalid': 'Échec de la vérification du runtime ({{reason}})',
-  'settings.agentBuiltinDownloadFailed': 'Échec du téléchargement : {{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': 'Runtime v{version} téléchargé',
+  'settings.agentBuiltinRuntimeInvalid': 'Échec de la vérification du runtime ({reason})',
+  'settings.agentBuiltinDownloadFailed': 'Échec du téléchargement : {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     'Téléchargez d’abord le runtime PureBio-agent, puis activez-le depuis cette carte.'
 }

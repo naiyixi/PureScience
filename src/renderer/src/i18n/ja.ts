@@ -5631,9 +5631,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'ランタイムをダウンロード',
   'settings.agentBuiltinDownloading': 'ダウンロードして検証中…',
   'settings.agentBuiltinRedownload': '再ダウンロード',
-  'settings.agentBuiltinRuntimeInstalled': 'ランタイム v{{version}} をダウンロード済み',
-  'settings.agentBuiltinRuntimeInvalid': 'ランタイムの検証に失敗しました（{{reason}}）',
-  'settings.agentBuiltinDownloadFailed': 'ダウンロードに失敗しました：{{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': 'ランタイム v{version} をダウンロード済み',
+  'settings.agentBuiltinRuntimeInvalid': 'ランタイムの検証に失敗しました（{reason}）',
+  'settings.agentBuiltinDownloadFailed': 'ダウンロードに失敗しました：{detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     '先に PureBio-agent ランタイムをダウンロードしてから、このカードで有効にしてください。'
 }

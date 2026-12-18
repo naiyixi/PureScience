@@ -2354,9 +2354,9 @@ export const zh = {
   'settings.agentBuiltinDownload': '下载运行时',
   'settings.agentBuiltinDownloading': '正在下载并校验…',
   'settings.agentBuiltinRedownload': '重新下载',
-  'settings.agentBuiltinRuntimeInstalled': '运行时 v{{version}} 已下载',
-  'settings.agentBuiltinRuntimeInvalid': '运行时校验失败（{{reason}}）',
-  'settings.agentBuiltinDownloadFailed': '下载失败：{{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': '运行时 v{version} 已下载',
+  'settings.agentBuiltinRuntimeInvalid': '运行时校验失败（{reason}）',
+  'settings.agentBuiltinDownloadFailed': '下载失败：{detail}',
   'settings.agentBuiltinNeedsDownloadHint': '先下载 PureBio-agent 运行时，再从这张卡片启用。',
 
   'settings.agentBuiltinRuntimeOff': '未启用',

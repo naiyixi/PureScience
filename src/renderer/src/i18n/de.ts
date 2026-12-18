@@ -5830,9 +5830,9 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Laufzeit herunterladen',
   'settings.agentBuiltinDownloading': 'Wird heruntergeladen und geprüft…',
   'settings.agentBuiltinRedownload': 'Erneut herunterladen',
-  'settings.agentBuiltinRuntimeInstalled': 'Laufzeit v{{version}} heruntergeladen',
-  'settings.agentBuiltinRuntimeInvalid': 'Laufzeitprüfung fehlgeschlagen ({{reason}})',
-  'settings.agentBuiltinDownloadFailed': 'Download fehlgeschlagen: {{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': 'Laufzeit v{version} heruntergeladen',
+  'settings.agentBuiltinRuntimeInvalid': 'Laufzeitprüfung fehlgeschlagen ({reason})',
+  'settings.agentBuiltinDownloadFailed': 'Download fehlgeschlagen: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     'Laden Sie zuerst die PureBio-agent-Laufzeit herunter und aktivieren Sie sie dann über diese Karte.'
 }

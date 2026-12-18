@@ -5659,9 +5659,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Скачать среду выполнения',
   'settings.agentBuiltinDownloading': 'Загрузка и проверка…',
   'settings.agentBuiltinRedownload': 'Скачать снова',
-  'settings.agentBuiltinRuntimeInstalled': 'Среда выполнения v{{version}} загружена',
-  'settings.agentBuiltinRuntimeInvalid': 'Ошибка проверки среды выполнения ({{reason}})',
-  'settings.agentBuiltinDownloadFailed': 'Ошибка загрузки: {{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': 'Среда выполнения v{version} загружена',
+  'settings.agentBuiltinRuntimeInvalid': 'Ошибка проверки среды выполнения ({reason})',
+  'settings.agentBuiltinDownloadFailed': 'Ошибка загрузки: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     'Сначала загрузите среду выполнения PureBio-agent, затем включите её на этой карточке.'
 }

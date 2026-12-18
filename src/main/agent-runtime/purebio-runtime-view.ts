@@ -5,7 +5,11 @@
 import { resolveDataRoot } from '../storage-root'
 import { getRuntimeRoot } from '../notebook/repository'
 
-import { installPureBioRuntime, readInstalledPureBioRuntime } from './runtime-installer'
+import {
+  installPureBioRuntime,
+  readInstalledPureBioRuntime,
+  resolvePureBioRuntimeBaseUrl
+} from './runtime-installer'
 import type { PureBioRuntimeInstallState } from './runtime-installer'
 import type { PureBioRuntimeInstallResult, PureBioRuntimeView } from '../../shared/purebio-runtime'
 
@@ -34,7 +38,10 @@ export const readPureBioRuntimeView = async (
 export const installPureBioRuntimeView = async (
   runtimeRoot: string = defaultPureBioRuntimeRoot()
 ): Promise<PureBioRuntimeInstallResult> => {
-  const installed = await installPureBioRuntime({ runtimeRoot })
+  const installed = await installPureBioRuntime({
+    runtimeRoot,
+    baseUrl: resolvePureBioRuntimeBaseUrl()
+  })
   if (!installed.ok) {
     return { ok: false, reason: installed.reason, detail: installed.detail }
   }

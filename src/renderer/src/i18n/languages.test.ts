@@ -28,6 +28,24 @@ describe('shipped languages', () => {
   })
 })
 
+describe('placeholder interpolation format', () => {
+  // t() substitutes `{name}` (single braces); anything else, braces included, is shipped verbatim. A key
+  // written in the jinja/i18next habit `{{name}}` renders the braces to the reader (measured in a real
+  // window: "Runtime v{3.2.1-e2e} downloaded" / "Download failed: {entry-unreachable: …}" — the render
+  // test's own stub `t` expands single braces, so only this guard sees the dictionary as shipped).
+  // Per-language placeholder *parity* is deliberately not asserted: some translations drop a plural
+  // suffix or a count on purpose (`foldTimeline.foldCount` {s}, `ws.boundedHistoryOmittedOne` {count}).
+  it('never ships the double-brace form', () => {
+    const offenders: string[] = []
+    for (const [locale, dictionary] of Object.entries(dictionaries)) {
+      for (const [key, value] of Object.entries(dictionary)) {
+        if (typeof value === 'string' && value.includes('{{')) offenders.push(`${locale}:${key}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('languageFromLocale', () => {
   it('maps the tags a browser reports', () => {
     expect(languageFromLocale('zh-CN')).toBe('zh')

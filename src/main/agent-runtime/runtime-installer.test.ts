@@ -8,6 +8,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   installPureBioRuntime,
   readInstalledPureBioRuntime,
+  resolvePureBioRuntimeBaseUrl,
+  PUREBIO_RUNTIME_BASE_URL_ENV,
+  PUREBIO_RUNTIME_DEFAULT_BASE_URL,
   PUREBIO_RUNTIME_INSTALL_MARKER
 } from './runtime-installer'
 import { loadPureBioRuntimeBundle, pureBioRuntimeSha256Hex } from './runtime-bundle'
@@ -236,5 +239,23 @@ describe('readInstalledPureBioRuntime', () => {
     await expect(readInstalledPureBioRuntime(runtimeRoot)).resolves.toEqual({
       status: 'not-installed'
     })
+  })
+})
+
+describe('resolvePureBioRuntimeBaseUrl', () => {
+  it('uses the published channel when the override is absent or blank', () => {
+    expect(resolvePureBioRuntimeBaseUrl({})).toBe(PUREBIO_RUNTIME_DEFAULT_BASE_URL)
+    expect(resolvePureBioRuntimeBaseUrl({ [PUREBIO_RUNTIME_BASE_URL_ENV]: '   ' })).toBe(
+      PUREBIO_RUNTIME_DEFAULT_BASE_URL
+    )
+  })
+
+  it('uses the override with trailing slashes dropped', () => {
+    expect(
+      resolvePureBioRuntimeBaseUrl({ [PUREBIO_RUNTIME_BASE_URL_ENV]: ' http://127.0.0.1:4123/// ' })
+    ).toBe('http://127.0.0.1:4123')
+    expect(
+      resolvePureBioRuntimeBaseUrl({ [PUREBIO_RUNTIME_BASE_URL_ENV]: 'http://127.0.0.1:4123' })
+    ).toBe('http://127.0.0.1:4123')
   })
 })

@@ -5763,9 +5763,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Descargar entorno de ejecución',
   'settings.agentBuiltinDownloading': 'Descargando y verificando…',
   'settings.agentBuiltinRedownload': 'Descargar de nuevo',
-  'settings.agentBuiltinRuntimeInstalled': 'Entorno v{{version}} descargado',
-  'settings.agentBuiltinRuntimeInvalid': 'Error de verificación del entorno ({{reason}})',
-  'settings.agentBuiltinDownloadFailed': 'Error de descarga: {{detail}}',
+  'settings.agentBuiltinRuntimeInstalled': 'Entorno v{version} descargado',
+  'settings.agentBuiltinRuntimeInvalid': 'Error de verificación del entorno ({reason})',
+  'settings.agentBuiltinDownloadFailed': 'Error de descarga: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
     'Descarga primero el entorno de PureBio-agent y luego actívalo desde esta tarjeta.'
 }

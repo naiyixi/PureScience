@@ -27,12 +27,24 @@ import {
 } from './runtime-bundle'
 
 export const PUREBIO_RUNTIME_DEFAULT_BASE_URL = 'https://purescience.work/download/purebio-agent'
+// Explicit channel override: an E2E lane or a private mirror can point the same installer at another host
+// without a rebuild. Unset/blank keeps the published channel.
+export const PUREBIO_RUNTIME_BASE_URL_ENV = 'PURESCIENCE_PUREBIO_RUNTIME_BASE_URL'
 export const PUREBIO_RUNTIME_INDEX_FILE = 'latest.json'
 export const PUREBIO_RUNTIME_INSTALL_MARKER = 'installed.json'
 export const PUREBIO_RUNTIME_INSTALL_SCHEMA = 1
 export const PUREBIO_RUNTIME_INDEX_BYTES_LIMIT = 64 * 1024
 export const PUREBIO_RUNTIME_ENTRY_BYTES_LIMIT = 4 * 1024 * 1024
 export const PUREBIO_RUNTIME_TIMEOUT_MS = 20_000
+
+// The download channel for this process: the published base URL unless PURESCIENCE_PUREBIO_RUNTIME_BASE_URL
+// names another host (trailing slashes dropped so URL joins stay single-slashed).
+export const resolvePureBioRuntimeBaseUrl = (env: NodeJS.ProcessEnv = process.env): string => {
+  const override = env[PUREBIO_RUNTIME_BASE_URL_ENV]?.trim()
+  return override !== undefined && override !== ''
+    ? override.replace(/\/+$/u, '')
+    : PUREBIO_RUNTIME_DEFAULT_BASE_URL
+}
 
 export type PureBioRuntimeInstallMarker = {
   schema: number
