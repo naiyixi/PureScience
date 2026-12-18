@@ -29,6 +29,16 @@ export type ToolUsageRow = {
    * activity heatmap plots (`recentLocalDayStarts`), cut to the selected period by `trendDays`.
    */
   dailyCalls: readonly number[]
+  /**
+   * Tokens the proposing model steps reported for this tool's calls.
+   *
+   * The provider reports per request, not per call, so each call takes its step's reported totals
+   * divided by `stepCalls` — an allocation of a reported number, not a per-call measurement. Summed
+   * unrounded and rounded once per row. Absent when no call of this tool carried a step report: that
+   * is "unknown", never zero (the panel prints a dash).
+   */
+  inputTokens?: number
+  outputTokens?: number
 }
 
 const DAILY_WINDOW_DAYS = 30
@@ -105,6 +115,9 @@ type Accumulator = {
   durations: number[]
   lastUsedAt: number
   sessionIds: Set<string>
+  inputTokens: number
+  outputTokens: number
+  tokenReports: number
 }
 
 export const buildToolUsageAnalytics = (
@@ -156,10 +169,22 @@ export const buildToolUsageAnalytics = (
           unfinished: 0,
           durations: [],
           lastUsedAt: 0,
-          sessionIds: new Set<string>()
+          sessionIds: new Set<string>(),
+          inputTokens: 0,
+          outputTokens: 0,
+          tokenReports: 0
         } satisfies Accumulator)
 
       accumulator.calls += 1
+      // A call whose proposing step reported usage carries that step's totals and how many calls the
+      // step proposed. The share is a division of a reported number; without a report nothing is
+      // added and `tokenReports` stays 0, so the row prints a dash instead of a zero.
+      if (activity.toolStepTokens) {
+        const step = activity.toolStepTokens
+        accumulator.inputTokens += step.inputTokens / step.stepCalls
+        accumulator.outputTokens += step.outputTokens / step.stepCalls
+        accumulator.tokenReports += 1
+      }
       accumulator.lastUsedAt = Math.max(accumulator.lastUsedAt, activity.createdAt)
       accumulator.sessionIds.add(session.id)
       if (activity.status === 'failed') accumulator.failed += 1
@@ -195,7 +220,13 @@ export const buildToolUsageAnalytics = (
           : { p95DurationMs: percentile(durations, 0.95) }),
         lastUsedAt: accumulator.lastUsedAt,
         sessions: accumulator.sessionIds.size,
-        dailyCalls: dailyByTool.get(tool) ?? emptyDailyCalls
+        dailyCalls: dailyByTool.get(tool) ?? emptyDailyCalls,
+        ...(accumulator.tokenReports === 0
+          ? {}
+          : {
+              inputTokens: Math.round(accumulator.inputTokens),
+              outputTokens: Math.round(accumulator.outputTokens)
+            })
       }
     })
     .sort(

@@ -3239,6 +3239,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     '도구 {total}개 중 상위 {shown}개만 표시 — CSV 내보내기는 {total}개 모두를 씁니다.',
+  'settings.toolUsageTokenNote':
+    '토큰 열은 해당 호출을 제안한 모델 단계의 제공자 보고 합계를 그 단계가 제안한 호출 수로 나눈 값입니다. 대시(−)는 보고된 사용량이 없음을 뜻합니다.',
   'settings.usageExportCsv': 'CSV 내보내기',
   'settings.usageExportSaved': '{rows}행을 {file}에 저장했습니다',
   'settings.usageExportCancelled': '내보내기를 취소했습니다 — 파일이 작성되지 않았습니다.',

@@ -7,6 +7,7 @@ import type {
 import type { StoreApi } from 'zustand'
 
 import type { ActivePlanProjection } from '../../../shared/session-plan/contract'
+import type { AcpToolStepTokens } from '../../../shared/acp'
 import {
   DEFAULT_PERMISSION_PROFILE,
   type PermissionProfileId
@@ -47,6 +48,7 @@ export type ToolActivity = {
   eventIds: string[]
   sortIndex: number
   providerToolName?: string
+  toolStepTokens?: AcpToolStepTokens
   toolKind?: ToolKind
   toolContent?: ToolCallContent[]
   toolLocations?: ToolCallLocation[]

@@ -47,7 +47,8 @@ describe('runBuiltinTurn', () => {
       {
         kind: 'tool-started',
         turn: 1,
-        call: { id: 'call-1', name: 'read', arguments: { path: 'a.ts' } }
+        call: { id: 'call-1', name: 'read', arguments: { path: 'a.ts' } },
+        stepCalls: 1
       },
       {
         kind: 'tool-finished',
@@ -82,7 +83,8 @@ describe('runBuiltinTurn', () => {
       {
         kind: 'tool-started',
         turn: 1,
-        call: { id: 'call-a', name: 'read', arguments: { path: 'a.ts' } }
+        call: { id: 'call-a', name: 'read', arguments: { path: 'a.ts' } },
+        stepCalls: 1
       },
       {
         kind: 'tool-finished',
@@ -92,7 +94,8 @@ describe('runBuiltinTurn', () => {
       {
         kind: 'tool-started',
         turn: 1,
-        call: { id: 'call-b', name: 'list', arguments: { path: '.' } }
+        call: { id: 'call-b', name: 'list', arguments: { path: '.' } },
+        stepCalls: 1
       },
       {
         kind: 'tool-finished',
@@ -115,7 +118,8 @@ describe('runBuiltinTurn', () => {
       {
         kind: 'tool-started',
         turn: 1,
-        call: { id: 'call-2', name: 'verify', arguments: {} }
+        call: { id: 'call-2', name: 'verify', arguments: {} },
+        stepCalls: 1
       },
       {
         kind: 'tool-finished',
@@ -237,6 +241,130 @@ describe('runBuiltinTurn', () => {
     })
     // The per-step chunks must not reach the transcript as their own events — one answer, one usage line.
     expect(published.map((event) => event.kind)).toEqual(['message'])
+  })
+
+  it('carries each step’s reported tokens on the calls that step proposed, with the call count', async () => {
+    // The vendor reports per request, so a step that proposed two calls was one request. Both calls
+    // carry the step's totals and `stepCalls: 2`; the reader divides instead of inventing a number.
+    const { published } = await collect([
+      { kind: 'turn-started', turn: 1, at: 0 },
+      {
+        kind: 'usage',
+        turn: 1,
+        usage: { inputTokens: 120, outputTokens: 30, cachedInputTokens: 100 }
+      },
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-1', name: 'read', arguments: { path: 'a.ts' } },
+        stepCalls: 2
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-1', name: 'read', ok: true, text: 'a' }
+      },
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-2', name: 'list', arguments: { path: '.' } },
+        stepCalls: 2
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-2', name: 'list', ok: true, text: 'b' }
+      },
+      { kind: 'turn-started', turn: 2, at: 0 },
+      { kind: 'usage', turn: 2, usage: { inputTokens: 200, outputTokens: 40 } },
+      {
+        kind: 'tool-started',
+        turn: 2,
+        call: { id: 'call-3', name: 'verify', arguments: {} },
+        stepCalls: 1
+      },
+      {
+        kind: 'tool-finished',
+        turn: 2,
+        result: { callId: 'call-3', name: 'verify', ok: true, text: 'ok' }
+      },
+      { kind: 'turn-started', turn: 3, at: 0 },
+      { kind: 'usage', turn: 3, usage: { inputTokens: 50, outputTokens: 5 } },
+      { kind: 'text-delta', turn: 3, text: 'done' }
+    ])
+
+    const started = published.filter(
+      (event) => event.kind === 'tool' && event.status === 'in_progress'
+    )
+    const finished = published.filter(
+      (event) => event.kind === 'tool' && event.status === 'completed'
+    )
+    expect(started.map((event) => event.toolCallId)).toEqual(['call-1', 'call-2', 'call-3'])
+    expect(started[0]?.toolStepTokens).toEqual({
+      inputTokens: 120,
+      outputTokens: 30,
+      cacheTokens: 100,
+      stepCalls: 2
+    })
+    expect(started[1]?.toolStepTokens).toEqual(started[0]?.toolStepTokens)
+    // A step that reported no cache tokens does not get a zero one: the field is simply absent.
+    expect(started[2]?.toolStepTokens).toEqual({
+      inputTokens: 200,
+      outputTokens: 40,
+      stepCalls: 1
+    })
+    // The outcome event carries the result, not a second copy of the attribution.
+    expect(finished.every((event) => event.toolStepTokens === undefined)).toBe(true)
+    // The final answer step proposed no call, so its 50/5 reaches the turn total only.
+    expect(published.filter((event) => event.toolStepTokens !== undefined)).toHaveLength(3)
+  })
+
+  it('leaves the attribution off when the step reported no usage, or only half of it', async () => {
+    const { published } = await collect([
+      { kind: 'turn-started', turn: 1, at: 0 },
+      { kind: 'usage', turn: 1, usage: { inputTokens: 90, outputTokens: 10 } },
+      {
+        kind: 'tool-started',
+        turn: 1,
+        call: { id: 'call-1', name: 'read', arguments: {} },
+        stepCalls: 1
+      },
+      {
+        kind: 'tool-finished',
+        turn: 1,
+        result: { callId: 'call-1', name: 'read', ok: true, text: 'a' }
+      },
+      { kind: 'turn-started', turn: 2, at: 0 },
+      // No usage event at all for this step: it must not inherit turn 1's 90/10.
+      {
+        kind: 'tool-started',
+        turn: 2,
+        call: { id: 'call-2', name: 'list', arguments: {} },
+        stepCalls: 1
+      },
+      {
+        kind: 'tool-finished',
+        turn: 2,
+        result: { callId: 'call-2', name: 'list', ok: true, text: 'b' }
+      },
+      { kind: 'turn-started', turn: 3, at: 0 },
+      // Completion tokens only — a vendor that never sends input tokens is unknown, not 0 in.
+      { kind: 'usage', turn: 3, usage: { outputTokens: 12 } },
+      {
+        kind: 'tool-started',
+        turn: 3,
+        call: { id: 'call-3', name: 'verify', arguments: {} },
+        stepCalls: 1
+      }
+    ])
+
+    const started = published.filter(
+      (event) => event.kind === 'tool' && event.status === 'in_progress'
+    )
+    expect(started).toHaveLength(3)
+    expect(started[0]?.toolStepTokens).toEqual({ inputTokens: 90, outputTokens: 10, stepCalls: 1 })
+    expect(started[1]?.toolStepTokens).toBeUndefined()
+    expect(started[2]?.toolStepTokens).toBeUndefined()
   })
 
   it('records which model answered alongside the totals', async () => {

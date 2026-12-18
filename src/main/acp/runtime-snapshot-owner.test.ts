@@ -59,6 +59,7 @@ const fullEventSample: Required<AcpRuntimeEvent> = {
   status: 'completed',
   toolCallId: 'tool-1',
   providerToolName: 'shell',
+  toolStepTokens: { inputTokens: 12, outputTokens: 3, stepCalls: 1 },
   toolKind: 'execute' as NonNullable<AcpRuntimeEvent['toolKind']>,
   toolContent: [{ type: 'content', content: { type: 'text', text: 'ls' } }],
   toolLocations: [{ path: '/workspace/a.txt' }],

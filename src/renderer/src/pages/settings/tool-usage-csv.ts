@@ -20,6 +20,10 @@ const BASE_COLUMNS = [
   'surface',
   'server',
   'calls',
+  // Tokens the proposing model step reported, allocated per call (step total / calls in that step).
+  // Empty cells when the runtime reported no per-step usage for that call — unknown, not zero.
+  'input_tokens',
+  'output_tokens',
   'failed',
   'unfinished',
   'median_duration_ms',
@@ -40,6 +44,8 @@ const toolUsageTable = (
     row.surface,
     row.server ?? '',
     row.calls,
+    row.inputTokens,
+    row.outputTokens,
     row.failed,
     row.unfinished,
     row.medianDurationMs,

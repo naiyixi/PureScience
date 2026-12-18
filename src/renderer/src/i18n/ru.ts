@@ -3300,6 +3300,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     'Показаны первые {shown} из {total} инструментов — экспорт CSV содержит все {total}.',
+  'settings.toolUsageTokenNote':
+    'Столбцы токенов — это заявленные провайдером суммы шага модели, предложившего вызов, делённые на число вызовов в этом шаге. Тире означает, что данные не переданы.',
   'settings.usageExportCsv': 'Экспорт CSV',
   'settings.usageExportSaved': 'Сохранено строк: {rows} → {file}',
   'settings.usageExportCancelled': 'Экспорт отменён — файл не записан.',

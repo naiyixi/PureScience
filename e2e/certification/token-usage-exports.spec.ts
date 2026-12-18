@@ -22,6 +22,8 @@ import { createProject } from './helpers'
 //      day of the selected period;
 //   3. Export CSV on the model table writes the raw counts (not the locale-formatted strings);
 //   4. Export CSV on daily activity writes the 30-day axis, today's row carrying the tool calls.
+//   5. the tool table's `input_tokens` / `output_tokens` columns carry the step's reported totals
+//      (each call takes step total / calls in that step) and survive to the CSV the app writes.
 //
 // The provider is a loopback stub: it answers a fixed tool sequence (write → read) and reports one
 // usage frame per model step, which is what puts the turn's tokens into the model table.
@@ -297,11 +299,13 @@ test('token usage: trend follows the period and all three tables write real CSVs
       `[token-usage-export] tool csv: bom=${toolMonth.bom} columns=${toolMonth.header.length} rows=${toolMonth.rows.length}`
     )
     expect(toolMonth.bom).toBe(true)
-    expect(toolMonth.header.slice(0, 10)).toEqual([
+    expect(toolMonth.header.slice(0, 12)).toEqual([
       'tool',
       'surface',
       'server',
       'calls',
+      'input_tokens',
+      'output_tokens',
       'failed',
       'unfinished',
       'median_duration_ms',
@@ -309,18 +313,25 @@ test('token usage: trend follows the period and all three tables write real CSVs
       'sessions',
       'last_used_at'
     ])
-    expect(toolMonth.header).toHaveLength(40)
-    for (const column of toolMonth.header.slice(10, 39)) {
+    expect(toolMonth.header).toHaveLength(42)
+    for (const column of toolMonth.header.slice(12, 41)) {
       expect(column).toMatch(/^calls_\d{4}-\d{2}-\d{2}$/)
     }
-    expect(toolMonth.header[39]).toBe(`calls_${today}`)
+    expect(toolMonth.header[41]).toBe(`calls_${today}`)
     expect(toolMonth.rows).toHaveLength(2)
     const writeCells = toolMonth.rows.find((row) => row[0] === 'write')
     const readCells = toolMonth.rows.find((row) => row[0] === 'read')
     expect(writeCells?.[3]).toBe('1')
     expect(readCells?.[3]).toBe('1')
-    expect(writeCells?.slice(10).reduce((sum, cell) => sum + Number(cell), 0)).toBe(1)
-    expect(writeCells?.[39]).toBe('1')
+    // Each tool was proposed in its own model step, which reported 12/3 tokens: the attribution is
+    // the step's reported total divided by the calls that step proposed (1 here), so the cells are
+    // the reported numbers themselves — not zero, and not a per-call measurement the vendor sent.
+    expect(writeCells?.[4]).toBe(String(STEP_INPUT_TOKENS))
+    expect(writeCells?.[5]).toBe(String(STEP_OUTPUT_TOKENS))
+    expect(readCells?.[4]).toBe(String(STEP_INPUT_TOKENS))
+    expect(readCells?.[5]).toBe(String(STEP_OUTPUT_TOKENS))
+    expect(writeCells?.slice(12).reduce((sum, cell) => sum + Number(cell), 0)).toBe(1)
+    expect(writeCells?.[41]).toBe('1')
 
     // --- 3. Today: header and bar count follow the period, export has one daily column --------
     await periodButton('Today').click()
@@ -341,10 +352,10 @@ test('token usage: trend follows the period and all three tables write real CSVs
     )
     const toolToday = await readCsv(toolTodayPath)
     console.log(
-      `[token-usage-export] today csv columns=${toolToday.header.length} header=${JSON.stringify(toolToday.header.slice(10))}`
+      `[token-usage-export] today csv columns=${toolToday.header.length} header=${JSON.stringify(toolToday.header.slice(12))}`
     )
-    expect(toolToday.header).toHaveLength(11)
-    expect(toolToday.header[10]).toBe(`calls_${today}`)
+    expect(toolToday.header).toHaveLength(13)
+    expect(toolToday.header[12]).toBe(`calls_${today}`)
 
     // --- 4. This week: one bar per weekday so far (Monday = 1 … Sunday = 7) -----------------
     const weekDays = weekTrendDays(Date.now())

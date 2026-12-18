@@ -3298,6 +3298,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     '{total} 個中上位 {shown} 個のツールを表示 — CSV 書き出しは {total} 個すべてを含みます。',
+  'settings.toolUsageTokenNote':
+    'トークン列は、その呼び出しを提案したモデルステップのプロバイダー報告値を使用ステップ内の呼び出し数で割ったものです。ダッシュは報告がないことを示します。',
   'settings.usageExportCsv': 'CSV をエクスポート',
   'settings.usageExportSaved': '{rows} 行を {file} に保存しました',
   'settings.usageExportCancelled': 'エクスポートを中止しました — ファイルは書き出されていません。',

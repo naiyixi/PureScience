@@ -1,4 +1,4 @@
-import type { AcpRuntimeEvent, AcpTurnTokenUsage } from '../../shared/acp'
+import type { AcpRuntimeEvent, AcpToolStepTokens, AcpTurnTokenUsage } from '../../shared/acp'
 import { isCancellation, type CancellationToken } from '../agent-runtime/cancellation'
 import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
@@ -72,6 +72,10 @@ export const runBuiltinTurn = async ({
     reportedInput: false,
     reportedOutput: false
   }
+  // Usage of the model step whose calls are being published now. A new turn resets it: a step that
+  // reports nothing must not inherit the previous step's numbers just because it came second.
+  let stepUsage:
+    { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number } | undefined
   const recordUsage = (sample: {
     inputTokens?: number
     outputTokens?: number
@@ -106,8 +110,26 @@ export const runBuiltinTurn = async ({
     }
   }
 
+  // The step's reported totals, for the calls it proposed. Same both-halves rule as the turn total:
+  // a vendor that sent only one half reports unknown, not a zero next to a real number.
+  const stepTokens = (stepCalls: number): AcpToolStepTokens | undefined => {
+    if (stepUsage?.inputTokens === undefined || stepUsage.outputTokens === undefined)
+      return undefined
+    return {
+      inputTokens: stepUsage.inputTokens,
+      outputTokens: stepUsage.outputTokens,
+      ...(stepUsage.cachedInputTokens === undefined
+        ? {}
+        : { cacheTokens: stepUsage.cachedInputTokens }),
+      stepCalls
+    }
+  }
+
   const handle = (event: TurnEvent): void => {
     switch (event.kind) {
+      case 'turn-started':
+        stepUsage = undefined
+        break
       case 'text-delta':
         text += event.text
         publish({
@@ -118,9 +140,10 @@ export const runBuiltinTurn = async ({
           text: event.text
         })
         break
-      case 'tool-started':
+      case 'tool-started': {
         toolCalls += 1
         started.set(event.call.id, event.call.name)
+        const attributed = stepTokens(event.stepCalls)
         publish({
           kind: 'tool',
           level: 'info',
@@ -132,11 +155,15 @@ export const runBuiltinTurn = async ({
           // table (`toolActivityName` groups by this field first) and one `byTool` bucket in the audit
           // record sheet, whatever tool actually ran.
           providerToolName: event.call.name,
+          // Published on the started event only: the finished event carries the outcome, and the
+          // renderer merges so the attribution survives to the row that gets persisted.
+          ...(attributed ? { toolStepTokens: attributed } : {}),
           toolKind: 'other',
           status: 'in_progress',
           rawInput: event.call.arguments
         })
         break
+      }
       case 'tool-finished': {
         const name = started.get(event.result.callId) ?? event.result.name
         publish({
@@ -183,8 +210,10 @@ export const runBuiltinTurn = async ({
         break
       case 'usage':
         // Recorded, not published: the reader's usage line is bound to the message when the turn stops, so
-        // publishing a per-step chunk would render several lines for one answer.
+        // publishing a per-step chunk would render several lines for one answer. Kept aside for the step's
+        // tool events, which is where the per-tool attribution reads it from.
         recordUsage(event.usage)
+        stepUsage = event.usage
         break
       default:
         break

@@ -596,6 +596,7 @@ const applyWorkspaceRuntimeEvent = async (
       title: event.title,
       status: event.status,
       providerToolName: event.providerToolName,
+      toolStepTokens: event.toolStepTokens,
       toolKind: event.toolKind,
       toolContent: event.toolContent,
       toolLocations: event.toolLocations,

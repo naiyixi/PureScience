@@ -956,6 +956,12 @@ function TokenUsagePanel({
                       {t('settings.toolUsageColumnCalls')}
                     </th>
                     <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.inputTokens')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
+                      {t('settings.outputTokens')}
+                    </th>
+                    <th className="pb-2 pr-3 text-right font-medium">
                       {t('settings.toolUsageColumnFailed')}
                     </th>
                     <th className="pb-2 pr-3 text-right font-medium">
@@ -995,6 +1001,18 @@ function TokenUsagePanel({
                         </td>
                         <td className="py-2 pr-3 text-right tabular-nums text-foreground">
                           {formatNumber(row.calls)}
+                        </td>
+                        <td
+                          data-slot="tool-usage-input-tokens"
+                          className="py-2 pr-3 text-right tabular-nums text-muted-foreground"
+                        >
+                          {row.inputTokens === undefined ? '—' : formatNumber(row.inputTokens)}
+                        </td>
+                        <td
+                          data-slot="tool-usage-output-tokens"
+                          className="py-2 pr-3 text-right tabular-nums text-muted-foreground"
+                        >
+                          {row.outputTokens === undefined ? '—' : formatNumber(row.outputTokens)}
                         </td>
                         <td
                           className={cn(
@@ -1059,6 +1077,11 @@ function TokenUsagePanel({
               {t('settings.toolUsageTruncated')
                 .replaceAll('{shown}', formatNumber(toolUsage.rows.length))
                 .replaceAll('{total}', formatNumber(toolUsage.matchedTools))}
+            </p>
+          ) : null}
+          {toolUsage.totalCalls > 0 ? (
+            <p data-slot="tool-usage-token-note" className="mt-2 text-xs text-muted-foreground">
+              {t('settings.toolUsageTokenNote')}
             </p>
           ) : null}
         </section>

@@ -77,7 +77,14 @@ export type TurnEvent =
   | { kind: 'run-started'; runId: string; at: number }
   | { kind: 'turn-started'; turn: number; at: number }
   | { kind: 'text-delta'; turn: number; text: string }
-  | { kind: 'tool-started'; turn: number; call: ToolCall }
+  | {
+      kind: 'tool-started'
+      turn: number
+      call: ToolCall
+      // How many calls this model step proposed. One request can ask for several calls; a reader that
+      // attributes the step's reported tokens to a call needs the count to say what share it took.
+      stepCalls: number
+    }
   | { kind: 'tool-finished'; turn: number; result: ToolResult }
   | { kind: 'compacted'; at: number; reason: string }
   | { kind: 'usage'; turn: number; usage: ProviderUsage }

@@ -3425,6 +3425,8 @@ export const zh = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     '只显示前 {shown} 个工具（共 {total} 个）—— 导出 CSV 写出全部 {total} 个。',
+  'settings.toolUsageTokenNote':
+    '词元列是提案该次调用的模型步所报总计除以该步提案的调用数；破折号表示该步没有报告用量。',
   'settings.usageExportCsv': '导出 CSV',
   'settings.usageExportSaved': '已导出 {rows} 行到 {file}',
   'settings.usageExportCancelled': '已取消导出——没有写出文件。',

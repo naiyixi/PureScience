@@ -97,6 +97,41 @@ describe('AgentRuntime turn loop', () => {
     expect(events.at(-1)).toMatchObject({ kind: 'run-finished', turns: 2 })
   })
 
+  it('reports how many calls the step proposed on each tool-started event', async () => {
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider([
+        [
+          { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+          { kind: 'tool-call', call: { id: 'c2', name: 'echo', arguments: { value: 'y' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'tool-call', call: { id: 'c3', name: 'echo', arguments: { value: 'z' } } },
+          { kind: 'done', stopReason: 'tool-calls' }
+        ],
+        [
+          { kind: 'text', text: 'done' },
+          { kind: 'done', stopReason: 'end' }
+        ]
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('echo three things'))
+
+    const started = events.filter((event) => event.kind === 'tool-started')
+    expect(started.map((event) => (event.kind === 'tool-started' ? event.call.id : ''))).toEqual([
+      'c1',
+      'c2',
+      'c3'
+    ])
+    expect(
+      started.map((event) => (event.kind === 'tool-started' ? event.stepCalls : undefined))
+    ).toEqual([2, 2, 1])
+  })
+
   it('turns a denied tool into a result the model can read', async () => {
     const registry = new ToolRegistry({
       authorize: async () => ({ decision: 'deny', reason: 'the folder was never granted' })

@@ -1,6 +1,7 @@
 import type { ToolCallContent, ToolCallLocation, ToolKind } from '@agentclientprotocol/sdk'
 
 import { sanitizeActivityGroupTitle } from '../../../shared/activity-groups'
+import type { AcpToolStepTokens } from '../../../shared/acp'
 import type { ActivePlanProjection } from '../../../shared/session-plan/contract'
 import type { PersistedActivityGroup } from '../../../shared/session-persistence'
 import { createSortIndex } from './session-store-message-graph-owner'
@@ -20,6 +21,7 @@ export type UpsertToolActivityInput = {
   title?: string
   status?: string
   providerToolName?: string
+  toolStepTokens?: AcpToolStepTokens
   toolKind?: ToolKind
   toolContent?: ToolCallContent[]
   toolLocations?: ToolCallLocation[]
@@ -181,6 +183,7 @@ export const projectToolActivity = (
               title: input.title?.trim() || activity.title,
               status: mergeToolActivityStatus(activity.status, nextStatus),
               providerToolName: input.providerToolName ?? activity.providerToolName,
+              toolStepTokens: input.toolStepTokens ?? activity.toolStepTokens,
               toolKind: input.toolKind ?? activity.toolKind,
               toolContent: input.toolContent ?? activity.toolContent,
               toolLocations: input.toolLocations ?? activity.toolLocations,
@@ -213,6 +216,7 @@ export const projectToolActivity = (
     activityGroupId: activeGroup?.id,
     promptMessageId: input.promptMessageId ?? session.activeRun?.promptMessageId,
     providerToolName: input.providerToolName,
+    ...(input.toolStepTokens ? { toolStepTokens: input.toolStepTokens } : {}),
     toolKind: input.toolKind,
     toolContent: input.toolContent,
     toolLocations: input.toolLocations,

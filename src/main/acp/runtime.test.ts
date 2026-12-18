@@ -20420,7 +20420,8 @@ describe('built-in runtime routing (PureBio-agent)', () => {
             yield {
               kind: 'tool-started',
               turn: 1,
-              call: { id: 'c1', name: 'read', arguments: { path: 'a.ts' } }
+              call: { id: 'c1', name: 'read', arguments: { path: 'a.ts' } },
+              stepCalls: 1
             }
             yield {
               kind: 'tool-finished',

@@ -3397,6 +3397,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     'Angezeigt werden die ersten {shown} von {total} Tools — der CSV-Export schreibt alle {total}.',
+  'settings.toolUsageTokenNote':
+    'Die Token-Spalten sind die vom Anbieter gemeldeten Summen des Modellschritts, der den Aufruf vorgeschlagen hat, geteilt durch die Aufrufe dieses Schritts. Ein Strich bedeutet: keine Nutzung gemeldet.',
   'settings.usageExportCsv': 'CSV exportieren',
   'settings.usageExportSaved': '{rows} Zeilen in {file} gespeichert',
   'settings.usageExportCancelled': 'Export abgebrochen — es wurde keine Datei geschrieben.',

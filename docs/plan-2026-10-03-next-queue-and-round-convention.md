@@ -1,3 +1,63 @@
+## 四百四十一、本轮追加（执行器，2026-12-18 08:2x–）—— N36 每工具 token 归属接通：提案步所报总计 ÷ 该步调用数，真窗口导出 CSV 两行 12/3
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214` 顶是 `405bf48cb`（领先 `origin/main = 5dab5787e` 三笔：`040835bc1` 趋势柱随期间联动、`6bd7e270e` 启动闭包预算重设、`405bf48cb` 导出真窗口读数），
+  工作区 **27 改 1 新未提交**：上一轮（06:2x）写到一半的 N36「每工具 token 归属」主进程/渲染层代码、9 语与单测已落，e2e 断言、门禁、文档联动与提交未做。本轮全部收口。
+- 主检出 `/Users/totota/purescience` 仍是会话在制（`probe/upgrade-instrument-and-sweep` `5eefd84eb`）⇒ **一字节没碰**。
+- 防重做核对：`git log --oneline -20` 无「token attribution / toolStepTokens」；台账 N36 的 gap 逐字写着「每工具的 token 归属未做（provider 只按回合报总量）」⇒ 取这一条。
+
+### 一 缺口
+
+N36 原 gap 写着「每工具的 token 归属未做」。查证后确认：provider 只按**请求**报 usage，但内置运行时每个模型步都收一次
+（`turn-loop` 每步 `stream` 一次），所以「提案该调用的那一步所报总计 ÷ 该步提案的调用数」是可派生的归属值（不是按调用计量，也不编造）。
+没有这一步的报告时字段缺省、界面打 `—`，绝不写 0。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/agent-runtime/{types,turn-loop}.ts` | `tool-started` 事件新增 `stepCalls`（该步提案了几个调用），`turn-loop` 发出 `calls.length` |
+| `src/main/acp/builtin-turn-runner.ts` | 记下当前步 usage（`turn-started` 清零，避免不报用量的步继承上一步数字）；`tool-started` 带 `toolStepTokens`（input/output/可选 cache + `stepCalls`，两半缺一即不发） |
+| `src/main/acp/runtime-snapshot-owner.ts` | `appendEvent` 逐字段重建事件时保留 `toolStepTokens`（**首跑真窗口红在这里**，见 §三） |
+| `src/shared/acp.ts` | 新类型 `AcpToolStepTokens` + `sanitizeAcpToolStepTokens`，`AcpRuntimeEvent.toolStepTokens?` |
+| `src/renderer/src/lib/acp/workspace-events.ts` → `stores/session-store-{run-activity-helpers,persistence-owner}.ts` → `shared/session-persistence.ts` | 字段一路带到 `ToolActivity.toolStepTokens`（合并/新建/落盘 sanitize 均保留） |
+| `src/renderer/src/pages/settings/tool-usage-analytics.ts` | `ToolUsageRow.inputTokens?/outputTokens?`：每调用按 `stepCalls` 均摊、按行汇总后一次四舍五入；无步报告则字段缺省 |
+| `src/renderer/src/pages/settings/tool-usage-csv.ts` | 固定列在 `calls` 后插入 `input_tokens`、`output_tokens`（10 → 12 固定列） |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | 工具表 Calls 后新增两列（缺省打 `—`）+ 表下归属说明 `data-slot="tool-usage-token-note"` |
+| `src/renderer/src/i18n/*`（9 语） | 新键 `settings.toolUsageTokenNote`，zh 用「词元」，zh ≠ en |
+| 测试 | `builtin-turn-runner.test.ts` +2 例（多调用步均摊、无/半份报告不发）、`turn-loop.test.ts` +1 例（`stepCalls` 2/2/1）、`tool-usage-analytics.test.ts` +2 例、`tool-usage-csv.test.ts` 改列数 10→12 +1 例、`TokenUsagePanel.tools.render.test.tsx` 改导出断言 +1 例、`runtime-snapshot-owner.test.ts` 的 `Required<AcpRuntimeEvent>` 样本补字段 |
+| `e2e/certification/token-usage-exports.spec.ts` | 工具表断言改 42 列（12 固定 + 30 逐日）、`Today` 13 列；新增断言 `write`/`read` 两行 token 列 = `12` / `3` |
+| `docs/evidence/2026-12-18-tool-usage-token-attribution.md`（新） | 缺口、改法、读数、五条边界 |
+| `docs/capability-ledger.{json,md}` / `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N36 同步：limitation 去掉「每工具 token 归属未做」，gap/note 写入本单元与仍缺项，evidence 增新档；repro 计数 10→12 / 8→9；§1 汇总行 12-18 |
+
+### 三 读数（本机现取，隔离树 `/tmp/ps-exec-1214`）
+
+| 环 | 读数 |
+| --- | --- |
+| `npx playwright test e2e/certification/token-usage-exports.spec.ts --reporter=line` | **1 passed (13.5s)**（首跑红：`expect(writeCells?.[4]).toBe("12")` 收 `""` ⇒ 查出 `appendEvent` 逐字段重建把 `toolStepTokens` 剪掉；补上后绿） |
+| 真窗口导出读数 | 工具表 CSV **42 列**、BOM=true、2 行；`write`/`read` token 列 = `12` / `3`；`Today` **13 列**；模型表 `probe-model,builtin,1,36,0,9,45`；每日活动 31 行今天 `tool_calls`=2 |
+| `npx vitest run src/renderer/src/pages/settings/tool-usage-analytics.test.ts` | 12 passed |
+| `npx vitest run src/renderer/src/pages/settings/TokenUsagePanel.tools.render.test.tsx` | 9 passed |
+| `npx vitest run src/renderer/src/pages/settings/tool-usage-csv.test.ts` | 8 passed |
+| `npx vitest run builtin-turn-runner + turn-loop + runtime + TokenUsagePanel.tools.render` | 4 files / 494 passed |
+| `npx vitest run src/renderer/src/i18n`（含 translation-quality） | 6 files / 62 passed |
+| `npx vitest run` acp/renderer-contract/session-persistence/application-command-composition 等 10 文件 | 217 passed |
+| `npx tsc --noEmit` node（`--composite false`，8 GB 堆）/ web | exit 0 / exit 0（node 首次裸跑 V8 OOM，按既有口径加 `NODE_OPTIONS`） |
+| `npx eslint --no-cache` 改动文件 | 0 errors（新增 2 处 prettier 已 `--fix`） |
+| `npx electron-vite build` | BUILD_EXIT=0（28.85s / 31.33s 两次） |
+| `scripts/ci/known-limitations.test.ts` / `capability-ledger.test.ts` | **2 files / 28 passed**；`known-limitations.mjs --version 3.2.1` EXIT=0（2 未变 · 8 收窄 · 0 已修）；`capability-ledger-repros --id N36` 2 manual skip / 0 failed |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（16 文件过 lint、敏感词零命中） |
+
+### 四 边界与下一轮第一步
+
+1. **归属值是派生的，不是逐调用计量**：一个模型步提 N 个调用时每个调用拿该步所报总计 ÷ N（按行汇总后四舍五入一次）。
+2. **只在有步报告时给数字**：vendor 只报半份或整步不报 ⇒ 该调用不归属、行打 `—`，不写 0。
+3. **只覆盖内置运行时的模型步**：外部后端（claude-code / codex 等 ACP 会话）不经过 `builtin-turn-runner`，工具表 token 列为 `—`。
+4. **N36 仍为 `partial`**：只覆盖活动已进入会话图的回合、模型表 CSV 不含未归属回合的汇总 —— 这两条不变。
+5. **推送仍待用户**：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`（应为 **4 笔**：`040835bc1` / `6bd7e270e` / `405bf48cb` / 本轮提交）→ 按新 40 位 SHA 读 `Nightly` + `Windows Full Test` 双绿（`5dab5787e` 的 Nightly 红=linux-x64 启动闭包 +26,636 B，修复在 `6bd7e270e`）。
+6. 下一轮候选：N8 `PlanReviewBoard` 生产接线 / N10 claude-code·codex 互切 ACP 夹具 / N35 开关粒度（主检出在制，勿碰）。
+
 ## 四百四十、本轮追加（执行器，2026-12-18 04:1x–）—— N36 三张表的导出与趋势柱补真窗口读数：趋势柱随期间变窄，导出按钮各写出真文件（从磁盘读回断言）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

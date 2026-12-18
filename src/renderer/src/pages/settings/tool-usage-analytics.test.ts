@@ -214,6 +214,63 @@ describe('buildToolUsageAnalytics', () => {
     expect(complete.matchedTools).toBe(25)
   })
 
+  it('splits a step’s reported tokens across the calls that step proposed, and rounds once per row', () => {
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        // One step proposed three calls: read twice and list once. The 120/30 step total is shared.
+        activity({
+          id: 'a1',
+          providerToolName: 'read',
+          toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 3 }
+        }),
+        activity({
+          id: 'a2',
+          providerToolName: 'read',
+          toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 3 }
+        }),
+        activity({
+          id: 'a3',
+          providerToolName: 'list',
+          toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 3 }
+        }),
+        // A later single-call step reports its own totals.
+        activity({
+          id: 'a4',
+          providerToolName: 'read',
+          toolStepTokens: { inputTokens: 10, outputTokens: 5, stepCalls: 1 }
+        })
+      ])
+    ])
+
+    const read = analytics.rows.find((candidate) => candidate.tool === 'read')
+    const list = analytics.rows.find((candidate) => candidate.tool === 'list')
+    // read: 2 × (120/3) + 10 = 90 input, 2 × (30/3) + 5 = 25 output.
+    expect(read?.inputTokens).toBe(90)
+    expect(read?.outputTokens).toBe(25)
+    // list: one third of the shared step → 40 / 10.
+    expect(list?.inputTokens).toBe(40)
+    expect(list?.outputTokens).toBe(10)
+  })
+
+  it('leaves the token fields absent when no step reported usage — unknown, not zero', () => {
+    const analytics = buildToolUsageAnalytics([
+      session('s1', [
+        activity({ id: 'a1', providerToolName: 'read' }),
+        activity({
+          id: 'a2',
+          providerToolName: 'list',
+          toolStepTokens: { inputTokens: 60, outputTokens: 12, stepCalls: 2 }
+        })
+      ])
+    ])
+
+    const read = analytics.rows.find((candidate) => candidate.tool === 'read')
+    expect(read).toBeDefined()
+    expect(read?.inputTokens).toBeUndefined()
+    expect(read?.outputTokens).toBeUndefined()
+    expect('inputTokens' in (read ?? {})).toBe(false)
+  })
+
   it('trusts the provider name over the display title, and falls back when it is absent', () => {
     expect(toolActivityName(activity({}) as never)).toBe('chem_descriptors')
     expect(

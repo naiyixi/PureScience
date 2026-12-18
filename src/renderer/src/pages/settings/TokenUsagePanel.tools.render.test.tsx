@@ -193,9 +193,9 @@ describe('the usage panel tool section', () => {
     expect(request.mimeType).toBe('text/csv')
     expect(request.suggestedName).toMatch(/^tool-usage-30-days-\d{4}-\d{2}-\d{2}\.csv$/)
     const text = new TextDecoder().decode(request.data)
-    expect(text).toContain('tool,surface,server,calls,failed,unfinished')
-    expect(text).toContain('\nshell,builtin,,1,0,0,')
-    expect(text).toContain('\nread,builtin,,1,1,0,')
+    expect(text).toContain('tool,surface,server,calls,input_tokens,output_tokens,failed,unfinished')
+    expect(text).toContain('\nshell,builtin,,1,,,0,0,')
+    expect(text).toContain('\nread,builtin,,1,,,1,0,')
     const status = container.querySelector('[data-slot="tool-usage-export-status"]')
     expect(status?.getAttribute('role')).toBe('status')
     expect(status?.textContent).toBe(`Saved 2 rows to ${request.suggestedName}`)
@@ -311,8 +311,8 @@ describe('the usage panel tool section', () => {
     const request = saveBlobFile.mock.calls.at(-1)?.[0]
     expect(request.suggestedName).toMatch(/^tool-usage-week-\d{4}-\d{2}-\d{2}\.csv$/)
     const weekCsv = new TextDecoder().decode(request.data).trim().split('\n')
-    // 10 fixed columns + one calls_<date> column per day of the week window.
-    expect(weekCsv[0].split(',')).toHaveLength(14)
+    // 12 fixed columns + one calls_<date> column per day of the week window.
+    expect(weekCsv[0].split(',')).toHaveLength(16)
     expect(weekCsv[0]).toContain('calls_2026-12-14')
     expect(weekCsv[0]).toContain('calls_2026-12-17')
     expect(weekCsv[0]).not.toContain('calls_2026-12-13')
@@ -323,5 +323,49 @@ describe('the usage panel tool section', () => {
     expect(bars[0].getAttribute('data-count')).toBe('2')
     expect(container.textContent).toContain('1-day trend')
     expect(trendCell()?.getAttribute('aria-label')).toContain('2 calls in this 1-day range')
+  })
+
+  it('shows each tool’s attributed tokens, a dash for a tool no step reported on, and says how they are split', async () => {
+    const now = new Date(2026, 11, 17, 12, 0, 0).getTime()
+    const at = (offset: number): number => now - offset
+    await act(async () => {
+      root.render(
+        <TokenUsagePanel
+          sessions={[
+            sessionWith([
+              {
+                ...activity('a1', 'read', 'completed', at(4_000), at(3_500)),
+                toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 2 }
+              },
+              {
+                ...activity('a2', 'list', 'completed', at(3_000), at(2_500)),
+                toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 2 }
+              },
+              // No step report — the row must print a dash, not a zero.
+              activity('a3', 'shell', 'completed', at(2_000), at(1_500))
+            ])
+          ]}
+          projects={[]}
+          now={now}
+        />
+      )
+    })
+
+    const rowOf = (tool: string): HTMLElement =>
+      Array.from(container.querySelectorAll('[data-slot="tool-usage-row"]')).find((row) =>
+        row.textContent?.includes(tool)
+      ) as HTMLElement
+    const cellOf = (tool: string, slot: string): string =>
+      rowOf(tool).querySelector(`[data-slot="${slot}"]`)?.textContent?.trim() ?? ''
+
+    // 120 / 2 = 60 input, 30 / 2 = 15 output for each call of the shared step.
+    expect(cellOf('read', 'tool-usage-input-tokens')).toBe('60')
+    expect(cellOf('read', 'tool-usage-output-tokens')).toBe('15')
+    expect(cellOf('list', 'tool-usage-input-tokens')).toBe('60')
+    expect(cellOf('shell', 'tool-usage-input-tokens')).toBe('—')
+    expect(cellOf('shell', 'tool-usage-output-tokens')).toBe('—')
+    const note = container.querySelector('[data-slot="tool-usage-token-note"]')
+    expect(note?.textContent).toContain('divided by the calls that step proposed')
+    expect(container.querySelectorAll('th').length).toBeGreaterThanOrEqual(9)
   })
 })

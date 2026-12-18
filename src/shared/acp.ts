@@ -308,6 +308,39 @@ export type AcpTurnTokenUsage = {
   model?: string
 }
 
+// Tokens the provider reported for the model step that proposed one tool call.
+//
+// The provider reports per request, not per call: a step that proposed three calls was one request.
+// `stepCalls` records how many calls that step proposed so a reader can state a call's share as a
+// division of a reported number instead of inventing a per-call measurement. Absent when the vendor
+// reported no usage for the step (or only half of it) — "unknown", never zero.
+export type AcpToolStepTokens = {
+  inputTokens: number
+  outputTokens: number
+  cacheTokens?: number
+  stepCalls: number
+}
+
+// Re-validates a persisted per-step attribution before restoring it from Session JSON.
+export const sanitizeAcpToolStepTokens = (value: unknown): AcpToolStepTokens | undefined => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+
+  const tokens = value as Record<string, unknown>
+  const inputTokens = asTokenCount(tokens.inputTokens)
+  const outputTokens = asTokenCount(tokens.outputTokens)
+  const stepCalls = asTokenCount(tokens.stepCalls)
+  if (inputTokens === undefined || outputTokens === undefined) return undefined
+  if (stepCalls === undefined || stepCalls < 1) return undefined
+
+  const cacheTokens = asTokenCount(tokens.cacheTokens)
+  return {
+    inputTokens,
+    outputTokens,
+    ...(cacheTokens === undefined ? {} : { cacheTokens }),
+    stepCalls
+  }
+}
+
 // Private PromptResponse metadata used by the managed Codex adapter to keep whole-turn totals
 // separate from ACP's latest-request usage snapshot.
 export const ACP_TURN_TOKEN_USAGE_META_KEY = 'purescience/turn-usage'
@@ -516,6 +549,9 @@ export type AcpRuntimeEvent = {
   status?: string
   toolCallId?: string
   providerToolName?: string
+  // Present on a tool event whose proposing model step reported its token usage. The numbers are the
+  // step's totals and `stepCalls` the calls it proposed; the per-tool columns divide by it.
+  toolStepTokens?: AcpToolStepTokens
   toolKind?: ToolKind
   toolContent?: ToolCallContent[]
   toolLocations?: ToolCallLocation[]

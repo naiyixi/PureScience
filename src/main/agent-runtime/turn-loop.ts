@@ -161,7 +161,7 @@ export class AgentRuntime {
 
         for (const call of calls) {
           stage = `tool ${call.name}`
-          yield { kind: 'tool-started', turn, call }
+          yield { kind: 'tool-started', turn, call, stepCalls: calls.length }
           // `dispatch` returns failures as results instead of throwing, so a denied or broken tool still
           // produces a message the model can read.
           const result = await this.registry.dispatch(call, { token, turn })

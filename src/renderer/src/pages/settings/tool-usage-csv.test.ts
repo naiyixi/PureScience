@@ -38,6 +38,8 @@ describe('renderToolUsageCsv', () => {
       'surface',
       'server',
       'calls',
+      'input_tokens',
+      'output_tokens',
       'failed',
       'unfinished',
       'median_duration_ms',
@@ -47,11 +49,13 @@ describe('renderToolUsageCsv', () => {
       ...keys.map((key) => `calls_${key}`)
     ])
     const cells = lines[1].split(',')
-    expect(cells.slice(0, 10)).toEqual([
+    expect(cells.slice(0, 12)).toEqual([
       'shell',
       'builtin',
       '',
       '3',
+      '',
+      '',
       '1',
       '0',
       '100',
@@ -60,7 +64,7 @@ describe('renderToolUsageCsv', () => {
       '2026-12-16T12:00:00.000Z'
     ])
     // The 30 daily cells line up with the day axis, oldest first: yesterday 1, today 2.
-    const daily = cells.slice(10)
+    const daily = cells.slice(12)
     expect(daily.length).toBe(30)
     expect(daily[28]).toBe('1')
     expect(daily[29]).toBe('2')
@@ -82,11 +86,13 @@ describe('renderToolUsageCsv', () => {
       keys
     )
     const cells = csv.trimEnd().split('\n')[1].split(',')
-    expect(cells.slice(0, 10)).toEqual([
+    expect(cells.slice(0, 12)).toEqual([
       'shell',
       'mcp',
       'purescience_chemistry',
       '3',
+      '',
+      '',
       '0',
       '0',
       '',
@@ -94,6 +100,19 @@ describe('renderToolUsageCsv', () => {
       '2',
       '2026-12-16T12:00:00.000Z'
     ])
+  })
+
+  it('writes the attributed tokens and leaves them empty when no step reported any', () => {
+    const keys = dayKeys(Date.UTC(2026, 11, 16, 12))
+    const csv = renderToolUsageCsv(
+      [row({ tool: 'read', inputTokens: 120, outputTokens: 30 }), row({ tool: 'list' })],
+      keys
+    )
+    const lines = csv.trimEnd().split('\n')
+    const reported = lines[1].split(',')
+    const unreported = lines[2].split(',')
+    expect(reported.slice(4, 6)).toEqual(['120', '30'])
+    expect(unreported.slice(4, 6)).toEqual(['', ''])
   })
 
   it('quotes names that carry commas or quotes and defuses a formula-leading name', () => {

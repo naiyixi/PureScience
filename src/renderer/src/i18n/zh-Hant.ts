@@ -3041,6 +3041,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     '只顯示前 {shown} 個工具（共 {total} 個）—— 匯出 CSV 寫出全部 {total} 個。',
+  'settings.toolUsageTokenNote':
+    '詞元欄是提案該次呼叫的模型步所報總計除以該步提案的呼叫數；破折號表示該步沒有報告用量。',
   'settings.usageExportCsv': '匯出 CSV',
   'settings.usageExportSaved': '已匯出 {rows} 列到 {file}',
   'settings.usageExportCancelled': '已取消匯出——沒有寫出檔案。',

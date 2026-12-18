@@ -3695,6 +3695,8 @@ export const en: Record<ZhKey, string> = {
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
     'Showing the top {shown} of {total} tools — Export CSV writes all {total}.',
+  'settings.toolUsageTokenNote':
+    'Token columns are the model step’s provider-reported totals divided by the calls that step proposed. A dash means no step reported usage.',
   'settings.usageExportCsv': 'Export CSV',
   'settings.usageExportSaved': 'Saved {rows} rows to {file}',
   'settings.usageExportCancelled': 'Export cancelled — no file was written.',

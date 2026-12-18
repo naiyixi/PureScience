@@ -100,6 +100,7 @@ class AcpRuntimeSnapshotOwner {
       status: event.status,
       toolCallId: event.toolCallId,
       providerToolName: event.providerToolName,
+      toolStepTokens: event.toolStepTokens,
       toolKind: event.toolKind,
       toolContent: event.toolContent,
       toolLocations: event.toolLocations,

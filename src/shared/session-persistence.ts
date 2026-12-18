@@ -18,10 +18,12 @@ import {
   sanitizeAcpContextUsage,
   sanitizeAcpContextWindowSample,
   sanitizeAcpMessageImage,
+  sanitizeAcpToolStepTokens,
   sanitizeAcpTurnTokenUsage,
   type AcpContextUsage,
   type AcpContextWindowSample,
   type AcpMessageImage,
+  type AcpToolStepTokens,
   type AcpTurnTokenUsage
 } from './acp'
 import {
@@ -237,6 +239,9 @@ export type PersistedToolActivity = {
   sortIndex: number
   eventIds: string[]
   providerToolName?: string
+  // Tokens the proposing model step reported, with the number of calls that step proposed. Absent
+  // for runs whose runtime does not report per-step usage — unknown, never zero.
+  toolStepTokens?: AcpToolStepTokens
   toolKind?: string
   // Structurally a subset of ACP ToolCallContent[]; typed loosely to keep shared free of the SDK.
   toolContent?: unknown[]
@@ -1166,6 +1171,7 @@ export const sanitizeToolActivity = (activity: unknown): PersistedToolActivity |
     updatedAt: asNumber(activity.updatedAt) ?? 0
   }
   const providerToolName = asString(activity.providerToolName)
+  const toolStepTokens = sanitizeAcpToolStepTokens(activity.toolStepTokens)
   const activityGroupId = asString(activity.activityGroupId)
   const promptMessageId = asString(activity.promptMessageId)
   const toolKind = asString(activity.toolKind)
@@ -1177,6 +1183,7 @@ export const sanitizeToolActivity = (activity: unknown): PersistedToolActivity |
   const terminalExitCode = asNumber(activity.terminalExitCode)
 
   if (providerToolName) sanitized.providerToolName = providerToolName
+  if (toolStepTokens) sanitized.toolStepTokens = toolStepTokens
   if (activityGroupId) sanitized.activityGroupId = activityGroupId
   if (promptMessageId) sanitized.promptMessageId = promptMessageId
   if (toolKind) sanitized.toolKind = toolKind
