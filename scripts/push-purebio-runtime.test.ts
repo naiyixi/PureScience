@@ -70,8 +70,8 @@ const run = (
 describe('push-purebio-runtime --plan', () => {
   it('names the same channel the installer downloads from and the version the manifest pins', () => {
     const bundle = makeBundle()
-    const { status, fields } = run(['--plan', '--skip-build'], bundle)
-    expect(status).toBe(0)
+    const { status, fields, stderr } = run(['--plan', '--skip-build'], bundle)
+    expect(status, stderr).toBe(0)
     // One channel: the script's PUBLIC is the installer's default base URL, the dest is what nginx serves.
     expect(fields.public).toBe(PUREBIO_RUNTIME_DEFAULT_BASE_URL)
     expect(fields.dest).toBe('/var/www/purescience/downloads/purebio-agent')
@@ -83,14 +83,14 @@ describe('push-purebio-runtime --plan', () => {
   it('refuses a version that is not one safe path segment', () => {
     const bundle = makeBundle({ version: '../evil' })
     const { status, stderr } = run(['--plan', '--skip-build'], bundle)
-    expect(status).toBe(1)
+    expect(status, stderr).toBe(1)
     expect(stderr).toContain('unsafe version')
   })
 
   it('refuses when the entry bytes do not match the manifest', () => {
     const bundle = makeBundle({ sha256: 'a'.repeat(64) })
     const { status, stderr } = run(['--plan', '--skip-build'], bundle)
-    expect(status).toBe(1)
+    expect(status, stderr).toBe(1)
     expect(stderr).toContain('sha256')
   })
 })

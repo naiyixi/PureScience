@@ -120,3 +120,19 @@
 - `builtin-agent-plan.spec.ts` 两条用例在某一轮高负载下曾败在夹具关窗竞态
   （`TypeError: Cannot read properties of undefined (reading '_object')`，`electron-app.ts:876`
   `application.process()` 已 undefined），非断言失败；最终一批已复跑全过（13 passed），但夹具这一竞态本身没修。
+## 8. CI 第一次红：两处钉子（本地漏跑的区域）
+
+`c27ab77a7` 推上去后 `Nightly / build / Verify` 与 `Windows Full Test (8/8)` 红，两处都在「新增 LOCAL
+通道要同步的清单」上，本地只跑了 `src/shared` 与 `src/preload`，漏了 `src/renderer/web`：
+
+1. `src/renderer/web/renderer-argument-shape-characterization.test.ts:239`：本地 Web 可调用面
+   433 → **434**（`settings.uninstallPurebioRuntime`），补注释后 7 passed。全仓 `grep 433` 只有这一处。
+2. `scripts/push-purebio-runtime.test.ts` 在 Windows Git Bash 下 `--plan` 退出 1（macOS 3 passed）：
+   脚本里 `manifest_field` 用了多行 `node -e '…'`，本地字节/sha 用 `wc -c` + `sha256sum/shasum`。
+   改为**单行** `node -e`，字节与 sha256 一律由 node 一次算出（不赌 Git Bash 的 wc/shasum 行为），
+   公网回读校验同样收成单行；测试的 `expect(status, stderr)` 带 stderr 好定位。
+   改完本机真跑 `--plan` 与整条上传（含公网回读校验）均过：`latest.json names v3.2.1 with this sha256`、
+   公网 entry 87256 B sha `48bf8cbe…`。
+3. 本地全量 `npx vitest run`（load ~18）：1628 files / 20234 passed，4 files / 5 failed 全是环境抖动
+   （`global-search-cjk-bench` p95 345ms/891ms > 300ms 预算、`GlobalSearchDialog`、`ZoomablePreview`、
+   `hermes-certification` 真实 ACP 启动），单跑其中 3 files 全过；与 CI 的红色无关。

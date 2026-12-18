@@ -49,14 +49,10 @@ MANIFEST="$BUNDLE_DIR/manifest.json"
 [ -f "$MANIFEST" ] || { echo "error: no bundle manifest at $MANIFEST (run npm run build:purebio-runtime)" >&2; exit 1; }
 
 # Reads one field out of the manifest; fails loudly when the manifest is malformed for publishing.
+# Kept to one line and no shell text tools on purpose: this runs under Git Bash on the Windows CI too,
+# where a multi-line `node -e` argument and wc/shasum output are not worth betting a publish on.
 manifest_field() {
-  node -e '
-    const fs = require("fs")
-    const [file, field] = process.argv.slice(1)
-    const value = JSON.parse(fs.readFileSync(file, "utf8"))[field]
-    if (value === undefined || value === null || value === "") process.exit(1)
-    process.stdout.write(String(value))
-  ' "$MANIFEST" "$1"
+  node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))[process.argv[2]];if(v===undefined||v===null||v==="")process.exit(1);process.stdout.write(String(v))' "$MANIFEST" "$1"
 }
 
 VERSION="$(manifest_field version || true)"
@@ -77,15 +73,13 @@ esac
 
 ENTRY="$BUNDLE_DIR/purebio-agent.cjs"
 [ -f "$ENTRY" ] || { echo "error: no entry at $ENTRY" >&2; exit 1; }
-LOCAL_BYTES="$(wc -c < "$ENTRY" | tr -d ' ')"
+# Bytes and digest together, computed by the one tool every platform here already has to have: node.
+ENTRY_DIGEST="$(node -e 'const fs=require("fs"),c=require("crypto");const b=fs.readFileSync(process.argv[1]);process.stdout.write(b.length+" "+c.createHash("sha256").update(b).digest("hex"))' "$ENTRY")"
+LOCAL_BYTES="${ENTRY_DIGEST%% *}"
+LOCAL_SHA="${ENTRY_DIGEST##* }"
 if [ "$LOCAL_BYTES" != "$BYTES" ]; then
   echo "error: entry is $LOCAL_BYTES B, manifest says $BYTES B" >&2
   exit 1
-fi
-if command -v sha256sum >/dev/null 2>&1; then
-  LOCAL_SHA="$(sha256sum "$ENTRY" | awk '{print $1}')"
-else
-  LOCAL_SHA="$(shasum -a 256 "$ENTRY" | awk '{print $1}')"
 fi
 if [ "$LOCAL_SHA" != "$SHA256" ]; then
   echo "error: entry sha256 $LOCAL_SHA != manifest $SHA256" >&2
@@ -131,26 +125,15 @@ REMOTE_SHA="$(ssh -n -i "$KEY" -o ConnectTimeout=15 "$HOST" \
 # The public check reads what an installer would read: latest.json must name this version and pin this
 # sha256, and the entry fetched from the public URL must hash to it.
 PUBLIC_LATEST="$(curl -sS --noproxy '*' --max-time 20 "$PUBLIC/latest.json" || true)"
-printf '%s' "$PUBLIC_LATEST" | node -e '
-  let raw = ""
-  process.stdin.on("data", (chunk) => (raw += chunk))
-  process.stdin.on("end", () => {
-    let manifest
-    try { manifest = JSON.parse(raw) } catch { process.exit(1) }
-    if (manifest.version !== process.argv[1] || manifest.sha256 !== process.argv[2]) process.exit(1)
-  })
-' "$VERSION" "$SHA256" || { echo "FAIL $PUBLIC/latest.json does not name v$VERSION with sha256 $SHA256" >&2; exit 1; }
+printf '%s' "$PUBLIC_LATEST" | node -e 'let raw="";process.stdin.on("data",(c)=>(raw+=c)).on("end",()=>{let m;try{m=JSON.parse(raw)}catch{process.exit(1)}if(m.version!==process.argv[1]||m.sha256!==process.argv[2])process.exit(1)})' "$VERSION" "$SHA256" || { echo "FAIL $PUBLIC/latest.json does not name v$VERSION with sha256 $SHA256" >&2; exit 1; }
 
 PUBLIC_ENTRY="$(mktemp)"
 trap 'rm -f "$PUBLIC_ENTRY"' EXIT
 curl -fsS --noproxy '*' --max-time 60 -o "$PUBLIC_ENTRY" "$PUBLIC/$VERSION/purebio-agent.cjs" \
   || { echo "FAIL $PUBLIC/$VERSION/purebio-agent.cjs is not fetchable" >&2; exit 1; }
-PUBLIC_BYTES="$(wc -c < "$PUBLIC_ENTRY" | tr -d ' ')"
-if command -v sha256sum >/dev/null 2>&1; then
-  PUBLIC_SHA="$(sha256sum "$PUBLIC_ENTRY" | awk '{print $1}')"
-else
-  PUBLIC_SHA="$(shasum -a 256 "$PUBLIC_ENTRY" | awk '{print $1}')"
-fi
+PUBLIC_DIGEST="$(node -e 'const fs=require("fs"),c=require("crypto");const b=fs.readFileSync(process.argv[1]);process.stdout.write(b.length+" "+c.createHash("sha256").update(b).digest("hex"))' "$PUBLIC_ENTRY")"
+PUBLIC_BYTES="${PUBLIC_DIGEST%% *}"
+PUBLIC_SHA="${PUBLIC_DIGEST##* }"
 [ "$PUBLIC_BYTES" = "$BYTES" ] || { echo "FAIL public entry is $PUBLIC_BYTES B, expected $BYTES B" >&2; exit 1; }
 [ "$PUBLIC_SHA" = "$SHA256" ] || { echo "FAIL public entry sha256 $PUBLIC_SHA != $SHA256" >&2; exit 1; }
 

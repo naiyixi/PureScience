@@ -236,7 +236,9 @@ describe('renderer argument-shape characterization', () => {
     // 430 with the Tools page's chemistry switch (LOCAL): callable on the local Web surface.
     // 431 with the composer's Generate image entry (artifacts.generateImage, LOCAL): callable on the
     // local Web profile, refused before dispatch on the paired remote one.
-    expect(actualPaths).toHaveLength(433)
+    // 434 with removing the downloaded PureBio-agent runtime (settings.uninstallPurebioRuntime, LOCAL):
+    // callable on the local Web profile, refused before dispatch on the paired remote one.
+    expect(actualPaths).toHaveLength(434)
     expect(actualPaths).toEqual(expectedPaths)
   })
 
