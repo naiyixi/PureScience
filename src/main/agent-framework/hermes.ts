@@ -69,10 +69,13 @@ export const hermesFramework: AgentFramework = {
   // No config-dir skill surface the app can provision was measured.
   supportsSkills: false,
 
-  // Neither MCP flag is claimed: the measured initialize result carries no `mcpCapabilities`, so the app's
-  // tools cannot be assumed reachable. Wiring app MCP needs its own reading first.
+  // No mcpCapabilities in the initialize result, but a real session/new reading (2026-12-18, probe over the
+  // installed hermes 1.0.2 ACP server) showed an http streamable MCP server handed over in `mcpServers`
+  // connects with its Authorization header, its tools are listed, and the model calls them: the probe tool
+  // came back as `mcp__editor_probe_http_<hash>__echo_probe` and its result reached the reply. So http is
+  // claimed (the app's local MCP host) and stdio stays unclaimed — no reading for a spawned child yet.
   acceptsStdioMcp: false,
-  acceptsHttpMcp: false,
+  acceptsHttpMcp: true,
 
   supportsLiveEffortChange: false,
 

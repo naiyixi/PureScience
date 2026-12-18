@@ -19,10 +19,10 @@ describe('hermesFramework', () => {
     expect(hermesFramework.id).toBe('hermes')
     expect(hermesFramework.displayName).toBe('Hermes')
     expect(hermesFramework.supportedApiTypes).toEqual(['openai'])
-    // Neither MCP flag is claimed: the measured initialize result carries no mcpCapabilities, so the app's
-    // tools cannot be assumed reachable. docs/evidence/2026-11-24-hermes-acp-handshake.md
+    // http MCP is claimed on the 2026-12-18 sentence/new probe (tool called and its result reached the
+    // reply); stdio stays unclaimed — no reading for a spawned child.
     expect(hermesFramework.acceptsStdioMcp).toBe(false)
-    expect(hermesFramework.acceptsHttpMcp).toBe(false)
+    expect(hermesFramework.acceptsHttpMcp).toBe(true)
     expect(hermesFramework.supportsSkills).toBe(false)
     // No compaction command was measured on this build, so none is claimed.
     expect(hermesFramework.contextCompaction).toEqual({ kind: 'framework-managed' })

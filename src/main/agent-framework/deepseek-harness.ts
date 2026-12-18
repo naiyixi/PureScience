@@ -98,9 +98,14 @@ export const deepSeekHarnessFramework: AgentFramework = {
   // No config-dir skill surface was measured.
   supportsSkills: false,
 
-  // The measured initialize result advertises stdio, sse and http MCP.
+  // The initialize result advertises stdio, sse and http MCP, but its client (0.1.9 client.js) only speaks
+  // the legacy SSE protocol for URL servers and expects `headers` as an object, while the ACP entry hands it
+  // `{type:'http', headers:[{name,value}]}`. A real packaged reading (2026-12-17 logs: all 15 app servers
+  // "SSE error: Non-200 status code (401)") proved the http path never connects, while a stdio MCP server
+  // handed over in session/new does: the probe tool was called and its output reached the reply (2026-12-18
+  // probe). So stdio is the claimed transport; http is refused rather than left to 401 on every server.
   acceptsStdioMcp: true,
-  acceptsHttpMcp: true,
+  acceptsHttpMcp: false,
 
   supportsLiveEffortChange: false,
 

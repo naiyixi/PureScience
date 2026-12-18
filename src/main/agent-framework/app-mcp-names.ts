@@ -220,6 +220,17 @@ const resolveCanonicalMcpToolIdentity = (
     const server = configuredServerFor(reportedServer)
     if (server) return `${server}/${toolParts.join('__')}`
 
+    // Hermes' ACP adapter registers editor-supplied MCP servers under a session-scoped key
+    // (`editor_<server>_<8-hex>` — measured 2026-12-18: `mcp__editor_probe_http_be456093__echo_probe`),
+    // so the server segment carries that prefix and suffix. Strip both only when the middle resolves to a
+    // configured server alias; anything else stays unresolved rather than guessed.
+    if (reportedServer.startsWith('editor_')) {
+      const withoutPrefix = reportedServer.slice('editor_'.length)
+      const stripped = withoutPrefix.replace(/_[0-9a-f]{6,}$/u, '')
+      const editorServer = configuredServerFor(stripped) ?? configuredServerFor(withoutPrefix)
+      if (editorServer) return `${editorServer}/${toolParts.join('__')}`
+    }
+
     // A framework can escape the hyphen inside a server name as its own separator, which splits the
     // server across two segments (`mcp__purescience__notebook__notebook_execute`). Join the first two
     // segments with the hyphen the canonical name uses and look the whole thing up.

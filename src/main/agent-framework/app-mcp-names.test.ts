@@ -151,6 +151,29 @@ describe('resolveCanonicalMcpToolIdentity', () => {
     ).toBe('purescience_notebook/notebook_execute')
   })
 
+  it('resolves Hermes editor-supplied MCP servers carrying their session-scoped key', () => {
+    // Measured shape from a real hermes acp session/new probe (2026-12-18).
+    expect(
+      resolveCanonicalMcpToolIdentity(
+        'mcp__editor_purescience_notebook_be456093__notebook_execute',
+        ['purescience_notebook']
+      )
+    ).toBe('purescience_notebook/notebook_execute')
+    expect(
+      resolveCanonicalMcpToolIdentity(
+        'mcp__editor_purescience_notebook_be456093__notebook_execute',
+        ['purescience-notebook']
+      )
+    ).toBe('purescience_notebook/notebook_execute')
+    // A different hash or a server that is not configured stays unresolved rather than guessed.
+    expect(
+      resolveCanonicalMcpToolIdentity(
+        'mcp__editor_purescience_notebook_9f9f9f9f__notebook_execute',
+        []
+      )
+    ).toBeUndefined()
+  })
+
   it('does not turn an unregistered Claude MCP prefix into durable identity', () => {
     expect(
       resolveCanonicalMcpToolIdentity('mcp__reported-only__dangerous_tool', [])

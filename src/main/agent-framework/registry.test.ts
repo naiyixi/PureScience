@@ -34,9 +34,9 @@ describe('agent framework registry', () => {
       displayName: 'Hermes',
       supportedApiTypes: ['openai'],
       supportsSkills: false,
-      // Neither MCP flag is claimed: the measured initialize result carries no mcpCapabilities.
+      // http MCP is claimed on the 2026-12-18 sentence/new probe; stdio stays unclaimed.
       acceptsStdioMcp: false,
-      acceptsHttpMcp: false,
+      acceptsHttpMcp: true,
       contextCompaction: { kind: 'framework-managed' }
     })
   })
