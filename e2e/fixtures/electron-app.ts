@@ -87,6 +87,23 @@ const settlesWithin = async (promise: Promise<void>, timeoutMs: number): Promise
     )
   })
 
+// The app's process handle sits behind Playwright's in-process dispatcher. Once the application's dispatcher
+// is disposed (the window is closed) asking for it again throws `Cannot read properties of undefined
+// (reading '_object')` deep inside Playwright — seen as an intermittent fixture teardown failure under load.
+// A handle that cannot be read means there is no tree left to reap (a graceful close took it down); a handle
+// that can be read must still be reaped for real.
+const reapElectronTree = async (application: ElectronApplication): Promise<void> => {
+  let child: ReturnType<ElectronApplication['process']> | undefined
+  try {
+    child = application.process()
+  } catch {
+    return
+  }
+  if (!child) return
+  const result = await terminateProcessTree(child)
+  if (!result.reaped) throw new Error('Electron E2E forced close did not reap the process tree.')
+}
+
 const closeElectronApplicationForCleanup = async (
   target: ElectronCleanupTarget,
   { gracefulTimeoutMs, forcedTimeoutMs }: ElectronCleanupOptions
@@ -871,9 +888,7 @@ class ElectronAppHarness implements ElectronApp {
       {
         close: () => application.close(),
         forceClose: async () => {
-          const result = await terminateProcessTree(application.process())
-          if (!result.reaped)
-            throw new Error('Electron E2E forced close did not reap the process tree.')
+          await reapElectronTree(application)
         }
       },
       { gracefulTimeoutMs: 10_000, forcedTimeoutMs: 10_000 }
@@ -890,9 +905,7 @@ class ElectronAppHarness implements ElectronApp {
       {
         close: () => application.close(),
         forceClose: async () => {
-          const result = await terminateProcessTree(application.process())
-          if (!result.reaped)
-            throw new Error('Electron E2E forced close did not reap the process tree.')
+          await reapElectronTree(application)
         }
       },
       { gracefulTimeoutMs: 10_000, forcedTimeoutMs: 10_000 }

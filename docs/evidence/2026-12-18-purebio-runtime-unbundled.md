@@ -157,3 +157,15 @@ expected/actual 两图逐像素比，差异只在设置侧栏导航整体下移 
 截图框外元素零差异。本机 `visual-regression` 该用例对照本地基线 **1 passed (19.3s)**。判定为 CI
 打包通道里导航列表是否被 `scrollIntoViewIfNeeded` 滚动的边际差异（非本轮 UI 改动：General 面板与
 导航项一字未改），交下一轮 CI 观察，不再动基线。
+
+## 10. CI 全绿（`ace8ee5bb`）
+
+修完卡片死区后 Nightly run `50459329304` 对 `ace8ee5bb507efff6f0af626d356b0e2b1dbf0d3` **全绿**：
+`build / Verify`、`Windows full test 1–8/8`、`build / Build {macos-arm64, macos-x64, windows-x64, linux-x64}` 与 `publish` 全部 success。
+`macos-arm64` 的 P0 认证（含 `agent-backend-switching`）与 `visual-regression` 同 job 通过——第 9 节的两处红都已收口，
+截图差异确系那一轮的边际滚动，不是产品回归。
+
+另一笔仅测试夹具的改动（`e2e/fixtures/electron-app.ts`）：强制关窗时 `application.process()` 在 App 已关、
+Playwright in-process dispatcher 已回收后会抛 `Cannot read properties of undefined (reading '_object')`
+（高负载偶发）。改为 `reapElectronTree()`：读不到句柄视为树已收干净，读到才真杀并校验 `reaped`。
+`typecheck:node` rc=0、eslint 0；纯 e2e 夹具，不影响产品代码。
