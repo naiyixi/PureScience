@@ -442,7 +442,7 @@ const writeFakeManagedCodexPair = async (storageRoot: string): Promise<void> => 
   await writeFile(
     adapterEntry,
     [
-      "process.env.PURESCIENCE_E2E_FAKE_AGENT_ROLE = 'codex'",
+      "process.env['PURESCIENCE_E2E_FAKE_AGENT_ROLE'] = 'codex'",
       `await import(${JSON.stringify(pathToFileURL(FAKE_AGENT_PATH).href)})`,
       '',
       pinnedStandIns,
