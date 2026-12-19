@@ -118,7 +118,7 @@ export const codeBuddyFramework: AgentFramework = {
     // npm-installed CodeBuddy is
     // a `.cmd`/`.bat` shim that Node cannot launch without a shell, so those go through the shell with
     // the path quoted; a native `.exe`/Unix binary spawns directly.
-    const needsShell = process.platform === 'win32' && /\\.(cmd|bat)$/i.test(input.executablePath)
+    const needsShell = needsShellShim(input.executablePath)
 
     return spawn(
       needsShell ? `"${input.executablePath}"` : input.executablePath,
@@ -255,3 +255,12 @@ export const codeBuddyFramework: AgentFramework = {
     })
   }
 }
+
+// 判据必须对路径做「以 .cmd/.bat 结尾」的匹配：Node 在 Windows 上不能直接 launch 这两种 shim
+// （必须 shell），而 `.exe`/Unix 二进制直接 spawn。把这一条抽成可测的纯函数 —— 正则曾经写成
+// `/\\.(cmd|bat)$/i`（多一层转义，匹配字面反斜杠），Windows 车道因此拿不到 shell，P0 的
+// CodeBuddy 回合一直等不到回复。
+export const needsShellShim = (
+  executablePath: string,
+  platform: NodeJS.Platform = process.platform
+): boolean => platform === 'win32' && /\.(cmd|bat)$/i.test(executablePath)

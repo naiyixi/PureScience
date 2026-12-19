@@ -114,5 +114,15 @@ describe('codeBuddyFramework', () => {
     expect(setup.promptPrefix).toContain('append one')
     expect(setup.promptPrefix).toContain('remind me')
   })
+})
 
+describe('needsShellShim', () => {
+  it('treats .cmd and .bat shims on Windows as needing a shell, and nothing else', async () => {
+    const { needsShellShim } = await import('./codebuddy')
+    expect(needsShellShim('C:\\Users\\x\\codebuddy.cmd', 'win32')).toBe(true)
+    expect(needsShellShim('C:\\Users\\x\\codebuddy.BAT', 'win32')).toBe(true)
+    expect(needsShellShim('C:\\Users\\x\\codebuddy.exe', 'win32')).toBe(false)
+    expect(needsShellShim('/usr/local/bin/codebuddy', 'darwin')).toBe(false)
+    expect(needsShellShim('/usr/local/bin/codebuddy.cmd', 'linux')).toBe(false)
+  })
 })
