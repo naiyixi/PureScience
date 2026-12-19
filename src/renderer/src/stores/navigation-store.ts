@@ -159,6 +159,9 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
   // Opens a specific session inside its project's workspace.
   openSession: (projectId, sessionId, origin) => {
     if (!isActiveSession(projectId, sessionId)) return
+    // 切会话读同一张表：会话里消息多时卡不卡，只有「点下去到两帧画完」这段能回答（见
+    // lib/perf/switch-timing）。被拒绝的目标在上面就返回了，不会留下未结算的假样本。
+    const settle = beginSwitch('session', sessionId)
     useSessionStore.getState().selectSession(sessionId)
 
     if (origin === 'user') recordLastOpenedProject(projectId)
@@ -166,6 +169,7 @@ export const useNavigationStore = create<NavigationStore>((set) => ({
     set((state) =>
       navigationState(state, origin, { view: 'workspace', activeProjectId: projectId })
     )
+    settle()
   },
 
   // Resolves the session's project from the session store, then navigates exactly like

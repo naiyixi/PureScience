@@ -9,6 +9,7 @@ import { recordLastOpenedProject } from '@/lib/last-opened-project'
 import { createInitialProjectState, useProjectStore } from './project-store'
 import { createInitialSessionState, useSessionStore } from './session-store'
 import { useNavigationStore } from './navigation-store'
+import { clearSwitchSamples, readSwitchSamples } from '@/lib/perf/switch-timing'
 
 vi.mock('@/lib/last-opened-project', () => ({
   recordLastOpenedProject: vi.fn(),
@@ -113,6 +114,28 @@ describe('navigation store', () => {
     expect(useNavigationStore.getState().view).toBe('workspace')
     expect(useNavigationStore.getState().activeProjectId).toBe('project-b')
     expect(useSessionStore.getState().selectedSessionId).toBe('b')
+  })
+
+  it('records a settled session-switch sample for the session that was opened', () => {
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0)
+      return 0
+    })
+    clearSwitchSamples()
+    useSessionStore
+      .getState()
+      .hydrateSessions(
+        [
+          createSession({ id: 'a', projectId: 'project-a', updatedAt: 99 }),
+          createSession({ id: 'b', projectId: 'project-b', updatedAt: 1 })
+        ],
+        { version: SESSION_MANIFEST_VERSION }
+      )
+
+    useNavigationStore.getState().openSession('project-b', 'b', 'user')
+
+    expect(readSwitchSamples('session').map((sample) => sample.targetId)).toEqual(['b'])
+    vi.unstubAllGlobals()
   })
 
   it('rejects archived or mismatched Session destinations', () => {
