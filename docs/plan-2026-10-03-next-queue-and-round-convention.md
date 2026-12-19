@@ -1,3 +1,73 @@
+## 四百四十五、本轮追加（执行器，2026-12-19 17:0x–）—— N10 互切矩阵最后一格 Claude Code 取齐，N10 由「部分」上移到「已验收」（27/9/0）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214`（detached HEAD，原基 `103b90991`，领先 `origin/main` 七笔）：工作区 3 个改动 + 2 个未跟踪是上一趟空档（13:28–13:50 的 run 被掐断前）写好的 N10 Claude Code 夹具与 spec（门禁 / 文档 / 提交未做）；本轮接着收口。
+- 主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep`、`5eefd84eb` + 改动）**一字节没碰**。
+- 防重做核对：`git log --oneline 103b90991..origin/main` 只有会话 12-19 15:15 的一笔 `ace8ee5bb`（purebio 卡片中段死区修复，只动
+  `src/renderer/src/pages/settings/PureBioRuntimeControl.tsx` 与它的渲染用例 + 证据档），与本轮不相交；台账 N10 的 gap 仍写
+  「只剩 Claude Code 一格（`claude-agent-acp` 打包模块入口，需假启动链夹具）」⇒ 取这一格。
+- 队列核对：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；推送仍待用户（见 §四①）。
+
+### 一 缺口与判定
+
+1. **Claude Code 既不是 PATH 二进制也不是托管对**：PATH 上的 `claude` 只是原生 CLI（`detectClaude` 只读 `--version`），
+   应用 spawn 的是打包在 node_modules 里的 JS 入口 `@agentclientprotocol/claude-agent-acp/dist/index.js`（Electron-as-Node），
+   由 `resolveClaudeAgentAcpEntry()` 用 Node 模块解析拿到。
+2. **判定（低风险路径）**：加一条只在 E2E 打开的接缝 `PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY`
+   （与 `PURESCIENCE_E2E_STORAGE_ROOT` 同形：正常启动永远不设；设了必须是绝对路径，相对路径抛错；未设时走原 `nodeRequire.resolve`，行为不变）。
+   夹具在 opt-in `PURESCIENCE_E2E_FAKE_CLAUDE=1` 时写一个只答 `--version` 的 `claude` 桩（`2.1.0 (Claude Code)`）并把接缝指向
+   `e2e/fixtures/fake-claude-agent-acp.mjs`（置角色 `claude-code` → 导入共享 ACP 夹具，协议面全由真窗口里的应用自己走）。
+3. Claude Code 只吃 Anthropic 端点（`supportedApiTypes: ['anthropic']`）⇒ spec 里先经应用自己的 `settings.upsertProvider` /
+   `setActiveProvider` 建 Anthropic 端点提供方并激活，切回 OpenCode 前恢复原来的 OpenAI 提供方。
+
+### 二 交付（隔离树，一笔提交）
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/main/acp/agent-process.ts` | `resolveClaudeAgentAcpEntry()` 认 `PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY`（绝对路径校验；未设时逐字节不变） |
+| `src/main/acp/agent-process.test.ts` | 新增 3 例：未设接缝仍解析打包模块 / 绝对路径接缝被采用且 spawn argv 首项就是它 / 相对路径接缝被拒 |
+| `e2e/fixtures/fake-claude-agent-acp.mjs`（新） | 置 `PURESCIENCE_E2E_FAKE_AGENT_ROLE=claude-code` 后 `await import('./fake-opencode.mjs')` |
+| `e2e/fixtures/electron-app.ts` | opt-in `PURESCIENCE_E2E_FAKE_CLAUDE=1`：`launchEnvironment` 设接缝；`writeFakeAgentLauncher` 写 `claude` 桩 |
+| `e2e/certification/agent-backend-switching-claude-code.spec.ts`（新） | 真窗口：OpenCode 基线 → Anthropic 端点提供方 → Settings→Agent `Re-detect` → 选 `Use Claude Agent` 并确认 → Claude Code 回合 → 切回 OpenCode → 三段会话 `agentFrameworkId` 对账；Windows 跳过（具名） |
+| `docs/evidence/2026-12-19-agent-backend-switching-claude-code.md`（新） | 缺口、接缝与夹具设计、两次红的定因、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N10 → verified（gap null、evidence 增新 spec + 新证据档、repro 增 Claude Code 一条 `window`）；合计 26/10/0 → **27/9/0**；N10 行从 §3 移到 §2；§1 两行注记与 §5 第 1 条同步 |
+| `docs/known-limitations.{json,md}` / `CHANGELOG.md` | N10 移出复核台账（已验收项不得继续以限制出现）：复核行从 CHANGELOG v3.2.1 块删去，范围/合计句 10→9 条、1 未变·9 收窄 → 1 未变·8 收窄，并入已验收的清单加 N10 |
+
+### 三 读数（本机现取，隔离树，基 `origin/main = ace8ee5bb`）
+
+| 环 | 读数 |
+| --- | --- |
+| 真窗口 `npx playwright test e2e/certification/agent-backend-switching-claude-code.spec.ts --workers=1 --reporter=line` | **1 passed (45.8s)**（旧基 `103b90991`）；rebase 到 `ace8ee5bb` 并重建后 **1 passed (38.8s)**；`[backend-switch-claude] matrix: {"opencodeBaseline":["opencode"],"claude":["claude-code"],"opencodeAgain":["opencode"]}` |
+| 应用日志 | 三次 `[acp] agent backend resolved { framework: … }` = `opencode` → `claude-code` → `opencode`；假 ACP 夹具日志 `framework role: claude-code` 4 行（pid 56720 / 60587） |
+| 既有 `agent-backend-switching.spec.ts --workers=1`（新基复跑） | **1 passed (51.0s)**，矩阵 `opencode / codebuddy / builtin / opencode` 无回归 |
+| `agent-backend-switching-codex.spec.ts --workers=1`（新基复跑） | **1 passed (43.9s)** |
+| `npx vitest run src/main/acp/agent-process.test.ts` | **13 passed**（含新增 3 例） |
+| `npx eslint --no-cache` 五个改动文件 | 0 problem |
+| 双 `tsc --noEmit --composite false`（8 GB 堆） | exit 0 / exit 0 |
+| `node scripts/ci/known-limitations.mjs --version 3.2.1` | EXIT=0（`1 未变 · 8 收窄 · 0 已修`） |
+| `npx vitest run scripts/ci/capability-ledger.test.ts scripts/ci/known-limitations.test.ts` | **2 files / 28 passed**（13.4s） |
+| `node scripts/ci/capability-ledger-repros.mjs --id N10` | EXIT=0（1 offline ok；2 window skipped） |
+| `bash scripts/pre-push-checks.sh` | EXIT=0（38 文件，1 prettier warning 在前几笔碰过的文档） |
+
+#### 两次红（定因，均非产品缺陷）
+
+1. **spec 首跑红**：`getByRole('radio', { name: 'Use Claude Code' })` 找不到 —— 真窗口里卡片的可访问名是 **`Use Claude Agent`**
+   （i18n `settings.agentClaudeName`，不是框架 `displayName`）。改 locator 后 1 passed。
+2. **既有 `agent-backend-switching.spec.ts` 在旧基上红**（`Use PureBio-agent` 点不亮）：旧基 `103b90991` 没有会话 15:15 的
+   `ace8ee5bb`（purebio 卡片中段死区修复），与本轮无关；rebase 到 `ace8ee5bb` 重建后 1 passed (51.0s)。
+
+### 四 边界与下一轮第一步
+
+1. **推送仍待用户**（`approvals.cron_mode: deny` 拦 push，未绕路）：隔离树已 rebase 到 `origin/main = ace8ee5bb`，领先 **8 笔**，
+   你推一次：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`，随后按新 40 位 SHA 读 Nightly + Windows Full Test 双绿。
+2. **夹具替身 ≠ 真 Claude Code**：本格证明后端选择 / 打包入口解析（接缝）/ ACP spawn / 回合 / 落盘归属这条链在真窗口连通，
+   未调真 `claude` 或任何模型；真 Claude Code 工具面读数在 `docs/evidence/2026-12-16-agent-tool-surface-matrix.md`。
+3. **Windows 跳过**（假 `claude` 桩是 shell 脚本）：具名在 spec 的 `test.skip` 与证据档；CI Windows 车道不跑这条。
+4. **矩阵是最小覆盖**：每个后端各一次切入/切出、基线统一 OpenCode；两两之间（Codex ↔ Claude Code 等）未单独成 spec。
+5. **N10 翻 ✅ 后，复核台账剩 9 条**（1 未变 · 8 收窄 · 0 已修）；下一个候选：N35 开关粒度按项目/按会话（主检出在制，勿碰）/
+   `(unattributed)` 汇总行真窗口读数（同属假启动链夹具，现在 Claude Code 夹具已在，可直接给模型表取真窗口读数）/ 会话在制落定后看 settings 侧候选。
+
 ## 四百四十四、本轮追加（执行器，2026-12-18 19:0x–）—— N10 互切矩阵补上 Codex 一格（应用托管的 codex-managed 一对，真窗口 1 passed 26.6s）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

@@ -23,6 +23,7 @@ import { seedPureBioRuntime } from './purebio-runtime-seed'
 
 const APP_ROOT = resolve(process.cwd())
 const FAKE_AGENT_PATH = resolve(APP_ROOT, 'e2e', 'fixtures', 'fake-opencode.mjs')
+const FAKE_CLAUDE_ACP_PATH = resolve(APP_ROOT, 'e2e', 'fixtures', 'fake-claude-agent-acp.mjs')
 const FAKE_REMOTEIT_PATH = resolve(APP_ROOT, 'e2e', 'fixtures', 'fake-remoteit.cjs')
 // The app's own stdout/stderr, kept OUTSIDE the per-test root: a start-up death used to leave nothing but
 // a "Starting PureScience…" snapshot, because this output was dropped and the isolated root is removed
@@ -249,6 +250,13 @@ const launchEnvironment = (
   // derives its data root from HOME, so a certification spec reads and writes the developer's real
   // ~/PureScience-DEV and can fail on one machine while passing on CI. Set it for every run.
   environment.PURESCIENCE_E2E_STORAGE_ROOT = storageRoot
+  // Claude Code's ACP entry lives inside node_modules rather than on PATH or under the storage root.
+  // Opt-in (PURESCIENCE_E2E_FAKE_CLAUDE=1): the app is pointed at the fixture server instead (the
+  // launcher writes a `claude` stub for detection too), so the window still drives the real backend
+  // resolution and ACP runtime against a real ACP server.
+  if (environment.PURESCIENCE_E2E_FAKE_CLAUDE === '1') {
+    environment.PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY = FAKE_CLAUDE_ACP_PATH
+  }
   // Where the fake agent writes its own transcript (what it was asked, what it answered). Inside the run's
   // test-results directory so CI's failure artifact carries it: a packaged-app stall is currently
   // indistinguishable between "the prompt never arrived" and "the answer never came back".
@@ -363,6 +371,20 @@ const writeFakeAgentLauncher = async (binRoot: string): Promise<void> => {
       'utf8'
     )
     await chmod(launcher, 0o755)
+  }
+
+  // Claude Code's ACP entry is a packaged module, not a PATH binary: the seam in agent-process.ts
+  // swaps the entry for the fixture server (see FAKE_CLAUDE_ACP_PATH). Detection still probes a
+  // `claude` binary on PATH for its version, so opt-in (PURESCIENCE_E2E_FAKE_CLAUDE=1) writes a stub
+  // that answers `--version` and nothing else.
+  if (process.env.PURESCIENCE_E2E_FAKE_CLAUDE === '1') {
+    const claude = join(binRoot, 'claude')
+    await writeFile(
+      claude,
+      '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "2.1.0 (Claude Code)"; exit 0; fi\nexit 1\n',
+      'utf8'
+    )
+    await chmod(claude, 0o755)
   }
 }
 

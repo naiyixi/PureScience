@@ -31,11 +31,10 @@
 
 ### 已知限制复核（v3.2.1 · 2026-12-16）
 
-> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 10 条未验收项（原 11 条：N24 于 12-16 取齐 P15 判据读数后移出，见 `docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md`），逐条见 `docs/known-limitations.json`。
-> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark、N6 最小工具集、N24 会话虚拟化已并入已验收，随复核改台账）；1 条未变、9 条收窄。
+> 复核于 2026-12-16，针对 v3.2.0 之后的 main。范围 = 能力台账里全部 9 条未验收项（原 11 条：N24 于 12-16 取齐 P15 判据读数后移出，见 `docs/evidence/2026-12-16-p15-chunk-eval-quiet-window.md`；N10 于 12-19 取齐外部后端互切矩阵的最后一格后移出，见 `docs/evidence/2026-12-19-agent-backend-switching-claude-code.md`），逐条见 `docs/known-limitations.json`。
+> 本版没有把任何一条限制判成「已修」（N31 中文临床 benchmark、N6 最小工具集、N24 会话虚拟化、N10 灰度开关已并入已验收，随复核改台账）；1 条未变、8 条收窄。
 
 - N8：收窄 —— 本版：三档权限门在生产路径生效并有真窗口读数（ask 档 write 上卡、Deny 后文件不存在且模型收到具名理由、Approve 后 28 字节落盘、read 不问）；内置回合接上同一条 Session Plan（`generate_plan` / `update_step_status`，`builtin-agent-plan.spec.ts` 10 passed / 2.9 m：批准、拒绝、打字反馈提修订、修订被批准、修订再被拒绝、blocked/skipped 收尾、终态重复记账），并修掉「被拒绝的回合结束后发送键锁死」的快照竞态（`runtime.ts` 的 `emitState` 移到 `release` 之后；批准前先 `flushSessionPersistence`）；仍未覆盖：只有 macOS 读数。12-18：无生产调用方、无 UI 的工具调用级计划板 `PlanReviewBoard` 已退役（`src/main/agent-runtime/plan-review.ts` 与单测删除、`index.ts` 去掉导出，守卫 repro 0 命中），计划表面只有 Session Plan 一套。
-- N10：收窄 —— 本版：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量的读数仍在（`builtin-agent-usage.spec.ts`）；12-18：外部后端互切矩阵补上 Codex 一格 —— 真窗口 `agent-backend-switching-codex.spec.ts` 1 passed (26.6s)：OpenCode 基线 → Settings→Agent `Re-detect` → `Use Codex` 确认 → Codex 回合 → 切回 OpenCode，三段会话 `agentFrameworkId` = `opencode` / `codex` / `opencode`（Codex 走应用托管的 codex-managed 一对，夹具替身，Windows 跳过，未调真 Codex CLI 或模型）；既有的 OpenCode ↔ CodeBuddy ↔ builtin 矩阵复跑 1 passed (29.1s)，无回归；仍缺：Claude Code 一格（`claude-agent-acp` 打包模块入口，需假启动链夹具）。
 - N16：收窄 —— 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。
 - N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— 本版没有动它：Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`）；`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。

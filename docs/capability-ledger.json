@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 26,
-    "partial": 10,
+    "verified": 27,
+    "partial": 9,
     "missing": 0
   },
   "items": [
@@ -275,15 +275,17 @@
     {
       "id": "N10",
       "title": "灰度开关（默认关、可与外部后端互切）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P1",
       "evidence": [
         "path:src/shared/builtin-agent.ts",
         "path:e2e/certification/builtin-agent-usage.spec.ts",
         "path:e2e/certification/agent-backend-switching-codex.spec.ts",
-        "path:docs/evidence/2026-12-18-agent-backend-switching-codex.md"
+        "path:docs/evidence/2026-12-18-agent-backend-switching-codex.md",
+        "path:e2e/certification/agent-backend-switching-claude-code.spec.ts",
+        "path:docs/evidence/2026-12-19-agent-backend-switching-claude-code.md"
       ],
-      "gap": "「默认关」成立；开关打开后的窗口路径已有读数（`builtin-agent-usage.spec.ts`：`setBuiltinAgent(100%)` 后真窗口跑完一回合并读出用量）；外部后端互切矩阵已取 OpenCode ↔ CodeBuddy ↔ 内置（`agent-backend-switching.spec.ts`）与 OpenCode ↔ Codex（`agent-backend-switching-codex.spec.ts` 1 passed，夹具替身、Windows 跳过）；只剩 Claude Code 一格（`claude-agent-acp` 打包模块入口，需假启动链夹具）",
+      "gap": null,
       "repro": [
         {
           "cmd": "grep -n \"DEFAULT_BUILTIN_AGENT\" src/shared/builtin-agent.ts",
@@ -294,6 +296,12 @@
           "kind": "window",
           "expect": "1 passed",
           "note": "真窗口（N10 矩阵 Codex 一格，2026-12-18）：OpenCode 基线 → Settings→Agent 点 Re-detect → 选 Use Codex 并确认 → Codex 回合 → 切回 OpenCode，三段会话 agentFrameworkId = opencode / codex / opencode；夹具替身写在本用例自己的存储根（PURESCIENCE_E2E_FAKE_CODEX=1），未调真 Codex CLI 或模型，Windows 跳过；见 docs/evidence/2026-12-18-agent-backend-switching-codex.md"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/agent-backend-switching-claude-code.spec.ts --workers=1 --reporter=line",
+          "kind": "window",
+          "expect": "1 passed",
+          "note": "真窗口（N10 矩阵 Claude Code 一格，2026-12-19）：OpenCode 基线 → 切 Anthropic 端点提供方 → Settings→Agent 点 Re-detect → 选 Use Claude Agent 并确认 → Claude Code 回合 → 切回 OpenCode，三段会话 agentFrameworkId = opencode / claude-code / opencode；接缝 PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY 把打包入口指向假 claude-agent-acp（角色 claude-code），假 claude 桩只答 --version（PURESCIENCE_E2E_FAKE_CLAUDE=1），未调真 Claude Code 或模型，Windows 跳过；见 docs/evidence/2026-12-19-agent-backend-switching-claude-code.md"
         }
       ]
     },

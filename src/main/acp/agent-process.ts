@@ -1,6 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { isAbsolute } from 'node:path'
 
 import { createLogger } from '../logger'
 import { allowImplicitEgressHost, applyEgressToChildEnv } from '../net/egress-runtime'
@@ -12,8 +13,19 @@ const log = createLogger('agent')
 
 // Resolves the packaged Claude ACP agent entry through Node's module resolver. This is a JS entry
 // executed by Electron-as-Node, not the native claude binary, so it stays bundled with the app.
-const resolveClaudeAgentAcpEntry = (): string =>
-  nodeRequire.resolve('@agentclientprotocol/claude-agent-acp/dist/index.js')
+// The isolated E2E root can point the entry at a local ACP server instead (the same kind of seam as
+// PURESCIENCE_E2E_STORAGE_ROOT): unset in every normal launch, and the value must be absolute so a
+// relative path can never silently resolve against the process cwd.
+const resolveClaudeAgentAcpEntry = (): string => {
+  const override = process.env.PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY?.trim()
+  if (override) {
+    if (!isAbsolute(override)) {
+      throw new Error('PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY must be an absolute path.')
+    }
+    return override
+  }
+  return nodeRequire.resolve('@agentclientprotocol/claude-agent-acp/dist/index.js')
+}
 
 // Converts Electron's asar virtual path to the real unpacked location for executable files.
 const toUnpackedAsarPath = (filePath: string): string =>

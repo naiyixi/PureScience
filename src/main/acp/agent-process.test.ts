@@ -18,7 +18,12 @@ vi.mock('../logger', () => ({
   createLogger: () => ({ info: mocks.info, warn: mocks.warn, error: mocks.error })
 }))
 
-import { buildAgentSpawnEnv, spawnClaudeAgentAcp, toUnpackedAsarPath } from './agent-process'
+import {
+  buildAgentSpawnEnv,
+  resolveClaudeAgentAcpEntry,
+  spawnClaudeAgentAcp,
+  toUnpackedAsarPath
+} from './agent-process'
 
 const originalDebugAgent = process.env.PURESCIENCE_DEBUG_AGENT
 
@@ -61,6 +66,35 @@ describe('ACP agent process packaging paths', () => {
         '/home/dev/project/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'
       )
     ).toBe('/home/dev/project/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude')
+  })
+})
+
+describe('resolveClaudeAgentAcpEntry', () => {
+  it('resolves the packaged claude-agent-acp module when no E2E entry is configured', () => {
+    vi.stubEnv('PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY', '')
+    expect(resolveClaudeAgentAcpEntry()).toMatch(/claude-agent-acp[\\/]dist[\\/]index\.js$/)
+    vi.unstubAllEnvs()
+  })
+
+  it('uses an absolute E2E entry override and spawns it through Electron-as-Node', () => {
+    vi.stubEnv('PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY', '/tmp/fake-claude-agent-acp.mjs')
+    mocks.spawn.mockReturnValue({ on: vi.fn() })
+
+    expect(resolveClaudeAgentAcpEntry()).toBe('/tmp/fake-claude-agent-acp.mjs')
+    spawnClaudeAgentAcp({
+      executablePath: '/bin/claude',
+      envOverrides: { CLAUDE_CONFIG_DIR: '/provider/config' }
+    })
+    expect(mocks.spawn.mock.calls[0]?.[1]).toEqual(['/tmp/fake-claude-agent-acp.mjs'])
+    vi.unstubAllEnvs()
+  })
+
+  it('rejects a relative E2E entry override instead of resolving it against the cwd', () => {
+    vi.stubEnv('PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY', 'e2e/fixtures/fake-claude-agent-acp.mjs')
+    expect(() => resolveClaudeAgentAcpEntry()).toThrow(
+      'PURESCIENCE_E2E_CLAUDE_AGENT_ACP_ENTRY must be an absolute path.'
+    )
+    vi.unstubAllEnvs()
   })
 })
 
