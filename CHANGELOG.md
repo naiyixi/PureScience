@@ -1,5 +1,33 @@
 # PureScience 更新日记
 
+## v3.2.2 — 2026-12-19
+
+> 波 C「工作台面」的发版。这一版回答的问题是：**每天坐在这张桌子前干活，桌子和账本靠不靠得住**。
+
+### 这一版里真跑出来的
+
+- **PureBio-agent 运行时可下载、不内置**（`d23a80e82` → `ace8ee5bb`）：自包含 CJS + manifest（sha256 校验）打上发布通道，设置 → Agent 的内置卡「下载」键真跑通（真窗口 `purebio-runtime-download-ui.spec.ts`），安装态回读真跑通；不内置后安装包不带 `purebio-agent.cjs`，卡片中段死区修掉。
+- **外部后端互切矩阵补满**（N10 转 ✅，`d9772bee0`、`5ab69105c`、`81c05978b`）：Codex、Claude Code 各一格真窗口读数，加 OpenCode → CodeBuddy → 内置 → OpenCode 三家真窗口；台账 27 verified / 9 partial / 0 missing。
+- **Hermes / DeepSeek Harness 真窗口会话有读数**（`660832520`、`f05ebcde2`）：MCP 传输按各自接受的通道走（Hermes 走 http、DeepSeek Harness 走 stdio），真模型回合里模型调 `notebook_execute` 跑 `print(1 + 1)`：笔记本出现、cell 有输出 `2`、执行记录归属对应后端（`real-framework-notebook.spec.ts` 2 passed 5.9m）。
+- **工具维度记账收口**（N36，`114b75ffd` … `772053db1`）：每工具 token 归属、三张表 CSV 导出、30 天逐日调用柱、趋势柱随期间联动、`(unattributed)` 汇总行（真窗口读数 1200/340/1540 对账）。
+- **图像版本**（N22，`f60bdf5ca`、`6d902c8d6`）：显式「生成图片」入口 + 真实服务读数（Zhipu cogview-3-flash，真窗口 1 passed 40.5s），版本并排对比进预览面板。
+- **化学相似度三种度量**（N35，`476d01262`）：Tanimoto / Dice / Cosine + MACCS 指纹可选。
+- **计划表面只有一套**（N8，`ea978a559`）：从未接线的工具调用级计划板 `PlanReviewBoard` 退役；Session Plan 是唯一计划表面。
+- **切项目 / 切会话读数**（`8f99407aa`）：30 轮带 36 个工具组的会话里切项目 p50 28.6 ms / p95 32.9 ms（n=9），切会话 p50 28.8 ms / p95 55.4 ms（n=8）；打点扩到 `openSession`。
+- 其它：`8a24066d2` Windows 闸门修（合并转写等流结束）、chunk 求值 282–290 ms @ load 2.13（N24 已验收）、启动闭包预算重设 17,810,777 B、`b57e580dd` 关窗进程句柄竞态修。
+
+### 已知限制复核（v3.2.2 · 2026-12-19）
+
+- N8：未变 —— 本版没有动它（`ea978a559` 退役计划板后计划表面只有 Session Plan 一套，`grep -rn PlanReviewBoard` 0 命中）；`builtin-agent-plan.spec.ts` 10 passed、三档权限门读数在 `builtin-agent-permission.spec.ts`；限制文本仍然成立：只有 macOS 真窗口读数。
+- N16：未变 —— 本版没有动它：分级落盘在版本旁的 `reproduction-grade.json`、同版本多次检查保留 history（上限 20 条），真窗口重启后读回（`artifact-reproduction-grade.spec.ts`）；R3 仍被 `no-third-party-attestation` 挡死。
+- N22：未变 —— 本版没有动它：回退上限仍是 8 MB（`readVersionContent` 以 `too-large` 具名拒绝）；显式出图入口与 Zhipu cogview-3-flash 真窗口读数（40.5s、`zhipu_probe.jpg` 32,443 B）仍在，并排对比在 `PreviewFileSurface`。
+- N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray；Ray 真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded 读数在；K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
+- N28：未变 —— 本版没有动它：「方案」整份 16 章读数（9629 B、66/66 占位、`profile=full`）与三份模板前四章读数（21/21、24/24、20/20，3 passed 1.4m，`275651fe3`）在；三份模板全文（12/14/12 章）仍无成稿，整份 16 章用例 300 秒偶发不落文件未定性。
+- N30：未变 —— 本版没有动它：x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数在；仍缺整机真断网安装与内网升级（更高版本签名包）。
+- N32：未变 —— 本版没有动它：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。
+- N35：未变 —— 本版没有动它：化学相似度从一种口径扩到三种（Tanimoto / Dice / Cosine）+ MACCS 可选（`476d01262` 真进程 roundtrip）；HTTP 传输仍只有 parity 级证据（真窗口走 stdio），开关仍整机粒度（没有按项目/按会话关）。
+- N36：未变 —— 本版没有动它：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`，提案步所报总计 ÷ 该步调用数）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。
+
 ## v3.2.1 — 2026-12-15
 
 > 波 B「记录可验证收口」的发版。这一版回答的问题是：**一份记录拿给别人，对方能不能不看你的机器就验出真假**。
