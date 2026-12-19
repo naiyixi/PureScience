@@ -565,7 +565,11 @@ function TokenUsagePanel({
                 {t('settings.usageByModelDesc')}
               </p>
             </div>
-            {modelBreakdown.models.length > 0 ? (
+            {/* The file carries the same rows the section shows: attributed models plus the
+                `(unattributed)` summary line. A period whose turns all lack a model name has no
+                table rows but still has one line to write — gating on the table rows alone hid the
+                only export a backend without model names can offer. */}
+            {modelBreakdown.models.length > 0 || modelBreakdown.unattributed.turns > 0 ? (
               <Button
                 type="button"
                 variant="outline"

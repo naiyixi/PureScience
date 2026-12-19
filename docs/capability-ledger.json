@@ -920,6 +920,7 @@
       "status": "partial",
       "plan": "P22",
       "evidence": [
+        "path:docs/evidence/2026-12-19-token-usage-unattributed-row.md",
         "path:docs/evidence/2026-12-18-model-csv-unattributed-summary.md",
         "path:docs/evidence/2026-12-18-tool-usage-token-attribution.md",
         "path:docs/evidence/2026-12-12-tool-usage-accounting.md",
@@ -932,7 +933,7 @@
         "path:docs/evidence/2026-12-17-tool-usage-trend-follows-period.md",
         "path:docs/evidence/2026-12-18-token-usage-exports-real-window.md"
       ],
-      "gap": "只覆盖活动已进入会话图的回合，老会话与不落活动的后端不进表；token 列为提案步所报总计 ÷ 该步调用数的归属值（供应商只按步报总量，无逐调用计量；无步报告打 `—`，不写 0）；模型表 CSV 末尾的 `(unattributed)` 汇总行携带未归属回合的整份拆分（turns/input/cache/output/total；无未归属回合时不写该行，token 合计与期间合计对账）",
+      "gap": "只覆盖活动已进入会话图的回合，老会话与不落活动的后端不进表；token 列为提案步所报总计 ÷ 该步调用数的归属值（供应商只按步报总量，无逐调用计量；无步报告打 `—`，不写 0）；模型表 CSV 末尾的 `(unattributed)` 汇总行携带未归属回合的整份拆分（turns/input/cache/output/total；无未归属回合时不写该行，token 合计与期间合计对账；真窗口读数 2026-12-19：假 claude-agent-acp 后端报 1200/340 且不带模型名 → 模型表空 + 脚注 + 导出唯一行 `(unattributed),,1,1200,0,340,1540`，与每日活动当日 total 对账；同轮修导出按钮判据 `models.length > 0 || unattributed.turns > 0`——此前期间只有未归属回合时唯一的行导不出去）",
       "repro": [
         {
           "cmd": "npx vitest run src/renderer/src/pages/settings/tool-usage-analytics.test.ts",
@@ -945,6 +946,12 @@
           "kind": "manual",
           "expect": "Tests\\s+9 passed",
           "note": "台账离线复跑器不跑它：在 vitest 里再起 vitest 会被 runner 截断日志并把 60s 超时算成红"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/token-usage-unattributed-row.spec.ts --workers=1 --reporter=line",
+          "kind": "window",
+          "expect": "1 passed",
+          "note": "真窗口（N36 `(unattributed)` 汇总行，2026-12-19）：切到 Claude Code（假 claude 桩 + 假 claude-agent-acp 入口接缝，PURESCIENCE_E2E_PROMPT_USAGE=1200,340）→ 一个不带模型名的用量回合 → Settings → Token usage 模型表为空 + 脚注 1,540 → 导出模型表 `(unattributed),,1,1200,0,340,1540`（Saved 1 rows），与每日活动当日 total_tokens=1540 对账；未调真 Claude Code 或模型，Windows 跳过；见 docs/evidence/2026-12-19-token-usage-unattributed-row.md"
         }
       ]
     }

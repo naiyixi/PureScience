@@ -1,3 +1,55 @@
+## 四百四十六、本轮追加（执行器，2026-12-19 19:1x–）—— `(unattributed)` 汇总行取真窗口读数，顺带修掉「只有未归属回合时导出按钮不出现」
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮隔离树 `/tmp/ps-exec-1214`（detached HEAD，`5ab69105c`，八笔在 `ace8ee5bb` 上）：工作区干净。`git fetch` 见 `origin/main` 已前进到
+  `b57e580dd`（会话 15:24「关窗时进程句柄失效不再当作未杀干净（fixture 竞态）」，动 `e2e/fixtures/electron-app.ts` + 一份证据档）⇒ 本地
+  `git rebase origin/main` 八笔全部干净落地（新 HEAD `5ab69105c` 一带，无冲突）。
+- 主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep`、`5eefd84eb` + 139 改动）**一字节没碰**。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞 ⇒ 取上一节 §四⑤ 与记事本 `round-next` 的候选：
+  **N36 `(unattributed)` 汇总行真窗口读数**（`docs/evidence/2026-12-18-model-csv-unattributed-summary.md` §四① 具名立案在 N10；
+  N10 的假 `claude-agent-acp` 启动链接缝已在上一轮落地）。推送仍待用户（见 §四①）。
+
+### 一 缺口与判定
+
+1. **缺读数**：真窗口里只有 ACP 适配器会报用量而不带模型名（`claudeCodeTurnAdapter` → `toAcpTurnTokenUsage` 只取
+   input/cache/output），N10 Claude Code 一格落地后能造出这种回合了。
+2. **取读数时揪出真缺陷**：模型表 Export CSV 的按钮判据是 `modelBreakdown.models.length > 0`。一个期间**全部**回合未归属时
+   （Claude Code 这类后端只有这种回合）表里没有模型行 ⇒ 按钮不渲染 ⇒ `(unattributed)` 汇总行哪也导不出去，脚注成了只能看不能导。
+   渲染用例还把旧判定钉成注释（「No rows means no export entry」）。
+3. **判定（低风险路径）**：按钮判据补上 `|| modelBreakdown.unattributed.turns > 0`（文件行与界面行同一口径），无新语键、无契约计数涟漪。
+
+### 二 交付
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/renderer/src/pages/settings/TokenUsagePanel.tsx` | 导出按钮判据 `models.length > 0 \|\| modelBreakdown.unattributed.turns > 0` + 注释 |
+| `…/TokenUsagePanel.render.test.tsx` | 旧用例改判 + 2 新例（只有未归属回合 → 导出表头 + `(unattributed),,1,10,0,5,15`、`Saved 1 rows`；零用量 → 无按钮） |
+| `e2e/certification/token-usage-unattributed-row.spec.ts`（新） | 真窗口：Claude Code 切换（同 N10 夹具）→ 假 `claude-agent-acp` 回合（`PURESCIENCE_E2E_PROMPT_USAGE="1200,340"`）→ 会话文档 → Settings → Token usage → 模型表导出 + 每日活动导出从磁盘读回；Windows 跳过 |
+| `docs/evidence/2026-12-19-token-usage-unattributed-row.md`（新） | 缺口、判定、改动、读数、边界 |
+| `docs/capability-ledger.{json,md}` | N36 evidence 增本档、repro 增 `window` 一条、gap 写明；§1/§3 同步（状态不变，27/9/0） |
+| `docs/known-limitations.{json,md}`、`CHANGELOG.md` | N36 备注换成本轮读数与按钮修正（`1 未变 · 8 收窄 · 0 已修` 不变） |
+
+### 三 读数（本机现取，隔离树，基 `origin/main = b57e580dd`）
+
+| 环 | 读数 |
+| --- | --- |
+| 新 spec | **1 passed (39.0s)**；持久会话 `turnUsage=[{"inputTokens":1200,"cacheTokens":0,"outputTokens":340}]`（无 `model`） |
+| 界面 | 模型表空（`token-usage-model-empty`）；脚注 `1 turn(s) recorded tokens without a model name (1,540); those backends do not report one.` |
+| 模型表导出 | `Saved 1 rows to model-usage-today-2026-12-19.csv`；磁盘 `[["(unattributed)","","1","1200","0","340","1540"]]`，BOM=true，7 列头 |
+| 每日活动导出 | 今天行 `["2026-12-19","1200","0","340","1540","1","1","0","1","0"]` ⇒ 与模型文件唯一行 1540 对账 |
+| 首跑红（定因） | 项目首页齿轮的可访问名是 `Model settings`（`home.modelSettings`）不是 `Settings` ⇒ helper 两态匹配后转绿（非产品缺陷） |
+| 回归 | `token-usage-exports.spec.ts` **1 passed (38.0s)**（模型表仍 `probe-model,builtin,1,36,0,9,45`）；`agent-backend-switching-claude-code.spec.ts` **1 passed (1.3m)** |
+| 单测 / 门禁 | settings 目录 **78 files / 812 passed / 1 skipped**；eslint 三文件 0 problem；双 tsc 0/0；`electron-vite build` EXIT=0（35.44s）；`known-limitations.mjs --version 3.2.1` EXIT=0；ledger+known-limitations 守卫 2 files/28 passed；`capability-ledger-repros --id N36` EXIT=0；`pre-push-checks.sh` EXIT=0 |
+
+### 四 边界与下一轮第一步
+
+1. **推送仍待用户**（第十一次尝试若仍被 `cron_mode=deny` 拦，不绕路）：隔离树已 rebase 到 `origin/main = b57e580dd`，领先 **8 笔**，
+   你推一次：`cd /tmp/ps-exec-1214 && HUSKY=0 git push origin HEAD:main`，随后按新 40 位 SHA 读 Nightly + Windows Full Test 双绿。
+2. **假 ACP 夹具 ≠ 真 Claude Code**：本格没调真 `claude` 或任何模型；夹具只报 input/output（`cache_tokens=0`），缓存列非零的汇总行仍只有单测。
+3. N36 仍 ⚠️ 部分（缺口不变）。Windows 跳过（假 `claude` 桩是 shell 脚本，与 N10 同一具名缺口）。
+4. **下一轮候选**：N35 开关粒度按项目/按会话（主检出在制勿碰）；会话在制落定后看 settings 侧候选；或继续从 `known-limitations` 9 条里取能取真窗口读数的一条。
+
 ## 四百四十五、本轮追加（执行器，2026-12-19 17:0x–）—— N10 互切矩阵最后一格 Claude Code 取齐，N10 由「部分」上移到「已验收」（27/9/0）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

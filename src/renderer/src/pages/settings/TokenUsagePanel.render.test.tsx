@@ -197,28 +197,70 @@ describe('TokenUsagePanel usage-by-model section', () => {
     expect(unattributed?.textContent).toContain('13')
   })
 
+  const unattributedOnlySessions = [
+    {
+      id: 's-unattributed',
+      title: 'U',
+      createdAt: 1_000,
+      updatedAt: 1_900,
+      messages: [
+        {
+          id: 'b1',
+          role: 'agent',
+          content: 'one',
+          turnUsage: { inputTokens: 10, cacheTokens: 0, outputTokens: 5 },
+          createdAt: 1_100
+        }
+      ]
+    }
+  ] as unknown as PersistedChatSession[]
+
   it('says no turn recorded a model rather than showing an empty table', () => {
+    renderAt(unattributedOnlySessions)
+
+    expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
+    expect(container.querySelector('[data-slot="token-usage-model-empty"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="token-usage-model-unattributed"]')).not.toBeNull()
+    // The `(unattributed)` summary line is still a row of the file, so the export entry stays.
+    expect(container.querySelector('[data-slot="model-usage-export"]')).not.toBeNull()
+  })
+
+  it('exports the unattributed summary row when no turn named a model', async () => {
+    renderAt(unattributedOnlySessions)
+    const button = container.querySelector(
+      '[data-slot="model-usage-export"]'
+    ) as HTMLButtonElement | null
+    expect(button).not.toBeNull()
+    await act(async () => {
+      button?.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(saveBlobFile).toHaveBeenCalledTimes(1)
+    const request = saveBlobFile.mock.calls[0][0]
+    const text = new TextDecoder().decode(request.data)
+    expect(text.trimEnd().split('\n')).toEqual([
+      'model,provider,turns,input_tokens,cache_tokens,output_tokens,total_tokens',
+      '(unattributed),,1,10,0,5,15'
+    ])
+    const status = container.querySelector('[data-slot="model-usage-export-status"]')
+    expect(status?.textContent).toBe(`Saved 1 rows to ${request.suggestedName}`)
+  })
+
+  it('offers no model export when the period has no recorded usage at all', () => {
     renderAt([
       {
-        id: 's-unattributed',
-        title: 'U',
+        id: 's-no-usage',
+        title: 'N',
         createdAt: 1_000,
-        updatedAt: 1_900,
-        messages: [
-          {
-            id: 'b1',
-            role: 'agent',
-            content: 'one',
-            turnUsage: { inputTokens: 10, cacheTokens: 0, outputTokens: 5 },
-            createdAt: 1_100
-          }
-        ]
+        updatedAt: 1_000,
+        messages: [{ id: 'h1', role: 'human', content: 'hi', createdAt: 1_000 }]
       }
     ] as unknown as PersistedChatSession[])
 
     expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
-    expect(container.querySelector('[data-slot="token-usage-model-empty"]')).not.toBeNull()
-    // No rows means no export entry: there is nothing to write.
+    expect(container.querySelector('[data-slot="token-usage-model-unattributed"]')).toBeNull()
+    // Nothing attributed and nothing unattributed: there is no line to write.
     expect(container.querySelector('[data-slot="model-usage-export"]')).toBeNull()
   })
 
