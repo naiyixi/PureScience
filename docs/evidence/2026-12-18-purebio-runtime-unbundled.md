@@ -136,3 +136,24 @@
 3. 本地全量 `npx vitest run`（load ~18）：1628 files / 20234 passed，4 files / 5 failed 全是环境抖动
    （`global-search-cjk-bench` p95 345ms/891ms > 300ms 预算、`GlobalSearchDialog`、`ZoomablePreview`、
    `hermes-certification` 真实 ACP 启动），单跑其中 3 files 全过；与 CI 的红色无关。
+
+## 9. CI 第三处钉子：卡片中段是死区（下载状态块的整块 `stopPropagation`）
+
+`103b90991` 的 Nightly 两处 macOS 构建红在 `e2e/certification/agent-backend-switching.spec.ts:173`
+（第 4 步点内置卡后 `aria-checked` 30s 停留在 `false`，`role="radio"` 与
+`Runtime v3.2.1 downloaded` 都已渲染），x64/arm64 两次重试同败 → 不是环境抖动。
+
+根因在 `PureBioRuntimeControl`：下载状态块的外层 `<div onClick={(e) => e.stopPropagation()}>`
+罩住了「状态行 + 移除键」整块。卡片本身就是点击面，`playwright.click()` 点的是**元素包围盒中心**；
+卡片加了这块之后中心落在状态块里，点击被吞 → `onSelect` 从未触发。本地之前过是因为卡片矮一截时
+中心还在描述文字上（几何决定，时好时坏）。
+
+修法：去掉外层 `stopPropagation`，只让两个按钮（下载 / 移除）各自 `event.stopPropagation()`；
+点状态文字现在和点卡片其它位置一样选中卡片。渲染测试加一例：状态行上的点击要冒泡到外层、移除键的
+点击不冒泡。改后 `npm run build:e2e` + 本机 `agent-backend-switching.spec.ts` **1 passed (1.2m)**。
+
+同批 `e2e/visual-regression.spec.ts:248` 的 `settings-general-ci.png` 差 6372 px：从 CI 产物里取
+expected/actual 两图逐像素比，差异只在设置侧栏导航整体下移 30 px（dy=30 时几乎零残差），内容一字不差；
+截图框外元素零差异。本机 `visual-regression` 该用例对照本地基线 **1 passed (19.3s)**。判定为 CI
+打包通道里导航列表是否被 `scrollIntoViewIfNeeded` 滚动的边际差异（非本轮 UI 改动：General 面板与
+导航项一字未改），交下一轮 CI 观察，不再动基线。

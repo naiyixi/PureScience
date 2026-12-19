@@ -213,6 +213,39 @@ describe('PureBioRuntimeControl', () => {
     expect(byTestId('purebio-runtime-status')?.textContent).toBe('Runtime v3.2.1 downloaded')
   })
 
+  it('lets a click on the status line reach the card, while the buttons keep their click', async () => {
+    // The control sits inside the PureBio-agent card, whose whole surface selects it. A click that landed on
+    // the block used to be swallowed (clicking the middle of the card did nothing); only the buttons may
+    // stop the event now.
+    mockApi({
+      getPurebioRuntime: async () => ({ status: 'installed', version: '3.2.1' }),
+      installPurebioRuntime: vi.fn(),
+      uninstallPurebioRuntime: vi.fn(async () => ({ ok: true, view: { status: 'not-installed' } }))
+    })
+    const card = vi.fn()
+    await act(async () => {
+      root.render(
+        <div onClick={card}>
+          <Harness />
+        </div>
+      )
+    })
+    await flush()
+
+    await act(async () => {
+      byTestId<HTMLElement>('purebio-runtime-status')?.click()
+    })
+    expect(card).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      byTestId<HTMLButtonElement>('purebio-runtime-remove')?.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await flush()
+    expect(card).toHaveBeenCalledTimes(1)
+  })
+
   it('renders nothing when the window has no such bridge', async () => {
     mockApi(undefined)
     await render()

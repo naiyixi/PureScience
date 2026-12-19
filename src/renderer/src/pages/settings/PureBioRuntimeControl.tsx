@@ -7,6 +7,10 @@ import type { UsePureBioRuntime } from './use-purebio-runtime'
 // version and a way to remove the downloaded copy again; a tampered or missing install shows the verifier's
 // named reason and offers a fresh download. Nothing is shown while the first state read has not answered
 // (or the bridge has no such method).
+//
+// Only the buttons swallow clicks: the line sits inside the card's own click target, and a click on the
+// status text must still pick the card (a whole-block stopPropagation turned the card's middle into dead
+// space — the centre click landed there and selection silently did nothing).
 export const PureBioRuntimeControl = ({
   view,
   installing,
@@ -26,7 +30,7 @@ export const PureBioRuntimeControl = ({
   const busy = installing || removing
 
   return (
-    <div className="mt-1.5 space-y-1" onClick={(event) => event.stopPropagation()}>
+    <div className="mt-1.5 space-y-1">
       {installed ? (
         <p data-testid="purebio-runtime-status" className="text-xs text-muted-foreground">
           {t('settings.agentBuiltinRuntimeInstalled', { version: view.version ?? '' })}
@@ -46,7 +50,10 @@ export const PureBioRuntimeControl = ({
             type="button"
             data-testid="purebio-runtime-download"
             disabled={busy}
-            onClick={() => void install()}
+            onClick={(event) => {
+              event.stopPropagation()
+              void install()
+            }}
             className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             {installing
@@ -61,7 +68,10 @@ export const PureBioRuntimeControl = ({
             type="button"
             data-testid="purebio-runtime-remove"
             disabled={busy}
-            onClick={() => void remove()}
+            onClick={(event) => {
+              event.stopPropagation()
+              void remove()
+            }}
             className="rounded-md px-1.5 py-1 text-xs text-muted-foreground underline-offset-2 transition-colors duration-150 hover:text-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-50"
           >
             {removing ? t('settings.agentBuiltinRemoving') : t('settings.agentBuiltinRemove')}
