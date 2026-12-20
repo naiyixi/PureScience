@@ -56,13 +56,30 @@ test('restores the Version the reader is on and publishes it as a new one', asyn
       }
       // The source Version comes from the lineage read, not from the receipt: the receipt is the agent's
       // word for what it wrote, and finalization is what makes a Version editable.
-      const before = (await bridge.api.artifacts.getLineage({
+      //
+      // 轮询到 finalized 再写：lineage 把 `pending` 与 `finalized` 两种版本都列出来，而
+      // write-user-edited-version 的源版本查找只认 `state: 'finalized'`。回执出现时版本可能还在
+      // pending（Windows 跑道慢，实测 2026-12-19 Nightly 50572675689 因此以
+      // `User-edit source Artifact Version not found` 失败），直接拿 versions[0] 会踩上这个窗口。
+      let before = (await bridge.api.artifacts.getLineage({
         projectId,
         appSessionId,
         artifactId
-      })) as { versions: Array<{ versionId: string }> }
-      const source = before.versions[0]
-      if (!source) throw new Error('The artifact reported no Version to edit from.')
+      })) as { versions: Array<{ versionId: string; state: string }> }
+      const finalizedDeadline = Date.now() + 60_000
+      while (
+        !before.versions.some((version) => version.state === 'finalized') &&
+        Date.now() < finalizedDeadline
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        before = (await bridge.api.artifacts.getLineage({
+          projectId,
+          appSessionId,
+          artifactId
+        })) as typeof before
+      }
+      const source = before.versions.find((version) => version.state === 'finalized')
+      if (!source) throw new Error('The artifact reported no finalized Version to edit from.')
       await bridge.api.artifacts.writeUserEditedVersion({
         projectId,
         appSessionId,
