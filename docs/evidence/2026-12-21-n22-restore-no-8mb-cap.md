@@ -73,3 +73,10 @@ npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers
 - `ba24d1f0d` 的 Nightly（run `50793432514`）里 `provenance-repository.test.ts › restores an image Version larger than 8 MB from its stored file, without reading it through the caller` 报 `Error: Test timed out in 60000ms.`（实测 67.7 s；整套 1666 文件并行、总时长 952 s）。无断言失败，纯超时。
 - 本机复跑该单例同样 74.3 s（当时 load ~7.9，Finder/knowledge-agent 占 CPU）→ 9 MB 载荷走 base64→磁盘→SQLite→恢复→双侧 sha256 在负载机器上会越过 60 s 全局 timeout。
 - 修法：给该用例单独 `180_000` 超时（注释记录读数），不动全局 `testTimeout`；单例复跑通过（`1 passed | 45 skipped`）。实现未改。
+
+
+## 补记（2026-12-21 晚）：Nightly 超时复核
+
+- `a6579400f` 已把 9 MB 图像版本恢复用例单独给 180 s 超时（全局仍 60 s），理由：Nightly `032ee75da` 上该用例实测 67.7 s 踩线失败、断言未失败。
+- 本机单跑该用例 **1 passed (41.16s)**（其中 tests 40.36 s），耗时为磁盘/负载主导；`provenance-repository.test.ts` 余 45 条 skipped（`-t` 过滤）。
+- `64fe9543c` 的 Nightly（`50804919762`）结论 failure 但 `build / Verify` **success**：失败原因是 `Build macos-arm64` 15 分钟无 runner 被 cancelled（基础设施），与本用例无关。
