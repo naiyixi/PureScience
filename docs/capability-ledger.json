@@ -731,9 +731,10 @@
         "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
         "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
         "path:e2e/certification/clinical-draft-real-model.spec.ts",
-        "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md"
+        "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md",
+        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md"
       ],
-      "gap": "仍缺一块：协议「整份 16 章」那条用例在负载高时偶发 300 秒内不落文件（未定性，见 docs/evidence/2026-12-13-p18-real-model-draft.md §二）。其余读数齐：方案四章 4/16 与整份 16 章（2026-12-13）；伦理/统计分析计划/病例系列各前四章（2026-12-15，3 passed 1.4m）；伦理/统计分析计划/病例系列三份**整份全文**真模型成稿（12/14/12 章，占位符 55/55、61/61、51/51，均落成工作区文件，2026-12-21，docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md）。",
+      "gap": "仍缺一块：协议「整份 16 章」真模型成稿用例高负载下的对照复测未取（12-13 曾于 300 秒内未等到落盘；12-21 已把用例预算对齐另三份整份模板——轮询 540 s / 用例 720 s，复跑 1 passed 3.6m，读数 `bytes=11422 chars=5342 h2=16 placeholders=67/66`，低负载 216 s，见 docs/evidence/2026-12-21-n28-protocol-whole-retake.md；未提高成套 testTimeout）。其余读数齐：方案四章 4/16 与整份 16 章（2026-12-13）；伦理/统计分析计划/病例系列各前四章（2026-12-15，3 passed 1.4m）；伦理/统计分析计划/病例系列三份**整份全文**真模型成稿（12/14/12 章，占位符 55/55、61/61、51/51，均落成工作区文件，2026-12-21，docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md）。",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
