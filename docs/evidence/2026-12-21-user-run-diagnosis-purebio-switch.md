@@ -42,3 +42,18 @@
 1. 为 builtin 会话建立 notebook 连接（与 `onNotebookConnection` 同一 RPC 面），在 PureBio 工具集中注册 `notebook_execute`/`repl_execute` 等（ChemCrow 式：让模型用真计算而不是凭记忆写稿）；
 2. 改 `assemble.ts` 后重打可下载运行时 bundle（版本 `3.2.2+`），并补下载件的更新路径（当前 `resolvePureBioRuntime` 只按 `installed.json` 读版本，3.2.1 已装用户看不到更新键）。
 3. 性能侧候选：catalog 扫描缓存/按目录 mtime 增量；`reviewer:get-for-session` 结果按会话缓存或移出主线程；主进程重活分片 yield。
+
+
+## 补记（2026-12-21 晚日志复算，同一 `main.log` 全量）
+
+- `event loop stalled` 共 **395** 条：`lateMs` p50 **1215 ms**、最大 **332,856 ms**（含合盖休眠/App Nap 造成的窗口空洞，不全是卡死）；
+  `windowMs` 最大 333,356 ms。伴随 `loadAvg1m` 1.97–143.92、`freeMemMb` 45–2074 MB（整机 8.6 GB）。
+- attribution：`no-cpu-in-process` **292** / `inconclusive` 50 / `cpu-bound-in-process` 53；`lateMs ≥ 3 s` 的 90 条里 **89 条**
+  `cpuShare < 0.5` —— 卡顿主因是整机被多个智能体运行时 + 内核 + 浏览器挤到低内存高负载，主进程事件循环拿不到 CPU，
+  而不是某个主进程 handler 自己算得久。
+- 慢 IPC（按累计耗时）：`update:check` 11 次 / 64.8 s / 最大 17.6 s（网络等待，非本地计算）；`reviewer:get-for-session` 55 次 / 60.9 s /
+  最大 20.7 s；`acp:create-session` 4 次 / 48.8 s / 最大 37.5 s；`sessions:save-session` 124 次 / 41.5 s / 最大 11.3 s；
+  `notifications:get-snapshot` 44 次 / 23.9 s / 最大 3.76 s。
+- 对应已做/未做：目录扫描已并发化（`73f8553c7`，两级有界池 4×4）；`reviewer:get-for-session` 的日志已带
+  `reviewsQueryMs` / 文档解析 / 作用域分段（本次读到 `reviewsQueryMs 1116` 的那条整调用 1262 ms、cpuMs 889），
+  `acp:create-session` 37.5 s 仍是外部框架进程握手等待，都还没有与「切项目点击」配对的复现。
