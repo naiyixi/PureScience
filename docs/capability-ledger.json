@@ -727,9 +727,10 @@
         "path:e2e/certification/skill-to-draft.spec.ts",
         "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
         "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
-        "path:e2e/certification/clinical-draft-real-model.spec.ts"
+        "path:e2e/certification/clinical-draft-real-model.spec.ts",
+        "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md"
       ],
-      "gap": "真模型成稿读数两批：2026-12-13 取「方案」四章 4/16 与整份 16 章（9629 B、66 处占位全保留，docs/evidence/2026-12-13-p18-real-model-draft.md）；2026-12-15 取伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 token 分别 21/21、24/24、20/20，3 passed 1.4m，docs/evidence/2026-12-15-p18-three-templates-real-model.md）。仍缺两块：① 那条「整份 16 章」用例在负载高时偶发 300 秒内不落文件（同代码两次跑出两种结果，未定性，见证据档 §二）；② 三份新模板只验了前四章，全文（12/14/12 章）仍无各自的真模型成稿。台账不翻成 verified 是刻意的：known-limitations.json 与CHANGELOG v3.2.0 的复核块按 3.2.0 发布时的状态逐条对齐，中途改会回写已发布的记录。",
+      "gap": "仍缺一块：协议「整份 16 章」那条用例在负载高时偶发 300 秒内不落文件（未定性，见 docs/evidence/2026-12-13-p18-real-model-draft.md §二）。其余读数齐：方案四章 4/16 与整份 16 章（2026-12-13）；伦理/统计分析计划/病例系列各前四章（2026-12-15，3 passed 1.4m）；伦理/统计分析计划/病例系列三份**整份全文**真模型成稿（12/14/12 章，占位符 55/55、61/61、51/51，均落成工作区文件，2026-12-21，docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md）。",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
@@ -746,6 +747,12 @@
           "kind": "manual",
           "expect": "4 passed",
           "note": "真模型（deepseek-chat）真窗口；无 key 时 skip 并打印原因。选的是方案前四章 + 三份模板前四章（4 条）；整份 16 章那条不在 -g 里，因它在负载高时会偶发 0 字节超时，单独复跑可过，见证据档 §二"
+        },
+        {
+          "cmd": "set -a; . ~/.hermes/.env; set +a; npx playwright test e2e/certification/clinical-draft-real-model.spec.ts -g \"writes all chapters of\" --workers=1 --reporter=line",
+          "kind": "manual",
+          "expect": "3 passed",
+          "note": "真模型（deepseek-chat）真窗口全文成稿，合计约 12 分钟模型时间；无 key 时 skip 并打印原因"
         }
       ]
     },

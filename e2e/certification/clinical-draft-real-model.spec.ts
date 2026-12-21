@@ -587,3 +587,224 @@ for (const template of OTHER_TEMPLATES) {
     expect(ownPlaceholders.length).toBeGreaterThan(0)
   })
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// N28 第二格：三份剩余模板的**整份全文**（12 / 14 / 12 章）各取一次真模型成稿读数。
+// 上面那组是「前四章」；协议那一份（01）已有整份 16 章落文件的读数。这里把剩下三份的整份补上：
+// 同一支 spec、同一个真 provider、同一个 `full` 权限档；提示词点名该模板的章数并要求写进工作区文件。
+// 读数与上面那组同口径 —— 会话正文 ∪ 会话 cwd 下产出的 .md（04 上一次只把成稿写进文件、回复只给摘要；
+// 也有模型把全文写在正文里，或文件名多一个后缀）。判据是「全部章标题按模板顺序出现」+「模板的每个占位符
+// token 原样保留」，不依赖文件名逐字相等。
+// ---------------------------------------------------------------------------------------------------------
+
+const WHOLE_TEMPLATES = [
+  {
+    id: '02-ethics-submission',
+    file: '02-ethics-submission.md',
+    label: '伦理审查送审材料',
+    draftFile: '伦理审查送审材料-全文.md'
+  },
+  {
+    id: '03-statistical-analysis-plan',
+    file: '03-statistical-analysis-plan.md',
+    label: '统计分析计划',
+    draftFile: '统计分析计划-全文.md'
+  },
+  {
+    id: '04-case-series',
+    file: '04-case-series.md',
+    label: '病例系列报告',
+    draftFile: '病例系列报告-全文.md'
+  }
+] as const
+
+const orderedChapterMatches = (headings: readonly string[], haystack: string): string[] => {
+  const matched: string[] = []
+  let cursor = 0
+  for (const heading of headings) {
+    const needle = normalizeChapterText(heading)
+    if (needle.length < 2) continue
+    const at = haystack.indexOf(needle, cursor)
+    if (at < 0) continue
+    matched.push(heading)
+    cursor = at + needle.length
+  }
+  return matched
+}
+
+const listMarkdownFiles = (dir: string, depth = 0): string[] => {
+  if (depth > 2) return []
+  let entries: Array<{ name: string; isDirectory: () => boolean }> = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true }) as unknown as Array<{
+      name: string
+      isDirectory: () => boolean
+    }>
+  } catch {
+    return []
+  }
+  const out: string[] = []
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      out.push(...listMarkdownFiles(full, depth + 1))
+      continue
+    }
+    if (entry.name.toLowerCase().endsWith('.md')) out.push(entry.name)
+  }
+  return out
+}
+
+for (const whole of WHOLE_TEMPLATES) {
+  test(`a real model writes all chapters of ${whole.file} (${whole.label}) to a workspace file`, async ({
+    app
+  }) => {
+    // The protocol whole-document run once timed out at 300 s under heavy load (N28 note). Give this
+    // reading a longer, explicit budget instead of re-using the four-chapter 300 s poll.
+    test.setTimeout(720_000)
+    const templatePath = resolve(
+      __dirname,
+      '..',
+      '..',
+      'resources',
+      'skills',
+      'zh-clinical-documents',
+      'templates',
+      whole.file
+    )
+    const template = readFileSync(templatePath, 'utf8')
+    const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
+    expect(headings.length).toBeGreaterThanOrEqual(10)
+    const templatePlaceholders = new Set(
+      [...template.matchAll(/\{\{\??(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
+    )
+    expect(templatePlaceholders.size).toBeGreaterThan(20)
+
+    const prompt =
+      `用「中文临床文档模板」技能里的 templates/${whole.file}（${whole.label}）：按它的原文，` +
+      `把这份文档的**全部 ${headings.length} 章**写成一份完整文档，保存为工作区里的 ${whole.draftFile}。` +
+      '章标题用模板里的原话，每章 2 到 3 句，把各章出现的 {{var:…}} / {{?var:…}} / {{cite:…}} 占位符逐字原样保留，不要省略任何一章。'
+
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+
+    await page.evaluate(
+      async ({ baseUrl, model, key, providerName }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            settings: {
+              getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+              upsertProvider: (request: unknown) => Promise<unknown>
+              setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+              setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+            }
+          }
+        }
+        const settings = await bridge.api.settings.getSettings()
+        const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+        if (!existing) throw new Error('The E2E provider is not in the settings view.')
+        await bridge.api.settings.upsertProvider({
+          id: existing.id,
+          type: 'custom',
+          name: providerName,
+          apiEndpoints: ['openai'],
+          baseUrl,
+          model,
+          key
+        })
+        await bridge.api.settings.setActiveProvider({ id: existing.id, model })
+        await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
+      },
+      { baseUrl: BASE_URL, model: MODEL, key: API_KEY!, providerName: 'Electron E2E provider' }
+    )
+
+    page = await app.restart()
+    await createProject(page, `Clinical draft, whole ${whole.id}`)
+
+    const composer = page.getByRole('textbox', { name: 'Ask anything' })
+    await composer.click()
+    await page.keyboard.type(prompt)
+    await page.keyboard.type(' ')
+    await page.keyboard.type('/')
+
+    const popup = page.getByRole('listbox', { name: 'Skill suggestions' })
+    await expect(popup).toBeVisible({ timeout: 30_000 })
+    const option = popup.getByRole('option').filter({ hasText: '中文临床文档模板' })
+    await expect(option).toBeVisible()
+    await option.click()
+    await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
+
+    const presentationsBefore = presentationCount()
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect.poll(presentationCount, { timeout: 90_000 }).toBeGreaterThan(presentationsBefore)
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    const readTranscript = async (): Promise<string> =>
+      (await bodies.allInnerTexts().catch(() => [] as string[])).join('\n').trim()
+    const readWorkspace = async (): Promise<{ text: string; cwds: string[] }> => {
+      const cwds = await page.evaluate(async () => {
+        const bridge = globalThis as unknown as {
+          api: { sessions: { loadAll: () => Promise<{ sessions?: Array<{ cwd?: string }> }> } }
+        }
+        const all = await bridge.api.sessions.loadAll()
+        return (all.sessions ?? []).map((item) => item.cwd ?? '').filter((cwd) => cwd.length > 0)
+      })
+      const filesText = cwds.map((dir) => collectMarkdownText(dir)).join('\n')
+      return { text: filesText, cwds }
+    }
+
+    let lastSeen = ''
+    try {
+      await expect
+        .poll(
+          async () => {
+            const transcript = await readTranscript()
+            const workspace = await readWorkspace()
+            const produced = `${transcript}\n${workspace.text}`
+            lastSeen = produced
+            return orderedChapterMatches(headings, normalizeChapterText(produced)).length
+          },
+          { timeout: 540_000, intervals: [4_000] }
+        )
+        .toBe(headings.length)
+    } catch (error) {
+      console.log(
+        `[p18-real] whole-${whole.id}: POLL TIMEOUT chars=${lastSeen.length} tail=${JSON.stringify(lastSeen.slice(-500))}`
+      )
+      throw error
+    }
+    await page.waitForTimeout(4_000)
+
+    const transcript = await readTranscript()
+    const workspace = await readWorkspace()
+    const draft = `${transcript}\n${workspace.text}`
+    const haystack = normalizeChapterText(draft)
+    const matched = orderedChapterMatches(headings, haystack)
+    const placeholders = [
+      ...new Set([...draft.matchAll(/\{\{\??(?:var|cite):[^}]+\}\}/g)].map((match) => match[0]))
+    ]
+    const missingPlaceholders = [...templatePlaceholders].filter(
+      (placeholder) => !placeholders.includes(placeholder)
+    )
+    const files = [...new Set(workspace.cwds.flatMap((dir) => listMarkdownFiles(dir)))]
+    const producedOnDisk = files.some((name) => name === whole.draftFile)
+
+    console.log(
+      `[p18-real] whole-${whole.id}: chars=${draft.length} chapters=${matched.length}/${headings.length} placeholders=${placeholders.length}/${templatePlaceholders.size} diskFile=${producedOnDisk} workspaceMd=${files.join(',') || 'none'}`
+    )
+    if (matched.length !== headings.length) {
+      const missing = headings.filter((heading) => !matched.includes(heading))
+      console.log(`[p18-real] whole-${whole.id}: missing chapters: ${missing.join(' | ')}`)
+    }
+    if (missingPlaceholders.length > 0)
+      console.log(
+        `[p18-real] whole-${whole.id}: missing placeholders: ${missingPlaceholders.join(' ')}`
+      )
+
+    expect(matched).toEqual([...headings])
+    expect(missingPlaceholders).toEqual([])
+  })
+}

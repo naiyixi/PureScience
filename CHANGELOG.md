@@ -21,7 +21,7 @@
 - N8：未变 —— 本版没有动它（`ea978a559` 退役计划板后计划表面只有 Session Plan 一套，`grep -rn PlanReviewBoard` 0 命中）；`builtin-agent-plan.spec.ts` 10 passed、三档权限门读数在 `builtin-agent-permission.spec.ts`；限制文本仍然成立：只有 macOS 真窗口读数。
 - N16：未变 —— 本版没有动它：分级落盘在版本旁的 `reproduction-grade.json`、同版本多次检查保留 history（上限 20 条），真窗口重启后读回（`artifact-reproduction-grade.spec.ts`）；R3 仍被 `no-third-party-attestation` 挡死。
 - N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray；Ray 真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded 读数在；K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
-- N28：未变 —— 本版没有动它：「方案」整份 16 章读数（9629 B、66/66 占位、`profile=full`）与三份模板前四章读数（21/21、24/24、20/20，3 passed 1.4m，`275651fe3`）在；三份模板全文（12/14/12 章）仍无成稿，整份 16 章用例 300 秒偶发不落文件未定性。
+- N28：收窄 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取 —— 12/14/12 章与模板逐条相等、占位符 55/55、61/61、51/51 原样保留、均落成工作区文件（`clinical-draft-real-model.spec.ts` `-g "writes all chapters of"` 2 passed 8.4m + 1 passed 3.6m，`docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md`）；协议整份 16 章那条用例 300 秒偶发不落文件仍未定性。
 - N30：未变 —— 本版没有动它：x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数在；仍缺整机真断网安装与内网升级（更高版本签名包）。
 - N32：未变 —— 本版没有动它：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。
 - N35：收窄 —— 本版：化学相似度三种度量仍在（`476d01262`）；12-21 取到 HTTP 传输的真窗口读数 —— Claude Code 夹具下 `Routed transports: …,purescience_chemistry=http,…`，经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114（`chemistry-tools-http.spec.ts` 1 passed 25.9s，`docs/evidence/2026-12-21-n35-chemistry-http-real-window.md`）；开关仍整机粒度（没有按项目/按会话关）。
