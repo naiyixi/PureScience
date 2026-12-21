@@ -51,7 +51,12 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   notebook_switch_runtime: 'execute',
   notebook_state: 'read',
   list_notebook_runtimes: 'read',
-  inspect_packages: 'read'
+  inspect_packages: 'read',
+  // The bridged chemistry server's RDKit tools: each spawns the managed interpreter for one computation,
+  // which is execution, not a read of anything the folder grant covers.
+  chem_descriptors: 'execute',
+  chem_substructure: 'execute',
+  chem_similarity: 'execute'
 }
 
 // Mirrors the three tiers the app already exposes to users.

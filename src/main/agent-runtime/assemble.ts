@@ -334,11 +334,18 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
   const NOTEBOOK_FIRST_LINE =
     '- 需要计算、统计、画图或跑 Python/R 时，用 `notebook_execute` 在真实内核里执行（单元格与输出会留在笔记本里，可复跑）；' +
     '不要凭记忆给出数值、拟合或图表结论。'
+  const CHEMISTRY_FIRST_LINE =
+    '- 涉及分子式、分子量、描述符、子结构或指纹相似度时，用 `chem_descriptors` / `chem_substructure` / ' +
+    '`chem_similarity` 让 RDKit 计算；不要凭记忆报数值。'
   const hasNotebookTool = (options.extraTools ?? []).some(
     (tool) => tool.name === 'notebook_execute'
   )
+  const hasChemistryTool = (options.extraTools ?? []).some(
+    (tool) => tool.name === 'chem_descriptors'
+  )
   const promptLines = [DEFAULT_PUREBIO_SYSTEM_PROMPT]
   if (hasNotebookTool) promptLines.push(NOTEBOOK_FIRST_LINE)
+  if (hasChemistryTool) promptLines.push(CHEMISTRY_FIRST_LINE)
   if (options.plan !== undefined) promptLines.push(PLAN_FIRST_LINE)
   const systemPrompt = options.systemPrompt ?? promptLines.join('\n')
 

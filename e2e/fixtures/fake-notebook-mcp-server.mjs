@@ -5,6 +5,30 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 
+const CHEMISTRY_MODE = process.env.FAKE_MCP_MODE === 'chemistry'
+
+const CHEMISTRY_TOOLS = [
+  {
+    name: 'chem_descriptors',
+    description: 'Compute molecular descriptors (RDKit).',
+    inputSchema: {
+      type: 'object',
+      properties: { smiles: { type: 'string' } },
+      required: ['smiles']
+    }
+  },
+  {
+    name: 'chem_similarity',
+    description: 'Fingerprint similarity (RDKit).',
+    inputSchema: { type: 'object', properties: {}, required: [] }
+  },
+  {
+    name: 'chem_substructure',
+    description: 'Substructure search (RDKit).',
+    inputSchema: { type: 'object', properties: {}, required: [] }
+  }
+]
+
 const TOOLS = [
   {
     name: 'notebook_execute',
@@ -32,15 +56,20 @@ const server = new Server(
   { capabilities: { tools: {} } }
 )
 
-server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  tools: CHEMISTRY_MODE ? CHEMISTRY_TOOLS : TOOLS
+}))
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params
-  const record = (args ?? {})
+  const record = args ?? {}
   if (name === 'notebook_execute') {
     const code = String(record.code ?? '')
     if (code.includes('raise_error')) {
-      return { isError: true, content: [{ type: 'text', text: 'NameError: name "x" is not defined' }] }
+      return {
+        isError: true,
+        content: [{ type: 'text', text: 'NameError: name "x" is not defined' }]
+      }
     }
     return {
       content: [
@@ -51,6 +80,21 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
   if (name === 'notebook_state') {
     return { content: [{ type: 'text', text: 'cells=1' }] }
+  }
+  if (name === 'chem_descriptors') {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            formula: 'C6H6',
+            molecularWeight: 78.114,
+            smiles: record.smiles,
+            python: process.env.PURESCIENCE_CHEM_PYTHON ?? null
+          })
+        }
+      ]
+    }
   }
   return { isError: true, content: [{ type: 'text', text: `unexpected tool ${String(name)}` }] }
 })

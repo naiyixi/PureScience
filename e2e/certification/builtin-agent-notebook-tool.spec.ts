@@ -1,9 +1,39 @@
 import { expect } from '@playwright/test'
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 import { test } from '../fixtures/electron-app'
+import { scopeEnvironmentToThisSpec } from '../fixtures/spec-environment'
 import { createProject } from './helpers'
+
+// The throwaway E2E storage root provisions a default Python that carries no RDKit; the chemistry
+// reading (like chemistry-tools.spec.ts) points the resolver at the developer machine's managed
+// environment when it exists. Without one the tool must say RDKit is unavailable rather than invent
+// numbers, and that reported cause is what the assertion reads.
+const CHEM_PYTHON = join(
+  homedir(),
+  '.purescience',
+  'runtime',
+  'envs',
+  'default-python',
+  'bin',
+  'python3'
+)
+const HAS_CHEM_PYTHON = existsSync(CHEM_PYTHON)
+let restoreEnvironment = (): void => {}
+
+test.beforeAll(() => {
+  if (HAS_CHEM_PYTHON) {
+    restoreEnvironment = scopeEnvironmentToThisSpec({ PURESCIENCE_CHEM_PYTHON: CHEM_PYTHON })
+  }
+})
+
+test.afterAll(() => {
+  restoreEnvironment()
+})
 
 // Real-window acceptance for the built-in (PureBio-agent) runtime's notebook tool.
 //
@@ -31,7 +61,12 @@ type ProbeBody = {
   messages?: Array<{ role?: string; content?: unknown; tool_call_id?: string }>
 }
 
-type StubCall = { id: string; code: string }
+type StubCall = {
+  id: string
+  code?: string
+  name?: string
+  arguments?: Record<string, unknown>
+}
 
 const startNotebookStub = async (
   calls: StubCall[] = [{ id: 'call-notebook-1', code: 'print(1 + 1)' }],
@@ -105,8 +140,8 @@ const startNotebookStub = async (
                   id: call.id,
                   type: 'function',
                   function: {
-                    name: 'notebook_execute',
-                    arguments: JSON.stringify({ code: call.code })
+                    name: call.name ?? 'notebook_execute',
+                    arguments: JSON.stringify(call.arguments ?? { code: call.code ?? '' })
                   }
                 }
               ]
@@ -421,6 +456,85 @@ test('a built-in notebook call on the ask profile stops at the approval card, an
     console.log(`[builtin-notebook] ask cell: ${cellText.slice(0, 300)}`)
     expect(cellText).toContain('print(6 * 7)')
     expect(cellText).toContain('42')
+  } finally {
+    stub.server.close()
+  }
+})
+
+// The chemistry MCP server (RDKit) is bridged the same way as the notebook: the built-in runtime gets
+// chem_descriptors / chem_substructure / chem_similarity, gated by the global chemistry switch, and a
+// real call computes benzene's formula and molecular weight instead of the model recalling them.
+test('a built-in turn calls chem_descriptors through the bridged chemistry server and reads RDKit numbers', async ({
+  app
+}) => {
+  const FINAL_CHEM = '苯是 C6H6，分子量 78.114。'
+  const stub = await startNotebookStub(
+    [{ id: 'call-chem-1', name: 'chem_descriptors', arguments: { smiles: 'c1ccccc1' } }],
+    [FINAL_CHEM]
+  )
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+
+    await page.evaluate(
+      async ({ baseUrl, providerName }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            settings: {
+              getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+              upsertProvider: (request: unknown) => Promise<unknown>
+              setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+              setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+            }
+          }
+        }
+        const settings = await bridge.api.settings.getSettings()
+        const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+        if (!existing) throw new Error('The E2E provider is not in the settings view.')
+        await bridge.api.settings.upsertProvider({
+          id: existing.id,
+          type: 'custom',
+          name: providerName,
+          apiEndpoints: ['openai'],
+          baseUrl,
+          model: 'probe-model',
+          key: 'probe-key'
+        })
+        await bridge.api.settings.setActiveProvider({ id: existing.id, model: 'probe-model' })
+        await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
+      },
+      { baseUrl: `http://127.0.0.1:${stub.port}`, providerName: 'Electron E2E provider' }
+    )
+
+    page = await app.restart()
+    // No Python provisioning here: the throwaway env has no RDKit, and an existing managed interpreter
+    // would win over PURESCIENCE_CHEM_PYTHON (see builtin-notebook-bridge / runtime-composition).
+    await createProject(page, 'Built-in chemistry turn')
+    await page.bringToFront()
+
+    await page.locator('[data-perf="composer-input"]').fill('用 RDKit 算一下苯的分子式与分子量。')
+    await page.locator('[data-perf="composer-send"]').first().click()
+    await expect(
+      page.locator('[data-slot="assistant-message-body"]').filter({ hasText: FINAL_CHEM }).first()
+    ).toBeVisible({ timeout: 180_000 })
+
+    const turns = agentTurns(stub.requests())
+    expect(turns.length).toBeGreaterThanOrEqual(2)
+    const toolNames = (turns[0]?.tools ?? []).map((tool) => tool.function?.name)
+    console.log(`[builtin-chem] tool names offered: ${(toolNames ?? []).sort().join(',')}`)
+    expect(toolNames).toEqual(
+      expect.arrayContaining(['chem_descriptors', 'chem_substructure', 'chem_similarity'])
+    )
+    const result = toolResultText(stub.requests(), 'call-chem-1')
+    console.log(`[builtin-chem] result to the model: ${result.slice(0, 400)}`)
+    if (HAS_CHEM_PYTHON) {
+      expect(result).toContain('C6H6')
+      expect(result).toContain('78.114')
+    } else {
+      expect(result).toContain('RDKit is not available')
+    }
   } finally {
     stub.server.close()
   }

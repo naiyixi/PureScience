@@ -1,26 +1,26 @@
-// Bridges the app's own notebook MCP server into the built-in PureBio-agent runtime.
+// Bridges the app's own stdio MCP servers (notebook, chemistry) into the built-in PureBio-agent runtime.
 //
-// Why: the external frameworks (Hermes, DeepSeek Harness, CodeBuddy, Claude Code) reach the notebook
-// through the notebook MCP server that `session-capability-owner` hands them over stdio or HTTP. The
-// built-in runtime instead builds its tool list in-process (`createWorkspaceTools`), and that list had
-// no notebook tool at all — a built-in turn on the same task called three file tools and wrote its
-// answer from memory, while the other three called `notebook_execute` twenty to forty times and left a
-// notebook behind. This module gives the built-in runtime the same server on the same transport the
-// stdio path already uses, as additional `ToolSpec`s for `createPureBioAgent` (`extraTools`).
+// Why: the external frameworks (Hermes, DeepSeek Harness, CodeBuddy, Claude Code) reach the notebook and
+// chemistry servers through the MCP configs assembled by `session-capability-owner`. The built-in runtime
+// instead builds its tool list in-process (`createWorkspaceTools`), and that list had no notebook or
+// chemistry tool at all — a built-in turn on the same task called three file tools and wrote its answer
+// from memory, while the other three called `notebook_execute` twenty to forty times and left a notebook
+// behind. This module gives the built-in runtime the same servers on the same stdio transport, as extra
+// `ToolSpec`s for `createPureBioAgent` (`extraTools`).
 //
-// The child is spawned per turn and closed when the turn ends. That matches the agent's own lifetime
-// (one agent per turn), keeps the capability token scoped to one turn, and avoids a process that
-// outlives a deleted session. The notebook server keeps the kernel/cells in the app-owned runtime; a
-// new child process per turn does not lose them, it is only the stdio front-end.
+// The child is spawned per turn and closed when the turn ends. That matches the agent's own lifetime (one
+// agent per turn), keeps the notebook capability token scoped to one turn, and avoids a process that
+// outlives a deleted session. The notebook server keeps the kernel/cells in the app-owned runtime; a new
+// child process per turn does not lose them, it is only the stdio front-end.
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { AgentRuntimeError } from '../agent-runtime/errors'
 import type { ToolSpec } from '../agent-runtime/tool-registry'
-import { NOTEBOOK_MCP_SERVER_ARG } from '../mcp-server-args'
+import { CHEMISTRY_MCP_SERVER_ARG, NOTEBOOK_MCP_SERVER_ARG } from '../mcp-server-args'
 
-// The tools a research turn needs, and how long each may take before the registry's own timeout
-// gives up. Long for anything that runs user code or installs packages; short for state/catalog reads.
+// The tools a research turn needs, and how long each may take before the registry's own timeout gives
+// up. Long for anything that runs user code or installs packages; short for state/catalog reads.
 // Deliberately not "every tool the server exposes": `bash_execute` duplicates the runtime's own
 // sandboxed `shell`, and `notebook_shutdown` would let a turn tear down a kernel the user still has
 // open. Everything listed here is still gated by TOOL_CAPABILITIES in gate.ts.
@@ -37,10 +37,39 @@ export const BUILTIN_NOTEBOOK_TOOL_ALLOWLIST: Readonly<Record<string, number>> =
   manage_environments: 600_000
 }
 
-export type BuiltinNotebookBridgeOptions = {
-  // Entry script that understands NOTEBOOK_MCP_SERVER_ARG (the app's own main bundle).
+// The chemistry server's three RDKit tools (ChemCrow-style descriptor / substructure / similarity facts).
+// Each runs the managed Python interpreter for one computation, so the budget matches a short shell run.
+export const BUILTIN_CHEMISTRY_TOOL_ALLOWLIST: Readonly<Record<string, number>> = {
+  chem_descriptors: 120_000,
+  chem_substructure: 120_000,
+  chem_similarity: 120_000
+}
+
+export type BuiltinToolBridge = {
+  tools: ToolSpec[]
+  toolNames: string[]
+  close: () => Promise<void>
+}
+
+export type BuiltinStdioBridgeOptions = {
+  // Entry script that understands `argSuffix` (the app's own main bundle).
   entryPath: string
   // Defaults to process.execPath; the env sets ELECTRON_RUN_AS_NODE=1 so Electron behaves as Node.
+  command?: string
+  // Which MCP server the entry script should run.
+  argSuffix: string
+  // Allowlisted tools and their timeout in ms.
+  allowlist: Readonly<Record<string, number>>
+  // Environment overrides appended to (not replacing) a string-valued copy of process.env.
+  environment?: Record<string, string>
+  // Env source override for tests.
+  env?: NodeJS.ProcessEnv
+  // Name used in failure messages ("notebook" / "chemistry").
+  label?: string
+}
+
+export type BuiltinNotebookBridgeOptions = {
+  entryPath: string
   command?: string
   endpoint: string
   socketPath?: string
@@ -52,10 +81,11 @@ export type BuiltinNotebookBridgeOptions = {
   env?: NodeJS.ProcessEnv
 }
 
-export type BuiltinNotebookBridge = {
-  tools: ToolSpec[]
-  toolNames: string[]
-  close: () => Promise<void>
+export type BuiltinChemistryBridgeOptions = {
+  entryPath: string
+  command?: string
+  pythonPath?: string
+  env?: NodeJS.ProcessEnv
 }
 
 const MAX_RESULT_CHARS = 120_000
@@ -92,32 +122,29 @@ const flattenToolResult = (result: unknown): string => {
     : text
 }
 
-const buildChildEnv = (options: BuiltinNotebookBridgeOptions): Record<string, string> => {
+const stringEnvironment = (env: NodeJS.ProcessEnv): Record<string, string> => {
   const base: Record<string, string> = {}
-  for (const [key, value] of Object.entries(options.env ?? process.env)) {
+  for (const [key, value] of Object.entries(env)) {
     if (typeof value === 'string') base[key] = value
   }
-  base.ELECTRON_RUN_AS_NODE = '1'
-  base.PURESCIENCE_NOTEBOOK_RPC_ENDPOINT = options.endpoint
-  if (options.socketPath) base.PURESCIENCE_NOTEBOOK_RPC_SOCKET_PATH = options.socketPath
-  else delete base.PURESCIENCE_NOTEBOOK_RPC_SOCKET_PATH
-  base.PURESCIENCE_NOTEBOOK_RPC_TOKEN = options.token
-  base.PURESCIENCE_NOTEBOOK_PROJECT_NAME = options.projectName
-  base.PURESCIENCE_NOTEBOOK_SESSION_ID = options.sessionId
-  base.PURESCIENCE_NOTEBOOK_WORKSPACE_CWD = options.workspaceCwd
   return base
 }
 
-// Connects to the notebook MCP server over stdio and exposes its allowlisted tools as ToolSpecs.
-// Throws when the server cannot be reached or lists no allowlisted tools; the caller decides whether
-// that disables notebook tools for the turn (logged) rather than failing the whole prompt.
-export const openBuiltinNotebookBridge = async (
-  options: BuiltinNotebookBridgeOptions
-): Promise<BuiltinNotebookBridge> => {
+// Connects to one stdio MCP server and exposes its allowlisted tools as ToolSpecs. Throws when the
+// server cannot be reached or lists no allowlisted tools; the caller decides whether that disables these
+// tools for the turn (logged) rather than failing the whole prompt.
+export const openBuiltinStdioBridge = async (
+  options: BuiltinStdioBridgeOptions
+): Promise<BuiltinToolBridge> => {
+  const env: Record<string, string> = {
+    ...stringEnvironment(options.env ?? process.env),
+    ...(options.environment ?? {})
+  }
+  env.ELECTRON_RUN_AS_NODE = '1'
   const transport = new StdioClientTransport({
     command: options.command ?? process.execPath,
-    args: [options.entryPath, NOTEBOOK_MCP_SERVER_ARG],
-    env: buildChildEnv(options),
+    args: [options.entryPath, options.argSuffix],
+    env,
     stderr: 'pipe'
   })
   let stderrTail = ''
@@ -125,13 +152,13 @@ export const openBuiltinNotebookBridge = async (
     stderrTail = `${stderrTail}${chunk.toString('utf8')}`.slice(-2_000)
   })
 
-  const client = new Client({ name: 'purescience-builtin-notebook-bridge', version: '1.0.0' })
+  const client = new Client({ name: 'purescience-builtin-mcp-bridge', version: '1.0.0' })
   try {
     await client.connect(transport)
     const listed = await client.listTools()
     const tools: ToolSpec[] = []
     for (const tool of listed.tools ?? []) {
-      const timeoutMs = BUILTIN_NOTEBOOK_TOOL_ALLOWLIST[tool.name]
+      const timeoutMs = options.allowlist[tool.name]
       if (timeoutMs === undefined) continue
       const schema =
         tool.inputSchema && typeof tool.inputSchema === 'object'
@@ -150,7 +177,7 @@ export const openBuiltinNotebookBridge = async (
           const result = await client.callTool({ name: tool.name, arguments: arguments_ })
           const text = flattenToolResult(result)
           if ((result as { isError?: boolean }).isError === true) {
-            throw new AgentRuntimeError('tool', text || `notebook tool "${tool.name}" failed`)
+            throw new AgentRuntimeError('tool', text || `tool "${tool.name}" failed`)
           }
           return { text }
         }
@@ -158,7 +185,7 @@ export const openBuiltinNotebookBridge = async (
     }
     if (tools.length === 0) {
       throw new Error(
-        `notebook MCP server exposed no allowlisted tools (saw: ${
+        `MCP server exposed no allowlisted tools (saw: ${
           (listed.tools ?? []).map((tool) => tool.name).join(', ') || 'none'
         })`
       )
@@ -187,6 +214,44 @@ export const openBuiltinNotebookBridge = async (
     }
     const detail = stderrTail.trim()
     const message = error instanceof Error ? error.message : String(error)
-    throw new Error(`notebook MCP bridge failed: ${message}${detail ? ` (stderr: ${detail})` : ''}`)
+    const label = options.label ?? 'MCP'
+    throw new Error(`${label} MCP bridge failed: ${message}${detail ? ` (stderr: ${detail})` : ''}`)
   }
 }
+
+export const openBuiltinNotebookBridge = async (
+  options: BuiltinNotebookBridgeOptions
+): Promise<BuiltinToolBridge> => {
+  const environment: Record<string, string> = {
+    PURESCIENCE_NOTEBOOK_RPC_ENDPOINT: options.endpoint,
+    PURESCIENCE_NOTEBOOK_RPC_TOKEN: options.token,
+    PURESCIENCE_NOTEBOOK_PROJECT_NAME: options.projectName,
+    PURESCIENCE_NOTEBOOK_SESSION_ID: options.sessionId,
+    PURESCIENCE_NOTEBOOK_WORKSPACE_CWD: options.workspaceCwd
+  }
+  if (options.socketPath) environment.PURESCIENCE_NOTEBOOK_RPC_SOCKET_PATH = options.socketPath
+  return openBuiltinStdioBridge({
+    entryPath: options.entryPath,
+    ...(options.command === undefined ? {} : { command: options.command }),
+    argSuffix: NOTEBOOK_MCP_SERVER_ARG,
+    allowlist: BUILTIN_NOTEBOOK_TOOL_ALLOWLIST,
+    environment,
+    ...(options.env === undefined ? {} : { env: options.env }),
+    label: 'notebook'
+  })
+}
+
+export const openBuiltinChemistryBridge = async (
+  options: BuiltinChemistryBridgeOptions
+): Promise<BuiltinToolBridge> =>
+  openBuiltinStdioBridge({
+    entryPath: options.entryPath,
+    ...(options.command === undefined ? {} : { command: options.command }),
+    argSuffix: CHEMISTRY_MCP_SERVER_ARG,
+    allowlist: BUILTIN_CHEMISTRY_TOOL_ALLOWLIST,
+    ...(options.pythonPath === undefined
+      ? {}
+      : { environment: { PURESCIENCE_CHEM_PYTHON: options.pythonPath } }),
+    ...(options.env === undefined ? {} : { env: options.env }),
+    label: 'chemistry'
+  })

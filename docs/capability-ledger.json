@@ -142,7 +142,8 @@
         "path:docs/evidence/2026-12-10-builtin-permission-tier.md",
         "path:docs/evidence/2026-12-16-agent-tool-surface-matrix.md",
         "path:docs/evidence/2026-12-21-builtin-notebook-bridge.md",
-        "path:e2e/certification/builtin-agent-notebook-tool.spec.ts"
+        "path:e2e/certification/builtin-agent-notebook-tool.spec.ts",
+        "path:docs/evidence/2026-12-21-builtin-chemistry-bridge.md"
       ],
       "gap": null,
       "repro": [

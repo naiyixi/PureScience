@@ -43,7 +43,8 @@ import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinConversations } from './builtin-conversations'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
-import { openBuiltinNotebookBridge } from './builtin-notebook-bridge'
+import { openBuiltinChemistryBridge, openBuiltinNotebookBridge } from './builtin-notebook-bridge'
+import type { BuiltinToolBridge } from './builtin-notebook-bridge'
 import {
   createScopedWorkspaceGate,
   describeBuiltinApproval,
@@ -496,11 +497,43 @@ const createAcpRuntime = ({
               notebookBridge = undefined
             }
           }
+          // The chemistry MCP server (RDKit descriptors / substructure / similarity) is stateless stdio:
+          // no RPC token, only the managed interpreter path when that environment exists. Same opt-out
+          // as the ACP path — when the user switched chemistry tools off, no server is bridged and no
+          // chemistry tool is advertised.
+          let chemistryBridge: BuiltinToolBridge | undefined
+          if (mcpEntryPath && chemistryToolsEnabled()) {
+            try {
+              const managedPython = pythonBin(
+                envPrefix(runtimeRoot(resolveDataRoot()), DEFAULT_PY_ENV)
+              )
+              chemistryBridge = await openBuiltinChemistryBridge({
+                entryPath: mcpEntryPath,
+                ...(existsSync(managedPython) ? { pythonPath: managedPython } : {})
+              })
+              log.info('builtin chemistry bridge ready', {
+                sessionId,
+                tools: chemistryBridge.toolNames.join(',')
+              })
+            } catch (error) {
+              log.warn('builtin chemistry bridge unavailable', {
+                sessionId,
+                detail: error instanceof Error ? error.message : String(error)
+              })
+              chemistryBridge = undefined
+            }
+          }
+          const extraTools = [...(notebookBridge?.tools ?? []), ...(chemistryBridge?.tools ?? [])]
           const closeNotebookBridge = async (): Promise<void> => {
             try {
               await notebookBridge?.close()
             } catch {
               // Closing is best-effort; the release below is what revokes the capability.
+            }
+            try {
+              await chemistryBridge?.close()
+            } catch {
+              // Same: the child may already be gone.
             }
             releaseNotebookConnection?.()
             releaseNotebookConnection = undefined
@@ -556,7 +589,7 @@ const createAcpRuntime = ({
                 : {}),
               ...(generateImage ? { generateImage } : {}),
               ...(plan === undefined ? {} : { plan }),
-              ...(notebookBridge === undefined ? {} : { extraTools: notebookBridge.tools })
+              ...(extraTools.length === 0 ? {} : { extraTools })
             })
           } catch (error) {
             await closeNotebookBridge()
@@ -568,6 +601,12 @@ const createAcpRuntime = ({
             log.warn('builtin runtime ignored extra tools', {
               version: resolvedPureBio.runtime.version,
               tools: notebookBridge.toolNames.join(',')
+            })
+          }
+          if (chemistryBridge !== undefined && !agent.registry.has('chem_descriptors')) {
+            log.warn('builtin runtime ignored chemistry tools', {
+              version: resolvedPureBio.runtime.version,
+              tools: chemistryBridge.toolNames.join(',')
             })
           }
           return {

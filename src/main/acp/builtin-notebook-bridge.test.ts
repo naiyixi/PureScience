@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
-import { openBuiltinNotebookBridge } from './builtin-notebook-bridge'
+import { openBuiltinChemistryBridge, openBuiltinNotebookBridge } from './builtin-notebook-bridge'
 import { ToolRegistry, type ToolGate } from '../agent-runtime/tool-registry'
 import { CancellationToken } from '../agent-runtime/cancellation'
 
@@ -64,6 +64,34 @@ describe('builtin notebook MCP bridge', () => {
       )
       expect(state.ok).toBe(true)
       expect(state.text).toBe('cells=1')
+    } finally {
+      await bridge.close()
+    }
+  })
+
+  it('bridges the chemistry server with only its three RDKit tools and forwards PURESCIENCE_CHEM_PYTHON', async () => {
+    const bridge = await openBuiltinChemistryBridge({
+      entryPath: FAKE_SERVER,
+      pythonPath: '/opt/example/python3',
+      env: { ...process.env, FAKE_MCP_MODE: 'chemistry' }
+    })
+    try {
+      expect(bridge.toolNames.sort()).toEqual([
+        'chem_descriptors',
+        'chem_similarity',
+        'chem_substructure'
+      ])
+      expect(bridge.tools.some((tool) => tool.name === 'notebook_execute')).toBe(false)
+      const registry = new ToolRegistry(allowAllGate)
+      for (const spec of bridge.tools) registry.register(spec)
+      const result = await registry.dispatch(
+        { id: 'chem1', name: 'chem_descriptors', arguments: { smiles: 'c1ccccc1' } },
+        { token: new CancellationToken(), turn: 1 }
+      )
+      expect(result.ok).toBe(true)
+      expect(result.text).toContain('C6H6')
+      expect(result.text).toContain('78.114')
+      expect(result.text).toContain('/opt/example/python3')
     } finally {
       await bridge.close()
     }
