@@ -35,7 +35,23 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   // itself — `generate_plan` blocks until the user answers — so a second permission card would ask the
   // same question twice, in a place where the user cannot see the plan it is about.
   generate_plan: 'plan',
-  update_step_status: 'plan'
+  update_step_status: 'plan',
+  // The notebook tools bridged from the app's notebook MCP server (see builtin-notebook-bridge.ts).
+  // Running a cell or installing packages is an execution capability like `shell`; reading notebook
+  // state or listing runtimes is a read. Each one is named here explicitly so none can inherit
+  // permission by accident.
+  notebook_execute: 'execute',
+  repl_execute: 'execute',
+  bash_execute: 'execute',
+  notebook_restart: 'execute',
+  notebook_shutdown: 'execute',
+  manage_packages: 'execute',
+  manage_environments: 'execute',
+  notebook_bind_runtime: 'execute',
+  notebook_switch_runtime: 'execute',
+  notebook_state: 'read',
+  list_notebook_runtimes: 'read',
+  inspect_packages: 'read'
 }
 
 // Mirrors the three tiers the app already exposes to users.

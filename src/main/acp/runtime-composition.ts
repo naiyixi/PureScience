@@ -43,6 +43,7 @@ import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinConversations } from './builtin-conversations'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
+import { openBuiltinNotebookBridge } from './builtin-notebook-bridge'
 import {
   createScopedWorkspaceGate,
   describeBuiltinApproval,
@@ -387,6 +388,7 @@ const createAcpRuntime = ({
         builtinTurn: async ({
           sessionId,
           cwd,
+          projectName,
           writeArtifactForCurrentRun,
           permissionTier,
           requestApproval,
@@ -451,62 +453,136 @@ const createAcpRuntime = ({
             source: 'downloaded',
             version: resolvedPureBio.runtime.version
           })
-          const agent = resolvedPureBio.runtime.createPureBioAgent({
-            root: cwd,
-            provider: {
-              baseUrl: target.url.replace(/\/chat\/completions$/, ''),
-              apiKey: target.key ?? '',
-              model: target.model
-            },
-            gate: createScopedWorkspaceGate(cwd, {
-              tier: permissionTier,
-              // The tier decides *whether* to ask; the broker owns *how*. Same card, same pending map, same
-              // cancellation the app already uses for a provider's tool call — nothing here invents a second
-              // approval surface, which is what N8 asked for.
-              approvals: {
-                request: async ({ tool, capability, path, arguments: callArguments }) => {
-                  const allowed = await requestApproval({
-                    title: describeBuiltinApproval({
-                      tool,
-                      capability,
-                      ...(path === undefined ? {} : { path })
-                    }),
-                    // The renderer reads the card's code block from `rawInput.arguments`; the tool name and
-                    // its kind are already in the title and the icon.
-                    toolKind: TOOL_KIND_FOR_CAPABILITY[capability],
-                    rawInput: {
-                      tool,
-                      ...(path === undefined ? {} : { path }),
-                      arguments: callArguments
-                    }
-                  })
-                  return allowed
-                    ? { decision: 'allow' }
-                    : {
-                        decision: 'deny',
-                        reason: `the user declined "${tool}" (${capability}); nothing was run`
+
+          // The notebook MCP server, bridged into the built-in runtime per turn (see
+          // builtin-notebook-bridge.ts). Without this the built-in agent has no notebook tool at all
+          // and its "Python" work is whatever the model remembers; the other frameworks all get this
+          // server from session-capability-owner. Absent mcpEntryPath (bare tests) or any failure ⇒
+          // logged and the turn continues with the file tools only, so a broken child never blocks a
+          // prompt. The capability token is per turn and released when the turn's generator ends.
+          // The notebook runtime keys a Session's cells by (projectName, sessionId) — the same pair
+          // the window's notebook panel asks for. Falling back to the artifact project name only when
+          // the registry has no project name for this session (bare unit tests).
+          const notebookProjectName = projectName?.trim() || DEFAULT_ARTIFACT_PROJECT_NAME
+          let notebookBridge: Awaited<ReturnType<typeof openBuiltinNotebookBridge>> | undefined
+          let releaseNotebookConnection: (() => void) | undefined
+          if (mcpEntryPath) {
+            try {
+              const connection = await notebookRpcServer.issueSessionConnection(
+                sessionId,
+                notebookProjectName
+              )
+              releaseNotebookConnection = connection.release
+              notebookBridge = await openBuiltinNotebookBridge({
+                entryPath: mcpEntryPath,
+                endpoint: connection.endpoint,
+                ...(connection.socketPath ? { socketPath: connection.socketPath } : {}),
+                token: connection.token,
+                projectName: notebookProjectName,
+                sessionId,
+                workspaceCwd: cwd
+              })
+              log.info('builtin notebook bridge ready', {
+                sessionId,
+                tools: notebookBridge.toolNames.join(',')
+              })
+            } catch (error) {
+              log.warn('builtin notebook bridge unavailable', {
+                sessionId,
+                detail: error instanceof Error ? error.message : String(error)
+              })
+              releaseNotebookConnection?.()
+              releaseNotebookConnection = undefined
+              notebookBridge = undefined
+            }
+          }
+          const closeNotebookBridge = async (): Promise<void> => {
+            try {
+              await notebookBridge?.close()
+            } catch {
+              // Closing is best-effort; the release below is what revokes the capability.
+            }
+            releaseNotebookConnection?.()
+            releaseNotebookConnection = undefined
+          }
+
+          let agent: ReturnType<typeof resolvedPureBio.runtime.createPureBioAgent>
+          try {
+            agent = resolvedPureBio.runtime.createPureBioAgent({
+              root: cwd,
+              provider: {
+                baseUrl: target.url.replace(/\/chat\/completions$/, ''),
+                apiKey: target.key ?? '',
+                model: target.model
+              },
+              gate: createScopedWorkspaceGate(cwd, {
+                tier: permissionTier,
+                // The tier decides *whether* to ask; the broker owns *how*. Same card, same pending map, same
+                // cancellation the app already uses for a provider's tool call — nothing here invents a second
+                // approval surface, which is what N8 asked for.
+                approvals: {
+                  request: async ({ tool, capability, path, arguments: callArguments }) => {
+                    const allowed = await requestApproval({
+                      title: describeBuiltinApproval({
+                        tool,
+                        capability,
+                        ...(path === undefined ? {} : { path })
+                      }),
+                      // The renderer reads the card's code block from `rawInput.arguments`; the tool name and
+                      // its kind are already in the title and the icon.
+                      toolKind: TOOL_KIND_FOR_CAPABILITY[capability],
+                      rawInput: {
+                        tool,
+                        ...(path === undefined ? {} : { path }),
+                        arguments: callArguments
                       }
+                    })
+                    return allowed
+                      ? { decision: 'allow' }
+                      : {
+                          decision: 'deny',
+                          reason: `the user declined "${tool}" (${capability}); nothing was run`
+                        }
+                  }
                 }
-              }
-            }),
-            checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
-            fetchUrl: builtinWebFetch,
-            ...(verifyDeclaration.kind === 'declared'
-              ? { verifyCommand: verifyDeclaration.command }
-              : {}),
-            ...(verifyDeclaration.kind === 'invalid'
-              ? { verifyCommandProblem: verifyDeclaration.problem }
-              : {}),
-            ...(generateImage ? { generateImage } : {}),
-            ...(plan === undefined ? {} : { plan })
-          })
+              }),
+              checkpoints: builtinCheckpointStores.forSession(sessionId, cwd),
+              fetchUrl: builtinWebFetch,
+              ...(verifyDeclaration.kind === 'declared'
+                ? { verifyCommand: verifyDeclaration.command }
+                : {}),
+              ...(verifyDeclaration.kind === 'invalid'
+                ? { verifyCommandProblem: verifyDeclaration.problem }
+                : {}),
+              ...(generateImage ? { generateImage } : {}),
+              ...(plan === undefined ? {} : { plan }),
+              ...(notebookBridge === undefined ? {} : { extraTools: notebookBridge.tools })
+            })
+          } catch (error) {
+            await closeNotebookBridge()
+            throw error
+          }
+          if (notebookBridge !== undefined && !agent.registry.has('notebook_execute')) {
+            // A runtime downloaded before `extraTools` existed ignores the option without complaint.
+            // Say so by name: otherwise "the notebook is still missing" looks like a bridge failure.
+            log.warn('builtin runtime ignored extra tools', {
+              version: resolvedPureBio.runtime.version,
+              tools: notebookBridge.toolNames.join(',')
+            })
+          }
           return {
             run: (input, options) =>
-              agent.run(input, {
-                ...(options ?? {}),
-                history: builtinConversation.history(),
-                onMessages: (messages) => builtinConversation.replace(messages)
-              }),
+              (async function* () {
+                try {
+                  yield* agent.run(input, {
+                    ...(options ?? {}),
+                    history: builtinConversation.history(),
+                    onMessages: (messages) => builtinConversation.replace(messages)
+                  })
+                } finally {
+                  await closeNotebookBridge()
+                }
+              })(),
             // Recorded with the turn's totals. `builtin` names the runtime, `target.model` the model the
             // user selected for it; the two together are what the usage panel groups by, so a session that
             // switched models does not credit the old spend to the model selected today.

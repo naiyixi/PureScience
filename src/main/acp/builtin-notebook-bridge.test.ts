@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { join } from 'node:path'
+import { openBuiltinNotebookBridge } from './builtin-notebook-bridge'
+import { ToolRegistry, type ToolGate } from '../agent-runtime/tool-registry'
+import { CancellationToken } from '../agent-runtime/cancellation'
+
+const FAKE_SERVER = join(__dirname, '../../../e2e/fixtures/fake-notebook-mcp-server.mjs')
+
+const allowAllGate: ToolGate = { authorize: async () => ({ decision: 'allow' }) }
+
+const openFake = (): ReturnType<typeof openBuiltinNotebookBridge> =>
+  openBuiltinNotebookBridge({
+    entryPath: FAKE_SERVER,
+    endpoint: 'http://127.0.0.1:9/unused',
+    token: 'fake-token',
+    projectName: 'purescience',
+    sessionId: 'session-1',
+    workspaceCwd: '/tmp/workspace'
+  })
+
+describe('builtin notebook MCP bridge', () => {
+  it('exposes only allowlisted notebook tools with their schema, calls the server, and closes', async () => {
+    const bridge = await openFake()
+    try {
+      expect(bridge.toolNames.sort()).toEqual(['notebook_execute', 'notebook_state'])
+      const execute = bridge.tools.find((tool) => tool.name === 'notebook_execute')
+      expect(execute?.description).toContain('Execute one Python cell')
+      expect(execute?.description).toContain('"required":["code"]')
+      expect(execute?.requiredArguments).toEqual(['code'])
+      expect(execute?.defaultTimeoutMs).toBe(900_000)
+
+      const registry = new ToolRegistry(allowAllGate)
+      for (const spec of bridge.tools) registry.register(spec)
+      const token = new CancellationToken()
+
+      const ok = await registry.dispatch(
+        { id: 'c1', name: 'notebook_execute', arguments: { code: 'print(1 + 1)' } },
+        { token, turn: 1 }
+      )
+      expect(ok.ok).toBe(true)
+      expect(ok.text).toContain('"stdout":"2\\n"')
+      // Image payloads are not pushed into the model's context; the placeholder names the type.
+      expect(ok.text).toContain('[image/png: 2048 base64 chars omitted')
+      expect(ok.text).not.toContain('AAAAAAAA')
+
+      const missing = await registry.dispatch(
+        { id: 'c2', name: 'notebook_execute', arguments: {} },
+        { token, turn: 1 }
+      )
+      expect(missing.ok).toBe(false)
+      expect(missing.text).toContain('missing required arguments')
+      expect(missing.text).toContain('code')
+
+      const failed = await registry.dispatch(
+        { id: 'c3', name: 'notebook_execute', arguments: { code: 'raise_error()' } },
+        { token, turn: 1 }
+      )
+      expect(failed.ok).toBe(false)
+      expect(failed.text).toContain('NameError')
+
+      const state = await registry.dispatch(
+        { id: 'c4', name: 'notebook_state', arguments: {} },
+        { token, turn: 1 }
+      )
+      expect(state.ok).toBe(true)
+      expect(state.text).toBe('cells=1')
+    } finally {
+      await bridge.close()
+    }
+  })
+
+  it('fails loudly when the entry script cannot serve notebook tools', async () => {
+    await expect(
+      openBuiltinNotebookBridge({
+        entryPath: join(__dirname, '../../../e2e/fixtures/fake-notebook-mcp-server.mjs'),
+        command: '/bin/false',
+        endpoint: 'http://127.0.0.1:9/unused',
+        token: 'fake-token',
+        projectName: 'purescience',
+        sessionId: 'session-1',
+        workspaceCwd: '/tmp/workspace'
+      })
+    ).rejects.toThrow(/notebook MCP bridge failed/)
+  })
+})

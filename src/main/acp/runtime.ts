@@ -171,6 +171,10 @@ type AcpRuntimeOptions = {
     sessionId: string
     text: string
     cwd: string
+    // The app Project's name, which is the key the notebook runtime stores a Session's cells under
+    // (`notebooks/<projectName>/<sessionId>`). Passed so the built-in runtime's notebook bridge files
+    // its cells where the window's notebook panel reads them, exactly like an ACP session.
+    projectName?: string
     // The token the runtime will cancel when the stop control is used for this turn. Passed in (rather
     // than created inside) so the same object reaches both the factory and `runBuiltinTurn`.
     token: CancellationToken
@@ -1195,6 +1199,12 @@ class AcpRuntime {
           cwd:
             this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
             this.options.defaultCwd,
+          ...(this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().projectName
+            ? {
+                projectName: this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot()
+                  .projectName as string
+              }
+            : {}),
           token: builtinToken,
           // Bound (not the bare method): the factory hands this to a tool, and a detached method would
           // lose `this` the moment it is called from inside the agent.

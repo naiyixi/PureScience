@@ -84,6 +84,10 @@ export type PureBioAgentOptions = {
   // The Session Plan seam. Absent ⇒ `create_plan` / `update_plan_step` are not registered: this agent has
   // no plan service behind it, and a plan tool that cannot be approved is a wall the model keeps hitting.
   plan?: WorkspaceToolOptions['plan']
+  // Tools assembled outside this module and owned by the composition root — today the notebook MCP
+  // bridge (see acp/builtin-notebook-bridge.ts). Registered after the built-ins so they go through the
+  // same gate and the same loop; a name that collides with a built-in is a composition error.
+  extraTools?: ToolSpec[]
 }
 
 export type PureBioAgent = {
@@ -290,6 +294,7 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
 
   const registry = new ToolRegistry(gate)
   for (const spec of tools) registry.register(spec)
+  for (const spec of options.extraTools ?? []) registry.register(spec)
 
   const provider = new OpenAiCompatibleProvider({
     name: options.provider.name ?? PUREBIO_AGENT_NAME,
@@ -326,17 +331,22 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
   const PLAN_FIRST_LINE =
     '- 多步任务先出计划：用 `generate_plan` 提交，等用户在计划卡里回话（回的是反馈，不是批准）；' +
     '用户明确批准后才开工，每步用 `update_step_status` 记账。'
-  const systemPrompt =
-    options.systemPrompt ??
-    (options.plan === undefined
-      ? DEFAULT_PUREBIO_SYSTEM_PROMPT
-      : [DEFAULT_PUREBIO_SYSTEM_PROMPT, PLAN_FIRST_LINE].join('\n'))
+  const NOTEBOOK_FIRST_LINE =
+    '- 需要计算、统计、画图或跑 Python/R 时，用 `notebook_execute` 在真实内核里执行（单元格与输出会留在笔记本里，可复跑）；' +
+    '不要凭记忆给出数值、拟合或图表结论。'
+  const hasNotebookTool = (options.extraTools ?? []).some(
+    (tool) => tool.name === 'notebook_execute'
+  )
+  const promptLines = [DEFAULT_PUREBIO_SYSTEM_PROMPT]
+  if (hasNotebookTool) promptLines.push(NOTEBOOK_FIRST_LINE)
+  if (options.plan !== undefined) promptLines.push(PLAN_FIRST_LINE)
+  const systemPrompt = options.systemPrompt ?? promptLines.join('\n')
 
   return {
     name: PUREBIO_AGENT_NAME,
     runtime,
     registry,
-    tools,
+    tools: [...tools, ...(options.extraTools ?? [])],
     checkpoints,
     sandbox,
     run(input, runOptions = {}) {
