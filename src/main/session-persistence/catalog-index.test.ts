@@ -1,4 +1,4 @@
-import { lstat, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -341,6 +341,49 @@ describe('SessionRepository catalog index', () => {
     expect(Number(data.manifestMs)).toBeLessThanOrEqual(Number(data.totalMs))
     expect(data.indexHits).toBe(1)
     expect(data.parsedDocuments).toBe(0)
+  })
+
+  it('overlaps per-entry index waits with a bounded pool and keeps directory order', async () => {
+    const { dir, writes } = await setup()
+    const ids = [
+      'sess-01',
+      'sess-02',
+      'sess-03',
+      'sess-04',
+      'sess-05',
+      'sess-06',
+      'sess-07',
+      'sess-08'
+    ]
+    for (const id of ids) await writes.saveSession(buildSession({ id, messageCount: 1 }))
+    await waitForIndexEntries(documentPaths(dir), ids.length)
+
+    // Every stat pays 15 ms of "queue latency". Serial awaits would need 8 × 15 ms = 120 ms before a
+    // single read starts; a pooled scan overlaps them, so the call count is unchanged but the in-flight
+    // count rises and the wall time drops. The upper bound is the point of bounding it at all.
+    let inFlight = 0
+    let maxInFlight = 0
+    const repository = new SessionRepository(dir, {
+      statFile: async (path) => {
+        inFlight += 1
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        await new Promise((resolve) => setTimeout(resolve, 15))
+        try {
+          const info = await stat(path)
+          return { size: info.size, mtimeMs: info.mtimeMs }
+        } finally {
+          inFlight -= 1
+        }
+      }
+    })
+
+    const scan = await repository.loadCatalogWithDiagnostics()
+
+    expect(scan.index).toEqual({ hits: ids.length, parsedDocuments: 0 })
+    expect(scan.isComplete).toBe(true)
+    expect(scan.result.sessions.map((entry) => entry.id)).toEqual([...ids].sort())
+    expect(maxInFlight).toBeGreaterThan(1)
+    expect(maxInFlight).toBeLessThanOrEqual(4)
   })
 
   it('stays quiet when a catalog scan finishes inside the threshold', async () => {

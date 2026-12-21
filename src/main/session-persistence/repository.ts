@@ -80,6 +80,39 @@ type SessionCatalogStageMs = {
 // channel already reports its own slow rows, and this exists to explain them.
 const SLOW_CATALOG_SCAN_MS = 250
 
+// The catalog scan is one stat + one small read per session file, awaited one after another. On a
+// quiet machine that is tens of milliseconds, but on the real corpus under a busy disk queue (four
+// agents writing sessions at once) each await pays the queue latency and 293 of them added up to
+// 1.4 s of `indexMs` with every single entry served from the index (`parsedDocuments: 0`). The work
+// is independent per file and per project, so a small bounded pool overlaps those waits instead of
+// paying them serially. Bounded, not unbounded: the point is to hide latency, not to flood the same
+// queue the rest of the app is waiting on.
+const CATALOG_PROJECT_CONCURRENCY = 4
+const CATALOG_FILE_CONCURRENCY = 4
+
+// Same shape as the mapWithConcurrency helper used by the image-input owner: workers pull the next
+// index so output order is always the input order, no matter how the awaits interleave.
+const mapWithConcurrency = async <Input, Output>(
+  values: readonly Input[],
+  concurrency: number,
+  map: (value: Input, index: number) => Promise<Output>
+): Promise<Output[]> => {
+  const output = new Array<Output>(values.length)
+  let nextIndex = 0
+  const workers = Array.from(
+    { length: Math.min(concurrency, values.length) },
+    async (): Promise<void> => {
+      while (nextIndex < values.length) {
+        const index = nextIndex
+        nextIndex += 1
+        output[index] = await map(values[index], index)
+      }
+    }
+  )
+  await Promise.all(workers)
+  return output
+}
+
 type SessionScanOptions = {
   mode?: 'repair' | 'read-only'
 }
@@ -525,12 +558,16 @@ class SessionRepository {
     let indexHits = 0
     let parsedDocuments = 0
 
-    for (const projectId of projectDirectories.names) {
-      const project = await this.readProjectCatalog(projectId, {
-        missingDirectoryIsIncomplete: true,
-        warnings
-      })
+    // Each project collects its own warnings so the pooled pass cannot reorder them: the flattened
+    // list still reads in directory order, which is what the serial loop produced.
+    const projects = await mapWithConcurrency(
+      projectDirectories.names,
+      CATALOG_PROJECT_CONCURRENCY,
+      (projectId) => this.readProjectCatalog(projectId, { missingDirectoryIsIncomplete: true })
+    )
+    for (const project of projects) {
       sessions.push(...project.sessions)
+      warnings.push(...project.warnings)
       isComplete &&= project.isComplete
       indexHits += project.indexHits
       parsedDocuments += project.parsedDocuments
@@ -547,6 +584,10 @@ class SessionRepository {
       this.log.warn('session catalog read was slow', {
         totalMs,
         ...stageMs,
+        // Stage sums are per-task wall clock (the same numbers the serial scan reported); when the
+        // pool hides queue latency their sum can exceed totalMs. `projects`/`files` say the width.
+        projectConcurrency: CATALOG_PROJECT_CONCURRENCY,
+        fileConcurrency: CATALOG_FILE_CONCURRENCY,
         manifestMs,
         projects: projectDirectories.names.length,
         sessions: sessions.length,
@@ -1027,33 +1068,64 @@ class SessionRepository {
     projectIdValue: string,
     options: {
       missingDirectoryIsIncomplete?: boolean
-      warnings?: SessionLoadWarning[]
     } = {}
   ): Promise<{
     sessions: SessionCatalogSummary[]
     isComplete: boolean
     indexHits: number
     parsedDocuments: number
+    warnings: SessionLoadWarning[]
     stageMs: SessionCatalogStageMs
   }> {
     const projectId = assertSafeSegment(projectIdValue)
     const projectDir = join(this.sessionsDir, projectId)
     const stageMs: SessionCatalogStageMs = { directoryMs: 0, indexMs: 0, documentMs: 0 }
+    const warnings: SessionLoadWarning[] = []
     const directoryStartedAt = Date.now()
     const sessionFiles = await this.listSessionFileNames(projectDir, {
       missingIsIncomplete: options.missingDirectoryIsIncomplete
     })
     stageMs.directoryMs = Date.now() - directoryStartedAt
+
+    // One pooled pass for the index lookups (the 2-syscall cost per entry) …
+    const indexStartedAt = Date.now()
+    const lookups = await mapWithConcurrency(
+      sessionFiles.names,
+      CATALOG_FILE_CONCURRENCY,
+      (fileName) => this.tryReadSessionSummary(join(projectDir, fileName))
+    )
+    stageMs.indexMs = Date.now() - indexStartedAt
+
+    // … and a second one only for the entries the index could not answer. Entries keep their
+    // directory order in both halves; the output is assembled by walking the file list again.
+    const missing: { fileName: string; position: number }[] = []
+    sessionFiles.names.forEach((fileName, position) => {
+      if (!lookups[position]) missing.push({ fileName, position })
+    })
+    const documentStartedAt = Date.now()
+    const parsed = await mapWithConcurrency(
+      missing,
+      CATALOG_FILE_CONCURRENCY,
+      async ({ fileName }) => {
+        const read = await this.readSessionFile(join(projectDir, fileName), projectId, {
+          missingIsIncomplete: true,
+          quarantineInvalidFiles: false
+        })
+        return read
+      }
+    )
+    stageMs.documentMs = Date.now() - documentStartedAt
+
     const sessions: SessionCatalogSummary[] = []
+    const parsedByPosition = new Map<number, (typeof parsed)[number]>()
+    missing.forEach((entry, parsedIndex) =>
+      parsedByPosition.set(entry.position, parsed[parsedIndex])
+    )
     let isComplete = sessionFiles.isComplete
     let indexHits = 0
     let parsedDocuments = 0
-
-    for (const fileName of sessionFiles.names) {
-      const filePath = join(projectDir, fileName)
-      const indexStartedAt = Date.now()
-      const cached = await this.tryReadSessionSummary(filePath)
-      stageMs.indexMs += Date.now() - indexStartedAt
+    for (let position = 0; position < sessionFiles.names.length; position += 1) {
+      const cached = lookups[position]
       if (cached) {
         // Served from the index: this document is never opened. The directory owns the project id, as
         // it does on the full scan, so the entry travels with the authoritative one.
@@ -1061,23 +1133,17 @@ class SessionRepository {
         sessions.push({ ...cached, projectId })
         continue
       }
-
-      // No usable entry: read this one document and let the read rewrite the index for it. Quarantine
-      // is switched OFF explicitly — a list read must not move a user's file, and the default here is
-      // the repair path.
+      // No usable entry: the document was read and its index entry rewritten by readSessionFile.
+      // Quarantine stayed OFF there — a list read must not move a user's file.
       parsedDocuments += 1
-      const documentStartedAt = Date.now()
-      const read = await this.readSessionFile(filePath, projectId, {
-        missingIsIncomplete: true,
-        quarantineInvalidFiles: false
-      })
-      stageMs.documentMs += Date.now() - documentStartedAt
+      const read = parsedByPosition.get(position)
+      if (!read) continue
       isComplete &&= read.isComplete
-      if (read.warning) options.warnings?.push(read.warning)
+      if (read.warning) warnings.push(read.warning)
       if (read.session) sessions.push(summarizeSessionCatalogEntry(read.session))
     }
 
-    return { sessions, isComplete, indexHits, parsedDocuments, stageMs }
+    return { sessions, isComplete, indexHits, parsedDocuments, warnings, stageMs }
   }
 
   // Summary path for a session file: <session-file>.summary.json in the same directory.
