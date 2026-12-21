@@ -821,7 +821,11 @@ describe('artifact provenance repository', () => {
     })
     expect(row.sizeBytes).toBe(BigInt(png.byteLength))
     expect(row.checksum).toBe(createHash('sha256').update(png).digest('hex'))
-  })
+    // 9 MB through base64 → disk → SQLite → restore → sha256 on both sides. On an idle machine this is
+    // a couple of seconds; on the Nightly runner under the full 1666-file parallel suite it crossed the
+    // global 60 s timeout once (measured 67.7 s, "Test timed out in 60000ms", nothing asserted wrong).
+    // The budget names the payload work instead of raising the suite-wide timeout for every test.
+  }, 180_000)
 
   it('resolves finalized native Versions in first-occurrence request order without paths', async () => {
     storageRoot = await mkdtemp(join(tmpdir(), 'purescience-artifact-version-descriptors-'))

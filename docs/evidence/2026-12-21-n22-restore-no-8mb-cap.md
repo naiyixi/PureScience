@@ -67,3 +67,9 @@ npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers
   合计 27/9/0 → **28/8/0**；`docs/capability-ledger.md` §1/§2/§3 与 N22 行同步。
 - `docs/known-limitations.json` / `.md` 移出 N22（9 → 8 条，8 未变 · 0 收窄 · 0 已修）；`CHANGELOG.md`
   v3.2.2 的已知限制复核块同步移除 N22 行。
+
+## 追加（2026-12-21 Nightly 红：该单测超时）
+
+- `ba24d1f0d` 的 Nightly（run `50793432514`）里 `provenance-repository.test.ts › restores an image Version larger than 8 MB from its stored file, without reading it through the caller` 报 `Error: Test timed out in 60000ms.`（实测 67.7 s；整套 1666 文件并行、总时长 952 s）。无断言失败，纯超时。
+- 本机复跑该单例同样 74.3 s（当时 load ~7.9，Finder/knowledge-agent 占 CPU）→ 9 MB 载荷走 base64→磁盘→SQLite→恢复→双侧 sha256 在负载机器上会越过 60 s 全局 timeout。
+- 修法：给该用例单独 `180_000` 超时（注释记录读数），不动全局 `testTimeout`；单例复跑通过（`1 passed | 45 skipped`）。实现未改。
