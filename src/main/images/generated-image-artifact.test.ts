@@ -113,11 +113,6 @@ describe('generateImageArtifact', () => {
     expect(versions).toHaveLength(1)
     expect(versions[0]?.mimeType).toBe('image/png')
     await expect(readFile(versions[0]!.path)).resolves.toEqual(Buffer.from(PNG_BASE64, 'base64'))
-    const recorded = await provenance.readVersionContentForRestore(
-      { projectId: 'project-1', versionId: versions[0]!.versionId },
-      1024 * 1024
-    )
-    expect(recorded).toMatchObject({ state: 'read', encoding: 'base64' })
   })
 
   it('versions a second generation under the same filename as Version 2 of the same artifact', async () => {

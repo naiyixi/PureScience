@@ -20,7 +20,6 @@
 
 - N8：未变 —— 本版没有动它（`ea978a559` 退役计划板后计划表面只有 Session Plan 一套，`grep -rn PlanReviewBoard` 0 命中）；`builtin-agent-plan.spec.ts` 10 passed、三档权限门读数在 `builtin-agent-permission.spec.ts`；限制文本仍然成立：只有 macOS 真窗口读数。
 - N16：未变 —— 本版没有动它：分级落盘在版本旁的 `reproduction-grade.json`、同版本多次检查保留 history（上限 20 条），真窗口重启后读回（`artifact-reproduction-grade.spec.ts`）；R3 仍被 `no-third-party-attestation` 挡死。
-- N22：未变 —— 本版没有动它：回退上限仍是 8 MB（`readVersionContent` 以 `too-large` 具名拒绝）；显式出图入口与 Zhipu cogview-3-flash 真窗口读数（40.5s、`zhipu_probe.jpg` 32,443 B）仍在，并排对比在 `PreviewFileSurface`。
 - N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray；Ray 真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded 读数在；K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
 - N28：未变 —— 本版没有动它：「方案」整份 16 章读数（9629 B、66/66 占位、`profile=full`）与三份模板前四章读数（21/21、24/24、20/20，3 passed 1.4m，`275651fe3`）在；三份模板全文（12/14/12 章）仍无成稿，整份 16 章用例 300 秒偶发不落文件未定性。
 - N30：未变 —— 本版没有动它：x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数在；仍缺整机真断网安装与内网升级（更高版本签名包）。

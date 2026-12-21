@@ -8,8 +8,8 @@
   ],
   "criteria": "已验收 = 生产路径里的实现符号 + 用例 + 实机读数（真窗口/真进程/真网络，或 CI 车道作业日志里的运行记录）三列齐；部分 = 有实现但缺一整块能力或缺读数；未做 = 无实现。 每条 `repro` 是一组 `{cmd, kind, expect?}`：`offline` 由 scripts/ci/capability-ledger-repros.mjs 当场执行，其余 `gh`/`network`/`window`/`manual` 不下发到 CI。",
   "counts": {
-    "verified": 27,
-    "partial": 9,
+    "verified": 28,
+    "partial": 8,
     "missing": 0
   },
   "items": [
@@ -573,7 +573,7 @@
     {
       "id": "N22",
       "title": "工件版本化编辑（文本对比 + 回退）",
-      "status": "partial",
+      "status": "verified",
       "plan": "P13",
       "evidence": [
         "path:docs/evidence/2026-12-05-artifact-version-restore.md",
@@ -592,9 +592,10 @@
         "path:e2e/certification/explicit-image-generation.spec.ts",
         "path:e2e/certification/explicit-image-generation-real-provider.spec.ts",
         "path:src/main/images/generated-image-artifact.ts",
-        "path:src/renderer/src/pages/workspace/GenerateImageDialog.tsx"
+        "path:src/renderer/src/pages/workspace/GenerateImageDialog.tsx",
+        "path:docs/evidence/2026-12-21-n22-restore-no-8mb-cap.md"
       ],
-      "gap": "工件版本化编辑（文本对比 + 回退）与图像版本预览/对比已通；图像版本并排比对已接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB）；显式出图入口已落（composer「+」→ Generate image 对话框 → 主进程 POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名第二次生成 ⇒ 同一 artifact 的 v2）；真实图像服务读数已取：Zhipu cogview-3-flash，真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）——见 docs/evidence/2026-12-16-n22-explicit-image-entry.md。仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）。",
+      "gap": null,
       "repro": [
         {
           "cmd": "npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers=1",

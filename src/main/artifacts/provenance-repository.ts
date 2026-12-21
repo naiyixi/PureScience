@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import {
   copyFile,
   mkdir,
@@ -39,6 +40,7 @@ import type {
 import { buildArtifactAliasLineage } from '../../shared/artifact-alias-lineage'
 import {
   ARTIFACT_VERSION_UNPUBLISHED,
+  type ArtifactWriteSource,
   ARTIFACT_VERSION_UNPUBLISHED_AMBIGUOUS_TURN,
   ARTIFACT_VERSION_UNPUBLISHED_NO_INTENT,
   MAX_ARTIFACT_VERSION_DESCRIPTOR_IDS,
@@ -51,6 +53,7 @@ import {
   type PendingArtifactRunPublication
 } from './repository'
 import { defaultArtifactDurability, type ArtifactDurability } from './durability'
+import { ARTIFACTS_DIR } from './storage-layout'
 import { startDbCanary } from '../diagnostics/db-queue-probe'
 import { cpuAttributionFields } from '../diagnostics/cpu-attribution'
 import { heldSplitFields } from '../diagnostics/loop-held-windows'
@@ -541,6 +544,18 @@ const canonicalJson = (value: CanonicalJson): string => JSON.stringify(canonical
 
 const sha256 = (value: Buffer | string): string => createHash('sha256').update(value).digest('hex')
 
+// Streamed so a restore can hash a Version larger than any single buffer we would want to hold.
+const sha256OfFile = async (path: string): Promise<{ checksum: string; sizeBytes: number }> => {
+  const hash = createHash('sha256')
+  let sizeBytes = 0
+  for await (const chunk of createReadStream(path)) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string)
+    sizeBytes += buffer.byteLength
+    hash.update(buffer)
+  }
+  return { checksum: hash.digest('hex'), sizeBytes }
+}
+
 const normalizeArtifactFinalizationProofRequest = (
   request: ArtifactFinalizationProofRequest
 ): ArtifactFinalizationProofRequest => {
@@ -718,14 +733,6 @@ const validateArtifactFinalizationProof = (
 }
 
 const storageKey = (...segments: string[]): string => segments.join('/')
-
-// Media types whose Versions must travel as bytes. Everything else is read as text, which is what the
-// comparison reader has always done.
-const BINARY_MEDIA_TYPE =
-  /^(?:image\/|audio\/|video\/|application\/(?:pdf|zip|gzip|x-tar|octet-stream|vnd\.|x-))/
-
-const isBinaryMediaType = (contentType: string): boolean =>
-  BINARY_MEDIA_TYPE.test(contentType.toLowerCase())
 
 const resolveStorageKey = (root: string, key: string): string => {
   if (!key || isAbsolute(key) || key.includes('\\')) {
@@ -1481,57 +1488,6 @@ class ArtifactProvenanceRepository {
     }
   }
 
-  /**
-   * Reads a Version's bytes for a restore, which is the one caller that must be able to put a binary
-   * Version back. `readVersionContent` deliberately declines binary ("only for comparing content"), and
-   * that refusal is right for its callers — but a restore of an image needs the bytes, so it gets its
-   * own reader that names the encoding instead of pretending the file is text.
-   */
-  async readVersionContentForRestore(
-    request: { projectId: string; versionId: string },
-    limitBytes: number
-  ): Promise<
-    | { state: 'read'; content: string; encoding: 'utf8' | 'base64'; contentType?: string }
-    | { state: 'skipped'; reason: 'too-large' | 'unavailable' | 'read-failed' }
-  > {
-    const client = await this.options.getClient()
-    const version = await client.artifactVersion.findUnique({
-      where: { id: request.versionId },
-      include: { artifact: true }
-    })
-    if (!version || version.artifact.projectId !== request.projectId) {
-      return { state: 'skipped', reason: 'unavailable' }
-    }
-    if (Number(version.sizeBytes) > limitBytes) return { state: 'skipped', reason: 'too-large' }
-    try {
-      const bytes = await readFile(
-        resolveStorageKey(this.options.storageRoot, version.contentStorageKey)
-      )
-      const contentType = version.contentType ?? undefined
-      // A NUL byte is the cheap test, but it is not sufficient on its own: a small image whose compressed
-      // stream happens to avoid NUL would be reported as text and come back re-encoded as garbage. The
-      // media type recorded at write time is the authoritative label, so it decides first.
-      const binary =
-        bytes.subarray(0, 8192).includes(0) ||
-        (contentType !== undefined && isBinaryMediaType(contentType))
-      return binary
-        ? {
-            state: 'read',
-            content: bytes.toString('base64'),
-            encoding: 'base64',
-            ...(contentType ? { contentType } : {})
-          }
-        : {
-            state: 'read',
-            content: bytes.toString('utf8'),
-            encoding: 'utf8',
-            ...(contentType ? { contentType } : {})
-          }
-    } catch {
-      return { state: 'skipped', reason: 'read-failed' }
-    }
-  }
-
   private async syncAndVerifyFile(
     path: string,
     expectedChecksum: string,
@@ -1663,6 +1619,40 @@ class ArtifactProvenanceRepository {
      */
     encoding?: 'utf8' | 'base64'
   }): Promise<ArtifactVersionFile> {
+    const encoding = request.encoding ?? 'utf8'
+    const content = Buffer.from(request.content, encoding)
+    return this.publishUserEditedVersion({
+      projectId: assertSafeSegment(request.projectId, 'project id'),
+      appSessionId: assertSafeSegment(request.appSessionId, 'app session id'),
+      artifactStorageSessionId: assertSafeSegment(
+        request.artifactStorageSessionId,
+        'artifact storage session id'
+      ),
+      sourceVersionId: assertSafeSegment(request.sourceVersionId, 'source version id'),
+      ...(request.contentType === undefined ? {} : { contentType: request.contentType }),
+      source: { kind: 'inline', content: request.content, encoding },
+      contentChecksum: sha256(content),
+      sizeBytes: content.byteLength,
+      allowedImportRoots: []
+    })
+  }
+
+  /**
+   * Restores an older Version by copying its stored content file into a new Version. Unlike
+   * `writeUserEditedVersion` the bytes never travel through the caller: the window bridge carried the
+   * whole content as text/base64, which is why a restore used to be capped at 8 MB. The checksum written
+   * is computed from the stored bytes (streamed), and a source whose bytes no longer match the recorded
+   * checksum is refused instead of quietly blessed as a restore.
+   */
+  async writeUserEditedVersionFromStoredContent(request: {
+    projectId: string
+    appSessionId: string
+    artifactStorageSessionId: string
+    sourceVersionId: string
+  }): Promise<
+    | { state: 'written'; version: ArtifactVersionFile }
+    | { state: 'refused'; reason: 'unavailable' | 'read-failed' }
+  > {
     const projectId = assertSafeSegment(request.projectId, 'project id')
     const appSessionId = assertSafeSegment(request.appSessionId, 'app session id')
     const artifactStorageSessionId = assertSafeSegment(
@@ -1679,17 +1669,62 @@ class ArtifactProvenanceRepository {
       },
       include: { artifact: true }
     })
+    if (!source) return { state: 'refused', reason: 'unavailable' }
+    const sourcePath = resolveStorageKey(this.options.storageRoot, source.contentStorageKey)
+    let digest: { checksum: string; sizeBytes: number }
+    try {
+      digest = await sha256OfFile(sourcePath)
+    } catch {
+      return { state: 'refused', reason: 'read-failed' }
+    }
+    if (source.checksum && digest.checksum !== source.checksum) {
+      return { state: 'refused', reason: 'read-failed' }
+    }
+    const version = await this.publishUserEditedVersion({
+      projectId,
+      appSessionId,
+      artifactStorageSessionId,
+      sourceVersionId,
+      ...(source.contentType ? { contentType: source.contentType } : {}),
+      source: { kind: 'localPath', path: sourcePath },
+      contentChecksum: digest.checksum,
+      sizeBytes: digest.sizeBytes,
+      allowedImportRoots: [join(this.options.storageRoot, ARTIFACTS_DIR)]
+    })
+    return { state: 'written', version }
+  }
+
+  /** Shared body of an edit/restore write: the source decides lineage and frame context, the caller the bytes. */
+  private async publishUserEditedVersion(request: {
+    projectId: string
+    appSessionId: string
+    artifactStorageSessionId: string
+    sourceVersionId: string
+    contentType?: string
+    source: ArtifactWriteSource
+    contentChecksum: string
+    sizeBytes: number
+    allowedImportRoots: readonly string[]
+  }): Promise<ArtifactVersionFile> {
+    const { projectId, appSessionId, artifactStorageSessionId, sourceVersionId } = request
+    const client = await this.options.getClient()
+    const source = await client.artifactVersion.findFirst({
+      where: {
+        id: sourceVersionId,
+        state: 'finalized',
+        artifact: { is: { projectId, sessionId: appSessionId } }
+      },
+      include: { artifact: true }
+    })
     if (!source) {
       throw new Error(`User-edit source Artifact Version not found: ${sourceVersionId}`)
     }
     const lineageId = source.artifactId
     const writeOperationId = `artifact-user-edit-${this.createId()}`
 
-    const encoding = request.encoding ?? 'utf8'
-    const contentChecksum = sha256(Buffer.from(request.content, encoding))
     const writeRequestChecksum = sha256(
       canonicalJson({
-        contentChecksum,
+        contentChecksum: request.contentChecksum,
         contentType: request.contentType ?? null,
         filename: source.filename,
         producerRunId: null,
@@ -1707,9 +1742,11 @@ class ArtifactProvenanceRepository {
           filename: source.filename,
           mimeType: request.contentType,
           kind: 'plan',
-          source: { kind: 'inline', content: request.content, encoding }
+          source: request.source
         },
-        {},
+        request.allowedImportRoots.length === 0
+          ? {}
+          : { allowedImportRoots: [...request.allowedImportRoots] },
         async (pendingFile, _sourceFileObservation, bindVersionRouting) => {
           const versionId = this.createId()
           const createdAt = this.now()
@@ -1756,7 +1793,7 @@ class ArtifactProvenanceRepository {
           const evidence: ArtifactVersionEvidence = {
             app_session_id: appSessionId,
             artifact_id: lineageId,
-            checksum: contentChecksum,
+            checksum: request.contentChecksum,
             ...(request.contentType ? { content_type: request.contentType } : {}),
             conversation: {
               agent_frame_id: source.agentFrameId,
@@ -1774,7 +1811,7 @@ class ArtifactProvenanceRepository {
             producer: { reason: 'user-edit', state: 'unavailable' },
             project_id: projectId,
             schema_version: 1,
-            size_bytes: Buffer.byteLength(request.content, 'utf8'),
+            size_bytes: request.sizeBytes,
             version_id: versionId,
             version_number: versionNumber
           }
@@ -1811,8 +1848,8 @@ class ArtifactProvenanceRepository {
                   contentStorageKey,
                   evidenceStorageKey,
                   contentType: request.contentType ?? source.contentType ?? undefined,
-                  sizeBytes: BigInt(Buffer.byteLength(request.content, 'utf8')),
-                  checksum: contentChecksum,
+                  sizeBytes: BigInt(request.sizeBytes),
+                  checksum: request.contentChecksum,
                   evidenceJson,
                   evidenceChecksum: sha256(evidenceJson),
                   createdAt

@@ -752,30 +752,75 @@ describe('artifact provenance repository', () => {
       where: { id: generated.versionId },
       data: { state: 'finalized' }
     })
-    const recorded = await repository.readVersionContentForRestore(
-      { projectId: 'project-1', versionId: generated.versionId },
-      8 * 1024 * 1024
-    )
-    expect(recorded).toMatchObject({ state: 'read', encoding: 'base64', contentType: 'image/png' })
-    if (recorded.state !== 'read') throw new Error('expected a readable Version')
-
-    const restored = await repository.writeUserEditedVersion({
+    const restored = await repository.writeUserEditedVersionFromStoredContent({
       projectId: 'project-1',
       appSessionId: 'session-1',
       artifactStorageSessionId: 'artifact-session-1',
-      sourceVersionId: generated.versionId,
-      content: recorded.content,
+      sourceVersionId: generated.versionId
+    })
+    if (restored.state !== 'written') {
+      throw new Error(`expected a written Version, got ${restored.state}`)
+    }
+
+    // Rollback for an image means these bytes come back unchanged; before this it was refused as `not-text`.
+    await expect(readFile(restored.version.path)).resolves.toEqual(png)
+    const row = await client.artifactVersion.findUniqueOrThrow({
+      where: { id: restored.version.versionId }
+    })
+    expect(row.contentType).toBe('image/png')
+    expect(row.sizeBytes).toBe(BigInt(png.byteLength))
+    expect(row.checksum).toBe(createHash('sha256').update(png).digest('hex'))
+  })
+
+  it('restores an image Version larger than 8 MB from its stored file, without reading it through the caller', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'purescience-artifact-large-restore-'))
+    const client = createProjectDbClient(storageRoot)
+    disconnect = () => client.$disconnect()
+    await ensureProjectSchema(client)
+    const repository = new ArtifactProvenanceRepository({
+      storageRoot,
+      getClient: () => Promise.resolve(client),
+      compatibilityRepository: new ArtifactRepository(storageRoot)
+    })
+
+    // 9 MB of payload: over the old 8 MB restore ceiling, which refused this as `too-large`.
+    const png = createPngBytes(Buffer.alloc(9 * 1024 * 1024, 0x41))
+    const generated = await repository.writeAppGeneratedVersion({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'artifact-session-1',
+      artifactRunId: 'artifact-run-1',
+      rootFrameId: 'root-frame-1',
+      agentFrameId: 'agent-frame-1',
+      messageBranchId: 'branch-1',
+      runtimeSegmentId: 'runtime-segment-1',
+      promptMessageId: 'prompt-1',
+      agentName: 'OpenCode',
+      filename: 'large-figure.png',
+      content: png.toString('base64'),
       contentType: 'image/png',
       encoding: 'base64'
     })
+    await client.artifactVersion.updateMany({
+      where: { id: generated.versionId },
+      data: { state: 'finalized' }
+    })
 
-    // Rollback for an image means these bytes come back unchanged; before this it was refused as `not-text`.
-    await expect(readFile(restored.path)).resolves.toEqual(png)
-    const reread = await repository.readVersionContentForRestore(
-      { projectId: 'project-1', versionId: restored.versionId },
-      8 * 1024 * 1024
-    )
-    expect(reread).toMatchObject({ state: 'read', encoding: 'base64' })
+    const restored = await repository.writeUserEditedVersionFromStoredContent({
+      projectId: 'project-1',
+      appSessionId: 'session-1',
+      artifactStorageSessionId: 'artifact-session-1',
+      sourceVersionId: generated.versionId
+    })
+    if (restored.state !== 'written') {
+      throw new Error(`expected a written Version, got ${restored.state}`)
+    }
+    await expect(readFile(restored.version.path)).resolves.toEqual(png)
+    const row = await client.artifactVersion.findUniqueOrThrow({
+      where: { id: restored.version.versionId }
+    })
+    expect(row.sizeBytes).toBe(BigInt(png.byteLength))
+    expect(row.checksum).toBe(createHash('sha256').update(png).digest('hex'))
   })
 
   it('resolves finalized native Versions in first-occurrence request order without paths', async () => {

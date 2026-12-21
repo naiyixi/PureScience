@@ -163,3 +163,141 @@ test('restores the Version the reader is on and publishes it as a new one', asyn
     `[p13] versions=${ordered.map((version) => version.versionNumber).join(',')} restored=${restored.versionId} checksum=${restored.checksum.slice(0, 12)}`
   )
 })
+
+test('restores a Version larger than the old 8 MB ceiling from its stored file', async ({
+  app
+}) => {
+  let page = await app.completeOnboarding()
+  page = await app.configureFakeAgent()
+  const projectId = await createProject(page, 'Restore large artifact version')
+  await sendPrompt(
+    page,
+    'Create a provenance artifact.',
+    'Artifact provenance verified for session',
+    90_000
+  )
+
+  const receipt = await receiptText(page.getByText(/^Artifact provenance verified for session /))
+  const identity = receipt.match(
+    /^Artifact provenance verified for session ([^,]+), artifact ([^,]+), version ([^.]+)\.$/
+  )
+  if (!identity) throw new Error(`Invalid Artifact receipt: ${receipt}`)
+  const [, appSessionId, artifactId] = identity
+
+  // Setup: a second Version holding 9 MB of text — over the 8 MB ceiling a restore used to have, when the
+  // whole content travelled back to main as one string across the window bridge. The edit command has no
+  // such ceiling, so it can produce the large Version the restore is being asked to copy.
+  const LARGE_BYTES = 9 * 1024 * 1024
+  const large = await page.evaluate(
+    async ({ projectId, appSessionId, artifactId, largeBytes }) => {
+      const bridge = globalThis as unknown as {
+        api: {
+          artifacts: {
+            writeUserEditedVersion: (request: {
+              projectId: string
+              appSessionId: string
+              artifactStorageSessionId: string
+              sourceVersionId: string
+              content: string
+            }) => Promise<unknown>
+            getLineage: (request: {
+              projectId: string
+              appSessionId: string
+              artifactId: string
+            }) => Promise<unknown>
+          }
+        }
+      }
+      let before = (await bridge.api.artifacts.getLineage({
+        projectId,
+        appSessionId,
+        artifactId
+      })) as { versions: Array<{ versionId: string; state: string }> }
+      const finalizedDeadline = Date.now() + 60_000
+      while (
+        !before.versions.some((version) => version.state === 'finalized') &&
+        Date.now() < finalizedDeadline
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        before = (await bridge.api.artifacts.getLineage({
+          projectId,
+          appSessionId,
+          artifactId
+        })) as typeof before
+      }
+      const source = before.versions.find((version) => version.state === 'finalized')
+      if (!source) throw new Error('The artifact reported no finalized Version to edit from.')
+      const content = 'A'.repeat(largeBytes)
+      const written = (await bridge.api.artifacts.writeUserEditedVersion({
+        projectId,
+        appSessionId,
+        artifactStorageSessionId: appSessionId,
+        sourceVersionId: source.versionId,
+        content
+      })) as { versionId: string }
+      const after = (await bridge.api.artifacts.getLineage({
+        projectId,
+        appSessionId,
+        artifactId
+      })) as { versions: Array<{ versionId: string; versionNumber: number; checksum: string }> }
+      const largeVersion = after.versions.find((version) => version.versionId === written.versionId)
+      if (!largeVersion) throw new Error('The large Version is missing from the lineage.')
+      return { versionNumber: largeVersion.versionNumber, checksum: largeVersion.checksum }
+    },
+    { projectId, appSessionId, artifactId, largeBytes: LARGE_BYTES }
+  )
+
+  await page
+    .getByRole('button', { name: /^Preview generated file provenance-evidence\.txt$/ })
+    .first()
+    .click()
+  await expect(page.getByTestId('preview-card')).toBeVisible()
+
+  // Move the version bar onto the 9 MB Version: the restore publishes the Version the reader is on.
+  await page.getByTestId('artifact-version-select').click()
+  await page.getByRole('menuitem', { name: new RegExp(`^v${large.versionNumber}\\b`) }).click()
+  await expect(page.getByTestId('artifact-version-select')).toHaveText(`v${large.versionNumber}`)
+
+  const restore = page.getByTestId('artifact-version-restore')
+  await expect(restore).toBeEnabled()
+  await restore.click()
+
+  const readLineage = async (): Promise<Lineage> =>
+    (await page.evaluate(
+      async ({ projectId, appSessionId, artifactId }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            artifacts: {
+              getLineage: (request: {
+                projectId: string
+                appSessionId: string
+                artifactId: string
+              }) => Promise<unknown>
+            }
+          }
+        }
+        return bridge.api.artifacts.getLineage({ projectId, appSessionId, artifactId })
+      },
+      { projectId, appSessionId, artifactId }
+    )) as Lineage
+
+  const expectedCount = large.versionNumber + 1
+  await expect
+    .poll(async () => (await readLineage()).versions.length, { timeout: 30_000 })
+    .toBe(expectedCount)
+
+  const ordered = [...(await readLineage()).versions].sort(
+    (left, right) => left.versionNumber - right.versionNumber
+  )
+  const restored = ordered[ordered.length - 1]
+  expect(restored.versionNumber).toBe(expectedCount)
+  // The restored Version carries the very bytes of the 9 MB Version (the checksum was recomputed from
+  // the stored file, not copied from a string that crossed the bridge).
+  expect(restored.checksum).toBe(large.checksum)
+  await expect(page.getByTestId('artifact-restore-note')).toHaveCount(0)
+  await expect(page.getByTestId('artifact-version-select')).toHaveText(`v${expectedCount}`)
+
+  console.log(
+    `[p13-large] bytes=${LARGE_BYTES} restored=v${restored.versionNumber} checksum=${restored.checksum.slice(0, 12)}`
+  )
+})

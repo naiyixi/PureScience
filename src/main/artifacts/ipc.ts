@@ -67,10 +67,6 @@ import { storeReproductionEvidence } from './reproduction-evidence'
 
 const log = createLogger('artifacts:finalization')
 
-// A restore reads the whole version to publish it again; 8 MB is the ceiling a single edit may carry
-// (`readVersionContent` skips anything larger with `too-large` rather than half-restoring it).
-const RESTORE_MAX_BYTES = 8 * 1024 * 1024
-
 /**
  * The files inside a folder the person picked for comparison. Only regular files, no dotfiles, sorted —
  * and the same ceiling one check already enforces, raised as a named refusal instead of truncating: a
@@ -171,8 +167,8 @@ type ArtifactHandlerDependencies = {
     | 'finalizeRun'
     | 'getLineage'
     | 'writeUserEditedVersion'
+    | 'writeUserEditedVersionFromStoredContent'
     | 'readVersionContent'
-    | 'readVersionContentForRestore'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'
@@ -433,25 +429,20 @@ const createArtifactHandlers = (
     restoreVersion: async (request) => {
       if (!dependencies.provenance) throw new Error('Artifact Provenance is not configured.')
       const provenance = dependencies.provenance
-      // The restore reader, not the comparison one: putting an image Version back means writing its
-      // bytes, and the comparison reader declines binary by design.
-      const recorded = await provenance.readVersionContentForRestore(
-        { projectId: request.projectId, versionId: request.versionId },
-        RESTORE_MAX_BYTES
-      )
-      if (recorded.state !== 'read') return { status: 'refused', reason: recorded.reason }
-      const write = (): Promise<ArtifactFile> =>
-        provenance.writeUserEditedVersion({
+      // The stored content file is copied inside main — text or binary, any size — so a restore never
+      // pushes the whole file across the window bridge (the old text/base64 read capped it at 8 MB).
+      const write = async (): Promise<RestoreArtifactVersionResult> => {
+        const restored = await provenance.writeUserEditedVersionFromStoredContent({
           projectId: request.projectId,
           appSessionId: request.appSessionId,
           artifactStorageSessionId: request.artifactStorageSessionId,
-          sourceVersionId: request.versionId,
-          content: recorded.content,
-          encoding: recorded.encoding ?? 'utf8',
-          ...(recorded.contentType ? { contentType: recorded.contentType } : {})
+          sourceVersionId: request.versionId
         })
+        if (restored.state === 'refused') return { status: 'refused', reason: restored.reason }
+        return { status: 'restored', version: restored.version }
+      }
       // Same lock as an edit: a restore is a write on the session and must not race one.
-      const version = dependencies.withSessionMutation
+      return dependencies.withSessionMutation
         ? await dependencies.withSessionMutation(
             request.projectId,
             request.appSessionId,
@@ -459,7 +450,6 @@ const createArtifactHandlers = (
             'restore-artifact-version'
           )
         : await write()
-      return { status: 'restored', version }
     },
     verifyReading: (request) => {
       if (!dependencies.verifyReading) throw new Error('Reading verification is not configured.')
@@ -814,8 +804,8 @@ const registerArtifactIpcHandlers = (
     | 'finalizeRun'
     | 'getLineage'
     | 'writeUserEditedVersion'
+    | 'writeUserEditedVersionFromStoredContent'
     | 'readVersionContent'
-    | 'readVersionContentForRestore'
     | 'getVersionProvenance'
     | 'getVersionCore'
     | 'getVersionExecution'

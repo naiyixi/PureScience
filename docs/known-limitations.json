@@ -31,20 +31,6 @@
       ]
     },
     {
-      "id": "N22",
-      "limitation": "图像版本回退单次上限 8 MB（更大的版本以 too-large 具名拒绝）",
-      "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：回退上限仍是 8 MB（`readVersionContent` 以 `too-large` 具名拒绝）；显式出图入口与 Zhipu cogview-3-flash 真窗口读数（40.5s、`zhipu_probe.jpg` 32,443 B）仍在，并排对比在 `PreviewFileSurface`。",
-      "evidence": [
-        "path:docs/evidence/2026-12-13-n22-image-version-compare.md",
-        "path:docs/evidence/2026-12-09-n22-image-generation-reaudit.md",
-        "path:e2e/certification/builtin-agent-image-generation.spec.ts",
-        "path:docs/evidence/2026-12-16-n22-explicit-image-entry.md"
-      ]
-    },
-    {
       "id": "N25",
       "limitation": "K8s 与 HF Jobs 后端不存在（Ray 已通并有真集群作业读数）",
       "verdict": "unchanged",
