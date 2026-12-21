@@ -1,5 +1,30 @@
 # PureScience 更新日记
 
+## v3.2.3 — 2026-12-22
+
+> 这批修复的发版：工作区 UI 五修、切项目目录扫描并发化、PureBio-agent 内置运行时（笔记本 + RDKit 化学 + 更新键）、9 MB 用例超时与 N28/N35 取证收口。
+
+### 这一版里真跑出来的
+
+- **工作区右栏、侧聊与顶栏五处 UI 修复**（`ba24d1f0d`）：三顶栏键单簇对齐（`WorkspaceTopControls`、`pr-[5.25rem]`、`--side-chat-panel`），真窗口 `workspace-chrome-layout.spec.ts` 1 passed 35.4s。
+- **切项目目录扫描并发化**（`73f8553c7`）：两级有界并发池（项目 4 × 文件 4），结果顺序与告警不变；切项目卡顿的日志复算表明 395 次 `event loop stalled` 里长停顿（≥3 s）90 条有 89 条 `cpuShare < 0.5`（整机低内存高负载），落档 `docs/evidence/2026-12-21-user-run-diagnosis-purebio-switch.md`。
+- **PureBio-agent 内置运行时接上笔记本**（`032ee75da`、`64fe9543c`）：每回合经 stdio 桥交付 `notebook_execute` 等工具，真窗口 `builtin-agent-notebook-tool.spec.ts` 3 passed 2.7m；ask 档真窗口 2 passed 1.9m（卡文 `Run command? Command execution … "notebook_execute" … Allow once Deny`，Deny 后模型收到具名拒绝、Approve 后 cell 输出 `42`、persisted 1）。
+- **化学 MCP 同桥进内置运行时**（`3eedcc9c6`）：`chem_descriptors` / `chem_substructure` / `chem_similarity` 共用同一 stdio 桥与权限映射（`execute`），真窗口里苯读数 `formula C6H6 / molecularWeight 78.114 / canonicalSmiles c1ccccc1 / logP 1.687`。
+- **已装运行时「更新」键**（`8ec40142a`）：走同一校验安装通道，真窗口 2 passed 46.2s。
+- **9 MB 版本恢复用例单独 180 s 超时**（`a6579400f`）：Nightly 实测 67.7 s 踩 60 s 全局线（非断言失败）；本机单跑 1 passed 41.16s。
+- **N35 收口**（`8ae1f9155`、`bea899a33`）：HTTP 传输真窗口读数（Claude Code 夹具下路由表含 `purescience_chemistry=http`，经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114，`chemistry-tools-http.spec.ts` 1 passed 25.9s）；化学工具开关粒度按「面窄低值」审计归档收口，本版起 N35 移入已验收（台账 29 已验收 / 7 部分 / 0 未做）。
+- **N28 整份模板读数**（`295870be9`、`fafdc71e5`、`30bd07509`）：三份剩余模板整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51 保留，2 passed 8.4m + 1 passed 3.6m）；协议整份 16 章用例预算对齐 540 s / 720 s 后真模型 1 passed 3.6m（`bytes=11422 chars=5342 h2=16 placeholders=67/66`）。
+
+### 已知限制复核（v3.2.3 · 2026-12-22）
+
+- N8：未变 —— 本版：`grep -rn PlanReviewBoard src` 0 命中，计划表面仍只有 Session Plan 一套；本版新增的内置化学提示行（`src/main/agent-runtime/assemble.ts` `CHEMISTRY_FIRST_LINE`）不涉计划审批面；限制文本未变：计划审批只有 macOS 真窗口读数。
+- N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`（同版本 history 上限 20 条），R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
+- N25：未变 —— 本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
+- N28：收窄 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。
+- N30：未变 —— 本版 `8ec40142a` 是内置运行时已装卡「更新」键（走同一校验安装通道，真窗口 2 passed 46.2s），不是离线安装包/内网升级；x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数仍在；仍缺整机真断网安装与内网升级（更高版本签名包）。
+- N32：未变 —— 本版未动全链路验收：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。
+- N36：未变 —— 本版未动工具维度记账：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。
+
 ## v3.2.2 — 2026-12-19
 
 > 波 C「工作台面」的发版。这一版回答的问题是：**每天坐在这张桌子前干活，桌子和账本靠不靠得住**。

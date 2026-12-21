@@ -8,9 +8,9 @@
       "id": "N8",
       "limitation": "内置回合的计划审批只在 macOS 有真窗口读数（`PlanReviewBoard` 工具调用级计划板已退役，Session Plan 是唯一计划表面）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它（`ea978a559` 退役计划板后计划表面只有 Session Plan 一套，`grep -rn PlanReviewBoard` 0 命中）；`builtin-agent-plan.spec.ts` 10 passed、三档权限门读数在 `builtin-agent-permission.spec.ts`；限制文本仍然成立：只有 macOS 真窗口读数。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版：`grep -rn PlanReviewBoard src` 0 命中，计划表面仍只有 Session Plan 一套；本版新增的内置化学提示行（`src/main/agent-runtime/assemble.ts` `CHEMISTRY_FIRST_LINE`）不涉计划审批面；限制文本未变：计划审批只有 macOS 真窗口读数。",
       "evidence": [
         "path:docs/evidence/2026-12-14-builtin-plan-tools-wiring.md",
         "path:docs/evidence/2026-12-10-builtin-permission-tier.md",
@@ -22,9 +22,9 @@
       "id": "N16",
       "limitation": "复现分级不落 Prisma 列（落版本旁衍生文件 `reproduction-grade.json`），R3 永不可达",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：分级落盘在版本旁的 `reproduction-grade.json`、同版本多次检查保留 history（上限 20 条），真窗口重启后读回（`artifact-reproduction-grade.spec.ts`）；R3 仍被 `no-third-party-attestation` 挡死。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`（同版本 history 上限 20 条），R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。",
       "evidence": [
         "path:docs/evidence/2026-12-15-reproduction-grade-persisted.md",
         "path:docs/evidence/2026-12-15-reproduction-grade-history.md"
@@ -34,9 +34,9 @@
       "id": "N25",
       "limitation": "K8s 与 HF Jobs 后端不存在（Ray 已通并有真集群作业读数）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray；Ray 真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded 读数在；K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。",
       "evidence": [
         "path:docs/evidence/2026-12-08-p16-ray-real-job.md",
         "path:docs/evidence/2026-12-08-p16-ray-wired.md"
@@ -44,25 +44,26 @@
     },
     {
       "id": "N28",
-      "limitation": "中文临床模板：整份 16 章（方案）用例负载高时偶发 300 秒不落文件（未定性）",
+      "limitation": "中文临床模板：协议「整份 16 章」真模型成稿用例高负载下的对照复测未取（12-13 曾于 300 秒内未等到落盘，未定性；12-21 已对齐用例预算 540 s / 720 s）",
       "verdict": "narrowed",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版：三份剩余模板（伦理/统计分析计划/病例系列）的**整份全文**真模型成稿读数已取 —— 12/14/12 章与模板逐条相等、占位符 55/55、61/61、51/51 原样保留、均落成工作区文件（`clinical-draft-real-model.spec.ts` `-g \"writes all chapters of\"` 2 passed 8.4m + 1 passed 3.6m，`docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md`）；协议整份 16 章那条用例 300 秒偶发不落文件仍未定性。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。",
       "evidence": [
         "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
         "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
         "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md",
-        "path:e2e/certification/clinical-draft-real-model.spec.ts"
+        "path:e2e/certification/clinical-draft-real-model.spec.ts",
+        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md"
       ]
     },
     {
       "id": "N30",
       "limitation": "离线安装包与内网升级：缺整机断网安装的证明与内网升级（更高版本签名包）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数在；仍缺整机真断网安装与内网升级（更高版本签名包）。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版 `8ec40142a` 是内置运行时已装卡「更新」键（走同一校验安装通道，真窗口 2 passed 46.2s），不是离线安装包/内网升级；x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数仍在；仍缺整机真断网安装与内网升级（更高版本签名包）。",
       "evidence": [
         "path:docs/evidence/2026-12-10-p20b-in-place-upgrade-3.1.1-to-3.2.0.md",
         "path:docs/evidence/2026-12-08-p20-corrupt-package-refused.md",
@@ -74,9 +75,9 @@
       "id": "N32",
       "limitation": "全链路验收：缺整机真断网与内网升级（本机段已贯通）",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版未动全链路验收：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。",
       "evidence": [
         "path:docs/evidence/2026-12-13-p22-acceptance-local.md",
         "path:docs/evidence/2026-12-14-p22-acceptance-s3-s5.md",
@@ -85,29 +86,12 @@
       ]
     },
     {
-      "id": "N35",
-      "limitation": "化学工具：开关粒度是整机（没有按项目/按会话关）",
-      "verdict": "narrowed",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版：化学相似度从一种口径扩到三种（Tanimoto / Dice / Cosine）+ MACCS 可选（`476d01262`）；12-21 取到 HTTP 传输的真窗口读数 —— Claude Code 夹具（acceptsHttpMcp）下交付形态 `Routed transports: …,purescience_chemistry=http,…`，夹具经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114（`chemistry-tools-http.spec.ts` 1 passed 25.9s，`docs/evidence/2026-12-21-n35-chemistry-http-real-window.md`）；开关粒度仍是整机（没有按项目/按会话关）；12-21 拍板按「面窄低值」审计归档收口、不新增按作用域开关（ask 档可代偿），下个版本复核时移出本表（docs/evidence/2026-12-21-n35-switch-granularity-decision.md）。",
-      "evidence": [
-        "path:docs/evidence/2026-12-12-chemistry-tools-switch.md",
-        "path:docs/evidence/2026-12-11-chemistry-mcp.md",
-        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md",
-        "path:e2e/certification/chemistry-tools-http.spec.ts",
-        "path:e2e/fixtures/fake-opencode.mjs",
-        "path:docs/evidence/2026-12-21-n35-chemistry-http-real-window.md",
-        "path:docs/evidence/2026-12-21-n35-switch-granularity-decision.md"
-      ]
-    },
-    {
       "id": "N36",
       "limitation": "工具维度记账：只覆盖活动已进会话图的回合",
       "verdict": "unchanged",
-      "reviewedAt": "3.2.2",
-      "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`，提案步所报总计 ÷ 该步调用数）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。",
+      "reviewedAt": "3.2.3",
+      "reviewedOn": "2026-12-22",
+      "note": "本版未动工具维度记账：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。",
       "evidence": [
         "path:docs/evidence/2026-12-18-model-csv-unattributed-summary.md",
         "path:docs/evidence/2026-12-18-tool-usage-token-attribution.md",
