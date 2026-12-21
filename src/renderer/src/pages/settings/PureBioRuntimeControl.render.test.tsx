@@ -8,6 +8,7 @@ vi.mock('@/i18n', () => {
     'settings.agentBuiltinDownload': 'Download runtime',
     'settings.agentBuiltinDownloading': 'Downloading and verifying…',
     'settings.agentBuiltinRedownload': 'Download again',
+    'settings.agentBuiltinUpdate': 'Update',
     'settings.agentBuiltinRuntimeInstalled': 'Runtime v{version} downloaded',
     'settings.agentBuiltinRuntimeInvalid': 'Runtime check failed ({reason})',
     'settings.agentBuiltinDownloadFailed': 'Download failed: {detail}',
@@ -115,15 +116,32 @@ describe('PureBioRuntimeControl', () => {
     expect(byTestId('purebio-runtime-download')).toBeNull()
   })
 
-  it('shows the installed version and no download button when the runtime is already there', async () => {
+  it('shows the installed version, an update key instead of download, and installs the newer runtime', async () => {
+    const install = vi.fn(async () => ({
+      ok: true,
+      runtime: { status: 'installed', version: '3.2.3', sha256: 'b'.repeat(64), installedAt: 2 }
+    }))
     mockApi({
       getPurebioRuntime: async () => ({ status: 'installed', version: '3.2.1' }),
-      installPurebioRuntime: vi.fn()
+      installPurebioRuntime: install
     })
     await render()
     await flush()
     expect(byTestId('purebio-runtime-status')?.textContent).toBe('Runtime v3.2.1 downloaded')
     expect(byTestId('purebio-runtime-download')).toBeNull()
+    const update = byTestId<HTMLButtonElement>('purebio-runtime-update')
+    expect(update?.textContent).toBe('Update')
+
+    await act(async () => {
+      update?.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await flush()
+
+    expect(install).toHaveBeenCalledTimes(1)
+    expect(byTestId('purebio-runtime-status')?.textContent).toBe('Runtime v3.2.3 downloaded')
+    expect(byTestId('purebio-runtime-update')?.textContent).toBe('Update')
   })
 
   it('names an invalid install and offers a fresh download whose failure is shown with its reason', async () => {

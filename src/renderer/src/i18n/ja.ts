@@ -5633,6 +5633,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'ランタイムをダウンロード',
   'settings.agentBuiltinDownloading': 'ダウンロードして検証中…',
   'settings.agentBuiltinRedownload': '再ダウンロード',
+  'settings.agentBuiltinUpdate': '更新',
   'settings.agentBuiltinRemove': '削除',
   'settings.agentBuiltinRemoving': '削除中…',
   'settings.agentBuiltinRemoveFailed': '削除に失敗しました：{detail}',

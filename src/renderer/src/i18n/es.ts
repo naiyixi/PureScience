@@ -5765,6 +5765,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Descargar entorno de ejecución',
   'settings.agentBuiltinDownloading': 'Descargando y verificando…',
   'settings.agentBuiltinRedownload': 'Descargar de nuevo',
+  'settings.agentBuiltinUpdate': 'Actualizar',
   'settings.agentBuiltinRemove': 'Quitar',
   'settings.agentBuiltinRemoving': 'Quitando…',
   'settings.agentBuiltinRemoveFailed': 'No se pudo quitar: {detail}',

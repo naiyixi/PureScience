@@ -2527,6 +2527,7 @@ export const en: Record<ZhKey, string> = {
   'settings.agentBuiltinDownload': 'Download runtime',
   'settings.agentBuiltinDownloading': 'Downloading and verifying…',
   'settings.agentBuiltinRedownload': 'Download again',
+  'settings.agentBuiltinUpdate': 'Update',
   'settings.agentBuiltinRemove': 'Remove',
   'settings.agentBuiltinRemoving': 'Removing…',
   'settings.agentBuiltinRemoveFailed': 'Remove failed: {detail}',

@@ -5191,6 +5191,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': '下載執行環境',
   'settings.agentBuiltinDownloading': '正在下載並驗證…',
   'settings.agentBuiltinRedownload': '重新下載',
+  'settings.agentBuiltinUpdate': '更新',
   'settings.agentBuiltinRemove': '移除',
   'settings.agentBuiltinRemoving': '正在移除…',
   'settings.agentBuiltinRemoveFailed': '移除失敗：{detail}',

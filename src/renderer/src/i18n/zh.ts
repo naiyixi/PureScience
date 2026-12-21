@@ -2354,6 +2354,7 @@ export const zh = {
   'settings.agentBuiltinDownload': '下载运行时',
   'settings.agentBuiltinDownloading': '正在下载并校验…',
   'settings.agentBuiltinRedownload': '重新下载',
+  'settings.agentBuiltinUpdate': '更新',
   'settings.agentBuiltinRemove': '移除',
   'settings.agentBuiltinRemoving': '正在移除…',
   'settings.agentBuiltinRemoveFailed': '移除失败：{detail}',

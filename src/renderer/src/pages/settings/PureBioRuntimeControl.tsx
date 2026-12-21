@@ -63,6 +63,20 @@ export const PureBioRuntimeControl = ({
                 : t('settings.agentBuiltinDownload')}
           </button>
         ) : null}
+        {installed ? (
+          <button
+            type="button"
+            data-testid="purebio-runtime-update"
+            disabled={busy}
+            onClick={(event) => {
+              event.stopPropagation()
+              void install()
+            }}
+            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {installing ? t('settings.agentBuiltinDownloading') : t('settings.agentBuiltinUpdate')}
+          </button>
+        ) : null}
         {view.status !== 'not-installed' ? (
           <button
             type="button"

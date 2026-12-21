@@ -5801,6 +5801,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Télécharger le runtime',
   'settings.agentBuiltinDownloading': 'Téléchargement et vérification…',
   'settings.agentBuiltinRedownload': 'Télécharger à nouveau',
+  'settings.agentBuiltinUpdate': 'Mettre à jour',
   'settings.agentBuiltinRemove': 'Supprimer',
   'settings.agentBuiltinRemoving': 'Suppression…',
   'settings.agentBuiltinRemoveFailed': 'Échec de la suppression : {detail}',

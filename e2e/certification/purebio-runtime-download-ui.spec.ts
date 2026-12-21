@@ -160,6 +160,8 @@ test('Download runtime fetches from the channel, verifies the bundle, pins the v
   await expect(status).toBeVisible({ timeout: 90_000 })
   await expect(status).toHaveText(`Runtime v${RUNTIME_VERSION} downloaded`)
   await expect(page.getByTestId('purebio-runtime-download')).toHaveCount(0)
+  // Installed users get an update key (the same verified install path) instead of the download key.
+  await expect(page.getByTestId('purebio-runtime-update')).toHaveText('Update')
 
   const fetched = channel.requests.slice(requestsBefore)
   console.log(`[purebio-runtime] channel requests: ${JSON.stringify(fetched)}`)
@@ -191,6 +193,23 @@ test('Download runtime fetches from the channel, verifies the bundle, pins the v
   await expect(statusAfterRestart).toBeVisible({ timeout: 30_000 })
   await expect(statusAfterRestart).toHaveText(`Runtime v${RUNTIME_VERSION} downloaded`)
   await expect(page.getByTestId('purebio-runtime-download')).toHaveCount(0)
+  const updateAfterRestart = page.getByTestId('purebio-runtime-update')
+  await expect(updateAfterRestart).toHaveText('Update')
+
+  // Update re-reads the channel and re-verifies the bundle through the same installer; on an unchanged
+  // channel the pinned version stays the same and no error line appears.
+  const requestsBeforeUpdate = channel.requests.length
+  await updateAfterRestart.click()
+  await expect
+    .poll(async () => channel.requests.length, { timeout: 60_000 })
+    .toBeGreaterThan(requestsBeforeUpdate)
+  await expect(statusAfterRestart).toHaveText(`Runtime v${RUNTIME_VERSION} downloaded`, {
+    timeout: 60_000
+  })
+  await expect(page.getByTestId('purebio-runtime-error')).toHaveCount(0)
+  console.log(
+    `[purebio-runtime] update requests: ${JSON.stringify(channel.requests.slice(requestsBeforeUpdate))}`
+  )
 
   // Remove: the downloaded tree goes (marker and entry), the card returns to its download key, and a
   // restart reads that from disk rather than from memory — so nothing was "removed" only in the window.

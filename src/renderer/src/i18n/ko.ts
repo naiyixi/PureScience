@@ -5535,6 +5535,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': '런타임 다운로드',
   'settings.agentBuiltinDownloading': '다운로드 및 검증 중…',
   'settings.agentBuiltinRedownload': '다시 다운로드',
+  'settings.agentBuiltinUpdate': '업데이트',
   'settings.agentBuiltinRemove': '제거',
   'settings.agentBuiltinRemoving': '제거 중…',
   'settings.agentBuiltinRemoveFailed': '제거 실패: {detail}',

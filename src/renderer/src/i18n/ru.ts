@@ -5661,6 +5661,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinDownload': 'Скачать среду выполнения',
   'settings.agentBuiltinDownloading': 'Загрузка и проверка…',
   'settings.agentBuiltinRedownload': 'Скачать снова',
+  'settings.agentBuiltinUpdate': 'Обновить',
   'settings.agentBuiltinRemove': 'Удалить',
   'settings.agentBuiltinRemoving': 'Удаление…',
   'settings.agentBuiltinRemoveFailed': 'Не удалось удалить: {detail}',
