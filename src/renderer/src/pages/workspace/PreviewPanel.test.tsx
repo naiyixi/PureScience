@@ -139,7 +139,7 @@ describe('PreviewPanel', () => {
     expect(container.querySelector('[data-testid="preview-panel-top-bar"]')).toBeNull()
   })
 
-  it('reserves stable header padding for the external preview toggle', async () => {
+  it('reserves the top-controls cluster width in the header padding', async () => {
     await renderTwoFileTabs()
 
     const chromeRow = container.querySelector('[data-testid="preview-panel-top-bar"]')
@@ -149,7 +149,10 @@ describe('PreviewPanel', () => {
     expect(chromeRow?.contains(tabBar)).toBe(true)
     expect(tabBar?.parentElement).toBe(chromeRow)
     expect(chromeRow?.className).toContain('pl-2')
-    expect(chromeRow?.className).toContain('pr-14')
+    // 28 + 4 + 28 px toggles + the cluster's 8 px inset + the panel group's 10 px bleed = 78 px,
+    // rounded up to 5.25rem (84 px). Was pr-14 = 56 px → the last tab's close button slid under the
+    // side-chat toggle (measured in workspace-chrome-layout.spec.ts).
+    expect(chromeRow?.className).toContain('pr-[5.25rem]')
     expect(tabBar?.className).toContain('flex-1')
     expect(container.querySelector('[data-testid="preview-panel-toggle-slot"]')).toBeNull()
     expect(container.querySelector('[data-testid="workspace-preview-toggle"]')).toBeNull()

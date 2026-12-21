@@ -456,12 +456,21 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(toggleButton.getAttribute('aria-expanded')).toBe('false')
     expect(conversationPanel?.contains(toggleButton)).toBe(false)
     expect(previewPanel?.contains(toggleButton)).toBe(false)
-    expect(toggleButton.className).toContain('absolute')
-    expect(toggleButton.className).toContain('right-2')
-    expect(toggleButton.className.split(' ')).toContain('top-0')
-    expect(toggleButton.className).not.toContain('-top-0.5')
-    expect(toggleButton.className).not.toContain('-top-1')
-    expect(toggleButton.className).not.toContain('mt-0.5')
+    // The toggle is a plain flex item inside the top-controls cluster; the cluster owns positioning.
+    // The old design put the button itself at `absolute right-2 top-0`, which landed on the preview
+    // tab strip / conversation header content when the panes narrowed.
+    expect(toggleButton.className).not.toContain('absolute')
+    expect(toggleButton.className).not.toContain('right-2')
+    const cluster = container.querySelector('[data-testid="workspace-top-controls"]')
+    expect(cluster?.contains(toggleButton)).toBe(true)
+    expect(cluster?.className).toContain('absolute')
+    expect(cluster?.className).toContain('flex')
+    expect(cluster?.className).toContain('gap-1')
+    // top-0 on the workspace root lines the cluster up with the preview top bar (which starts at the
+    // panel group's own -my-[10px] edge); both sit on the same row in the real window (measured in
+    // workspace-chrome-layout.spec.ts).
+    expect(cluster?.className.split(' ')).toContain('top-0')
+    expect(cluster?.getAttribute('style') ?? '').toContain('var(--side-chat-panel, 0rem) + 0.5rem')
     expect(toggleButton.className).toContain('bg-transparent')
     expect(toggleButton.className).toContain('shadow-none')
     expect(toggleButton.className).toContain('hover:bg-surface-control-hover')
@@ -469,6 +478,49 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(toggleButton.className).toContain('text-action-panel-toggle')
     expect(toggleButton.className).not.toContain('bg-primary/20')
     expect(toggleButton.className).not.toContain('shadow-card')
+  })
+
+  it('lays out the preview toggle and the side-chat toggle as siblings in one cluster, and steps the cluster left of the open side chat panel', async () => {
+    await renderPage()
+
+    const root = container.querySelector<HTMLElement>('main > div')
+    const cluster = container.querySelector<HTMLElement>('[data-testid="workspace-top-controls"]')
+    const previewToggle = getPreviewToggle()
+    const sideChatToggle = container.querySelector<HTMLButtonElement>(
+      '[data-testid="workspace-side-chat-toggle"]'
+    )
+    expect(root?.style.getPropertyValue('--side-chat-panel')).toBe('0rem')
+    expect(cluster?.contains(previewToggle)).toBe(true)
+    expect(sideChatToggle).not.toBeNull()
+    expect(cluster?.contains(sideChatToggle!)).toBe(true)
+    expect(sideChatToggle!.className).not.toContain('absolute')
+    // The two toggles are adjacent flex items with a 1-unit gap, not hand-tuned right offsets.
+    const previewSlot = previewToggle.closest('.pointer-events-auto')
+    expect(previewSlot?.nextElementSibling?.contains(sideChatToggle!)).toBe(true)
+
+    await act(async () => {
+      sideChatToggle!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    expect(root?.style.getPropertyValue('--side-chat-panel')).toBe('20rem')
+    // The side chat panel is its own surface: the toggles stay outside it and its close button is not
+    // a sibling inside the cluster (previously the preview toggle's `right-2` sat on that close button).
+    const sideChatPanel = container.querySelector('[data-testid="side-chat-panel"]')
+    expect(sideChatPanel?.contains(previewToggle)).toBe(false)
+    expect(sideChatPanel?.contains(sideChatToggle!)).toBe(false)
+    expect(cluster?.contains(sideChatPanel ?? null)).toBe(false)
+    expect(sideChatPanel?.className).toContain('w-80')
+    // The cluster's right inset now reads the open panel width.
+    expect(cluster?.getAttribute('style') ?? '').toContain('var(--side-chat-panel, 0rem) + 0.5rem')
+    // Closing the side chat restores the inset.
+    const closeButton = sideChatPanel?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close"]'
+    )
+    expect(closeButton).not.toBeNull()
+    await act(async () => {
+      closeButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(root?.style.getPropertyValue('--side-chat-panel')).toBe('0rem')
   })
 
   it('hides the preview toggle and keeps the panel collapsed when there are no preview items', async () => {
@@ -527,7 +579,6 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(toggleButton.className).toContain('shadow-card')
     expect(toggleButton.className).toContain('backdrop-blur')
     expect(toggleButton.className).toContain('cursor-pointer')
-    expect(toggleButton.className.split(' ')).toContain('top-0')
     expect(toggleButton.className).not.toContain('-top-0.5')
     expect(toggleButton.className).not.toContain('-top-1')
     expect(toggleButton.className).not.toContain('mt-0.5')
@@ -535,6 +586,9 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(toggleButton.className).not.toContain('bg-transparent')
     expect(toggleButton.className).not.toContain('shadow-none')
     expect(toggleButton.className).not.toContain('hover:bg-surface-control-hover')
+    // Expanded state changes only the background treatment — positioning belongs to the cluster.
+    expect(toggleButton.className).not.toContain('absolute')
+    expect(toggleButton.className).not.toContain('top-')
   })
 
   it('syncs the initial collapsed preview size without running a close animation', async () => {

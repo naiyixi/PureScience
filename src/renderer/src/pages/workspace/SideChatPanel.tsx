@@ -60,7 +60,10 @@ export const SideChatPanel = ({
   }
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-l border-border bg-card text-card-foreground">
+    <aside
+      data-testid="side-chat-panel"
+      className="flex h-full w-80 shrink-0 flex-col border-l border-border bg-card text-card-foreground"
+    >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold">{t('ws.sideChatTitle')}</h2>

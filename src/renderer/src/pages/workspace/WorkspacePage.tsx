@@ -394,7 +394,7 @@ const PreviewPanelToggleButton = ({
       ref={buttonRef}
       type="button"
       data-testid="workspace-preview-toggle"
-      className={`absolute right-2 top-0 z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg ${
+      className={`flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg ${
         isCollapsed
           ? 'bg-transparent shadow-none text-action-panel-toggle hover:bg-surface-control-hover'
           : 'bg-primary/20 shadow-card backdrop-blur text-action-panel-toggle'
@@ -423,13 +423,13 @@ const SideChatToggleButton = ({
     <button
       type="button"
       data-testid="workspace-side-chat-toggle"
-      // Open, the panel owns the right edge, so the toggle steps left of it (20rem panel + a 0.5rem gap).
-      // Left where it was, it sat on top of the panel's own header and beside the composer — a control
-      // covering the thing it controls.
-      className={`absolute top-0 z-50 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg ${
+      // The workspace top-controls cluster owns the placement (it steps left of the open panel through
+      // `--side-chat-panel`), so this button is a plain flex item — it never sits on top of the panel's
+      // own header, the preview tab strip, or the conversation header's folder button.
+      className={`flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg ${
         isOpen
-          ? 'right-[20.5rem] bg-primary/20 shadow-card backdrop-blur text-action-panel-toggle'
-          : 'right-11 bg-transparent shadow-none text-action-panel-toggle hover:bg-surface-control-hover'
+          ? 'bg-primary/20 shadow-card backdrop-blur text-action-panel-toggle'
+          : 'bg-transparent shadow-none text-action-panel-toggle hover:bg-surface-control-hover'
       }`}
       aria-label={isOpen ? t('ws.closeSideChat') : t('ws.openSideChat')}
       aria-expanded={isOpen}
@@ -440,6 +440,48 @@ const SideChatToggleButton = ({
     </button>
   )
 }
+
+// One flex cluster for the preview toggle and the side-chat toggle. Both used to be absolutely
+// positioned at hand-tuned right offsets (right-2 / right-11 / right-[20.5rem]); with the side chat
+// open, or with many preview tabs, those offsets landed on top of the side-chat close button, the
+// last tab's close button, and the conversation header's folder button. Laid out as siblings with a
+// shared right inset, they keep a fixed spacing and move together left of the side-chat panel.
+// The panels underneath reserve exactly this cluster's width (preview top bar `pr-[4.5rem]`, the
+// conversation header `md:pr-[calc(5.5rem_+_var(--side-chat-panel,0rem))]`).
+const WorkspaceTopControls = ({
+  previewToggleRef,
+  showPreviewToggle,
+  previewCollapsed,
+  onTogglePreview,
+  sideChatOpen,
+  onToggleSideChat
+}: {
+  previewToggleRef: React.RefObject<HTMLButtonElement | null>
+  showPreviewToggle: boolean
+  previewCollapsed: boolean
+  onTogglePreview: () => void
+  sideChatOpen: boolean
+  onToggleSideChat: () => void
+}): React.JSX.Element => (
+  <div
+    data-testid="workspace-top-controls"
+    className="pointer-events-none absolute top-0 z-50 flex items-center gap-1"
+    style={{ right: 'calc(var(--side-chat-panel, 0rem) + 0.5rem)' }}
+  >
+    {showPreviewToggle ? (
+      <div className="pointer-events-auto">
+        <PreviewPanelToggleButton
+          buttonRef={previewToggleRef}
+          isCollapsed={previewCollapsed}
+          onToggle={onTogglePreview}
+        />
+      </div>
+    ) : null}
+    <div className="pointer-events-auto">
+      <SideChatToggleButton isOpen={sideChatOpen} onToggle={onToggleSideChat} />
+    </div>
+  </div>
+)
 
 // Provides stable names for pasted images, which often arrive without a useful filename.
 const getUploadFilename = (file: File, index: number): string => {
@@ -2835,7 +2877,10 @@ const WorkspacePage = ({
 
   return (
     <main className="h-[100dvh] overflow-hidden bg-bg-10 text-[13px] leading-normal text-text-000 md:h-screen md:p-[10px]">
-      <div className="relative flex h-full">
+      <div
+        className="relative flex h-full"
+        style={{ '--side-chat-panel': isSideChatOpen ? '20rem' : '0rem' } as React.CSSProperties}
+      >
         {isMobileSidebarOpen ? (
           <button
             type="button"
@@ -3204,17 +3249,14 @@ const WorkspacePage = ({
             </>
           ) : null}
         </ResizablePanelGroup>
-        {!isMobile && previewItems.length > 0 ? (
-          <PreviewPanelToggleButton
-            buttonRef={previewToggleRef}
-            isCollapsed={previewPanelState === 'collapsed'}
-            onToggle={togglePreviewPanel}
-          />
-        ) : null}
         {!isMobile ? (
-          <SideChatToggleButton
-            isOpen={isSideChatOpen}
-            onToggle={() => setIsSideChatOpen((open) => !open)}
+          <WorkspaceTopControls
+            previewToggleRef={previewToggleRef}
+            showPreviewToggle={previewItems.length > 0}
+            previewCollapsed={previewPanelState === 'collapsed'}
+            onTogglePreview={togglePreviewPanel}
+            sideChatOpen={isSideChatOpen}
+            onToggleSideChat={() => setIsSideChatOpen((open) => !open)}
           />
         ) : null}
         {!isMobile ? (

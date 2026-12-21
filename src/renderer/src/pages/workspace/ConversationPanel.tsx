@@ -554,7 +554,11 @@ const ConversationPanel = ({
         >
           <header
             data-testid="conversation-header"
-            className="relative flex shrink-0 items-center gap-2 px-4 pb-3 pt-2 max-md:px-2 max-md:pb-2 max-md:pt-[max(env(safe-area-inset-top),0.5rem)]"
+            // md:pr leaves room for the workspace top-controls cluster (4.5rem) plus the open side-chat
+            // panel (--side-chat-panel, 20rem): when the preview panel is collapsed or the side chat is
+            // open, that cluster sits over this header, and without the reserve the folder-grants button
+            // ended up underneath the side-chat toggle.
+            className="relative flex shrink-0 items-center gap-2 px-4 pb-3 pt-2 max-md:px-2 max-md:pb-2 max-md:pt-[max(env(safe-area-inset-top),0.5rem)] md:pr-[calc(5.5rem_+_var(--side-chat-panel,0rem))]"
           >
             <button
               type="button"
@@ -1023,7 +1027,10 @@ const ConversationPanel = ({
                           />
                         </div>
 
-                        <div className="@container/composer flex items-center gap-1">
+                        {/* flex-wrap + min-w-0: dragging the preview pane left narrows this column; the
+                            toolbar used to stay on one line and push Send past the card's right border.
+                            The low-priority context-details link also drops out under 34rem. */}
+                        <div className="@container/composer flex min-w-0 flex-wrap items-center gap-1">
                           {/* The + button opens a dropdown for Attach files and Request review actions. */}
                           <DropdownMenu>
                             <TooltipProvider delayDuration={200}>
@@ -1197,7 +1204,7 @@ const ConversationPanel = ({
                           />
                           <button
                             type="button"
-                            className="text-[11px] text-muted-foreground underline-offset-4 hover:underline"
+                            className="text-[11px] text-muted-foreground underline-offset-4 hover:underline @max-[34rem]/composer:hidden"
                             onClick={() => setIsContextWindowOpen(true)}
                             aria-label={t('ws.contextWindow')}
                           >

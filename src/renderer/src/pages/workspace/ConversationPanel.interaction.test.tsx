@@ -1119,6 +1119,24 @@ describe('ConversationPanel fix loop lock', () => {
     expect(sendButton.disabled).toBe(false)
   })
 
+  it('keeps the send button inside the composer card when the column narrows (toolbar wraps, low-priority controls drop out)', () => {
+    renderPanel({ activeSession: idleSession, canSendMessage: true })
+
+    const sendButton = container.querySelector('[aria-label="Send message"]') as HTMLButtonElement
+    expect(sendButton).not.toBeNull()
+    const toolbar = sendButton.parentElement as HTMLElement
+    // Dragging the preview pane left narrows this column; the single-line toolbar used to push Send
+    // past the rounded card border. The row now wraps and can shrink.
+    expect(toolbar.className).toContain('flex-wrap')
+    expect(toolbar.className).toContain('min-w-0')
+
+    const details = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="上下文窗口"], button[aria-label="Context window"]'
+    )
+    expect(details).not.toBeNull()
+    expect(details!.className).toContain('@max-[34rem]/composer:hidden')
+  })
+
   it('send button stays disabled when typing does not change canSendMessage (fix loop active)', () => {
     const onDraftDocChange = vi.fn()
     renderPanel({
