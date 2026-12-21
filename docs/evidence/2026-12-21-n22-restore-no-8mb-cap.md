@@ -46,9 +46,9 @@ npx playwright test e2e/certification/artifact-version-restore.spec.ts --workers
   1 passed (22.7s)
 ```
 
-旧行为下第二条用例会红：回退被拒（`artifactRestore.refused.too-large` 提示、不产生新版本），
-`expect.poll(versions.length).toBe(3)` 在 30 秒后失败 —— 断言钉在「新版本出现且 checksum 等于源」，
-不是钉「点击没报错」。
+断言钉在「新版本出现且 checksum 等于源」，不是钉「点击没报错」。旧行为下它必然红 —— 依据旧实现的
+静态路径（`sizeBytes > 8 MB` → `readVersionContentForRestore` 返回 `{state:'skipped',reason:'too-large'}`
+→ handler 回 `refused`，不写新版本），**没有**把旧代码再编一遍重跑这条用例来实测这一次红。
 
 ## 单测 / 静态检查
 
