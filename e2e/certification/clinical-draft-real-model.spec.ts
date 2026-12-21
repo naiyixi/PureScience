@@ -220,6 +220,10 @@ const FULL_PROMPT =
 test('a real model writes all sixteen chapters to a workspace file under the full permission tier', async ({
   app
 }) => {
+  // Same budget as the other three whole-document templates below: this protocol run once missed the
+  // 300 s poll under heavy load and left no file (N28 note). The poll is what waits for the write; the
+  // test budget leaves room for the model turn before it.
+  test.setTimeout(720_000)
   const template = readFileSync(TEMPLATE_PATH, 'utf8')
   const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
   expect(headings.length).toBe(16)
@@ -338,7 +342,7 @@ test('a real model writes all sixteen chapters to a workspace file under the ful
         sessionProfile = best.profile
         return best.length
       },
-      { timeout: 300_000, intervals: [3_000] }
+      { timeout: 540_000, intervals: [3_000] }
     )
     .toBeGreaterThan(3_000)
 
