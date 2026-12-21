@@ -44,7 +44,7 @@
   `typecheck:node` rc=0、eslint 0 再复核）。
 - 运行时可下载件重打：`node scripts/build-purebio-runtime.mjs` → v3.2.2 · **88,724 B · 14 modules · sha256
   `62af9673dc1520f9447d7d6eabf9e24f9de15a1937ab2b944fb028f14ecc0171`**（含 `extraTools` 支持）。
-- **真窗口** `e2e/certification/builtin-agent-notebook-tool.spec.ts`（stub OpenAI 流式提供者发出固定 `notebook_execute`
+- **真窗口** `e2e/certification/builtin-agent-notebook-tool.spec.ts`（两条用例，共 **2 passed (1.9m)**）（stub OpenAI 流式提供者发出固定 `notebook_execute`
   调用，其余全是应用自己的代码）：`PURESCIENCE_RUNTIME_PACK_CACHE=~/.cache/purescience/runtime-pack-cache npx playwright
   test e2e/certification/builtin-agent-notebook-tool.spec.ts --workers=1 --reporter=line` → **1 passed (1.3m)**。读数：
   - 发给模型的工具名 23 个：`edit,fetch,generate_image,generate_plan,inspect_packages,list,list_notebook_runtimes,
@@ -59,11 +59,20 @@
     再读请求后通过，非产品回归。
 - `typecheck:node` rc=0（0 error）；改动文件 eslint 0；`npm run build:e2e` rc=0。
 
+### 权限 `ask` 档读数（同一 spec 第二条用例）
+
+`setDefaultPermissionProfile({ profile: 'ask' })`，stub 先要 `print(1 + 1)` 再要 `print(6 * 7)`：
+
+- 第一回合停在审批卡：`Run command? Command execution … { "tool": "notebook_execute", "arguments": { "code": "print(1 + 1)" } } Allow once Deny`；点 Deny。
+- 模型收到的拒绝：`[permission] "notebook_execute" was not authorized — the user declined "notebook_execute" (execute); nothing was run`；「Open notebook」按钮计数 0（没留下笔记本）。
+- 第二回合点 `allow-primary`：cell `[0] python 1 print(6 * 7) → 输出 42`。
+- 即 `gate.ts` 的 notebook 执行类映射在真窗口生效：ask 档逐次弹卡、拒了不跑、批了真跑。
+
 ## 边界 / 尚未做（下一版发版事项）
 
 - **已装 3.2.1 下载运行时的用户不会自动获得这个能力**：bundle 只支持 `extraTools` 才生效，代码会打
   `builtin runtime ignored extra tools`；发布下个版本时需要带上重打的 bundle（版本号随 package.json 走）并
   补「已装版本 → 新版本」的更新入口（目前 `resolvePureBioRuntime` 只按已安装的 manifest 解析，设置卡没有对
   已装用户显示更新键）。
-- 权限档 `ask` 下 notebook 执行类工具每次弹卡（与 ACP 路径一致，未单独做本机卡片读数）；本 spec 用 `full` 档。
+- 权限档 `ask` 读数已补（见上）；`auto-edit` 档对执行类同样要弹卡，未单独跑。
 - 未跑 `builtin-agent-tool-turn.spec.ts` 等既有内置真窗口全套（本轮只跑新 spec + 单测 + typecheck）。

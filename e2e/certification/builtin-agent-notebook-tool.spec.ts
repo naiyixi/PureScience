@@ -31,9 +31,15 @@ type ProbeBody = {
   messages?: Array<{ role?: string; content?: unknown; tool_call_id?: string }>
 }
 
-const startNotebookStub = async (): Promise<ProbeServer> => {
+type StubCall = { id: string; code: string }
+
+const startNotebookStub = async (
+  calls: StubCall[] = [{ id: 'call-notebook-1', code: 'print(1 + 1)' }],
+  answers: string[] = [FINAL]
+): Promise<ProbeServer> => {
   const requests: Array<{ body: string }> = []
-  let asked = false
+  let freshPrompts = 0
+  let answered = 0
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
     if (!request.url?.endsWith('/chat/completions')) {
       response.writeHead(404)
@@ -77,16 +83,18 @@ const startNotebookStub = async (): Promise<ProbeServer> => {
         answer('ok')
         return
       }
-      // Second request of the turn: the tool result is the last message.
+      // Second request of a turn: the tool result is the last message.
       if (last?.role === 'tool') {
-        answer(FINAL)
+        answer(answers[answered] ?? FINAL)
+        answered += 1
         return
       }
-      if (asked) {
-        answer(FINAL)
+      freshPrompts += 1
+      const call = calls[freshPrompts - 1]
+      if (!call) {
+        answer('ok')
         return
       }
-      asked = true
       frame({
         choices: [
           {
@@ -94,11 +102,11 @@ const startNotebookStub = async (): Promise<ProbeServer> => {
               tool_calls: [
                 {
                   index: 0,
-                  id: 'call-notebook-1',
+                  id: call.id,
                   type: 'function',
                   function: {
                     name: 'notebook_execute',
-                    arguments: JSON.stringify({ code: 'print(1 + 1)' })
+                    arguments: JSON.stringify({ code: call.code })
                   }
                 }
               ]
@@ -165,6 +173,16 @@ const provisionPython = async (page: import('@playwright/test').Page): Promise<v
       { timeout: 600_000, intervals: [1_000, 2_000, 3_000] }
     )
     .toBe(true)
+}
+
+const toolResultText = (posted: Array<{ body: string }>, callId: string): string => {
+  for (const turn of agentTurns(posted)) {
+    const last = turn.messages?.[turn.messages.length - 1]
+    if (last?.role === 'tool' && last.tool_call_id === callId) {
+      return typeof last.content === 'string' ? last.content : ''
+    }
+  }
+  return ''
 }
 
 test.setTimeout(900_000)
@@ -289,6 +307,120 @@ test('a built-in turn runs notebook_execute in the real notebook and leaves a ce
     }, PROMPT)
     console.log(`[builtin-notebook] persisted cells: ${persistedCells}`)
     expect(persistedCells).toBeGreaterThan(0)
+  } finally {
+    stub.server.close()
+  }
+})
+
+// The same tool on the app's default `ask` profile: the capability mapping makes notebook_execute an
+// execution capability, so the call must stop at the approval card; Deny must refuse with the named
+// reason and leave no notebook behind, Approve runs the cell and its output appears.
+test('a built-in notebook call on the ask profile stops at the approval card, and both answers are read back', async ({
+  app
+}) => {
+  const DENIED_FINAL = '第一回合被拒绝了。'
+  const ALLOWED_FINAL = '第二回合算出 42。'
+  const stub = await startNotebookStub(
+    [
+      { id: 'call-notebook-deny', code: 'print(1 + 1)' },
+      { id: 'call-notebook-allow', code: 'print(6 * 7)' }
+    ],
+    [DENIED_FINAL, ALLOWED_FINAL]
+  )
+  try {
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
+
+    await page.evaluate(
+      async ({ baseUrl, providerName }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            settings: {
+              getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+              upsertProvider: (request: unknown) => Promise<unknown>
+              setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+              setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+            }
+          }
+        }
+        const settings = await bridge.api.settings.getSettings()
+        const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+        if (!existing) throw new Error('The E2E provider is not in the settings view.')
+        await bridge.api.settings.upsertProvider({
+          id: existing.id,
+          type: 'custom',
+          name: providerName,
+          apiEndpoints: ['openai'],
+          baseUrl,
+          model: 'probe-model',
+          key: 'probe-key'
+        })
+        await bridge.api.settings.setActiveProvider({ id: existing.id, model: 'probe-model' })
+        await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'ask' })
+      },
+      { baseUrl: `http://127.0.0.1:${stub.port}`, providerName: 'Electron E2E provider' }
+    )
+
+    page = await app.restart()
+    await provisionPython(page)
+    await createProject(page, 'Built-in notebook ask')
+    await page.bringToFront()
+
+    const bodies = page.locator('[data-slot="assistant-message-body"]')
+    const allow = page.locator('[data-testid="allow-primary"]')
+    const deny = page.locator('[data-testid="deny-button"]')
+    const ask = async (prompt: string): Promise<void> => {
+      await page.locator('[data-perf="composer-input"]').fill(prompt)
+      await page.locator('[data-perf="composer-send"]').first().click()
+    }
+
+    // --- turn 1: ask tier → card names the notebook call → Deny refuses and no notebook appears -------
+    await ask('用笔记本算一下 1+1。')
+    await expect(allow).toBeVisible({ timeout: 120_000 })
+    const card = page.locator('.shadow-dialog').filter({ has: allow })
+    const cardText = ((await card.innerText()) ?? '').replace(/\s+/g, ' ')
+    console.log(`[builtin-notebook] ask card: ${cardText.slice(0, 240)}`)
+    expect(cardText).toContain('notebook_execute')
+    await expect(deny).toBeVisible()
+    await deny.click()
+    await expect(bodies.nth(0)).toContainText(DENIED_FINAL, { timeout: 120_000 })
+
+    const deniedText = toolResultText(stub.requests(), 'call-notebook-deny')
+    console.log(`[builtin-notebook] denied result to the model: ${deniedText.slice(0, 240)}`)
+    expect(deniedText).toMatch(/declin|denied/i)
+    expect(deniedText).toContain('nothing was run')
+    await page.waitForTimeout(1_500)
+    expect(await page.getByRole('button', { name: 'Open notebook', exact: true }).count()).toBe(0)
+
+    // --- turn 2: the same call approved → the cell runs and shows its output -------------------------
+    await ask('再算一次 6*7。')
+    await expect(allow).toBeVisible({ timeout: 120_000 })
+    await allow.click()
+    await expect(bodies.nth(1)).toContainText(ALLOWED_FINAL, { timeout: 180_000 })
+
+    const notebookButton = page.getByRole('button', { name: 'Open notebook', exact: true })
+    await expect(notebookButton).toBeVisible({ timeout: 120_000 })
+    await notebookButton.click()
+    const cells = page.getByTestId('notebook-cell')
+    await expect(cells.first()).toBeVisible({ timeout: 60_000 })
+    await expect
+      .poll(
+        async () =>
+          (
+            await cells
+              .first()
+              .innerText()
+              .catch(() => '')
+          ).includes('in flight'),
+        { timeout: 90_000 }
+      )
+      .toBe(false)
+    const cellText = (await cells.first().innerText()).replace(/\s+/g, ' ')
+    console.log(`[builtin-notebook] ask cell: ${cellText.slice(0, 300)}`)
+    expect(cellText).toContain('print(6 * 7)')
+    expect(cellText).toContain('42')
   } finally {
     stub.server.close()
   }
