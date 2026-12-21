@@ -897,9 +897,12 @@
       "evidence": [
         "path:docs/evidence/2026-12-11-chemistry-mcp.md",
         "path:docs/evidence/2026-12-12-chemistry-tools-switch.md",
-        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md"
+        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md",
+        "path:docs/evidence/2026-12-21-n35-chemistry-http-real-window.md",
+        "path:e2e/certification/chemistry-tools-http.spec.ts",
+        "path:e2e/fixtures/fake-opencode.mjs"
       ],
-      "gap": "HTTP 传输只有单测/parity 证据，真窗口读数走的是 stdio；开关粒度是整机（没有按项目/按会话关）",
+      "gap": "开关粒度仍是整机（没有按项目/按会话关）；HTTP 传输的真窗口读数已取（Claude Code 夹具声明 acceptsHttpMcp，真窗口交付形态 `Routed transports: …,purescience_chemistry=http,…`，夹具经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114；`e2e/certification/chemistry-tools-http.spec.ts` 1 passed 25.9s，见 docs/evidence/2026-12-21-n35-chemistry-http-real-window.md）",
       "repro": [
         {
           "cmd": "node scripts/chem-mcp-roundtrip.mjs",
@@ -912,6 +915,10 @@
           "kind": "manual",
           "expect": "Tests\\s+28 passed",
           "note": "台账离线复跑器不跑它：在 vitest 里再起 vitest 会被 runner 截断日志并把 60s 超时算成红；判据是本次读数 Tests 28 passed | 6 skipped"
+        },
+        {
+          "cmd": "npx playwright test e2e/certification/chemistry-tools-http.spec.ts --workers=1",
+          "kind": "window"
         }
       ]
     },

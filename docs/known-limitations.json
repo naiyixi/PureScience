@@ -84,15 +84,18 @@
     },
     {
       "id": "N35",
-      "limitation": "化学工具：HTTP 传输只有 parity 级证据、开关粒度是整机（没有按项目/按会话关）",
-      "verdict": "unchanged",
+      "limitation": "化学工具：开关粒度是整机（没有按项目/按会话关）",
+      "verdict": "narrowed",
       "reviewedAt": "3.2.2",
       "reviewedOn": "2026-12-19",
-      "note": "本版没有动它：化学相似度从一种口径扩到三种（Tanimoto / Dice / Cosine）+ MACCS 可选（`476d01262` 真进程 roundtrip）；HTTP 传输仍只有 parity 级证据（真窗口走 stdio），开关仍整机粒度（没有按项目/按会话关）。",
+      "note": "本版：化学相似度从一种口径扩到三种（Tanimoto / Dice / Cosine）+ MACCS 可选（`476d01262`）；12-21 取到 HTTP 传输的真窗口读数 —— Claude Code 夹具（acceptsHttpMcp）下交付形态 `Routed transports: …,purescience_chemistry=http,…`，夹具经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114（`chemistry-tools-http.spec.ts` 1 passed 25.9s，`docs/evidence/2026-12-21-n35-chemistry-http-real-window.md`）；开关粒度仍是整机（没有按项目/按会话关）。",
       "evidence": [
         "path:docs/evidence/2026-12-12-chemistry-tools-switch.md",
         "path:docs/evidence/2026-12-11-chemistry-mcp.md",
-        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md"
+        "path:docs/evidence/2026-12-16-chemistry-similarity-metrics.md",
+        "path:e2e/certification/chemistry-tools-http.spec.ts",
+        "path:e2e/fixtures/fake-opencode.mjs",
+        "path:docs/evidence/2026-12-21-n35-chemistry-http-real-window.md"
       ]
     },
     {

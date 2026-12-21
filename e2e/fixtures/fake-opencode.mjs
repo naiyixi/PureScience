@@ -3,6 +3,7 @@
 import * as acp from '@agentclientprotocol/sdk'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -81,6 +82,9 @@ const CHEMISTRY_PROBE_PROMPT = 'Verify the chemistry tools.'
 // Answers with the MCP servers the app actually handed this session — the read a settings switch has to
 // change, without depending on whether a tool call happens to succeed on the machine running the spec.
 const ROUTED_SERVERS_PROMPT = 'List the routed MCP servers.'
+// Names how each routed server was handed over (stdio child vs the app's http host). The settings switch
+// spec only needs the names; a transport claim ("this session ran over http") needs this line.
+const ROUTED_TRANSPORTS_PROMPT = 'List the routed MCP transports.'
 const COALESCING_REPLY =
   'One agent turn lands in this transcript as a single message: the summary sentence that states the ' +
   'result, the three findings the result rests on, the caveat that limits it, and the next step the ' +
@@ -303,6 +307,17 @@ const routedServersReply = (sessionId) => {
   return `Routed servers: ${names.length > 0 ? names.join(',') : 'none'}`
 }
 
+const routedTransportsReply = (sessionId) => {
+  const route = sessionRoutes.get(sessionId)
+  const parts = (route?.mcpServers ?? [])
+    .map(
+      (candidate) =>
+        `${candidate.name}=${candidate.type === 'http' || candidate.url ? 'http' : 'stdio'}`
+    )
+    .sort()
+  return `Routed transports: ${parts.length > 0 ? parts.join(',') : 'none'}`
+}
+
 const PROVISION_AWARE_TIMEOUT_MS = 15 * 60_000
 
 const withMcpClient = async (sessionId, serverName, operation) => {
@@ -311,17 +326,27 @@ const withMcpClient = async (sessionId, serverName, operation) => {
     (candidate) =>
       candidate.name === serverName || candidate.name === frameworkServerName(serverName)
   )
-  if (!route || !server?.command) {
+  if (!route || (!server?.command && !server?.url)) {
     const routed = route?.mcpServers?.map((candidate) => candidate.name).join(', ') || 'none'
     throw new Error(`${serverName} was not routed to ${sessionId}; routed servers: ${routed}.`)
   }
 
-  const transport = new StdioClientTransport({
-    command: server.command,
-    args: server.args ?? [],
-    cwd: route.cwd,
-    env: stringEnvironment(server.env)
-  })
+  // Two shapes reach an agent: a stdio child the agent spawns (`command`), or the app's own MCP http
+  // host (`url` + auth headers), used by frameworks that accept http MCP.
+  const transport = server.command
+    ? new StdioClientTransport({
+        command: server.command,
+        args: server.args ?? [],
+        cwd: route.cwd,
+        env: stringEnvironment(server.env)
+      })
+    : new StreamableHTTPClientTransport(new URL(server.url), {
+        requestInit: {
+          headers: Object.fromEntries(
+            (server.headers ?? []).map((header) => [header.name, header.value])
+          )
+        }
+      })
   const client = new Client({ name: 'purescience-e2e-agent', version: VERSION })
   // A tool call can legitimately take minutes here: creating the default python environment downloads a
   // ~100 MB runtime pack and extracts it (run 45143965397: `acp:send-prompt` lasted 63.2 s with
@@ -1314,6 +1339,8 @@ if (process.argv.includes('--version')) {
         reply = await verifyChemistryTools(context.params.sessionId)
       if (prompt.includes(ROUTED_SERVERS_PROMPT))
         reply = routedServersReply(context.params.sessionId)
+      if (prompt.includes(ROUTED_TRANSPORTS_PROMPT))
+        reply = routedTransportsReply(context.params.sessionId)
       // P3 acceptance: a failed call that carries no title and no output — the shape hermes produced 22
       // times on this machine (2026-12-01). The row has to name the tool and say why it failed; before the
       // runtime filled the gap it was a red row with an empty reason.
