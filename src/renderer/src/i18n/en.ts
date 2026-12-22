@@ -1235,6 +1235,13 @@ export const en: Record<ZhKey, string> = {
     'A Ray cluster runs the job through `ray job submit` on its job submission server. No credential is needed here — the ray CLI authenticates from its own token file.',
   'settings.externalComputeRayAddress': 'Job submission server',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Add Kubernetes cluster',
+  'settings.externalComputeK8sHint':
+    'A Kubernetes cluster runs the job as a batch/v1 Job through kubectl. kubectl uses your own kubeconfig, so no credential is stored here. Files under /work are copied back as artifacts.',
+  'settings.externalComputeNamespace': 'Namespace',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': 'Container image',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials': 'No matching credential — add one in Credentials first.',
   'settings.externalComputeSave': 'Save endpoint',
   'settings.externalComputeDelete': 'Delete endpoint',

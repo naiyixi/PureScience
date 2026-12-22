@@ -2501,6 +2501,13 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Ein Ray-Cluster führt den Job über `ray job submit` auf seinem Job-Submission-Server aus. Hier ist kein Nachweis nötig – die ray-CLI authentifiziert sich über ihre eigene Token-Datei.',
   'settings.externalComputeRayAddress': 'Job-Submission-Server',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Kubernetes-Cluster hinzufügen',
+  'settings.externalComputeK8sHint':
+    'Ein Kubernetes-Cluster führt den Job über kubectl als batch/v1-Job aus. kubectl nutzt Ihre eigene kubeconfig, daher wird hier kein Zugangsdatum gespeichert. Dateien unter /work werden als Artefakte zurückkopiert.',
+  'settings.externalComputeNamespace': 'Kubernetes-Namespace',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': 'Container-Image',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
     'Keine passenden Anmeldedaten — fügen Sie zuerst welche unter „Anmeldedaten“ hinzu.',
   'settings.externalComputeNone': 'Noch keine externen Endpunkte konfiguriert.',

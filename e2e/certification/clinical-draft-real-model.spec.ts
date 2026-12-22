@@ -217,168 +217,177 @@ const FULL_PROMPT =
   '用「中文临床文档模板」技能里的 templates/01-protocol.md（临床研究方案）：按它的原文，把这份方案的**全部 16 章**写成一份完整文档，' +
   `保存为工作区里的 ${DRAFT_FILE}。章标题用模板里的原话，每章 2 到 3 句，保留各章出现的 {{var:…}} 与 {{cite:…}} 占位符，不要省略任何一章。`
 
-test('a real model writes all sixteen chapters to a workspace file under the full permission tier', async ({
-  app
-}) => {
-  // Same budget as the other three whole-document templates below: this protocol run once missed the
-  // 300 s poll under heavy load and left no file (N28 note). The poll is what waits for the write; the
-  // test budget leaves room for the model turn before it.
-  test.setTimeout(720_000)
-  const template = readFileSync(TEMPLATE_PATH, 'utf8')
-  const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
-  expect(headings.length).toBe(16)
-  const templatePlaceholders = new Set(
-    [...template.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
-  )
+// N28 instability closure: a three-run probe on a quiet machine gave 2 passes (1.2 m, 1.5 m) and one
+// 9.7 m failure where the model never wrote the file within the 540 s poll. Per the plan's criterion the
+// protocol whole-document case now keeps the long poll AND gets exactly one bounded retry, recording which
+// attempt produced the draft. The other cases in this file stay unretried.
+test.describe('protocol whole document (bounded retry)', () => {
+  test.describe.configure({ retries: 1 })
 
-  let page = await app.completeOnboarding()
-  page = await app.configureFakeAgent()
-
-  await page.evaluate(
-    async ({ baseUrl, model, key, providerName }) => {
-      const bridge = globalThis as unknown as {
-        api: {
-          settings: {
-            getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
-            upsertProvider: (request: unknown) => Promise<unknown>
-            setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
-            setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
-            setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
-          }
-        }
-      }
-      const settings = await bridge.api.settings.getSettings()
-      const existing = (settings.providers ?? []).find((item) => item.name === providerName)
-      if (!existing) throw new Error('The E2E provider is not in the settings view.')
-      await bridge.api.settings.upsertProvider({
-        id: existing.id,
-        type: 'custom',
-        name: providerName,
-        apiEndpoints: ['openai'],
-        baseUrl,
-        model,
-        key
-      })
-      await bridge.api.settings.setActiveProvider({ id: existing.id, model })
-      await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
-      await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
-    },
-    { baseUrl: BASE_URL, model: MODEL, key: API_KEY!, providerName: 'Electron E2E provider' }
-  )
-
-  page = await app.restart()
-  await createProject(page, 'Clinical draft, sixteen chapters')
-
-  const composer = page.getByRole('textbox', { name: 'Ask anything' })
-  await composer.click()
-  await page.keyboard.type(FULL_PROMPT)
-  await page.keyboard.type(' ')
-  await page.keyboard.type('/')
-
-  const popup = page.getByRole('listbox', { name: 'Skill suggestions' })
-  await expect(popup).toBeVisible({ timeout: 30_000 })
-  const option = popup.getByRole('option').filter({ hasText: '中文临床文档模板' })
-  await expect(option).toBeVisible()
-  await option.click()
-  await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
-
-  await page.getByRole('button', { name: 'Send message' }).click()
-
-  // Read the session list for its `cwd`; the write tool resolves relative paths against it, and it is NOT
-  // the process cwd (measured: `研究方案-全文.md exists=false` under the repo root). The tier is asserted
-  // from the persisted session too, so "full was requested" and "full is in force" are one fact.
-  //
-  // Pick the session that OWNS the file, not the newest session: `updatedAt` is not present on every record
-  // (measured: a fresh session came back without it, the sort fell back to an older session, and the file
-  // poll then watched the wrong workspace while the model wrote 5,516 bytes into the right one).
-  let draftPath = ''
-  let sessionCwd = ''
-  let sessionProfile = ''
-  await expect
-    .poll(
-      async () => {
-        const sessions = await page.evaluate(async () => {
-          const bridge = globalThis as unknown as {
-            api: {
-              sessions: {
-                loadAll: () => Promise<{
-                  sessions?: Array<{
-                    id?: string
-                    cwd?: string
-                    permissionProfile?: string
-                    updatedAt?: number
-                  }>
-                }>
-              }
-            }
-          }
-          const all = await bridge.api.sessions.loadAll()
-          return (all.sessions ?? []).map((item) => ({
-            id: item.id,
-            cwd: item.cwd,
-            permissionProfile: item.permissionProfile
-          }))
-        })
-        let best = { path: '', cwd: '', profile: '', length: 0 }
-        for (const session of sessions) {
-          if (!session.cwd) continue
-          const candidate = join(session.cwd, DRAFT_FILE)
-          try {
-            const length = readFileSync(candidate, 'utf8').length
-            if (length > best.length) {
-              best = {
-                path: candidate,
-                cwd: session.cwd,
-                profile: session.permissionProfile ?? '',
-                length
-              }
-            }
-          } catch {
-            // Not written yet (or this session never got the turn) — keep polling.
-          }
-        }
-        draftPath = best.path
-        sessionCwd = best.cwd
-        sessionProfile = best.profile
-        return best.length
-      },
-      { timeout: 540_000, intervals: [3_000] }
+  test('a real model writes all sixteen chapters to a workspace file under the full permission tier', async ({
+    app
+  }, testInfo) => {
+    // Same budget as the other three whole-document templates below: this protocol run once missed the
+    // 300 s poll under heavy load and left no file (N28 note). Playwright's single retry gives a second
+    // attempt; the reading logs which attempt succeeded.
+    test.setTimeout(720_000)
+    console.log(`[p18-real] full: attempt=${testInfo.retry + 1}`)
+    const template = readFileSync(TEMPLATE_PATH, 'utf8')
+    const headings = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim())
+    expect(headings.length).toBe(16)
+    const templatePlaceholders = new Set(
+      [...template.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
     )
-    .toBeGreaterThan(3_000)
 
-  const content = readFileSync(draftPath, 'utf8')
-  const normalizedDraft = content.replace(/[\s\p{P}\p{S}]/gu, '')
-  const chapterTitles = [...content.matchAll(/^## (.+)$/gm)].map((match) =>
-    match[1]!.replace(/[\s\p{P}\p{S}]/gu, '')
-  )
-  const missingChapters = headings.filter(
-    (heading) => !normalizedDraft.includes(heading.replace(/[\s\p{P}\p{S}]/gu, ''))
-  )
-  const draftPlaceholders = new Set(
-    [...content.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
-  )
-  const missingPlaceholders = [...templatePlaceholders].filter(
-    (placeholder) => !draftPlaceholders.has(placeholder)
-  )
+    let page = await app.completeOnboarding()
+    page = await app.configureFakeAgent()
 
-  console.log(`[p18-real] full: session=${sessionCwd} profile=${sessionProfile}`)
-  console.log(
-    `[p18-real] full: bytes=${Buffer.byteLength(content, 'utf8')} chars=${content.length} h2=${chapterTitles.length} placeholders=${draftPlaceholders.size}/${templatePlaceholders.size}`
-  )
-  console.log(`[p18-real] full: h2 titles: ${chapterTitles.join(' | ')}`)
-  if (missingChapters.length > 0)
-    console.log(`[p18-real] full: missing chapters: ${missingChapters.join(' | ')}`)
-  if (missingPlaceholders.length > 0)
-    console.log(`[p18-real] full: missing placeholders: ${missingPlaceholders.join(' | ')}`)
+    await page.evaluate(
+      async ({ baseUrl, model, key, providerName }) => {
+        const bridge = globalThis as unknown as {
+          api: {
+            settings: {
+              getSettings: () => Promise<{ providers?: Array<{ id: string; name: string }> }>
+              upsertProvider: (request: unknown) => Promise<unknown>
+              setActiveProvider: (request: { id: string; model: string }) => Promise<unknown>
+              setBuiltinAgent: (request: { enabled: boolean; percent: number }) => Promise<unknown>
+              setDefaultPermissionProfile: (request: { profile: string }) => Promise<unknown>
+            }
+          }
+        }
+        const settings = await bridge.api.settings.getSettings()
+        const existing = (settings.providers ?? []).find((item) => item.name === providerName)
+        if (!existing) throw new Error('The E2E provider is not in the settings view.')
+        await bridge.api.settings.upsertProvider({
+          id: existing.id,
+          type: 'custom',
+          name: providerName,
+          apiEndpoints: ['openai'],
+          baseUrl,
+          model,
+          key
+        })
+        await bridge.api.settings.setActiveProvider({ id: existing.id, model })
+        await bridge.api.settings.setBuiltinAgent({ enabled: true, percent: 100 })
+        await bridge.api.settings.setDefaultPermissionProfile({ profile: 'full' })
+      },
+      { baseUrl: BASE_URL, model: MODEL, key: API_KEY!, providerName: 'Electron E2E provider' }
+    )
 
-  expect(sessionProfile).toBe('full')
-  // Sixteen, counted on the file's own `## ` lines — not "sixteen titles appear somewhere in the prose".
-  expect(chapterTitles.length).toBe(16)
-  expect(missingChapters).toEqual([])
-  // The template's placeholders are the part a reader must fill in later; dropping them silently would make
-  // the draft look finished. All 66 distinct tokens must survive.
-  expect(missingPlaceholders).toEqual([])
-  expect(draftPlaceholders.size).toBeGreaterThanOrEqual(66)
+    page = await app.restart()
+    await createProject(page, 'Clinical draft, sixteen chapters')
+
+    const composer = page.getByRole('textbox', { name: 'Ask anything' })
+    await composer.click()
+    await page.keyboard.type(FULL_PROMPT)
+    await page.keyboard.type(' ')
+    await page.keyboard.type('/')
+
+    const popup = page.getByRole('listbox', { name: 'Skill suggestions' })
+    await expect(popup).toBeVisible({ timeout: 30_000 })
+    const option = popup.getByRole('option').filter({ hasText: '中文临床文档模板' })
+    await expect(option).toBeVisible()
+    await option.click()
+    await expect(page.locator('[data-skill-id="zh-clinical-documents"]')).toHaveCount(1)
+
+    await page.getByRole('button', { name: 'Send message' }).click()
+
+    // Read the session list for its `cwd`; the write tool resolves relative paths against it, and it is NOT
+    // the process cwd (measured: `研究方案-全文.md exists=false` under the repo root). The tier is asserted
+    // from the persisted session too, so "full was requested" and "full is in force" are one fact.
+    //
+    // Pick the session that OWNS the file, not the newest session: `updatedAt` is not present on every record
+    // (measured: a fresh session came back without it, the sort fell back to an older session, and the file
+    // poll then watched the wrong workspace while the model wrote 5,516 bytes into the right one).
+    let draftPath = ''
+    let sessionCwd = ''
+    let sessionProfile = ''
+    await expect
+      .poll(
+        async () => {
+          const sessions = await page.evaluate(async () => {
+            const bridge = globalThis as unknown as {
+              api: {
+                sessions: {
+                  loadAll: () => Promise<{
+                    sessions?: Array<{
+                      id?: string
+                      cwd?: string
+                      permissionProfile?: string
+                      updatedAt?: number
+                    }>
+                  }>
+                }
+              }
+            }
+            const all = await bridge.api.sessions.loadAll()
+            return (all.sessions ?? []).map((item) => ({
+              id: item.id,
+              cwd: item.cwd,
+              permissionProfile: item.permissionProfile
+            }))
+          })
+          let best = { path: '', cwd: '', profile: '', length: 0 }
+          for (const session of sessions) {
+            if (!session.cwd) continue
+            const candidate = join(session.cwd, DRAFT_FILE)
+            try {
+              const length = readFileSync(candidate, 'utf8').length
+              if (length > best.length) {
+                best = {
+                  path: candidate,
+                  cwd: session.cwd,
+                  profile: session.permissionProfile ?? '',
+                  length
+                }
+              }
+            } catch {
+              // Not written yet (or this session never got the turn) — keep polling.
+            }
+          }
+          draftPath = best.path
+          sessionCwd = best.cwd
+          sessionProfile = best.profile
+          return best.length
+        },
+        { timeout: 540_000, intervals: [3_000] }
+      )
+      .toBeGreaterThan(3_000)
+
+    const content = readFileSync(draftPath, 'utf8')
+    const normalizedDraft = content.replace(/[\s\p{P}\p{S}]/gu, '')
+    const chapterTitles = [...content.matchAll(/^## (.+)$/gm)].map((match) =>
+      match[1]!.replace(/[\s\p{P}\p{S}]/gu, '')
+    )
+    const missingChapters = headings.filter(
+      (heading) => !normalizedDraft.includes(heading.replace(/[\s\p{P}\p{S}]/gu, ''))
+    )
+    const draftPlaceholders = new Set(
+      [...content.matchAll(/\{\{(?:var|cite):[^}]+\}\}/g)].map((match) => match[0])
+    )
+    const missingPlaceholders = [...templatePlaceholders].filter(
+      (placeholder) => !draftPlaceholders.has(placeholder)
+    )
+
+    console.log(`[p18-real] full: session=${sessionCwd} profile=${sessionProfile}`)
+    console.log(
+      `[p18-real] full: bytes=${Buffer.byteLength(content, 'utf8')} chars=${content.length} h2=${chapterTitles.length} placeholders=${draftPlaceholders.size}/${templatePlaceholders.size}`
+    )
+    console.log(`[p18-real] full: h2 titles: ${chapterTitles.join(' | ')}`)
+    if (missingChapters.length > 0)
+      console.log(`[p18-real] full: missing chapters: ${missingChapters.join(' | ')}`)
+    if (missingPlaceholders.length > 0)
+      console.log(`[p18-real] full: missing placeholders: ${missingPlaceholders.join(' | ')}`)
+
+    expect(sessionProfile).toBe('full')
+    // Sixteen, counted on the file's own `## ` lines — not "sixteen titles appear somewhere in the prose".
+    expect(chapterTitles.length).toBe(16)
+    expect(missingChapters).toEqual([])
+    // The template's placeholders are the part a reader must fill in later; dropping them silently would make
+    // the draft look finished. All 66 distinct tokens must survive.
+    expect(missingPlaceholders).toEqual([])
+    expect(draftPlaceholders.size).toBeGreaterThanOrEqual(66)
+  })
 })
 
 // ---------------------------------------------------------------------------------------------------------

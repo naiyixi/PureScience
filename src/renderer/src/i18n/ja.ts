@@ -2421,6 +2421,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'Ray クラスタはジョブ投入サーバー上で `ray job submit` によりジョブを実行します。ここに認証情報は不要です — ray CLI が自身のトークンファイルで認証します。',
   'settings.externalComputeRayAddress': 'ジョブ投入サーバー',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Kubernetes クラスタを追加',
+  'settings.externalComputeK8sHint':
+    'Kubernetes クラスタは kubectl を使ってジョブを batch/v1 Job として実行します。kubectl はご自身の kubeconfig を使うため、ここに認証情報は保存しません。/work 配下のファイルは成果物としてコピーされます。',
+  'settings.externalComputeNamespace': '名前空間',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': 'コンテナイメージ',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
     '一致する認証情報がありません — 先に「認証情報」で追加してください。',
   'settings.externalComputeNone': '外部エンドポイントはまだ設定されていません。',

@@ -36,10 +36,12 @@
       "verdict": "unchanged",
       "reviewedAt": "3.2.3",
       "reviewedOn": "2026-12-22",
-      "note": "本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。",
+      "note": "本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。；补记（2026-12-22）：K8s 后端已落并取 kind 真集群读数（docs/evidence/2026-12-22-p16-k8s-backend.md），HF Jobs 仍缺 token/套餐未做；发版后收口规则下判定保持 unchanged，待到下一版复核。",
       "evidence": [
         "path:docs/evidence/2026-12-08-p16-ray-real-job.md",
-        "path:docs/evidence/2026-12-08-p16-ray-wired.md"
+        "path:docs/evidence/2026-12-08-p16-ray-wired.md",
+        "path:docs/evidence/2026-12-22-p16-k8s-backend.md",
+        "path:src/main/compute/k8s-runner.ts"
       ]
     },
     {
@@ -48,13 +50,14 @@
       "verdict": "narrowed",
       "reviewedAt": "3.2.3",
       "reviewedOn": "2026-12-22",
-      "note": "本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。",
+      "note": "本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。；补记（2026-12-22）：安静机器 3 次对照 2 成 1 败（1.2m / 9.7m 超时 / 1.5m），已改为轮询 540 s + 单次重试并实测 attempt1 超时 → attempt2 通过（1 flaky，bytes=8970 chars=3970 h2=16 placeholders=66/66，docs/evidence/2026-12-22-d-wave-closure.md）；判定保持 narrowed，待到下一版复核。",
       "evidence": [
         "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
         "path:docs/evidence/2026-12-13-p18-real-model-draft.md",
         "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md",
         "path:e2e/certification/clinical-draft-real-model.spec.ts",
-        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md"
+        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md",
+        "path:docs/evidence/2026-12-22-d-wave-closure.md"
       ]
     },
     {

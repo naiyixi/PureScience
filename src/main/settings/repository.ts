@@ -488,14 +488,17 @@ export const sanitizeExternalComputeEndpoints = (
       const credentialId = asString(entry.credentialId)
       // Ray endpoints carry no stored secret (the CLI reads ~/.ray/auth_token), so an empty
       // credentialId is the truthful state for them rather than a corrupt record.
-      const secretOptional = kind === 'ray'
+      const secretOptional = kind === 'ray' || kind === 'k8s'
       if (!id || !providerId || !kind || !displayName || (!credentialId && !secretOptional)) {
         return undefined
       }
-      if (kind !== 'modal' && kind !== 'nvidia_nim' && kind !== 'ray') return undefined
+      if (kind !== 'modal' && kind !== 'nvidia_nim' && kind !== 'ray' && kind !== 'k8s') {
+        return undefined
+      }
       if (!providerId.startsWith(`${kind}:`)) return undefined
       const baseUrl = asString(entry.baseUrl)
       const modelName = asString(entry.modelName)
+      const image = asString(entry.image)
       const detailsDoc = asString(entry.detailsDoc)
       return {
         id,
@@ -505,6 +508,7 @@ export const sanitizeExternalComputeEndpoints = (
         credentialId,
         ...(baseUrl !== undefined ? { baseUrl } : {}),
         ...(modelName !== undefined ? { modelName } : {}),
+        ...(image !== undefined ? { image } : {}),
         detailsDoc: detailsDoc ?? '',
         detailsUpdatedAt: asNumber(entry.detailsUpdatedAt),
         createdAt: asNumber(entry.createdAt) ?? 0,

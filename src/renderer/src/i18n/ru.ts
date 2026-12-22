@@ -2424,6 +2424,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Кластер Ray выполняет задание через `ray job submit` на своём сервере отправки заданий. Учётные данные здесь не нужны — CLI ray аутентифицируется своим файлом токена.',
   'settings.externalComputeRayAddress': 'Сервер отправки заданий',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Добавить кластер Kubernetes',
+  'settings.externalComputeK8sHint':
+    'Кластер Kubernetes запускает задание как batch/v1 Job через kubectl. kubectl использует ваш собственный kubeconfig, поэтому учётные данные здесь не сохраняются. Файлы в /work копируются обратно как артефакты.',
+  'settings.externalComputeNamespace': 'Пространство имён',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': 'Образ контейнера',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
     'Нет подходящих учётных данных — сначала добавьте их в разделе «Учётные данные».',
   'settings.externalComputeNone': 'Внешние конечные точки пока не настроены.',

@@ -1171,6 +1171,7 @@ class SettingsService {
           ...(request.modelName !== undefined
             ? { modelName: request.modelName.trim() || undefined }
             : {}),
+          ...(request.image !== undefined ? { image: request.image.trim() || undefined } : {}),
           updatedAt: now
         }
       : {
@@ -1181,6 +1182,7 @@ class SettingsService {
           credentialId: request.credentialId,
           ...(request.baseUrl?.trim() ? { baseUrl: request.baseUrl.trim() } : {}),
           ...(request.modelName?.trim() ? { modelName: request.modelName.trim() } : {}),
+          ...(request.image?.trim() ? { image: request.image.trim() } : {}),
           detailsDoc: request.detailsDoc ?? '',
           detailsUpdatedAt: undefined,
           createdAt: now,

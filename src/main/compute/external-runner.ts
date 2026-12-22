@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import type { ExternalComputeEndpoint } from '../../shared/compute'
+import { runKubernetesJob, type K8sExec, type K8sTarget } from './k8s-runner'
 import { awaitRayJob, submitRayJob, type RayExec, type RayTarget } from './ray-runner'
 
 export type ExternalJobOutcome = {
@@ -155,6 +156,51 @@ export const runRayJob = async (
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined)
   }
+}
+
+// Kubernetes: submits the command as a batch/v1 Job in the configured namespace, waits for the
+// wrapper's exit marker, copies `/work` back with kubectl cp, and deletes the Job it created. The
+// kubectl binary is resolved from PURESCIENCE_KUBECTL_BIN or PATH; authentication is the user's own
+// kubeconfig, so the endpoint carries no stored secret (same rule as Ray).
+export const runK8sJob = async (
+  endpoint: ExternalComputeEndpoint,
+  command: string,
+  options: {
+    exec?: K8sExec
+    kubectlBinary?: string
+    artifactRoot?: string
+    jobId?: string
+    timeoutMs?: number
+  } = {}
+): Promise<ExternalJobOutcome> => {
+  const target: K8sTarget = {
+    kubectlBinary: options.kubectlBinary ?? process.env.PURESCIENCE_KUBECTL_BIN ?? 'kubectl',
+    namespace: endpoint.baseUrl?.trim() || 'default'
+  }
+  const root = options.artifactRoot ?? join(tmpdir(), 'purescience-k8s-artifacts')
+  const artifactDir = join(root, options.jobId ?? `k8s-${Date.now()}`)
+  const outcome = await runKubernetesJob(
+    target,
+    {
+      command,
+      ...(endpoint.image ? { image: endpoint.image } : {}),
+      artifactDir,
+      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {})
+    },
+    options.exec
+  )
+  if (!outcome.ok) {
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: `Kubernetes job failed (${outcome.reason}): ${outcome.detail}`
+    }
+  }
+  const { exitCode, logs, jobName, artifactDir: copiedDir } = outcome.value
+  const tail = `Kubernetes job ${jobName}${exitCode === 0 ? ' succeeded' : ` ended with exit code ${exitCode}`}. Artifacts: ${copiedDir}`
+  const stdout = logs.length > 0 && !logs.endsWith('\n') ? `${logs}\n${tail}` : `${logs}${tail}`
+  if (exitCode === 0) return { exitCode: 0, stdout, stderr: '' }
+  return { exitCode, stdout: logs, stderr: `${tail}\n` }
 }
 
 const execFileAsync = (

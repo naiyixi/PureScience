@@ -2241,6 +2241,13 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
     'Ray 叢集透過其作業提交伺服器上的 `ray job submit` 執行作業。此處無需憑證——ray 命令列自行讀取 token 檔。',
   'settings.externalComputeRayAddress': '作業提交伺服器',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': '新增 Kubernetes 叢集',
+  'settings.externalComputeK8sHint':
+    'Kubernetes 叢集透過 kubectl 將作業以 batch/v1 Job 執行。kubectl 使用您自己的 kubeconfig，因此這裡不儲存憑證。/work 下的檔案會作為產物複製回來。',
+  'settings.externalComputeNamespace': '命名空間',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': '容器映像',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials': '沒有相符的憑證——請先在「憑證」中新增一個。',
   'settings.externalComputeNone': '尚未設定外部端點。',
   'settings.externalComputeSave': '儲存端點',

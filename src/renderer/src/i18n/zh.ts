@@ -1167,6 +1167,13 @@ export const zh = {
     'Ray 集群通过其作业提交服务器上的 `ray job submit` 运行作业。此处无需凭据——ray 命令行自己读取 token 文件。',
   'settings.externalComputeRayAddress': '作业提交服务器',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': '添加 Kubernetes 集群',
+  'settings.externalComputeK8sHint':
+    'Kubernetes 集群通过 kubectl 把作业作为 batch/v1 Job 运行。kubectl 使用本机自己的 kubeconfig，因此此处不保存凭据。/work 下的文件会作为产物拷回。',
+  'settings.externalComputeNamespace': '命名空间',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': '容器镜像',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials': '没有匹配的凭据——请先在「凭据」中添加。',
   'settings.externalComputeSave': '保存端点',
   'settings.externalComputeDelete': '删除端点',

@@ -2480,6 +2480,13 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Un clúster de Ray ejecuta el trabajo mediante `ray job submit` en su servidor de envío de trabajos. Aquí no hace falta ninguna credencial: la CLI de ray se autentica con su propio archivo de token.',
   'settings.externalComputeRayAddress': 'Servidor de envío de trabajos',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Añadir clúster de Kubernetes',
+  'settings.externalComputeK8sHint':
+    'Un clúster de Kubernetes ejecuta el trabajo como un Job batch/v1 mediante kubectl. kubectl usa su propio kubeconfig, por lo que aquí no se guarda ninguna credencial. Los archivos en /work se copian de vuelta como artefactos.',
+  'settings.externalComputeNamespace': 'Espacio de nombres',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': 'Imagen del contenedor',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
     'No hay ninguna credencial que coincida: añade una en Credenciales primero.',
   'settings.externalComputeNone': 'Aún no hay endpoints externos configurados.',

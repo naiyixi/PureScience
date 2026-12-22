@@ -70,6 +70,7 @@
 > Windows 闸门前置修复 `8a24066d2`（合并转写读数等流结束）；限制表 12 条 ⚠️（9 未变 · 3 收窄；N24 12-16 取齐读数后移出）。
 > **C 波（3.2.2）已开工**：P12/P13/P14 判据此前已满足，P15 的最后一格「chunk 求值 ≤350 ms」12-16 读到 282–290 ms @ load 2.13 → 四项判据齐，待 3.2.2 版本号与复核块。
 > **3.2.3 修复累积版已发布（2026-12-22）**：tag `ce575c1d4`，Release `2026-12-21T19:19:29Z`，17 资产，macOS 两条签名+公证+staple 均 success（`TeamIdentifier=UGQZPJ74DF`），feed 于 2026-12-22 18:42 指向 3.2.3；记录见 `docs/evidence/2026-12-22-v3.2.3-release.md`。本版为 3.2.2 后修复累积（workspace chrome 五修、项目切换有界池、PureBio 笔记本/RDKit 化学桥/已装运行时更新、N28 与 9 MB 超时），不改变 D 波（P16–P19）未开工。tag 后 main 的 UI 极简重构（`416556e2b` 起）属下一版。
+> **D 波（P16–P19）已收口（2026-12-22）**：P17/P19 此前已验收；P16 按 P16-余 最低判据完成（Ray 真集群 12-08 + Kubernetes kind 真集群 12-22：调度 `status=success exit=0 artifact=true marker=ps-k8s-dispatch`、面板真窗口 17.3s；HF Jobs 仍缺 token/套餐未做，N25 保持 ⚠️ partial）；P18 四份模板整份成稿齐，协议整份 3 次安静对照 2 成 1 败（1.2m / 超时 9.7m / 1.5m），已按判据改为轮询 540 s + 单次重试并实测 attempt1 超时 → attempt2 通过（1 flaky，`bytes=8970 chars=3970 h2=16 placeholders=66/66`），N28 保持 ⚠️ partial（判定已定性）；记录见 `docs/evidence/2026-12-22-p16-k8s-backend.md` 与 `docs/evidence/2026-12-22-d-wave-closure.md`。
 
 波内 patch 不发认证。波 A 未收口前不开波 B 的实现（同一批文件不双改）。
 

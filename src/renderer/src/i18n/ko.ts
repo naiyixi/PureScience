@@ -2386,6 +2386,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
     'Ray 클러스터는 작업 제출 서버에서 `ray job submit`으로 작업을 실행합니다. 여기에는 자격 증명이 필요하지 않습니다 — ray CLI가 자체 토큰 파일로 인증합니다.',
   'settings.externalComputeRayAddress': '작업 제출 서버',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
+  'settings.externalComputeAddK8s': 'Kubernetes 클러스터 추가',
+  'settings.externalComputeK8sHint':
+    'Kubernetes 클러스터는 kubectl을 통해 작업을 batch/v1 Job으로 실행합니다. kubectl은 사용자의 kubeconfig를 사용하므로 여기에 자격 증명을 저장하지 않습니다. /work 아래 파일은 산출물로 복사됩니다.',
+  'settings.externalComputeNamespace': '네임스페이스',
+  'settings.externalComputeNamespacePlaceholder': 'default',
+  'settings.externalComputeImage': '컨테이너 이미지',
+  'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
     '일치하는 자격 증명이 없습니다 — 먼저 자격 증명 패널에서 추가하세요.',
   'settings.externalComputeNone': '아직 구성된 외부 엔드포인트가 없습니다.',

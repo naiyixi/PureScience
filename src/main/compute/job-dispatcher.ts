@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import type { ComputeJob, ExternalComputeEndpoint } from '../../shared/compute'
 import { isExternalComputeProviderId } from '../../shared/compute'
 import { redactSecrets } from '../../shared/secret-redaction'
-import { runModalJob, runNimJob, runRayJob } from './external-runner'
+import { runK8sJob, runModalJob, runNimJob, runRayJob } from './external-runner'
 import type { ComputeHostRepository } from './repository'
 import type { ComputeJobRepository } from './job-repository'
 import type { SshRunner } from './ssh-runner'
@@ -206,6 +206,10 @@ export type DispatcherDeps = {
   // Absolute path of the `ray` binary. A cluster installed in an isolated environment is not on the
   // app's PATH; absent ⇒ "ray" (whatever PATH resolves).
   rayBinary?: string
+  // Absolute path of the `kubectl` binary for Kubernetes endpoints; absent ⇒ PURESCIENCE_KUBECTL_BIN or "kubectl".
+  k8sKubectlBinary?: string
+  // Root directory where Kubernetes job artifacts are copied back from the pod's /work volume.
+  k8sArtifactRoot?: string
 }
 
 // Dispatches one job to its remote host asynchronously (not awaited by submit_job RPC).
@@ -260,7 +264,7 @@ async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promi
   // one here would have refused every Ray job with a message about a credential the panel cannot even
   // create for this kind.
   let secret = ''
-  if (endpoint.kind !== 'ray') {
+  if (endpoint.kind !== 'ray' && endpoint.kind !== 'k8s') {
     if (!deps.resolveCredentialSecret) {
       await fail('External compute dispatch is not configured in this environment.')
       return
@@ -287,6 +291,13 @@ async function dispatchExternalJob(job: ComputeJob, deps: DispatcherDeps): Promi
     // Ray: the command becomes a submitted job on the cluster; the driver's exit status is the job's.
     outcome = await runRayJob(endpoint, job.command, {
       ...(deps.rayBinary ? { rayBinary: deps.rayBinary } : {})
+    })
+  } else if (endpoint.kind === 'k8s') {
+    // Kubernetes: a batch/v1 Job in the endpoint's namespace; kubectl copies /work back locally.
+    outcome = await runK8sJob(endpoint, job.command, {
+      jobId: job.job_id,
+      ...(deps.k8sKubectlBinary ? { kubectlBinary: deps.k8sKubectlBinary } : {}),
+      ...(deps.k8sArtifactRoot ? { artifactRoot: deps.k8sArtifactRoot } : {})
     })
   } else {
     outcome = await runNimJob(endpoint, job.command, secret)

@@ -20,24 +20,27 @@ import type { CredentialView } from '../../../../shared/settings'
 const KIND_LABEL_KEYS: Record<ExternalComputeKind, TranslationKey> = {
   modal: 'settings.externalComputeAddModal',
   nvidia_nim: 'settings.externalComputeAddNim',
-  ray: 'settings.externalComputeAddRay'
+  ray: 'settings.externalComputeAddRay',
+  k8s: 'settings.externalComputeAddK8s'
 }
 
 const KIND_HINT_KEYS: Record<ExternalComputeKind, TranslationKey> = {
   modal: 'settings.externalComputeModalHint',
   nvidia_nim: 'settings.externalComputeNimHint',
-  ray: 'settings.externalComputeRayHint'
+  ray: 'settings.externalComputeRayHint',
+  k8s: 'settings.externalComputeK8sHint'
 }
 
 // Ray needs no Credentials-panel entry: its CLIs authenticate from ~/.ray/auth_token.
-const needsCredential = (kind: ExternalComputeKind): boolean => kind !== 'ray'
+const needsCredential = (kind: ExternalComputeKind): boolean => kind !== 'ray' && kind !== 'k8s'
 
 // The add-form is driven off KIND_LABEL_KEYS, so a kind added to the union without an entry here
 // fails the Record type instead of quietly having no button in the window.
 const KIND_BUTTON_SLOTS: Record<ExternalComputeKind, string> = {
   modal: 'external-endpoint-add-modal',
   nvidia_nim: 'external-endpoint-add-nim',
-  ray: 'external-endpoint-add-ray'
+  ray: 'external-endpoint-add-ray',
+  k8s: 'external-endpoint-add-k8s'
 }
 
 const EndpointEditor = ({
@@ -57,6 +60,7 @@ const EndpointEditor = ({
   const [credentialId, setCredentialId] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
   const [modelName, setModelName] = useState('')
+  const [image, setImage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
   const matchingCredentials =
@@ -76,10 +80,11 @@ const EndpointEditor = ({
         alias: alias.trim(),
         ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
         credentialId,
-        ...((kind === 'nvidia_nim' || kind === 'ray') && baseUrl.trim()
+        ...((kind === 'nvidia_nim' || kind === 'ray' || kind === 'k8s') && baseUrl.trim()
           ? { baseUrl: baseUrl.trim() }
           : {}),
-        ...(kind === 'nvidia_nim' && modelName.trim() ? { modelName: modelName.trim() } : {})
+        ...(kind === 'nvidia_nim' && modelName.trim() ? { modelName: modelName.trim() } : {}),
+        ...(kind === 'k8s' && image.trim() ? { image: image.trim() } : {})
       })
     } finally {
       setIsSaving(false)
@@ -170,6 +175,40 @@ const EndpointEditor = ({
               onChange={(event) => setBaseUrl(event.target.value)}
             />
           </div>
+        ) : null}
+        {kind === 'k8s' ? (
+          <>
+            <div>
+              <label
+                htmlFor="ext-k8s-namespace"
+                className="mb-1 block text-xs font-medium text-foreground"
+              >
+                {t('settings.externalComputeNamespace')}
+              </label>
+              <Input
+                id="ext-k8s-namespace"
+                data-slot="external-endpoint-base-url"
+                value={baseUrl}
+                placeholder={t('settings.externalComputeNamespacePlaceholder')}
+                onChange={(event) => setBaseUrl(event.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="ext-k8s-image"
+                className="mb-1 block text-xs font-medium text-foreground"
+              >
+                {t('settings.externalComputeImage')}
+              </label>
+              <Input
+                id="ext-k8s-image"
+                data-slot="external-endpoint-image"
+                value={image}
+                placeholder={t('settings.externalComputeImagePlaceholder')}
+                onChange={(event) => setImage(event.target.value)}
+              />
+            </div>
+          </>
         ) : null}
         {kind === 'nvidia_nim' ? (
           <>

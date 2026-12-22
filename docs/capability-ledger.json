@@ -673,14 +673,17 @@
       "plan": "P16",
       "evidence": [
         "path:src/main/compute/ray-runner.ts",
-        "path:docs/evidence/2026-12-08-p16-ray-real-job.md"
+        "path:docs/evidence/2026-12-08-p16-ray-real-job.md",
+        "path:src/main/compute/k8s-runner.ts",
+        "path:docs/evidence/2026-12-22-p16-k8s-backend.md",
+        "path:e2e/certification/external-compute-k8s-panel.spec.ts"
       ],
-      "gap": "Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`，提交 6dc4286b0 / ca7d9858d）；K8s 与 HF Jobs 仍为零：`ExternalComputeKind` 只有 modal/nvidia_nim/ray，HF Jobs 需 Pro/Team/Enterprise 套餐 + token。",
+      "gap": "Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`，提交 6dc4286b0 / ca7d9858d）；K8s 已通（kind 真集群，`src/main/compute/k8s-runner.ts` + 调度读数 `status=success exit=0 artifact=true marker=ps-k8s-dispatch`，见 `docs/evidence/2026-12-22-p16-k8s-backend.md`）；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token，本机未登录，按 P16-余 最低判据不作为本项门槛）。",
       "repro": [
         {
-          "cmd": "grep -rIl 'kubernetes' src scripts e2e || echo 'zero hits'",
+          "cmd": "grep -c \"export const runK8sJob\" src/main/compute/external-runner.ts",
           "kind": "offline",
-          "expect": "zero hits"
+          "expect": "^1$"
         }
       ]
     },
@@ -732,9 +735,10 @@
         "path:docs/evidence/2026-12-15-p18-three-templates-real-model.md",
         "path:e2e/certification/clinical-draft-real-model.spec.ts",
         "path:docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md",
-        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md"
+        "path:docs/evidence/2026-12-21-n28-protocol-whole-retake.md",
+        "path:docs/evidence/2026-12-22-d-wave-closure.md"
       ],
-      "gap": "仍缺一块：协议「整份 16 章」真模型成稿用例高负载下的对照复测未取（12-13 曾于 300 秒内未等到落盘；12-21 已把用例预算对齐另三份整份模板——轮询 540 s / 用例 720 s，复跑 1 passed 3.6m，读数 `bytes=11422 chars=5342 h2=16 placeholders=67/66`，低负载 216 s，见 docs/evidence/2026-12-21-n28-protocol-whole-retake.md；未提高成套 testTimeout）。其余读数齐：方案四章 4/16 与整份 16 章（2026-12-13）；伦理/统计分析计划/病例系列各前四章（2026-12-15，3 passed 1.4m）；伦理/统计分析计划/病例系列三份**整份全文**真模型成稿（12/14/12 章，占位符 55/55、61/61、51/51，均落成工作区文件，2026-12-21，docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md）。",
+      "gap": "协议「整份 16 章」仍偶发首轮 540 s 轮询内不落盘（2026-12-22 安静机器 3 次对照：1.2m 过 / 9.7m 超时 / 1.5m 过，2/3）；已按判据改为轮询 540 s + Playwright 单次重试，并在真失败首轮上验证 attempt1 超时 → attempt2 通过 `bytes=8970 chars=3970 h2=16 placeholders=66/66`（结果 1 flaky，退出码 0），见 docs/evidence/2026-12-22-d-wave-closure.md。其余读数齐：方案四章 4/16 与整份 16 章；伦理/统计分析计划/病例系列各前四章（3 passed 1.4m）；三份整份全文（12/14/12 章，占位符 55/55、61/61、51/51，均落成工作区文件）。",
       "repro": [
         {
           "cmd": "grep -c '^## ' resources/skills/zh-clinical-documents/templates/01-protocol.md",
