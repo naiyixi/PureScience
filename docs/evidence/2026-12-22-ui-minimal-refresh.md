@@ -31,6 +31,8 @@
 
 ## 诚实边界
 
-- 真窗口：用 `npx playwright test e2e/visual-regression.spec.ts --workers=1` 在 ps-p13 的 Electron 构建上实机启动并截得首页（`docs/evidence/assets/2026-12-22-ui-home-actual.png`）。视觉核对：无卡片重叠、无内容贴边、无文字溢出、层级与留白正常；该用例因旧基线按预期 diff 失败（意图更新设计，非产品回归）。其余三屏（创建项目弹窗 / settings / workspace）的基线由 `.github/workflows/visual-baseline.yml` 在 CI runner 重新生成（run `50983091237`）后替换。
+- 真窗口：在 ps-p13 的 Electron 构建上实机跑 `npx playwright test e2e/visual-regression.spec.ts --update-snapshots --workers=1`（**1 passed, 12.4s**），取得并核对 4 张实拍：首页 `docs/evidence/assets/2026-12-22-ui-home-actual.png`、新建项目弹窗 `…-project-create-dialog-actual.png`、设置页 `…-settings-general-actual.png`、工作区 `…-workspace-empty-actual.png`；逐张检查无重叠/贴边/溢出/低对比，层级与留白正常。本地基线 `e2e/visual-regression.spec.ts-snapshots/*-local-darwin.png` 已随之更新。
+- CI runner 基线：`visual-baseline.yml` 首次 dispatch（run `50983091237`）因该工作流只跑 `npm run build`、未生成 `out/purebio-agent` 而失败（fixture `purebio-runtime-seed.ts:41`）；已把该步骤改为 `npm run build:e2e` 并重新 dispatch（run `50983962553`），待其产物替换 `*-ci-darwin.png`。
+- 视觉回归旧基线 diff 属预期（设计重构），非产品回归。
 - 仅改视觉层与随动测试契约，未改任何 IPC / 数据 / 权限逻辑。
 - feed 指针仍待 deploy host 慢速镜像完成（见上一条 release 记录；`check-feed-pointer.sh 3.2.3` 2026-12-22 12:31 仍 fail）。
