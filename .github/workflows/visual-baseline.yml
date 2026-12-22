@@ -37,7 +37,7 @@ jobs:
       - name: Build the app the visual lane screenshots
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-        run: npm run build
+        run: npm run build:e2e
 
       - name: Regenerate baselines
         run: npx playwright test e2e/visual-regression.spec.ts --update-snapshots --workers=1
