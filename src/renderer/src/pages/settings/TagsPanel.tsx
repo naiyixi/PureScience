@@ -78,7 +78,7 @@ const TagsPanel = ({ onOpenResource }: TagsPanelProps): React.JSX.Element => {
   }
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)] p-5 pl-0">
+    <div className="m-5 grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-card p-5 pl-0 shadow-card">
       {/* Left: tag list */}
       <div className="min-h-0 overflow-y-auto border-r border-border p-3 pl-5">
         <SettingsSection

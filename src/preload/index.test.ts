@@ -131,10 +131,6 @@ type PreloadApi = {
     savePackageReport: (request: unknown) => unknown
     onPendingSwitch: (listener: (payload: unknown) => void) => () => void
   }
-  caseBundles: {
-    exportBundle: (request: unknown) => unknown
-    importBundle: (request: unknown) => unknown
-  }
   cli: {
     getStatus: () => unknown
     install: () => unknown
@@ -282,11 +278,6 @@ describe('preload bridge — public surface inventory', () => {
       'bookmark.remove',
       'bookmark.set',
       'bookmark.updateNote',
-      'caseBundles.exportBundle',
-      'caseBundles.fetchMarketplace',
-      'caseBundles.importBundle',
-      'caseBundles.installFromMarketplace',
-      'caseBundles.publish',
       'cli.getStatus',
       'cli.install',
       'cli.uninstall',
@@ -906,8 +897,6 @@ describe('preload bridge — core renderer contract catalog', () => {
       'query',
       'sessions',
       'storage',
-      // Case bundles: export reads what the window can preview, import verifies every byte first.
-      'caseBundles',
       'update',
       'uploads',
       'window'
@@ -939,7 +928,7 @@ describe('preload bridge — core renderer contract catalog', () => {
     // 265 with the session record sheet (sessions.recordSheet, ELECTRON): one more request contract.
     // 266 with the citation graph's expansion (references.expandCitationNode, LOCAL): one more local-only
     // request contract, counting here while neither Web dispatch map moves.
-    expect(coreContracts).toHaveLength(268)
+    expect(coreContracts).toHaveLength(263)
     expect({
       requests: coreContracts.filter(
         ({ dispatchPolicy }) => dispatchPolicy.electron === 'electron-ipc-request'
@@ -962,7 +951,7 @@ describe('preload bridge — core renderer contract catalog', () => {
       // this process and republished, so a paired browser must not be able to ask for it.
       // 230 with the Generate image entry (artifacts.generateImage, LOCAL): the endpoint call and the
       // Version write happen in this process, so a paired browser must not be able to ask for it.
-    }).toEqual({ requests: 230, events: 27, sends: 10, surfaceNative: 1 })
+    }).toEqual({ requests: 225, events: 27, sends: 10, surfaceNative: 1 })
   })
 
   it('routes every core request method through its cataloged Electron channel', async () => {
@@ -974,7 +963,7 @@ describe('preload bridge — core renderer contract catalog', () => {
     // 227 with the session record sheet: its channel is an electron-ipc-request like the rest.
     // 228 with the citation graph's expansion (references.expandCitationNode).
     // 230 with the Generate image entry (artifacts.generateImage, LOCAL).
-    expect(requestContracts).toHaveLength(230)
+    expect(requestContracts).toHaveLength(225)
 
     for (const contract of requestContracts) {
       invokeMock.mockClear()

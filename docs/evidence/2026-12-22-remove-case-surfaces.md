@@ -8,7 +8,7 @@
 - **案例市场**：从 GitHub Release 资产读取 `case-marketplace.json` 货架，再逐条下载案例包。2026-11-12 的实测里索引只有 739 字节 / 1 条案例，一次实时读取 3,984 ms；80 次 `cases:marketplace` IPC 的中位数 4,163 ms，17 次贴死 20 s 预算。它不是研发能力，且把首页体验绑在外部网络与一个没有运营内容上。
 - **能力样例**：8 张静态样例卡，内容逐字摘自 `docs/evidence/` 的读数（`use-case-gallery.test.ts` 只是防漂移）。它是给外部读者看的证据导览，应该留在文档 / 官网，不需要占产品工作台。
 
-**决定**：三处从产品界面与渲染层全部撤掉，不再以卡片、折叠区或入口出现；不做空壳替换。主进程的 `cases:*`（案例包导出/导入/发布/市场）IPC 保留为底层兼容数据层——界面不再调用、不会发起网络请求，也不作为产品能力计数；是否下架该 IPC 留给后续单独评估（可能有外部 MCP / 旧版本兼容消费者）。
+**决定**：三处从产品界面与渲染层全部撤掉，不再以卡片、折叠区或入口出现；不做空壳替换。随后 CI 覆盖率守卫要求清理无窗口消费者的表面，遂在同日续做中把主进程 `cases:*`（案例包导出/导入/发布/市场）IPC、preload、契约目录、发布脚本与相关测试一并删除，不再保留兼容层。
 
 ## 评估依据
 
@@ -30,3 +30,18 @@
 - 渲染层全量：`NODE_OPTIONS=--max-old-space-size=6144 npx vitest run src/renderer/src` → **431 files passed / 4676 passed · 1 skipped (4677)**。
 - 真窗口检查（Playwright Electron）：`[data-slot="case-plaza"]`、`[data-slot="case-market"]`、`[data-slot="capability-samples"]`、`[data-slot="use-case-gallery"]` 计数均为 **0**；测试 `1 passed (11.0s)`。
 - Web typecheck：`typecheck:web` exit 0；生产构建 `electron-vite build` exit 0（49.51s）。
+
+
+## 续做：主进程兼容层与死表面清零（2026-12-22）
+
+Windows Full Test 在 `renderer-contract-entry-coverage.test.ts` 暴露：案例三处撤掉后，`caseBundles.*`（5 个）与 `projectFiles.getOverviews` 在窗口侧已无消费者。处理：
+
+- 删除整个 `src/main/cases/`（18 个文件，含本地真实网络 `.local.test.ts`）、`src/shared/case-{bundle,marketplace,publish}.ts` 及测试、`scripts/publish-case-index.ts`、`scripts/verify-case-bundle.{mjs,test.ts}` 与签名夹具目录。
+- 移除 `host-application-commands` / `main/ipc.ts` / preload / `renderer-api.d.ts` / `renderer-contract-catalog` / 生成 Web map 的 `caseBundles` 组；`projectFiles.getOverviews` 登记到 `entry-layer-archived-surfaces.ts`（仅案例广场消费，已无窗口调用）。
+- 证书与台账同步：`docs/verifying-a-record.md` 只保留会话包校验并注明案例包退役；`docs/capability-ledger.{json,md}` N15 改为会话包校验器并移除已删脚本路径。
+- 清单计数随删减更新：group 42→41，internal 398→393，local Web 396→391，remote rejections 156→151，desktop contract 526→521，generated Web invokes 404→399，preload requests 230→225，host local-only 65→60。
+
+验证（本机真跑）：
+- `vitest run src/shared src/preload src/main/...`: 175 files / 1990 passed（含 contract/catalog/inventory/ledger 测试）。
+- `typecheck:node` / `typecheck:web` exit 0；`scripts/ci/capability-ledger.test.ts` + `known-limitations.test.ts` 28 passed。
+- 设置页 79 files / 814 passed。

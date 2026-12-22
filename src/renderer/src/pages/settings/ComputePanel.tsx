@@ -191,7 +191,7 @@ export function ComputePanel({ onNavigate }: ComputePanelProps): React.JSX.Eleme
   }
 
   return (
-    <div className="p-5">
+    <div data-slot="settings-panel" className="p-5">
       <div className="mb-5 flex items-start gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{t('settings.computeConnectHint')}</span>

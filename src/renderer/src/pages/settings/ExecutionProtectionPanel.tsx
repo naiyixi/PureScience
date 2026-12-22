@@ -242,7 +242,10 @@ const ExecutionProtectionPanel = (): React.JSX.Element => {
   }
 
   return (
-    <section className="space-y-5" data-slot="protection-panel">
+    <section
+      className="m-5 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-card"
+      data-slot="protection-panel"
+    >
       <p className="text-sm text-muted-foreground">{t('protection.intro')}</p>
       <p className="text-xs text-muted-foreground" data-slot="protection-weakest-link">
         {t('protection.weakestLinkNote')}

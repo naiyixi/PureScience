@@ -479,7 +479,10 @@ export const CredentialsPanel = (): React.JSX.Element => {
     : undefined
 
   return (
-    <div data-slot="credentials-panel" className="flex h-full min-h-0 flex-col overflow-hidden">
+    <div
+      data-slot="credentials-panel"
+      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+    >
       <div className="flex items-start gap-2 px-5 pt-5">
         <KeyRound className="mt-0.5 size-4 shrink-0 text-text-300" aria-hidden="true" />
         <div>

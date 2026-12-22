@@ -17,6 +17,12 @@ export type EntryLayerArchivedSurface = {
 
 const ARCHIVED: EntryLayerArchivedSurface[] = [
   {
+    publicPath: 'projectFiles.getOverviews',
+    reason:
+      'Batched project-file overviews were read only by the retired Case Plaza; no window component consumes the batch call now.',
+    evidence: 'docs/evidence/2026-12-22-remove-case-surfaces.md; UserCases removal'
+  },
+  {
     publicPath: 'acp.onEvent',
     reason:
       'Legacy push channel: the window reads session state snapshots instead, and nothing consumes the broadcast.',

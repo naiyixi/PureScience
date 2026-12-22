@@ -238,7 +238,7 @@ describe('renderer argument-shape characterization', () => {
     // local Web profile, refused before dispatch on the paired remote one.
     // 434 with removing the downloaded PureBio-agent runtime (settings.uninstallPurebioRuntime, LOCAL):
     // callable on the local Web profile, refused before dispatch on the paired remote one.
-    expect(actualPaths).toHaveLength(434)
+    expect(actualPaths).toHaveLength(429)
     expect(actualPaths).toEqual(expectedPaths)
   })
 

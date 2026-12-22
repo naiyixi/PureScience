@@ -334,7 +334,10 @@ function TokenUsagePanel({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div data-slot="token-usage-panel" className="min-w-0 overflow-x-clip">
+      <div
+        data-slot="token-usage-panel"
+        className="m-5 min-w-0 overflow-x-clip rounded-2xl border border-border bg-card shadow-card"
+      >
         <section className="flex flex-col gap-5 px-4 pb-5 pt-6 sm:px-5">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0 max-w-xl">

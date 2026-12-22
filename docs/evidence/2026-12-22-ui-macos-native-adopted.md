@@ -19,10 +19,10 @@
 - 旧来源契约测试：侧栏 flush、设置 nav/shell class、按钮 `rounded-lg`、会话背景 `bg-card`、mention 弹层 `shadow-menu`、remote 面板 `divide-y` 等全部按新样式更新。
 - 首页空态虚线卡 `bg-card/50`、笔记本弹窗 `bg-card/70` 的残留半透明改实色。
 
-后续对齐（同日续做）：
-- 已把此前披露的四页统一进 macOS 卡片表面：Skills / Connectors / Tools 加 `data-slot="settings-panel"`（白底 + 14px 圆角 + hairline + `p-5` 内部留白，section 左右内边距归零）；Memory 改为 `m-5` 圆角卡片包住左分类 + 右笔记双栏。
-- 逐一实窗口巡检全部 23 个设置页：配置了 `[data-slot='settings-panel']` 的 9 页（General / Agent / Providers / Storage / Network / Endpoint / Routine / Remote control / Archived）保持 inset 分组列表；其余自定义页（Specialists、Compute、Credentials、Tags、Goals、Execution protection、Permissions、Runtimes、Token usage、Knowledge）为平色 / 细边自定义布局，无毛玻璃、无空壳、无错位，未强行改成同一容器。
-- 主进程 `cases:*` 兼容 IPC 仍在（无界面入口、无网络请求）；旧 `home.userCases.*` / `home.casePlaza.*` / `gallery.*` / `home.useCaseGallery*` 词典键已从 9 个语言文件清理完毕。
+后续对齐（同日续做，已完成）：
+- 全部 23 个设置页统一到同一 macOS 卡片表面：9 个 `settings-panel` 页（General / Agent / Providers / Storage / Network / Endpoint / Routine / Remote control / Archived）保持 inset 分组列表；其余 14 个自定义页全部加 `m-5` 白底圆角卡片包住原有布局（Skills / Connectors / Tools / Specialists / Compute / Runtimes 用 `data-slot="settings-panel"` + `p-5` 内部留白；Memory、Credentials、Tags 保留 split 双栏；Goals、Execution protection、Permissions、Token usage、Knowledge 加卡片边距与内留白）。section 左右内边距叠加已归零。
+- 复检 23 页实窗口截图：无毛玻璃、无空壳、无错位、无裁剪；`settings` 测试 79 files / 814 passed。
+- 主进程 `cases:*` IPC / preload / 契约目录 / 发布脚本已全部删除（见 `2026-12-22-remove-case-surfaces.md` 续做）；旧 `home.userCases.*` / `home.casePlaza.*` / `gallery.*` / `home.useCaseGallery*` 词典键已从 9 个语言文件清理完毕。
 
 ## 验证
 

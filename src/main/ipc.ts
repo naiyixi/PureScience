@@ -267,17 +267,6 @@ import { SearchPinRepository } from './settings/search-pin-repository'
 import { registerClipboardIpcHandlers } from './clipboard-ipc'
 import { createPdfCommandOwner, registerPdfIpcHandlers } from './settings/pdf-ipc'
 import { createOcrCommandOwner } from './settings/ocr-ipc'
-import { createCaseBundleCommandOwner } from './cases/case-bundle-owner'
-import { registerCaseBundleIpcHandlers } from './cases/ipc'
-import { createCaseBundleSigner, type CaseBundleSigner } from './cases/bundle-signing'
-import { exportCaseBundle } from './cases/export-bundle'
-import { importCaseBundle, materialiseCaseBundle } from './cases/import-bundle'
-import { installCaseFromMarketplace, packCaseArchive } from './cases/marketplace'
-import {
-  CASE_MARKETPLACE_CACHE_FILENAME,
-  createCaseMarketplaceReader
-} from './cases/marketplace-cache'
-import { publishCaseBundle, readGitHubCredential } from './cases/publish'
 import { OcrService } from './settings/ocr-service'
 import { createWindowTranslation } from './translation/window-translation'
 import { PdfService, resolvePdfSourcePath } from './settings/pdf-service'
@@ -4312,21 +4301,6 @@ const createApplicationModules = async (
   // OCR reads a managed file: the resolver is the previews' own, so the window cannot ask it to read a path it
   // was not already allowed to show.
   const ocrCommandOwner = createOcrCommandOwner(new OcrService(), resolveManagedFilePath)
-  // Case bundles read the same managed files the window can preview, through the same resolver: exporting a
-  // case must not become a way to read a file the window was never allowed to show.
-  // 案例包与会话包共用同一把本机身份：一台机器一把钥匙，「这个安装做的」在两处是同一句话。
-  // 没有签名就没有强制验签 —— 只拦不签等于把所有包拒之门外，所以导出侧必须先签。
-  const caseBundleSignerForExport = async (): Promise<CaseBundleSigner> => {
-    const { identity } = await loadOrCreateSigningIdentity({
-      dataRoot: join(resolveDataRoot(), 'identity'),
-      signerName: userInfo().username
-    })
-    return createCaseBundleSigner({
-      signerName: identity.signerName,
-      ...(identity.identifier === undefined ? {} : { identifier: identity.identifier }),
-      privateKeyPem: identity.privateKeyPem
-    })
-  }
   // The record sheet reads the stores this app already keeps: the session document for who/when/model/work,
   // the project-files catalogue for what came out (hashed through the same managed-file reader the window
   // uses), and the identity file for the key that signs this install's exports. Nothing here writes.
@@ -4364,82 +4338,6 @@ const createApplicationModules = async (
   }
   registerRecordSheetIpcHandlers({ ports: recordSheetPorts })
 
-  const caseBundleCommandOwner = createCaseBundleCommandOwner({
-    write: async (input) =>
-      exportCaseBundle({ ...input, signer: await caseBundleSignerForExport() }),
-    read: importCaseBundle,
-    materialise: materialiseCaseBundle,
-    // The shelf answers from the copy this machine already has, and only asks the host when the reader asks for a
-    // reload (or when nothing is saved yet). Packaged logs had twenty reads ending at the file's own 20 s deadline;
-    // a 739-byte index is not worth a spinner, and one that cannot be reached is worth nothing at all.
-    marketplace: createCaseMarketplaceReader({
-      cacheFile: join(resolveDataRoot(), 'cases', CASE_MARKETPLACE_CACHE_FILENAME)
-    }),
-    // Publishing goes to this repository's release, using the GitHub credential `gh` already holds. The app does
-    // not collect a token of its own; if `gh` is missing, publishing refuses and says so.
-    publish: ({ draft, files }) =>
-      publishCaseBundle(
-        { draft, files },
-        {
-          exportBundle: (input) =>
-            caseBundleSignerForExport().then((signer) => exportCaseBundle({ ...input, signer })),
-          packArchive: packCaseArchive,
-          readCredential: readGitHubCredential,
-          fetch: globalThis.fetch.bind(globalThis),
-          now: () => Date.now()
-        }
-      ),
-    // Installed cases live in this machine's data root, not wherever a renderer asks: the window does not choose.
-    install: (entry) =>
-      installCaseFromMarketplace(entry, { targetDir: join(resolveDataRoot(), 'cases') }),
-    // What a project has is the file catalogue's answer, not the window's: page through it here rather than
-    // letting the renderer assemble a list it would then have to be trusted about.
-    enumerate: async (projectId) => {
-      const files: Array<{
-        name: string
-        source: ManagedPreviewSource
-        path: string
-        kind?: string
-      }> = []
-      let cursor: string | undefined
-      do {
-        const page = await projectFilesHandlers.listFiles({
-          projectId,
-          collection: { kind: 'all' },
-          // The page limit is the query layer's (MAX_PAGE_LIMIT = 100); asking for 200 made every export of a
-          // project's files fail outright with "Project files page limit must be between 1 and 100".
-          limit: MAX_PROJECT_FILES_PAGE_LIMIT,
-          omitOrigins: true,
-          ...(cursor === undefined ? {} : { cursor })
-        })
-        for (const item of page.items) {
-          files.push({
-            name: item.name,
-            source: item.source,
-            path: item.path,
-            ...(item.name.includes('.') ? { kind: item.name.split('.').pop()!.toLowerCase() } : {})
-          })
-        }
-        cursor = page.nextCursor
-        // The bundle format caps a case at 500 files; stop reading past the cap instead of paging a whole
-        // project only to refuse it.
-      } while (cursor !== undefined && files.length <= 500)
-      return { ok: true as const, files }
-    },
-    resolvePath: (request) =>
-      resolveManagedFilePath(request.source, {
-        path: request.path,
-        ...(request.projectId === undefined ? {} : { projectId: request.projectId }),
-        ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId })
-      })
-  })
-
-  // The window reaches these five channels through `ipcMain`, not through the Web command view. Without this the
-  // home page's shelf read throws "No handler registered for 'cases:marketplace'" and takes the window's own error
-  // channel with it — the packaged certification lane is what found that, not a unit test.
-  declareElectronAdapter('case-bundles', () => {
-    registerCaseBundleIpcHandlers(caseBundleCommandOwner)
-  })
   declareElectronAdapter('pdf', () => {
     registerClipboardIpcHandlers()
     registerPdfIpcHandlers(
@@ -4586,8 +4484,7 @@ const createApplicationModules = async (
       ),
       query: createHostQueryCommandOwner(hostQueryService),
       storage: storageCommandOwner,
-      update: updateCommandOwner,
-      caseBundles: caseBundleCommandOwner
+      update: updateCommandOwner
     }
   }
 

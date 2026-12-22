@@ -519,18 +519,6 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
     ['sweepDuplicateContent', 'storage:sweep-duplicate-content', LOCAL],
     ['validateDataRoot', 'storage:validate-data-root', LOCAL, STORAGE_PARENT],
   ]),
-  group('caseBundles', 'caseBundles', [
-    // A case bundle is a folder with a manifest: exporting reads files this window could already preview, and
-    // importing verifies every byte before anything is handed on. Both are local-only — the request names paths
-    // on this machine, and a browser has no business reading them.
-    ['exportBundle', 'cases:export-bundle', LOCAL],
-    ['fetchMarketplace', 'cases:marketplace', LOCAL],
-    ['importBundle', 'cases:import-bundle', LOCAL],
-    ['installFromMarketplace', 'cases:install', LOCAL],
-    // Publishing uploads to this repository's release with the credential `gh` holds on this machine. There is no
-    // destination in the request: which repository, which release, and which file names are the app's call.
-    ['publish', 'cases:publish', LOCAL],
-  ]),
   group('update', 'update', [
     ['apply', 'update:apply', LOCAL], ['cancel', 'update:cancel', LOCAL], ['check', 'update:check'], ['download', 'update:download', LOCAL],
     ['getAppInfo', 'update:get-app-info'], ['getStatus', 'update:get-status'], ['onProgress', 'update:progress', EVENT], ['onStatus', 'update:status', EVENT],

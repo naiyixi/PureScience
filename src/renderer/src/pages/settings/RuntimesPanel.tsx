@@ -1040,7 +1040,7 @@ const RuntimesPanel = ({
   ).length
 
   return (
-    <div className="p-5" data-testid="runtimes-panel">
+    <div data-slot="settings-panel" className="p-5" data-testid="runtimes-panel">
       <SettingsSection
         title={title}
         description={description}

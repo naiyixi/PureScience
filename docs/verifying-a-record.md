@@ -29,23 +29,9 @@ purescience package verify <包.science> --json      # 或 --markdown
 两个入口共用**同一份实现**。这不是洁癖：如果应用说「验过了」而脚本说「没验过」，这条能力就废了。
 所以测试里有一组用例专门用应用自己的签名代码签包，再起子进程跑脚本——两边一旦漂移，CI 直接红。
 
-### 收到的是一个**目录**（案例包）时
+### 案例包已退役
 
-案例包（case bundle）不是 zip，是一个目录：`manifest.json`、`files/<文件名>`，可能还有 `signature.json`。
-验它要用另一个脚本，理由同上——它同样零依赖：
-
-```bash
-node verify-case-bundle.mjs /path/to/bundle            # 人读
-node verify-case-bundle.mjs /path/to/bundle --json     # 机器读
-node verify-case-bundle.mjs /path/to/bundle --markdown # 一页纸
-```
-
-两个脚本都只 import Node 自带模块，可以直接拷走；装不装本应用不影响结论。
-区别只有一处：会话包是 zip（脚本自带最小解压），案例包是目录（脚本直接读文件）。
-
-案例包的清单里每个文件都声明 `sha256`。**没有声明哈希的条目按不合格处理**（`no-checksum`），
-和导入时的判定一致：一份没有为字节作保的记录，不是记录。目录里带了但清单没写的文件会被列出来
-（`unlisted`）——多一个文件不是篡改，但它不在记录里。
+案例包（case bundle）与独立的 `verify-case-bundle.mjs` 已随案例市场 / 用户案例入口一并退役；本页只保留会话包校验。
 
 ---
 
@@ -85,8 +71,7 @@ node verify-case-bundle.mjs /path/to/bundle --markdown # 一页纸
 - `invalid (key-mismatch)` —— 声称的 keyId 与包里那把公钥对不上（有人在冒用他人的 keyId）
 - `unsigned` —— 包里没有签名
 
-会话包与案例包用同一套 ed25519，但签名**跨类型不可重放**：两个域分别是
-`purescience/session-package/v1` 与 `purescience/case-bundle/v1`，为一个域签下的内容放到另一个域里验不过。
+会话包使用 ed25519 签名，签名域为 `purescience/session-package/v1`。
 
 **签名有效 ≠ 结果正确。** 它证明的是：
 
@@ -124,9 +109,6 @@ node verify-session-package.mjs a.science --json | grep keyId
 node verify-session-package.mjs b.science --json | grep keyId
 ```
 
-案例包同理：`node verify-case-bundle.mjs <目录> --json | grep keyId`。
-两种包用的是同一个方案，所以同一个人签的会话包和案例包，`keyId` 会是同一个。
-
 两个 `keyId` 相同 = 同一个密钥签的。想固定某位合作者的身份，就把他第一次给你的 `keyId` 记下来，
 之后每份包都比对这一个字符串。**换过机器的作者会换 keyId**，那是正常的——但它不该在你不知情的时候换。
 
@@ -156,12 +138,12 @@ node verify-session-package.mjs b.science --json | grep keyId
 
 ## 九、离线怎么跑
 
-两个脚本都不连网。想自己确认这一点，把网络整个断掉再跑即可；也可以用 macOS 的 `sandbox-exec`
+脚本不连网。想自己确认这一点，把网络整个断掉再跑即可；也可以用 macOS 的 `sandbox-exec`
 明确禁掉网络，让「没连网」变成一条可复跑的命令：
 
 ```bash
 sandbox-exec -p '(version 1)(allow default)(deny network*)' \
-  node verify-case-bundle.mjs /path/to/bundle
+  node verify-session-package.mjs /path/to/a.science
 ```
 
 判定结果与联网时一字不差——因为没有任何一步需要外部信息：公钥随包携带，`keyId` 由公钥现算。

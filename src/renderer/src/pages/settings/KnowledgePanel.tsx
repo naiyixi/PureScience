@@ -284,7 +284,7 @@ const KnowledgePanel = (): React.JSX.Element => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="m-5 space-y-6 rounded-2xl border border-border bg-card p-5 shadow-card">
       <header className="space-y-1">
         <h2 className="text-base font-medium">{t('settings.knowledge.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('settings.knowledge.description')}</p>

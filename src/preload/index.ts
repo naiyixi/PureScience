@@ -98,13 +98,6 @@ import type {
 import type { GlobalSearchPinFilters } from '../shared/global-search-pins'
 import type { PdfTranslationWindowRequest } from '../shared/pdf'
 import type { OcrRecogniseRequest } from '../shared/ocr'
-import type {
-  CaseBundleExportRequest,
-  CaseBundleImportRequest,
-  CaseInstallRequest,
-  CaseMarketplaceRequest
-} from '../shared/case-bundle'
-import type { CasePublishRequest } from '../shared/case-publish'
 import type { FigureReviewRequest } from '../shared/figure'
 import { announceWindowFindReady, subscribeCloseActivePane } from '../shared/window-controls'
 
@@ -613,19 +606,6 @@ const api: PureScienceAPI = {
   network: {
     getInfo: () => electronRendererContracts.invoke('network.getInfo'),
     checkConnectivity: () => electronRendererContracts.invoke('network.checkConnectivity')
-  },
-  // Case bundles travel between machines as a folder with a manifest; both directions are local-only.
-  caseBundles: {
-    exportBundle: (request: CaseBundleExportRequest) =>
-      electronRendererContracts.invoke('caseBundles.exportBundle', request),
-    fetchMarketplace: (request: CaseMarketplaceRequest) =>
-      electronRendererContracts.invoke('caseBundles.fetchMarketplace', request),
-    importBundle: (request: CaseBundleImportRequest) =>
-      electronRendererContracts.invoke('caseBundles.importBundle', request),
-    installFromMarketplace: (request: CaseInstallRequest) =>
-      electronRendererContracts.invoke('caseBundles.installFromMarketplace', request),
-    publish: (request: CasePublishRequest) =>
-      electronRendererContracts.invoke('caseBundles.publish', request)
   },
   cli: {
     getStatus: () => electronRendererContracts.invoke('cli.getStatus'),

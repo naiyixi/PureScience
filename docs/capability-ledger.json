@@ -392,23 +392,16 @@
     },
     {
       "id": "N15",
-      "title": "公钥与校验器公开用法（第三方可复跑）",
+      "title": "公钥与校验器公开用法（会话包；案例包随案例市场退役）",
       "status": "verified",
       "plan": "P7",
       "evidence": [
         "path:docs/verifying-a-record.md",
         "path:scripts/verify-session-package.mjs",
-        "path:scripts/verify-case-bundle.mjs",
-        "path:scripts/verify-case-bundle.test.ts",
-        "path:scripts/fixtures/case-bundle-signed"
+        "path:scripts/verify-session-package.test.ts"
       ],
       "gap": null,
       "repro": [
-        {
-          "cmd": "node scripts/verify-case-bundle.mjs scripts/fixtures/case-bundle-signed",
-          "kind": "offline",
-          "expect": "verdict: bundle-intact"
-        },
         {
           "cmd": "grep -c 'verify-session-package' docs/verifying-a-record.md",
           "kind": "offline",

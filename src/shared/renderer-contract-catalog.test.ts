@@ -30,7 +30,7 @@ describe('renderer contract catalog', () => {
     // 460 with the window package install/uninstall (runtime.manage-packages, IC13): another LOCAL
     // runtime channel, so the catalog, the preload inventory and the local-Web installation set each
     // move by one while the remote-Web one grows by the rejecting stub it gets for being local-only.
-    expect(RENDERER_CONTRACT_GROUPS).toHaveLength(50)
+    expect(RENDERER_CONTRACT_GROUPS).toHaveLength(49)
     // 463 with the window's session runtime binding surface (notebook.listRuntimes / bindRuntime /
     // switchRuntime, IC14): three plain Web request channels, so the catalog, the invoke map and the
     // local-Web installation set each move by three while the remote-Web set grows by the same three.
@@ -78,7 +78,7 @@ describe('renderer contract catalog', () => {
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
     // 523 with the composer's Generate image entry (artifacts.generateImage, LOCAL).
     // 526 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL).
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(526)
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(521)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -100,7 +100,7 @@ describe('renderer contract catalog', () => {
     // 400 with the Tools page's chemistry switch (LOCAL): one more invoke-map entry.
     // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more.
     // 404 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): one more.
-    expect(Object.keys(projection.invoke)).toHaveLength(404)
+    expect(Object.keys(projection.invoke)).toHaveLength(399)
     expect(Object.keys(projection.event)).toHaveLength(34)
   })
 
@@ -133,7 +133,7 @@ describe('renderer contract catalog', () => {
       // local Web surface like the other local artifact writes, refused on the paired remote one.
       // 434 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): local-Web
       // only, refused on the paired remote surface like the install it mirrors.
-    ).toHaveLength(434)
+    ).toHaveLength(429)
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'browser-native')
     ).toEqual(['getRuntimeVersions', 'saveBlobFile', 'saveManagedFile', 'window.close'])
@@ -182,7 +182,7 @@ describe('renderer contract catalog', () => {
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
       // 153 with the composer's Generate image entry (LOCAL): it egresses and writes a local Version.
       // 156 with the downloadable runtime's Remove (LOCAL): it deletes this machine's runtime tree.
-    ).toHaveLength(156)
+    ).toHaveLength(151)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

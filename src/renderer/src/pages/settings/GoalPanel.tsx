@@ -56,7 +56,7 @@ export const GoalPanel = (): React.JSX.Element => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="m-5 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-card">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">

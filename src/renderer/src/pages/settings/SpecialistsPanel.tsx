@@ -360,7 +360,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
 
   if (view.kind === 'import' && templateSaved) {
     return (
-      <div className="p-5">
+      <div data-slot="settings-panel" className="p-5">
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -404,7 +404,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
   if (view.kind === 'export') {
     if (exportSaved && exportPreview) {
       return (
-        <div className="p-5">
+        <div data-slot="settings-panel" className="p-5">
           <div className="rounded-xl border border-border px-6 py-10 text-center" role="status">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-success-000/10 text-success-000">
               ✓
@@ -428,7 +428,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
       )
     }
     return (
-      <div className="p-5">
+      <div data-slot="settings-panel" className="p-5">
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -600,7 +600,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
         }
       : { error: [], warning: [], info: [] }
     return (
-      <div className="p-5">
+      <div data-slot="settings-panel" className="p-5">
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -1324,7 +1324,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
           ? specialist.selectedCapabilities.skillIds
           : specialist.fullAccess.excludedSkillIds
       return (
-        <div className="p-5">
+        <div data-slot="settings-panel" className="p-5">
           <Button type="button" variant="ghost" onClick={() => onNavigate({ kind: 'list' })}>
             {t('settings.specialistBackToSpecialists')}
           </Button>
@@ -1367,7 +1367,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
   }
 
   return (
-    <div className="p-5">
+    <div data-slot="settings-panel" className="p-5">
       {/* Toolbar */}
       <div className="mb-4 flex items-center gap-2">
         <div
