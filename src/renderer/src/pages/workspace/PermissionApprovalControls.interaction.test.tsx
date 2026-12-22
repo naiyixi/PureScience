@@ -254,7 +254,7 @@ describe('PermissionApprovalControls interactions', () => {
     const dialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
     expect(dialog).not.toBeNull()
     expect(dialog?.className).toContain('w-[min(420px,calc(100vw-2rem))]')
-    expect(dialog?.querySelector('h2')?.className).toContain('text-sm')
+    expect(dialog?.querySelector('h2')?.className).toContain('text-lg')
 
     const cancel = document.body.querySelector<HTMLButtonElement>(
       '[data-testid="permission-scope-cancel"]'
@@ -262,8 +262,8 @@ describe('PermissionApprovalControls interactions', () => {
     const confirm = document.body.querySelector<HTMLButtonElement>(
       '[data-testid="permission-scope-confirm"]'
     )
-    expect(cancel?.className).toContain('h-8')
-    expect(confirm?.className).toContain('h-8')
+    expect(cancel?.className).toContain('h-9')
+    expect(confirm?.className).toContain('h-9')
     expect(cancel?.className).not.toContain('min-h-11')
     expect(confirm?.className).not.toContain('min-h-11')
     expect(document.activeElement).toBe(cancel)

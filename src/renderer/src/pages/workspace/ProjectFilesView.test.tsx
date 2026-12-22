@@ -1686,7 +1686,7 @@ describe('ProjectFilesView', () => {
 
     expect(filterButton?.getAttribute('data-slot')).toBe('button')
     expect(filterButton?.getAttribute('data-variant')).toBe('outline')
-    expect(filterButton?.className).toContain('rounded-lg')
+    expect(filterButton?.className).toContain('rounded-xl')
     expect(filterButton?.className).toContain('border-border')
     expect(filterButton?.className).toContain('bg-card')
     expect(filterButton?.className).toContain('hover:bg-muted')

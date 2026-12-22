@@ -60,7 +60,7 @@ const getTextContent = (node: ReactNode): string => {
 
 const findPanel = (elements: ElementWithProps[]): ElementWithProps | undefined =>
   elements.find((element) =>
-    String(element.props.className ?? '').includes('rounded-xl border border-border bg-card')
+    String(element.props.className ?? '').includes('rounded-2xl border border-border bg-card')
   )
 
 const expectSettingsDialogChrome = (
@@ -76,7 +76,7 @@ const expectSettingsDialogChrome = (
   const panel = findPanel(elements)
   const closeButton = elements.find((element) => element.props['aria-label'] === 'Close')
 
-  expect(overlay?.props.className).not.toContain('backdrop-blur')
+  expect(overlay?.props.className).toContain('backdrop-blur-[2px]')
   expect(panel?.props.className).toContain(expectedWidth)
   expect(panel?.props.className).toContain('text-foreground')
   expect(panel?.props.className).toContain('shadow-dialog')

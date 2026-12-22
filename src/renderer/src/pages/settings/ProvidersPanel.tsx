@@ -345,7 +345,7 @@ const ProvidersPanel = ({
   }
 
   return (
-    <div className="space-y-5 p-5">
+    <div className="space-y-8 px-7 py-8">
       {/* Active model is its own section so the current selection reads separately from provider
           management. */}
       {visibleProviders.length > 0 ? (

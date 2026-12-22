@@ -362,7 +362,7 @@ const CurrentComposition = ({
   return (
     <section
       aria-labelledby="current-composition-title"
-      className="rounded-lg border border-border bg-card p-4"
+      className="rounded-2xl border border-border bg-card p-6 shadow-sm"
       data-slot="current-composition"
     >
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -417,7 +417,7 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
 
   return (
     <section
-      className="min-w-0 rounded-lg border border-border bg-card p-4 text-xs"
+      className="min-w-0 rounded-2xl border border-border bg-card p-6 shadow-sm text-xs"
       data-slot="context-window-point-details"
     >
       <div className="flex items-start justify-between gap-3">

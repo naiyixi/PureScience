@@ -44,7 +44,7 @@ const EgressApprovalCard = ({
       data-slot="egress-approval-card"
       data-expired={expired ? 'true' : 'false'}
       role="status"
-      className="mx-2 mb-2 rounded-lg border border-border bg-card p-3 shadow-card"
+      className="mx-2 mb-2 rounded-2xl border border-border bg-card p-5 shadow-card"
     >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">

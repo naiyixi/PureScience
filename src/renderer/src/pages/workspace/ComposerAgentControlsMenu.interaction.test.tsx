@@ -291,8 +291,8 @@ describe('ComposerAgentControlsMenu', () => {
 
     expect(overlay?.className).toContain('bg-black/50')
     expect(overlay?.className).toContain('data-[state=open]:fade-in-0')
-    expect(overlay?.className).not.toContain('backdrop-blur')
-    expect(dialog?.className).toContain('rounded-xl')
+    expect(overlay?.className).toContain('backdrop-blur-[2px]')
+    expect(dialog?.className).toContain('rounded-2xl')
     expect(dialog?.className).toContain('border-border')
     expect(dialog?.className).toContain('bg-card')
     expect(dialog?.className).toContain('shadow-dialog')

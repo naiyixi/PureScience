@@ -543,7 +543,7 @@ const App = (): React.JSX.Element | null => {
           role="alert"
           className="flex min-h-svh items-center justify-center bg-background p-6 text-foreground"
         >
-          <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm text-card-foreground shadow-sm">
             <h1 className="text-base font-semibold text-foreground">
               {t('app.settingsLoadFailed')}
             </h1>

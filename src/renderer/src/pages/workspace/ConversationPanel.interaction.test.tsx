@@ -304,7 +304,7 @@ describe('ConversationPanel header spacing', () => {
     renderPanel()
 
     expect(getConversationHeader().className.split(' ')).toEqual(
-      expect.arrayContaining(['px-4', 'pt-2'])
+      expect.arrayContaining(['px-5', 'pt-3'])
     )
     expect(getConversationHeader().className.split(' ')).not.toContain('pl-8')
   })
@@ -414,8 +414,8 @@ describe('ConversationPanel composer intake', () => {
     const composerForm = getComposerForm()
 
     expect(composerForm.classList.contains('border')).toBe(true)
-    expect(composerForm.classList.contains('border-border-200')).toBe(true)
-    expect(composerForm.classList.contains('shadow-card-opaque')).toBe(false)
+    expect(composerForm.classList.contains('border-border')).toBe(true)
+    expect(composerForm.classList.contains('shadow-card')).toBe(true)
   })
 
   it('stages a pasted non-image file', () => {
@@ -1349,7 +1349,7 @@ describe('ConversationPanel notebook bar', () => {
     const jobBar = container.querySelector('[data-testid="remote-job-badge"]')?.parentElement
 
     expect(jobBar?.classList.contains('min-h-9')).toBe(true)
-    expect(jobBar?.classList.contains('bg-bg-000')).toBe(true)
+    expect(jobBar?.classList.contains('bg-card')).toBe(true)
     expect(jobBar?.classList.contains('motion-safe:animate-in')).toBe(false)
   })
 

@@ -272,7 +272,7 @@ describe('PreviewPanel', () => {
     expect(dialog?.className).toContain('h-[90vh]')
     expect(dialog?.className).toContain('w-[90vw]')
     expect(dialog?.className).toContain('overscroll-contain')
-    expect(dialog?.className).toContain('rounded-xl')
+    expect(dialog?.className).toContain('rounded-2xl')
     expect(dialog?.className).toContain('border-border')
     expect(dialog?.className).toContain('bg-card')
     expect(dialog?.className).toContain('shadow-dialog')

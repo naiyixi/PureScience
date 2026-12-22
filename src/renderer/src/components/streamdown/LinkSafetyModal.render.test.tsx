@@ -56,7 +56,7 @@ describe('LinkSafetyModal', () => {
     expect(overlay?.className).toContain('data-[state=closed]:fill-mode-forwards')
     expect(overlay?.className).toContain('z-[80]')
     expect(overlay?.className).toContain('pointer-events-auto')
-    expect(panel?.className).toContain('rounded-xl')
+    expect(panel?.className).toContain('rounded-2xl')
     expect(panel?.className).toContain('border-border')
     expect(panel?.className).toContain('bg-card')
     expect(panel?.className).toContain('shadow-dialog')

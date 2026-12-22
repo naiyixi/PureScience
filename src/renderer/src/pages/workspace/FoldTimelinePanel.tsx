@@ -31,7 +31,7 @@ const ChunkRow = ({ chunk }: { chunk: ContextSummaryChunkView }): React.JSX.Elem
 
   return (
     <div
-      className="rounded-lg border border-border-200 bg-bg-000 p-3"
+      className="rounded-2xl border border-border bg-card p-5 shadow-sm"
       data-testid="fold-chunk"
       data-chunk-id={chunk.id}
     >

@@ -308,7 +308,7 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
     .reduce((sum, category) => sum + category.bytes, 0)
 
   return (
-    <div className="space-y-5 p-5">
+    <div className="space-y-8 px-7 py-8">
       {storageRepairActive && storageCheck ? (
         <SettingsSection
           title={t('settings.applicationStorage')}

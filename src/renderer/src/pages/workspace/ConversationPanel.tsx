@@ -547,7 +547,7 @@ const ConversationPanel = ({
       <SelectionAnnotator onAnnotate={onAnnotateSelection} disabled={!canEditDraft} />
       <ResizablePanel id="main-content" defaultSize="60%" minSize="30%">
         <section
-          className="flex h-full min-w-0 flex-col overflow-hidden bg-bg-10 p-2 pl-4 max-md:p-0"
+          className="flex h-full min-w-0 flex-col overflow-hidden bg-background p-3 pl-5 max-md:p-0"
           data-annotation-source="转录"
           data-session-id={activeSession?.id ?? ''}
           data-agent-running={activeSession?.status === 'running' ? 'true' : 'false'}
@@ -558,7 +558,7 @@ const ConversationPanel = ({
             // panel (--side-chat-panel, 20rem): when the preview panel is collapsed or the side chat is
             // open, that cluster sits over this header, and without the reserve the folder-grants button
             // ended up underneath the side-chat toggle.
-            className="relative flex shrink-0 items-center gap-2 px-4 pb-3 pt-2 max-md:px-2 max-md:pb-2 max-md:pt-[max(env(safe-area-inset-top),0.5rem)] md:pr-[calc(5.5rem_+_var(--side-chat-panel,0rem))]"
+            className="relative flex shrink-0 items-center gap-3 px-5 pb-4 pt-3 max-md:px-2 max-md:pb-2 max-md:pt-[max(env(safe-area-inset-top),0.5rem)] md:pr-[calc(5.5rem_+_var(--side-chat-panel,0rem))]"
           >
             <button
               type="button"
@@ -754,7 +754,7 @@ const ConversationPanel = ({
                         'flex px-2',
                         notebookReference
                           ? 'relative -mb-8 min-h-[68px] items-start rounded-2xl bg-bg-200 pt-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
-                          : 'mb-2 min-h-9 items-center rounded-lg border border-border-200 bg-bg-000 shadow-card'
+                          : 'mb-2 min-h-9 items-center rounded-2xl border border-border bg-card shadow-card'
                       )}
                     >
                       {activeSession &&
@@ -867,7 +867,7 @@ const ConversationPanel = ({
                       Enter-to-send is owned by ComposerEditor; the form only guards native submit. */}
                     <form
                       className={cn(
-                        'relative z-10 flex flex-col gap-2 rounded-2xl border border-border-200 bg-bg-000 px-3 py-2',
+                        'relative z-10 flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card',
                         pendingPlan && 'hidden'
                       )}
                       onSubmit={(event) => event.preventDefault()}

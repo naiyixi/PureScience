@@ -137,18 +137,18 @@ const LocationStep = ({
 
   return (
     <>
-      <CardHeader className="gap-1 rounded-t-lg px-6 py-5">
-        <CardTitle className="text-[15px] font-semibold">
+      <CardHeader className="gap-1.5 rounded-t-2xl px-8 py-7">
+        <CardTitle className="text-lg font-semibold tracking-tight">
           {t('onboarding.whereStoreData')}
         </CardTitle>
-        <CardDescription className="text-xs leading-5">
+        <CardDescription className="text-sm leading-relaxed">
           {t('onboarding.largeFilesHere')}
           {t('onboarding.largeFilesHereTail')}
         </CardDescription>
       </CardHeader>
       <Separator className="bg-border-200" />
 
-      <CardContent className="flex-1 px-6 py-5">
+      <CardContent className="flex-1 px-8 py-7">
         <section aria-label={t('ui.choosedatalocation')} className="space-y-5">
           {relaunchError ? (
             <p
@@ -209,7 +209,7 @@ const LocationStep = ({
           <DataRootWarning />
         </section>
       </CardContent>
-      <CardFooter className="mt-auto justify-end gap-2 rounded-b-lg border-border-200 bg-bg-10 px-6 py-3">
+      <CardFooter className="mt-auto justify-end gap-2 rounded-b-2xl border-border-200 bg-bg-10 px-8 py-4">
         <Button type="button" variant="outline" onClick={onBack}>
           {t('common.back')}
         </Button>

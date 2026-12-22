@@ -184,7 +184,7 @@ const PdfTablePanel = ({
               <section
                 key={id}
                 data-testid="pdf-table-candidate"
-                className="rounded-lg border border-border bg-card p-3"
+                className="rounded-2xl border border-border bg-card p-5 shadow-sm"
               >
                 <header className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">

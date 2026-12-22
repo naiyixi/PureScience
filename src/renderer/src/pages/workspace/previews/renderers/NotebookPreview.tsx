@@ -110,7 +110,10 @@ export const NotebookPreviewRenderer = ({ item }: PreviewFileRendererProps): Rea
             const key = cell.id ?? `${index}`
             if (cell.cell_type === 'markdown') {
               return (
-                <div key={key} className="rounded-lg border border-border-200 bg-bg-000 px-4 py-3">
+                <div
+                  key={key}
+                  className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm"
+                >
                   <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-text-300">
                     {t('settings.fileTypeMarkdown')}
                   </div>

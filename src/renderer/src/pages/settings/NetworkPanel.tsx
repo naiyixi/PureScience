@@ -176,7 +176,7 @@ const NetworkPanel = ({ view, onNavigate }: NetworkPanelProps): React.JSX.Elemen
       : Wifi
 
   return (
-    <div className="space-y-6 p-5">
+    <div className="space-y-8 px-7 py-8">
       {!isConfiguring ? (
         <section aria-label={t('settings.networkStatus')}>
           <h3 className="mb-1 text-sm font-semibold text-foreground">
@@ -394,7 +394,7 @@ const EgressSection = ({
 
   if (loadState === 'loading') {
     return (
-      <section className="mt-6 rounded-xl border border-border bg-card p-4">
+      <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs text-muted-foreground">{t('settings.loading')}</p>
       </section>
     )
@@ -403,7 +403,7 @@ const EgressSection = ({
   if (loadState === 'error') {
     return (
       <section
-        className="mt-6 rounded-xl border border-border bg-card p-4"
+        className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
         data-slot="egress-section"
       >
         <h3 className="text-sm font-medium text-foreground">{t('settings.egressTitle')}</h3>
@@ -451,7 +451,7 @@ const EgressSection = ({
 
   return (
     <section
-      className="mt-6 rounded-xl border border-border bg-card p-4"
+      className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
       data-slot="egress-section"
     >
       <div className="flex items-start justify-between gap-4">
@@ -669,7 +669,7 @@ const ProxySection = ({ egressEnabled }: { egressEnabled: boolean }): React.JSX.
 
   if (!loaded) {
     return (
-      <section className="mt-6 rounded-xl border border-border bg-card p-4">
+      <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs text-muted-foreground">{t('settings.loading')}</p>
       </section>
     )
@@ -681,7 +681,10 @@ const ProxySection = ({ egressEnabled }: { egressEnabled: boolean }): React.JSX.
       : undefined
 
   return (
-    <section className="mt-6 rounded-xl border border-border bg-card p-4" data-slot="proxy-section">
+    <section
+      className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
+      data-slot="proxy-section"
+    >
       <div>
         <h3 className="text-sm font-medium text-foreground">{t('settings.proxyTitle')}</h3>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">

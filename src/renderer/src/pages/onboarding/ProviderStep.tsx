@@ -321,15 +321,17 @@ const ProviderStep = ({
 
   return (
     <>
-      <CardHeader className="gap-1 rounded-t-lg px-6 py-5">
-        <CardTitle className="text-[15px] font-semibold">{t('onboarding.connectModel')}</CardTitle>
-        <CardDescription className="text-xs leading-5">
+      <CardHeader className="gap-1.5 rounded-t-2xl px-8 py-7">
+        <CardTitle className="text-lg font-semibold tracking-tight">
+          {t('onboarding.connectModel')}
+        </CardTitle>
+        <CardDescription className="text-sm leading-relaxed">
           {t('onboarding.chooseProvider')}
         </CardDescription>
       </CardHeader>
       <Separator className="bg-border-200" />
 
-      <CardContent className="flex-1 px-6 py-5">
+      <CardContent className="flex-1 px-8 py-7">
         <section aria-label={t('ui.configuremodel')}>
           {!encryptionAvailable ? (
             <p className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
@@ -365,7 +367,7 @@ const ProviderStep = ({
           ) : null}
         </section>
       </CardContent>
-      <CardFooter className="mt-auto justify-end gap-2 rounded-b-lg border-border-200 bg-bg-10 px-6 py-3">
+      <CardFooter className="mt-auto justify-end gap-2 rounded-b-2xl border-border-200 bg-bg-10 px-8 py-4">
         {isSaving && formValue.type === 'codex-isolated' ? (
           <Button type="button" variant="outline" onClick={() => void cancelCodexLogin()}>
             {t('settings.cancelSignIn')}

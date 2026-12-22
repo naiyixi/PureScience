@@ -51,7 +51,7 @@ describe('UninstallRuntimeDialog Codex variant', () => {
     const source = readFileSync(resolve(__dirname, 'UninstallRuntimeDialog.tsx'), 'utf8')
 
     expect(overlay?.className).toContain('data-[state=open]:fade-in-0')
-    expect(dialog?.className).toContain('rounded-xl')
+    expect(dialog?.className).toContain('rounded-2xl')
     expect(dialog?.className).toContain('border-border')
     expect(dialog?.className).toContain('bg-card')
     expect(dialog?.className).toContain('shadow-dialog')

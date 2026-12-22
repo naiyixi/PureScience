@@ -36,16 +36,16 @@ const SettingsSection = ({
 }: SettingsSectionProps): React.JSX.Element => (
   <section
     data-slot="settings-section"
-    className={cn(separated && 'border-t border-border pt-5', className)}
+    className={cn(separated && 'border-t border-border/80 pt-6', className)}
     {...props}
   >
     <div
-      className={cn('flex flex-wrap items-start justify-between gap-3 sm:gap-4', headerClassName)}
+      className={cn('flex flex-wrap items-start justify-between gap-4 sm:gap-6', headerClassName)}
     >
       <div className="min-w-0">
         <h3
           id={titleId}
-          className="flex items-center gap-2 text-base font-semibold text-foreground"
+          className="flex items-center gap-2 text-[17px] font-semibold leading-6 tracking-tight text-foreground"
         >
           {icon ? (
             <span
@@ -58,14 +58,14 @@ const SettingsSection = ({
           {title}
         </h3>
         {description ? (
-          <p className="mt-0.5 max-w-2xl text-[13px] leading-5 text-muted-foreground">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}
       </div>
       {action ? <div className={cn('shrink-0', actionClassName)}>{action}</div> : null}
     </div>
-    <div className={cn('mt-3', contentClassName)}>{children}</div>
+    <div className={cn('mt-5', contentClassName)}>{children}</div>
   </section>
 )
 
@@ -87,15 +87,15 @@ const SettingsRow = ({
   <div
     data-slot="settings-row"
     className={cn(
-      'grid min-h-14 grid-cols-1 items-center gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] sm:gap-6',
+      'grid min-h-16 grid-cols-1 items-center gap-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] sm:gap-8',
       className
     )}
     {...props}
   >
     <div className="min-w-0">
-      <div className="text-sm font-medium text-foreground">{label}</div>
+      <div className="text-[15px] font-medium leading-relaxed text-foreground">{label}</div>
       {description ? (
-        <div className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{description}</div>
+        <div className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</div>
       ) : null}
     </div>
     <div className={cn('min-w-0 justify-self-stretch', controlClassName)}>{children}</div>

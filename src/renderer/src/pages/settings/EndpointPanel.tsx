@@ -167,7 +167,7 @@ export const EndpointPanel = (): React.JSX.Element => {
   }
 
   return (
-    <div className="space-y-5 p-5">
+    <div className="space-y-8 px-7 py-8">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{t('settings.endpointsDesc')}</p>
         <div className="flex items-center gap-2">

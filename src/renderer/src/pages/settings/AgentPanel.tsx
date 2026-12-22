@@ -755,7 +755,7 @@ const AgentPanel = ({
   }
 
   return (
-    <div className="space-y-5 p-5">
+    <div className="space-y-8 px-7 py-8">
       {/* The runtime cards double as the framework selector: pick a card to make it the active
           backend (confirmed, since it starts a fresh session). Cards are grouped by install state
           so management (Installed) and acquisition (Available) don't compete for attention — but

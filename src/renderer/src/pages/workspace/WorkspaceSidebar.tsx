@@ -121,7 +121,7 @@ const SESSION_HOVER_OPEN_DELAY_MS = 250
 const SESSION_HOVER_CLOSE_DELAY_MS = 150
 
 const sessionRowClassName = cn(
-  'group mx-1.5 select-none rounded-md px-2.5 py-1.5 text-sm text-text-000 hover:bg-bg-300',
+  'group mx-1.5 select-none rounded-xl px-3 py-2 text-sm leading-relaxed text-text-000 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-bg-200/80',
   sidebarInteractiveTransitionClassName
 )
 
@@ -267,8 +267,8 @@ const WorkspaceSidebar = ({
         mobileMode && (isMobileOpen ? 'translate-x-0' : '-translate-x-full')
       )}
     >
-      <div className="m-2 flex min-h-0 flex-1 flex-col rounded-lg bg-rail-card-bg shadow-card">
-        <div className="px-3 pt-3">
+      <div className="m-2 flex min-h-0 flex-1 flex-col rounded-2xl border border-border/80 bg-rail-card-bg shadow-card">
+        <div className="px-4 pt-4">
           <div className={cn('flex items-start', mobileMode ? 'gap-2' : 'pr-9')}>
             <div className="min-w-0 flex-1">
               <button
@@ -283,7 +283,7 @@ const WorkspaceSidebar = ({
                 <span>{t('ws.allProjects')}</span>
               </button>
               <div
-                className="mt-1.5 truncate px-1.5 font-serif text-[16px] font-bold tracking-[-0.02em] text-text-000"
+                className="mt-2 truncate px-1.5 font-sans text-[17px] font-semibold tracking-[-0.02em] text-text-000"
                 title={projectName}
               >
                 <DropdownMenu>
@@ -686,7 +686,7 @@ const WorkspaceSidebar = ({
           {/* The update capsule only exists when there is an update, and it used to push the language
               chip past the rail's edge instead of finding room for itself. Wrapping keeps every control
               inside the rail without hiding any of them. */}
-          <div className="relative flex shrink-0 flex-wrap items-center gap-1 p-2">
+          <div className="relative flex shrink-0 flex-wrap items-center gap-1.5 p-3">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-rail-card-bg to-rail-card-bg/0"

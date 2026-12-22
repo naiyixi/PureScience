@@ -256,8 +256,8 @@ describe('StoragePanel', () => {
     const warningDialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
 
     expect(warningOverlay?.className).toContain('data-[state=open]:fade-in-0')
-    expect(warningOverlay?.className).not.toContain('backdrop-blur')
-    expect(warningDialog?.className).toContain('rounded-xl')
+    expect(warningOverlay?.className).toContain('backdrop-blur-[2px]')
+    expect(warningDialog?.className).toContain('rounded-2xl')
     expect(warningDialog?.className).toContain('border-border')
     expect(warningDialog?.className).toContain('bg-card')
     expect(warningDialog?.className).toContain('shadow-dialog')
@@ -276,7 +276,7 @@ describe('StoragePanel', () => {
     clickButton((button) => button.textContent?.trim() === 'Use this folder')
 
     const adoptDialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
-    expect(adoptDialog?.className).toContain('rounded-xl')
+    expect(adoptDialog?.className).toContain('rounded-2xl')
     expect(adoptDialog?.className).toContain('border-border')
     expect(adoptDialog?.className).toContain('bg-card')
     expect(adoptDialog?.className).toContain('data-[state=open]:zoom-in-95')

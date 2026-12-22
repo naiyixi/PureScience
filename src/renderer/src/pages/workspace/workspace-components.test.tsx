@@ -278,7 +278,9 @@ describe('conversation message scroller integration', () => {
     expect(workspaceMessageItemSource).toContain(
       'selectLiveMessageContent(state, sessionId, message.id)'
     )
-    expect(workspaceMessageItemSource).toContain('resolveMessageContent(liveContent, message.content)')
+    expect(workspaceMessageItemSource).toContain(
+      'resolveMessageContent(liveContent, message.content)'
+    )
     expect(workspaceMessageItemSource).toContain('content={content}')
     expect(workspaceMessageItemSource).toContain('sessionLinks')
   })
@@ -333,7 +335,7 @@ describe('conversation message scroller integration', () => {
     const workspaceMessageScrollerSource = readFileSync(workspaceMessageScrollerPath, 'utf8')
     const workspaceAgentLoadingRowSource = readFileSync(workspaceAgentLoadingRowPath, 'utf8')
 
-    expect(conversationPanelSource).toContain('bg-bg-10')
+    expect(conversationPanelSource).toContain('bg-background')
     expect(conversationPanelSource).toContain('composerContentClassName')
     expect(conversationPanelSource).toContain('mx-auto w-full max-w-4xl')
     expect(conversationPanelSource).toContain(
@@ -363,7 +365,7 @@ describe('conversation message scroller integration', () => {
 
     // Outer container maintains width constraints (overflow-visible so the scope dropdown is not clipped)
     expect(permissionApprovalControlsSource).toContain(
-      'className="mb-2 flex w-full max-w-full flex-col gap-3 rounded-xl border border-border bg-card'
+      'className="mb-2 flex w-full max-w-full flex-col gap-3 rounded-2xl border border-border bg-card p-5'
     )
     // Header maintains min-w-0 for text truncation
     expect(permissionApprovalControlsSource).toContain(

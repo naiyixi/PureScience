@@ -137,7 +137,7 @@ const ExecutionProtectionPanel = (): React.JSX.Element => {
       <div
         key={snapshot.surface}
         data-slot={`protection-row-${snapshot.surface}`}
-        className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+        className="grid gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
       >
         <div className="space-y-2">
           <div className="text-sm font-medium text-foreground">
@@ -249,7 +249,7 @@ const ExecutionProtectionPanel = (): React.JSX.Element => {
       </p>
 
       <div
-        className="space-y-2 rounded-xl border border-border bg-card p-4"
+        className="space-y-2 rounded-2xl border border-border bg-card p-6 shadow-sm"
         data-slot="protection-capability"
       >
         <div className="text-sm font-medium text-foreground">{t('protection.capabilityTitle')}</div>
@@ -288,7 +288,7 @@ const ExecutionProtectionPanel = (): React.JSX.Element => {
       </div>
 
       <div
-        className="space-y-3 rounded-xl border border-border bg-card p-4"
+        className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-sm"
         data-slot="protection-policy"
       >
         <div className="text-sm font-medium text-foreground">{t('protection.policyTitle')}</div>

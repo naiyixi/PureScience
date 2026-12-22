@@ -79,16 +79,17 @@ const getSessionPreview = (session: ChatSession): string => {
 }
 
 const sectionHeadingClassName =
-  'mb-3 flex items-center gap-2 text-[17px] font-medium leading-6 text-text-000'
+  'mb-4 flex items-center gap-2.5 text-[18px] font-semibold leading-7 tracking-tight text-text-000'
 
-const listCardClassName = 'rounded-2xl border border-border-200/70 bg-bg-000 p-1.5 shadow-card'
+const listCardClassName =
+  'flex flex-col gap-1 rounded-2xl border border-border bg-card p-2.5 shadow-card'
 
 // A tall project/session list scrolls inside its card instead of pushing content off an unscrollable
 // page: the app shell fixes the viewport, so overflow must live on the list itself.
 const scrollableListClassName = 'max-h-[55vh] overflow-y-auto overscroll-contain'
 
 const rowClassName =
-  'group flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-150 ease-out hover:bg-bg-300 sm:px-3'
+  'group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm leading-relaxed transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-bg-200/80 sm:px-4'
 
 const rowActionClassName =
   'shrink-0 rounded p-0.5 text-text-300 opacity-100 transition-[opacity,color,background-color] duration-150 ease-out hover:bg-bg-400 hover:text-text-000 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100'
@@ -391,30 +392,30 @@ const HomePage = ({
     formState?.mode === 'edit' ? t('home.saveChanges') : t('home.createProject')
 
   return (
-    <main className="h-svh overflow-y-auto overscroll-contain bg-bg-10 text-text-000">
-      <div className="mx-auto max-w-[1080px] px-4 py-5 pb-12 sm:px-8 sm:py-7 sm:pb-16">
+    <main className="h-svh overflow-y-auto overscroll-contain bg-background text-foreground">
+      <div className="mx-auto max-w-[1120px] px-5 py-8 pb-16 sm:px-10 sm:py-12 sm:pb-24">
         <header className="flex items-start justify-between gap-3">
           <div>
             <a
               href={APP.links.website}
               target="_blank"
               rel="noreferrer"
-              className="font-serif text-[26px] font-medium leading-none tracking-[-0.02em] text-text-000 transition-colors duration-150 ease-out hover:text-text-100"
+              className="font-sans text-3xl font-semibold leading-none tracking-[-0.03em] text-foreground transition-colors duration-300 ease-out hover:text-text-100 sm:text-[32px]"
             >
               {APP.name}
             </a>
             {appVersion ? (
-              <div data-slot="app-version" className="mt-1 text-[11px] text-muted-foreground">
+              <div data-slot="app-version" className="mt-2 text-xs text-muted-foreground">
                 v{appVersion}
               </div>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <button
               type="button"
               aria-label={t('home.searchSessionsAndArtifacts')}
               onClick={() => window.dispatchEvent(new Event(GLOBAL_SEARCH_OPEN_EVENT))}
-              className="group inline-flex h-8 w-44 items-center gap-2 rounded-lg border border-border bg-bg-00 px-2.5 text-xs text-muted-foreground transition-colors duration-150 ease-out hover:border-text-300/60 hover:text-text-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-56"
+              className="group inline-flex h-9 w-48 items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-xs text-muted-foreground shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-border-300 hover:text-foreground/60 hover:text-text-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-56"
             >
               <Search className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-left">
@@ -430,7 +431,7 @@ const HomePage = ({
                 type="button"
                 data-slot="environment-attention"
                 onClick={() => openSettingsToPanel(environmentRepairPanel)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-danger-000/35 bg-danger-900 px-2.5 text-xs font-medium text-danger-000 transition-colors duration-150 ease-out hover:border-danger-000/55 hover:bg-danger-900/80"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-danger-000/25 bg-danger-900 px-3 text-xs font-medium text-danger-000 transition-colors duration-200 ease-out hover:border-danger-000/55 hover:bg-danger-900/80"
                 aria-label={t('home.openEnvironmentRepair')}
               >
                 <CircleAlert className="size-3.5" strokeWidth={2} aria-hidden="true" />
@@ -458,15 +459,15 @@ const HomePage = ({
               type="button"
               aria-label={t('home.modelSettings')}
               onClick={openSettings}
-              className="inline-flex size-9 items-center justify-center rounded-lg text-text-300 transition-colors duration-150 ease-out hover:bg-bg-300 hover:text-text-000"
+              className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-200 ease-out hover:bg-bg-200 hover:text-foreground"
             >
               <Settings className="size-4" strokeWidth={2} aria-hidden="true" />
             </button>
             {/* Account button hidden for now; restore when the account flow lands. */}
             <Button
-              variant="outline"
+              variant="default"
               size="sm"
-              className="h-8 gap-1 rounded-md px-3 text-xs"
+              className="h-9 gap-1.5 rounded-xl px-4 text-xs"
               onClick={openCreateDialog}
             >
               <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
@@ -475,7 +476,7 @@ const HomePage = ({
           </div>
         </header>
 
-        <div className="mt-8 grid grid-cols-1 gap-7 sm:mt-10 sm:gap-8 lg:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-10 sm:mt-14 sm:gap-12 lg:grid-cols-2">
           <section className="min-w-0" aria-label={t('home.projects')}>
             <h2 className={sectionHeadingClassName}>
               <Archive className="size-4 text-text-100" strokeWidth={2} aria-hidden="true" />
@@ -485,7 +486,7 @@ const HomePage = ({
               // role=status, not alert: this reports a completed action rather than a failure, and it stays
               // until dismissed so the figure is readable at the user's pace.
               <div
-                className="mb-3 flex items-start justify-between gap-3 rounded-2xl border border-border-200/70 bg-card px-4 py-3 text-sm text-text-100"
+                className="mb-4 flex items-start justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 text-sm leading-relaxed text-text-100 shadow-sm"
                 role="status"
                 data-slot="home-project-deleted"
               >
@@ -545,7 +546,7 @@ const HomePage = ({
               // The list arrives one IPC round-trip after the first paint. Without this branch the
               // first frame shows the empty state, so a user with projects is told they have none.
               <div
-                className="rounded-2xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground"
+                className="rounded-2xl border border-dashed border-border bg-card/50 px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
                 data-testid="home-projects-loading"
               >
                 {t('home.loadingProjects')}
@@ -671,7 +672,9 @@ const HomePage = ({
               onImported={async (sessionId) => {
                 const raw = await window.api.sessions.loadAll()
                 const list = (
-                  Array.isArray(raw) ? raw : ((raw as { sessions?: PersistedChatSession[] }).sessions ?? [])
+                  Array.isArray(raw)
+                    ? raw
+                    : ((raw as { sessions?: PersistedChatSession[] }).sessions ?? [])
                 ) as PersistedChatSession[]
                 const landed = list.find((session) => session.id === sessionId)
                 if (landed) useSessionStore.getState().upsertPersistedSession(landed)

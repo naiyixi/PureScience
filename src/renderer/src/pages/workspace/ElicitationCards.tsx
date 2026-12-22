@@ -67,7 +67,7 @@ const ElicitationCard = ({
   )
 
   return (
-    <div className="rounded-2xl border border-border-200 bg-bg-000 p-3 shadow-card">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
       <p className="text-sm font-medium leading-5 text-text-000">{request.message}</p>
       <div className="mt-3 flex flex-col gap-3">
         {request.fields.map((field) => (

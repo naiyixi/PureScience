@@ -38,8 +38,8 @@ const EnvironmentStep = ({ onContinue }: EnvironmentStepProps): React.JSX.Elemen
 
   return (
     <>
-      <CardHeader className="gap-1 rounded-t-lg px-6 py-5">
-        <CardTitle className="text-[15px] font-semibold">
+      <CardHeader className="gap-1.5 rounded-t-2xl px-8 py-7">
+        <CardTitle className="text-lg font-semibold tracking-tight">
           {t('onboarding.prepareEnvironment')}
         </CardTitle>
         {/* Re-check lives on the title row (the setup card's own intro row is hidden via hideIntro),
@@ -56,18 +56,18 @@ const EnvironmentStep = ({ onContinue }: EnvironmentStepProps): React.JSX.Elemen
             {isCheckingEnvironment ? t('onboarding.checking') : t('onboarding.checkAgain')}
           </Button>
         </CardAction>
-        <CardDescription className="text-xs leading-5">
+        <CardDescription className="text-sm leading-relaxed">
           {t('onboarding.coreReqsConfirmed')}
         </CardDescription>
       </CardHeader>
       <Separator className="bg-border-200" />
 
-      <CardContent className="flex-1 px-6 py-5">
+      <CardContent className="flex-1 px-8 py-7">
         <section aria-label={t('ui.prepareenvironment')} className="space-y-5">
           <EnvironmentSetupCard environment={environmentCheck} error={environmentCheckError} />
         </section>
       </CardContent>
-      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-lg border-border-200 bg-bg-10 px-6 py-3">
+      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-2xl border-border-200 bg-bg-10 px-8 py-4">
         <p className="text-xs leading-5 text-muted-foreground">
           {hostReady ? t('onboarding.envChecksPassed') : t('onboarding.completeRequiredItems')}
         </p>

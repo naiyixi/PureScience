@@ -152,20 +152,20 @@ const OnboardingWizard = (): React.JSX.Element => {
   }
 
   return (
-    <main className="h-svh overflow-y-auto bg-bg-10 text-text-000">
-      <div className="mx-auto min-h-full w-full max-w-[1040px] px-8 py-7">
+    <main className="h-svh overflow-y-auto bg-background text-foreground">
+      <div className="mx-auto min-h-full w-full max-w-[1080px] px-6 py-10 sm:px-10 sm:py-14">
         <a
           href={APP.links.website}
           target="_blank"
           rel="noreferrer"
-          className="font-serif text-[26px] font-medium leading-none tracking-[-0.02em] text-text-000 transition-colors duration-150 ease-out hover:text-text-100"
+          className="font-sans text-3xl font-semibold leading-none tracking-[-0.03em] text-foreground transition-colors duration-300 ease-out hover:text-text-100"
         >
           {APP.name}
         </a>
 
         <div
           data-onboarding-layout="split"
-          className="mt-12 grid grid-cols-[240px_minmax(0,1fr)] gap-10"
+          className="mt-16 grid grid-cols-[260px_minmax(0,1fr)] gap-12"
         >
           <section aria-labelledby="onboarding-introduction-title" className="pt-2">
             <p className="text-[11px] font-medium text-muted-foreground">
@@ -173,18 +173,18 @@ const OnboardingWizard = (): React.JSX.Element => {
             </p>
             <h1
               id="onboarding-introduction-title"
-              className="mt-2 font-serif text-[28px] leading-[1.15] font-medium text-text-000"
+              className="mt-3 font-sans text-[34px] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground"
             >
               {t('onboarding.welcome')}
             </h1>
-            <p className="mt-3 max-w-60 text-sm leading-5 text-muted-foreground">
+            <p className="mt-4 max-w-60 text-[15px] leading-relaxed text-muted-foreground">
               {t('onboarding.tagline')}
             </p>
             <OnboardingProgress step={step} />
           </section>
 
           {/* One stable work surface keeps the setup steps aligned as their content changes. */}
-          <Card className="min-h-[420px] gap-0 rounded-lg bg-bg-000 py-0 shadow-card ring-1 ring-border-200">
+          <Card className="min-h-[440px] gap-0 rounded-2xl bg-card py-0">
             {/* Each step owns its validation gate and advances only through its callback. The shell
                 owns cross-step drafts so Back/Continue never discards provider or location input. */}
             {step === 'environment' ? (

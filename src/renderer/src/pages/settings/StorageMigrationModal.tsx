@@ -249,7 +249,7 @@ const StorageMigrationModal = ({
           onEscapeKeyDown={(event) => {
             if (!dismissable) event.preventDefault()
           }}
-          className="fixed left-1/2 top-1/2 z-[60] w-[min(460px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-5 text-foreground shadow-dialog"
+          className="fixed left-1/2 top-1/2 z-[60] w-[min(460px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-sm text-foreground shadow-dialog"
         >
           {stage === 'detecting' ? (
             <>

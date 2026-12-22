@@ -245,7 +245,7 @@ export const RemoteControlPanel = (): React.JSX.Element => {
   ) : null
 
   return (
-    <div className="space-y-5 p-5" data-testid="remote-control-panel">
+    <div className="space-y-8 px-7 py-8" data-testid="remote-control-panel">
       {blockingRemoteOperation
         ? createPortal(
             <div

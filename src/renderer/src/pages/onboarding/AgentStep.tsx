@@ -38,7 +38,7 @@ const AgentStep = ({ onBack, onContinue }: AgentStepProps): React.JSX.Element =>
           description={t('onboarding.agentStepDescription')}
         />
       </CardContent>
-      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-lg border-border-200 bg-bg-10 px-6 py-3">
+      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-2xl border-border-200 bg-bg-10 px-8 py-4">
         <p className="text-xs leading-5 text-text-100">
           {environmentReady
             ? t('onboarding.envChecksPassed')

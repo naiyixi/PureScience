@@ -80,142 +80,130 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
-  /* Light-theme elevation (referenced by the shadow-* utilities via @theme inline). */
-  --shadow-card-value: 0 0 0 1px rgb(10 10 10 / 0.06), 0 4px 24px rgb(10 10 10 / 0.04);
-  --shadow-card-opaque-value: 0 0 0 1px rgb(10 10 10 / 0.08), 0 8px 28px rgb(10 10 10 / 0.1);
-  --shadow-menu-value: 0 2px 8px rgb(0 0 0 / 0.08);
-  --shadow-dialog-value: 0 8px 32px rgb(10 10 10 / 12%);
-  --bg-10: hsl(60 14% 99%);
+  --radius: 1rem;
+  /* Soft, low-contrast elevation: separation through light and a faint grey edge, not border weight. */
+  --shadow-card-value: 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 20px rgb(16 24 40 / 0.045);
+  --shadow-card-opaque-value: 0 1px 3px rgb(16 24 40 / 0.06), 0 12px 32px rgb(16 24 40 / 0.08);
+  --shadow-menu-value: 0 8px 24px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-dialog-value: 0 24px 64px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.05);
+  --bg-10: hsl(220 18% 97%);
   --bg-000: hsl(0 0% 100%);
-  --bg-200: hsl(60 11% 95%);
-  --bg-300: hsl(45 12% 93%);
-  --bg-400: hsl(45 10% 88%);
-  --border-ink-channel: 60 2% 12%;
-  --text-000: hsl(0 0% 7%);
-  --text-100: hsl(43 3% 36%);
-  --text-200: hsl(43 3% 38%);
-  --text-300: hsl(43 3% 41%);
+  --bg-200: hsl(220 14% 96%);
+  --bg-300: hsl(216 16% 94%);
+  --bg-400: hsl(220 13% 91%);
+  --border-ink-channel: 220 20% 18%;
+  --text-000: hsl(221 39% 11%);
+  --text-100: hsl(215 19% 27%);
+  --text-200: hsl(215 14% 34%);
+  --text-300: hsl(220 9% 42%);
   --rail-card-bg: 0 0% 100%;
-  --danger-000: hsl(0 45% 38%);
-  --danger-900: hsl(0 55% 95%);
-  --warning-100: hsl(45 80% 90%);
-  --warning-900: hsl(32 65% 28%);
-  --success-000: hsl(145 45% 38%);
-  /* Notebook code highlighting: distinct blue/green/purple hues so keywords, strings, and numbers
-     read apart from plain text on the warm paper surface. */
-  --syntax-keyword: hsl(222 60% 46%);
-  --syntax-string: hsl(140 52% 32%);
-  --syntax-number: hsl(280 48% 48%);
-  --action-panel-toggle: hsl(0 0% 42%);
-  --surface-control-hover: hsl(38 20% 90%);
-  --message-user-text: hsl(0 0% 12%);
-  /* Green pill for composer artifact/upload `@` mention chips, distinct from the blue skill chip. */
-  --mention-chip: hsl(110 42% 90%);
-  --mention-chip-foreground: hsl(140 55% 30%);
-  /* Blue pill for composer skill `/` mention chips. */
-  --skill-chip: hsl(214 95% 90%);
-  --skill-chip-foreground: hsl(222 63% 47%);
-  /* Purple pill for composer session `#` reference chips. */
-  --session-chip: hsl(270 70% 90%);
-  --session-chip-foreground: hsl(262 70% 45%);
+  --danger-000: #b91c1c;
+  --danger-900: #fef2f2;
+  --warning-100: #fef3c7;
+  --warning-900: #92400e;
+  --success-000: #15803d;
+  /* Muted syntax palette: calm hues that still separate keyword / string / number. */
+  --syntax-keyword: #4d6bfe;
+  --syntax-string: #15803d;
+  --syntax-number: #7c3aed;
+  --action-panel-toggle: #4b5563;
+  --surface-control-hover: #f3f4f6;
+  --message-user-text: #111827;
+  /* Neutral chips: hierarchy comes from weight and surface, not a different hue per module. */
+  --mention-chip: #f3f4f6;
+  --mention-chip-foreground: #4b5563;
+  --skill-chip: #f3f4f6;
+  --skill-chip-foreground: #4b5563;
+  --session-chip: #f3f4f6;
+  --session-chip-foreground: #4b5563;
   --always-black: 0 0% 0%;
-  --background: #fafaf8;
-  --foreground: #202321;
+  --background: #f5f6f8;
+  --foreground: #111827;
   --card: #ffffff;
-  --card-foreground: #202321;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #202321;
-  --primary: oklch(0.56 0.2202 269.6);
-  --primary-foreground: oklch(0.985 0.005 264);
-  --secondary: #ececea;
-  --secondary-foreground: #202321;
-  --muted: #ececea;
-  --muted-foreground: #646762;
-  --accent: oklch(0.87 0.115 82);
-  --accent-foreground: oklch(0.2 0.03 62);
-  --destructive: oklch(0.58 0.22 25);
-  --chart-1: rgb(109 167 236);
-  --chart-2: rgb(88 176 133);
-  --chart-3: rgb(210 157 56);
-  --chart-4: rgb(178 132 229);
-  --chart-5: rgb(225 113 91);
-  --session-running: oklch(0.49 0.115 184);
-  --session-waiting: oklch(0.62 0.16 68);
-  --border: #dededa;
-  --input: #dededa;
-  --ring: oklch(0.6 0.16 264);
+  --popover-foreground: #111827;
+  --primary: #4d6bfe;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111827;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #eef2ff;
+  --accent-foreground: #2f45c5;
+  --destructive: #dc2626;
+  --chart-1: #6d8bfe;
+  --chart-2: #5fa88a;
+  --chart-3: #caa35a;
+  --chart-4: #9585e0;
+  --chart-5: #d98d7f;
+  --session-running: #4d6bfe;
+  --session-waiting: #b45309;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #4d6bfe;
 }
 
-/* Dark theme: warm, low-chroma dark surfaces that keep the app's paper feel rather than a cold
-   pure-neutral gray. Activated by the `.dark` class on <html> (see @custom-variant above); every
-   token here overrides its :root light counterpart, so utilities like bg-background / text-foreground
-   flip automatically. Relative lightness ordering is preserved (bg-000 is the "raised" surface, the
-   bg-2/3/400 ramp gets progressively lighter for depth) so existing layering reads the same. */
+/* Dark theme: neutral, calm graphite surfaces; the same spacing, radii and accent hierarchy. */
 .dark {
   color-scheme: dark;
-  /* Stronger, deeper shadows + a faint light ring so cards/menus read as raised against dark surfaces. */
-  --shadow-card-value: 0 0 0 1px rgb(0 0 0 / 0.5), 0 4px 24px rgb(0 0 0 / 0.45);
-  --shadow-card-opaque-value: 0 0 0 1px rgb(0 0 0 / 0.6), 0 8px 28px rgb(0 0 0 / 0.55);
-  --shadow-menu-value: 0 2px 8px rgb(0 0 0 / 0.5);
-  --shadow-dialog-value: 0 8px 32px rgb(0 0 0 / 0.6);
-  --bg-10: hsl(60 3% 10%);
-  --bg-000: hsl(48 4% 15%);
-  --bg-200: hsl(50 3% 18%);
-  --bg-300: hsl(48 3% 22%);
-  --bg-400: hsl(46 3% 28%);
-  --border-ink-channel: 48 8% 82%;
-  --text-000: hsl(48 12% 92%);
-  /* Dark gray ramp: the same three levels as light, chosen so every level clears AA body (4.5) on
-     bg-300 — the lightest surface small text actually sits on. Measured on the real window:
-     text-100 6.07, text-200 5.29, text-300 4.69 against bg-300; text-300 was 3.01 before (#76). */
-  --text-100: hsl(45 5% 73%);
-  --text-200: hsl(45 5% 68%);
-  --text-300: hsl(45 4% 64%);
-  --rail-card-bg: 48 4% 15%;
-  --danger-000: hsl(0 70% 72%);
-  --danger-900: hsl(0 35% 20%);
-  --warning-100: hsl(45 45% 18%);
-  --warning-900: hsl(45 90% 62%);
-  --success-000: hsl(145 70% 72%);
-  /* Brighter code-highlight hues so keywords/strings/numbers keep enough contrast on the dark surface. */
-  --syntax-keyword: hsl(215 75% 72%);
-  --syntax-string: hsl(140 45% 62%);
-  --syntax-number: hsl(280 60% 74%);
-  --action-panel-toggle: hsl(45 5% 68%);
-  --surface-control-hover: hsl(48 4% 24%);
-  --message-user-text: hsl(48 12% 92%);
-  --mention-chip: hsl(140 30% 22%);
-  --mention-chip-foreground: hsl(140 45% 72%);
-  --skill-chip: hsl(217 45% 26%);
-  --skill-chip-foreground: hsl(214 90% 80%);
-  --session-chip: hsl(270 35% 24%);
-  --session-chip-foreground: hsl(270 80% 78%);
-  --background: #1a1a18;
-  --foreground: #e8e6df;
-  --card: #26251f;
-  --card-foreground: #e8e6df;
-  --popover: #26251f;
-  --popover-foreground: #e8e6df;
-  --primary: oklch(0.74 0.137 269.6);
-  --primary-foreground: oklch(0.25 0.04 266);
-  --secondary: #33322b;
-  --secondary-foreground: #e8e6df;
-  --muted: #33322b;
-  --muted-foreground: #a8a49a;
-  --accent: oklch(0.78 0.11 82);
-  --accent-foreground: oklch(0.2 0.03 62);
-  --destructive: oklch(0.68 0.19 25);
-  --chart-1: rgb(109 167 236);
-  --chart-2: rgb(88 176 133);
-  --chart-3: rgb(210 157 56);
-  --chart-4: rgb(178 132 229);
-  --chart-5: rgb(225 113 91);
-  --session-running: oklch(0.7 0.11 184);
-  --session-waiting: oklch(0.74 0.14 68);
-  --border: #3a3931;
-  --input: #3a3931;
-  --ring: oklch(0.72 0.12 264);
+  --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-card-opaque-value: 0 1px 3px rgb(0 0 0 / 0.45), 0 16px 36px rgb(0 0 0 / 0.45);
+  --shadow-menu-value: 0 8px 24px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-dialog-value: 0 24px 64px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --bg-10: hsl(220 20% 7%);
+  --bg-000: hsl(220 15% 10%);
+  --bg-200: hsl(220 18% 13%);
+  --bg-300: hsl(216 19% 15%);
+  --bg-400: hsl(216 17% 20%);
+  --border-ink-channel: 220 12% 86%;
+  --text-000: hsl(220 14% 96%);
+  --text-100: hsl(220 13% 84%);
+  --text-200: hsl(216 13% 74%);
+  --text-300: hsl(220 9% 65%);
+  --rail-card-bg: 220 15% 8%;
+  --danger-000: #f87171;
+  --danger-900: #2c1414;
+  --warning-100: #2a2110;
+  --warning-900: #f5c56b;
+  --success-000: #6ee7a8;
+  --syntax-keyword: #93a8ff;
+  --syntax-string: #7fd3a4;
+  --syntax-number: #c4a8ff;
+  --action-panel-toggle: #9ca3af;
+  --surface-control-hover: #20252e;
+  --message-user-text: #f3f4f6;
+  --mention-chip: #20252e;
+  --mention-chip-foreground: #d1d5db;
+  --skill-chip: #20252e;
+  --skill-chip-foreground: #d1d5db;
+  --session-chip: #20252e;
+  --session-chip-foreground: #d1d5db;
+  --background: #0e1014;
+  --foreground: #f3f4f6;
+  --card: #16191f;
+  --card-foreground: #f3f4f6;
+  --popover: #16191f;
+  --popover-foreground: #f3f4f6;
+  --primary: #7c93ff;
+  --primary-foreground: #0b1020;
+  --secondary: #1a1e26;
+  --secondary-foreground: #f3f4f6;
+  --muted: #1a1e26;
+  --muted-foreground: #9ca3af;
+  --accent: #1e2536;
+  --accent-foreground: #c7d2fe;
+  --destructive: #f87171;
+  --chart-1: #7c93ff;
+  --chart-2: #6fbf9c;
+  --chart-3: #d4b06a;
+  --chart-4: #a698ea;
+  --chart-5: #df9c8f;
+  --session-running: #7c93ff;
+  --session-waiting: #d9a441;
+  --border: #262b35;
+  --input: #262b35;
+  --ring: #7c93ff;
 }
 
 @layer base {
@@ -237,9 +225,11 @@
   }
 
   body {
-    @apply bg-bg-10 text-foreground;
+    @apply bg-background text-foreground;
     margin: 0;
     overflow: hidden;
+    line-height: 1.625;
+    letter-spacing: -0.003em;
     font-family:
       Inter,
       ui-sans-serif,
@@ -253,12 +243,35 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+
   button,
   a,
   input,
   textarea,
   select {
     font: inherit;
+  }
+
+  /* Smooth, slightly damped motion defaults: transitions settle instead of snapping. */
+  button,
+  [role='button'],
+  a {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

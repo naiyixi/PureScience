@@ -31,7 +31,7 @@ const NotebookStep = ({ onBack, onContinue }: NotebookStepProps): React.JSX.Elem
           description="Notebooks run in an app-managed Python environment by default. You can change any of this later in Settings → Runtimes."
         />
       </CardContent>
-      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-lg border-border-200 bg-bg-10 px-6 py-3">
+      <CardFooter className="mt-auto items-center justify-between gap-4 rounded-b-2xl border-border-200 bg-bg-10 px-8 py-4">
         <p className="text-xs leading-5 text-text-100">
           {envProvisioning
             ? 'Setting up the notebook runtime — wait for it to finish, or cancel it, to continue.'
