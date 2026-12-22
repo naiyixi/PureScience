@@ -377,7 +377,7 @@ const SkillsPanel = ({
 
   return (
     <>
-      <div className="p-5">
+      <div data-slot="settings-panel" className="p-5">
         <SettingsSection
           title={t('settings.conversationImports')}
           description={t('settings.conversationImportsDescription')}

@@ -13,7 +13,7 @@ export const ToolsPanel = (): React.JSX.Element => {
   const setChemistryToolsEnabled = useSettingsStore((state) => state.setChemistryToolsEnabled)
 
   return (
-    <div className="p-5">
+    <div data-slot="settings-panel" className="p-5">
       <SettingsSection
         title={t('settings.builtinTools')}
         description={t('settings.builtinToolsDescription')}

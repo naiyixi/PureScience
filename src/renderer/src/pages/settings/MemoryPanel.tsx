@@ -772,7 +772,7 @@ export const MemoryPanel = (): React.JSX.Element => {
   return (
     <div
       data-slot="memory-panel"
-      className="flex h-full min-h-0 flex-col overflow-hidden"
+      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
       data-memory-enabled={normalized.enabled ? 'true' : 'false'}
     >
       <div className="flex items-start gap-2 px-5 pt-5">

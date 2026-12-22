@@ -521,7 +521,7 @@ export function ConnectorsPanel({ onNavigate }: ConnectorsPanelProps): React.JSX
   }
 
   return (
-    <div className="p-5">
+    <div data-slot="settings-panel" className="p-5">
       <SettingsSection
         title={t('settings.contactEmail')}
         description={<>{t('settings.contactEmailDescription')}</>}

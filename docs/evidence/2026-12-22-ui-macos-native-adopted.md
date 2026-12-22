@@ -19,8 +19,9 @@
 - 旧来源契约测试：侧栏 flush、设置 nav/shell class、按钮 `rounded-lg`、会话背景 `bg-card`、mention 弹层 `shadow-menu`、remote 面板 `divide-y` 等全部按新样式更新。
 - 首页空态虚线卡 `bg-card/50`、笔记本弹窗 `bg-card/70` 的残留半透明改实色。
 
-仍为自定义页、未强行套入同一分组容器（已实窗口巡检，均为平色 / 细边 / 无毛玻璃）：
-- Skills、Connectors、Memory、Tools 这四页沿用各自列表 / 分栏布局（例如 Memory 是左侧分类 + 右侧笔记的双栏）。若要求严格到系统设置那种「每页一个 inset 分组」，下一步可单独统一这四页。
+后续对齐（同日续做）：
+- 已把此前披露的四页统一进 macOS 卡片表面：Skills / Connectors / Tools 加 `data-slot="settings-panel"`（白底 + 14px 圆角 + hairline + `p-5` 内部留白，section 左右内边距归零）；Memory 改为 `m-5` 圆角卡片包住左分类 + 右笔记双栏。
+- 逐一实窗口巡检全部 23 个设置页：配置了 `[data-slot='settings-panel']` 的 9 页（General / Agent / Providers / Storage / Network / Endpoint / Routine / Remote control / Archived）保持 inset 分组列表；其余自定义页（Specialists、Compute、Credentials、Tags、Goals、Execution protection、Permissions、Runtimes、Token usage、Knowledge）为平色 / 细边自定义布局，无毛玻璃、无空壳、无错位，未强行改成同一容器。
 - 主进程 `cases:*` 兼容 IPC 仍在（无界面入口、无网络请求）；旧 `home.userCases.*` / `home.casePlaza.*` / `gallery.*` / `home.useCaseGallery*` 词典键已从 9 个语言文件清理完毕。
 
 ## 验证
@@ -28,7 +29,8 @@
 - 渲染层全量：`npx vitest run src/renderer/src` → **431 files / 4676 passed · 1 skipped**；`theme-contrast.test.ts` 通过（light/dark AA）。
 - `typecheck:node` / `typecheck:web` exit 0；`electron-vite build` exit 0（39.13s）。
 - 真窗口视觉基线（默认即 B）：`npx playwright test e2e/visual-regression.spec.ts --update-snapshots --workers=1` → **1 passed (13.6s；首轮 12.8s)**。
-- 真窗口巡检（Settings General + Skills / Connectors / Memory / Storage / Tools）：1 passed (17.1s)，截图见 `/tmp/ps-gate/audit/`（临时）。
+- 真窗口巡检（Settings General + Skills / Connectors / Memory / Storage / Tools）：1 passed (17.1s)，截图见 `/tmp/ps-gate/audit/`（临时）；四页对齐后复查 23 个设置页 1 passed (22.4s)。
+- 四页对齐后的设置页测试：`npx vitest run src/renderer/src/pages/settings` → **79 files / 814 passed · 1 skipped**；eslint 0 error；typecheck:web exit 0。
 - 固化实拍：
   - `docs/evidence/assets/2026-12-22-ui-native-home.png`
   - `docs/evidence/assets/2026-12-22-ui-native-workspace.png`

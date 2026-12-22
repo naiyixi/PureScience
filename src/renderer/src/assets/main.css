@@ -469,3 +469,10 @@ textarea[data-slot='textarea'] {
   padding-right: 0;
   padding-left: 0;
 }
+[data-slot='settings-panel'][class~='p-5'] {
+  padding: 8px 12px 12px;
+}
+
+[data-slot='settings-panel'][class~='p-5'] > [data-slot='settings-section'] {
+  padding: 14px 8px;
+}
