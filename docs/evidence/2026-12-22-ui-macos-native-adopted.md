@@ -30,6 +30,7 @@
 - `typecheck:node` / `typecheck:web` exit 0；`electron-vite build` exit 0（39.13s）。
 - 真窗口视觉基线（默认即 B）：`npx playwright test e2e/visual-regression.spec.ts --update-snapshots --workers=1` → **1 passed (13.6s；首轮 12.8s)**。
 - 真窗口巡检（Settings General + Skills / Connectors / Memory / Storage / Tools）：1 passed (17.1s)，截图见 `/tmp/ps-gate/audit/`（临时）；四页对齐后复查 23 个设置页 1 passed (22.4s)。
+- 四页对齐实拍：`docs/evidence/assets/2026-12-22-settings-{skills,connectors,memory,tools}-aligned.png`。
 - 四页对齐后的设置页测试：`npx vitest run src/renderer/src/pages/settings` → **79 files / 814 passed · 1 skipped**；eslint 0 error；typecheck:web exit 0。
 - 固化实拍：
   - `docs/evidence/assets/2026-12-22-ui-native-home.png`
