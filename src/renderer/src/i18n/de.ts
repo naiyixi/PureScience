@@ -1059,45 +1059,6 @@ export const de: Partial<Record<ZhKey, string>> = {
   'home.projectActions': 'Projektaktionen',
   'home.projectDescription': 'Beschreibung',
   'home.projects': 'Projekte',
-  'home.casePlaza.capabilitySamples': 'Fähigkeitsbeispiele',
-  'home.userCases.title': 'Nutzerfälle',
-  'home.userCases.subtitle':
-    'Fälle, die auf dieser Maschine wirklich liefen — reproduzierbare zuerst',
-  'home.userCases.empty':
-    'Noch kein Projekt mit einer Sitzung — starte eine, dann erscheint es hier.',
-  'home.userCases.ranHere': 'Hier gelaufen',
-  'home.userCases.lastActive': 'zuletzt aktiv {when}',
-  'home.userCases.count': '{count} Fälle',
-  'home.userCases.search': 'Nach Name, Datei oder Feld suchen',
-  'home.userCases.noneMatch': 'Kein Fall passt zu diesem Filter.',
-  'home.userCases.scannedNote':
-    'Die {shown} von {total} hier gelaufenen Projekten, die ergiebigsten zuerst.',
-  'home.userCases.untitled': 'Unbenannter Fall',
-  'home.userCases.domain.all': 'Alle Felder',
-  'home.userCases.domain.structure': 'Struktur & Docking',
-  'home.userCases.domain.omics': 'Omics & Einzelzelle',
-  'home.userCases.domain.literature': 'Literatur & Reproduktion',
-  'home.userCases.domain.clinical': 'Klinisch & regulatorisch',
-  'home.userCases.domain.general': 'Allgemein',
-  'home.userCases.standing.reproducible': 'Reproduzierbar',
-  'home.userCases.standing.conversationOnly': 'Nur Konversation',
-  'home.userCases.name.label': 'Fallname',
-  'home.userCases.name.hint':
-    'Der Name liegt im Projekt selbst und bleibt auch auf einem anderen Rechner oder Datenstamm erhalten.',
-  'home.userCases.name.saved': 'Im Projekt gespeichert.',
-  'home.userCases.name.failed': 'Nicht gespeichert: {reason}',
-  'home.userCases.summary.label': 'Eine Zeile',
-  'home.userCases.summary.hint': 'Erscheint auf der Karte und hier; leer zeigt nur die Messwerte.',
-  'home.userCases.readings': '{artifacts} Artefakte · {files} Dateien · {size}',
-  'home.userCases.detail.newSession': 'Sitzung aus diesem Fall starten',
-  'home.userCases.detail.files': 'Dateien, die dieser Fall übergibt',
-  'home.userCases.detail.hint':
-    'Jede hier gelistete Datei liegt auf dieser Maschine. Wer den Fall öffnet, setzt die Arbeit fort, die sie erzeugt hat.',
-  'home.userCases.detail.noFiles':
-    'Dieser Fall hat noch keine Artefakte — ein Zug genügt, dann erscheinen die geschriebenen Dateien hier.',
-  'home.userCases.detail.unavailable': 'Der Dateikatalog war gerade nicht lesbar.',
-  'home.userCases.detail.open': 'Fall öffnen',
-  'home.userCases.detail.close': 'Schließen',
   'home.envAttentionOne': '{label} erfordert Aufmerksamkeit',
   'home.envAttentionMany': '{n} Umgebungselemente erfordern Aufmerksamkeit',
   'home.loadProjectsFailed': 'Projekte konnten nicht geladen werden: {error}',
@@ -1115,64 +1076,6 @@ export const de: Partial<Record<ZhKey, string>> = {
   'home.sessionNoLongerAvailable': 'Diese Sitzung ist nicht mehr verfügbar.',
   'home.sessions': 'Sitzungen',
   'home.sessionsPlaceholder': 'Sitzungen, die Sie starten, erscheinen hier.',
-  'home.useCaseGallery': 'Anwendungsgalerie',
-  'home.useCaseGalleryIntro':
-    'Jede Karte ist ein Lauf auf diesem Rechner. Öffnen Sie eine, um Messwerte, Originalwortlaut und die Wiederholung zu sehen.',
-  'gallery.open': 'Beispiel öffnen: {title}',
-  'gallery.readings': 'Auf diesem Rechner gemessen',
-  'gallery.quotes': 'Im Originalwortlaut',
-  'gallery.verify': 'So prüfen Sie es',
-  'gallery.evidence': 'Belegdatei',
-  'gallery.copyCommand': 'Befehl kopieren',
-  'gallery.copied': 'Kopiert',
-  'gallery.close': 'Schließen',
-  'gallery.sample.external-mcp.title':
-    'Externer MCP-Client: Lesen und ein Schreibvorgang hinter der Karte',
-  'gallery.sample.external-mcp.claim':
-    'Vier registrierte Lesezugriffe und ein Schreibvorgang hinter der Karte: Das Archivieren läuft erst nach der Antwort der app-eigenen Karte, und jeder Aufruf hinterlässt eine Prüfzeile.',
-  'gallery.sample.external-mcp.judgment':
-    'Erwartet werden 2 passed; die Werkzeugnamen stimmen mit dem Verzeichnis überein, eine abgelehnte Karte ändert nichts, und jede Prüfzeile teilt ihre Aufruf-ID mit der Entscheidung des Brokers.',
-  'gallery.sample.citation-discovery.title':
-    'Finden, wer eine Arbeit zitiert — auch chinesische Quellen',
-  'gallery.sample.citation-discovery.claim':
-    'Jede Zeile trägt ihren Grund; entscheidend ist das Land des Verlags, nicht die Sprache der Zeitschrift.',
-  'gallery.sample.citation-discovery.judgment':
-    'In einer Stichprobe von 200 Zeilen treffen 194 über das Verlagsland, das Sprachfeld nur 2.',
-  'gallery.sample.session-package.title':
-    'Ein Paket, dessen Zahlen nach dem Import nachgerechnet werden können',
-  'gallery.sample.session-package.claim':
-    'Desktop, Web und CLI erzeugen denselben Payload-Abdruck, und das Importurteil bleibt in einem Datensatz, der den Prozess überlebt.',
-  'gallery.sample.session-package.judgment':
-    'Die drei Payload-Abdrucke müssen gleich sein; die Paketabdrucke dürfen abweichen, und die einzige zulässige Ursache ist der Exportzeitpunkt.',
-  'gallery.sample.long-session.title':
-    'Eine lange Sitzung bleibt lesbar, und jede Runde nennt ihre Kosten',
-  'gallery.sample.long-session.claim':
-    'Abgeschlossene Runden falten sich in eine Sammelzeile, die neueste bleibt offen, und die Zeile trägt die Token dieser Runde.',
-  'gallery.sample.long-session.judgment':
-    'Klicken Sie die Sammelzeile: Die neueste Runde faltet auf null Zeilen und öffnet wieder, und ohne gemeldete Nutzung steht das da statt einer Null.',
-  'gallery.sample.docx-fidelity.title':
-    'Eine DOCX-Tabelle zeichnet die Regeln, die die Datei nennt',
-  'gallery.sample.docx-fidelity.claim':
-    'Rahmen und Innenraster bleiben getrennt, ein Tabellenstil wird aufgelöst, und eine Tabelle ohne Regeln bekommt keinen erfundenen Rahmen.',
-  'gallery.sample.docx-fidelity.judgment':
-    'In der echten Vorschau liest eine Zelle einen doppelten grünen Rahmen, während ihre Innenkanten hauchdünn grau bleiben; schaltet man den Abgleich ab, werden diese Innenkanten grün wie der Rahmen.',
-  'gallery.sample.package-readings.title':
-    'Das Import-Urteil ist eine Zahl, die sich nachrechnen lässt',
-  'gallery.sample.package-readings.claim':
-    'Der Datensatz trennt „abgeleitet und verglichen“ von „nur erklärt und bestätigt“ — eine Null wird nie als Messung ausgegeben.',
-  'gallery.sample.package-readings.judgment':
-    'Erwartet: usage match mit turns 1 und toolCalls match mit rows 0 plus absent:no-tool-calls — die Null ist gekennzeichnet, nicht erschlossen.',
-  'gallery.sample.session-density.title': 'Vier Runden passen auf einen Bildschirm',
-  'gallery.sample.session-density.claim':
-    'Abgeschlossene Runden falten sich zu einer 24-px-Zeile, damit der Verlauf Platz für die Antwort hat statt für das Gerüst.',
-  'gallery.sample.session-density.judgment':
-    'Erwartet: perTurn 143 bei 572 px Verlauf — rund fünf Runden bis zum Scrollen, jede gefaltete Zeile 24 px.',
-  'gallery.sample.import-authorization.title':
-    'Ein Import von einer entfernten Oberfläche wird vor der Ausführung abgelehnt',
-  'gallery.sample.import-authorization.claim':
-    'Der Importkanal ist nur lokal: eine entfernte Anfrage erhält 401 und hinterlässt eine Berechtigungsentscheidung mit Begründung.',
-  'gallery.sample.import-authorization.judgment':
-    'Dies ist eine Prüfung der Routenschicht, keine gekoppelte entfernte Sitzung — sie belegt den Ablehnungspfad, nicht einen Feldtest.',
   'home.someArtifactsMissing': 'Einige Artefaktergebnisse fehlen möglicherweise.',
   'home.unknownProject': 'Unbekanntes Projekt',
   'home.unknownSession': 'Unbekannte Sitzung',
@@ -5614,90 +5517,6 @@ export const de: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.toolReadingsNotCarried':
     'Dieses Paket wurde von einer älteren Version geschrieben und enthält keine Werkzeugaufrufe.',
   'settings.availableOnDiskUnreadable': 'Freier Speicherplatz nicht lesbar',
-  'home.userCases.bundle.exportAction': 'Als Fall-Bundle exportieren',
-  'home.userCases.publish.open': 'Im Fall-Markt veröffentlichen',
-  'home.userCases.publish.idLabel':
-    'Kennung (bestimmt den Dateinamen; erneutes Veröffentlichen ersetzt diesen Fall)',
-  'home.userCases.publish.nameLabel': 'Fallname',
-  'home.userCases.publish.domainLabel': 'Bereich',
-  'home.userCases.publish.authorLabel': 'Autor',
-  'home.userCases.publish.licenseLabel': 'Lizenz',
-  'home.userCases.publish.summaryLabel': 'Einzeilige Zusammenfassung',
-  'home.userCases.publish.identityHint':
-    'Die Kennung ist für diesen Fall fest: erneutes Veröffentlichen ersetzt den Eintrag, statt einen zweiten anzulegen.',
-  'home.userCases.publish.submit': 'Hochladen und veröffentlichen',
-  'home.userCases.publish.working': 'Wird hochgeladen…',
-  'home.userCases.publish.cancel': 'Abbrechen',
-  'home.userCases.publish.published':
-    'Veröffentlicht: {count} Dateien, {size}, Prüfsumme {digest}… — im Regal steht genau das, was dieser Rechner gepackt hat.',
-  'home.userCases.publish.noCredential':
-    'Dieser Rechner hat keine GitHub-Anmeldedaten. Führe `gh auth login` in einem Terminal aus und versuche es erneut.',
-  'home.userCases.publish.badId':
-    'Die Kennung darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten, höchstens 64 Zeichen.',
-  'home.userCases.publish.missingMetadata':
-    'Name, Bereich, Zusammenfassung, Autor und Lizenz brauchen jeweils einen Wert — ohne sie sagt eine Karte nichts.',
-  'home.userCases.publish.noFiles': 'Dieses Projekt hat keine Dateien zum Veröffentlichen.',
-  'home.userCases.publish.indexUnreadable':
-    'Der veröffentlichte Index war nicht lesbar, deshalb wurde nichts darübergeschrieben. Prüfe das Release, bevor du erneut veröffentlichst.',
-  'home.userCases.publish.indexUnreachable': 'Der Fall-Markt war nicht erreichbar.',
-  'home.userCases.publish.verifyFailed':
-    'Der Upload lief durch, aber beim erneuten Lesen des Regals erschien dieser Fall nicht mit der hier berechneten Prüfsumme. Er gilt nicht als veröffentlicht.',
-  'home.userCases.publish.uploadFailed': 'GitHub hat den Upload abgelehnt.',
-  'home.userCases.publish.refused': 'Der Fall wurde nicht veröffentlicht.',
-  'home.userCases.bundle.importAction': 'Fall-Bundle importieren',
-  'home.userCases.bundle.working': 'Wird verarbeitet…',
-  'home.userCases.bundle.exported': '{count} Dateien ({size}) nach {directory} geschrieben.',
-  'home.userCases.bundle.imported':
-    '{count} Dateien ({size}) aus „{name}“ nach {directory} kopiert.',
-  'home.userCases.bundle.verified':
-    '„{name}“ ist geprüft: {count} Dateien, {size}. Nichts wurde kopiert.',
-  'home.userCases.bundle.exportNoFiles': 'Dieser Fall hat noch keine Dateien zum Weitergeben.',
-  'home.userCases.bundle.exportUnreadable':
-    'Eine Datei ließ sich nicht auflösen, daher wurde nichts geschrieben.',
-  'home.userCases.bundle.exportBadName':
-    'Zwei Dateien in diesem Fall wollen denselben Namen, daher wurde nichts geschrieben.',
-  'home.userCases.bundle.exportSourceGone':
-    'Eine gelistete Datei fehlt auf der Platte, daher wurde nichts geschrieben.',
-  'home.userCases.bundle.exportDestination': 'In diesen Ordner konnte nicht geschrieben werden.',
-  'home.userCases.bundle.importIncomplete':
-    'Dieses Bundle stimmt nicht, daher wurde nichts kopiert.',
-  'home.userCases.bundle.importForeign': 'Dieser Ordner ist kein PureScience-Fall-Bundle.',
-  'home.userCases.bundle.importSignatureInvalid':
-    'Die Signatur dieses Bundles passt nicht — das Manifest ist nicht das Dokument, das sein Unterzeichner signiert hat.',
-  'home.userCases.bundle.importUnsigned':
-    'Dieses Bundle ist unsigniert: Die Dateien sind vollständig, aber niemand bürgt für ihren Inhalt.',
-  'home.userCases.bundle.importUnverifiedAction': 'Trotzdem unverifiziert importieren',
-  'home.userCases.bundle.signedBy': 'Signiert von {signer}',
-  'home.userCases.bundle.unverified': 'Unverifizierter Import: Niemand hat dieses Bundle signiert',
-  'home.userCases.bundle.importNotABundle': 'In diesem Ordner fehlt manifest.json.',
-  'home.userCases.bundle.importUnreadable': 'Dieses Bundle ließ sich nicht lesen.',
-  'home.userCases.bundle.missingFiles': 'Fehlt: {names}',
-  'home.userCases.bundle.mismatchedFiles': 'Seit dem Packen geändert: {names}',
-  'home.userCases.bundle.unexpectedFiles': 'Nicht im Manifest: {names}',
-  'home.userCases.market.title': 'Fall-Marktplatz',
-  'home.userCases.market.subtitle':
-    'Fälle, veröffentlicht als Bundles. Jedes Archiv ist im Index per SHA-256 festgelegt und wird nach dem Download erneut geprüft.',
-  'home.userCases.market.refresh': 'Neu laden',
-  'home.userCases.market.search': 'Regal durchsuchen',
-  'home.userCases.market.loading': 'Index wird gelesen…',
-  'home.userCases.market.empty': 'Noch nichts veröffentlicht oder nichts passt zu dieser Suche.',
-  'home.userCases.market.unreachable': 'Der Index war nicht erreichbar.',
-  'home.userCases.market.badResponse': 'Der Index antwortete mit einem Fehler.',
-  'home.userCases.market.tooLarge': 'Dieser Index ist größer, als ein Index sein darf.',
-  'home.userCases.market.badIndex': 'Dieses Dokument ist kein Fall-Index.',
-  'home.userCases.market.unavailable': 'Dieser Build hat keinen Fall-Marktplatz-Kanal.',
-  'home.userCases.market.install': 'Installieren',
-  'home.userCases.market.installing': 'Wird installiert…',
-  'home.userCases.market.installed': '{count} Dateien nach {directory} installiert.',
-  'home.userCases.market.files': '{count} Dateien',
-  'home.userCases.market.digestMismatch':
-    'Das Archiv passt nicht zum festgelegten Digest, daher wurde nichts entpackt.',
-  'home.userCases.market.incomplete':
-    'Das Bundle in sich stimmt nicht, daher wurde nichts installiert.',
-  'home.userCases.market.badEntry': 'Dieser Eintrag ist kein gültiger Fall.',
-  'home.userCases.market.installFailed': 'Dieser Fall ließ sich nicht installieren.',
-  'home.userCases.market.savedCopy':
-    'Angezeigt wird die am {date} gespeicherte Kopie. „Neu laden“ fragt den Index erneut.',
   'jobDetail.leftOnRemoteReasonFileLimitIs':
     'Größer als die Download-Grenze von {limit} MB pro Datei',
   'jobDetail.leftOnRemoteReasonTotalLimitIs':

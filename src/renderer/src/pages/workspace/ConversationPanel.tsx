@@ -548,7 +548,7 @@ const ConversationPanel = ({
       <ResizablePanel id="main-content" defaultSize="60%" minSize="30%">
         <section
           data-slot="conversation-panel"
-          className="flex h-full min-w-0 flex-col overflow-hidden bg-background p-3 pl-5 max-md:p-0"
+          className="flex h-full min-w-0 flex-col overflow-hidden bg-card max-md:p-0"
           data-annotation-source="转录"
           data-session-id={activeSession?.id ?? ''}
           data-agent-running={activeSession?.status === 'running' ? 'true' : 'false'}
@@ -647,7 +647,7 @@ const ConversationPanel = ({
           <div className="relative shrink-0">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-bg-10 to-bg-10/0"
+              className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-card to-card/0"
             />
 
             <div className="px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:px-4 md:pb-2">

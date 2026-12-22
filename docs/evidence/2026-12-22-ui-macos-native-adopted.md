@@ -1,0 +1,38 @@
+# macOS 原生版采用记录（B 方案）— 2026-12-22
+
+决定：采用 B（macOS 原生），毛玻璃 × 新拟态皮肤退役。候选分支 `ui-macos-variant` 经拍板后合并回 main。
+
+## 主体改造
+
+- **主题令牌**：`main.css` 的 `:root` / `.dark` 换成 macOS 语义——背景 `#F5F5F7`（深色 `#1C1C1E`）、内容卡片纯白（深色 `#2C2C2E`）、标题 `#1D1D1F`、辅助 `#6E6E73`、hairline `rgb(60 60 67 / .16)`、圆角 8 / 12 / 16px、阴影改为中性低透明度（`0 1px 2px rgb(0 0 0 / .04)` 等）。
+- **材质只在 chrome**：删除全局卡片 `backdrop-filter`、半透明白卡、蓝紫冷影、五层径向背景与蓝紫渐变主按钮；毛玻璃改为仅作用于侧栏 `[data-slot='workspace-sidebar-surface']`、设置导航 / 顶栏、菜单 / 弹层、对话框（含 `role="alertdialog"`）。
+- **字体**：`-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', …, 'PingFang SC'`；保留 `tabular-nums lining-nums` 与字重对比。
+- **首页**：品牌字 22px（原 46px）、两栏等宽 1:1、取消右栏下移错落；列表卡 `p-2`、16px 圆角、细边；标题 15px；滚动容器 980px / 36px 留白。
+- **设置**：9 个 `SettingsSection` 面板（General / Agent / Providers / Storage / Network / Endpoint / Routine / Remote control / Archived）改为一个 14px 圆角白容器（`[data-slot='settings-panel']`，`divide-y` 行分隔）；`SettingsSection` 改行式（无卡片、无阴影）；导航与顶栏改为 rail material；内容区 `#F5F5F7` 纯色。
+- **工作区**：去掉外层 10px 浮层边距；侧栏贴边、material + 右侧 hairline；会话面板纯白、无内边距；消息滚动区与上下渐隐改 `bg-card` / `from-card`，不再露出灰色底。
+- **其它对齐**：`AlertDialog`（`role="alertdialog"`）纳入 material；Skill / Artifact mention 弹层改 `bg-popover` + `shadow-menu`；`Input`/`Textarea`/按钮圆角改 8px 级；Onboarding 品牌字 22px、欢迎标题 34→28px；删除 `macos-native.css` 与 `.ui-macos` 作用域开关。
+
+## 审计发现并已修 / 仍未统一
+
+已修：
+- 设置面板 `p-5` 与行式 section 的左右内边距叠加（`[class~='p-5'] > [data-slot='settings-section']` 归零）。
+- 旧来源契约测试：侧栏 flush、设置 nav/shell class、按钮 `rounded-lg`、会话背景 `bg-card`、mention 弹层 `shadow-menu`、remote 面板 `divide-y` 等全部按新样式更新。
+- 首页空态虚线卡 `bg-card/50`、笔记本弹窗 `bg-card/70` 的残留半透明改实色。
+
+仍为自定义页、未强行套入同一分组容器（已实窗口巡检，均为平色 / 细边 / 无毛玻璃）：
+- Skills、Connectors、Memory、Tools 这四页沿用各自列表 / 分栏布局（例如 Memory 是左侧分类 + 右侧笔记的双栏）。若要求严格到系统设置那种「每页一个 inset 分组」，下一步可单独统一这四页。
+- 主进程 `cases:*` 兼容 IPC 仍在（无界面入口、无网络请求）；旧 `home.userCases.*` / `home.casePlaza.*` / `gallery.*` / `home.useCaseGallery*` 词典键已从 9 个语言文件清理完毕。
+
+## 验证
+
+- 渲染层全量：`npx vitest run src/renderer/src` → **431 files / 4676 passed · 1 skipped**；`theme-contrast.test.ts` 通过（light/dark AA）。
+- `typecheck:node` / `typecheck:web` exit 0；`electron-vite build` exit 0（39.13s）。
+- 真窗口视觉基线（默认即 B）：`npx playwright test e2e/visual-regression.spec.ts --update-snapshots --workers=1` → **1 passed (13.6s；首轮 12.8s)**。
+- 真窗口巡检（Settings General + Skills / Connectors / Memory / Storage / Tools）：1 passed (17.1s)，截图见 `/tmp/ps-gate/audit/`（临时）。
+- 固化实拍：
+  - `docs/evidence/assets/2026-12-22-ui-native-home.png`
+  - `docs/evidence/assets/2026-12-22-ui-native-workspace.png`
+  - `docs/evidence/assets/2026-12-22-ui-native-settings.png`
+  - `docs/evidence/assets/2026-12-22-ui-native-project-dialog.png`
+
+注意：本次只更新了 `*-local-darwin.png`；CI 的 `*-ci-darwin.png` 仍未重生成，不冒充 CI 读数。

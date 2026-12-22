@@ -946,10 +946,10 @@ const WorkspaceMessageScrollerImpl = ({
         scrollPreviousItemPeek={64}
       >
         <TranscriptCapabilitiesProvider canBranchInNewSession={canBranchInNewSession}>
-          <MessageScroller className="relative min-h-0 flex-1 bg-bg-10">
+          <MessageScroller className="relative min-h-0 flex-1 bg-card">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-bg-10 to-bg-10/0"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-card to-card/0"
             />
             {conversationItems.length === 0 ? <EmptyConversationBanner /> : null}
             <MessageScrollerViewport aria-label={t('wsMessage.conversation')}>

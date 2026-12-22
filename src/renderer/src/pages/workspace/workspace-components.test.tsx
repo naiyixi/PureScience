@@ -163,7 +163,7 @@ describe('workspace page component boundaries', () => {
     expect(workspaceSources).not.toContain('text-text-400')
   })
 
-  it('defines the token used by mention popup shadows', () => {
+  it('uses the shared menu shadow for mention popups', () => {
     const mainCssSource = readFileSync(resolve(__dirname, '../../assets/main.css'), 'utf8')
     const mentionPopupSources = [
       resolve(__dirname, 'composer/SkillMentionPopup.tsx'),
@@ -172,8 +172,8 @@ describe('workspace page component boundaries', () => {
       .map((path) => readFileSync(path, 'utf8'))
       .join('\n')
 
-    expect(mentionPopupSources).toContain('var(--always-black)')
-    expect(mainCssSource).toContain('--always-black:')
+    expect(mentionPopupSources).toContain('shadow-menu')
+    expect(mainCssSource).toContain('--shadow-menu-value:')
   })
 
   it('registers the semantic chart tokens used by the response Usage breakdown', () => {
@@ -335,16 +335,16 @@ describe('conversation message scroller integration', () => {
     const workspaceMessageScrollerSource = readFileSync(workspaceMessageScrollerPath, 'utf8')
     const workspaceAgentLoadingRowSource = readFileSync(workspaceAgentLoadingRowPath, 'utf8')
 
-    expect(conversationPanelSource).toContain('bg-background')
+    expect(conversationPanelSource).toContain('bg-card')
     expect(conversationPanelSource).toContain('composerContentClassName')
     expect(conversationPanelSource).toContain('mx-auto w-full max-w-4xl')
     expect(conversationPanelSource).toContain(
       'px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:px-4 md:pb-2'
     )
     expect(conversationPanelSource).toContain('px-1 md:px-3')
-    expect(workspaceMessageScrollerSource).toContain('bg-bg-10')
+    expect(workspaceMessageScrollerSource).toContain('bg-card')
     expect(workspaceMessageScrollerSource).toContain('pb-[56px]')
-    expect(workspaceMessageScrollerSource).toContain('bg-gradient-to-b from-bg-10 to-bg-10/0')
+    expect(workspaceMessageScrollerSource).toContain('bg-gradient-to-b from-card to-card/0')
     expect(workspaceAgentLoadingRowSource).toContain(
       "cn(assistantMessageSurfaceClassName, 'px-0 py-2')"
     )

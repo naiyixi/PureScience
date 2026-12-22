@@ -1030,44 +1030,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'home.projectActions': 'Действия с проектом',
   'home.projectDescription': 'Описание',
   'home.projects': 'Проекты',
-  'home.casePlaza.capabilitySamples': 'Примеры возможностей',
-  'home.userCases.title': 'Пользовательские кейсы',
-  'home.userCases.subtitle': 'Кейсы, реально выполненные на этой машине — воспроизводимые первыми',
-  'home.userCases.empty': 'Пока ни у одного проекта нет сессии — начните её, и он появится здесь.',
-  'home.userCases.ranHere': 'Выполнено здесь',
-  'home.userCases.lastActive': 'последняя активность {when}',
-  'home.userCases.count': 'Кейсов: {count}',
-  'home.userCases.search': 'Поиск по имени, файлу или области',
-  'home.userCases.noneMatch': 'Ни один кейс не подходит под фильтр.',
-  'home.userCases.scannedNote':
-    'Показаны {shown} из {total} проектов, выполненных здесь, — начиная с самых богатых.',
-  'home.userCases.untitled': 'Кейс без названия',
-  'home.userCases.domain.all': 'Все области',
-  'home.userCases.domain.structure': 'Структура и докинг',
-  'home.userCases.domain.omics': 'Омика и одиночные клетки',
-  'home.userCases.domain.literature': 'Литература и воспроизведение',
-  'home.userCases.domain.clinical': 'Клиника и регуляторика',
-  'home.userCases.domain.general': 'Общее',
-  'home.userCases.standing.reproducible': 'Воспроизводимый',
-  'home.userCases.standing.conversationOnly': 'Только диалог',
-  'home.userCases.name.label': 'Название кейса',
-  'home.userCases.name.hint':
-    'Имя хранится в самом проекте, поэтому переживает другую машину или другой корень данных.',
-  'home.userCases.name.saved': 'Сохранено в проекте.',
-  'home.userCases.name.failed': 'Не сохранено: {reason}',
-  'home.userCases.summary.label': 'Одна строка',
-  'home.userCases.summary.hint':
-    'Показывается на карточке и здесь; пустое поле — только измерения.',
-  'home.userCases.readings': 'артефактов: {artifacts} · файлов: {files} · {size}',
-  'home.userCases.detail.newSession': 'Начать сеанс из этого кейса',
-  'home.userCases.detail.files': 'Файлы, которые передаёт этот кейс',
-  'home.userCases.detail.hint':
-    'Все перечисленные файлы лежат на этой машине. Открыв кейс, вы продолжите работу, которая их создала.',
-  'home.userCases.detail.noFiles':
-    'У этого кейса пока нет артефактов — достаточно одного хода, и записанные файлы появятся здесь.',
-  'home.userCases.detail.unavailable': 'Каталог файлов сейчас не читается.',
-  'home.userCases.detail.open': 'Открыть кейс',
-  'home.userCases.detail.close': 'Закрыть',
   'home.envAttentionOne': '{label}: требуется внимание',
   'home.envAttentionMany': 'Элементов окружения требуют внимания: {n}',
   'home.loadProjectsFailed': 'Не удалось загрузить проекты: {error}',
@@ -1084,60 +1046,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'home.sessionNoLongerAvailable': 'Эта сессия больше не доступна.',
   'home.sessions': 'Сессии',
   'home.sessionsPlaceholder': 'Запущенные вами сессии появятся здесь.',
-  'home.useCaseGallery': 'Галерея сценариев',
-  'home.useCaseGalleryIntro':
-    'Каждая карточка — реальный запуск на этой машине. Откройте её, чтобы увидеть измерения, исходные слова и способ повторить.',
-  'gallery.open': 'Открыть пример: {title}',
-  'gallery.readings': 'Измерено на этой машине',
-  'gallery.quotes': 'Дословно',
-  'gallery.verify': 'Как проверить',
-  'gallery.evidence': 'Файл доказательств',
-  'gallery.copyCommand': 'Копировать команду',
-  'gallery.copied': 'Скопировано',
-  'gallery.close': 'Закрыть',
-  'gallery.sample.external-mcp.title': 'Внешний MCP-клиент: чтение и одна запись через карточку',
-  'gallery.sample.external-mcp.claim':
-    'Четыре зарегистрированных чтения и одна запись через карточку: архивирование выполняется только после ответа карточки самого приложения, и каждый вызов оставляет строку аудита.',
-  'gallery.sample.external-mcp.judgment':
-    'Ожидается 2 passed; имена инструментов совпадают с реестром, отменённая карточка ничего не меняет, и каждая строка аудита делит идентификатор вызова с решением брокера.',
-  'gallery.sample.citation-discovery.title':
-    'Найти, кто цитирует работу, включая китайские источники',
-  'gallery.sample.citation-discovery.claim':
-    'Каждая строка несёт обоснование; решает страна издателя, а не язык журнала.',
-  'gallery.sample.citation-discovery.judgment':
-    'В выборке из 200 строк 194 находятся по стране издателя, а поле языка даёт только 2.',
-  'gallery.sample.session-package.title': 'Пакет, числа которого можно пересчитать после импорта',
-  'gallery.sample.session-package.claim':
-    'Десктоп, Web и CLI дают одинаковый дайджест payload, а вердикт импорта остаётся в записи, переживающей процесс.',
-  'gallery.sample.session-package.judgment':
-    'Три дайджеста payload должны совпадать; дайджесты пакета могут различаться, и единственная допустимая причина — время экспорта.',
-  'gallery.sample.long-session.title':
-    'Длинная сессия остаётся читаемой, и каждый ход сообщает свою стоимость',
-  'gallery.sample.long-session.claim':
-    'Завершённые ходы сворачиваются в строку-сводку, последний остаётся раскрытым, и строка несёт токены этого хода.',
-  'gallery.sample.long-session.judgment':
-    'Нажмите строку-сводку: последний ход сворачивается до нуля строк и снова раскрывается, а без отчёта о расходе строка так и пишет вместо нуля.',
-  'gallery.sample.docx-fidelity.title': 'Таблица DOCX рисует те линии, что объявлены в файле',
-  'gallery.sample.docx-fidelity.claim':
-    'Рамка и внутренняя сетка разделены, стиль таблицы разбирается, а таблица без правил не получает придуманной рамки.',
-  'gallery.sample.docx-fidelity.judgment':
-    'В реальном просмотре у одной ячейки рамка двойная зелёная, а внутренние края остаются тонкими серыми; если отключить согласование, эти внутренние края становятся зелёными, как рамка.',
-  'gallery.sample.package-readings.title': 'Вердикт импорта — это число, которое можно пересчитать',
-  'gallery.sample.package-readings.claim':
-    'Запись разделяет «выведено и сверено» и «всего лишь совпало с заявленным»: ноль никогда не выдаётся за измерение.',
-  'gallery.sample.package-readings.judgment':
-    'Ожидается usage match с turns 1 и toolCalls match с rows 0 плюс absent:no-tool-calls — ноль помечен, а не подразумевается.',
-  'gallery.sample.session-density.title': 'Четыре хода помещаются на один экран',
-  'gallery.sample.session-density.claim':
-    'Завершённые ходы сворачиваются в строку 24 px, поэтому транскрипт тратит место на ответ, а не на каркас.',
-  'gallery.sample.session-density.judgment':
-    'Ожидается perTurn 143 при транскрипте 572 px: около пяти ходов до прокрутки, и каждая свёрнутая строка — 24 px.',
-  'gallery.sample.import-authorization.title':
-    'Импорт с удалённой поверхности отклоняется до выполнения',
-  'gallery.sample.import-authorization.claim':
-    'Канал импорта только локальный: удалённый запрос получает 401 и оставляет решение о правах с указанием причины.',
-  'gallery.sample.import-authorization.judgment':
-    'Это проверка уровня маршрутов, а не сопряжённая удалённая сессия: она показывает, что путь отказа подключён, но это не полевой тест.',
   'home.someArtifactsMissing': 'Часть результатов артефактов может отсутствовать.',
   'home.unknownProject': 'Неизвестный проект',
   'home.unknownSession': 'Неизвестная сессия',
@@ -5450,89 +5358,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.toolReadingsNotCarried':
     'Пакет создан более ранней версией и не содержит записей о вызовах инструментов.',
   'settings.availableOnDiskUnreadable': 'Не удалось прочитать свободное место',
-  'home.userCases.bundle.exportAction': 'Экспортировать как пакет кейса',
-  'home.userCases.publish.open': 'Опубликовать на рынке кейсов',
-  'home.userCases.publish.idLabel':
-    'Идентификатор (задаёт имя файла; повторная публикация заменит этот кейс)',
-  'home.userCases.publish.nameLabel': 'Название кейса',
-  'home.userCases.publish.domainLabel': 'Область',
-  'home.userCases.publish.authorLabel': 'Автор',
-  'home.userCases.publish.licenseLabel': 'Лицензия',
-  'home.userCases.publish.summaryLabel': 'Краткое описание в одну строку',
-  'home.userCases.publish.identityHint':
-    'Идентификатор для кейса постоянный: повторная публикация заменяет запись, а не добавляет вторую.',
-  'home.userCases.publish.submit': 'Загрузить и опубликовать',
-  'home.userCases.publish.working': 'Загрузка…',
-  'home.userCases.publish.cancel': 'Отмена',
-  'home.userCases.publish.published':
-    'Опубликовано: файлов {count}, {size}, хеш {digest}… — на полке именно то, что упаковала эта машина.',
-  'home.userCases.publish.noCredential':
-    'На этой машине нет учётных данных GitHub. Выполните `gh auth login` в терминале и повторите.',
-  'home.userCases.publish.badId':
-    'В идентификаторе допустимы только строчные буквы, цифры и дефисы, не более 64 символов.',
-  'home.userCases.publish.missingMetadata':
-    'Название, область, описание, автор и лицензия обязательны: без них карточка ничего не сообщает.',
-  'home.userCases.publish.noFiles': 'В этом проекте нет файлов для публикации.',
-  'home.userCases.publish.indexUnreadable':
-    'Опубликованный индекс прочитать не удалось, поэтому он не перезаписан. Проверьте релиз перед повторной публикацией.',
-  'home.userCases.publish.indexUnreachable': 'Рынок кейсов недоступен.',
-  'home.userCases.publish.verifyFailed':
-    'Загрузка прошла, но при повторном чтении полки кейс не появился с вычисленным здесь хешем. Опубликованным он не считается.',
-  'home.userCases.publish.uploadFailed': 'GitHub отклонил загрузку.',
-  'home.userCases.publish.refused': 'Кейс не опубликован.',
-  'home.userCases.bundle.importAction': 'Импортировать пакет кейса',
-  'home.userCases.bundle.working': 'Обработка…',
-  'home.userCases.bundle.exported': 'Записано {count} файлов ({size}) в {directory}.',
-  'home.userCases.bundle.imported':
-    'Скопировано {count} файлов ({size}) из «{name}» в {directory}.',
-  'home.userCases.bundle.verified':
-    '«{name}» проверен: {count} файлов, {size}. Ничего не скопировано.',
-  'home.userCases.bundle.exportNoFiles': 'У этого кейса пока нет файлов для передачи.',
-  'home.userCases.bundle.exportUnreadable':
-    'Один файл не удалось разрешить, поэтому ничего не записано.',
-  'home.userCases.bundle.exportBadName':
-    'Два файла в этом кейсе претендуют на одно имя, поэтому ничего не записано.',
-  'home.userCases.bundle.exportSourceGone':
-    'Файл из списка отсутствует на диске, поэтому ничего не записано.',
-  'home.userCases.bundle.exportDestination': 'В эту папку не удалось записать.',
-  'home.userCases.bundle.importIncomplete':
-    'Этот пакет не сходится, поэтому ничего не скопировано.',
-  'home.userCases.bundle.importForeign': 'Эта папка не является пакетом кейса PureScience.',
-  'home.userCases.bundle.importSignatureInvalid':
-    'Подпись этого пакета не совпадает — манифест не тот документ, который подписал его автор.',
-  'home.userCases.bundle.importUnsigned':
-    'Этот пакет не подписан: файлы целы, но никто не ручается за их содержание.',
-  'home.userCases.bundle.importUnverifiedAction': 'Всё равно импортировать без проверки',
-  'home.userCases.bundle.signedBy': 'Подписано: {signer}',
-  'home.userCases.bundle.unverified': 'Импорт без проверки: пакет никем не подписан',
-  'home.userCases.bundle.importNotABundle': 'В этой папке нет manifest.json.',
-  'home.userCases.bundle.importUnreadable': 'Этот пакет не удалось прочитать.',
-  'home.userCases.bundle.missingFiles': 'Отсутствуют: {names}',
-  'home.userCases.bundle.mismatchedFiles': 'Изменены после упаковки: {names}',
-  'home.userCases.bundle.unexpectedFiles': 'Нет в манифесте: {names}',
-  'home.userCases.market.title': 'Рынок кейсов',
-  'home.userCases.market.subtitle':
-    'Кейсы, опубликованные как пакеты. Каждый архив закреплён в индексе по SHA-256 и перепроверяется после загрузки.',
-  'home.userCases.market.refresh': 'Обновить',
-  'home.userCases.market.search': 'Поиск по полке',
-  'home.userCases.market.loading': 'Чтение индекса…',
-  'home.userCases.market.empty': 'Пока ничего не опубликовано или ничего не совпало.',
-  'home.userCases.market.unreachable': 'Индекс недоступен.',
-  'home.userCases.market.badResponse': 'Индекс ответил ошибкой.',
-  'home.userCases.market.tooLarge': 'Этот индекс больше, чем может быть индекс.',
-  'home.userCases.market.badIndex': 'Этот документ не является индексом кейсов.',
-  'home.userCases.market.unavailable': 'В этой сборке нет канала рынка кейсов.',
-  'home.userCases.market.install': 'Установить',
-  'home.userCases.market.installing': 'Установка…',
-  'home.userCases.market.installed': 'Установлено {count} файлов в {directory}.',
-  'home.userCases.market.files': '{count} файлов',
-  'home.userCases.market.digestMismatch':
-    'Архив не совпадает с закреплённым дайджестом, поэтому ничего не распаковано.',
-  'home.userCases.market.incomplete': 'Пакет не сходится, поэтому ничего не установлено.',
-  'home.userCases.market.badEntry': 'Эта запись не является корректным кейсом.',
-  'home.userCases.market.installFailed': 'Этот кейс не удалось установить.',
-  'home.userCases.market.savedCopy':
-    'Показана копия, сохранённая {date}. Обновите, чтобы снова запросить индекс.',
   'jobDetail.leftOnRemoteReasonFileLimitIs': 'Больше предела загрузки {limit} МБ на файл',
   'jobDetail.leftOnRemoteReasonTotalLimitIs':
     'Превысит общий объём загрузки этой задачи ({limit} МБ)',

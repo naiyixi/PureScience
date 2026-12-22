@@ -2878,7 +2878,7 @@ const WorkspacePage = ({
   return (
     <main
       data-slot="workspace-shell"
-      className="h-[100dvh] overflow-hidden bg-bg-10 text-[13px] leading-normal text-text-000 md:h-screen md:p-[10px]"
+      className="h-[100dvh] overflow-hidden bg-bg-10 text-[13px] leading-normal text-text-000 md:h-screen"
     >
       <div
         className="relative flex h-full"

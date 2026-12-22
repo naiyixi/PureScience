@@ -158,7 +158,7 @@ const OnboardingWizard = (): React.JSX.Element => {
           href={APP.links.website}
           target="_blank"
           rel="noreferrer"
-          className="font-sans text-3xl font-semibold leading-none tracking-[-0.03em] text-foreground transition-colors duration-300 ease-out hover:text-text-100"
+          className="font-sans text-[22px] font-semibold leading-7 tracking-[-0.02em] text-foreground transition-colors duration-200 ease-out hover:text-text-100"
         >
           {APP.name}
         </a>
@@ -173,7 +173,7 @@ const OnboardingWizard = (): React.JSX.Element => {
             </p>
             <h1
               id="onboarding-introduction-title"
-              className="mt-3 font-sans text-[34px] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground"
+              className="mt-3 font-sans text-[28px] leading-[1.2] font-semibold tracking-[-0.02em] text-foreground"
             >
               {t('onboarding.welcome')}
             </h1>

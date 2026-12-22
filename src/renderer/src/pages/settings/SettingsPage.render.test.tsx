@@ -355,10 +355,10 @@ describe('SettingsPage layout', () => {
     // Remote access stays isolated and Archived is anchored at the navigation bottom.
     const nav = document.body.querySelector('nav[aria-label="Settings"]')
     expect(nav).not.toBeNull()
-    expect(nav?.className).toContain('bg-card/95')
+    expect(nav?.className).toContain('bg-rail-card-bg')
     expect(nav?.className).toContain('md:w-48')
     expect(nav?.className).toContain('w-[min(86vw,340px)]')
-    expect(nav?.nextElementSibling?.className).toContain('bg-card')
+    expect(nav?.nextElementSibling?.className).toContain('bg-background')
     expect(nav?.textContent).toContain('Capabilities')
     expect(nav?.textContent).toContain('Workspace')
     expect(nav?.textContent).toContain('Remote access')
@@ -1256,7 +1256,7 @@ describe('SettingsPage layout', () => {
     )
     expect(
       document.body.querySelector('[data-testid="remote-control-panel"]')?.className
-    ).toContain('space-y-8')
+    ).toContain('divide-y')
     expect(settingsSection('Remote browser access')?.lastElementChild?.className).toContain(
       'space-y-3'
     )

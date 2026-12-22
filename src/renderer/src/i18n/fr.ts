@@ -1059,46 +1059,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'home.projectActions': 'Actions du projet',
   'home.projectDescription': 'Description',
   'home.projects': 'Projets',
-  'home.casePlaza.capabilitySamples': 'Exemples de capacités',
-  'home.userCases.title': 'Cas utilisateurs',
-  'home.userCases.subtitle':
-    "Les cas réellement exécutés sur cette machine — les reproductibles d'abord",
-  'home.userCases.empty':
-    "Aucun projet n'a encore de session — lancez-en une et il apparaîtra ici.",
-  'home.userCases.ranHere': 'Exécuté ici',
-  'home.userCases.lastActive': 'dernière activité {when}',
-  'home.userCases.count': '{count} cas',
-  'home.userCases.search': 'Rechercher par nom, fichier ou domaine',
-  'home.userCases.noneMatch': 'Aucun cas ne correspond à ce filtre.',
-  'home.userCases.scannedNote':
-    "Affichage de {shown} projets sur {total} exécutés ici, les plus productifs d'abord.",
-  'home.userCases.untitled': 'Cas sans nom',
-  'home.userCases.domain.all': 'Tous les domaines',
-  'home.userCases.domain.structure': 'Structure et amarrage',
-  'home.userCases.domain.omics': 'Omique et cellule unique',
-  'home.userCases.domain.literature': 'Littérature et reproduction',
-  'home.userCases.domain.clinical': 'Clinique et réglementaire',
-  'home.userCases.domain.general': 'Général',
-  'home.userCases.standing.reproducible': 'Reproductible',
-  'home.userCases.standing.conversationOnly': 'Conversation seule',
-  'home.userCases.name.label': 'Nom du cas',
-  'home.userCases.name.hint':
-    'Le nom est stocké dans le projet lui-même : il survit à un autre poste ou à une autre racine de données.',
-  'home.userCases.name.saved': 'Enregistré dans le projet.',
-  'home.userCases.name.failed': 'Non enregistré : {reason}',
-  'home.userCases.summary.label': 'Une ligne',
-  'home.userCases.summary.hint':
-    "Affichée sur la carte et ici ; laissez vide pour n'afficher que les mesures.",
-  'home.userCases.readings': '{artifacts} artefacts · {files} fichiers · {size}',
-  'home.userCases.detail.newSession': 'Démarrer une session depuis ce cas',
-  'home.userCases.detail.files': 'Fichiers remis par ce cas',
-  'home.userCases.detail.hint':
-    'Chaque fichier listé ici se trouve sur cette machine. Ouvrir le cas reprend le travail qui les a produits.',
-  'home.userCases.detail.noFiles':
-    "Ce cas n'a pas encore d'artefacts — un tour suffit pour que les fichiers écrits apparaissent ici.",
-  'home.userCases.detail.unavailable': "Le catalogue de fichiers n'a pas pu être lu à l'instant.",
-  'home.userCases.detail.open': 'Ouvrir le cas',
-  'home.userCases.detail.close': 'Fermer',
   'home.envAttentionOne': '{label} nécessite votre attention',
   'home.envAttentionMany': '{n} éléments d’environnement nécessitent votre attention',
   'home.loadProjectsFailed': 'Impossible de charger les projets : {error}',
@@ -1115,63 +1075,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'home.sessionNoLongerAvailable': 'Cette session n’est plus disponible.',
   'home.sessions': 'Sessions',
   'home.sessionsPlaceholder': 'Les sessions que vous démarrez apparaîtront ici.',
-  'home.useCaseGallery': 'Galerie de cas d’usage',
-  'home.useCaseGalleryIntro':
-    'Chaque carte correspond à une exécution réelle sur cette machine. Ouvrez-la pour voir les mesures, les mots d’origine et la façon de la rejouer.',
-  'gallery.open': 'Ouvrir l’exemple : {title}',
-  'gallery.readings': 'Mesuré sur cette machine',
-  'gallery.quotes': 'Mots d’origine',
-  'gallery.verify': 'Comment vérifier',
-  'gallery.evidence': 'Fichier de preuve',
-  'gallery.copyCommand': 'Copier la commande',
-  'gallery.copied': 'Copié',
-  'gallery.close': 'Fermer',
-  'gallery.sample.external-mcp.title':
-    'Client MCP externe : lecture et une écriture soumise à la carte',
-  'gallery.sample.external-mcp.claim':
-    'Quatre lectures enregistrées et une écriture soumise à la carte : l’archivage n’a lieu qu’après la réponse de la carte de l’application, et chaque appel laisse une ligne d’audit.',
-  'gallery.sample.external-mcp.judgment':
-    'Attendez 2 passed ; les noms correspondent au registre, une carte annulée ne change rien et chaque ligne d’audit partage son identifiant d’appel avec la décision du broker.',
-  'gallery.sample.citation-discovery.title':
-    'Trouver qui cite un article, sources chinoises comprises',
-  'gallery.sample.citation-discovery.claim':
-    'Chaque ligne porte sa raison ; c’est le pays de l’éditeur, non la langue de la revue, qui décide.',
-  'gallery.sample.citation-discovery.judgment':
-    'Sur un échantillon de 200 lignes, 194 sont trouvées par le pays de l’éditeur et 2 seulement par le champ de langue.',
-  'gallery.sample.session-package.title': 'Un paquet dont les chiffres se recalculent après import',
-  'gallery.sample.session-package.claim':
-    'Le bureau, le Web et la CLI produisent la même empreinte de charge utile, et le verdict d’import reste dans un enregistrement qui survit au processus.',
-  'gallery.sample.session-package.judgment':
-    'Les trois empreintes de charge utile doivent être identiques ; celles du paquet peuvent différer, et la seule cause admise est l’horodatage d’export.',
-  'gallery.sample.long-session.title':
-    'Une longue session reste lisible, et chaque tour annonce son coût',
-  'gallery.sample.long-session.claim':
-    'Les tours terminés se replient en une ligne de résumé, le plus récent reste ouvert, et la ligne porte les jetons de ce tour.',
-  'gallery.sample.long-session.judgment':
-    'Cliquez la ligne de résumé : le tour le plus récent se replie à zéro ligne puis se rouvre, et sans usage remonté la ligne le dit au lieu d’afficher zéro.',
-  'gallery.sample.docx-fidelity.title':
-    'Un tableau DOCX dessine les règles déclarées par le fichier',
-  'gallery.sample.docx-fidelity.claim':
-    'Le cadre et la grille intérieure restent distincts, un style de tableau est résolu, et un tableau sans règles ne reçoit pas de bordure inventée.',
-  'gallery.sample.docx-fidelity.judgment':
-    'Dans l’aperçu réel, une cellule affiche un cadre vert double tandis que ses bords intérieurs restent gris et fins ; en désactivant la réconciliation, ces bords intérieurs prennent le vert du cadre.',
-  'gallery.sample.package-readings.title':
-    'Le verdict d’import est un nombre que l’on peut recalculer',
-  'gallery.sample.package-readings.claim':
-    'L’enregistrement sépare « dérivé et comparé » de « seulement déclaré et concordant » : un zéro n’est jamais présenté comme une mesure.',
-  'gallery.sample.package-readings.judgment':
-    'Attendez usage match avec turns 1, et toolCalls match avec rows 0 plus absent:no-tool-calls — le zéro est étiqueté, jamais supposé.',
-  'gallery.sample.session-density.title': 'Quatre tours tiennent sur un écran',
-  'gallery.sample.session-density.claim':
-    'Les tours terminés se replient en une ligne de 24 px, la transcription garde donc sa place pour la réponse plutôt que pour l’échafaudage.',
-  'gallery.sample.session-density.judgment':
-    'Attendez perTurn 143 pour une transcription de 572 px : environ cinq tours avant de faire défiler, et chaque ligne repliée mesure 24 px.',
-  'gallery.sample.import-authorization.title':
-    'Un import depuis une surface distante est refusé avant de s’exécuter',
-  'gallery.sample.import-authorization.claim':
-    'Le canal d’import est local uniquement : une requête distante reçoit 401 et laisse une décision de permission qui en donne le motif.',
-  'gallery.sample.import-authorization.judgment':
-    'C’est un contrôle de la couche routage, pas une session distante appairée — il montre que le refus est câblé, pas un essai sur le terrain.',
   'home.someArtifactsMissing': 'Certains résultats d’artefacts peuvent manquer.',
   'home.unknownProject': 'Projet inconnu',
   'home.unknownSession': 'Session inconnue',
@@ -5587,88 +5490,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.toolReadingsNotCarried':
     "Ce paquet a été écrit par une version antérieure et ne contient aucun relevé d'appels d'outils.",
   'settings.availableOnDiskUnreadable': 'Espace libre illisible',
-  'home.userCases.bundle.exportAction': 'Exporter comme lot de cas',
-  'home.userCases.publish.open': 'Publier sur le marché des cas',
-  'home.userCases.publish.idLabel':
-    'Identifiant (nomme le fichier ; republier le même remplace ce cas)',
-  'home.userCases.publish.nameLabel': 'Nom du cas',
-  'home.userCases.publish.domainLabel': 'Domaine',
-  'home.userCases.publish.authorLabel': 'Auteur',
-  'home.userCases.publish.licenseLabel': 'Licence du cas',
-  'home.userCases.publish.summaryLabel': 'Résumé en une ligne',
-  'home.userCases.publish.identityHint':
-    "L'identifiant est définitif pour ce cas : le republier remplace l'entrée au lieu d'en ajouter une seconde.",
-  'home.userCases.publish.submit': 'Téléverser et publier',
-  'home.userCases.publish.working': 'Téléversement…',
-  'home.userCases.publish.cancel': 'Annuler',
-  'home.userCases.publish.published':
-    "Publié : {count} fichiers, {size}, empreinte {digest}… — l'étagère montre exactement ce que cette machine a empaqueté.",
-  'home.userCases.publish.noCredential':
-    "Cette machine n'a pas d'identifiant GitHub. Lancez `gh auth login` dans un terminal, puis réessayez.",
-  'home.userCases.publish.badId':
-    "L'identifiant n'accepte que des minuscules, des chiffres et des traits d'union, 64 caractères au plus.",
-  'home.userCases.publish.missingMetadata':
-    'Nom, domaine, résumé, auteur et licence doivent tous être renseignés : sans eux, une fiche ne dit rien.',
-  'home.userCases.publish.noFiles': "Ce projet n'a aucun fichier à publier.",
-  'home.userCases.publish.indexUnreadable':
-    "L'index publié n'a pas pu être lu, donc rien n'a été écrit par-dessus. Vérifiez la version avant de republier.",
-  'home.userCases.publish.indexUnreachable': 'Le marché des cas est injoignable.',
-  'home.userCases.publish.verifyFailed':
-    "Le téléversement a abouti, mais la relecture de l'étagère ne montre pas ce cas avec l'empreinte calculée ici. Rien n'est annoncé comme publié.",
-  'home.userCases.publish.uploadFailed': 'GitHub a refusé le téléversement.',
-  'home.userCases.publish.refused': "Le cas n'a pas été publié.",
-  'home.userCases.bundle.importAction': 'Importer un lot de cas',
-  'home.userCases.bundle.working': 'Traitement…',
-  'home.userCases.bundle.exported': '{count} fichiers ({size}) écrits dans {directory}.',
-  'home.userCases.bundle.imported':
-    '{count} fichiers ({size}) de « {name} » copiés dans {directory}.',
-  'home.userCases.bundle.verified':
-    '« {name} » est vérifié : {count} fichiers, {size}. Rien n’a été copié.',
-  'home.userCases.bundle.exportNoFiles': 'Ce cas n’a pas encore de fichiers à transmettre.',
-  'home.userCases.bundle.exportUnreadable':
-    'Un fichier n’a pas pu être résolu, donc rien n’a été écrit.',
-  'home.userCases.bundle.exportBadName':
-    'Deux fichiers de ce cas veulent le même nom, donc rien n’a été écrit.',
-  'home.userCases.bundle.exportSourceGone':
-    'Un fichier listé manque sur le disque, donc rien n’a été écrit.',
-  'home.userCases.bundle.exportDestination': 'Impossible d’écrire dans ce dossier.',
-  'home.userCases.bundle.importIncomplete': 'Ce lot ne concorde pas, donc rien n’a été copié.',
-  'home.userCases.bundle.importForeign': 'Ce dossier n’est pas un lot de cas PureScience.',
-  'home.userCases.bundle.importSignatureInvalid':
-    'La signature de ce lot ne correspond pas — le manifeste n’est pas le document signé par son auteur.',
-  'home.userCases.bundle.importUnsigned':
-    'Ce lot n’est pas signé : les fichiers sont complets, mais personne ne garantit leur contenu.',
-  'home.userCases.bundle.importUnverifiedAction': 'Importer quand même sans vérification',
-  'home.userCases.bundle.signedBy': 'Signé par {signer}',
-  'home.userCases.bundle.unverified': 'Import non vérifié : personne n’a signé ce lot',
-  'home.userCases.bundle.importNotABundle': 'Aucun manifest.json dans ce dossier.',
-  'home.userCases.bundle.importUnreadable': 'Ce lot n’a pas pu être lu.',
-  'home.userCases.bundle.missingFiles': 'Manquants : {names}',
-  'home.userCases.bundle.mismatchedFiles': 'Modifiés depuis l’emballage : {names}',
-  'home.userCases.bundle.unexpectedFiles': 'Absents du manifeste : {names}',
-  'home.userCases.market.title': 'Marché des cas',
-  'home.userCases.market.subtitle':
-    'Des cas publiés sous forme de lots. Chaque archive est épinglée par SHA-256 dans l’index et revérifiée au téléchargement.',
-  'home.userCases.market.refresh': 'Recharger',
-  'home.userCases.market.search': 'Rechercher dans l’étagère',
-  'home.userCases.market.loading': 'Lecture de l’index…',
-  'home.userCases.market.empty': 'Rien de publié, ou rien ne correspond à cette recherche.',
-  'home.userCases.market.unreachable': 'L’index est injoignable.',
-  'home.userCases.market.badResponse': 'L’index a répondu par une erreur.',
-  'home.userCases.market.tooLarge': 'Cet index est plus gros qu’un index ne peut l’être.',
-  'home.userCases.market.badIndex': 'Ce document n’est pas un index de cas.',
-  'home.userCases.market.unavailable': 'Cette version n’a pas de canal marché des cas.',
-  'home.userCases.market.install': 'Installer',
-  'home.userCases.market.installing': 'Installation…',
-  'home.userCases.market.installed': '{count} fichiers installés dans {directory}.',
-  'home.userCases.market.files': '{count} fichiers',
-  'home.userCases.market.digestMismatch':
-    'L’archive ne correspond pas au condensat épinglé, donc rien n’a été décompressé.',
-  'home.userCases.market.incomplete': 'Le lot ne concorde pas, donc rien n’a été installé.',
-  'home.userCases.market.badEntry': 'Cette entrée n’est pas un cas valide.',
-  'home.userCases.market.installFailed': 'Ce cas n’a pas pu être installé.',
-  'home.userCases.market.savedCopy':
-    'Copie enregistrée le {date} affichée. Rechargez pour interroger l’index à nouveau.',
   'jobDetail.leftOnRemoteReasonFileLimitIs': 'Dépasse la limite de {limit} Mo par fichier',
   'jobDetail.leftOnRemoteReasonTotalLimitIs':
     'Ferait dépasser le total de téléchargement de cette tâche ({limit} Mo)',

@@ -5,14 +5,13 @@ import { Slot } from 'radix-ui'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 touch-manipulation items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none motion-reduce:transition-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 touch-manipulation items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none motion-reduce:transition-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          'bg-[linear-gradient(135deg,#6b82ff_0%,#4d6bfe_52%,#6273f6_100%)] text-primary-foreground shadow-[0_12px_30px_-12px_rgb(77_107_254/0.65),inset_0_1px_0_rgb(255_255_255/0.35)] hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-14px_rgb(77_107_254/0.72),inset_0_1px_0_rgb(255_255_255/0.42)] active:translate-y-0 active:scale-[0.985]',
+        default: 'bg-primary text-primary-foreground hover:bg-[#3f5cf0] active:bg-[#3651dd]',
         outline:
-          'border-border bg-card text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] hover:-translate-y-0.5 hover:border-border hover:bg-muted hover:text-foreground active:translate-y-0 active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground',
+          'border-border bg-card text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost:
@@ -30,8 +29,7 @@ const buttonVariants = cva(
         icon: 'size-9',
         'icon-xs':
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm':
-          'size-8 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
+        'icon-sm': 'size-8 rounded-lg in-data-[slot=button-group]:rounded-lg',
         'icon-lg': 'size-10'
       }
     },

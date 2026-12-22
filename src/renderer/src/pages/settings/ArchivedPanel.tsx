@@ -189,7 +189,7 @@ const ArchivedPanel = ({ view, onNavigate }: ArchivedPanelProps): React.JSX.Elem
   )
 
   return (
-    <div className="space-y-8 px-7 py-8">
+    <div data-slot="settings-panel" className="divide-y divide-border">
       {error ? (
         <p role="alert" className="text-sm text-danger-000">
           {error}

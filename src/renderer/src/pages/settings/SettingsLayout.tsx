@@ -19,14 +19,13 @@ type SettingsSectionProps = ComponentProps<'section'> & {
   contentClassName?: string
 }
 
-// Settings groups are translucent glass cards: one thing per card, generous padding, cool soft elevation.
+// Settings sections are rows of an inset grouped surface; the panel owns the card, rows own hairlines.
 const SettingsSection = ({
   title,
   titleId,
   icon,
   description,
   action,
-  separated = false,
   headerClassName,
   actionClassName,
   contentClassName,
@@ -36,11 +35,7 @@ const SettingsSection = ({
 }: SettingsSectionProps): React.JSX.Element => (
   <section
     data-slot="settings-section"
-    className={cn(
-      'rounded-2xl border border-border bg-card p-6 shadow-card backdrop-blur-2xl sm:p-7',
-      separated && 'border-t-0 pt-6',
-      className
-    )}
+    className={cn('bg-transparent px-5 py-[18px]', className)}
     {...props}
   >
     <div
@@ -91,7 +86,7 @@ const SettingsRow = ({
   <div
     data-slot="settings-row"
     className={cn(
-      'grid min-h-16 grid-cols-1 items-center gap-2.5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] sm:gap-8',
+      'grid min-h-11 grid-cols-1 items-center gap-2.5 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] sm:gap-6',
       className
     )}
     {...props}

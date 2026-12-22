@@ -1029,44 +1029,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'home.projectActions': 'プロジェクト操作',
   'home.projectDescription': '説明',
   'home.projects': 'プロジェクト',
-  'home.casePlaza.capabilitySamples': '機能サンプル',
-  'home.userCases.title': 'ユーザーケース',
-  'home.userCases.subtitle': 'このマシンで実際に走ったケース — 再現できるものを先に',
-  'home.userCases.empty':
-    'まだセッションを実行したプロジェクトがありません — 開始するとここに現れます。',
-  'home.userCases.ranHere': 'このマシンで実行',
-  'home.userCases.lastActive': '最終 {when}',
-  'home.userCases.count': '{count} 件のケース',
-  'home.userCases.search': '名前・ファイル・分野で検索',
-  'home.userCases.noneMatch': '条件に合うケースがありません。',
-  'home.userCases.scannedNote':
-    '実行済み {total} 件のうち、成果物が多い順に {shown} 件を表示しています。',
-  'home.userCases.untitled': '名称未設定のケース',
-  'home.userCases.domain.all': 'すべての分野',
-  'home.userCases.domain.structure': '構造・ドッキング',
-  'home.userCases.domain.omics': 'オミクス・単一細胞',
-  'home.userCases.domain.literature': '文献・再現',
-  'home.userCases.domain.clinical': '臨床・規制',
-  'home.userCases.domain.general': '一般',
-  'home.userCases.standing.reproducible': '再現可能',
-  'home.userCases.standing.conversationOnly': '会話のみ',
-  'home.userCases.name.label': 'ケース名',
-  'home.userCases.name.hint':
-    '名前はプロジェクト自体に保存されるため、別のマシンやデータルートでも残ります。',
-  'home.userCases.name.saved': 'プロジェクトに保存しました。',
-  'home.userCases.name.failed': '保存できませんでした：{reason}',
-  'home.userCases.summary.label': 'ひとこと',
-  'home.userCases.summary.hint': 'カードとここに表示されます。空欄なら計測値のみ表示します。',
-  'home.userCases.readings': '{artifacts} 成果物 · {files} ファイル · {size}',
-  'home.userCases.detail.newSession': 'このケースから新しいセッションを開始',
-  'home.userCases.detail.files': 'このケースが引き渡すファイル',
-  'home.userCases.detail.hint':
-    'ここに並ぶファイルはすべてこのマシン上にあります。ケースを開けば、それらを生んだ作業を再開できます。',
-  'home.userCases.detail.noFiles':
-    'このケースにはまだ成果物がありません — 1 ターン実行すると、書き出したファイルがここに現れます。',
-  'home.userCases.detail.unavailable': 'ファイル目録を今は読めませんでした。',
-  'home.userCases.detail.open': 'ケースを開く',
-  'home.userCases.detail.close': '閉じる',
   'home.envAttentionOne': '{label} への対処が必要です',
   'home.envAttentionMany': '環境の問題が {n} 件あります',
   'home.loadProjectsFailed': 'プロジェクトを読み込めませんでした：{error}',
@@ -1083,58 +1045,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'home.sessionNoLongerAvailable': 'このセッションはもう利用できません。',
   'home.sessions': 'セッション',
   'home.sessionsPlaceholder': '開始したセッションがここに表示されます。',
-  'home.useCaseGallery': 'ユースケースギャラリー',
-  'home.useCaseGalleryIntro':
-    '各カードはこのマシンで実際に実行した記録です。開くと測定値・原文・再実行の手順が表示されます。',
-  'gallery.open': 'サンプルを開く: {title}',
-  'gallery.readings': '実機での測定値',
-  'gallery.quotes': '原文のまま',
-  'gallery.verify': '検証方法',
-  'gallery.evidence': '証拠ファイル',
-  'gallery.copyCommand': 'コマンドをコピー',
-  'gallery.copied': 'コピーしました',
-  'gallery.close': '閉じる',
-  'gallery.sample.external-mcp.title':
-    '外部 MCP クライアント：読み取りと、承認カード越しの書き込み1件',
-  'gallery.sample.external-mcp.claim':
-    '登録済みの読み取り4つと、承認カード越しの書き込み1つ。アーカイブはアプリ自身のカードへの回答後にだけ実行され、呼び出しごとに監査行が1行残ります。',
-  'gallery.sample.external-mcp.judgment':
-    '2 passed になるはずです。ツール名は登録表と一致し、カードを取り消した場合は何も変わらず、監査行は呼び出し id をブローカーの判定と共有します。',
-  'gallery.sample.citation-discovery.title': '誰が引用しているかを探す（中国語圏の出典も）',
-  'gallery.sample.citation-discovery.claim':
-    '各行に理由が付き、判定は出版元の国であって誌の言語ではありません。',
-  'gallery.sample.citation-discovery.judgment':
-    '200 行の標本では 194 行が出版元の国で当たり、言語フィールドでは 2 行だけです。',
-  'gallery.sample.session-package.title': '取り込み後に数字を再計算できるパッケージ',
-  'gallery.sample.session-package.claim':
-    'デスクトップ・Web・CLI が同じ payload ダイジェストを出し、取り込みの判定はプロセスを超えて残る記録に入ります。',
-  'gallery.sample.session-package.judgment':
-    '3つの payload ダイジェストは一致する必要があります。パッケージ全体は異なってよく、許される理由はエクスポート時刻だけです。',
-  'gallery.sample.long-session.title': '長いセッションでも読め、各ターンが消費量を語る',
-  'gallery.sample.long-session.claim':
-    '終わったターンは要約行に畳まれ、最新は開いたままです。要約行にはそのターンのトークン数が入ります。',
-  'gallery.sample.long-session.judgment':
-    '要約行をクリックすると最新ターンが 0 行に畳まれ、再度開きます。使用量の報告が無い場合は 0 ではなく「未記録」と表示します。',
-  'gallery.sample.docx-fidelity.title': 'DOCX の表はファイルに書かれた罫線どおりに描く',
-  'gallery.sample.docx-fidelity.claim':
-    '外枠と内側の罫線を分け、表スタイルも解決します。規則の無い表に枠を勝手に足しません。',
-  'gallery.sample.docx-fidelity.judgment':
-    '実際のプレビューでは、あるセルの外枠は緑の二重線、内側の辺は細い灰色のままです。調整を切ると、その内側の辺が外枠と同じ緑になります。',
-  'gallery.sample.package-readings.title': 'インポートの判定は再計算できる数値です',
-  'gallery.sample.package-readings.claim':
-    '記録は「導出して比較した」と「宣言が一致しただけ」を分けます。0 を測定値として出すことはありません。',
-  'gallery.sample.package-readings.judgment':
-    'usage match（turns 1）と toolCalls match（rows 0）に absent:no-tool-calls が付くことを期待します。0 はラベル付きで、推測ではありません。',
-  'gallery.sample.session-density.title': '4 ターンが 1 画面に収まります',
-  'gallery.sample.session-density.claim':
-    '終わったターンは 24px の 1 行に畳まれ、記録は足場ではなく答えに場所を使えます。',
-  'gallery.sample.session-density.judgment':
-    '572px の記録で perTurn 143 を期待します。スクロール前に約 5 ターン、畳んだ行はどれも 24px です。',
-  'gallery.sample.import-authorization.title': 'リモート面からのインポートは実行前に拒否されます',
-  'gallery.sample.import-authorization.claim':
-    'インポート経路はローカル専用です。リモート要求は 401 を受け取り、理由を記した権限判断を残します。',
-  'gallery.sample.import-authorization.judgment':
-    'これはルート層の検査で、実際にペアリングしたリモートセッションではありません。拒否経路が配線済みであることを示すもので、現場試験ではありません。',
   'home.someArtifactsMissing': '一部の成果物の結果が欠落している可能性があります。',
   'home.unknownProject': '不明なプロジェクト',
   'home.unknownSession': '不明なセッション',
@@ -5422,92 +5332,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.toolReadingsNotCarried':
     'このパッケージは古い版で書き出されたため、ツール呼び出しの記録を含みません。',
   'settings.availableOnDiskUnreadable': '空き容量を取得できません',
-  'home.userCases.bundle.exportAction': 'ケースバンドルとして書き出す',
-  'home.userCases.publish.open': 'ケースマーケットに公開',
-  'home.userCases.publish.idLabel':
-    '識別子（ファイル名になります。同じ識別子で再公開すると置き換わります）',
-  'home.userCases.publish.nameLabel': 'ケース名',
-  'home.userCases.publish.domainLabel': '領域',
-  'home.userCases.publish.authorLabel': '作者',
-  'home.userCases.publish.licenseLabel': 'ライセンス',
-  'home.userCases.publish.summaryLabel': '一行の要約',
-  'home.userCases.publish.identityHint':
-    '識別子はこのケースで固定です。同じ識別子で再公開すると、新しい項目を増やさず既存の項目を置き換えます。',
-  'home.userCases.publish.submit': 'アップロードして公開',
-  'home.userCases.publish.working': 'アップロード中…',
-  'home.userCases.publish.cancel': 'キャンセル',
-  'home.userCases.publish.published':
-    '公開しました：{count} ファイル、{size}、ダイジェスト {digest}…——棚に並ぶのは、このマシンが梱包したそのものです。',
-  'home.userCases.publish.noCredential':
-    'このマシンには GitHub の資格情報がありません。ターミナルで `gh auth login` を実行してから再試行してください。',
-  'home.userCases.publish.badId':
-    '識別子に使えるのは小文字・数字・ハイフンだけで、64 文字までです。',
-  'home.userCases.publish.missingMetadata':
-    '名前・領域・要約・作者・ライセンスはすべて必要です。欠けるとカードは何も語りません。',
-  'home.userCases.publish.noFiles': 'このプロジェクトには公開できるファイルがありません。',
-  'home.userCases.publish.indexUnreadable':
-    '公開済みの索引を読めなかったため、上書きしていません。再公開の前にリリースを確認してください。',
-  'home.userCases.publish.indexUnreachable': 'ケースマーケットに接続できませんでした。',
-  'home.userCases.publish.verifyFailed':
-    'アップロードは完了しましたが、棚を読み直しても、ここで計算したダイジェストを持つ項目が見つかりませんでした。公開済みとは扱いません。',
-  'home.userCases.publish.uploadFailed': 'GitHub がアップロードを拒否しました。',
-  'home.userCases.publish.refused': 'このケースは公開されていません。',
-  'home.userCases.bundle.importAction': 'ケースバンドルを読み込む',
-  'home.userCases.bundle.working': '処理中…',
-  'home.userCases.bundle.exported':
-    '{count} 個のファイル（{size}）を {directory} に書き出しました。',
-  'home.userCases.bundle.imported':
-    '「{name}」の {count} 個のファイル（{size}）を {directory} にコピーしました。',
-  'home.userCases.bundle.verified':
-    '「{name}」は検証済みです：{count} 個のファイル、{size}。コピーはしていません。',
-  'home.userCases.bundle.exportNoFiles': 'このケースにはまだ渡せるファイルがありません。',
-  'home.userCases.bundle.exportUnreadable':
-    'ファイルを解決できなかったため、1 バイトも書き出していません。',
-  'home.userCases.bundle.exportBadName':
-    'このケースに同名のファイルが 2 つあるため、1 バイトも書き出していません。',
-  'home.userCases.bundle.exportSourceGone':
-    'ケースに載っているファイルがディスク上に見つからないため、1 バイトも書き出していません。',
-  'home.userCases.bundle.exportDestination': 'そのフォルダーには書き込めませんでした。',
-  'home.userCases.bundle.importIncomplete':
-    'このバンドルは内容が一致しないため、何もコピーしていません。',
-  'home.userCases.bundle.importForeign':
-    'このフォルダーは PureScience のケースバンドルではありません。',
-  'home.userCases.bundle.importSignatureInvalid':
-    'このバンドルの署名が一致しません — manifest は署名者が署名した文書ではありません。',
-  'home.userCases.bundle.importUnsigned':
-    'このバンドルは署名されていません。ファイルは揃っていますが、その内容を保証する人がいません。',
-  'home.userCases.bundle.importUnverifiedAction': '未検証のままインポートする',
-  'home.userCases.bundle.signedBy': '{signer} による署名',
-  'home.userCases.bundle.unverified': '未検証のインポート：このバンドルに署名者はありません',
-  'home.userCases.bundle.importNotABundle': 'そのフォルダーに manifest.json がありません。',
-  'home.userCases.bundle.importUnreadable': 'そのバンドルは読めませんでした。',
-  'home.userCases.bundle.missingFiles': '欠落：{names}',
-  'home.userCases.bundle.mismatchedFiles': 'パック後に変更：{names}',
-  'home.userCases.bundle.unexpectedFiles': 'マニフェストにない：{names}',
-  'home.userCases.market.title': 'ケースマーケット',
-  'home.userCases.market.subtitle':
-    'ケースバンドルとして公開されたケース。各アーカイブは索引で SHA-256 に固定され、ダウンロード後に再検証されます。',
-  'home.userCases.market.refresh': '再読み込み',
-  'home.userCases.market.search': '棚を検索',
-  'home.userCases.market.loading': '索引を読んでいます…',
-  'home.userCases.market.empty': 'まだ公開されたものがないか、この検索に一致しません。',
-  'home.userCases.market.unreachable': '索引に到達できませんでした。',
-  'home.userCases.market.badResponse': '索引がエラーを返しました。',
-  'home.userCases.market.tooLarge': 'この索引は索引としては大きすぎます。',
-  'home.userCases.market.badIndex': 'この文書はケース索引ではありません。',
-  'home.userCases.market.unavailable': 'このビルドにはケースマーケットの経路がありません。',
-  'home.userCases.market.install': 'インストール',
-  'home.userCases.market.installing': 'インストール中…',
-  'home.userCases.market.installed': '{count} 個のファイルを {directory} にインストールしました。',
-  'home.userCases.market.files': '{count} 個のファイル',
-  'home.userCases.market.digestMismatch':
-    'アーカイブが索引のダイジェストと一致しないため、展開していません。',
-  'home.userCases.market.incomplete':
-    'バンドル内のファイルが一致しないため、インストールしていません。',
-  'home.userCases.market.badEntry': 'この項目は有効なケースではありません。',
-  'home.userCases.market.installFailed': 'このケースはインストールできませんでした。',
-  'home.userCases.market.savedCopy':
-    '{date} に保存されたコピーを表示しています。再読み込みで索引に問い合わせ直せます。',
   'jobDetail.leftOnRemoteReasonFileLimitIs':
     '1 ファイルあたり {limit} MB のダウンロード上限を超えています',
   'jobDetail.leftOnRemoteReasonTotalLimitIs': 'このジョブのダウンロード総量 {limit} MB を超えます',

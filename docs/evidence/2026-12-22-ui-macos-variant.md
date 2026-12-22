@@ -1,6 +1,6 @@
 # macOS 原生候选皮肤（对比稿）— 2026-12-22
 
-分支：`ui-macos-variant`。默认毛玻璃版不改；候选只通过 `html.ui-macos` 作用域 CSS 生效，供并排对比与拍板。
+分支：`ui-macos-variant`（已拍板选 B，合并回 main；采用记录见 `docs/evidence/2026-12-22-ui-macos-native-adopted.md`）。候选最初只通过 `html.ui-macos` 作用域 CSS 生效，供并排对比与拍板。
 
 ## 按五条落实
 

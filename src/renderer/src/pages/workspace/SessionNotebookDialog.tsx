@@ -269,7 +269,7 @@ const SessionNotebookContent = ({
                     'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors',
                     effectiveActiveKind === kind
                       ? 'bg-card text-foreground'
-                      : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'
+                      : 'text-muted-foreground hover:bg-card hover:text-foreground'
                   )}
                 >
                   <span>{kernelKindLabel(kind)}</span>

@@ -242,7 +242,7 @@ export const ArtifactMentionPopup = ({
   }
 
   return (
-    <div className="absolute bottom-full left-0 mb-1 z-50 bg-bg-000 border-0.5 border-border-200 rounded-xl shadow-[0_4px_16px_hsl(var(--always-black)/10%)] p-1.5 min-w-[320px] max-w-[440px] max-h-[min(45vh,18rem)] overflow-hidden">
+    <div className="absolute bottom-full left-0 z-50 mb-1 max-h-[min(45vh,18rem)] min-w-[320px] max-w-[440px] overflow-hidden rounded-lg border border-border bg-popover p-1.5 shadow-menu">
       {matches.length === 0 ? (
         <div className="px-2 py-1.5 text-sm text-text-300">
           {loadState === 'loading'

@@ -76,17 +76,17 @@ const getSessionPreview = (session: ChatSession): string => {
 }
 
 const sectionHeadingClassName =
-  'mb-5 flex items-center gap-2.5 text-[19px] font-semibold leading-7 tracking-[-0.02em] text-[#334455]'
+  'mb-2.5 flex items-center gap-2 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-foreground'
 
 const listCardClassName =
-  'flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-3 shadow-card backdrop-blur-2xl sm:p-4'
+  'flex flex-col gap-1 rounded-2xl border border-border bg-card p-2 shadow-card'
 
 // A tall project/session list scrolls inside its card instead of pushing content off an unscrollable
 // page: the app shell fixes the viewport, so overflow must live on the list itself.
 const scrollableListClassName = 'max-h-[55vh] overflow-y-auto overscroll-contain'
 
 const rowClassName =
-  'group flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-sm leading-relaxed transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-bg-200/70 sm:px-5'
+  'group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm leading-relaxed transition-colors duration-200 ease-out hover:bg-surface-control-hover'
 
 const rowActionClassName =
   'shrink-0 rounded p-0.5 text-text-300 opacity-100 transition-[opacity,color,background-color] duration-150 ease-out hover:bg-bg-400 hover:text-text-000 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100'
@@ -390,14 +390,14 @@ const HomePage = ({
 
   return (
     <main className="h-svh overflow-y-auto overscroll-contain bg-background text-foreground">
-      <div className="mx-auto max-w-[1180px] px-6 py-10 pb-20 sm:px-12 sm:py-16 sm:pb-28">
+      <div className="mx-auto max-w-[980px] px-6 py-9 pb-14 sm:px-8 sm:py-9 sm:pb-14">
         <header className="flex items-start justify-between gap-3">
           <div>
             <a
               href={APP.links.website}
               target="_blank"
               rel="noreferrer"
-              className="font-sans text-[38px] font-semibold leading-none tracking-[-0.045em] text-[#334455] transition-colors duration-300 ease-out hover:text-text-100 sm:text-[46px]"
+              className="font-sans text-[22px] font-semibold leading-7 tracking-[-0.02em] text-foreground transition-colors duration-200 ease-out hover:text-text-100"
             >
               {APP.name}
             </a>
@@ -473,7 +473,7 @@ const HomePage = ({
           </div>
         </header>
 
-        <div className="relative mt-12 grid grid-cols-1 gap-12 sm:mt-16 sm:gap-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-8">
+        <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section
             className="relative z-10 min-w-0 lg:-mr-1 lg:translate-x-0"
             aria-label={t('home.projects')}
@@ -546,7 +546,7 @@ const HomePage = ({
               // The list arrives one IPC round-trip after the first paint. Without this branch the
               // first frame shows the empty state, so a user with projects is told they have none.
               <div
-                className="rounded-2xl border border-dashed border-border bg-card/50 px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
+                className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
                 data-testid="home-projects-loading"
               >
                 {t('home.loadingProjects')}

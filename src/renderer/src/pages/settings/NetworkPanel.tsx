@@ -176,7 +176,7 @@ const NetworkPanel = ({ view, onNavigate }: NetworkPanelProps): React.JSX.Elemen
       : Wifi
 
   return (
-    <div className="space-y-8 px-7 py-8">
+    <div data-slot="settings-panel" className="divide-y divide-border">
       {!isConfiguring ? (
         <section aria-label={t('settings.networkStatus')}>
           <h3 className="mb-1 text-sm font-semibold text-foreground">

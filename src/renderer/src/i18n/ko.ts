@@ -1016,43 +1016,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'home.projectActions': '프로젝트 작업',
   'home.projectDescription': '설명',
   'home.projects': '프로젝트',
-  'home.casePlaza.capabilitySamples': '기능 예시',
-  'home.userCases.title': '사용자 사례',
-  'home.userCases.subtitle': '이 컴퓨터에서 실제로 실행된 사례 — 재현 가능한 것부터',
-  'home.userCases.empty': '아직 세션을 실행한 프로젝트가 없습니다 — 시작하면 여기에 나타납니다.',
-  'home.userCases.ranHere': '이 컴퓨터에서 실행됨',
-  'home.userCases.lastActive': '최근 {when}',
-  'home.userCases.count': '사례 {count}건',
-  'home.userCases.search': '이름·파일·분야로 검색',
-  'home.userCases.noneMatch': '조건에 맞는 사례가 없습니다.',
-  'home.userCases.scannedNote':
-    '실행된 프로젝트 {total}건 중 산출물이 많은 순으로 {shown}건을 표시합니다.',
-  'home.userCases.untitled': '이름 없는 사례',
-  'home.userCases.domain.all': '전체 분야',
-  'home.userCases.domain.structure': '구조·도킹',
-  'home.userCases.domain.omics': '오믹스·단일세포',
-  'home.userCases.domain.literature': '문헌·재현',
-  'home.userCases.domain.clinical': '임상·규제',
-  'home.userCases.domain.general': '일반',
-  'home.userCases.standing.reproducible': '재현 가능',
-  'home.userCases.standing.conversationOnly': '대화만',
-  'home.userCases.name.label': '사례 이름',
-  'home.userCases.name.hint':
-    '이름은 프로젝트 자체에 저장되므로 다른 컴퓨터나 다른 데이터 루트에서도 남습니다.',
-  'home.userCases.name.saved': '프로젝트에 저장했습니다.',
-  'home.userCases.name.failed': '저장하지 못했습니다: {reason}',
-  'home.userCases.summary.label': '한 줄 소개',
-  'home.userCases.summary.hint': '카드와 여기에 표시됩니다. 비워 두면 측정값만 보입니다.',
-  'home.userCases.readings': '산출물 {artifacts} · 파일 {files} · {size}',
-  'home.userCases.detail.newSession': '이 사례에서 새 세션 시작',
-  'home.userCases.detail.files': '이 사례가 넘겨주는 파일',
-  'home.userCases.detail.hint':
-    '여기 나열된 파일은 모두 이 컴퓨터에 있습니다. 사례를 열면 그 파일을 만든 작업을 이어서 실행할 수 있습니다.',
-  'home.userCases.detail.noFiles':
-    '이 사례에는 아직 산출물이 없습니다 — 한 턴을 실행하면 작성된 파일이 여기에 나타납니다.',
-  'home.userCases.detail.unavailable': '방금 파일 목록을 읽지 못했습니다.',
-  'home.userCases.detail.open': '사례 열기',
-  'home.userCases.detail.close': '닫기',
   'home.envAttentionOne': '{label} 처리가 필요합니다',
   'home.envAttentionMany': '환경 문제 {n}개가 처리 필요합니다',
   'home.loadProjectsFailed': '프로젝트를 불러오지 못했습니다: {error}',
@@ -1069,57 +1032,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'home.sessionNoLongerAvailable': '이 세션은 더 이상 사용할 수 없습니다.',
   'home.sessions': '세션',
   'home.sessionsPlaceholder': '시작한 세션이 여기에 표시됩니다.',
-  'home.useCaseGallery': '사용 사례 갤러리',
-  'home.useCaseGalleryIntro':
-    '각 카드는 이 컴퓨터에서 실제로 실행한 기록입니다. 열면 측정값, 원문, 다시 실행하는 방법이 표시됩니다.',
-  'gallery.open': '샘플 열기: {title}',
-  'gallery.readings': '실측값',
-  'gallery.quotes': '원문 그대로',
-  'gallery.verify': '검증 방법',
-  'gallery.evidence': '증거 파일',
-  'gallery.copyCommand': '명령 복사',
-  'gallery.copied': '복사됨',
-  'gallery.close': '닫기',
-  'gallery.sample.external-mcp.title': '외부 MCP 클라이언트: 읽기와 승인 카드를 거치는 쓰기 1건',
-  'gallery.sample.external-mcp.claim':
-    '등록된 읽기 4개와 승인 카드를 거치는 쓰기 1개. 보관은 앱 자체의 카드 응답 이후에만 실행되고, 호출마다 감사 줄이 한 줄 남습니다.',
-  'gallery.sample.external-mcp.judgment':
-    '2 passed가 나와야 합니다. 도구 이름이 등록부와 일치하고, 카드를 취소하면 아무것도 바뀌지 않으며, 감사 줄은 호출 id를 브로커의 판정과 공유합니다.',
-  'gallery.sample.citation-discovery.title': '누가 인용했는지 찾기(중국어 출처 포함)',
-  'gallery.sample.citation-discovery.claim':
-    '각 행에 근거가 붙고, 판단 기준은 출판사의 국가이지 저널 언어가 아닙니다.',
-  'gallery.sample.citation-discovery.judgment':
-    '200행 표본에서 194행이 출판사 국가로 잡히고 언어 필드로는 2행만 잡힙니다.',
-  'gallery.sample.session-package.title': '가져온 뒤 숫자를 다시 계산할 수 있는 패키지',
-  'gallery.sample.session-package.claim':
-    '데스크톱, 웹, CLI가 같은 payload 다이제스트를 내고 가져오기 판정은 프로세스가 끝나도 남는 기록에 남습니다.',
-  'gallery.sample.session-package.judgment':
-    '세 payload 다이제스트는 같아야 합니다. 패키지 전체는 달라도 되며 허용되는 이유는 내보내기 시각뿐입니다.',
-  'gallery.sample.long-session.title': '긴 세션도 읽을 수 있고 각 턴이 비용을 말합니다',
-  'gallery.sample.long-session.claim':
-    '끝난 턴은 요약 줄로 접히고 최신 턴은 열린 채로 남으며, 요약 줄에 그 턴의 토큰 수가 표시됩니다.',
-  'gallery.sample.long-session.judgment':
-    '요약 줄을 클릭하면 최신 턴이 0행으로 접히고 다시 열립니다. 사용량 보고가 없으면 0 대신 기록되지 않음으로 표시합니다.',
-  'gallery.sample.docx-fidelity.title': 'DOCX 표는 파일이 선언한 규칙대로 그립니다',
-  'gallery.sample.docx-fidelity.claim':
-    '바깥 테두리와 안쪽 격자를 분리하고 표 스타일을 해석하며, 규칙이 없는 표에 테두리를 임의로 더하지 않습니다.',
-  'gallery.sample.docx-fidelity.judgment':
-    '실제 미리보기에서 한 셀의 바깥 테두리는 녹색 이중선이고 안쪽 변은 가는 회색으로 남습니다. 조정을 끄면 그 안쪽 변이 바깥 테두리의 녹색이 됩니다.',
-  'gallery.sample.package-readings.title': '가져오기 판정은 다시 계산할 수 있는 숫자입니다',
-  'gallery.sample.package-readings.claim':
-    '기록은 ‘파생해 비교함’과 ‘선언만 일치함’을 구분합니다. 0을 측정값으로 제시하지 않습니다.',
-  'gallery.sample.package-readings.judgment':
-    'usage match(turns 1)와 toolCalls match(rows 0)에 absent:no-tool-calls가 붙기를 기대합니다. 0은 표시된 값이며 추정이 아닙니다.',
-  'gallery.sample.session-density.title': '한 화면에 네 턴이 들어갑니다',
-  'gallery.sample.session-density.claim':
-    '끝난 턴은 24px 한 줄로 접혀, 기록이 골격이 아니라 답에 공간을 씁니다.',
-  'gallery.sample.session-density.judgment':
-    '572px 기록에서 perTurn 143을 기대합니다. 스크롤 전 약 다섯 턴이고, 접힌 줄은 모두 24px입니다.',
-  'gallery.sample.import-authorization.title': '원격 면에서의 가져오기는 실행 전에 거부됩니다',
-  'gallery.sample.import-authorization.claim':
-    '가져오기 경로는 로컬 전용입니다. 원격 요청은 401을 받고 이유를 적은 권한 결정을 남깁니다.',
-  'gallery.sample.import-authorization.judgment':
-    '이것은 라우트 계층 검사이며 실제로 페어링된 원격 세션이 아닙니다. 거부 경로가 연결되었음을 보여줄 뿐, 현장 시험은 아닙니다.',
   'home.someArtifactsMissing': '일부 산출물 결과가 누락되었을 수 있습니다.',
   'home.unknownProject': '알 수 없는 프로젝트',
   'home.unknownSession': '알 수 없는 세션',
@@ -5332,88 +5244,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.toolReadingsNotCarried':
     '이 패키지는 이전 버전에서 내보내져 도구 호출 기록을 포함하지 않습니다.',
   'settings.availableOnDiskUnreadable': '여유 공간을 확인할 수 없습니다',
-  'home.userCases.bundle.exportAction': '사례 번들로 내보내기',
-  'home.userCases.publish.open': '사례 마켓에 게시',
-  'home.userCases.publish.idLabel':
-    '식별자(파일 이름이 되며, 같은 식별자로 다시 게시하면 이 사례가 교체됩니다)',
-  'home.userCases.publish.nameLabel': '사례 이름',
-  'home.userCases.publish.domainLabel': '분야',
-  'home.userCases.publish.authorLabel': '작성자',
-  'home.userCases.publish.licenseLabel': '라이선스',
-  'home.userCases.publish.summaryLabel': '한 줄 요약',
-  'home.userCases.publish.identityHint':
-    '식별자는 이 사례에서 고정입니다. 같은 식별자로 다시 게시하면 새 항목이 아니라 기존 항목을 교체합니다.',
-  'home.userCases.publish.submit': '업로드하고 게시',
-  'home.userCases.publish.working': '업로드 중…',
-  'home.userCases.publish.cancel': '취소',
-  'home.userCases.publish.published':
-    '게시했습니다: 파일 {count}개, {size}, 다이제스트 {digest}… — 진열대에 보이는 것은 이 컴퓨터가 만든 그대로입니다.',
-  'home.userCases.publish.noCredential':
-    '이 컴퓨터에는 GitHub 자격 증명이 없습니다. 터미널에서 `gh auth login`을 실행한 뒤 다시 시도하세요.',
-  'home.userCases.publish.badId': '식별자는 소문자, 숫자, 하이픈만 쓸 수 있고 최대 64자입니다.',
-  'home.userCases.publish.missingMetadata':
-    '이름, 분야, 요약, 작성자, 라이선스는 모두 값이 있어야 합니다. 하나라도 비면 카드는 아무 말도 하지 못합니다.',
-  'home.userCases.publish.noFiles': '이 프로젝트에는 게시할 파일이 없습니다.',
-  'home.userCases.publish.indexUnreadable':
-    '게시된 인덱스를 읽지 못해 덮어쓰지 않았습니다. 다시 게시하기 전에 릴리스를 확인하세요.',
-  'home.userCases.publish.indexUnreachable': '사례 마켓에 연결하지 못했습니다.',
-  'home.userCases.publish.verifyFailed':
-    '업로드는 끝났지만, 진열대를 다시 읽어도 여기서 계산한 다이제스트를 가진 항목이 보이지 않았습니다. 게시된 것으로 처리하지 않습니다.',
-  'home.userCases.publish.uploadFailed': 'GitHub가 업로드를 거부했습니다.',
-  'home.userCases.publish.refused': '이 사례는 게시되지 않았습니다.',
-  'home.userCases.bundle.importAction': '사례 번들 가져오기',
-  'home.userCases.bundle.working': '처리 중…',
-  'home.userCases.bundle.exported': '{count}개 파일({size})을 {directory}에 기록했습니다.',
-  'home.userCases.bundle.imported':
-    '“{name}”의 {count}개 파일({size})을 {directory}에 복사했습니다.',
-  'home.userCases.bundle.verified':
-    '“{name}” 검증 완료: {count}개 파일, {size}. 복사한 파일은 없습니다.',
-  'home.userCases.bundle.exportNoFiles': '이 사례에는 아직 넘겨줄 파일이 없습니다.',
-  'home.userCases.bundle.exportUnreadable':
-    '파일을 확인할 수 없어 한 바이트도 기록하지 않았습니다.',
-  'home.userCases.bundle.exportBadName':
-    '이 사례에 이름이 같은 파일이 둘 있어 한 바이트도 기록하지 않았습니다.',
-  'home.userCases.bundle.exportSourceGone':
-    '사례에 적힌 파일이 디스크에 없어 한 바이트도 기록하지 않았습니다.',
-  'home.userCases.bundle.exportDestination': '그 폴더에 쓸 수 없습니다.',
-  'home.userCases.bundle.importIncomplete':
-    '이 번들은 내용이 맞지 않아 아무것도 복사하지 않았습니다.',
-  'home.userCases.bundle.importForeign': '이 폴더는 PureScience 사례 번들이 아닙니다.',
-  'home.userCases.bundle.importSignatureInvalid':
-    '이 번들의 서명이 일치하지 않습니다 — manifest가 서명자가 서명한 문서가 아닙니다.',
-  'home.userCases.bundle.importUnsigned':
-    '이 번들은 서명되지 않았습니다. 파일은 온전하지만 그 내용을 보증하는 사람이 없습니다.',
-  'home.userCases.bundle.importUnverifiedAction': '그래도 미검증 상태로 가져오기',
-  'home.userCases.bundle.signedBy': '{signer} 서명',
-  'home.userCases.bundle.unverified': '미검증 가져오기: 이 번들에 서명자가 없습니다',
-  'home.userCases.bundle.importNotABundle': '그 폴더에 manifest.json이 없습니다.',
-  'home.userCases.bundle.importUnreadable': '그 번들을 읽을 수 없습니다.',
-  'home.userCases.bundle.missingFiles': '누락: {names}',
-  'home.userCases.bundle.mismatchedFiles': '묶은 뒤 변경됨: {names}',
-  'home.userCases.bundle.unexpectedFiles': '매니페스트에 없음: {names}',
-  'home.userCases.market.title': '사례 마켓',
-  'home.userCases.market.subtitle':
-    '사례 번들로 공개된 사례. 각 압축 파일은 색인에서 SHA-256으로 고정되고 내려받은 뒤 다시 검증됩니다.',
-  'home.userCases.market.refresh': '새로 고침',
-  'home.userCases.market.search': '선반 검색',
-  'home.userCases.market.loading': '색인을 읽는 중…',
-  'home.userCases.market.empty': '아직 공개된 사례가 없거나 이 검색과 맞지 않습니다.',
-  'home.userCases.market.unreachable': '색인에 연결할 수 없습니다.',
-  'home.userCases.market.badResponse': '색인이 오류를 반환했습니다.',
-  'home.userCases.market.tooLarge': '이 색인은 색인으로 보기에는 너무 큽니다.',
-  'home.userCases.market.badIndex': '이 문서는 사례 색인이 아닙니다.',
-  'home.userCases.market.unavailable': '이 빌드에는 사례 마켓 경로가 없습니다.',
-  'home.userCases.market.install': '설치',
-  'home.userCases.market.installing': '설치 중…',
-  'home.userCases.market.installed': '{count}개 파일을 {directory}에 설치했습니다.',
-  'home.userCases.market.files': '{count}개 파일',
-  'home.userCases.market.digestMismatch':
-    '압축 파일이 색인이 고정한 다이제스트와 달라 아무것도 풀지 않았습니다.',
-  'home.userCases.market.incomplete': '번들 안의 파일이 맞지 않아 설치하지 않았습니다.',
-  'home.userCases.market.badEntry': '이 항목은 올바른 사례가 아닙니다.',
-  'home.userCases.market.installFailed': '이 사례를 설치할 수 없습니다.',
-  'home.userCases.market.savedCopy':
-    '{date}에 저장된 사본을 표시하고 있습니다. 새로 고침하면 색인에 다시 요청합니다.',
   'jobDetail.leftOnRemoteReasonFileLimitIs': '파일당 {limit} MB 다운로드 한도를 초과함',
   'jobDetail.leftOnRemoteReasonTotalLimitIs': '이 작업의 전체 다운로드 {limit} MB를 초과하게 됨',
   'common.queued': '대기 중',

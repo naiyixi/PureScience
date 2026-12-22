@@ -1093,7 +1093,7 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
             aria-hidden={isMobile && !isMobileNavOpen ? true : undefined}
             inert={isMobile && !isMobileNavOpen ? true : undefined}
             className={cn(
-              'fixed inset-y-0 left-0 z-[70] flex w-[min(86vw,340px)] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-r border-border bg-card/95 p-4 backdrop-blur-xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:static md:z-auto md:w-48 md:translate-x-0',
+              'fixed inset-y-0 left-0 z-[70] flex w-[min(86vw,340px)] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-r border-border bg-rail-card-bg p-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:static md:z-auto md:w-48 md:translate-x-0',
               isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'
             )}
           >
@@ -1211,9 +1211,15 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
           </nav>
 
           {/* Right column: header bar + scrollable panel content. */}
-          <div data-slot="settings-shell" className="flex min-h-0 min-w-0 flex-1 flex-col bg-card/45">
+          <div
+            data-slot="settings-shell"
+            className="flex min-h-0 min-w-0 flex-1 flex-col bg-background"
+          >
             <TooltipProvider delayDuration={300}>
-              <div data-slot="settings-header" className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/50 bg-card/60 px-4 backdrop-blur-2xl md:px-6">
+              <div
+                data-slot="settings-header"
+                className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-rail-card-bg px-4 md:px-6"
+              >
                 <div className="flex min-w-0 items-center gap-1">
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -1362,9 +1368,9 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
 
             <div
               data-slot="settings-content-scroll"
-              className="min-h-0 flex-1 overflow-y-auto bg-transparent"
+              className="min-h-0 flex-1 overflow-y-auto bg-background"
             >
-              <div className="mx-auto min-h-full w-full max-w-[920px]">
+              <div className="mx-auto min-h-full w-full max-w-[840px]">
                 {activePanel === 'skills' ? (
                   <SkillsPanel
                     view={skillsView}

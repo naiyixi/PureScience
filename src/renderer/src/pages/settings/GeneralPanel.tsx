@@ -136,7 +136,7 @@ const GeneralPanel = (): React.JSX.Element => {
   }
 
   return (
-    <div className="space-y-8 px-7 py-8">
+    <div data-slot="settings-panel" className="divide-y divide-border">
       <AppVersionSection />
 
       {/* 导出署名与许可。留空就真的不写 —— 界面上写清楚这一点，免得用户以为留空会「自动填上」。 */}
