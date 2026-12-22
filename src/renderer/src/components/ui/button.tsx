@@ -10,9 +10,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(16_24_40/0.06)] hover:-translate-y-px hover:bg-primary/92 hover:shadow-[0_6px_18px_color-mix(in_oklab,var(--primary)_28%,transparent)] active:translate-y-0 active:scale-[0.985]',
+          'bg-[linear-gradient(135deg,#6b82ff_0%,#4d6bfe_52%,#6273f6_100%)] text-primary-foreground shadow-[0_12px_30px_-12px_rgb(77_107_254/0.65),inset_0_1px_0_rgb(255_255_255/0.35)] hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-14px_rgb(77_107_254/0.72),inset_0_1px_0_rgb(255_255_255/0.42)] active:translate-y-0 active:scale-[0.985]',
         outline:
-          'border-border bg-card text-foreground hover:-translate-y-px hover:border-border hover:bg-muted hover:text-foreground active:translate-y-0 active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground',
+          'border-border bg-card text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] hover:-translate-y-0.5 hover:border-border hover:bg-muted hover:text-foreground active:translate-y-0 active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost:

@@ -41,9 +41,6 @@ import { getEnvironmentRepairPanel } from '../settings/settings-navigation'
 
 import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { ProjectFormDialog } from './ProjectFormDialog'
-import { CaseMarketplace } from './CaseMarketplace'
-import { UserCases } from './UserCases'
-import { UseCaseGallery } from './UseCaseGallery'
 
 const RECENT_SESSION_LIMIT = 10
 
@@ -79,17 +76,17 @@ const getSessionPreview = (session: ChatSession): string => {
 }
 
 const sectionHeadingClassName =
-  'mb-4 flex items-center gap-2.5 text-[18px] font-semibold leading-7 tracking-tight text-text-000'
+  'mb-5 flex items-center gap-2.5 text-[19px] font-semibold leading-7 tracking-[-0.02em] text-[#334455]'
 
 const listCardClassName =
-  'flex flex-col gap-1 rounded-2xl border border-border bg-card p-2.5 shadow-card'
+  'flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-3 shadow-card backdrop-blur-2xl sm:p-4'
 
 // A tall project/session list scrolls inside its card instead of pushing content off an unscrollable
 // page: the app shell fixes the viewport, so overflow must live on the list itself.
 const scrollableListClassName = 'max-h-[55vh] overflow-y-auto overscroll-contain'
 
 const rowClassName =
-  'group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm leading-relaxed transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-bg-200/80 sm:px-4'
+  'group flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-sm leading-relaxed transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-bg-200/70 sm:px-5'
 
 const rowActionClassName =
   'shrink-0 rounded p-0.5 text-text-300 opacity-100 transition-[opacity,color,background-color] duration-150 ease-out hover:bg-bg-400 hover:text-text-000 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100'
@@ -393,14 +390,14 @@ const HomePage = ({
 
   return (
     <main className="h-svh overflow-y-auto overscroll-contain bg-background text-foreground">
-      <div className="mx-auto max-w-[1120px] px-5 py-8 pb-16 sm:px-10 sm:py-12 sm:pb-24">
+      <div className="mx-auto max-w-[1180px] px-6 py-10 pb-20 sm:px-12 sm:py-16 sm:pb-28">
         <header className="flex items-start justify-between gap-3">
           <div>
             <a
               href={APP.links.website}
               target="_blank"
               rel="noreferrer"
-              className="font-sans text-3xl font-semibold leading-none tracking-[-0.03em] text-foreground transition-colors duration-300 ease-out hover:text-text-100 sm:text-[32px]"
+              className="font-sans text-[38px] font-semibold leading-none tracking-[-0.045em] text-[#334455] transition-colors duration-300 ease-out hover:text-text-100 sm:text-[46px]"
             >
               {APP.name}
             </a>
@@ -476,8 +473,11 @@ const HomePage = ({
           </div>
         </header>
 
-        <div className="mt-10 grid grid-cols-1 gap-10 sm:mt-14 sm:gap-12 lg:grid-cols-2">
-          <section className="min-w-0" aria-label={t('home.projects')}>
+        <div className="relative mt-12 grid grid-cols-1 gap-12 sm:mt-16 sm:gap-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-8">
+          <section
+            className="relative z-10 min-w-0 lg:-mr-1 lg:translate-x-0"
+            aria-label={t('home.projects')}
+          >
             <h2 className={sectionHeadingClassName}>
               <Archive className="size-4 text-text-100" strokeWidth={2} aria-hidden="true" />
               {t('home.projects')}
@@ -682,7 +682,10 @@ const HomePage = ({
             />
           ) : null}
 
-          <section className="min-w-0" aria-label={t('ui.recentsessions')}>
+          <section
+            className="relative z-0 min-w-0 lg:ml-1 lg:mt-20"
+            aria-label={t('ui.recentsessions')}
+          >
             <h2 className={sectionHeadingClassName}>
               <Clock className="size-4 text-text-100" strokeWidth={2} aria-hidden="true" />
               {t('home.recentSessions')}
@@ -728,19 +731,6 @@ const HomePage = ({
             )}
           </section>
         </div>
-
-        <UserCases />
-        <CaseMarketplace />
-
-        {/* The evidence cards stay, but they are samples of what the product can do rather than the cases of
-            this workspace — `UserCases` above is that. Kept behind a disclosure so the home page leads with the
-            user's own work. */}
-        <details data-slot="capability-samples" className="mt-8">
-          <summary className="cursor-pointer text-sm font-semibold text-text-000">
-            {t('home.casePlaza.capabilitySamples')}
-          </summary>
-          <UseCaseGallery />
-        </details>
       </div>
 
       <ProjectFormDialog

@@ -59,13 +59,6 @@ const expectStableScreenshot = async (
   await page.locator('a[aria-label*="GitHub"]').evaluateAll((elements) => {
     for (const element of elements) element.style.visibility = 'hidden'
   })
-  // The use-case gallery is content, not shell: its cards are copy and measured readings that change when a
-  // capability ships, and it has its own certification spec. Keeping it inside the home baseline meant every
-  // card addition re-baselined the page, and a baseline regenerated off-runner drifted 4% against the lane.
-  // `evaluateAll` runs in the page, where TypeScript types are not in play — no cast inside.
-  await page.locator('[data-slot="use-case-gallery"]').evaluateAll((elements) => {
-    for (const element of elements) element.style.visibility = 'hidden'
-  })
   // Four header items describe THIS machine rather than the product, and each arrives from a check that
   // finishes when it finishes: the version badge (`v2.18.0` here, `v2.18.0-nightly.g2dbdb00` on a nightly
   // build — the job log's surface fingerprint printed the lane's header verbatim), the update capsule (only
@@ -79,17 +72,8 @@ const expectStableScreenshot = async (
   await page.evaluate(() => {
     const badge = document.querySelector('[data-slot="app-version"]')
     if (badge instanceof HTMLElement) badge.style.visibility = 'hidden'
-    // The case market is the one section whose contents come off the network: the shelf is a GitHub release asset,
-    // so its rows change whenever anyone publishes (measured: 2,984 px — 1% — between two runs of this same tree,
-    // after a republished archive moved one case from 6 files to 15 and its size from 1.7 MB to 2.7 MB). Its
-    // height follows that data, so hiding only the cards would shift everything below them; the whole section comes
-    // out of the layout, and what stays compared is the part of the home page that this repository owns.
-    for (const slot of [
-      'environment-attention',
-      'update-capsule',
-      'network-status',
-      'case-market'
-    ]) {
+    // Machine-describing header items come out of the layout so the core surfaces compare deterministically.
+    for (const slot of ['environment-attention', 'update-capsule', 'network-status']) {
       for (const element of document.querySelectorAll(`[data-slot="${slot}"]`)) {
         if (element instanceof HTMLElement) element.style.display = 'none'
       }

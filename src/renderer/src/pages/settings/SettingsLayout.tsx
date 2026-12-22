@@ -19,7 +19,7 @@ type SettingsSectionProps = ComponentProps<'section'> & {
   contentClassName?: string
 }
 
-// Keeps first-level settings groups aligned without turning every group into a card.
+// Settings groups are translucent glass cards: one thing per card, generous padding, cool soft elevation.
 const SettingsSection = ({
   title,
   titleId,
@@ -36,7 +36,11 @@ const SettingsSection = ({
 }: SettingsSectionProps): React.JSX.Element => (
   <section
     data-slot="settings-section"
-    className={cn(separated && 'border-t border-border/80 pt-6', className)}
+    className={cn(
+      'rounded-2xl border border-border bg-card p-6 shadow-card backdrop-blur-2xl sm:p-7',
+      separated && 'border-t-0 pt-6',
+      className
+    )}
     {...props}
   >
     <div
