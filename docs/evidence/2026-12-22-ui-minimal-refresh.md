@@ -31,6 +31,6 @@
 
 ## 诚实边界
 
-- 未在 ps-p13 新起 Electron 真窗口截图：当前机器上运行的 dev 窗口属于旧克隆 `/Users/totota/purescience`（按约束未动），其进程无远程调试端口且 `screencapture -l` 对该窗口返回 `could not create image from window`；本项以 renderer 全量单测 + web 类型检查 + Electron/Vite 生产构建为证，未取得本提交对应的实机截图。
+- 真窗口：用 `npx playwright test e2e/visual-regression.spec.ts --workers=1` 在 ps-p13 的 Electron 构建上实机启动并截得首页（`docs/evidence/assets/2026-12-22-ui-home-actual.png`）。视觉核对：无卡片重叠、无内容贴边、无文字溢出、层级与留白正常；该用例因旧基线按预期 diff 失败（意图更新设计，非产品回归）。其余三屏（创建项目弹窗 / settings / workspace）的基线由 `.github/workflows/visual-baseline.yml` 在 CI runner 重新生成（run `50983091237`）后替换。
 - 仅改视觉层与随动测试契约，未改任何 IPC / 数据 / 权限逻辑。
 - feed 指针仍待 deploy host 慢速镜像完成（见上一条 release 记录；`check-feed-pointer.sh 3.2.3` 2026-12-22 12:31 仍 fail）。
