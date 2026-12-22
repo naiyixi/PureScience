@@ -547,6 +547,7 @@ const ConversationPanel = ({
       <SelectionAnnotator onAnnotate={onAnnotateSelection} disabled={!canEditDraft} />
       <ResizablePanel id="main-content" defaultSize="60%" minSize="30%">
         <section
+          data-slot="conversation-panel"
           className="flex h-full min-w-0 flex-col overflow-hidden bg-background p-3 pl-5 max-md:p-0"
           data-annotation-source="转录"
           data-session-id={activeSession?.id ?? ''}

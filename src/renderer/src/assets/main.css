@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './agent-markdown.css';
+@import './macos-native.css';
 
 /* Explicit source root so utility scanning is independent of the Vite root — the localhost web
    build (vite.web.config.ts) roots at src/renderer/web and would otherwise miss these files. */

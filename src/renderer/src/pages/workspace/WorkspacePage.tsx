@@ -2876,7 +2876,10 @@ const WorkspacePage = ({
   }
 
   return (
-    <main className="h-[100dvh] overflow-hidden bg-bg-10 text-[13px] leading-normal text-text-000 md:h-screen md:p-[10px]">
+    <main
+      data-slot="workspace-shell"
+      className="h-[100dvh] overflow-hidden bg-bg-10 text-[13px] leading-normal text-text-000 md:h-screen md:p-[10px]"
+    >
       <div
         className="relative flex h-full"
         style={{ '--side-chat-panel': isSideChatOpen ? '20rem' : '0rem' } as React.CSSProperties}

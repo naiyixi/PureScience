@@ -267,7 +267,10 @@ const WorkspaceSidebar = ({
         mobileMode && (isMobileOpen ? 'translate-x-0' : '-translate-x-full')
       )}
     >
-      <div className="m-2 flex min-h-0 flex-1 flex-col rounded-2xl border border-border/80 bg-rail-card-bg shadow-card">
+      <div
+        data-slot="workspace-sidebar-surface"
+        className="m-2 flex min-h-0 flex-1 flex-col rounded-2xl border border-border/80 bg-rail-card-bg shadow-card"
+      >
         <div className="px-4 pt-4">
           <div className={cn('flex items-start', mobileMode ? 'gap-2' : 'pr-9')}>
             <div className="min-w-0 flex-1">

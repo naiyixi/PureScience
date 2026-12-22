@@ -1,0 +1,375 @@
+/* macOS-native alternate skin (comparison candidate).
+   Scope: html.ui-macos — uses Apple-like flat grouped surfaces, system typography, hairline borders,
+   restrained materials on chrome only, and a solid accent. Kept out of the default glass skin so both
+   can be rendered side by side before choosing. */
+
+html.ui-macos {
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: rgb(250 250 252 / 0.94);
+  --popover-foreground: #1d1d1f;
+  --primary: #4d6bfe;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f2f7;
+  --secondary-foreground: #1d1d1f;
+  --muted: #f2f2f7;
+  --muted-foreground: #6e6e73;
+  --accent: #eaf0ff;
+  --accent-foreground: #1d1d1f;
+  --border: rgb(60 60 67 / 0.16);
+  --input: rgb(60 60 67 / 0.2);
+  --ring: #4d6bfe;
+  --bg-10: #f5f5f7;
+  --bg-000: #ffffff;
+  --bg-200: #f2f2f7;
+  --bg-300: #e5e5ea;
+  --bg-400: #d1d1d6;
+  --border-ink-channel: 0 0% 0%;
+  --text-000: #1d1d1f;
+  --text-100: #3a3a3c;
+  --text-200: #48484a;
+  --text-300: #6e6e73;
+  --rail-card-bg: 246 246 248 / 0.72;
+  --surface-control-hover: rgb(0 0 0 / 0.045);
+  --message-user-text: #1d1d1f;
+  --mention-chip: #f2f2f7;
+  --mention-chip-foreground: #3a3a3c;
+  --skill-chip: #f2f2f7;
+  --skill-chip-foreground: #3a3a3c;
+  --session-chip: #f2f2f7;
+  --session-chip-foreground: #3a3a3c;
+  --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-card-opaque-value: 0 2px 6px rgb(0 0 0 / 0.06);
+  --shadow-menu-value: 0 10px 30px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --shadow-dialog-value: 0 24px 60px rgb(0 0 0 / 0.18), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+}
+
+html.ui-macos.dark {
+  --background: #1c1c1e;
+  --foreground: #f5f5f7;
+  --card: #2c2c2e;
+  --card-foreground: #f5f5f7;
+  --popover: rgb(44 44 46 / 0.94);
+  --popover-foreground: #f5f5f7;
+  --secondary: #2c2c2e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #2c2c2e;
+  --muted-foreground: #8e8e93;
+  --accent: #2a3142;
+  --accent-foreground: #f5f5f7;
+  --border: rgb(235 235 245 / 0.16);
+  --input: rgb(235 235 245 / 0.2);
+  --bg-10: #1c1c1e;
+  --bg-000: #2c2c2e;
+  --bg-200: #2c2c2e;
+  --bg-300: #3a3a3c;
+  --bg-400: #48484a;
+  --border-ink-channel: 0 0% 100%;
+  --text-000: #f5f5f7;
+  --text-100: #e5e5ea;
+  --text-200: #d1d1d6;
+  --text-300: #8e8e93;
+  --rail-card-bg: 36 36 38 / 0.72;
+  --surface-control-hover: rgb(255 255 255 / 0.07);
+  --message-user-text: #f5f5f7;
+  --mention-chip: #3a3a3c;
+  --mention-chip-foreground: #e5e5ea;
+  --skill-chip: #3a3a3c;
+  --skill-chip-foreground: #e5e5ea;
+  --session-chip: #3a3a3c;
+  --session-chip-foreground: #e5e5ea;
+  --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card-opaque-value: 0 2px 8px rgb(0 0 0 / 0.35);
+  --shadow-menu-value: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  --shadow-dialog-value: 0 28px 70px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+html.ui-macos,
+html.ui-macos body {
+  background-color: #f5f5f7 !important;
+}
+
+html.ui-macos.dark,
+html.ui-macos.dark body {
+  background-color: #1c1c1e !important;
+}
+
+html.ui-macos body {
+  background-image: none !important;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'PingFang SC',
+    'Hiragino Sans GB', sans-serif;
+}
+
+html.ui-macos .bg-background,
+html.ui-macos .bg-bg-10 {
+  background-color: var(--background) !important;
+}
+
+/* Grouped, opaque content surfaces — no global blur on cards. */
+html.ui-macos .bg-card,
+html.ui-macos [data-slot='card'] {
+  border-color: rgb(60 60 67 / 0.14) !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+
+html.ui-macos.dark .bg-card,
+html.ui-macos.dark [data-slot='card'] {
+  border-color: rgb(235 235 245 / 0.14) !important;
+  background-color: #2c2c2e !important;
+}
+
+html.ui-macos [data-slot='card'] {
+  border-radius: 1rem !important;
+}
+
+/* Material only where macOS uses it: sidebar / toolbar / menus / dialogs. */
+html.ui-macos [data-slot='workspace-sidebar-surface'],
+html.ui-macos .bg-rail-card-bg {
+  border: 1px solid rgb(0 0 0 / 0.08) !important;
+  border-radius: 12px !important;
+  background-color: rgb(246 246 248 / 0.72) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+}
+
+html.ui-macos.dark [data-slot='workspace-sidebar-surface'],
+html.ui-macos.dark .bg-rail-card-bg {
+  border-color: rgb(255 255 255 / 0.1) !important;
+  background-color: rgb(36 36 38 / 0.72) !important;
+}
+
+html.ui-macos [data-slot='settings-nav'] {
+  border-color: rgb(0 0 0 / 0.08) !important;
+  background-color: rgb(246 246 248 / 0.78) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+}
+
+html.ui-macos [data-slot='settings-header'] {
+  border-color: rgb(0 0 0 / 0.08) !important;
+  background-color: rgb(246 246 248 / 0.72) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+}
+
+html.ui-macos [data-slot='settings-shell'] {
+  background-color: #f5f5f7 !important;
+}
+
+html.ui-macos [data-slot='settings-content-scroll'] {
+  background-color: #f5f5f7 !important;
+}
+
+html.ui-macos .bg-popover,
+html.ui-macos .shadow-menu {
+  border: 1px solid rgb(0 0 0 / 0.1) !important;
+  border-radius: 10px !important;
+  background-color: rgb(250 250 252 / 0.94) !important;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.08) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+}
+
+html.ui-macos.dark .bg-popover,
+html.ui-macos.dark .shadow-menu {
+  border-color: rgb(255 255 255 / 0.1) !important;
+  background-color: rgb(44 44 46 / 0.94) !important;
+}
+
+html.ui-macos [role='dialog'] {
+  border: 1px solid rgb(0 0 0 / 0.1) !important;
+  border-radius: 16px !important;
+  background-color: rgb(250 250 252 / 0.94) !important;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.08) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+}
+
+html.ui-macos.dark [role='dialog'] {
+  border-color: rgb(255 255 255 / 0.1) !important;
+  background-color: rgb(44 44 46 / 0.94) !important;
+}
+
+/* Controls: solid accent, compact radii, no gradient/glow/lift. */
+html.ui-macos [data-slot='button'] {
+  border-radius: 8px !important;
+}
+
+html.ui-macos [data-slot='button'][data-variant='default'] {
+  background-image: none !important;
+  background-color: #4d6bfe !important;
+  box-shadow: none !important;
+}
+
+html.ui-macos [data-slot='button'][data-variant='default']:hover {
+  background-color: #3f5cf0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html.ui-macos [data-slot='button'][data-variant='default']:active {
+  background-color: #3651dd !important;
+  transform: none !important;
+}
+
+html.ui-macos input[data-slot='input'],
+html.ui-macos textarea[data-slot='textarea'] {
+  border-radius: 8px !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12) inset !important;
+}
+
+html.ui-macos.dark input[data-slot='input'],
+html.ui-macos.dark textarea[data-slot='textarea'] {
+  background-color: #1c1c1e !important;
+}
+
+/* Home: compact app title, two plain equal columns, no floating stagger. */
+html.ui-macos main.h-svh {
+  background-color: #f5f5f7 !important;
+}
+
+html.ui-macos main.h-svh > div {
+  max-width: 980px !important;
+  padding: 36px 32px 56px !important;
+}
+
+html.ui-macos main.h-svh header a {
+  font-size: 22px !important;
+  line-height: 28px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: #1d1d1f !important;
+}
+
+html.ui-macos main.h-svh header .text-xs {
+  font-size: 11px !important;
+}
+
+html.ui-macos main.h-svh section {
+  margin: 0 !important;
+  transform: none !important;
+}
+
+html.ui-macos main.h-svh section h2 {
+  margin-bottom: 10px !important;
+  font-size: 15px !important;
+  line-height: 20px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: #1d1d1f !important;
+}
+
+@media (min-width: 1024px) {
+  html.ui-macos main.h-svh .relative.mt-12 {
+    margin-top: 28px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 24px !important;
+    align-items: start !important;
+  }
+}
+
+html.ui-macos main.h-svh section .bg-card {
+  padding: 8px !important;
+  border-radius: 12px !important;
+}
+
+html.ui-macos main.h-svh section button {
+  border-radius: 8px !important;
+}
+
+/* Settings: one inset grouped surface; rows separated by hairlines, not floating cards. */
+html.ui-macos [data-slot='settings-content-scroll'] > div {
+  max-width: 860px !important;
+}
+
+html.ui-macos [data-slot='settings-content-scroll'] > div > .space-y-8 {
+  margin: 20px 24px 32px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+html.ui-macos.dark [data-slot='settings-content-scroll'] > div > .space-y-8 {
+  border-color: rgb(255 255 255 / 0.1);
+  background-color: #2c2c2e;
+}
+
+html.ui-macos [data-slot='settings-content-scroll'] > div > .space-y-8 > * + * {
+  margin-top: 0 !important;
+}
+
+html.ui-macos [data-slot='settings-section'] {
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgb(0 0 0 / 0.08) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.ui-macos.dark [data-slot='settings-section'] {
+  border-bottom-color: rgb(255 255 255 / 0.1) !important;
+}
+
+html.ui-macos [data-slot='settings-section']:last-child {
+  border-bottom: 0 !important;
+}
+
+html.ui-macos [data-slot='settings-section'] h3 {
+  font-size: 15px !important;
+  line-height: 20px !important;
+  letter-spacing: -0.01em !important;
+}
+
+html.ui-macos [data-slot='settings-row'] {
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Workspace: flush split view, material sidebar, white content pane. */
+html.ui-macos main[data-slot='workspace-shell'] {
+  padding: 0 !important;
+  background-color: #f5f5f7 !important;
+}
+
+html.ui-macos [data-slot='workspace-sidebar-surface'] {
+  margin: 0 !important;
+  border: 0 !important;
+  border-right: 1px solid rgb(0 0 0 / 0.08) !important;
+  border-radius: 0 !important;
+}
+
+html.ui-macos.dark [data-slot='workspace-sidebar-surface'] {
+  border-right-color: rgb(255 255 255 / 0.1) !important;
+}
+
+html.ui-macos [data-slot='conversation-panel'] {
+  padding: 0 !important;
+  background-color: #ffffff !important;
+}
+
+html.ui-macos.dark [data-slot='conversation-panel'] {
+  background-color: #1c1c1e !important;
+}
