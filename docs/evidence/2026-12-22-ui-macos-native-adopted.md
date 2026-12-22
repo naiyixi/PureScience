@@ -39,3 +39,15 @@
   - `docs/evidence/assets/2026-12-22-ui-native-project-dialog.png`
 
 注意：本次只更新了 `*-local-darwin.png`；CI 的 `*-ci-darwin.png` 仍未重生成，不冒充 CI 读数。
+
+
+## 无障碍回归修复（Nightly macOS arm64 P0 certification）
+
+Nightly 的 `e2e/accessibility.spec.ts` 抓到 5 个对比度阻断项（全部 `color-contrast`）：
+
+- 浅色主按钮白字落在 `#4d6bfe` 上对比度 4.33:1（AA 需 4.5）→ 令牌 `--primary` 改为 `#3f5cf0`（白字 5.25:1），按钮 hover `#344fe0` / active `#2d47cc`；`--ring` 仍保留品牌蓝 `#4d6bfe`。
+- 浅色 `--muted-foreground` `#6e6e73` 在部分灰底上不足 → `#636366`（白底 5.9:1，`#f5f5f7` 5.4:1）。
+- 深色 `--muted-foreground` `#8e8e93` 不足 → `#b0b0b5`（`#2c2c2e` 6.45:1）。
+- 深色设置导航 / 顶栏背景漏了深色规则，仍是浅色 rail 材质（`rgba(246,246,248,.78)`）→ 补 `.dark [data-slot='settings-nav'], .dark [data-slot='settings-header'] { background-color: rgb(36 36 38 / 0.74); }`。
+
+验证：`npx playwright test e2e/accessibility.spec.ts --workers=1` → **9 passed (3.8m)**；`theme-contrast.test.ts` **8 passed**；视觉基线 `--update-snapshots` 1 passed（13.4s），4 张 `ui-native-*.png` 已同步。
