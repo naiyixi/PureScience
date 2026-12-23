@@ -51,3 +51,6 @@ Nightly 的 `e2e/accessibility.spec.ts` 抓到 5 个对比度阻断项（全部 
 - 深色设置导航 / 顶栏背景漏了深色规则，仍是浅色 rail 材质（`rgba(246,246,248,.78)`）→ 补 `.dark [data-slot='settings-nav'], .dark [data-slot='settings-header'] { background-color: rgb(36 36 38 / 0.74); }`。
 
 验证：`npx playwright test e2e/accessibility.spec.ts --workers=1` → **9 passed (3.8m)**；`theme-contrast.test.ts` **8 passed**；视觉基线 `--update-snapshots` 1 passed（13.4s），4 张 `ui-native-*.png` 已同步。
+
+- 认证用例 `e2e/certification/journal-metrics-panel.spec.ts` 的 `--primary` 像素断言同步到新令牌 `#3f5cf0`（rgb 63/92/240），本地单测 `1 passed (9.2s)`。
+- CI 侧视觉基线 `*-ci-darwin.png` 仍为旧外观：通过 `Visual baseline (macOS)` workflow 在 `macos-26` 上以 `CI=true` 重新生成并提交产物，不用本机 `-local-darwin.png` 冒充。

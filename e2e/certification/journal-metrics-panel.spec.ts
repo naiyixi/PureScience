@@ -128,13 +128,12 @@ test('the metrics panel names year and source, and says Unknown where a metric i
     `[panel-reading] --primary-foreground token: ${palette.foreground.token} → paints as: ${palette.foreground.painted}`
   )
   const [r, g, b] = (palette.primary.painted.match(/\d+/g) ?? []).map(Number)
-  // Brand blue, deepened one step so white body text on a primary button clears WCAG AA (issue #73):
-  // oklch(0.5915 0.2202 269.6) = rgb(77, 107, 254) → oklch(0.56 0.2202 269.6) = rgb(69, 97, 243).
-  // Painted-contrast ceiling for the old value was 4.33 with pure white; the deepened token measures 4.72
-  // against the real `--primary-foreground` (4.95 with pure white).
-  expect(Math.abs(r - 69)).toBeLessThanOrEqual(2)
-  expect(Math.abs(g - 97)).toBeLessThanOrEqual(2)
-  expect(Math.abs(b - 243)).toBeLessThanOrEqual(2)
+  // Brand blue, deepened so white body text on a primary button clears WCAG AA (issue #73):
+  // #4d6bfe (77, 107, 254) had a 4.33:1 ceiling with pure white; the adopted macOS-native token is
+  // #3f5cf0 (63, 92, 240), measured at 5.25:1 against pure white.
+  expect(Math.abs(r - 63)).toBeLessThanOrEqual(2)
+  expect(Math.abs(g - 92)).toBeLessThanOrEqual(2)
+  expect(Math.abs(b - 240)).toBeLessThanOrEqual(2)
 
   // WCAG contrast of the text a primary button actually paints on its own background. Measured, not asserted
   // from taste: sRGB → relative luminance → (Lmax+0.05)/(Lmin+0.05). The floors are the WCAG 2.x AA
