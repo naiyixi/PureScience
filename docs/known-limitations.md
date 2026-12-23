@@ -10,22 +10,22 @@
 > **已修**（必须给出提交，并把能力台账同时改成 ✅ —— 修了却让台账继续写「部分」是矛盾，不是修）。
 > 同一版 CHANGELOG 里的「已知限制复核」块必须逐条一致；发布页正文由 CHANGELOG 生成，所以这一条
 > 同时保证页面与 CHANGELOG 说同一件事。
-> 本轮复核：**v3.2.3 · 2026-12-22**，针对 v3.2.2 之后的 main。范围 = 能力台账里 7 条未验收项，逐条见 `docs/known-limitations.json`（本轮移出 1 条：N35 按 12-21 审计归档收口决定判为已验收，能力台账同时改为 ✅，见 `docs/evidence/2026-12-21-n35-switch-granularity-decision.md`）。早期各版的复核记在 CHANGELOG 对应版本的「已知限制复核」块里；
+> 本轮复核：**v3.2.4 · 2026-12-23**，针对 v3.2.3 之后的 main。范围 = 能力台账里 7 条未验收项，逐条见 `docs/known-limitations.json`（本轮未移出条目）。早期各版的复核记在 CHANGELOG 对应版本的「已知限制复核」块里；
 > 已验收的 N5、N6、N9、N10、N13、N24、N31、N22、N35 等已按规则移出，下表是 7 条。
 
 ## 一、本轮复核
 
 | id | 已知限制 | 结论 | 这次看到什么 |
 | --- | --- | --- | --- |
-| N8 | 内置回合的计划审批只在 macOS 有真窗口读数（`PlanReviewBoard` 工具调用级计划板已退役，Session Plan 是唯一计划表面） | 未变 | 本版：`grep -rn PlanReviewBoard src` 0 命中，计划表面仍只有 Session Plan 一套；本版新增的内置化学提示行（`src/main/agent-runtime/assemble.ts` `CHEMISTRY_FIRST_LINE`）不涉计划审批面；限制文本未变：计划审批只有 macOS 真窗口读数。 |
-| N16 | 复现分级不落 Prisma 列（落版本旁衍生文件 `reproduction-grade.json`），R3 永不可达 | 未变 | 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`（同版本 history 上限 20 条），R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。 |
-| N25 | K8s 与 HF Jobs 后端不存在（Ray 已通并有真集群作业读数） | 未变 | 本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。；补记（2026-12-22）：K8s 后端已落并取 kind 真集群读数（docs/evidence/2026-12-22-p16-k8s-backend.md），HF Jobs 仍缺 token/套餐未做；判定保持 unchanged，待到下一版复核。 |
-| N28 | 中文临床模板：协议「整份 16 章」真模型成稿用例高负载下的对照复测未取（12-13 曾于 300 秒内未等到落盘，未定性；12-21 已对齐用例预算 540 s / 720 s） | 收窄 | 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。；补记（2026-12-22）：安静机器 3 次对照 2 成 1 败（1.2m / 9.7m 超时 / 1.5m），已改为轮询 540 s + 单次重试并实测 attempt1 超时 → attempt2 通过（1 flaky，bytes=8970 chars=3970 h2=16 placeholders=66/66，docs/evidence/2026-12-22-d-wave-closure.md）；判定保持 narrowed，待到下一版复核。 |
-| N30 | 离线安装包与内网升级：缺整机断网安装的证明与内网升级（更高版本签名包） | 未变 | 本版 `8ec40142a` 是内置运行时已装卡「更新」键（走同一校验安装通道，真窗口 2 passed 46.2s），不是离线安装包/内网升级；x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数仍在；仍缺整机真断网安装与内网升级（更高版本签名包）。 |
-| N32 | 全链路验收：缺整机真断网与内网升级（本机段已贯通） | 未变 | 本版未动全链路验收：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。 |
-| N36 | 工具维度记账：只覆盖活动已进会话图的回合 | 未变 | 本版未动工具维度记账：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。 |
+| N8 | 内置回合的计划审批只在 macOS 有真窗口读数（`PlanReviewBoard` 工具调用级计划板已退役，Session Plan 是唯一计划表面） | 未变 | 本版只动界面与无障碍：`grep -rn PlanReviewBoard src` 仍 0 命中，Session Plan 仍是唯一计划表面；内置回合代码未动（`git diff --name-only ce575c1d4..HEAD -- src/main/agent-runtime` 为空）。限制文本未变：计划审批只有 macOS 真窗口读数。 |
+| N16 | 复现分级不落 Prisma 列（落版本旁衍生文件 `reproduction-grade.json`），R3 永不可达 | 未变 | 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`，R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。 |
+| N25 | HF Jobs 后端不存在（K8s 与 Ray 已通并有真集群作业读数） | 收窄 | 本版：K8s 后端已落（`src/main/compute/k8s-runner.ts`），kind 真集群作业读数 `status=success exit=0 artifact=true marker=ps-k8s-dispatch`，面板真窗口 `external-compute-k8s-panel.spec.ts` 17.3s；Ray 真集群读数在；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本改为只列 HF Jobs。 |
+| N28 | 中文临床模板：协议「整份 16 章」真模型成稿首轮仍可能超过 540 s 轮询预算（安静机器 3 次 2 过 1 超；spec 已改为 540 s + 单次重试，重试通过记为 flaky） | 收窄 | 本版：安静机器 3 次协议整份 16 章对照 2 过 1 超（1.2m 过 / 9.7m 超时 / 1.5m 过）；已改为 540 s 轮询 + 单次重试，真失败首轮验证 attempt1 超时 → attempt2 通过（bytes=8970 chars=3970 h2=16 placeholders=66/66，1 flaky exit 0）。限制文本改为首轮仍可能超过 540 s、依赖一次重试。 |
+| N30 | 离线安装包与内网升级：缺整机断网安装的证明与内网升级（更高版本签名包） | 未变 | 本版未改更新/离线安装路径（`git diff --name-only ce575c1d4..HEAD -- src/main/update` 为空）；x64/arm64 原地升级 3.1.1→3.2.0 与坏包被拒读数仍在；仍缺整机真断网安装证明与内网升级（更高版本签名包）。 |
+| N32 | 全链路验收：缺整机真断网与内网升级（本机段已贯通） | 未变 | 本版未改全链路验收（本机段 2026-12-14/15 读数仍在：真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级封网）与内网升级。 |
+| N36 | 工具维度记账：只覆盖活动已进会话图的回合 | 未变 | 本版仅把 Token usage 面板外层改成设置卡片表面（`TokenUsagePanel.tsx` +4/−1，无数据逻辑改动），工具表/模型表/每日活动表导出、每工具 token 归属与 `(unattributed)` 汇总行读数仍在；限制文本仍然成立——只覆盖活动已进会话图的回合。 |
 
-合计：**7 条** —— 6 未变 · 1 收窄 · 0 已修。本表只列仍未验收的条目（N5、N6、N9、N10、N13、N24、N31、N22、N35 已验收移出，能力台账同时是 ✅）。
+合计：**7 条** —— 5 未变 · 2 收窄 · 0 已修。本表只列仍未验收的条目（N5、N6、N9、N10、N13、N24、N31、N22、N35 已验收移出，能力台账同时是 ✅）。
 
 ## 二、这一栏不做什么
 

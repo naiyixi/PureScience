@@ -1,5 +1,29 @@
 # PureScience 更新日记
 
+## v3.2.4 — 2026-12-23
+
+> 这一版把 v3.2.3 之后的主线改动一起发出去：D 波余项收尾（Kubernetes 真集群后端）、macOS 原生界面定型与全部 23 个设置页统一、案例包死表面清零，以及 Nightly 无障碍/视觉门禁的对比度修复。
+
+### 这一版里真跑出来的
+
+- **Kubernetes 算力后端**（`e86e54bfd`）：`src/main/compute/k8s-runner.ts` 接进调度路径，kind 真集群作业读数 `status=success exit=0 artifact=true marker=ps-k8s-dispatch`；设置面板真窗口 `external-compute-k8s-panel.spec.ts` 17.3s（`kind:"k8s"`、凭据字段 0 个）。见 `docs/evidence/2026-12-22-p16-k8s-backend.md`。
+- **D 波 P18 协议整份重试口径**（`e86e54bfd`）：协议整份 16 章轮询 540 s + 单次重试；安静机器 3 次对照 2 过 1 超，真失败首轮验证 attempt1 超时 → attempt2 通过（`bytes=8970 chars=3970 h2=16 placeholders=66/66`，1 flaky exit 0）。见 `docs/evidence/2026-12-22-d-wave-closure.md`。
+- **macOS 原生界面定型**（`4ad052a19`、`f1b581f00`）：纯 `#F5F5F7` 背景、不透明分组卡片与 hairline、材质只上侧栏/顶栏/菜单/弹窗、实色主强调；删除旧玻璃/新拟态样式、`.ui-macos` 开关与废弃词典键；Home/Workspace/Settings/Project dialog 四屏实拍见 `docs/evidence/2026-12-22-ui-macos-native-adopted.md`。
+- **全部 23 个设置页统一 macOS 卡片表面**（`48681bcb4`、`71a1f5588`、`5ab4542c3`）：9 个 inset grouped list 页保留分组，其余 14 页全部改 `m-5 … rounded-2xl border border-border bg-card shadow-card` 或 `settings-panel` 降内边距规则；真窗口逐页巡检 23 张截图，复核无裁切/错位。
+- **案例包死表面彻底删除**（`5ab4542c3`）：删除 `src/main/cases/`（18 文件）、`src/shared/case-*`、发布/校验脚本与签名夹具，移除主进程 IPC、preload、契约目录与生成的 Web API map 中的 `caseBundles`；`projectFiles.getOverviews` 归档到 `entry-layer-archived-surfaces.ts`。契约计数同步改齐，Windows Full Test 曾因此由红转绿。
+- **无障碍对比度与深色 rail 修复**（`e2672a363`、`110a83440`、`0d49aec48`）：浅色主按钮 `--primary` `#4d6bfe`（白字 4.33:1）→ `#3f5cf0`（5.25:1），浅/深次要文字分别改 `#636366` / `#b0b0b5`，深色设置导航/顶栏补 `rgb(36 36 38 / 0.74)` 背景；`journal-metrics-panel.spec.ts` 主色像素断言同步为 rgb(63,92,240)；`e2e/accessibility.spec.ts` 本地 **9 passed (3.8m)**；CI 侧 4 张 `*-ci-darwin.png` 由 `Visual baseline (macOS)` run `51226804611` 在 `macos-26` 上以 `CI=true` 重生成并提交。
+- **发布前 CI 读数**：Nightly run `51229307413` 全绿（Verify、macos-arm64、macos-x64、linux-x64、windows-x64、publish 全部 success）；Windows Full Test run `51229307525` 全绿（shard 4/8 首轮 Electron 下载 504，`--failed` 复跑后 8/8 success）。
+
+### 已知限制复核（v3.2.4 · 2026-12-23）
+
+- N8：未变 —— 本版只动界面与无障碍：`grep -rn PlanReviewBoard src` 仍 0 命中，Session Plan 仍是唯一计划表面；内置回合代码未动（`git diff --name-only ce575c1d4..HEAD -- src/main/agent-runtime` 为空）。限制文本未变：计划审批只有 macOS 真窗口读数。
+- N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`，R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
+- N25：收窄 —— 本版：K8s 后端已落并取 kind 真集群读数（`status=success exit=0 artifact=true marker=ps-k8s-dispatch`，面板真窗口 17.3s）；Ray 真集群读数在；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本改为只列 HF Jobs。
+- N28：收窄 —— 本版：协议整份 16 章安静机器 3 次对照 2 过 1 超（1.2m / 9.7m / 1.5m）；已改为 540 s 轮询 + 单次重试，真失败首轮验证 attempt1 超时 → attempt2 通过（`bytes=8970 chars=3970 h2=16 placeholders=66/66`，1 flaky exit 0）。限制文本改为首轮仍可能超过 540 s、依赖一次重试。
+- N30：未变 —— 本版未改更新/离线安装路径（`git diff --name-only ce575c1d4..HEAD -- src/main/update` 为空）；x64/arm64 原地升级 3.1.1→3.2.0 与坏包被拒读数仍在；仍缺整机真断网安装证明与内网升级（更高版本签名包）。
+- N32：未变 —— 本版未改全链路验收（本机段 2026-12-14/15 读数仍在：真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级封网）与内网升级。
+- N36：未变 —— 本版仅把 Token usage 面板外层改成设置卡片表面（`TokenUsagePanel.tsx` +4/−1，无数据逻辑改动），工具表/模型表/每日活动表导出、每工具 token 归属与 `(unattributed)` 汇总行读数仍在；限制文本仍然成立——只覆盖活动已进会话图的回合。
+
 ## v3.2.3 — 2026-12-22
 
 > 这批修复的发版：工作区 UI 五修、切项目目录扫描并发化、PureBio-agent 内置运行时（笔记本 + RDKit 化学 + 更新键）、9 MB 用例超时与 N28/N35 取证收口。
