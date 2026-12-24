@@ -210,9 +210,6 @@ const EMPTY_TURN_FOLLOW_UP_PROMPT =
   'cannot be verified with the tools you have, record that as a check with a named reason rather ' +
   'than ending the turn silently.'
 
-// The follow-up may not re-open the full budget: it exists to finish a review, not to restart one.
-const REVIEWER_FOLLOW_UP_BUDGET_DIVISOR = 4
-
 const REVIEWER_BRIDGE_SCOPE_ERROR =
   'Reviewer request was not constrained to the reviewer-only tool scope.'
 
@@ -246,7 +243,17 @@ type DriveOptions = {
   maxUpdates: number
   // Distinct tool calls one reviewer run may make before it is stopped. Omitted ⇒ the module default.
   maxToolCalls?: number
+  // Shared spend across the turns of ONE review run (the first turn plus the follow-up). When present
+  // it is both the counter and the ceiling, so the whole run is capped by one budget instead of the
+  // follow-up starting a fresh, much smaller one. Measured 2026-12-23: a 74-block review spent 2 calls
+  // in its first turn, ended without submit_findings, then burned all 75 calls of the reset
+  // follow-up budget on query_execution_log — the verdict was lost to the fourth-of-a-budget rule
+  // even though 298 of the 300-call ceiling were still unused. `maxToolCalls` is ignored when this is
+  // present.
+  budget?: DriveBudget
 }
+
+type DriveBudget = { used: number; limit: number }
 
 type DriveCallbacks = {
   // Called for each update that should be captured into the reviewer log.
@@ -325,7 +332,8 @@ export const driveReviewerToStop = async (
 ): Promise<string | undefined> => {
   const { timeoutMs, maxUpdates } = options
   const { onUpdate } = callbacks ?? {}
-  const toolBudget = options.maxToolCalls ?? DEFAULT_REVIEWER_MAX_TOOL_CALLS
+  const toolBudget =
+    options.budget?.limit ?? options.maxToolCalls ?? DEFAULT_REVIEWER_MAX_TOOL_CALLS
   const warnAt = Math.max(1, Math.ceil(toolBudget * REVIEWER_TOOL_BUDGET_WARN_RATIO))
   const deadline = Date.now() + timeoutMs
   let updates = 0
@@ -333,7 +341,7 @@ export const driveReviewerToStop = async (
   // one model round trip. A `tool_call_update` for a call already counted is that same call finishing,
   // and a call arriving with no id at all can only be counted as it arrives.
   const countedToolCalls = new Set<string>()
-  let toolCalls = 0
+  let toolCalls = options.budget?.used ?? 0
   let budgetWarned = false
 
   // In-flight accumulator for streaming text chunks (assembled into whole entries on transition).
@@ -358,6 +366,7 @@ export const driveReviewerToStop = async (
         // One line per reviewer run: the tool-call count is what tunes the budget above, and it is
         // otherwise only recoverable by parsing the captured log of every review row.
         log.info('reviewer drive stopped', { stopReason: result.stopReason, toolCalls, toolBudget })
+        if (options.budget) options.budget.used = toolCalls
         return result.stopReason
       }
 
@@ -387,6 +396,7 @@ export const driveReviewerToStop = async (
         }
         if (toolCalls >= toolBudget) {
           log.warn('reviewer tool-call budget exhausted', { toolCalls, toolBudget })
+          if (options.budget) options.budget.used = toolCalls
           throw new Error(reviewerToolBudgetMessage(toolBudget))
         }
         if (!budgetWarned && toolCalls >= warnAt) {
@@ -506,36 +516,39 @@ type DrivableReviewerSession = DrivableSession & {
 // talking, and a reviewer that submitted needs no follow-up. The returned `nudged` flag is what the
 // failure message reports, so "we asked once more and it still produced nothing" never reads like the
 // single silent turn it used to be.
-const driveReviewerWithFollowUp = async (
+export const driveReviewerWithFollowUp = async (
   session: DrivableReviewerSession,
   options: DriveOptions,
   callbacks: DriveCallbacks,
   isSubmitted: () => boolean,
   onFollowUp?: () => void
 ): Promise<{ stopReason: string | undefined; nudged: boolean }> => {
-  const stopReason = await driveReviewerToStop(session, options, callbacks)
+  // One budget for the whole review run: the first turn and its follow-up draw from the same ceiling
+  // and the same counter, so a follow-up continues the run rather than restarting it with a quarter
+  // of the allowance (see DriveOptions.budget for the measured case).
+  const budget: DriveBudget = {
+    used: options.budget?.used ?? 0,
+    limit: options.budget?.limit ?? options.maxToolCalls ?? DEFAULT_REVIEWER_MAX_TOOL_CALLS
+  }
+  const sharedOptions: DriveOptions = { ...options, budget }
+  const stopReason = await driveReviewerToStop(session, sharedOptions, callbacks)
   if (isSubmitted() || stopReason !== 'end_turn') return { stopReason, nudged: false }
 
-  const followUpBudget = Math.max(
-    1,
-    Math.floor(
-      (options.maxToolCalls ?? DEFAULT_REVIEWER_MAX_TOOL_CALLS) / REVIEWER_FOLLOW_UP_BUDGET_DIVISOR
-    )
-  )
+  const followUpBudget = Math.max(1, budget.limit - budget.used)
   log.info('reviewer ended its turn without submit_findings; one follow-up sent', {
     stopReason,
-    followUpBudget
+    followUpBudget,
+    usedBeforeFollowUp: budget.used,
+    runBudget: budget.limit
   })
   onFollowUp?.()
   session.prompt([{ type: 'text', text: EMPTY_TURN_FOLLOW_UP_PROMPT }])
-  const followUpStopReason = await driveReviewerToStop(
-    session,
-    { ...options, maxToolCalls: followUpBudget },
-    callbacks
-  )
+  const followUpStopReason = await driveReviewerToStop(session, sharedOptions, callbacks)
   log.info('reviewer follow-up finished', {
     stopReason: followUpStopReason,
-    submitted: isSubmitted()
+    submitted: isSubmitted(),
+    toolCalls: budget.used,
+    runBudget: budget.limit
   })
   return { stopReason: followUpStopReason, nudged: true }
 }

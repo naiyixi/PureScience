@@ -280,13 +280,39 @@ describe('AcpPromptOutcomeFinalizer', () => {
       })
     expect(harness.interactions.captureTerminal(harness.interaction, 'stop')).toBe(true)
 
-    await expect(new AcpPromptOutcomeFinalizer().finalize(harness.handles, stopped())).rejects.toBe(
-      artifactError
-    )
+    // One transient failure is recovered by the retry: the turn still succeeds and the artifact still
+    // lands before the stop event.
+    await expect(
+      new AcpPromptOutcomeFinalizer().finalize(harness.handles, stopped())
+    ).resolves.toEqual({ stopReason: 'end_turn' })
 
     expect(harness.handles.emitArtifact).toHaveBeenCalledTimes(2)
     expect(harness.journal.indexOf('event:artifact')).toBeLessThan(
       harness.journal.indexOf('event:stop')
+    )
+  })
+
+  it('keeps a completed turn when Artifact publication fails twice and warns instead', async () => {
+    const harness = createHarness()
+    const artifactError = new Error(
+      'Artifact bytes do not contain the required signature for application/pdf.'
+    )
+    harness.handles.emitArtifact = vi.fn(async () => {
+      throw artifactError
+    })
+    expect(harness.interactions.captureTerminal(harness.interaction, 'stop')).toBe(true)
+
+    await expect(
+      new AcpPromptOutcomeFinalizer().finalize(harness.handles, stopped())
+    ).resolves.toEqual({ stopReason: 'end_turn' })
+
+    expect(harness.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'error',
+        level: 'warning',
+        title: 'Artifact not published',
+        text: artifactError.message
+      })
     )
   })
 

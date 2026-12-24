@@ -6,6 +6,12 @@
 
 ### 这一版里真跑出来的
 
+- **复核不再被预算截停**（`src/main/reviewer/orchestrator.ts`）：同一次复核的首轮与补发轮共用一份 300 次工具调用预算。实测 2026-12-23 内置运行时 74-block 复核：首轮 2 次调用后结束，补发轮从 75 次（300/4）重新起算并在第 75 次被截停，复核无结论；现在补发轮拿剩余额度（298）。
+- **产物发布失败不再作废已完成的回合**（`src/main/acp/prompt-outcome-finalizer.ts`）：产物校验/写入失败在本轮内自动重试一次，仍失败则记 warning 事件「Artifact not published」并保留回答；不再把假 `.pdf`（网页存成 PDF）变成 `acp:send-prompt` 整轮 error。MIME 错误提示重复项去重。
+- **Plan 自动续跑**（`WorkspacePage.tsx`）：已批准且未完成的 Plan 在轮次结束后自动用 `planContinuation` 续发下一轮（走批准按钮同一授权路径），每版 Plan 最多 12 次、两次无新完成步骤即停、用户取消后该轮不续发。
+- **网络放行与审批卡**：新增 `web` 域名组（`mp.weixin.qq.com`、知乎、百度、搜索与百科等），笔记本不再因微信文章被拦；过期审批卡 6 秒后自动消失，切换会话/项目时清空。
+- **内置运行时自动刷新 + 运行时通道发 3.2.4**：`runtime-composition.ts` 发现 `builtin runtime ignored extra tools` 时后台拉取新运行时（`purebio-runtime-refresh.ts`，每版本一次）；`push-purebio-runtime.sh` 已发布 v3.2.4（89 512 B，sha256 `83ea0f3f…`，含 `extraTools`），内置 agent 下一次运行即有笔记本工具。
+- **文案清理（九语言同步）**：删除设置页社区区（喜欢 PureScience？/GitHub·Discord·X 段）、PureBio-agent 迁移说明、版本号旁的「浑仪」与「张衡浑天仪…」副标题；自动更新与通知提示改为单句。
 - **Kubernetes 算力后端**（`e86e54bfd`）：`src/main/compute/k8s-runner.ts` 接进调度路径，kind 真集群作业读数 `status=success exit=0 artifact=true marker=ps-k8s-dispatch`；设置面板真窗口 `external-compute-k8s-panel.spec.ts` 17.3s（`kind:"k8s"`、凭据字段 0 个）。见 `docs/evidence/2026-12-22-p16-k8s-backend.md`。
 - **D 波 P18 协议整份重试口径**（`e86e54bfd`）：协议整份 16 章轮询 540 s + 单次重试；安静机器 3 次对照 2 过 1 超，真失败首轮验证 attempt1 超时 → attempt2 通过（`bytes=8970 chars=3970 h2=16 placeholders=66/66`，1 flaky exit 0）。见 `docs/evidence/2026-12-22-d-wave-closure.md`。
 - **macOS 原生界面定型**（`4ad052a19`、`f1b581f00`）：纯 `#F5F5F7` 背景、不透明分组卡片与 hairline、材质只上侧栏/顶栏/菜单/弹窗、实色主强调；删除旧玻璃/新拟态样式、`.ui-macos` 开关与废弃词典键；Home/Workspace/Settings/Project dialog 四屏实拍见 `docs/evidence/2026-12-22-ui-macos-native-adopted.md`。

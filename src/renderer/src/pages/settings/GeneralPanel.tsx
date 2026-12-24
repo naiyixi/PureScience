@@ -1,6 +1,6 @@
 import { useLanguage, type Language } from '@/i18n'
 import { LANGUAGES } from '@/i18n/languages'
-import { ExternalLink, FolderOpen, Globe, PackageOpen, Terminal } from 'lucide-react'
+import { ExternalLink, FolderOpen, PackageOpen, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { ExternalTextLink } from '@/components/ExternalTextLink'
@@ -17,15 +17,8 @@ import { AppIconSection } from './AppIconSection'
 import { AppVersionSection } from './AppVersionSection'
 import { SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
 
-// Community entry links (Discord, X) share the GitHub badge's compact look so the row reads as one
-// set of "connect with the project" actions.
-const socialLinkClassName =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 motion-reduce:transition-none hover:bg-muted hover:text-foreground'
-
-// Discord and X are brand marks that lucide-react dropped in v1, so we inline the official SVGs.
-// currentColor lets them inherit the link's text color like the other icons.
-// General app settings. Hosts the Diagnostics (log file) tools and the the single product-site link. The log
-// file stays on this device and is never transmitted by the app.
+// General app settings. Hosts the Diagnostics (log file) tools. The log file stays on this device and
+// is never transmitted by the app.
 const GeneralPanel = (): React.JSX.Element => {
   const { t, lang, preference, setLang } = useLanguage()
   // 导出署名与许可：主进程存的就是这两栏，导出 RO-Crate 时逐字写进 author / license。
@@ -347,12 +340,6 @@ const GeneralPanel = (): React.JSX.Element => {
         </SettingsRow>
 
         <p className="mt-1 text-xs text-muted-foreground">{t('settings.taskNotificationsHint2')}</p>
-
-        {/* 这里原本还有一个「内置运行时」开关，和「智能体」面板里那张 PureBio-agent 卡片改的是同一
-            个值 —— 两处各改一半，界面就会出现「开着却不用它」的错觉。选框架只留一个入口。 */}
-        <p className="mt-1 text-xs text-muted-foreground" data-testid="builtin-agent-moved">
-          {t('settings.builtinAgentMovedHint')}
-        </p>
       </SettingsSection>
 
       {/* macOS uses the adaptive build/icon.icon for the installed app and binds its live Dock icon
@@ -483,28 +470,6 @@ const GeneralPanel = (): React.JSX.Element => {
           {t('settings.cliShutDownHint')} <code className="font-mono">status</code> /{' '}
           <code className="font-mono">url</code> {t('settings.cliAlsoAvailable')}
         </p>
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('settings.enjoyingPureScience')}
-        description={<>{t('settings.communityDesc')}</>}
-        aria-label={t('settings.community')}
-        separated
-      >
-        {/* One link. The repository, Discord and X buttons are gone: each sent readers somewhere we do not
-            write for them, and three near-identical buttons where one page is meant explained nothing. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={APP.links.website}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={t('aria.openWebsite').replace('{name}', APP.name)}
-            className={socialLinkClassName}
-          >
-            <Globe className="size-4" strokeWidth={2} aria-hidden="true" />
-            {t('settings.socialWebsite')}
-          </a>
-        </div>
       </SettingsSection>
     </div>
   )

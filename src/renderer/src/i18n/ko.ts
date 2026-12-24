@@ -2107,6 +2107,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': '유전체 및 변이 데이터베이스',
   'settings.egressGroupLiterature': '문헌 및 저장소',
   'settings.egressGroupRepositories': '코드 및 패키지 저장소',
+  'settings.egressGroupWeb': '일반 웹 및 기사',
   'settings.egressGroupStructures': '구조 및 화학',
   'settings.egressNoCustom': '아직 사용자 지정 도메인이 없습니다.',
   'settings.egressRemoveDomain': '도메인 제거',
@@ -2259,7 +2260,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': '중지됨',
   'settings.endpointsUrl': '루프백 URL',
   'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — 리터럴 IPv4 루프백이어야 합니다.',
-  'settings.enjoyingPureScience': 'PureScience가 마음에 드시나요?',
   'settings.environmentVariables': '환경 변수',
   'settings.ethernet': '이더넷',
   'settings.exportComplete': '내보내기 완료',
@@ -3180,10 +3180,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': '{name}(으)로 전환할까요?',
   'settings.switchFrameworkBody':
     '같은 대화는 다른 백엔드에서 이어갈 수 없으므로, 전환하면 새 에이전트 세션이 시작됩니다. 열려 있는 대화는 기존 메시지를 유지하고, 그 기록은 {name}(으)로 재생되어 이어서 작업할 수 있습니다(도구 상태는 넘어가지 않습니다). 새 대화는 영향을 받지 않습니다.',
-  'settings.builtinAgentMovedHint':
-    "PureBio-agent는 이제 외부 프레임워크와 나란히 '에이전트' 설정에서 선택합니다. 여기 있던 스위치는 의도적으로 없앴습니다. 같은 선택에 조작이 둘이면 절반만 적용된 상태가 생깁니다.",
-  'settings.uninstallLeavesManualInstall':
-    '직접 설치한 버전은 영향을 받지 않습니다. 언제든지 여기에서 다시 설치할 수 있습니다.',
   'settings.uninstallManagedHint':
     '앱이 다운로드해 관리하는 {name} 런타임을 제거합니다. 직접 별도로 설치한 {name}은(는) 영향을 받지 않습니다.',
   'settings.uninstallTitle': '{name}을(를) 제거할까요?',
@@ -3193,8 +3189,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.untitledSpecialist': '제목 없는 전문가',
   'settings.updateCheckFailed': '업데이트 확인 실패',
   'settings.autoApplyUpdate': '다운로드 완료 후 자동으로 다시 시작하여 업데이트',
-  'settings.autoApplyUpdateHint':
-    '업데이트 다운로드가 완료되면 PureScience가 자동으로 다시 시작되어 설치합니다. Windows, Linux, 서명된 정식 macOS 빌드 모두 현재 위치에서 업데이트됩니다. 로컬·나이틀리·서명되지 않은 빌드(및 수동 재설치 폴백)에서는 설치 프로그램을 직접 열어 실행해야 합니다.',
+  'settings.autoApplyUpdateHint': '다운로드가 끝나면 자동으로 다시 시작하여 업데이트를 설치합니다.',
   'settings.updateDownloaded': '업데이트가 다운로드되었습니다 — 설치 프로그램을 열어 마무리하세요',
   'settings.updateReady': '업데이트 준비됨',
   'settings.updatedToday': '오늘 업데이트됨',
@@ -3272,6 +3267,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': '주석 제거',
   'ws.annotationSourceFallback': '선택한 콘텐츠',
   'ws.approvePlanAndContinue': '현재 계획을 승인하고 계속합니다.',
+  'ws.planAutoContinue':
+    '승인된 계획을 계속 실행하세요. 첫 번째 미완료 단계부터 시작해 남은 단계를 차례로 진행하고, 각 단계가 시작되고 완료될 때 update_step_status 로 상태를 기록하세요. 모든 단계가 끝나거나 막혔을 때만 이 턴을 종료하세요.',
   'ws.artifactFileInput': '산출물 파일 입력',
   'ws.artifactSave': '산출물 저장',
   'ws.askAnything': '무엇이든 물어보세요',
@@ -3945,8 +3942,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '로그인을 위해 브라우저를 여는 중… 브라우저가 열리지 않았나요? 취소하고 설정 토큰을 사용하세요.',
   'settings.codexAuthImportHint':
     'Codex 인증과, 호환되는 경우 활성 공급자의 비밀이 아닌 루프백 라우트를 PureScience 앱 데이터로 복사합니다. 다른 전역 구성, 스킬, 세션은 가져오지 않습니다.',
-  'settings.communityDesc':
-    '무료이며 오픈소스입니다. GitHub에서 별표를 눌러 더 많은 사람이 찾도록 도와주시고, Discord와 X에서 우리와 함께 공개적으로 만들어 주세요. 함께해 주셔서 감사합니다.',
   'settings.couldNotFetchModels': '모델을 가져올 수 없습니다: {message}. 번들 목록을 사용합니다.',
   'settings.diagnosticsDesc':
     '이 기기의 런타임 로그를 봅니다 — 앱이 무엇을 하고 있는지 기록해 문제를 진단할 수 있게 합니다.',
@@ -3975,8 +3970,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.setupTokenGuide': 'Anthropic의 setup-token 가이드',
   'settings.sshPasswordCredentialHint':
     '선택 사항: 자격 증명 패널에 있는 자격 증명의 ID로, 해당 비밀이 이 호스트의 SSH 암호입니다. 암호는 연결 시에만 복호화되며 컴퓨팅 구성에 저장되지 않습니다.',
-  'settings.taskNotificationsHint2':
-    '알림은 다른 앱을 사용하는 동안에만 표시됩니다. 취소한 작업과 앱이 자동으로 재시도하는 실패는 조용히 처리됩니다. 운영 체제가 처음 알림을 표시할 때 권한을 요청할 수 있습니다.',
+  'settings.taskNotificationsHint2': '다른 앱을 사용 중일 때만 알림을 표시합니다.',
   'settings.useAllMainAgentSkills':
     '메인 에이전트의 모든 스킬과 커넥터를 사용합니다(나중에 추가되는 항목 포함). 각 항목을 구성할 필요가 없습니다.',
   'update.notesUnavailable': '이 버전의 릴리스 노트는 앱 내에서 볼 수 없습니다.',
@@ -4770,7 +4764,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': '사용자',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': '웹사이트',
   'skillEditor.modeWrite': '작성',
   'skillEditor.modeUpload': '업로드',
   'specialistEditor.idLabel': '전문가 ID',
@@ -5380,5 +5373,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInvalid': '런타임 검증 실패({reason})',
   'settings.agentBuiltinDownloadFailed': '다운로드 실패: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
-    '먼저 PureBio-agent 런타임을 다운로드한 다음 이 카드에서 활성화하세요.'
+    '먼저 PureBio-agent 런타임을 다운로드한 다음 이 카드에서 활성화하세요.',
+  'settings.uninstallLeavesManualInstall':
+    '직접 설치한 버전은 영향을 받지 않습니다. 언제든지 여기에서 다시 설치할 수 있습니다.'
 }

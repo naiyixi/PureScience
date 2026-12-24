@@ -38,6 +38,7 @@ import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createBuiltinPlanSeam } from './builtin-plan-seam'
 import { resolvePureBioRuntime } from '../agent-runtime/installed-runtime'
+import { refreshOutdatedPureBioRuntime } from '../agent-runtime/purebio-runtime-refresh'
 import { getRuntimeRoot } from '../notebook/repository'
 import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
@@ -602,6 +603,30 @@ const createAcpRuntime = ({
               version: resolvedPureBio.runtime.version,
               tools: notebookBridge.toolNames.join(',')
             })
+            // …and replace it: an installed runtime that predates `extraTools` (measured 2026-12-23:
+            // the published channel still served 3.2.1, whose bundle has no `extraTools` at all) means
+            // every built-in turn runs without a notebook tool. Refresh from the download channel in
+            // the background — the next turn picks up the new bundle because the runtime is resolved
+            // per turn. Once per process; a failed refresh is logged and does not block this turn.
+            void refreshOutdatedPureBioRuntime({
+              installedVersion: resolvedPureBio.runtime.version,
+              runtimeRoot: getRuntimeRoot(dataRoot)
+            }).then(
+              (result) => {
+                if (result.status === 'updated') {
+                  log.info('builtin runtime refreshed', {
+                    from: resolvedPureBio.runtime.version,
+                    to: result.version
+                  })
+                }
+              },
+              (error: unknown) => {
+                log.warn('builtin runtime refresh failed', {
+                  version: resolvedPureBio.runtime.version,
+                  detail: error instanceof Error ? error.message : String(error)
+                })
+              }
+            )
           }
           if (chemistryBridge !== undefined && !agent.registry.has('chem_descriptors')) {
             log.warn('builtin runtime ignored chemistry tools', {

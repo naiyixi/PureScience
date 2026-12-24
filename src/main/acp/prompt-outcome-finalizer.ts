@@ -194,7 +194,37 @@ export class AcpPromptOutcomeFinalizer {
       }
       if (facts.contextUsedTokens !== undefined) handles.recordContextUsed(facts.contextUsedTokens)
       if (context?.complete()) handles.emitState()
-      await emitArtifact()
+      // Publishing the turn's artifacts is a post-processing step, not part of the answer: when it
+      // fails the answer the agent already produced is still the result of this turn. Before this,
+      // one fabricated `.pdf` (a web page saved under a `.pdf` name, bytes without a `%PDF-`
+      // header) threw here and the whole prompt came back as an error — the user saw a failure and
+      // lost the completed answer. The failure stays visible as a warning event so the artifact is
+      // never silently missing, but it no longer reclassifies a finished turn.
+      try {
+        await emitArtifact()
+      } catch (error) {
+        // A callback that failed AFTER the artifact was appended is a different failure and keeps its
+        // old meaning: it must not be replayed or hidden.
+        if (artifactPublished) throw error
+        safeLog('warn', 'artifact emission failed after a completed turn', errorLogFields(error))
+        // One retry: the usual cause is transient (a pending-file write losing a race), and the old
+        // path retried too — before this it retried and then still failed the whole turn.
+        try {
+          await emitArtifact()
+        } catch (retryError) {
+          if (artifactPublished) throw retryError
+          safeLog('warn', 'artifact emission retry failed', errorLogFields(retryError))
+          handles.pushEvent({
+            kind: 'error',
+            level: 'warning',
+            sessionId,
+            ...eventIdentity,
+            timestamp: Date.now(),
+            title: 'Artifact not published',
+            text: handles.errorMessage(retryError)
+          })
+        }
+      }
       safeLog('info', 'prompt stopped', { stopReason: response.stopReason })
       // A refusal ends the turn WITHOUT producing an answer. It used to leave only an info-level "Prompt
       // stopped" row, so a reader who never opens the activity list saw a prompt that did nothing —

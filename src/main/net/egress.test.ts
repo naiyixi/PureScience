@@ -137,16 +137,19 @@ describe('egress allowlist helpers', () => {
     expect(isHostAllowed('api.evil.example', allowlist)).toBe(false)
   })
 
-  it('exposes 6 scientific domain groups', () => {
-    expect(EGRESS_DOMAIN_GROUPS).toHaveLength(6)
+  it('exposes 7 domain groups, including general web reading', () => {
+    expect(EGRESS_DOMAIN_GROUPS).toHaveLength(7)
     expect(EGRESS_DOMAIN_GROUPS.map((group) => group.id)).toEqual([
       'literature',
       'genomics',
       'structures',
       'clinical',
       'bioinformatics',
-      'repositories'
+      'repositories',
+      'web'
     ])
+    const web = EGRESS_DOMAIN_GROUPS.find((group) => group.id === 'web')
+    expect(web?.domains).toContain('mp.weixin.qq.com')
   })
 
   it('returns undefined when egress is disabled', () => {

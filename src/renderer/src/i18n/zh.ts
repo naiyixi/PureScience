@@ -1057,6 +1057,7 @@ export const zh = {
   'settings.egressGroupClinical': '临床试验与药物数据',
   'settings.egressGroupBioinformatics': '生物信息工具与数据库',
   'settings.egressGroupRepositories': '代码与软件包仓库',
+  'settings.egressGroupWeb': '通用网页与文章',
   'settings.egressCustomDomains': '自定义域名',
   'settings.egressCustomPlaceholder': 'example.com',
   'settings.egressAddDomain': '添加域名',
@@ -1675,8 +1676,6 @@ export const zh = {
   'settings.cliOpenUrlHint': '启动后端并打开已认证的 URL，然后用',
   'settings.cliShutDownHint': '关闭它。',
   'settings.cliAlsoAvailable': '也可用。',
-  'settings.communityDesc':
-    '免费且开源。在 GitHub 上为它点星以帮助更多人发现它，并来 Discord 和 X 与我们公开共建。感谢你的参与。',
   'settings.downloadRemoteItApp': '下载 Remote.It 应用',
   'settings.shareLogHint':
     '并附加上面的日志。它仅保留在此设备上，绝不会自动发送；其中可能包含本地文件路径，分享前请先检查。',
@@ -1763,8 +1762,6 @@ export const zh = {
   'settings.switchFrameworkTitle': '切换到 {name}？',
   'settings.switchFrameworkBody':
     '同一个对话无法在另一个后端上继续，所以切换会启动全新的智能体会话。已打开的对话保留其现有消息，其记录会重放到 {name}，好让它接着你离开的地方继续（工具状态不会带过去）。新对话不受影响。',
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent 现在和外部框架并列，在「智能体」设置里选。这里原来的开关已经去掉——同一个选择放两个开关，只会改出「一半生效」的状态。',
   'settings.uninstallLeavesManualInstall': '你自己安装的版本不受影响。你可以随时在这里重新安装。',
   'settings.provenanceUnavailableLegacy': '此旧文件不可用出处信息。',
   'settings.compactingConversation': '正在压缩对话以适配上下文限制…',
@@ -2072,6 +2069,8 @@ export const zh = {
   'ws.failedToClaimStagedUpload': '无法认领暂存的上传',
   'ws.planNoLongerAvailable': '待处理的计划不再可用于响应。',
   'ws.approvePlanAndContinue': '批准当前计划并继续。',
+  'ws.planAutoContinue':
+    '继续执行已批准的 Plan：从第一个未完成的步骤开始，依次完成剩余步骤，每一步开始和完成时用 update_step_status 记录状态；只有全部完成或被阻塞时才结束本轮。',
   'ws.dismissPlan': '关闭当前计划。',
   'ws.unableToRespondToPlan': '无法响应计划。',
   'ws.syncDraftComputeHostsFailed': '无法为新会话将草稿计算主机同步到注册表',
@@ -2326,7 +2325,6 @@ export const zh = {
   'settings.installCommand': '安装命令',
   'settings.commandLineTool': '命令行工具',
   'settings.commandLineToolPath': '命令行工具路径',
-  'settings.enjoyingPureScience': '喜欢 PureScience？',
   'settings.community': '社区',
   'settings.copy': '复制',
   'settings.trustedBrowsersHint':
@@ -2845,8 +2843,7 @@ export const zh = {
   'settings.appearanceDesc':
     '选择应用的外观。跟随系统会随设备变化；浅色和深色保持固定。你的选择会在此设备上被记住。',
   'settings.notificationsDesc': '当任务完成、失败或在你离开应用期间等待审批时，发送桌面通知。',
-  'settings.taskNotificationsHint2':
-    '仅在你使用其他应用时显示通知。你取消的任务和自动重试的失败保持静默。操作系统可能在首次显示通知时请求权限。',
+  'settings.taskNotificationsHint2': '仅当你未在使用本应用时显示通知。',
   'settings.diagnosticsDesc': '查看此设备的运行时日志——记录应用当前正在做什么，便于诊断问题。',
   'settings.archivedDesc': '在这里恢复已归档的工作，或确认后永久删除。',
   'settings.searchPanels': '搜索设置…',
@@ -3795,8 +3792,7 @@ export const zh = {
   'settings.skillIdFolderHint': '用作文件夹名称——小写 a–z、0–9、连字符。创建后锁定。',
   'settings.askForApproval': '请求批准',
   'settings.autoApplyUpdate': '下载完成后自动重启应用',
-  'settings.autoApplyUpdateHint':
-    '更新下载完成后，PureScience 自动重启以完成安装——Windows、Linux 与正式签名的 macOS 版均就地更新；本地调试版、夜间构建与未签名安装（以及手动重装回退）会打开下载好的安装包由你运行。',
+  'settings.autoApplyUpdateHint': '下载完成后自动重启并安装更新。',
   'settings.updateDownloaded': '更新已下载——打开安装程序以完成',
   'settings.fileOperationsHint': '已批准的读取、写入、移动和删除',
   'settings.shared': '共享',
@@ -4565,7 +4561,6 @@ export const zh = {
   'computeAdd.userLabel': '用户',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': '官网',
   'skillEditor.modeWrite': '编写',
   'skillEditor.modeUpload': '上传',
   'specialistEditor.idLabel': '专才 ID',

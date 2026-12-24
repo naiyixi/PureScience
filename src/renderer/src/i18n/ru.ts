@@ -2141,6 +2141,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': 'Геномы и базы вариантов',
   'settings.egressGroupLiterature': 'Литература и репозитории',
   'settings.egressGroupRepositories': 'Репозитории кода и пакетов',
+  'settings.egressGroupWeb': 'Общие веб-сайты и статьи',
   'settings.egressGroupStructures': 'Структуры и химия',
   'settings.egressNoCustom': 'Своих доменов пока нет.',
   'settings.egressRemoveDomain': 'Удалить домен',
@@ -2293,7 +2294,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': 'остановлено',
   'settings.endpointsUrl': 'Loopback-URL',
   'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — буквальный IPv4 loopback.',
-  'settings.enjoyingPureScience': 'Нравится PureScience?',
   'settings.environmentVariables': 'Переменные окружения',
   'settings.ethernet': 'Ethernet',
   'settings.exportComplete': 'Экспорт завершён',
@@ -3238,8 +3238,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': 'Переключиться на {name}?',
   'settings.switchFrameworkBody':
     'Разговор нельзя продолжить на другом бэкенде, поэтому переключение запускает новый сеанс агента. Открытые разговоры сохраняют сообщения, а их запись воспроизводится в {name}, чтобы можно было продолжить с того же места (состояние инструментов не переносится). Новые разговоры это не затрагивает.',
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent теперь стоит рядом с внешними фреймворками и выбирается в настройках «Агент». Переключатель здесь убран намеренно: два элемента управления для одного выбора дают наполовину применённые состояния.',
   'settings.uninstallLeavesManualInstall':
     'установленная вами вручную, не затрагивается. Вы можете переустановить её здесь в любое время.',
   'settings.uninstallManagedHint':
@@ -3251,8 +3249,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.untitledSpecialist': 'Специалист без названия',
   'settings.updateCheckFailed': 'Проверка обновления не удалась',
   'settings.autoApplyUpdate': 'Автоматически перезапускать для завершения обновления',
-  'settings.autoApplyUpdateHint':
-    'Когда обновление завершит загрузку, PureScience автоматически перезапустится для установки. Windows, Linux и подписанные стабильные сборки macOS обновляются на месте; локальные, ночные и неподписанные сборки (а также ручной вариант переустановки) открывают загруженный установщик.',
+  'settings.autoApplyUpdateHint': 'Перезапустить и установить обновление после загрузки.',
   'settings.updateDownloaded': 'Обновление скачано — откройте установщик, чтобы завершить',
   'settings.updateReady': 'Обновление готово',
   'settings.updatedToday': 'Обновлено сегодня',
@@ -3333,6 +3330,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': 'Удалить аннотацию',
   'ws.annotationSourceFallback': 'Выбранное содержимое',
   'ws.approvePlanAndContinue': 'Одобрить текущий план и продолжить.',
+  'ws.planAutoContinue':
+    'Продолжите утверждённый план: начните со следующего незавершённого шага и последовательно выполните оставшиеся, записывая статус каждого шага через update_step_status при его начале и завершении. Завершайте этот ход только когда все шаги выполнены или вы заблокированы.',
   'ws.artifactFileInput': 'Ввод файла артефакта',
   'ws.artifactSave': 'Сохранение артефакта',
   'ws.askAnything': 'Спросите о чём угодно',
@@ -4022,8 +4021,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Открываем ваш браузер для входа… Не открылся? Отмените и используйте установочный токен.',
   'settings.codexAuthImportHint':
     'Копирует аутентификацию Codex и, при совместимости, несекретный loopback-маршрут активного провайдера в данные приложения PureScience. Прочие глобальные конфигурации, навыки и сессии не импортируются.',
-  'settings.communityDesc':
-    'Это бесплатно и с открытым исходным кодом. Поставьте звёздочку на GitHub, чтобы другим было проще найти проект, и создавайте вместе с нами открыто на Discord и X. Спасибо, что вы с нами.',
   'settings.couldNotFetchModels':
     'Не удалось получить модели: {message}. Будет использован встроенный список.',
   'settings.diagnosticsDesc':
@@ -4054,8 +4051,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.setupTokenGuide': 'Руководство Anthropic по токенам установки',
   'settings.sshPasswordCredentialHint':
     'Необязательно: идентификатор записи на панели «Учётные данные», секрет которой — SSH-пароль этого хоста. Пароль расшифровывается только при подключении и никогда не сохраняется в конфигурации вычислений.',
-  'settings.taskNotificationsHint2':
-    'Уведомления появляются только тогда, когда вы используете другое приложение. Задачи, которые вы отменяете, и ошибки, которые приложение повторяет автоматически, остаются беззвучными. При первом появлении уведомления операционная система может запросить разрешение на уведомления.',
+  'settings.taskNotificationsHint2': 'Показываются, только когда вы работаете в другом приложении.',
   'settings.useAllMainAgentSkills':
     'Используйте все навыки и коннекторы основного агента, включая те, что будут добавлены позже. Настраивать каждый пункт не нужно.',
   'update.notesUnavailable': 'Примечания к выпуску недоступны в приложении для этой версии.',
@@ -4860,7 +4856,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': 'Пользователь',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': 'Сайт',
   'skillEditor.modeWrite': 'Написать',
   'skillEditor.modeUpload': 'Загрузить',
   'specialistEditor.idLabel': 'ID специалиста',

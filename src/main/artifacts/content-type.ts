@@ -155,7 +155,7 @@ export const validateArtifactContentType = (request: {
     )
   ) {
     throw new Error(
-      `Artifact bytes do not contain the required signature for ${assertedTypes.join(' or ')}.`
+      `Artifact bytes do not contain the required signature for ${[...new Set(assertedTypes)].join(' or ')}.`
     )
   }
 }

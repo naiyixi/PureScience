@@ -432,7 +432,8 @@ const EgressSection = ({
     structures: t('settings.egressGroupStructures'),
     clinical: t('settings.egressGroupClinical'),
     bioinformatics: t('settings.egressGroupBioinformatics'),
-    repositories: t('settings.egressGroupRepositories')
+    repositories: t('settings.egressGroupRepositories'),
+    web: t('settings.egressGroupWeb')
   }
 
   const addDomain = (): void => {

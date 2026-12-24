@@ -1978,6 +1978,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': '基因體學與變異資料庫',
   'settings.egressGroupLiterature': '文獻與儲存庫',
   'settings.egressGroupRepositories': '程式碼與套件儲存庫',
+  'settings.egressGroupWeb': '通用網頁與文章',
   'settings.egressGroupStructures': '結構與化學',
   'settings.egressNoCustom': '尚無自訂網域。',
   'settings.egressRemoveDomain': '移除網域',
@@ -2121,7 +2122,6 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': '已停止',
   'settings.endpointsUrl': '回送 URL',
   'settings.endpointsUrlHint': 'http://127.0.0.1:<連接埠>——必須是 IPv4 字面值。',
-  'settings.enjoyingPureScience': '喜歡 PureScience 嗎？',
   'settings.environmentVariables': '環境變數',
   'settings.ethernet': '乙太網路',
   'settings.exportComplete': '匯出完成',
@@ -2987,8 +2987,6 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': '切換到 {name}？',
   'settings.switchFrameworkBody':
     '同一個對話無法在另一個後端上繼續，因此切換會啟動全新的智能體會話。已開啟的對話會保留現有訊息，其紀錄會重播到 {name}，讓它接著你離開的地方繼續（工具狀態不會帶過去）。新對話不受影響。',
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent 現在和外部框架並列，在「智能體」設定裡選。這裡原本的開關已經移除——同一個選擇放兩個開關，只會改出「一半生效」的狀態。',
   'settings.uninstallLeavesManualInstall': '你自己安裝的版本不受影響。你可以隨時在這裡重新安裝。',
   'settings.uninstallManagedHint':
     '這會移除應用程式下載並管理的 {name} 執行環境。你自己另外安裝的 {name} 不受影響。',
@@ -2999,8 +2997,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.untitledSpecialist': '未命名的專才',
   'settings.updateCheckFailed': '更新檢查失敗',
   'settings.autoApplyUpdate': '下載完成後自動重新啟動應用程式',
-  'settings.autoApplyUpdateHint':
-    '更新下載完成後，PureScience 會自動重新啟動以完成安裝——Windows、Linux 與正式簽名的 macOS 版均為就地更新；本機開發版、夜間建置與未簽名安裝（以及手動重裝回退）會開啟下載好的安裝程式由你執行。',
+  'settings.autoApplyUpdateHint': '下載完成後自動重新啟動並安裝更新。',
   'settings.updateDownloaded': '更新已下載——開啟安裝程式以完成',
   'settings.updateReady': '更新已就緒',
   'settings.updatedToday': '今天更新',
@@ -3073,6 +3070,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': '移除註解',
   'ws.annotationSourceFallback': '選取的內容',
   'ws.approvePlanAndContinue': '核准目前的計畫並繼續。',
+  'ws.planAutoContinue':
+    '繼續執行已核准的計畫：從第一個未完成的步驟開始，依序完成剩餘步驟，每一步開始和完成時用 update_step_status 記錄狀態；只有全部完成或被阻塞時才結束本輪。',
   'ws.artifactFileInput': '產物檔案輸入',
   'ws.artifactSave': '儲存產物',
   'ws.askAnything': '詢問任何內容',
@@ -3713,8 +3712,6 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.browserOauthDidntOpen': '正在開啟瀏覽器進行登入…沒有開啟？請取消並使用設定權杖。',
   'settings.codexAuthImportHint':
     '將 Codex 認證（以及相容時使用中供應商的非機密迴送路由）複製到 PureScience 應用程式資料。其他全域組態、技能與對話不會被匯入。',
-  'settings.communityDesc':
-    '免費且開放原始碼。在 GitHub 上為它按星，幫助更多人發現它，也歡迎來 Discord 和 X 與我們公開共建。感謝你的參與。',
   'settings.couldNotFetchModels': '無法取得模型：{message}。將使用內建清單。',
   'settings.diagnosticsDesc': '檢視此裝置的執行記錄——記錄應用程式目前正在做什麼，以便診斷問題。',
   'settings.didntOpenPrefToken': '沒有開啟，或偏好使用權杖？請在下方貼上一個。',
@@ -3738,8 +3735,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.setupTokenGuide': 'Anthropic 的設定權杖指南',
   'settings.sshPasswordCredentialHint':
     '選填：憑證面板中某一筆憑證的 ID，其機密值即為此主機的 SSH 密碼。密碼僅在連線時解密並注入，絕不會寫入運算組態。',
-  'settings.taskNotificationsHint2':
-    '只有在使用其他應用程式時才會顯示通知。你取消的任務，以及應用程式自動重試的失敗，都會保持靜默。作業系統可能在首次顯示通知時要求權限。',
+  'settings.taskNotificationsHint2': '僅在你未使用本應用程式時顯示通知。',
   'settings.useAllMainAgentSkills':
     '使用主智能體的所有技能與連接器，包括日後新增的項目。無需逐一設定。',
   'update.notesUnavailable': '此版本的更新說明目前不支援在應用程式內檢視。',
@@ -4484,7 +4480,6 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': '使用者',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': '官網',
   'skillEditor.modeWrite': '編寫',
   'skillEditor.modeUpload': '上傳',
   'specialistEditor.idLabel': '專才 ID',

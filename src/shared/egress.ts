@@ -105,6 +105,27 @@ export const EGRESS_DOMAIN_GROUPS = [
       'repo.anaconda.com',
       'r-universe.dev'
     ]
+  },
+  {
+    id: 'web',
+    // General web reading: article platforms, search engines and encyclopedias. A notebook that
+    // fetches a WeChat article or a search result was stopped by the allowlist and asked for approval
+    // per request (measured 2026-12-23: `CONNECT mp.weixin.qq.com` refused, "outside the allowed
+    // domains"), which reads as the network being broken rather than as a policy choice.
+    label: 'General web & articles',
+    domains: [
+      'mp.weixin.qq.com',
+      'weixin.qq.com',
+      'zhihu.com',
+      'baidu.com',
+      'bing.com',
+      'google.com',
+      'scholar.google.com',
+      'duckduckgo.com',
+      'wikipedia.org',
+      'cnki.net',
+      'wanfangdata.com.cn'
+    ]
   }
 ] as const
 

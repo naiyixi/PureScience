@@ -2189,6 +2189,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': 'Genómica y bases de datos de variantes',
   'settings.egressGroupLiterature': 'Literatura y repositorios',
   'settings.egressGroupRepositories': 'Repositorios de código y paquetes',
+  'settings.egressGroupWeb': 'Web general y artículos',
   'settings.egressGroupStructures': 'Estructuras y química',
   'settings.egressNoCustom': 'Aún no hay dominios personalizados.',
   'settings.egressRemoveDomain': 'Quitar dominio',
@@ -2347,7 +2348,6 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': 'detenido',
   'settings.endpointsUrl': 'URL de loopback',
   'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — dirección IPv4 de loopback literal.',
-  'settings.enjoyingPureScience': '¿Te gusta PureScience?',
   'settings.environmentVariables': 'Variables de entorno',
   'settings.ethernet': 'Ethernet',
   'settings.exportComplete': 'Exportación completada',
@@ -3304,8 +3304,6 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': '¿Cambiar a {name}?',
   'settings.switchFrameworkBody':
     'Una conversación no se puede reanudar en otro backend, así que cambiar inicia una sesión de agente nueva. Las conversaciones abiertas conservan sus mensajes y su registro se reproduce en {name} para continuar donde lo dejaste (el estado de las herramientas no se transfiere). Las conversaciones nuevas no se ven afectadas.',
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent ahora está junto a los frameworks externos: se elige en los ajustes de Agente. El interruptor que había aquí se ha quitado a propósito: dos controles para una sola elección producen estados a medio aplicar.',
   'settings.uninstallLeavesManualInstall':
     'que hayas instalado tú no se ve afectado. Puedes reinstalarlo aquí en cualquier momento.',
   'settings.uninstallManagedHint':
@@ -3318,7 +3316,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.updateCheckFailed': 'Falló la comprobación de actualizaciones',
   'settings.autoApplyUpdate': 'Reiniciar automáticamente para completar la actualización',
   'settings.autoApplyUpdateHint':
-    'Cuando una actualización termine de descargarse, PureScience se reinicia solo para instalarla. Windows, Linux y las compilaciones estables de macOS firmadas se actualizan in situ; las compilaciones locales, nocturnas o sin firmar (y el método manual de reinstalación) abren el instalador descargado para que lo ejecutes.',
+    'Reiniciar e instalar la actualización en cuanto termine la descarga.',
   'settings.updateDownloaded': 'Actualización descargada: abre el instalador para terminar',
   'settings.updateReady': 'Actualización lista',
   'settings.updatedToday': 'Actualizado hoy',
@@ -3398,6 +3396,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': 'Quitar anotación',
   'ws.annotationSourceFallback': 'Contenido seleccionado',
   'ws.approvePlanAndContinue': 'Aprueba el plan actual y continúa.',
+  'ws.planAutoContinue':
+    'Continúa el plan aprobado: empieza por el siguiente paso sin terminar y completa los restantes, registrando el estado de cada paso con update_step_status al iniciarlo y al terminarlo. Termina este turno solo cuando todos los pasos estén completos o estés bloqueado.',
   'ws.artifactFileInput': 'Entrada de archivo de artefacto',
   'ws.artifactSave': 'Guardado de artefacto',
   'ws.askAnything': 'Pregunta lo que quieras',
@@ -4095,8 +4095,6 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Abriendo tu navegador para iniciar sesión… ¿No se abrió? Cancela y usa un token de configuración.',
   'settings.codexAuthImportHint':
     'Copia la autenticación de Codex y, cuando sea compatible, la ruta de bucle local no secreta del proveedor activo en los datos de la aplicación PureScience. Las demás configuraciones globales, habilidades y sesiones no se importan.',
-  'settings.communityDesc':
-    'Es gratuito y de código abierto. Dale una estrella en GitHub para ayudar a otras personas a encontrarlo, y ven a construir en público con nosotros en Discord y X. Gracias por estar aquí.',
   'settings.couldNotFetchModels':
     'No se pudieron obtener los modelos: {message}. Se usará la lista incluida.',
   'settings.diagnosticsDesc':
@@ -4126,8 +4124,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.setupTokenGuide': 'Guía de tokens de configuración de Anthropic',
   'settings.sshPasswordCredentialHint':
     'Opcional: el identificador de una credencial del panel Credenciales cuyo secreto es la contraseña SSH de este host. La contraseña solo se descifra al conectar y nunca se almacena en la configuración de cómputo.',
-  'settings.taskNotificationsHint2':
-    'Las notificaciones solo aparecen mientras usas otra aplicación. Las tareas que cancelas y los fallos que la aplicación reintenta automáticamente permanecen en silencio. Es posible que el sistema operativo pida permiso para las notificaciones la primera vez que aparezca una.',
+  'settings.taskNotificationsHint2': 'Solo se muestra mientras usas otra aplicación.',
   'settings.useAllMainAgentSkills':
     'Usa todas las habilidades y conectores del agente principal, incluidos los que se añadan más adelante. No es necesario configurar cada elemento.',
   'update.notesUnavailable':
@@ -4946,7 +4943,6 @@ export const es: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': 'Usuario',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': 'Sitio web',
   'skillEditor.modeWrite': 'Escribir',
   'skillEditor.modeUpload': 'Subir',
   'specialistEditor.idLabel': 'ID del especialista',

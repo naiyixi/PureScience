@@ -2199,6 +2199,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': 'Génomique et bases de données de variants',
   'settings.egressGroupLiterature': 'Littérature et dépôts',
   'settings.egressGroupRepositories': 'Dépôts de code et de paquets',
+  'settings.egressGroupWeb': 'Web général et articles',
   'settings.egressGroupStructures': 'Structures et chimie',
   'settings.egressNoCustom': 'Aucun domaine personnalisé pour l’instant.',
   'settings.egressRemoveDomain': 'Retirer le domaine',
@@ -2357,7 +2358,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': 'arrêté',
   'settings.endpointsUrl': 'URL de boucle locale',
   'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — boucle IPv4 littérale.',
-  'settings.enjoyingPureScience': 'PureScience vous plaît ?',
   'settings.environmentVariables': 'Variables d’environnement',
   'settings.ethernet': 'Ethernet',
   'settings.exportComplete': 'Export terminé',
@@ -2398,7 +2398,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeAddK8s': 'Ajouter un cluster Kubernetes',
   'settings.externalComputeK8sHint':
-    'Un cluster Kubernetes exécute le travail comme un Job batch/v1 via kubectl. kubectl utilise votre propre kubeconfig, aucune authentification n\'est donc stockée ici. Les fichiers sous /work sont recopiés comme artefacts.',
+    "Un cluster Kubernetes exécute le travail comme un Job batch/v1 via kubectl. kubectl utilise votre propre kubeconfig, aucune authentification n'est donc stockée ici. Les fichiers sous /work sont recopiés comme artefacts.",
   'settings.externalComputeNamespace': 'Espace de noms',
   'settings.externalComputeNamespacePlaceholder': 'default',
   'settings.externalComputeImage': 'Image du conteneur',
@@ -3324,10 +3324,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': 'Passer à {name} ?',
   'settings.switchFrameworkBody':
     "Une conversation ne peut pas être reprise sur un autre backend : le changement démarre donc une nouvelle session d'agent. Les conversations ouvertes gardent leurs messages, et leur historique est rejoué vers {name} pour reprendre là où vous en étiez (l'état des outils n'est pas transféré). Les nouvelles conversations ne sont pas concernées.",
-  'settings.builtinAgentMovedHint':
-    "PureBio-agent figure désormais aux côtés des frameworks externes : il se choisit dans les réglages Agent. L'interrupteur qui était ici a été retiré volontairement : deux commandes pour un même choix produisent des états à moitié appliqués.",
-  'settings.uninstallLeavesManualInstall':
-    'installé vous-même n’est pas affecté. Vous pouvez le réinstaller ici à tout moment.',
   'settings.uninstallManagedHint':
     'Cela supprime le runtime {name} que cette application a téléchargé et gère. Un {name} distinct que vous avez installé vous-même n’est pas affecté.',
   'settings.uninstallTitle': 'Désinstaller {name} ?',
@@ -3338,7 +3334,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.updateCheckFailed': 'Échec de la vérification de mise à jour',
   'settings.autoApplyUpdate': 'Redémarrer automatiquement pour terminer les mises à jour',
   'settings.autoApplyUpdateHint':
-    'Lorsqu’une mise à jour est téléchargée, PureScience redémarre automatiquement pour l’installer. Windows, Linux et les versions macOS stables signées se mettent à jour sur place ; les versions locales, nocturnes ou non signées (ainsi que l’option de réinstallation manuelle) ouvrent le programme d’installation téléchargé.',
+    'Redémarrer et installer la mise à jour dès la fin du téléchargement.',
   'settings.updateDownloaded': 'Mise à jour téléchargée — ouvrez l’installateur pour terminer',
   'settings.updateReady': 'Mise à jour prête',
   'settings.updatedToday': 'Mis à jour aujourd’hui',
@@ -3420,6 +3416,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': 'Retirer l’annotation',
   'ws.annotationSourceFallback': 'Contenu sélectionné',
   'ws.approvePlanAndContinue': 'Approuvez le plan actuel et continuez.',
+  'ws.planAutoContinue':
+    'Poursuivez le plan approuvé : commencez par la prochaine étape non terminée et enchaînez les étapes restantes, en enregistrant le statut de chaque étape avec update_step_status à son démarrage et à son achèvement. Ne terminez ce tour que lorsque toutes les étapes sont terminées ou que vous êtes bloqué.',
   'ws.artifactFileInput': 'Entrée de fichier d’artefact',
   'ws.artifactSave': 'Enregistrement de l’artefact',
   'ws.askAnything': 'Demandez n’importe quoi',
@@ -4119,8 +4117,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Ouverture de votre navigateur pour vous connecter… Le navigateur ne s’est pas ouvert ? Annulez et utilisez un jeton de configuration.',
   'settings.codexAuthImportHint':
     'Copie l’authentification Codex et, lorsqu’elle est compatible, la route de boucle locale non secrète du fournisseur actif dans les données de l’application PureScience. Les autres configurations globales, compétences et sessions ne sont pas importées.',
-  'settings.communityDesc':
-    'C’est gratuit et open source. Ajoutez-lui une étoile sur GitHub pour aider d’autres personnes à le découvrir, et venez construire en public avec nous sur Discord et X. Merci d’être là.',
   'settings.couldNotFetchModels':
     'Impossible de récupérer les modèles : {message}. La liste intégrée est utilisée à la place.',
   'settings.diagnosticsDesc':
@@ -4152,7 +4148,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.sshPasswordCredentialHint':
     'Facultatif : l’identifiant d’une entrée du panneau Identifiants dont le secret est le mot de passe SSH de cet hôte. Le mot de passe n’est déchiffré qu’au moment de la connexion et n’est jamais stocké dans la configuration de calcul.',
   'settings.taskNotificationsHint2':
-    'Les notifications n’apparaissent que lorsque vous utilisez une autre application. Les tâches que vous annulez et les échecs que l’application réessaie automatiquement restent silencieux. Votre système d’exploitation peut vous demander l’autorisation d’afficher des notifications la première fois que l’une d’elles apparaît.',
+    'Affiché uniquement lorsque vous utilisez une autre application.',
   'settings.useAllMainAgentSkills':
     'Utilisez toutes les compétences et tous les connecteurs de l’agent principal, y compris ceux ajoutés ultérieurement. Aucune configuration individuelle n’est nécessaire.',
   'update.notesUnavailable':
@@ -4982,7 +4978,6 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': 'Utilisateur',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': 'Site web',
   'skillEditor.modeWrite': 'Écrire',
   'skillEditor.modeUpload': 'Téléverser',
   'specialistEditor.idLabel': 'ID du spécialiste',
@@ -5637,5 +5632,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInvalid': 'Échec de la vérification du runtime ({reason})',
   'settings.agentBuiltinDownloadFailed': 'Échec du téléchargement : {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
-    'Téléchargez d’abord le runtime PureBio-agent, puis activez-le depuis cette carte.'
+    'Téléchargez d’abord le runtime PureBio-agent, puis activez-le depuis cette carte.',
+  'settings.uninstallLeavesManualInstall':
+    'installé vous-même n’est pas affecté. Vous pouvez le réinstaller ici à tout moment.'
 }

@@ -2142,6 +2142,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.egressGroupGenomics': 'ゲノミクスとバリアントデータベース',
   'settings.egressGroupLiterature': '文献とリポジトリ',
   'settings.egressGroupRepositories': 'コードとパッケージリポジトリ',
+  'settings.egressGroupWeb': '一般ウェブ・記事',
   'settings.egressGroupStructures': '構造と化学',
   'settings.egressNoCustom': 'カスタムドメインはまだありません。',
   'settings.egressRemoveDomain': 'ドメインを削除',
@@ -2292,7 +2293,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.endpointsUrl': 'ループバック URL',
   'settings.endpointsUrlHint':
     'http://127.0.0.1:<port> — リテラルな IPv4 ループバックである必要があります。',
-  'settings.enjoyingPureScience': 'PureScience はいかがですか？',
   'settings.environmentVariables': '環境変数',
   'settings.ethernet': 'イーサネット',
   'settings.exportComplete': 'エクスポート完了',
@@ -3238,8 +3238,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.switchFrameworkTitle': '{name} に切り替えますか？',
   'settings.switchFrameworkBody':
     '同じ会話は別のバックエンドでは再開できないため、切り替えると新しいエージェントセッションが始まります。開いている会話は既存のメッセージを保持し、その記録は {name} に再生されて続きから作業できます（ツールの状態は引き継がれません）。新しい会話は影響を受けません。',
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent は外部フレームワークと並び、「エージェント」設定で選びます。ここにあったスイッチは意図的に削除しました。同じ選択に二つの操作があると、片方だけ効いた状態が生まれるためです。',
   'settings.uninstallLeavesManualInstall':
     '自分でインストールしたものは影響を受けません。いつでもここで再インストールできます。',
   'settings.uninstallManagedHint':
@@ -3251,8 +3249,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.untitledSpecialist': '無題のスペシャリスト',
   'settings.updateCheckFailed': 'アップデートの確認に失敗しました',
   'settings.autoApplyUpdate': 'ダウンロード完了後に自動で再起動して更新',
-  'settings.autoApplyUpdateHint':
-    '更新のダウンロードが完了すると、PureScience が自動的に再起動してインストールします。Windows・Linux・署名済みの正式版 macOS はいずれもその場で更新されます。ローカル開発版・ナイトリービルド・未署名ビルド（および手動再インストールのフォールバック）では、ダウンロードしたインストーラーを開いて手動で実行します。',
+  'settings.autoApplyUpdateHint': 'ダウンロード後に自動で再起動し、更新をインストールします。',
   'settings.updateDownloaded':
     'アップデートをダウンロードしました — インストーラーを開いて完了してください',
   'settings.updateReady': 'アップデートの準備ができました',
@@ -3333,6 +3330,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.annotationRemove': '注釈を削除',
   'ws.annotationSourceFallback': '選択したコンテンツ',
   'ws.approvePlanAndContinue': '現在のプランを承認して続行します。',
+  'ws.planAutoContinue':
+    '承認済みのプランを続行します。最初の未完了ステップから始め、残りのステップを順に進め、各ステップの開始時と完了時に update_step_status で状態を記録してください。すべて完了するか行き詰まったときだけこのターンを終了します。',
   'ws.artifactFileInput': '成果物ファイルの入力',
   'ws.artifactSave': '成果物の保存',
   'ws.askAnything': '何でも質問できます',
@@ -4016,8 +4015,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'サインインするためにブラウザを開いています…開きませんか？キャンセルしてセットアップトークンを使用してください。',
   'settings.codexAuthImportHint':
     'Codex の認証（互換性がある場合は、アクティブなプロバイダーの非機密ループバックルート）を PureScience アプリデータにコピーします。その他のグローバル設定、スキル、セッションはインポートされません。',
-  'settings.communityDesc':
-    '無料でオープンソースです。GitHub でスターを付けて、より多くの人に知ってもらいましょう。Discord と X で私たちと一緒に公開で作りましょう。参加してくれてありがとう。',
   'settings.couldNotFetchModels':
     'モデルを取得できませんでした：{message}。バンドルされたリストを使用します。',
   'settings.diagnosticsDesc':
@@ -4048,8 +4045,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.setupTokenGuide': 'Anthropic のセットアップトークンガイド',
   'settings.sshPasswordCredentialHint':
     '任意：認証情報パネル内の認証情報の ID を指定します。そのシークレットがこのホストの SSH パスワードです。パスワードは接続時にのみ復号され、コンピュート設定に書き込まれることはありません。',
-  'settings.taskNotificationsHint2':
-    '通知が表示されるのは、他のアプリを使用しているときだけです。キャンセルしたタスクや、アプリが自動的に再試行する失敗については通知されません。初めて通知を表示するとき、オペレーティングシステムが許可を求める場合があります。',
+  'settings.taskNotificationsHint2': '他のアプリを使用しているときだけ通知します。',
   'settings.useAllMainAgentSkills':
     'メインエージェントのすべてのスキルとコネクタを使用します（後から追加されたものを含む）。各項目を個別に設定する必要はありません。',
   'update.notesUnavailable': 'このバージョンのリリースノートは、アプリ内では表示できません。',
@@ -4846,7 +4842,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'computeAdd.userLabel': 'ユーザー',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': 'ウェブサイト',
   'skillEditor.modeWrite': '作成',
   'skillEditor.modeUpload': 'アップロード',
   'specialistEditor.idLabel': 'スペシャリスト ID',

@@ -215,11 +215,10 @@ describe('GeneralPanel notifications', () => {
     await flush()
 
     // 同一个值曾经有两个开关（这里一个、「智能体」面板的 PureBio-agent 卡片一个），只改一处就会
-    // 出现「开着却不用它」。现在只留面板卡片，这里留一句指向说明，并且不再调 setBuiltinAgent。
-    expect(
-      container.querySelector('[aria-label="Toggle the built-in runtime"]')
-    ).toBeNull()
-    expect(container.querySelector('[data-testid="builtin-agent-moved"]')).not.toBeNull()
+    // 出现「开着却不用它」。现在只留面板卡片；指向说明也已删除——它读起来像实现记录，不是用户能
+    // 据此操作的信息。
+    expect(container.querySelector('[aria-label="Toggle the built-in runtime"]')).toBeNull()
+    expect(container.querySelector('[data-testid="builtin-agent-moved"]')).toBeNull()
     expect(settingsApi.setBuiltinAgent).not.toHaveBeenCalled()
   })
 })

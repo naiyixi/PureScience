@@ -11,7 +11,7 @@
 
 import { describe, it, expect } from 'vitest'
 
-import { driveReviewerToStop } from './orchestrator'
+import { driveReviewerToStop, driveReviewerWithFollowUp } from './orchestrator'
 
 type FakeUpdate = {
   kind: string
@@ -126,5 +126,67 @@ describe('driveReviewerToStop — tool-call budget', () => {
     await expect(driveReviewerToStop(session, { timeoutMs: 5000, maxUpdates: 1000 })).resolves.toBe(
       'end_turn'
     )
+  })
+})
+
+describe('driveReviewerWithFollowUp — one shared budget per review run', () => {
+  it('lets the follow-up use the remainder of the run budget instead of a quarter of it', async () => {
+    // Field case that motivated this (2026-12-23, builtin runtime, 74-block review): the first turn made
+    // 2 calls and ended without submit_findings; the follow-up then restarted with budget/4 = 75 and was
+    // stopped at call 75 while reading the execution log one activity at a time. With one shared ceiling
+    // the whole run answers to `options.maxToolCalls`, and only what the first turn spent is deducted.
+    const turn1: FakeUpdate[] = [toolCall('a'), { kind: 'stop', stopReason: 'end_turn' }]
+    const turn2: FakeUpdate[] = [
+      toolCall('b'),
+      toolCall('c'),
+      { kind: 'stop', stopReason: 'end_turn' }
+    ]
+    let turn = 0
+    const session = {
+      nextUpdate: async (): Promise<FakeUpdate> => {
+        const script = turn === 0 ? turn1 : turn2
+        const next = script.shift()
+        return next ?? new Promise<FakeUpdate>(() => {})
+      },
+      prompt: (): void => {
+        turn += 1
+      }
+    }
+
+    const result = await driveReviewerWithFollowUp(
+      session,
+      { timeoutMs: 5000, maxUpdates: 100, maxToolCalls: 4 },
+      {},
+      () => false
+    )
+
+    // Budget 4: turn 1 spends 1, the follow-up has 3 left and makes 2 → inside the ceiling. Under the
+    // old rule the follow-up restarted at floor(4 / 4) = 1 and the second call threw a budget error.
+    expect(result).toEqual({ stopReason: 'end_turn', nudged: true })
+  })
+
+  it('still stops the follow-up when the shared ceiling is reached', async () => {
+    const turn1: FakeUpdate[] = [toolCall('a'), { kind: 'stop', stopReason: 'end_turn' }]
+    const turn2: FakeUpdate[] = [toolCall('b'), toolCall('c'), toolCall('d')]
+    let turn = 0
+    const session = {
+      nextUpdate: async (): Promise<FakeUpdate> => {
+        const script = turn === 0 ? turn1 : turn2
+        const next = script.shift()
+        return next ?? new Promise<FakeUpdate>(() => {})
+      },
+      prompt: (): void => {
+        turn += 1
+      }
+    }
+
+    await expect(
+      driveReviewerWithFollowUp(
+        session,
+        { timeoutMs: 5000, maxUpdates: 100, maxToolCalls: 3 },
+        {},
+        () => false
+      )
+    ).rejects.toThrow(/exceeded tool-call budget \(3\)/)
   })
 })

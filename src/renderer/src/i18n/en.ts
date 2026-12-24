@@ -1119,6 +1119,7 @@ export const en: Record<ZhKey, string> = {
   'settings.egressGroupClinical': 'Clinical trials & drug data',
   'settings.egressGroupBioinformatics': 'Bioinformatics tools & databases',
   'settings.egressGroupRepositories': 'Code & package repositories',
+  'settings.egressGroupWeb': 'General web & articles',
   'settings.egressCustomDomains': 'Custom domains',
   'settings.egressCustomPlaceholder': 'example.com',
   'settings.egressAddDomain': 'Add domain',
@@ -1779,9 +1780,6 @@ export const en: Record<ZhKey, string> = {
   'settings.cliOpenUrlHint': 'to launch the backend and open the authenticated URL, then',
   'settings.cliShutDownHint': 'to shut it down.',
   'settings.cliAlsoAvailable': 'are also available.',
-  'settings.communityDesc':
-    "It's free and open source. Star it on GitHub to help others find it, and come build in public with us on Discord and X. Thanks for being here.",
-  'settings.downloadRemoteItApp': 'Download Remote.It App',
   'settings.shareLogHint':
     'and attach the log above. It stays on this device and is never sent automatically; it may contain local file paths, so review it before sharing.',
   'settings.repairAgentFirst': 'Repair the selected agent before using it.',
@@ -1883,8 +1881,6 @@ export const en: Record<ZhKey, string> = {
   'settings.switchFrameworkTitle': 'Switch to {name}?',
   'settings.switchFrameworkBody':
     "A conversation can't be resumed on a different backend, so switching starts a fresh agent session. Open conversations keep their existing messages, and their record is replayed to {name} so it can pick up where you left off (tool state is not carried over). New conversations are unaffected.",
-  'settings.builtinAgentMovedHint':
-    'PureBio-agent now sits beside the external frameworks: pick it in Agent settings. The switch that used to live here is gone on purpose — two controls for one choice meant half-applied states.',
   'settings.uninstallLeavesManualInstall':
     'installed yourself is not affected. You can reinstall it here at any time.',
   'settings.provenanceUnavailableLegacy': 'Provenance is not available for this legacy file.',
@@ -2228,6 +2224,8 @@ export const en: Record<ZhKey, string> = {
   'ws.failedToClaimStagedUpload': 'Failed to claim staged local upload',
   'ws.planNoLongerAvailable': 'The pending Plan is no longer available for a response.',
   'ws.approvePlanAndContinue': 'Approve the current Plan and continue.',
+  'ws.planAutoContinue':
+    'Continue the approved Plan: start with the next unfinished step and keep going through the remaining steps, recording each step status with update_step_status as it starts and completes. End this turn only when every step is complete or you are blocked.',
   'ws.dismissPlan': 'Dismiss the current Plan.',
   'ws.unableToRespondToPlan': 'Unable to respond to the Plan.',
   'ws.syncDraftComputeHostsFailed':
@@ -2498,7 +2496,6 @@ export const en: Record<ZhKey, string> = {
   'settings.installCommand': 'Install command',
   'settings.commandLineTool': 'Command line tool',
   'settings.commandLineToolPath': 'Command line tool path',
-  'settings.enjoyingPureScience': 'Enjoying PureScience?',
   'settings.community': 'Community',
   'settings.copy': 'Copy',
   'settings.trustedBrowsersHint':
@@ -3061,11 +3058,7 @@ export const en: Record<ZhKey, string> = {
     'Choose how the app looks. System follows your device; light and dark stay fixed. Your choice is remembered on this device.',
   'settings.notificationsDesc':
     "Get a desktop notification when a task finishes, fails, or waits for your approval while you're away from the app.",
-  'settings.taskNotificationsHint2':
-    "Notifications only appear while you're using another app. Tasks you cancel and failures the app retries automatically stay silent. Your operating system may ask for notification permission the first time one appears.",
-  'settings.diagnosticsDesc':
-    "View this device's runtime log — it records what the app is doing so problems can be diagnosed.",
-  'settings.archivedDesc': 'Restore archived work here, or permanently delete it after confirming.',
+  'settings.taskNotificationsHint2': 'Only shown while you are using another app.',
   'settings.searchPanels': 'Search settings…',
   'settings.searchResults': 'Search results',
   'settings.noSearchResults': 'No matching settings panel.',
@@ -4077,7 +4070,7 @@ export const en: Record<ZhKey, string> = {
   'settings.askForApproval': 'Ask for approval',
   'settings.autoApplyUpdate': 'Restart automatically to finish updates',
   'settings.autoApplyUpdateHint':
-    'When an update has finished downloading, PureScience restarts itself to install it — Windows, Linux, and signed stable macOS builds all update in place. Local, nightly, and unsigned builds (and the manual-reinstall fallback) open the downloaded installer for you to run.',
+    'Restart and install the update as soon as it finishes downloading.',
   'settings.updateDownloaded': 'Update downloaded — open the installer to finish',
   'settings.fileOperationsHint': 'Approved reads, writes, moves, and deletions',
   'settings.shared': 'Shared',
@@ -4907,7 +4900,6 @@ export const en: Record<ZhKey, string> = {
   'computeAdd.userLabel': 'User',
   'computeHost.slurmOption': 'Slurm',
   'settings.socialDiscord': 'Discord',
-  'settings.socialWebsite': 'Website',
   'skillEditor.modeWrite': 'Write',
   'skillEditor.modeUpload': 'Upload',
   'specialistEditor.idLabel': 'Specialist ID',
@@ -5523,5 +5515,9 @@ export const en: Record<ZhKey, string> = {
     'Connector ID "{id}" conflicts with an existing Connector alias',
   'settings.exportAuthorKindLabel': 'Author type',
   'settings.exportAuthorKindPerson': 'An individual',
-  'settings.exportAuthorKindOrganization': 'An institution'
+  'settings.exportAuthorKindOrganization': 'An institution',
+  'settings.downloadRemoteItApp': 'Download Remote.It App',
+  'settings.diagnosticsDesc':
+    "View this device's runtime log — it records what the app is doing so problems can be diagnosed.",
+  'settings.archivedDesc': 'Restore archived work here, or permanently delete it after confirming.'
 }

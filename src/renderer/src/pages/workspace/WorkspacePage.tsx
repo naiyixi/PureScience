@@ -1230,7 +1230,13 @@ const WorkspacePage = ({
   // nothing and never went away: a control that looks live but cannot do anything. The refusal itself is not
   // hidden by retiring the card — the proxy answers 403 to the child process, so the notebook's own output
   // carries the failure, and retrying raises a fresh card.
-  const [pendingEgressApprovals, setPendingEgressApprovals] = useState<EgressApprovalRequest[]>([])
+  const [pendingEgressApprovalEntries, setPendingEgressApprovalEntries] = useState<
+    Array<{ sessionId: string | undefined; request: EgressApprovalRequest }>
+  >([])
+  // The conversation a card belongs to. A card raised in one conversation must not follow the user
+  // into another one (measured: it stayed on screen after switching conversations and reappeared in a
+  // brand-new conversation of the same project, where nothing could answer it).
+  const activeSessionIdRef = useRef<string | undefined>(undefined)
   // Deadlines that already passed. Such a request is refused by the proxy, and the card states that instead of
   // vanishing without a word.
   const [expiredEgressApprovals, setExpiredEgressApprovals] = useState<string[]>([])
@@ -1240,14 +1246,23 @@ const WorkspacePage = ({
     )
   }, [])
   const dropEgressApproval = useCallback((requestId: string): void => {
-    setPendingEgressApprovals((current) => current.filter((item) => item.requestId !== requestId))
+    setPendingEgressApprovalEntries((current) =>
+      current.filter((entry) => entry.request.requestId !== requestId)
+    )
   }, [])
+  // How long a card stays after its deadline with the "already refused" note before it goes away by
+  // itself. Measured 2026-12-23: an expired card stayed in the conversation for the rest of the
+  // session — and followed the user into a new conversation in the same project — so a dead request
+  // kept asking them to answer. The notebook's own output already records the refusal, so the card is
+  // only worth a short note and must not outlive the conversation that raised it.
+  const EGRESS_EXPIRED_CARD_LINGER_MS = 6_000
   useEffect(() => {
     const deadlines = new Map<string, ReturnType<typeof setTimeout>>()
+    const dismissals = new Map<string, ReturnType<typeof setTimeout>>()
     const unsubscribe = window.api.egress?.onApprovalRequest?.((request) => {
-      setPendingEgressApprovals((current) => [
-        ...current.filter((item) => item.requestId !== request.requestId),
-        request
+      setPendingEgressApprovalEntries((current) => [
+        ...current.filter((entry) => entry.request.requestId !== request.requestId),
+        { sessionId: activeSessionIdRef.current, request }
       ])
       const previous = deadlines.get(request.requestId)
       if (previous) clearTimeout(previous)
@@ -1257,6 +1272,13 @@ const WorkspacePage = ({
           () => {
             deadlines.delete(request.requestId)
             expireEgressApproval(request.requestId)
+            dismissals.set(
+              request.requestId,
+              setTimeout(() => {
+                dismissals.delete(request.requestId)
+                dropEgressApproval(request.requestId)
+              }, EGRESS_EXPIRED_CARD_LINGER_MS)
+            )
           },
           Math.max(0, request.expiresInSec) * 1000
         )
@@ -1265,9 +1287,10 @@ const WorkspacePage = ({
 
     return () => {
       for (const timer of deadlines.values()) clearTimeout(timer)
+      for (const timer of dismissals.values()) clearTimeout(timer)
       unsubscribe?.()
     }
-  }, [expireEgressApproval])
+  }, [expireEgressApproval, dropEgressApproval])
   const respondToEgressApproval = useCallback(
     (requestId: string, decision: EgressApprovalDecision): void => {
       void window.api.egress
@@ -1380,6 +1403,96 @@ const WorkspacePage = ({
   // True while any review for the active session is in the 'running' lifecycle.
   // Select the Project-scoped review array so pushes stay reactive without cross-Project collisions.
   const activeSessionId = activeSession?.id
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId
+  }, [activeSessionId])
+  // Cards are scoped to the conversation that raised them: the state keeps every request (the proxy may
+  // still settle it), but only the visible conversation's cards are rendered.
+  const visiblePendingEgressApprovals = useMemo(
+    () =>
+      pendingEgressApprovalEntries
+        .filter((entry) => entry.sessionId === activeSessionId)
+        .map((entry) => entry.request),
+    [pendingEgressApprovalEntries, activeSessionId]
+  )
+  const visibleExpiredEgressApprovals = useMemo(() => {
+    const visibleIds = new Set(visiblePendingEgressApprovals.map((request) => request.requestId))
+    return expiredEgressApprovals.filter((requestId) => visibleIds.has(requestId))
+  }, [expiredEgressApprovals, visiblePendingEgressApprovals])
+  // Auto-continuation of an approved Plan. Measured 2026-12-23 (the user's report, and every one of the
+  // sessions they sent): a Plan approved in one turn had its first step recorded and then the turn
+  // ended, and nothing asked the agent for the next step — the Plan sat at step 1 of 6 until the user
+  // typed again, and typing again did not help either: the execution binding belongs to the approving
+  // interaction, so a fresh turn could not call update_step_status (`continuation-required`). Here the
+  // renderer, after a turn of the visible session ends, re-sends the continuation through the same
+  // authorized path the approve button uses (`planContinuation` without a pending action = continue the
+  // already-approved Plan). Bounded: at most 12 continuations per Plan version, and two consecutive
+  // turns without a newly completed step leave the Plan to the user; a user cancel disarms it.
+  const planAutoContinueRef = useRef<{
+    sessionId?: string
+    artifactVersionId?: string
+    attempts: number
+    lastCompleted: number
+    stalled: number
+  }>({ attempts: 0, lastCompleted: 0, stalled: 0 })
+  const planAutoContinueCancelledRef = useRef<Set<string>>(new Set())
+  const previousPromptInFlightRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    const nowInFlight = new Set(promptInFlightSessionIds)
+    const previous = previousPromptInFlightRef.current
+    previousPromptInFlightRef.current = nowInFlight
+    for (const endedSessionId of previous) {
+      if (nowInFlight.has(endedSessionId)) continue
+      if (planAutoContinueCancelledRef.current.has(endedSessionId)) {
+        planAutoContinueCancelledRef.current.delete(endedSessionId)
+        continue
+      }
+      if (!activeSession || endedSessionId !== activeSession.id) continue
+      const plan = selectActiveBranchPlan(activeSession)
+      if (!plan || plan.approval !== 'approved') continue
+      if (plan.lifecycle === 'completed' || plan.lifecycle === 'rejected') continue
+      // An interrupted Plan may only be resumed on an explicit user continuation.
+      if (plan.requiresExplicitContinuation) continue
+      const unfinished = plan.counts.steps - plan.counts.completed
+      if (unfinished <= 0) continue
+      const state = planAutoContinueRef.current
+      if (
+        state.sessionId !== activeSession.id ||
+        state.artifactVersionId !== plan.artifactVersionId
+      ) {
+        planAutoContinueRef.current = {
+          sessionId: activeSession.id,
+          artifactVersionId: plan.artifactVersionId,
+          attempts: 0,
+          lastCompleted: plan.counts.completed,
+          stalled: 0
+        }
+      }
+      const current = planAutoContinueRef.current
+      if (current.attempts >= 12) continue
+      if (plan.counts.completed > current.lastCompleted) {
+        current.lastCompleted = plan.counts.completed
+        current.stalled = 0
+      } else {
+        current.stalled += 1
+      }
+      if (current.stalled >= 2) continue
+      current.attempts += 1
+      void sendMessage({
+        sessionId: activeSession.id,
+        text: t('ws.planAutoContinue'),
+        planContinuation: {
+          artifactVersionId: plan.artifactVersionId,
+          revision: plan.revision
+        },
+        attachments: [],
+        cwd: activeSession.cwd,
+        projectId: activeSession.projectId,
+        projectName: activeSession.projectId,
+        permissionProfile: activeSession.permissionProfile ?? DEFAULT_PERMISSION_PROFILE
+      })
+    }
+  }, [promptInFlightSessionIds, activeSession, sendMessage, t])
   const isReviewing = useReviewStore((state) => {
     if (!activeSessionId) return false
     const reviews = selectProjectSessionReviews(
@@ -2552,6 +2665,9 @@ const WorkspacePage = ({
         })
     }
 
+    // A user cancel must not be overridden by the Plan auto-continuation (see the effect above): this
+    // session is skipped at its next turn-end, then armed again by the following user turn.
+    planAutoContinueCancelledRef.current.add(sessionId)
     void cancelRun(sessionId)
   }
 
@@ -3082,8 +3198,8 @@ const WorkspacePage = ({
             pendingPermissions={visiblePermissionRequests}
             pendingElicitations={visibleElicitations}
             onRespondToElicitation={respondToElicitation}
-            pendingEgressApprovals={pendingEgressApprovals}
-            expiredEgressApprovals={expiredEgressApprovals}
+            pendingEgressApprovals={visiblePendingEgressApprovals}
+            expiredEgressApprovals={visibleExpiredEgressApprovals}
             onRespondToEgressApproval={respondToEgressApproval}
             pendingAnnotations={pendingAnnotations}
             onRemoveAnnotation={removeAnnotation}
