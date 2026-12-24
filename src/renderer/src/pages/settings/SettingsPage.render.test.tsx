@@ -1180,8 +1180,8 @@ describe('SettingsPage layout', () => {
     })
 
     // Appearance, Licensing, AppVersion, Export attribution, Notifications, App icon, Diagnostics,
-    // Command line tool, Community.
-    expect(document.body.querySelectorAll('[data-slot="settings-section"]')).toHaveLength(9)
+    // Command line tool. (The Community section is gone: its one link was the product site.)
+    expect(document.body.querySelectorAll('[data-slot="settings-section"]')).toHaveLength(8)
     expect(document.body.querySelector('[data-slot="settings-row"]')).not.toBeNull()
 
     // The Diagnostics panel surfaces the log file path plus Open and Reveal controls.

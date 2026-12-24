@@ -15579,7 +15579,7 @@ describe('ACP runtime session management', () => {
     )
   })
 
-  it('retries transient Artifact claim preparation in the prompt failure cleanup', async () => {
+  it('retries transient Artifact claim preparation after a completed turn', async () => {
     const storageRoot = await createTemporaryRoot()
     const repository = new ArtifactRepository(storageRoot)
     const generatedArtifact = {
@@ -15635,9 +15635,12 @@ describe('ACP runtime session management', () => {
       throw new Error('logger failed')
     })
     try {
+      // The first claim preparation fails, the retry succeeds. The turn must still succeed: an Artifact
+      // bookkeeping hiccup after a completed answer used to reject the whole prompt even here, where
+      // the retry had already published the Artifact.
       await expect(
         runtime.sendPrompt({ sessionId: session.sessionId, text: 'prepare an Artifact claim' })
-      ).rejects.toThrow('temporary Artifact list failure')
+      ).resolves.toMatchObject({ stopReason: 'end_turn' })
     } finally {
       warnLogSpy.mockReset()
     }
