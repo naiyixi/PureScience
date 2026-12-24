@@ -1,3 +1,82 @@
+## 四百七十五、本轮追加（执行器，2026-12-25 00:2x–01:0x）—— v3.2.4 已落地并独立复核全对；定时回归车道的 vitest 四天连红是 Node 默认 2 GB 堆不够（抬到 Verify 同一个 4096）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（会话 00:22 CST 的发版证据档）。**v3.2.4 已发布**：`publishedAt 2026-12-24T14:49:22Z`、
+  17 资产、tag `v3.2.4` = `83a70f476`、feed 指针已切 3.2.4；会话已写 `docs/evidence/2026-12-24-v3.2.4-release.md`
+  （Release run `51581441683` attempt 1 success，feed 走「离线补齐 + flock + mirror 自校验」） ⇒ **发版本身不用我做**，
+  本轮只做独立复核，不重复任何发布动作。
+- 主检出 `/Users/totota/purescience` 仍是 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  全部工作在隔离检出 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`，off `b0de11c65`，`node_modules` 软链隔离树）。
+- 编号说明：§四百四十七…四百七十四 都在**未推**的 `exec/1223-a11y-chain` 上（main 的计划档顶仍是 §四百四十六），
+  本节接着排 §四百七十五，合流后顺序才对得上。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞；
+  上轮待拍板（`exec/1223-a11y-chain` 33 笔是否并 main）未变 ⇒ 先做发版复核，再取主干上的一条真红（Scheduled Regression）。
+
+### 一 交付甲：v3.2.4 独立复核（逐项现取，全对）
+
+| 项 | 读数 |
+| --- | --- |
+| 页 / 状态 | `isDraft=false`、`isPrerelease=false`、`publishedAt 2026-12-24T14:49:22Z`、17 资产；`gh release list` 判 `isLatest=True` |
+| tag ↔ 认证 | `v3.2.4^{commit}` = `83a70f4763e4a203ed0945a513026e22c26e9bdd` = `RELEASE-CERTIFICATION.json.sourceSha` |
+| 摘要 | 17 个资产在 `repos/…/releases/<id>/assets` 里都有 `digest`；`SHA256SUMS.txt` 8 条逐条相同（0 不符）；`version.json` 5 个下载项 size+sha256 全对；五份 `latest*.yml`/`*-mac.yml` 均 `version: 3.2.4` 且 size 与资产相同 |
+| 正文 | 87007 字节 / 50 行、`release-notes:` 噪声行 0、含 `技术记录` 的 `## v3.2.4 — 2026-12-23` |
+| feed 观测面 | `Mirror feed check` `51608286904` 16:20Z failure（三份 `latest*.yml` 仍 3.2.3）开了 issue **#90**；feed 切完后我派发 `51624481017` → **success**，工作流自关 #90（`The pointer caught up: this run read OK: the client will see 3.2.4.`） |
+| 线上 | `curl https://purescience.work/download/feed/latest{,-mac,-linux}.yml` 三份 `version: 3.2.4`（200） |
+| CI | `51581441683`（dispatch，head `83a70f476`）success；`Nightly` `51513285532` / `Windows Full Test` `51513285508` 均 success |
+
+复核读数已追加进 `docs/evidence/2026-12-24-v3.2.4-release.md` 的「独立复核」一节（`7f479aef4`）。
+
+### 二 交付乙：`Scheduled Regression` 的 vitest 作业四天连红 = Node 默认 2 GB 堆（`842f0c4d0`）
+
+- 读数：`50783430540`(12-21) / `51033329118`(12-22) / `51307574213`(12-23) / `51566661647`(12-24) 四趟的 vitest 作业都是
+  **全部用例通过 + 1 个未处理错误**（12-24：`Test Files 1612 passed | 39 skipped`、`Tests 20074 passed | 253 skipped`、
+  `Errors 1 error`）；四条日志各有一行
+  `FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory`（`2048.6 → 2047.3 MB`）
+  后跟 `Caused by: Error: Worker exited unexpectedly`。判词步是绿的：`✓ No unstable tests: report v1, retry budget 1, 1 unhandled error(s).`
+  ⇒ 这条车道要抓的「只有重试才过的用例」四天里一条都没有；红的是跑套件的进程退出码。
+- 定因：同一条套件在 `build.yml` 的 `verify` 作业里跑，那个作业**作业级**带 `NODE_OPTIONS: --max-old-space-size=4096`
+  （注释写明就是冲 2 GB 默认堆去的）；`scheduled-regression.yml` 的 `vitest_stability` 没有这个 `env`，跑在默认 2048 上。
+- 修法：给 `vitest_stability` 加作业级 `env: NODE_OPTIONS: --max-old-space-size=4096`（与 `verify` 同一个数，注释写清四天读数）；
+  `scripts/ci/scheduled-regression-workflow.test.ts` 新增一条契约：从 `build.yml` 的 `verify` 读这个值，断言两边逐字相同
+  （套件长大时两条车道一起抬，而不是只有一条变红）。变异自证：删掉那行 ⇒ 1 failed（`expected undefined to be '--max-old-space-size=4096'`），还原 ⇒ 6 passed。
+- 证据档 `docs/evidence/2026-12-25-scheduled-regression-vitest-heap.md`。
+
+### 三 门禁（本机现取）
+
+| 门 | 读数 |
+| --- | --- |
+| `npx vitest run scripts/ci/scheduled-regression-workflow.test.ts` | 6 passed |
+| `npx vitest run scripts/ci` | 32 files / 376 passed |
+| `NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit -p tsconfig.node.json --composite false` | 0（首跑红在我自己没给 `WorkflowJob` 加 `env` 字段，补上后 0） |
+| `eslint --no-cache` / `prettier --check`（改动文件） | 0 / 全过 |
+| `bash scripts/pre-push-checks.sh` | 退出码 0（README 双语一致、模型清单 OK、96 launcher 可解析） |
+
+`typecheck:web` 未跑：改动只在 `scripts/ci/**` 与 `.github/workflows/**`，不在 web 工程收录范围。
+
+### 四 边界与具名未办
+
+1. **两笔提交只在本地**（`842f0c4d0`、`7f479aef4`、本节一笔）：本轮 `git push origin HEAD:main` 被
+   `cron_mode` 拦下（`BLOCKED: Command writes to a remote repository (git push to main/master …)`）⇒ 推送等用户：
+   `git -C /tmp/ps-exec-1225 push origin HEAD:main`（线性，基 `b0de11c65`）。
+2. **4096 够不够还没读数**：要等下一次 `Scheduled Regression`（`17 3 * * *` UTC）或派发一次；本机不复现 2 GB 堆 OOM
+   （整份本机 9–10 分钟，当时 load 16），这一格按 CI 日志定因。若 4096 仍红，下一步查「那个 worker 为什么累积到 2 GB」
+   （崩溃点紧跟 `database` 项目 `src/main/acp/runtime.test.ts`（454 例）），不再抬数字。
+3. `transcript_render_budget` / `perf_leak_check` / `e2e_stability` 四天都是 `cancelled`（runner 没抢到，无读数）——
+   issue #89 的另一半，与本笔无关，仍开。
+4. `macOS Upgrade Smoke` `51608294871`（14:49Z 派发，16:22Z 才过等待步）此刻 arm64 `in_progress`、x64 `queued`，**尚无判决**。
+5. 待拍板不变：`exec/1223-a11y-chain` 33 笔（含 §四百四十七–四百七十四）是否并 main —— merge-tree 无冲突但改像素。
+6. `docs/competitive-tracking/UPDATE-PLAN-2026-09-v025.md` 在隔离检出里不存在（gitignore，未随工作树复制），
+   本笔没往它追加记录。
+
+### 五 下一轮第一步
+
+- ① 看用户是否推了 `exec/1225-release-record`（`842f0c4d0`…）；推上去后按 40 位 SHA 读 Nightly + Windows Full Test，
+  并等/派发一次 `Scheduled Regression` 看 `Vitest stability` 是否转绿（这是本笔唯一缺的读数）。
+- ② 按 40 位 SHA `83a70f476…` 读 `macOS Upgrade Smoke` `51608294871` 的 conclusion（arm64/x64 两条）。
+- ③ 其余可自主候选：`exec/1223-a11y-chain` 待拍板不动；若继续取证，候选是 55 处手写控件整族扫／hover·focus 态图标读数／
+  侧栏 hover 摘要重取／空机时重取整份 accessibility spec。
+
 ## 四百四十六、本轮追加（执行器，2026-12-19 19:1x–）—— `(unattributed)` 汇总行取真窗口读数，顺带修掉「只有未归属回合时导出按钮不出现」
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
