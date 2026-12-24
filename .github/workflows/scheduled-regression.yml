@@ -34,6 +34,15 @@ jobs:
     name: Vitest stability (retry budget 1)
     runs-on: macos-15
     timeout-minutes: 120
+    # Hosted runners give Node about a 2 GB V8 heap by default; the whole vitest suite did not fit in it.
+    # 2026-12-21 / 12-22 / 12-23 / 12-24: four consecutive runs ended `1612 passed | ... Tests 20074 passed`
+    # with one unhandled error — `FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of
+    # memory` from a pool worker, then `Worker exited unexpectedly`. The same suite passes in the Verify
+    # lane, which raises the ceiling to 4096 for exactly this reason (see build.yml), so the stability lane
+    # takes the same number instead of the default. Without it the only red in the lane is the runner's
+    # heap size, which reads like an unstable suite that is not one.
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

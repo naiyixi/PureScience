@@ -14,6 +14,7 @@ type WorkflowStep = {
 }
 
 type WorkflowJob = {
+  env?: Record<string, string>
   if?: string
   needs?: string | string[]
   permissions?: Record<string, string>
@@ -104,6 +105,22 @@ describe('Scheduled regression workflow', () => {
 
     // The output is only meaningful if the step that writes it has an id.
     expect(findStep(track, 'Open, refresh or close the tracking issue').id).toBe('track')
+  })
+
+  it('gives the stability suite the same heap ceiling the verify lane runs it under', () => {
+    // 2026-12-21 / 12-22 / 12-23 / 12-24, four consecutive runs in a row: `Test Files 1612 passed |
+    // Tests 20074 passed` and one unhandled error — `FATAL ERROR: Reached heap limit Allocation failed
+    // - JavaScript heap out of memory` (2048.6 → 2047.3 MB, so Node's default heap) from a pool
+    // worker, then `Worker exited unexpectedly`, exit 1. The Verify lane runs the same suite with
+    // NODE_OPTIONS=--max-old-space-size=4096 (build.yml, same comment shape); this lane ran it at the
+    // default, so the only red was the runner's heap size. Pin the two together so they cannot drift:
+    // if the suite outgrows the Verify number, both lanes should move rather than one going red alone.
+    const build = load(
+      readFileSync(join(process.cwd(), '.github/workflows/build.yml'), 'utf8')
+    ) as Workflow
+    const verifyCeiling = build.jobs?.verify?.env?.NODE_OPTIONS
+    expect(verifyCeiling).toMatch(/^--max-old-space-size=\d+$/)
+    expect(workflow.jobs?.vitest_stability?.env?.NODE_OPTIONS).toBe(verifyCeiling)
   })
 
   it('runs the retry after the issue is written', () => {
