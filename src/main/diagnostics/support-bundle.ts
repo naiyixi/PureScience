@@ -9,7 +9,7 @@
 
 import { readdir, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { cpus, release, totalmem, uptime } from 'node:os'
+import { cpus, homedir, release, totalmem, uptime } from 'node:os'
 import * as tar from 'tar'
 
 import type { ModelWeightManifestReport } from '../engines/model-weight-manifest-file'
@@ -130,7 +130,7 @@ export type SupportBundleInput = {
    * is deleted, not handed over. Absent when the app could not read a session to describe.
    */
   trajectory?: TrajectoryInput
-  /** Home directory to scrub from every copied file. Defaults to the environment's home. */
+  /** Home directory to scrub from every copied file. Defaults to the OS account home (`os.homedir()`). */
   homeDir?: string
   /** User name to scrub. Defaults to the base name of `homeDir`. */
   userName?: string
@@ -338,11 +338,23 @@ export const createSupportBundle = async (
   input: SupportBundleInput
 ): Promise<SupportBundleResult> => {
   const now = input.now ?? (() => new Date())
-  const homeDir = input.homeDir ?? process.env.HOME ?? ''
+  // The OS account home (`os.homedir()`), not `$HOME`. Node documents `os.homedir()` as USERPROFILE on
+  // Windows, and `$HOME` is not the native source there — a packaged app launched from the desktop usually
+  // has none (the same fact is spelled out for the Codex profile in `agent-framework/codex.ts`). Reading
+  // `$HOME` meant a Windows export was assembled with no needles at all: nothing scrubbed, and because
+  // the read-back check looks for those same needles, nothing that could fail on it either.
+  const homeDir = input.homeDir ?? homedir()
   const userName = input.userName ?? (homeDir ? basename(homeDir) : '')
   const maxLogBytes = input.maxLogBytes ?? DEFAULT_MAX_LOG_BYTES
   const scrub = input.scrub ?? true
   const needles = [homeDir, userName].filter((needle) => needle.length > 2)
+  if (needles.length === 0) {
+    // Fail closed, the same way a bundle that still carries a leak does. Shipping one whose read-back
+    // check had nothing to look for is the same outcome as shipping a leak, only quieter.
+    throw new Error(
+      'Support bundle aborted: no home directory or user name to redact, so the read-back check would have nothing to look for.'
+    )
+  }
 
   const staging = `${input.outPath}.staging`
   const verification = `${input.outPath}.verify`

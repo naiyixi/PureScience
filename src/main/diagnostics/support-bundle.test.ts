@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -264,6 +264,53 @@ describe('support bundle', () => {
     // The scrubbing pass is disabled on purpose: the read-back check must still catch what would ship.
     await expect(createSupportBundle({ ...input, scrub: false })).rejects.toThrow(
       /Support bundle aborted/
+    )
+    await expect(stat(input.outPath)).rejects.toThrow()
+  })
+
+  it('defaults the scrub root to the account home when the app has no $HOME', async () => {
+    // The Windows shape: a packaged app launched from the desktop usually has no HOME at all
+    // (USERPROFILE is the native source, which os.homedir() reads). The old default read $HOME, so an
+    // export there was assembled with no needles: the log went in unscrubbed and the read-back check
+    // had nothing that could fail on it.
+    const root = await createRoot()
+    const input = await baseInput(root)
+    const accountHome = homedir()
+    await writeFile(
+      join(root, 'logs', 'purescience.log'),
+      `opened ${accountHome}/work/project\n`,
+      'utf8'
+    )
+
+    const savedHome = process.env.HOME
+    delete process.env.HOME
+    try {
+      const result = await createSupportBundle({
+        ...input,
+        homeDir: undefined,
+        userName: undefined
+      })
+      expect(result.redactions).toBeGreaterThanOrEqual(1)
+
+      const target = join(root, 'extracted')
+      await extractTo(result.path, target)
+      const log = await readFrom(target, 'logs/purescience.log')
+      expect(log).not.toContain(accountHome)
+    } finally {
+      if (savedHome === undefined) delete process.env.HOME
+      else process.env.HOME = savedHome
+    }
+  })
+
+  it('refuses to write a bundle whose read-back check would have nothing to look for', async () => {
+    const root = await createRoot()
+    const input = await baseInput(root)
+    await writeFile(join(root, 'logs', 'purescience.log'), 'boot ok\n', 'utf8')
+
+    // Neither identity could be named: scrubbing could not remove a home path and the read-back check
+    // would pass without looking. That ships a leak quietly, so the export fails by name instead.
+    await expect(createSupportBundle({ ...input, homeDir: '', userName: '' })).rejects.toThrow(
+      /nothing to look for/
     )
     await expect(stat(input.outPath)).rejects.toThrow()
   })
