@@ -1,3 +1,54 @@
+## 四百七十七、本轮追加（执行器，2026-12-25 06:4x–07:2x）—— 支持包的家目录读了 `$HOME`：Windows 上它通常不存在，于是针为空、脱敏空转、读回校验必然通过
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（`v3.2.4` 已发布）；`/tmp/ps-exec-1225` 上我此前 5 笔（`842f0c4d0` / `7f479aef4` /
+  `ae38c68ee` / `c3b6e42e4` / `17add1b96`）**仍在本地**（`cron_mode` 拦 push）⇒ 推送仍归用户。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  全部改动在隔离检出 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`，`node_modules` 软链）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。
+  本机内存压力很高（空闲页 3,908 ≈64 MB、swap 已用 18.4/19.5 GB）⇒ **没启动 Electron、没跑 build:e2e**，取一项可离线判定的真缺陷。
+- 收尾上轮断点：上轮改完 `support-bundle.ts` / `.test.ts` 没提交 ⇒ 本轮先落定（见下）。
+
+### 一 缺陷
+
+`src/main/diagnostics/support-bundle.ts` 原写 `const homeDir = input.homeDir ?? process.env.HOME ?? ''`；
+生产入口 `support-bundle-ipc.ts` 调 `create()` **不传** `homeDir`。Windows 上 `$HOME` 不是家目录来源，
+桌面启动的打包应用通常没有它（本仓 `agent-framework/codex.ts`、`acp/provisioner.ts` 都写明过）
+⇒ `homeDir = ''`、`needles = []` ⇒ 日志不脱敏，而读回校验找的就是同一批 needles，**也必然通过**。
+本机实测（`node -e`）：`HOME=''` ⇒ `process.env.HOME=""` 且 `os.homedir()=""`；`HOME` 未设置 ⇒ `os.homedir()="/Users/totota"`。
+Node 文档：Windows 上 `os.homedir()` 取 `USERPROFILE`，那才是打包应用实际有的变量。
+
+### 二 交付（`0d7127746`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/diagnostics/support-bundle.ts` | 默认值 → `homedir()`；新增具名 fail-closed（`needles.length === 0` 抛 `… the read-back check would have nothing to look for.`）；`SupportBundleInput.homeDir` 注释同步 |
+| `src/main/diagnostics/support-bundle.test.ts` | 加 2 例：无 `$HOME` 时默认取账户家目录（`redactions ≥ 1` 且解包日志不含家目录）／`homeDir:''`+`userName:''` 必须抛且不留产物 |
+| `docs/evidence/2026-12-25-support-bundle-home-without-env.md` | 读数、修法、门禁、三次变异、边界 |
+
+### 三 门禁与变异（本机现取）
+
+- 定向 `support-bundle.test.ts` + `support-bundle-ipc.test.ts` **2 files / 33 passed**（原 31）；`src/main/diagnostics` **27 files / 233 passed**
+- `eslint --no-cache` / `prettier --check` 两文件 0 / 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**；`bash scripts/pre-push-checks.sh` **EXIT=0**
+- 变异：① 默认值回 `process.env.HOME ?? ''` ⇒ 1 failed；② 默认值与 fail-closed 都去（= 原实现）⇒ **2 failed**
+  （`expected 0 to be greater than or equal to 1`、`promise resolved … instead of rejecting`）；③ 只去 fail-closed ⇒ 1 failed；均还原
+
+### 四 边界（具名未办）
+
+1. **真机窗口面为零**：导出走 `showSettingsSaveDialog`，要真窗口才能点；本轮内存压力下未取，
+   **没有**「Windows 真机导出后磁盘内容不含家目录」的读数 ⇒ 上面是源码级 + 单测级证明，按「单测不算实机」具名立案。
+2. POSIX 上 `HOME=''` 走 fail-closed（拒绝导出），是刻意的。
+3. 未推：现在 7 笔（上 5 笔 + `0d7127746` + 本节 docs 提交），`git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+
+### 五 下一轮第一步
+
+- ① 用户推完 7 笔后按 40 位 SHA 读 `Nightly` + `Windows Full Test`；再等一次 `Scheduled Regression`（`17 3 * * *` UTC）看 `Vitest stability`（4096）是否转绿。
+- ② 下一次 `macOS Upgrade Smoke` 样本读 arm64 是否落在 90 分钟内。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+  可自主候选：55 处手写控件整族扫／hover·focus 态图标读数／侧栏 hover 摘要重取／空机时重取整份 accessibility spec／
+  两条已闭环却仍 OPEN 的 issue（#74 设置通道覆盖率、#75 运行时卡片标题去重）—— 需 `gh issue close` 动作与现取读数。
+
 ## 四百七十六、本轮追加（执行器，2026-12-25 02:3x–03:3x）—— macOS 演练的 arm64 半场红在 30 分钟下载天花板：runner→镜像只有 74 KB/s（天花板锚在 11-25 那一次 337 KB/s）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
