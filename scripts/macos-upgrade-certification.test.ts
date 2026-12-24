@@ -362,6 +362,20 @@ describe('a timeout names the budget it used', () => {
     expect(DOWNLOAD_TIMEOUT_MS).toBeGreaterThan(900_000)
   })
 
+  it('keeps the ceiling above the slowest runner-to-mirror rate ever measured, not above a guess', () => {
+    // The ceiling is a runner-to-mirror number: on 2026-12-24 the same mirror served this laptop at
+    // ~430 KB/s, the x64 runner of run 51608294871 at 228 KB/s, and the arm64 runner at 74 KB/s
+    // (136,036,298 of 300,064,234 bytes at 1804 s). A 30-minute ceiling cut that still-moving arm64
+    // transfer off 44 minutes short. These two readings are the anchor: the largest asset (316,566,335
+    // bytes) at the slowest measured rate (74 KB/s) takes 4,177 s, and the ceiling must sit at least a
+    // quarter above that. Lower it only against a faster measurement, never for tidiness.
+    const LARGEST_ASSET_BYTES = 316_566_335
+    const SLOWEST_MEASURED_BYTES_PER_SECOND = 74 * 1024
+    const neededMs = (LARGEST_ASSET_BYTES / SLOWEST_MEASURED_BYTES_PER_SECOND) * 1000
+    expect(neededMs).toBeGreaterThan(4_000_000)
+    expect(DOWNLOAD_TIMEOUT_MS).toBeGreaterThanOrEqual(neededMs * 1.25)
+  })
+
   it('appends what the app last reported, so a red names bytes instead of only waiting', async () => {
     const error = await withTimeout(never(), 'update.download', {
       timeoutMs: 40,

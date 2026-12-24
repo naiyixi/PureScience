@@ -119,9 +119,10 @@ describe('macOS upgrade smoke workflow', () => {
 
   it('keeps the drill job above the download ceiling it now allows', () => {
     // Measured on run 45521816671: the x64 drill was 97 % through the 312 MB transfer when a flat 900 s
-    // budget cut it off. The wait is judged by progress now — 30 minutes of *movement* is the ceiling — so
-    // the job bound has to stay above that ceiling plus unpack/install/relaunch, or the outer number comes
-    // back as the thing that decides.
+    // budget cut it off. The wait is judged by progress now — movement, up to a ceiling — and on
+    // 2026-12-24 the arm64 runner drew the 300 MB zip at 74 KB/s (run 51608294871), so the ceiling is
+    // 90 minutes; the job bound has to stay above that ceiling plus unpack/install/relaunch, or the
+    // outer number comes back as the thing that decides.
     const drill = jobOf(readWorkflow(), 'drill')
     const script = readDrillScript()
     const declared = /const DOWNLOAD_TIMEOUT_MS = ([\d_]+)/.exec(script)?.[1]

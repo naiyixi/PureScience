@@ -26,9 +26,16 @@ const CHECK_TIMEOUT_MS = 120_000
 // that was working (it did) or has to be padded until it stops meaning anything. Two numbers replace it:
 // a stall (no new byte for this long) is a red, and a ceiling bounds a transfer that trickles just enough to
 // keep the stall timer happy. 3 minutes of silence is well past the 5 s sampling interval, so ordinary jitter
-// does not trip it; 30 minutes is ~1.7x the slowest observed rate for the largest asset.
+// does not trip it.
+//
+// The ceiling is a *runner-to-mirror* number, not an app property: on 2026-12-24 the same mirror that serves
+// this laptop at ~430 KB/s gave the arm64 runner 74 KB/s (136,036,298 of 300,064,234 bytes at 1804 s, run
+// 51608294871), while the x64 runner of the same run got 228 KB/s. The old 30 minutes cut the arm64 transfer
+// off with 44 minutes still to go. The ceiling is therefore set from the slowest rate measured on a runner
+// for the largest asset (316,566,335 bytes / 74 KB/s = 4,177 s): 90 minutes is 1.29x that, and the test
+// beside this file fails if the ceiling drops below 1.25x — lower it only against a faster measurement.
 const DOWNLOAD_STALL_MS = 180_000
-const DOWNLOAD_TIMEOUT_MS = 1_800_000
+const DOWNLOAD_TIMEOUT_MS = 5_400_000
 const APPLY_TIMEOUT_MS = 240_000
 const HANDOVER_TIMEOUT_MS = 240_000
 
@@ -79,7 +86,7 @@ const withTimeout = (promise, description, { timeoutMs = CHECK_TIMEOUT_MS, descr
 // given the app's own status sample and the moment it was taken, it says whether to keep waiting, and if not,
 // why — naming the bytes, the rate and the quiet period, so a red is a measurement rather than "it waited".
 // The two ways out are deliberately different: `stalled` means no byte arrived for DOWNLOAD_STALL_MS (the
-// transfer is dead, whatever the app says about its state), `ceiling` means it moved for 30 minutes and did
+// transfer is dead, whatever the app says about its state), `ceiling` means it moved for 90 minutes and did
 // not finish (the mirror is too slow to drill against, which is worth seeing separately from a hang).
 const rateBytesPerSecond = (bytes, elapsedMs) =>
   elapsedMs > 0 && bytes > 0 ? Math.round((bytes / elapsedMs) * 1000) : null

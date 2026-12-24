@@ -284,6 +284,35 @@ macOS upgrade reading: passed from=2.33.3 to=2.33.4 relaunched="2.33.4" data=use
 **这一趟没有证明的事**：`readiness` 闸门**没有被一次真 tag 推起来过** —— 它的首次真样本是下一次发版；
 本机那五种形状只证明脚本的分支，不证明 GitHub 上 `needs` 与 outputs 的接线（那要真跑）。
 
+## 第 10 趟：天花板是按一次 337 KB/s 定的，这次 arm64 runner 到镜像只有 74 KB/s（`51608294871`）
+
+- 触发：`workflow_dispatch`（`--ref main`，head `83a70f4763e4a203ed0945a513026e22c26e9bdd`，v3.2.4）⇒ **不是** tag/release
+  通道的样本，「非手动样本」仍是 2 条（都红）。
+- `Wait for the mirror to serve the release`（job `159513888835`）**success**：`##[notice]the mirror offers 3.2.4
+  with both mac zips (after 5545s, 92 poll(s))`（16:22:09Z）。这是闸门第一次**真的等了一段**再放行（12-10 的
+  `48447217225` 那次 4 秒就过了，因为 feed 早已供那一版），`drill` 紧接着起来。
+- **x64 半场（job `159566116810`）passed**：`macOS upgrade reading: passed from=3.2.3 to=3.2.4 relaunched="3.2.4"
+  data=userData:kept storage:kept feed=offers 3.2.4`；下载 316,566,335 字节，约 1358 s（~228 KB/s）完成。
+- **arm64 半场（job `159566117047`）failed**，逐字：
+
+  ```
+  [mac-upgrade] status during download (1799s): 135577546 of 300064234 bytes at ~74 KB/s after 1799s
+  [mac-upgrade] Error: update.download did not finish within 1800 s: 136036298 of 300064234 bytes at ~74 KB/s
+  after 1804s — the transfer was still moving, so this is the mirror's rate, not a hang
+  ```
+
+  传输一直在前进、没有挂住（静默预算 180 s 一次都没触发），是 **30 分钟的天花板**把它截断的；按 74 KB/s 算它还要
+  约 44 分钟才下完。
+- 同一份镜像的本机对照（2026-12-25 02:34 CST，`curl -r 0-15000000` 20 s 区间 GET `https://purescience.work/
+  download/v3.2.4/…-mac-arm64.zip` 与 `…-mac-x64.zip`）：**434,863 B/s / 412,019 B/s**（HTTP 206）⇒ 镜像本身不是
+  瓶颈，慢的是 runner→镜像那一段；而且同一趟里两个架构差 3 倍（74 vs 228 KB/s）。
+- 改法（`scripts/macos-upgrade-certification.mjs` + `.github/workflows/macos-upgrade-smoke.yml`）：天花板
+  `DOWNLOAD_TIMEOUT_MS` 30 → **90 分钟**（=4,177 s × 1.29，4,177 s 是最大资产 316,566,335 B 按最慢实测 74 KB/s
+  的时间），drill 作业 `timeout-minutes` 120 → **150**；新用例把天花板钉在读数上（须 ≥ 1.25× 4,177 s），
+  降回 30 分钟 ⇒ `1 failed`（`expected 1800000 to be greater than or equal to 5222074.5…`）。
+- **这一趟没有证明的**：90 分钟在真 runner 上够不够（下一次样本）；`readiness` 闸门在真 tag 通道里会不会被
+  推起来（仍无 tag 样本）；arm64 与 x64 的传输速率差是镜像侧的哪一环（本仓不测也不控制这一段）。
+
 ## 这条判据**没有**证明的事
 
 - ~~只在 arm64 上跑过~~ → **arm64 与 x64 都跑过**（`45002891087` 在 `macos-15-intel` 上，宿主与包架构由脚本断言）；但**只 dispatch**，还没有非手动触发的样本。

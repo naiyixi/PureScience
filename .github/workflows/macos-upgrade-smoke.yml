@@ -293,9 +293,12 @@ jobs:
     # x64 half of this drill is possible at all — for a while the roadmap recorded x64 as "no runner
     # available", which was wrong.
     runs-on: ${{ matrix.arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
-    # 120, not 90: the drill's download wait is now judged by progress (3 minutes of silence is a red, 30
-    # minutes of movement is the ceiling), so the job bound must stay above the wait plus unpack/install.
-    timeout-minutes: 120
+    # 150, not 120: the drill's download wait is judged by progress (3 minutes of silence is a red, 90
+    # minutes of movement is the ceiling — raised from 30 on 2026-12-24, when the arm64 runner pulled the
+    # 300 MB zip at 74 KB/s, run 51608294871), so the job bound must stay above the wait plus
+    # unpack/install/relaunch. The contract test reads DOWNLOAD_TIMEOUT_MS out of the script and requires
+    # 45 minutes of headroom on top of it.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

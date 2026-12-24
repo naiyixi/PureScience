@@ -594,6 +594,13 @@ mac zip，再由它 `needs` 出 macOS 演练；feed 比目标**更新**时立刻
 判据不变：连续 3 条 tag 通道绿且期间没有放宽断言/加 retry、失败记成 `failed` 而非跳过，接上之后 `publish`
 只多一条 `macOS upgrade == passed` 的 `needs`。
 
+**2026-12-24 的 dispatch 演练（`51608294871`，v3.2.4）红在下载天花板，不是换包**：`readiness` 闸门这次真的等了
+5545 s（92 次轮询）才放行，x64 半场 passed（228 KB/s，1358 s），arm64 半场在 74 KB/s 跑满 1800 s 被
+`DOWNLOAD_TIMEOUT_MS` 截断（传输一直在动、静默预算没触发）。天花板按最慢实测（74 KB/s × 最大资产 316,566,335 B
+= 4,177 s）抬到 **90 分钟**，drill 作业超时 150 分钟，新用例把这条关系钉住；本机对同一份镜像量到 412–435 KB/s
+⇒ 慢的是 runner→镜像那一段。**这趟是 dispatch，不改变「非手动样本 2 条」，也没有放宽任何一条产品断言**
+（版本落盘 / 重启后版本 / 数据保留 / feed 指向镜像一字未动）。读数见上一份档「第 10 趟」。
+
 细节与一路上被改掉的六处读数谎话见 `docs/evidence/2026-11-22-macos-in-place-upgrade-drill.md`。
 
 **顺带修掉的产品缺陷**：`electron-updater` 自己没有超时，provider 不回答会让 `check()` 永远 pending、

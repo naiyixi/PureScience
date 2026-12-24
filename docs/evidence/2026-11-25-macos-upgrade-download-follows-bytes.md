@@ -53,5 +53,8 @@ v2.33.6 的 macOS Upgrade Smoke 在 `release: published` 车道起跑后，x64 �
    `macOS upgrade reading:`，或（若真挂住）红在 `made no progress for 180 s` 并点名字节。
 2. **337 KB/s 是 runner 到镜像那一段的速率**，本仓不测也不控制它；天花板 30 分钟是按这一次的速率留 ~1.7 倍余量，
    不是承诺镜像一定够快。若下一次仍撞天花板，那条消息会明确写「这是镜像速率」而不是墙钟。
+   → **2026-12-24 撞上了**（run `51608294871` 的 arm64 半场：74 KB/s 跑满 1800 s 被截断，消息逐字就是那句
+   「the transfer was still moving, so this is the mirror's rate, not a hang」）；天花板已按最慢实测抬到 **90 分钟**、
+   drill 作业超时 120 → 150 分钟，读数与改法见 `2026-11-22-macos-in-place-upgrade-drill.md`「第 10 趟」。
 3. **arm64 半场没有新读数**：同一改法对两个架构都生效（矩阵同一份脚本），但 00:34Z 那趟成功的是旧判据。
 4. 本轮没有改动 `scripts/macos-update-cache-drill.mjs`（另一条演练线，自带预算），也没有改工作流触发方式。
