@@ -26,10 +26,11 @@ Node 文档：Windows 上 `os.homedir()` 取 `USERPROFILE`，那才是打包应�
 | `src/main/diagnostics/support-bundle.ts` | 默认值 → `homedir()`；新增具名 fail-closed（`needles.length === 0` 抛 `… the read-back check would have nothing to look for.`）；`SupportBundleInput.homeDir` 注释同步 |
 | `src/main/diagnostics/support-bundle.test.ts` | 加 2 例：无 `$HOME` 时默认取账户家目录（`redactions ≥ 1` 且解包日志不含家目录）／`homeDir:''`+`userName:''` 必须抛且不留产物 |
 | `docs/evidence/2026-12-25-support-bundle-home-without-env.md` | 读数、修法、门禁、三次变异、边界 |
+| 第二轮（同一单元） | 针本身只看原样字面：日志是 JSON 行（`logger.ts:254`），Windows 家目录写成 `C:\\Users\\name`，还有正斜杠写法 `C:/Users/name`，两种都命不中且 `findLeak` 同样看不见 ⇒ 新 `homeNeedles()` 展开三种写法（原样 / 正斜杠 / 反斜杠转义）＋ `Set` 去重（POSIX 折叠为一种）；新用例 + 变异（换回原样针 ⇒ 1 failed，`expected '{"path":"C:\\Users\\<path>…' not to contain 'Users'`，还原 27 passed） |
 
 ### 三 门禁与变异（本机现取）
 
-- 定向 `support-bundle.test.ts` + `support-bundle-ipc.test.ts` **2 files / 33 passed**（原 31）；`src/main/diagnostics` **27 files / 233 passed**
+- 定向 `support-bundle.test.ts` + `support-bundle-ipc.test.ts` **2 files / 34 passed**（原 31，本轮加 3 例）；`src/main/diagnostics` **27 files / 233 passed**
 - `eslint --no-cache` / `prettier --check` 两文件 0 / 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**；`bash scripts/pre-push-checks.sh` **EXIT=0**
 - 变异：① 默认值回 `process.env.HOME ?? ''` ⇒ 1 failed；② 默认值与 fail-closed 都去（= 原实现）⇒ **2 failed**
   （`expected 0 to be greater than or equal to 1`、`promise resolved … instead of rejecting`）；③ 只去 fail-closed ⇒ 1 failed；均还原

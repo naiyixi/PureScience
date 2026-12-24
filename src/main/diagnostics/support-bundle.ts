@@ -273,6 +273,26 @@ export const scrubText = (
   return { text: next, redactions }
 }
 
+/**
+ * The literals a home directory can appear as in the files this bundle copies.
+ *
+ * A Windows home is `C:\Users\name`, and the logs are JSON lines: a path inside a record is written
+ * `C:\\Users\\name`. Scrubbing on the raw string alone matched neither that nor a forward-slash spelling, so on
+ * Windows — the platform the default was fixed for — the path stayed in the log while the read-back check,
+ * looking for the same literal, reported it clean. POSIX paths carry no backslashes, so both extra forms
+ * collapse onto the raw one and the set stays size 1.
+ */
+export const homeNeedles = (homeDir: string, userName: string): string[] => {
+  const forms = new Set<string>()
+  for (const base of [homeDir, userName]) {
+    if (base.length <= 2) continue
+    forms.add(base)
+    forms.add(base.replace(/\\/g, '/'))
+    forms.add(base.replace(/\\/g, '\\\\'))
+  }
+  return [...forms]
+}
+
 export const findLeak = (contents: string, needles: readonly string[]): string | undefined => {
   for (const needle of needles) {
     if (needle && contents.includes(needle)) return `"${needle}"`
@@ -347,7 +367,7 @@ export const createSupportBundle = async (
   const userName = input.userName ?? (homeDir ? basename(homeDir) : '')
   const maxLogBytes = input.maxLogBytes ?? DEFAULT_MAX_LOG_BYTES
   const scrub = input.scrub ?? true
-  const needles = [homeDir, userName].filter((needle) => needle.length > 2)
+  const needles = homeNeedles(homeDir, userName)
   if (needles.length === 0) {
     // Fail closed, the same way a bundle that still carries a leak does. Shipping one whose read-back
     // check had nothing to look for is the same outcome as shipping a leak, only quieter.

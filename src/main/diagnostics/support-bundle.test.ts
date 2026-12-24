@@ -315,6 +315,28 @@ describe('support bundle', () => {
     await expect(stat(input.outPath)).rejects.toThrow()
   })
 
+  it('scrubs a Windows home in the JSON-escaped and forward-slash spellings a log actually carries', async () => {
+    // Windows logs are JSON lines: a path inside a record is written `C:\\Users\\name`, and some call sites
+    // build `C:/Users/name`. The needles used to be the raw string only, so on the platform the default was
+    // fixed for the path stayed in the log and the read-back check, looking for the same literal, called it clean.
+    const root = await createRoot()
+    const input = await baseInput(root)
+    const windowsHome = 'C:\\Users\\totota'
+    await writeFile(
+      join(root, 'logs', 'purescience.log'),
+      `${JSON.stringify({ path: `${windowsHome}\\work\\project`, forward: 'C:/Users/totota/work' })}\n`,
+      'utf8'
+    )
+
+    const result = await createSupportBundle({ ...input, homeDir: windowsHome, userName: 'totota' })
+
+    const target = join(root, 'extracted')
+    await extractTo(result.path, target)
+    const log = await readFrom(target, 'logs/purescience.log')
+    expect(result.redactions).toBeGreaterThanOrEqual(1)
+    expect(log).not.toContain('Users')
+  })
+
   it('copies the newest logs first and stops at the byte cap', async () => {
     const root = await createRoot()
     const input = await baseInput(root)

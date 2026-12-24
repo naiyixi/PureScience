@@ -59,7 +59,25 @@ Windows 上 Node 文档写明 `os.homedir()` 取 `USERPROFILE` —— 也就是�
 | ② 默认值与 fail-closed 都去掉（= 原实现） | **2 failed**：`expected 0 to be greater than or equal to 1`（`redactions: 0`）与 `promise resolved "{ … }" instead of rejecting`（四千字节的包照发） |
 | ③ 只去掉 fail-closed | 1 failed |
 
-## 五 边界（具名未办）
+## 五 追加（同一单元第二轮）：Windows 家目录在日志里是 JSON 转义的写法，字面针一个也命中不了
+
+修完默认来源以后复查了一遍「针」本身。日志是 JSON 行（`src/main/logger.ts:254` 逐行 `JSON.stringify(record)`），
+所以 Windows 家目录 `C:\Users\name` 在记录里被写成 `C:\\Users\\name`；还有调用点用正斜杠拼路径，写成 `C:/Users/name`。
+原来 `needles = [homeDir, userName]` 只有**原样字面** ⇒ 这两种写法都匹配不上，家目录整段留在日志里；
+而 `findLeak` 找的是同一批字面 ⇒ 读回校验同样看不见。也就是说：上节把来源修对了，**Windows 上仍然漏**（只有用户名那根针会命中，留下 `C:\Users\<path>`）。
+
+- 新 `homeNeedles(homeDir, userName)`：每根基名展开三种写法（原样 / 反斜杠改正斜杠 / 反斜杠转义成 `\\`），`Set` 去重。
+  POSIX 路径没有反斜杠，三种折叠为一种（例：`/Users/example-user` → 长度 1），不改变原有读数。
+- 新用例 `scrubs a Windows home in the JSON-escaped and forward-slash spellings a log actually carries`：
+  `homeDir: 'C:\Users\totota'`、`userName: 'totota'`，日志用 `JSON.stringify` 真造一行（`path` 与 `forward` 两种写法），
+  断言 `redactions ≥ 1` 且解包日志不含 `Users`。
+- 变异自证：把针换回 `[homeDir, userName].filter(len > 2)` ⇒ **1 failed**，逐字
+  `expected '{"path":"C:\\Users\\<path>\\work\\pro…' not to contain 'Users'` —— 路径原样泄漏、读回校验却放行。还原后 27 passed。
+
+门禁（同一棵树，本轮现取）：`support-bundle.test.ts` **27 passed**、两文件 **2 files / 34 passed**；
+`eslint --no-cache` 0 problem；`prettier --check` 全过；`tsc --noEmit` node+web（`--composite false`）**EXIT=0**。
+
+## 六 边界（具名未办）
 
 - **真机窗口面为零**：支持包导出走 `showSettingsSaveDialog`，要真窗口才能点。本轮内存压力很高
   （空闲页 ≈64 MB、swap 已用 18.4/19.5 GB），**没有**「Windows 真机导出支持包后磁盘内容不含家目录」的读数；
