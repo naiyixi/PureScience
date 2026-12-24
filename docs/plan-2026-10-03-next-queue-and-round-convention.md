@@ -1,3 +1,58 @@
+## 四百七十六、本轮追加（执行器，2026-12-25 02:3x–03:3x）—— macOS 演练的 arm64 半场红在 30 分钟下载天花板：runner→镜像只有 74 KB/s（天花板锚在 11-25 那一次 337 KB/s）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（`v3.2.4` 已发布）；**我上轮三笔（`842f0c4d0` / `7f479aef4` / `ae38c68ee`）仍在本地**
+  （`/tmp/ps-exec-1225`，`cron_mode` 拦 push）⇒ 推送仍归用户，`Scheduled Regression` 的 4096 读数因此还取不到。
+- 主检出 `/Users/totota/purescience` 仍是 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ 一字节没碰；全部改动在隔离检出 `/tmp/ps-exec-1225`。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上轮 §四百七十五 §四 ① 的读数尾巴：`macOS Upgrade Smoke` `51608294871` 到 16:59Z 落定为 **failure**。
+
+### 一 读数：红的是天花板，不是换包
+
+| 项 | 读数 |
+| --- | --- |
+| 触发 | `workflow_dispatch`，head `83a70f4763e4a203ed0945a513026e22c26e9bdd`（v3.2.4）；**不是** tag/release 样本 |
+| 放行 | `readiness` job `159513888835` success：`the mirror offers 3.2.4 with both mac zips (after 5545s, 92 poll(s))`（16:22:09Z；12-10 那次 4 秒就过，这是闸门第一次真的等了一段） |
+| x64 | job `159566116810` **passed**：`passed from=3.2.3 to=3.2.4 relaunched="3.2.4" data=userData:kept storage:kept feed=offers 3.2.4`；316,566,335 B / ~1358 s（~228 KB/s） |
+| arm64 | job `159566117047` **failed**：`update.download did not finish within 1800 s: 136036298 of 300064234 bytes at ~74 KB/s after 1804s — the transfer was still moving, so this is the mirror's rate, not a hang` |
+| 本机对照（同一镜像） | `curl -r 0-15000000` 20 s：arm64 434,863 B/s、x64 412,019 B/s（HTTP 206）⇒ 镜像本身不是瓶颈 |
+
+### 二 定因
+
+`DOWNLOAD_TIMEOUT_MS = 1_800_000`（30 分钟）是 11-25 按当时唯一一次测量（x64 337 KB/s）定的，注释写着「~1.7x the slowest observed rate」。今天最慢实测 74 KB/s（同 run 的 x64 228 KB/s、本机 412–435 KB/s）⇒ 最大资产 316,566,335 B 要 **4,177 s**，30 分钟截断了一个还在前进的传输。静默预算 180 s 全程没触发（不是挂住）。
+
+### 三 交付（`c3b6e42e4`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `scripts/macos-upgrade-certification.mjs` | `DOWNLOAD_TIMEOUT_MS` 1_800_000 → **5_400_000**（90 分钟 = 4,177 s × 1.29）；注释换成今天这三条读数并写明「lower it only against a faster measurement」 |
+| `.github/workflows/macos-upgrade-smoke.yml` | drill 作业 `timeout-minutes` 120 → **150**（契约：job > ceiling + 45 分钟） |
+| `scripts/macos-upgrade-certification.test.ts` | 新用例把天花板锚在读数上：`316_566_335 / (74 × 1024) = 4,177 s`，须 ≥ 1.25× |
+| `scripts/ci/macos-upgrade-smoke-workflow.test.ts` | 注释同步（断言本身从脚本读值，未改） |
+| docs | 演练档「第 10 趟」、`2026-11-25-macos-upgrade-download-follows-bytes.md` 边界 ② 的「撞上了」追记、路线图晋升段、v3.2.4 发版档的 `51608294871` 判决（原写「尚无判决」） |
+
+### 四 门禁与变异（本机现取）
+
+- 定向：`scripts/macos-upgrade-certification.test.ts` + `scripts/ci/macos-upgrade-smoke-workflow.test.ts` **2 files / 49 passed**（原 48）
+- `scripts/ci` + 该演练套件 **33 files / 416 passed**
+- 变异①：天花板回 `1_800_000` ⇒ **1 failed**（`expected 1800000 to be greater than or equal to 5222074.5…`）；变异②：job 超时回 `120` ⇒ **1 failed**（`expected 7200 to be greater than 8100`）；各自还原后 49 passed
+- `eslint --no-cache` 三个文件 0 problem；`tsc --noEmit -p tsconfig.node.json` **EXIT=0**（`NODE_OPTIONS=8192`）
+- 三份 md 的 prettier warning 在 HEAD 上同样存在（既存，未整篇重排）
+
+### 五 边界（具名未办）
+
+1. **没有 CI 新读数**：90 分钟够不够要等下一次演练样本（下一个 tag/release，或一次 dispatch）。
+2. 撞天花板仍记 `failed`（晋升判据要求失败记 `failed` 不是 `skipped`），消息点名「镜像速率」；天花板是 runner→镜像的数，不是产品性质。
+3. 非手动样本仍 **2 条（都红）**；本趟是 dispatch。`exec/1223-a11y-chain` 33 笔仍待拍板。
+4. 12-15 / 12-21 的三趟（`48400786196` / `49672573163` 的 arm64 cancelled；`50879092394` / `50736325544` 的 readiness 等满 240 分钟具名失败）不是本轮引入、本轮未处理，只在此点名。
+5. 上轮三笔仍未推：`git -C /tmp/ps-exec-1225 push origin HEAD:main`（现在会带上 `c3b6e42e4` 与本节的 docs 提交）。
+
+### 六 下一轮第一步
+
+- ① 用户推完那四笔后按 40 位 SHA 读 `Nightly` + `Windows Full Test`；再等一次 `Scheduled Regression`（`17 3 * * *` UTC）看 `Vitest stability` 是否转绿。
+- ② 下一次 `macOS Upgrade Smoke` 样本（tag 或 dispatch）读 arm64 是否落在 90 分钟内、是否给出 `macOS upgrade reading: passed`。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2；空闲 python 内核回收策略。可自主候选：55 处手写控件整族扫 / hover·focus 态图标读数 / 侧栏 hover 摘要重取 / 空机时重取整份 accessibility spec。
+
 ## 四百七十五、本轮追加（执行器，2026-12-25 00:2x–01:0x）—— v3.2.4 已落地并独立复核全对；定时回归车道的 vitest 四天连红是 Node 默认 2 GB 堆不够（抬到 Verify 同一个 4096）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
