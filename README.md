@@ -49,7 +49,7 @@ We label every capability the way we build it: ✅ shipped **and verified on a r
 - **模型**：内置云厂商、自定义兼容网关、Claude / Codex 订阅登录；按模型选择推理强度。供应商与可用模型以应用内选择器为准。
 - **执行环境**：常驻 Python / R / REPL 内核，带可追溯的代码与输出历史；应用托管的可下载运行时；自定义解释器；SSH 计算主机。
 - **产物与溯源**：不可变、带校验和的产物版本，连同生成代码、执行历史、输入引用、环境清单与审查证据。
-- **科学能力**：18 个精选技能、36 个内置研究连接器（结构、基因组、文献、化学等）、自定义 MCP 连接器、技能导入与编写。
+- **科学能力**：18 个精选技能；36 个内置研究连接器 — 36 built-in research connectors: Literature Graph, PubMed, bioRxiv, Genes & Ontologies, Genomes, BioMart, Variants, Sequence Analysis, Human Genetics, Clinical Genomics, Structures & Interactions, PDBe, Protein Annotation, Immune Epitopes, Expression, Omics Archives, CellGuide, Regulation, Chinese Term Resolution, RNA, ENCORI, Chemistry, ChEMBL, ZINC, Molecule Viewer, Multi-Agent Orchestration, Clinical Trials, Drug Regulatory, Cancer Models, PDC, LIPID MAPS, OmniPath, TCIA, Structure similarity, Image Generation, and Research Resources. 注册表合计 36 connectors (291 tools)；另有自定义 MCP 连接器、技能导入与编写。
 - **安全与权限**：`每次询问` / `自动批准编辑` / `完全访问` 三档；全局、项目、会话级授权与撤销；笔记本/REPL/Shell 的网络出口白名单；本机加密凭据库。
 - **审查**：对完成的回合按其转录、执行日志与产物做可选审查（pass / warn / fail），可跑有限轮修复。
 
