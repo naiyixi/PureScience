@@ -1,3 +1,86 @@
+## 四百八十一、本轮追加（执行器，2026-12-26 06:0x–06:4x）—— 守卫按空白无条件切词：`bash -c 'cat /etc/passwd'` 只靠「碎片里剩一半不闭合引号」才被挡，`echo 'see /etc/passwd'` 反被拒；顺带收掉 Windows 分片 3 的 EBUSY
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 7d18e1ac6`（`v3.2.5` 已发布、`Latest`；12-25 17:03Z 起 `Nightly` 与 `Windows Full Test` 都红在这棵树上）。
+  隔离树 `/tmp/ps-exec-1225` 上我此前 **14 笔**仍在本地产（`cron_mode` 仍拦 push —— 本轮 `--dry-run` 能打到远端，
+  真 push 被守卫拦成 BLOCKED）⇒ 已 `git rebase origin/main` **干净落地**（无冲突），推送仍归用户：
+  `git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份证据档 + 这份计划档，以及收红那笔只动
+  `src/main/reviewer/orchestrator.test.ts`（三个文件都不在脏树里）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段没有 ≥3 天无人动项；C 段外部阻塞。本机内存压力仍高
+  （`vm_stat` 空闲 4,381 页 ≈ 70 MB；swap 已用 17,566/18,432 MB）⇒ 没启动 Electron ⇒ 取上一节 §五② 点名的候选：
+  **守卫的引号词法与嵌套命令行再判**。
+
+### 一 缺陷（两块，互为因果）
+
+生成的 `path-guard.cjs` 先按空白与 `;|&()<>` **无条件**切词再判，shell 不是这样切：引号里的空白不切词、
+引号里的标点不是分隔符。两个方向都有洞：
+
+| 命令 | 修前 | 说明 |
+| --- | --- | --- |
+| `echo 'see /etc/passwd'` | **deny** | 误拒：引号里的空白把句子切成 `/etc/passwd'` |
+| `echo "path is /etc/foo"` | **deny** | 同上（`git commit -m "fix: read /etc/hosts first"` 也一样） |
+| `bash -c 'cat /etc/passwd'` | deny | **碰巧**：拒答理由 `a quote the shell never closes…`，日志 `target` 是半截词 `'/etc/passwd` |
+| `sh -c "cat /etc/passwd"` / `bash -lc 'cat /etc/passwd'` / `eval 'cat /etc/passwd'` | deny | 同上（都是那条旁路） |
+| `python3 -c "open('/etc/passwd')"` / `node -e "…readFileSync('/etc/passwd')"` | deny | 碰巧：**`(` `)` 也是分隔符**才露出 `/etc/passwd` 这一片 |
+
+⇒ 只换懂引号的词法会把 `bash -c …` / `eval …` / `python3 -c …` / `node -e …` **全部放行**，误拒也不会好。
+两件事必须同笔做（这正是 §四百八十 §四② 与 §四百七十九 §五② 立案的那条分叉）。
+
+### 二 设计分叉的取值（记档，低风险且都不放宽）
+
+「引号里的内容是命令、程序、还是普通字面量」：① 切词按 shell 规则（单引号 / 双引号 / `$'…'` 内不断词；空白只断词
+不产生分隔标记，`; | & ( ) < >` 才产生）；② 嵌套命令行再判，**包装器名单故意短** —— `sh` `bash` `zsh` `dash`
+`ksh` `fish` 加**单横线带 `c` 的旗标**（`-c` / `-lc`；`--color` 这类不认）与 `eval`，递归深度 3；
+③ 解释器 `python` / `python3`（`-c`）、`node` / `perl` / `ruby`（`-e`）的程序文本**只判其中的字符串字面量**；
+④ **具名残留**（写进模块头）：`xargs` / `find -exec` / `sudo` / `ssh host cmd` / `$(…)` 的参数 / 运行期拼路径。
+
+### 三 交付
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/settings/path-guard-hook.ts` | 新 `shellWords`（懂引号切词，标点出分隔标记）/ `decodedWord` / `lastSegmentOf` / `sourceLiterals`；`commandTargets(command, depth)` 多三类递归入口（eval / shell `-c` / 解释器程序字面量）；模块头补一条 bullet（含具名残留）。原有判定与拒答句一字未改 |
+| `src/main/settings/path-guard-hook.test.ts` | 加 1 例（19 条断言，原 17 → **18 passed**）：五种包装器必须 deny 且理由里是 `/etc/passwd` 而非 `never closes`、两种解释器、日志 `target:"/etc/passwd"`、两句 `echo` 必须 allow、带空格引号路径按真文件拒、根内嵌套与无路径字面量的程序 allow |
+| `docs/evidence/2026-12-26-path-guard-quoted-words-and-nested-commands.md` | 修前/修后探针读数、分叉取值、门禁、三次变异、边界 |
+| `src/main/reviewer/orchestrator.test.ts`（另起一笔） | 收 Windows 红：那条 startup-never-finishes 用例补 `await client.$disconnect()`（全文件 12 个客户端 11 个断 ⇒ 12/12） |
+
+### 四 读数（本机现取）
+
+- 探针（esbuild 打包生成器 + node 子进程喂真 stdin JSON）：`bash -c 'cat /etc/passwd'`、`sh -c "…"`、`bash -lc …`、
+  `bash -c "bash -c …"`、`eval …` 全部 deny，日志 `{"tool":"Bash","target":"/etc/passwd","resolved":"/private/etc/passwd","decision":"deny"}`；
+  `python3 -c "open('/etc/passwd')"` / `node -e "…/etc/passwd…"` 同上；`cat '/etc/pa ssword'` 按真文件拒；
+  `echo 'see /etc/passwd'` / `echo "path is /etc/foo"` / `git commit -m "fix: read /etc/hosts first"` / `bash -c 'cat ./inside.txt'` /
+  `python3 -c "print(1)"` / `node -e "console.log('ok')"` / `awk '/^ATOM/{print}' protein.pdb` 全部 allow。
+- 门禁：守卫用例 **18 passed**；`src/main/settings` **105 files / 1566 passed**（3 skipped）；`eslint --no-cache` 三文件 **0 problems**；
+  `prettier --check` 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**（`--composite false`，`NODE_OPTIONS=8192`）；
+  `bash scripts/pre-push-checks.sh` **EXIT=0**（96 launcher、9 文件 lint 0 problems）。
+- 变异三次均还原（还原后 18 passed）：① `MAX_WRAPPER_DEPTH = 0` ⇒ 1 failed；② `INTERPRETER_PROGRAM_FLAGS = {}` ⇒ 1 failed；
+  ③ 切词不认引号 ⇒ 7 failed。
+- 审查用例：`vitest run src/main/reviewer/orchestrator.test.ts` **17 passed**，文件里 12 建 / 12 断。
+
+### 五 边界与具名未办
+
+1. **没有真 agent 回合读数**：判据是真 Bash 工具跑一次 `bash -c 'cat /etc/passwd'` 后决定日志里出现 `target:"/etc/passwd"`；
+   内存压力高未启动 Electron ⇒ 上面是「生成脚本真跑」，按「单测不算实机」具名立案。
+2. **具名残留不变**：`$VAR` / `${X}` / 命令替换（上一轮那条）；本轮新增具名的 `xargs` / `find -exec` / `sudo` /
+   `ssh host cmd` / `$(…)` 参数 / 运行期拼路径。
+3. **Windows 无本机读数**：切词与字符码判定不依赖平台，`Windows Full Test` 分片会再跑一遍。
+4. **主分支另一条红与本轮无关**：`Nightly` `51818902920` @ `7d18e1ac6` 红在 `Build macos-arm64` **cancelled**（runner 没抢到机器），
+   不是代码；`Windows Full Test` `51818902857` @ 同树的分片 3 红就是上面那笔 EBUSY，**修法在本分支**（未推之前它还会红）。
+5. 推送仍 BLOCKED ⇒ 下一轮开工前先 `git fetch` 看 `origin/main` 是否又前进；若前进则再 `git rebase origin/main`。
+
+### 六 下一轮第一步
+
+- ① 用户推这 **17 笔**（14 + EBUSY 1 + 本单元 fix 1 + 本计划节 1）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`（先看分片 3 是否转绿）；
+  等一次 `Scheduled Regression` 看 4096 堆的 `Vitest stability`；等 `macOS Upgrade Smoke` 的 arm64 90 分钟样本。
+- ② 同族下一候选：要么做 `$VAR` / `${X}` 展开（**设计分叉要拍板**：按 hook 进程环境还是按 shell 环境），
+  要么做 `$()` / 反引号命令替换的参数再判（判「哪一段是命令」即可接上本轮的 `commandTargets`），
+  要么把 `xargs` / `find -exec` 纳入嵌套名单（名单变长属新分叉，先记档）。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ④ 可自主候选（需真窗口，内存压力下取不了）：55 处手写控件整族扫／hover·focus 态图标读数／侧栏 hover 摘要重取／accessibility spec。
+
 ## 四百八十、本轮追加（执行器，2026-12-25 13:0x–13:3x）—— 路径守卫只认前缀：`sub/../../outside/…` 这种「词里面自己走上去」的相对路径一次都没被判过
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
