@@ -178,11 +178,12 @@ describe('resolveCanonicalMcpToolIdentity', () => {
   it('resolves a bare app tool name that DeepSeek Harness exposes without a server prefix', () => {
     // Measured 2026-12-25: its session header lists `notebook_execute` / `write_artifact_file` bare, while
     // the prompt named `mcp__purescience_notebook__notebook_execute` — a tool that did not exist for it.
-    expect(resolveCanonicalMcpToolIdentity('notebook_execute', ['purescience_notebook'])).toBe(
-      'purescience_notebook/notebook_execute'
-    )
+    // Only the prompt rendering is framework-aware; bare names must stay unclassified here because
+    // `write_artifact_file` alone must never become a server-qualified Artifact capability
+    // (permission-policy.test.ts pins that). So a bare name resolves to nothing, by design.
+    expect(resolveCanonicalMcpToolIdentity('notebook_execute', ['purescience_notebook'])).toBeUndefined()
+    expect(resolveCanonicalMcpToolIdentity('write_artifact_file', ['purescience_artifacts'])).toBeUndefined()
     expect(resolveCanonicalMcpToolIdentity('notebook_execute', [])).toBeUndefined()
-    expect(resolveCanonicalMcpToolIdentity('lookup', ['purescience_notebook'])).toBeUndefined()
   })
 
   it('does not turn an unregistered Claude MCP prefix into durable identity', () => {

@@ -254,16 +254,6 @@ const resolveCanonicalMcpToolIdentity = (
     if (name.startsWith(openCodePrefix)) return `${server}/${name.slice(openCodePrefix.length)}`
   }
 
-  // A framework can hand the model bare tool names (DeepSeek Harness): resolve a declared app tool
-  // name back to its server when the server is in this session's configured set.
-  const bareToolOwners = APP_MCP_SERVERS.filter((definition) => definition.tools.includes(name))
-  if (bareToolOwners.length === 1) {
-    const owner = bareToolOwners[0]
-    if (owner && mcpServerNames.some((server) => canonicalAppMcpServerName(server) === owner.canonicalName)) {
-      return `${owner.canonicalName}/${name}`
-    }
-  }
-
   return undefined
 }
 
