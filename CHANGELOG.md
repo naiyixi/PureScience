@@ -1,5 +1,27 @@
 # PureScience 更新日记
 
+## v3.2.5 — 2026-12-25
+
+> 这一版修 3.2.4 使用中报出的三组问题：PureBio 内置回合跑到一半静默停止、审查永转或拿不到工具、DeepSeek Harness 的提示工具名对不上（笔记本一直空）。
+
+### 这一版里真跑出来的
+
+- **PureBio 内置回合不再被 24 轮截断**（`4768fd3ea`）：默认回合上限 24 → 200（`turn-loop.ts`），压缩触发 80 条消息 / 48,000 字符 → 200 条 / 240,000 字符（`compaction.ts`）。依据 2026-12-25 现场日志：三个 builtin 会话都在约 7 分钟、26–29 个工具活动后结束，只留一条 user 消息、没有回答，压缩 3–4 次。失败回合现在只发 `error` 事件、不再补 `stop`——`finishRun` 会把 `error` 清掉，此前界面只剩压缩提示后静默停止（`runtime.ts`）。
+- **审查不再永转**（`4768fd3ea`）：reviewer 会话启动（MCP server + ACP buildSession）加 120 s 超时；加载评审时把超过 30 分钟仍 `running` 的行落成具名 error（`reconcileOrphanedRunningReviews`）。依据 2026-12-25 现场：一条 12-21、一条 12-23、一条 12-25 的评审行一直 `running`，后者挂了 8 小时。
+- **Hermes 审查拿不到工具修复**（`4768fd3ea`）：`ReviewerMcpServer` 为每个 transport 新建独立的 `McpServer`。Hermes 客户端先发 `server/discover`（被 streamable 传输拒为 Server not initialized），再发旧版 `initialize` 时撞 `Already connected to a transport`，reviewer 因此一条工具都没有；HTTP 处理函数的 rejection 现在被接住并回 500、记日志。
+- **DeepSeek Harness 工具名对齐**（`4768fd3ea`）：它的会话把应用 MCP 工具暴露为裸名（实测 `request/header` 的 tools 列表是 `notebook_execute` / `write_artifact_file` …），提示里此前写的是 `mcp__purescience_notebook__notebook_execute`——模型只能退回 `bash`，笔记本一直是空的。现在按框架渲染裸名，并把裸名解析回权限身份。
+- **测试读数**：新增 8 条用例（回合上限、45 轮不压缩、内置失败只发 error、遗留 running 落 error、启动超时、`server/discover` 后旧版 initialize 可用、DeepSeek Harness 裸名渲染与解析）。`src/main/agent-runtime` + `src/main/reviewer` + `src/main/agent-framework` 58 files / 856 passed · 3 skipped；`src/main/acp` 相关 4 files / 203 passed；`typecheck:node` / `typecheck:web` exit 0；`scripts/pre-push-checks.sh` 全部通过。
+
+### 已知限制复核（v3.2.5 · 2026-12-25）
+
+- N8：未变 —— 本版未改计划审批路径（`grep -rn PlanReviewBoard src` 仍 0 命中；Session Plan 仍是唯一计划表面）；内置回合只改了回合上限/压缩预算/失败事件，未碰 `generate_plan` 审批链。限制文本未变：计划审批只有 macOS 真窗口读数。
+- N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`，R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
+- N25：收窄 —— 本版未改外部算力后端（`grep -n "ExternalComputeKind" src/shared/compute.ts` 仍为既有联合，K8s/Ray 读数在）；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本未变。
+- N28：收窄 —— 本版未动临床模板线；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试（限制文本未变）。
+- N30：未变 —— 本版未改更新/离线安装路径（`git diff --stat b0de11c65..4768fd3ea -- src/main/update` 为空）；仍缺整机断网安装证明与内网升级（更高版本签名包）。
+- N32：未变 —— 本版未动全链路验收（本机段读数在）；仍缺整机真断网（只做到 sandbox-exec 进程树级封网）与内网升级。
+- N36：未变 —— 本版未动工具维度记账（只改了内置回合上限/审查启动超时/工具名渲染）；限制仍然成立——只覆盖活动已进会话图的回合。
+
 ## v3.2.4 — 2026-12-23
 
 > 这一版把 v3.2.3 之后的主线改动一起发出去：D 波余项收尾（Kubernetes 真集群后端）、macOS 原生界面定型与全部 23 个设置页统一、案例包死表面清零，以及 Nightly 无障碍/视觉门禁的对比度修复。
