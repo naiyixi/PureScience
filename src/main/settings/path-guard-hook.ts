@@ -25,6 +25,14 @@ import { join } from 'node:path'
 //    runtime downloads weights there and reads them back, they hold no project data, and refusing them
 //    protected nothing while a script that computes the same path stayed out of the hook's reach by
 //    design.
+//  - Shell tilde forms are resolved where they can be and refused by name where they cannot: `~` and
+//    `~/…` (and the Windows spelling `~\…`) against the account home, `~+` against the working
+//    directory, `~-` against $OLDPWD when the hook has it; `~name` is another account's home and is
+//    refused. Judging the last group as relative tokens answered "inside the roots" while the shell
+//    read somewhere else.
+//    Named residual: a path spelled through a shell variable (`$HOME/…`, `${X}/…`) or through command
+//    substitution is never read as a path at all, so it is allowed — expanding it would mean trusting
+//    the hook process's environment for what the shell will actually see.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -223,7 +231,13 @@ const commandPaths = (command) =>
 // metacharacter still reads as a path; that residual is named in the module comment.
 const REGEX_COMPONENT_HEAD = /^[~/]*[(^{|+]/
 const looksLikePattern = (value) =>
-  !isDrivePath(value) && !isUncPath(value) && REGEX_COMPONENT_HEAD.test(value)
+  !isDrivePath(value) &&
+  !isUncPath(value) &&
+  // A bare ~+ / ~- is a directory the shell names, not a regular expression: the quantifier after the
+  // tilde is what made the head test read it as one, and dropping the token left it unjudged.
+  value !== '~+' &&
+  value !== '~-' &&
+  REGEX_COMPONENT_HEAD.test(value)
 
 const targets = (input) => {
   const out = []
@@ -234,6 +248,47 @@ const targets = (input) => {
     else if (looksLikePath(value) && !looksLikePattern(value)) out.push(value)
   }
   return out
+}
+
+// Shell tilde forms. The two the guard can resolve name the account home (os.homedir()); the others a
+// shell expands do not live where a relative token would: ~+ is the current directory, ~- the previous
+// one, and ~name another account home. Judged as plain relative tokens they resolved inside the roots
+// and were allowed while the shell read somewhere else - measured: cat ~root/.ssh/config was allowed,
+// bash expands the same token to /var/root/.ssh/config.
+const SEPARATOR_CHAR = (code) => code === 47 || code === 92
+const firstSegment = (value) => {
+  for (let i = 0; i < value.length; i += 1) {
+    if (SEPARATOR_CHAR(value.charCodeAt(i))) return value.slice(0, i)
+  }
+  return value
+}
+const expandTilde = (value, cwd, oldPwd) => {
+  if (value.charAt(0) !== '~') return { path: value }
+  if (value.length === 1) return { path: os.homedir() }
+  if (SEPARATOR_CHAR(value.charCodeAt(1))) return { path: path.join(os.homedir(), value.slice(2)) }
+  const form = firstSegment(value)
+  const base = form === '~+' ? cwd : form === '~-' ? oldPwd : null
+  if (base !== null) {
+    if (typeof base === 'string' && base.trim() && path.isAbsolute(base)) {
+      return value.length === form.length
+        ? { path: base }
+        : { path: path.join(base, value.slice(form.length + 1)) }
+    }
+    return {
+      refusal:
+        'the shell reads ' +
+        form +
+        ' as ' +
+        (form === '~+' ? 'the current' : 'the previous') +
+        ' directory, which this guard cannot resolve here — spell the absolute path'
+    }
+  }
+  return {
+    refusal:
+      'the shell reads ' +
+      form +
+      ' as another account home, which this guard cannot resolve — spell the absolute path'
+  }
 }
 
 const main = () => {
@@ -251,11 +306,13 @@ const main = () => {
   const toolName = typeof payload.tool_name === 'string' ? payload.tool_name : ''
 
   for (const target of targets(payload.tool_input || {})) {
-    const expanded = target.replace(/^~(?=\\/|$)/, os.homedir())
-    const absolute = realPath(path.resolve(cwd, expanded))
-    if (inside(absolute, loaded.roots)) continue
-    if (underSystemPrefix(absolute)) continue
-    if (underRuntimeCache(absolute)) continue
+    const expanded = expandTilde(target, cwd, process.env.OLDPWD)
+    const absolute = expanded.path === undefined ? null : realPath(path.resolve(cwd, expanded.path))
+    if (absolute !== null) {
+      if (inside(absolute, loaded.roots)) continue
+      if (underSystemPrefix(absolute)) continue
+      if (underRuntimeCache(absolute)) continue
+    }
 
     // 拒答必须说它实际强制的范围：打包版近 7 天的日志里，这句话把 hint（数据根）称作「项目文件夹本身」，
     // agent 于是去数据根里找项目文件 —— 紧接着就是 3 条「File does not exist. Note: your current working
@@ -266,7 +323,7 @@ const main = () => {
       ? ' (resolved: ' + loaded.roots.join(', ') + ')'
       : ''
     const reason =
-      'Refused: ' + absolute + ' is outside this project scope. Allowed roots: ' + allowedRoots + resolvedNote +
+      'Refused: ' + (expanded.refusal ?? absolute + ' is outside this project scope') + '. Allowed roots: ' + allowedRoots + resolvedNote +
       '; start from ' + JSON.stringify(loaded.hint || ${JSON.stringify(primaryHint)}) + '; ' +
       'to reach another folder, ask the user to attach it to the project instead of searching the machine.'
     record({ tool: toolName, target, resolved: absolute, decision: 'deny' })

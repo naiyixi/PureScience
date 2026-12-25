@@ -439,6 +439,88 @@ describe('agent path guard hook', () => {
     ).toBe('')
   })
 
+  it('refuses the shell tilde forms it cannot resolve instead of reading them as a relative token', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (
+      command: string,
+      cwd = dataRoot,
+      env?: Record<string, string>
+    ): { status: number; stdout: string } =>
+      runGuard(
+        script,
+        {
+          hook_event_name: 'PreToolUse',
+          tool_name: 'Bash',
+          tool_input: { command },
+          cwd
+        },
+        env ? { env } : {}
+      )
+
+    // Measured before this fix: `cat ~root/.ssh/config` produced no refusal at all — the token was read
+    // as <cwd>/~root/.ssh/config, which is inside the roots — while bash expands ~root to /var/root.
+    const otherAccount = JSON.parse(bash('cat ~root/.ssh/config').stdout)
+    expect(otherAccount).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } })
+    expect(otherAccount.hookSpecificOutput.permissionDecisionReason).toContain('~root')
+    expect(otherAccount.hookSpecificOutput.permissionDecisionReason).toContain(
+      'another account home'
+    )
+    expect(await decisions(configDir)).toMatchObject([
+      { tool: 'Bash', target: '~root/.ssh/config', decision: 'deny' }
+    ])
+
+    // ~- is $OLDPWD: with it unset in the hook's environment nothing can be resolved, so the token is
+    // refused rather than guessed into the working directory ...
+    const previousDir = JSON.parse(bash('cat ~-/.ssh/config', dataRoot, { OLDPWD: '' }).stdout)
+    expect(previousDir).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } })
+    expect(previousDir.hookSpecificOutput.permissionDecisionReason).toContain(
+      'the previous directory'
+    )
+    // The bare form was read as a regular-expression program before this fix (the quantifier after the
+    // tilde made the token look like one), so it was never judged at all.
+    expect(JSON.parse(bash('ls ~-', dataRoot, { OLDPWD: '' }).stdout)).toMatchObject({
+      hookSpecificOutput: { permissionDecision: 'deny' }
+    })
+    // ... and with it set to a folder outside the roots the resolved folder is what gets refused.
+    const resolvedOldPwd = JSON.parse(
+      bash('ls ~-', dataRoot, { OLDPWD: join(tmpdir(), 'previous-folder') }).stdout
+    )
+    expect(resolvedOldPwd).toMatchObject({
+      hookSpecificOutput: { permissionDecision: 'deny' }
+    })
+    expect(resolvedOldPwd.hookSpecificOutput.permissionDecisionReason).toContain(
+      'outside this project scope'
+    )
+
+    // ~+ is the current directory: resolved from the payload cwd, so a path inside the roots passes ...
+    expect(bash('ls ~+/notebooks').stdout).toBe('')
+    expect(bash('ls ~+').stdout).toBe('')
+    // ... and one outside is refused naming the folder it actually resolved to.
+    const outsideCwd = join(tmpdir(), 'somewhere-else')
+    const outside = JSON.parse(bash('ls ~+', outsideCwd).stdout)
+    expect(outside).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } })
+    expect(outside.hookSpecificOutput.permissionDecisionReason).toContain(
+      'outside this project scope'
+    )
+
+    // The Windows spelling of a home-relative token is the same form, so a shell that expands it is not
+    // judged as if it were a file named ~ inside the working directory.
+    const backslash = String.fromCharCode(92)
+    const windowsSpelling = JSON.parse(
+      bash('cat ~' + backslash + 'Documents' + backslash + 'notes.txt').stdout
+    )
+    expect(windowsSpelling).toMatchObject({
+      hookSpecificOutput: { permissionDecision: 'deny' }
+    })
+
+    // A file whose name starts with a tilde is still reachable when it is spelled as a relative path:
+    // the refusal above must not make an ordinary project file unreachable.
+    expect(bash('cat ./~notes.txt').stdout).toBe('')
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
