@@ -582,6 +582,53 @@ describe('agent path guard hook', () => {
     expect(bash("echo $'hello\\n'").stdout).toBe('')
   })
 
+  it('judges a relative path that walks up inside its own spelling, which no prefix test saw', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured before this fix: each command below was written to the decision log as a bare
+    // `{ tool: 'Bash', decision: 'allow' }` while bash, started in the roots, read a sibling of them.
+    // The word starts with neither /, ~ nor ../, so the prefix test never judged it at all.
+    const walked = denied('cat sub/../../outside/secret.txt')
+    expect(walked.permissionDecision).toBe('deny')
+    expect(walked.permissionDecisionReason).toContain('outside this project scope')
+    expect(walked.permissionDecisionReason).toContain(join('outside', 'secret.txt'))
+    // A quote that covers only part of the walk joins to the same path for bash.
+    expect(denied("cat sub/..''/../outside/secret.txt").permissionDecision).toBe('deny')
+    // A word carries its walk into the middle of a quoted path too (the space splits the token).
+    expect(denied("cat 'sub/../../outside/sec ret.txt'").permissionDecision).toBe('deny')
+
+    // The decoded path is what the log records, so the refusal is checkable after a turn.
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: 'sub/../../outside/secret.txt',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // Ordinary commands are untouched: a walk that stays inside the roots, a flag, a URL (fetched,
+    // not opened as a local path), and a name that only looks like a walk to the eye.
+    expect(bash('cat sub/../inside.txt').stdout).toBe('')
+    expect(bash('git log --oneline').stdout).toBe('')
+    expect(bash('curl https://example.com/a/../../b').stdout).toBe('')
+    // Even a URL whose address walks far enough up to name an outside folder stays a fetch.
+    expect(bash('curl https://example.com/a/../../../../../../etc/passwd').stdout).toBe('')
+    expect(bash('cat s../inside.txt').stdout).toBe('')
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

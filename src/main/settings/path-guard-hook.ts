@@ -40,6 +40,11 @@ import { join } from 'node:path'
 //    `cat ./..''/outside/secret.txt` were written into the decision log as a bare `allow` (no path in
 //    the entry) while the shell read `/etc/passwd` or a sibling of the roots. Variables and command
 //    substitutions stay literal text, as above, so this does not decide that fork.
+//  - A path the shell walks up inside its own spelling is judged as well: `sub/../../outside/x` is
+//    the folder `../outside/x` names, but it starts with neither `/`, `~` nor `../`. Measured on a
+//    real machine, `cat sub/../../outside/secret.txt` was logged as a bare allow while the shell,
+//    started in the roots, read a sibling of them; the decoded word is judged and the folder it
+//    lands in decides. A word carrying a URL (`://`) is left alone: it is fetched, not opened.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -207,6 +212,28 @@ const looksLikePath = (value) =>
   value.startsWith('~') ||
   isDrivePath(value) ||
   isUncPath(value)
+
+// A relative path can walk up inside its own spelling. sub/../../outside/secret.txt is the same
+// folder the shell opens as ../outside/secret.txt, but it neither starts with /, ~ nor ../, so the
+// prefix test above never saw it. Measured on a real machine: the guard wrote down a bare
+// { tool: 'Bash', decision: 'allow' } for cat sub/../../outside/secret.txt (and for the escaped
+// spelling sub/..\\../outside/secret.txt) while the shell, started in the roots, read a sibling of
+// the roots. Any word whose own segments include .. is now judged, so the folder it lands in decides.
+// The separator is compared by character code: in the template literal one level up a written
+// backslash goes through escape processing a second time. A POSIX run only treats / as one (a
+// backslash there is a filename character — the shell already removed its own escapes when the word
+// was decoded); a Windows run also takes the Windows separator.
+const hasParentSegment = (value) => {
+  const separators = IS_WINDOWS ? [47, 92] : [47]
+  let start = 0
+  for (let i = 0; i <= value.length; i += 1) {
+    if (i === value.length || separators.includes(value.charCodeAt(i))) {
+      if (value.slice(start, i) === '..') return true
+      start = i + 1
+    }
+  }
+  return false
+}
 
 // A shell word is not the text the tool input spells: the shell removes quotes, honours backslash
 // escapes and decodes $'...' before the path is used. Measured on a real machine, cat $'/etc/passwd',
@@ -397,7 +424,10 @@ const commandTargets = (command) => {
     const value = open ? decoded.partial : decoded.value
     if (!value) continue
     if (looksLikePattern(value)) continue
-    if (!looksLikePath(value) && !value.startsWith('..')) continue
+    // A URL is fetched, not opened as a local path, and was never judged here; a word that carries
+    // one is left as it was so a .. inside an address cannot turn into a refusal.
+    if (value.includes('://')) continue
+    if (!looksLikePath(value) && !value.startsWith('..') && !hasParentSegment(value)) continue
     if (open) {
       out.push({ target: token, refusal: UNTERMINATED_QUOTE_REFUSAL })
       continue
