@@ -33,6 +33,13 @@ import { join } from 'node:path'
 //    Named residual: a path spelled through a shell variable (`$HOME/…`, `${X}/…`) or through command
 //    substitution is never read as a path at all, so it is allowed — expanding it would mean trusting
 //    the hook process's environment for what the shell will actually see.
+//  - A shell *word* is decoded before it is judged: quote removal (including a quote that only covers
+//    part of the word, `./..''/`), unquoted backslash escapes and `$'…'` ANSI-C escapes all change the
+//    path the shell opens without needing the environment. Measured on a real machine before this:
+//    `cat $'/etc/passwd'`, `cat $"/etc/passwd"`, `cat ./..\/outside/secret.txt` and
+//    `cat ./..''/outside/secret.txt` were written into the decision log as a bare `allow` (no path in
+//    the entry) while the shell read `/etc/passwd` or a sibling of the roots. Variables and command
+//    substitutions stay literal text, as above, so this does not decide that fork.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -201,26 +208,204 @@ const looksLikePath = (value) =>
   isDrivePath(value) ||
   isUncPath(value)
 
+// A shell word is not the text the tool input spells: the shell removes quotes, honours backslash
+// escapes and decodes $'...' before the path is used. Measured on a real machine, cat $'/etc/passwd',
+// cat $'/etc'/passwd, cat $"/etc/passwd", cat ./..\\/outside/secret.txt and cat ./..''/outside/secret.txt
+// were all allowed (the log kept only a bare allow, with no path in it) while the shell read /etc/passwd
+// or the sibling of the roots. None of those spellings needs the environment, so they are decoded here
+// rather than left open: the same word the shell builds is the word judged. A shell variable or a
+// command substitution is a different matter (its value lives in the shell, not in the hook) and stays
+// the named residual in the module comment: it is carried through as literal text, exactly as before.
+const decodeAnsiC = (body) => {
+  let out = ''
+  let i = 0
+  while (i < body.length) {
+    if (body.charCodeAt(i) !== 92) {
+      out += body.charAt(i)
+      i += 1
+      continue
+    }
+    if (i + 1 >= body.length) {
+      out += body.charAt(i)
+      i += 1
+      continue
+    }
+    const ch = body.charAt(i + 1)
+    const code = body.charCodeAt(i + 1)
+    const simple = { a: 7, b: 8, e: 27, E: 27, f: 12, n: 10, r: 13, t: 9, v: 11 }[ch]
+    if (typeof simple === 'number') {
+      out += String.fromCharCode(simple)
+      i += 2
+      continue
+    }
+    if (ch === '?' || ch === "'" || ch === '"' || ch === BACKSLASH) {
+      out += ch
+      i += 2
+      continue
+    }
+    if (code >= 48 && code <= 55) {
+      let j = i + 1
+      let digits = ''
+      while (
+        j < body.length &&
+        digits.length < 3 &&
+        body.charCodeAt(j) >= 48 &&
+        body.charCodeAt(j) <= 55
+      ) {
+        digits += body.charAt(j)
+        j += 1
+      }
+      out += String.fromCharCode(parseInt(digits, 8) & 0xff)
+      i = j
+      continue
+    }
+    if (ch === 'x' || ch === 'u' || ch === 'U') {
+      const max = ch === 'x' ? 2 : ch === 'u' ? 4 : 8
+      let j = i + 2
+      let hex = ''
+      while (j < body.length && hex.length < max) {
+        const c = body.charCodeAt(j)
+        const digit = c >= 48 && c <= 57 ? c - 48 : c >= 97 && c <= 102 ? c - 87 : c >= 65 && c <= 70 ? c - 55 : -1
+        if (digit < 0) break
+        hex += body.charAt(j)
+        j += 1
+      }
+      if (hex.length > 0) {
+        const point = parseInt(hex, 16)
+        out += ch === 'x' ? String.fromCharCode(point) : String.fromCodePoint(Math.min(point, 0x10ffff))
+        i = j
+        continue
+      }
+      out += BACKSLASH + ch
+      i += 2
+      continue
+    }
+    if (ch === 'c' && i + 2 < body.length) {
+      out += String.fromCharCode(body.charCodeAt(i + 2) & 31)
+      i += 3
+      continue
+    }
+    out += BACKSLASH + ch
+    i += 2
+  }
+  return out
+}
+
+const decodeShellWord = (raw) => {
+  let out = ''
+  let i = 0
+  while (i < raw.length) {
+    const code = raw.charCodeAt(i)
+    if (code === 92) {
+      if (i + 1 >= raw.length) {
+        out += raw.charAt(i)
+        i += 1
+        continue
+      }
+      out += raw.charAt(i + 1)
+      i += 2
+      continue
+    }
+    if (code === 39) {
+      const end = raw.indexOf("'", i + 1)
+      if (end < 0) return { partial: out + raw.slice(i + 1) }
+      out += raw.slice(i + 1, end)
+      i = end + 1
+      continue
+    }
+    if (code === 34) {
+      let j = i + 1
+      let closed = false
+      while (j < raw.length) {
+        const c = raw.charCodeAt(j)
+        if (c === 92 && j + 1 < raw.length) {
+          const nextCode = raw.charCodeAt(j + 1)
+          if (nextCode === 34 || nextCode === 92 || nextCode === 36 || nextCode === 96) {
+            out += raw.charAt(j + 1)
+            j += 2
+            continue
+          }
+          out += raw.charAt(j) + raw.charAt(j + 1)
+          j += 2
+          continue
+        }
+        if (c === 34) {
+          closed = true
+          j += 1
+          break
+        }
+        out += raw.charAt(j)
+        j += 1
+      }
+      if (!closed) return { partial: out }
+      i = j
+      continue
+    }
+    if (code === 36 && raw.charCodeAt(i + 1) === 39) {
+      let j = i + 2
+      let body = ''
+      let closed = false
+      while (j < raw.length) {
+        const c = raw.charCodeAt(j)
+        if (c === 92 && j + 1 < raw.length) {
+          body += raw.charAt(j) + raw.charAt(j + 1)
+          j += 2
+          continue
+        }
+        if (c === 39) {
+          closed = true
+          j += 1
+          break
+        }
+        body += raw.charAt(j)
+        j += 1
+      }
+      if (!closed) return { partial: out + decodeAnsiC(body) }
+      out += decodeAnsiC(body)
+      i = j
+      continue
+    }
+    if (code === 36 && raw.charCodeAt(i + 1) === 34) {
+      // The translated double-quoted string: same content, same quoting rules as "...".
+      i += 1
+      continue
+    }
+    out += raw.charAt(i)
+    i += 1
+  }
+  return { value: out }
+}
+
 // Absolute, home-relative and parent-escaping tokens written anywhere in a shell command. Quoting,
 // KEY=value prefixes and the shell's own separators are stripped; a bare filename or a flag is not a
 // path and stays out. The separators matter: measured on a real machine, a command that changed into
 // the install's own root and then listed it was refused because the semicolon travelled inside the
 // token, so the decision was recorded against a path one character off the root itself. Splitting on
 // them can only add tokens to judge, so this tightens the tokenizer rather than widening the fence.
-const commandPaths = (command) =>
-  String(command)
-    .split(/[\\s;|&()<>]+/)
-    .map((token) =>
-      token
-        .replace(/^['"]+/, '')
-        .replace(/['"]+$/, '')
-        .replace(/^[A-Za-z_][A-Za-z0-9_]*=/, '')
-        .replace(/,+$/, '')
-    )
-    .filter(
-      (token) =>
-        token && !looksLikePattern(token) && (looksLikePath(token) || token.startsWith('..'))
-    )
+// Each token is decoded the way the shell reads it first; a quote the shell never closes is refused
+// by name when what it already spelled is a path (bash rejects the command as a syntax error anyway,
+// so nothing runs), and a non-path word with an open quote is left alone.
+const UNTERMINATED_QUOTE_REFUSAL =
+  'a quote the shell never closes hides the rest of the path — close the quote, or spell the absolute path'
+const commandTargets = (command) => {
+  const out = []
+  for (const raw of String(command).split(/[\\s;|&()<>]+/)) {
+    const token = raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=/, '').replace(/,+$/, '')
+    if (!token) continue
+    const decoded = decodeShellWord(token)
+    const open = decoded.partial !== undefined
+    const value = open ? decoded.partial : decoded.value
+    if (!value) continue
+    if (looksLikePattern(value)) continue
+    if (!looksLikePath(value) && !value.startsWith('..')) continue
+    if (open) {
+      out.push({ target: token, refusal: UNTERMINATED_QUOTE_REFUSAL })
+      continue
+    }
+    out.push({ target: value, refusal: null })
+  }
+  return out
+}
 
 // A regular-expression program is not a location. Measured on a real machine: an awk program anchored
 // with a caret was refused because its text was read as a path and judged as the whole disk. The test is
@@ -244,8 +429,8 @@ const targets = (input) => {
   for (const key of ['file_path', 'path', 'notebook_path', 'pattern', 'command']) {
     const value = input ? input[key] : undefined
     if (typeof value !== 'string' || !value.trim()) continue
-    if (key === 'command') out.push(...commandPaths(value))
-    else if (looksLikePath(value) && !looksLikePattern(value)) out.push(value)
+    if (key === 'command') out.push(...commandTargets(value))
+    else if (looksLikePath(value) && !looksLikePattern(value)) out.push({ target: value, refusal: null })
   }
   return out
 }
@@ -305,8 +490,9 @@ const main = () => {
     typeof payload.cwd === 'string' && path.isAbsolute(payload.cwd) ? payload.cwd : process.cwd()
   const toolName = typeof payload.tool_name === 'string' ? payload.tool_name : ''
 
-  for (const target of targets(payload.tool_input || {})) {
-    const expanded = expandTilde(target, cwd, process.env.OLDPWD)
+  for (const entry of targets(payload.tool_input || {})) {
+    const target = entry.target
+    const expanded = entry.refusal ? { refusal: entry.refusal } : expandTilde(target, cwd, process.env.OLDPWD)
     const absolute = expanded.path === undefined ? null : realPath(path.resolve(cwd, expanded.path))
     if (absolute !== null) {
       if (inside(absolute, loaded.roots)) continue

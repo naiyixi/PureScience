@@ -521,6 +521,67 @@ describe('agent path guard hook', () => {
     expect(bash('cat ./~notes.txt').stdout).toBe('')
   })
 
+  it('decodes the shell word before judging it, so quoting and escapes cannot hide an outside path', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string, cwd = dataRoot): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured before this fix: each spelling below was written to the decision log as a bare
+    // `{ tool: 'Bash', decision: 'allow' }` (no target in the entry at all) while bash opened
+    // /etc/passwd or a sibling of the roots — the guard read the quotes and escapes as literal text.
+    const ansiC = denied("cat $'/etc/passwd'")
+    expect(ansiC.permissionDecision).toBe('deny')
+    expect(ansiC.permissionDecisionReason).toContain('/etc/passwd')
+    expect(denied("cat $'/etc'/passwd").permissionDecision).toBe('deny')
+    expect(denied('cat $"/etc/passwd"').permissionDecision).toBe('deny')
+    // ANSI-C escapes are decoded, not taken literally: \x2f is the slash the shell opens.
+    expect(denied("cat $'\\x2fetc/passwd'").permissionDecision).toBe('deny')
+    expect(denied('cat "/etc/$X"').permissionDecision).toBe('deny')
+
+    // Unquoted backslash escapes and a quote that covers only part of a word both build ../ for bash.
+    const backslash = String.fromCharCode(92)
+    const escaped = denied('cat ./..' + backslash + '/outside/secret.txt')
+    expect(escaped.permissionDecision).toBe('deny')
+    expect(escaped.permissionDecisionReason).toContain('outside this project scope')
+    expect(escaped.permissionDecisionReason).toContain(join('outside', 'secret.txt'))
+    const splitQuote = denied("cat ./..''/outside/secret.txt")
+    expect(splitQuote.permissionDecision).toBe('deny')
+    expect(splitQuote.permissionDecisionReason).toContain(join('outside', 'secret.txt'))
+
+    // An unclosed quote that already spells a path is refused by name (bash would reject the command
+    // as a syntax error, so nothing runs); one that spells no path is left alone.
+    const unclosed = denied("cat '/etc/passwd")
+    expect(unclosed.permissionDecision).toBe('deny')
+    expect(unclosed.permissionDecisionReason).toContain('never closes')
+
+    // The decoded path is what the log records, so the refusal is checkable after a turn.
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // Ordinary commands are untouched: a quoted path inside the roots, an unclosed quote on a word that
+    // names no path, and the named residual (a shell variable stays literal text, decided elsewhere).
+    expect(bash('cat "./inside.txt"').stdout).toBe('')
+    expect(bash("echo 'hello").stdout).toBe('')
+    expect(bash('echo $HOME').stdout).toBe('')
+    expect(bash("echo $'hello\\n'").stdout).toBe('')
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
