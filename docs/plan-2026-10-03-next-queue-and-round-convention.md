@@ -1,3 +1,70 @@
+## 四百七十九、本轮追加（执行器，2026-12-25 10:5x–11:1x）—— 守卫拿 shell 词的原文判：`$'…'` / 引号拼接 / 反斜杠转义读成「没路径」，shell 打开的是根外 `/etc/passwd`
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（`v3.2.4` 已发布）；`/tmp/ps-exec-1225` 上我此前 **10 笔**仍在本地
+  （`cron_mode` 拦 push，本轮又试一次仍 BLOCKED）⇒ 推送仍归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`（线性，基 `b0de11c65`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts`（这两个文件不在脏树里）。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。本机内存压力仍高
+  （空闲页 3,975 ≈63 MB、swap 已用 18,412/19,456 MB）⇒ 没启动 Electron、没跑 `build:e2e` ⇒ 取上一节 §四① 之后
+  同族里**可离线判定**的那一半（与 §四① 的 `$VAR` residual 不同：这三条规则不需要环境）。
+- 无新 CI 读数：12 小时内 `Nightly` / `Windows Full Test` 无对 `b0de11c65` 的新 run；最近一次 `Scheduled Regression`
+  仍是 12-24 10:34Z 的 `51566661647`（@ `83a70f476`，红在 2 GB 堆 —— 修法在未推的 `842f0c4d0`）。下一次 `17 3 * * *` UTC 是 12-25 17:03Z。
+
+### 一 缺陷（源码级 + 生成脚本真跑）
+
+生成的 `hooks/path-guard.cjs` 先把命令按空白与 shell 分隔符切开，只去掉 token **首尾**引号与 `KEY=` 前缀，
+再拿这段**原文**当路径判。shell 读同一个词还多三条规则：引号整段移除（含词中间的 `./..''/`）、
+未加引号的反斜杠是转义、`$'…'` 是 ANSI-C 转义串。三者都不需要环境就能算，但守卫都没做。
+
+| 命令 | `bash -c` 实际读到 | 修前 |
+| --- | --- | --- |
+| `cat $'/etc/passwd'` | `/etc/passwd` | **allow**（日志只有 `{tool:'Bash',decision:'allow'}`） |
+| `cat $'/etc'/passwd` | `/etc/passwd` | **allow** |
+| `cat $"/etc/passwd"` | `/etc/passwd` | **allow** |
+| `cat ./..\/outside/secret.txt` | `./../outside/secret.txt`（根的兄弟目录） | **allow** |
+| `cat ./..''/outside/secret.txt` | `./../outside/secret.txt` | **allow** |
+| `cat /etc/passwd` / `cat ~/.ssh/config`（对照） | 同左 | deny（正常） |
+
+### 二 交付（`64544f1ec`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/settings/path-guard-hook.ts` | 新 `decodeShellWord(raw)` / `decodeAnsiC(body)`：引号整段移除、引号外反斜杠取下一字、双引号串里反斜杠后跟 `$` / 反引号 / `"` / `\` 时取该字本身、`$'…'` 按 bash 的 ANSI-C 表解码（含 `\xHH` / `\uHHHH` / 八进制 / `\cX`，未知转义保留反斜杠+该字）、`$"…"` 等同双引号串；`$` 变量、反引号、`$(…)` **原样透传**（named residual 不变）。`commandTargets(command)` 取代 `commandPaths`：每 token 先解码再过 `looksLikePattern` → `looksLikePath`，返回 `{ target, refusal }`。引号始终不闭合且已解出前缀已是路径 ⇒ 具名拒答（bash 对不闭合引号是语法错误、命令不跑；`echo 'hello` 这类不指路径的词照旧放行）。主循环按条目取 `target`/`refusal`（承接上轮 `expanded.refusal` 同一条路），`record()` 记**解码后**的路径 |
+| `src/main/settings/path-guard-hook.test.ts` | 加 1 例（17 条断言，原 15 → **16 passed**）：五种 `$'…'` / `$"…"` / `$'\x2f…'` / `"/etc/$X"` 形态、`..\/` 与 `..''/` 两种 `../` 写法（含日志里的 `target: '/etc/passwd'` 与解析后的兄弟目录）、不闭合引号句首带 `never closes`、四条不该被挡的对照（`cat "./inside.txt"`、`echo 'hello`、`echo $HOME`、`echo $'hello\n'`） |
+| `docs/evidence/2026-12-25-path-guard-shell-word-decoding.md` | 修前/修后探针读数（含 `shellSees`）、修法、门禁、三次变异、边界 |
+
+### 三 门禁与变异（本机现取）
+
+- `vitest src/main/settings/path-guard-hook.test.ts` **16 passed**；同目录另两个引用方 **3 files / 53 passed**；
+  `src/main/settings` 整目录 **105 files / 1564 passed**（3 skipped）
+- `eslint --no-cache` 两文件 **0 problem**；`prettier --check` 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**
+  （`--composite false`，`NODE_OPTIONS=8192`）；`bash scripts/pre-push-checks.sh` **EXIT=0**（96 launcher、8 文件 lint 0 problem）
+- 变异三次均还原：① 不调解码（`{ value: token }`）⇒ 1 failed；② `$'…'` 不解码（`out += body`）⇒ 1 failed（`\x2f` 版不判为路径）；
+  ③ 不闭合引号改 `refusal: null` ⇒ 1 failed（`never closes` 句消失）
+
+### 四 边界（具名未办）
+
+1. **`$VAR` / `${X}` / 命令替换仍放行**（named residual，与上轮同一条）：改它要拍板「展开哪些变量、按 hook 进程的环境
+   还是按 shell 的环境」。本轮把现行结论钉进了用例（`echo $HOME` 放行；`cat "/etc/$X"` 仍按字面拒），**没有**改这个分叉。
+2. **空白切分仍在引号内切开**：`cat '/etc/pa ssword'` 被切成两半、两半都不像路径 ⇒ 仍放行。要修得先把切分换成懂引号的词法
+   （`./..''/` 这类中间引号本轮已修；带空格的越界路径属另一族，具名留档）。
+3. **没有真 agent 回合读数**：判据是真 Bash 工具跑一次 `cat $'/etc/passwd'`、决定日志出现 `deny`；内存压力高未启动 Electron，
+   上面是「生成脚本真跑（node 子进程 + 真 stdin JSON）」的读数，按「单测不算实机」具名立案。
+4. Windows 车道会把整套用例跑一遍（`Windows Full Test` 分片）；本机给不出 Windows 读数。
+5. 路由相关：`docs/competitive-tracking` 在隔离检出不存在（被 gitignore），仍未追加记录。
+
+### 五 下一轮第一步
+
+- ① 用户推完 **12 笔**（原 10 + `64544f1ec` + 本节）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`；再等
+  `17 3 * * *` UTC（12-25 17:03Z）的 `Scheduled Regression` 看 `Vitest stability`（4096 堆）是否转绿；
+  `macOS Upgrade Smoke` 等一次 arm64 落在 90 分钟内的样本。
+- ② 同族下一候选（可离线、不与本单元重）：懂引号的词法切分（带空格路径）；`$VAR` 展开属设计分叉要拍板。
+- ③ 真机补读数清单不变：Windows 真机导出支持包后磁盘内容不含家目录；真 Bash 回合 `cat ~root/.ssh/config` 出现 deny。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ⑤ 可自主候选（都要真窗口，内存压力下取不了）：55 处手写控件整族扫／hover·focus 态图标读数／侧栏 hover 摘要重取／空机时重取 accessibility spec。
+
 ## 四百七十八、本轮追加（执行器，2026-12-25 08:5x–09:1x）—— 路径守卫读不懂的 shell tilde 形式（`~root` / `~-` / `~+`）被当成相对 token 判「在根内」，shell 展开后读的是根外
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
