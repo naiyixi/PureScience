@@ -5,8 +5,8 @@
  *
  * The compaction reading so far fired on the character budget after eight turns, and the usage reading
  * covered a single turn. This spec drives 31 real prompts through the built-in runtime in the real window:
- * one warm-up turn (so the session has a workspace), then 30 turns that each read a 2,000-character file.
- * By the early twenties the transcript crosses the 48,000-character budget, older read outputs are elided
+ * one warm-up turn (so the session has a workspace), then 30 turns that each read a 9,000-character file.
+ * In the late twenties the transcript crosses the 240,000-character budget, older read outputs are elided
  * (the elision markers must appear in the request the provider received, and the oldest sentinel must be
  * gone), and the remaining turns keep answering — the session does not stop at the compaction.
  *
@@ -30,7 +30,9 @@ import { test } from '../fixtures/electron-app'
 import { createProject, openRecentSession } from './helpers'
 
 const TURNS = 30
-const FILE_CHARS = 2_000
+// 30 reads of 9,000 characters = ~270,000 characters, past the 240,000-character policy budget, so
+// the early read outputs have to be elided mid-session while the remaining turns keep answering.
+const FILE_CHARS = 9_000
 const STEP_INPUT = 137
 const STEP_OUTPUT = 19
 const SENTINEL = (index: number): string => `SENTINEL-FILE-${index}-`
@@ -278,7 +280,7 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
       `[long-session] steps=${steps.length} firstElidedStep=${firstElided} ` +
         `lastBodyChars=${lastText.length} elidedMarkers=${(lastText.match(/\[elided read output/g) ?? []).length}`
     )
-    expect(lastText.length).toBeLessThan(48_000)
+    expect(lastText.length).toBeLessThan(240_000)
     expect(lastText).toContain('[elided read output')
     expect(lastText).toContain('call read again to see it')
     expect(lastText).not.toContain(SENTINEL(1))

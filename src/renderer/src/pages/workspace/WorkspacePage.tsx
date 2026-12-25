@@ -465,7 +465,7 @@ const WorkspaceTopControls = ({
 }): React.JSX.Element => (
   <div
     data-testid="workspace-top-controls"
-    className="pointer-events-none absolute top-0 z-50 flex items-center gap-1"
+    className="pointer-events-none absolute top-[10px] z-50 flex items-center gap-1"
     style={{ right: 'calc(var(--side-chat-panel, 0rem) + 0.5rem)' }}
   >
     {showPreviewToggle ? (

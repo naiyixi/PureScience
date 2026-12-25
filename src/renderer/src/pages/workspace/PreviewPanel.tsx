@@ -971,10 +971,10 @@ const PreviewPanelSurface = ({ className }: PreviewPanelSurfaceProps): React.JSX
         <div
           data-testid="preview-panel-top-bar"
           // pr reserves the workspace top-controls cluster (preview + side-chat toggles: 28 + 4 + 28 px,
-          // plus the cluster's 8 px inset inside the workspace box). The panel group bleeds 10 px past
-          // that box (`-mr-[10px]`), so measured from this bar's own right edge the cluster can reach
-          // 10 + 8 + 60 = 78 px in → 5.25rem (84 px) leaves 6 px of clearance. `pr-14` (56 px) let the
-          // last tab's close button slide under the side-chat toggle when many tabs were open.
+          // inset 8 px from the workspace's right edge). The panel group no longer bleeds past that
+          // edge, so measured from this bar's own right edge the cluster reaches 8 + 60 = 68 px in →
+          // 5.25rem (84 px) leaves 16 px of clearance. `pr-14` (56 px) let the last tab's close button
+          // slide under the side-chat toggle when many tabs were open.
           className="flex min-w-0 w-full shrink-0 items-start pl-2 pr-[5.25rem]"
         >
           <PreviewTabBar

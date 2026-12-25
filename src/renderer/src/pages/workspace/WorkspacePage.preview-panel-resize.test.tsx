@@ -466,10 +466,11 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(cluster?.className).toContain('absolute')
     expect(cluster?.className).toContain('flex')
     expect(cluster?.className).toContain('gap-1')
-    // top-0 on the workspace root lines the cluster up with the preview top bar (which starts at the
-    // panel group's own -my-[10px] edge); both sit on the same row in the real window (measured in
-    // workspace-chrome-layout.spec.ts).
-    expect(cluster?.className.split(' ')).toContain('top-0')
+    // top-[10px] on the workspace root lines the cluster up with the preview top bar, which starts
+    // 10 px down because the preview surface pads its own top (`py-[10px]`). Both sit on the same row
+    // in the real window (measured in workspace-chrome-layout.spec.ts); the old `top-0` only aligned
+    // because the panel group used to bleed 10 px above the window.
+    expect(cluster?.className.split(' ')).toContain('top-[10px]')
     expect(cluster?.getAttribute('style') ?? '').toContain('var(--side-chat-panel, 0rem) + 0.5rem')
     expect(toggleButton.className).toContain('bg-transparent')
     expect(toggleButton.className).toContain('shadow-none')

@@ -8,10 +8,10 @@
  * result ever matched a tool that can be called again. The adapter then rebuilt the request from the
  * *un-compacted* messages, so even when eliding computed, the bytes went out anyway.
  *
- * The reading is the request body the provider received: after six 11,000-character reads the next prompt
- * must arrive under the budget, carrying `[elided read output: …]` where the oldest results were, and the
- * newest result verbatim. The provider is a stub because no vendor reports "here is exactly what you sent
- * me"; it answers from the body it got.
+ * The reading is the request body the provider received: after twelve 23,000-character reads the next prompt
+ * must arrive under the 240,000-character budget, carrying `[elided read output: …]` where the oldest results
+ * were, and the newest result verbatim. The provider is a stub because no vendor reports "here is exactly
+ * what you sent me"; it answers from the body it got.
  */
 
 import { expect } from '@playwright/test'
@@ -23,8 +23,11 @@ import { join } from 'node:path'
 import { test } from '../fixtures/electron-app'
 import { createProject } from './helpers'
 
-const FILE_CHARS = 11_000
-const FILES = 6
+// Three quarters of a megabyte? No — twelve reads of 23,000 characters: ~276,000 characters, past the
+// 240,000-character policy budget, so the oldest results have to be elided (and two of them, or the
+// transcript would still sit above the budget).
+const FILE_CHARS = 23_000
+const FILES = 12
 const SENTINEL = (index: number): string => `SENTINEL-FILE-${index}-` + 'z'.repeat(24)
 const fileBody = (index: number): string => `${SENTINEL(index)}\n${'A'.repeat(FILE_CHARS)}\n`
 const FIRST_PROMPT = 'Start by listing the workspace.'
@@ -162,7 +165,7 @@ const turnRequests = (requests: ProbeBody[]): ProbeBody[] =>
 const bodyText = (body: ProbeBody): string =>
   (body.messages ?? []).map((message) => contentText(message.content)).join('\n')
 
-test.setTimeout(420_000)
+test.setTimeout(900_000)
 
 test('a transcript that outgrows the budget is compacted before it is sent', async ({ app }) => {
   const probe = await startCompactionProvider()
@@ -252,8 +255,8 @@ test('a transcript that outgrows the budget is compacted before it is sent', asy
       `[compaction] elided markers: ${(text.match(/\[elided read output/g) ?? []).length}`
     )
 
-    // The budget is what the policy enforces (48,000 characters); the request must be under it.
-    expect(text.length).toBeLessThan(48_000)
+    // The budget is what the policy enforces (240,000 characters); the request must be under it.
+    expect(text.length).toBeLessThan(240_000)
     // The oldest results were replaced by a marker that says the tool can be called again.
     expect(text).toContain('[elided read output')
     expect(text).toContain('call read again to see it')
