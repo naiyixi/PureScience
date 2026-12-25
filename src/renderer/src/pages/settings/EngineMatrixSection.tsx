@@ -58,36 +58,36 @@ const EngineRow = ({
       data-weight-state={gate.state}
       className="rounded-xl border border-border px-3 py-3"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate text-sm font-medium text-foreground">
-              {copy(engine.labelKey)}
-            </span>
-            <span className="truncate font-mono text-xs text-muted-foreground">{engine.id}</span>
+      {/* Title and badges stack instead of sharing one line: with the badges on the right, long
+          engine labels were squeezed to a few characters ("ESMFold (…", "e…"). */}
+      <div className="min-w-0">
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-sm font-medium text-foreground break-words">
+            {copy(engine.labelKey)}
           </span>
-          <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-            {copy(engine.summaryKey)}
-          </span>
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-          <Badge variant="outline">{t(OUTPUT_KEYS[engine.outputKind])}</Badge>
-          <Badge
-            variant="outline"
-            className={cn(
-              negative
-                ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400'
-                : availability.status === 'ready'
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400'
-                  : ''
-            )}
-          >
-            {t(statusKey)}
-          </Badge>
-          {engine.license.commercialRestricted ? (
-            <Badge variant="outline">{t('engines.licenseRestricted')}</Badge>
-          ) : null}
-        </div>
+          <span className="break-all font-mono text-xs text-muted-foreground">{engine.id}</span>
+        </span>
+        <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+          {copy(engine.summaryKey)}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <Badge variant="outline">{t(OUTPUT_KEYS[engine.outputKind])}</Badge>
+        <Badge
+          variant="outline"
+          className={cn(
+            negative
+              ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400'
+              : availability.status === 'ready'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400'
+                : ''
+          )}
+        >
+          {t(statusKey)}
+        </Badge>
+        {engine.license.commercialRestricted ? (
+          <Badge variant="outline">{t('engines.licenseRestricted')}</Badge>
+        ) : null}
       </div>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
         {t(WEIGHT_KEYS[gate.state]).replace(

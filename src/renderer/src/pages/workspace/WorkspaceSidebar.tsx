@@ -412,11 +412,11 @@ const WorkspaceSidebar = ({
               <span>{t('common.files')}</span>
             </button>
           </div>
-          <div className="flex h-9 items-center gap-1 px-2">
+          <div className="flex h-9 items-center gap-1 px-1.5">
             <button
               type="button"
               className={cn(
-                'flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm text-text-000 hover:bg-bg-300 disabled:cursor-not-allowed disabled:opacity-50',
+                'flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-left text-sm text-text-000 hover:bg-bg-300 disabled:cursor-not-allowed disabled:opacity-50',
                 isBookmarksOpen && 'bg-bg-300',
                 sidebarInteractiveTransitionClassName
               )}
