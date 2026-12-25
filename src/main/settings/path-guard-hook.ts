@@ -45,6 +45,13 @@ import { join } from 'node:path'
 //    real machine, `cat sub/../../outside/secret.txt` was logged as a bare allow while the shell,
 //    started in the roots, read a sibling of them; the decoded word is judged and the folder it
 //    lands in decides. A word carrying a URL (`://`) is left alone: it is fetched, not opened.
+//  - Words are split the way the shell splits them, and a nested command line is judged again. Quoted
+//    text is one word whatever spaces it holds (`echo 'see /etc/passwd'` was refused, while
+//    `cat '/etc/pa ssword'` names a real location), and the argument of a shell wrapper — `bash -c`,
+//    `sh -c`, `-lc`, `eval`, nested — or of an interpreter program (`python -c`, `node -e`) is judged
+//    by the same rules, because that text is another command line or the literals it opens. Named
+//    residuals: `xargs`, `find -exec`, `sudo`, `ssh host cmd`, `$(…)` arguments and program text the
+//    interpreter builds at run time are not read.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -407,32 +414,211 @@ const decodeShellWord = (raw) => {
 // KEY=value prefixes and the shell's own separators are stripped; a bare filename or a flag is not a
 // path and stays out. The separators matter: measured on a real machine, a command that changed into
 // the install's own root and then listed it was refused because the semicolon travelled inside the
-// token, so the decision was recorded against a path one character off the root itself. Splitting on
-// them can only add tokens to judge, so this tightens the tokenizer rather than widening the fence.
-// Each token is decoded the way the shell reads it first; a quote the shell never closes is refused
-// by name when what it already spelled is a path (bash rejects the command as a syntax error anyway,
-// so nothing runs), and a non-path word with an open quote is left alone.
+// token, so the decision was recorded against a path one character off the root itself.
+//
+// A word is split the way the shell splits it: whitespace and shell punctuation end a word only when
+// they sit outside a quote, so "echo 'see /etc/passwd'" is one word that names nothing to open —
+// measured before this, the space inside the quote tore it into /etc/passwd' and the command was
+// refused — while "cat '/etc/pa ssword'" is one word that does name a location. An unclosed quote is
+// still refused by name when what it already spelled is a path (bash rejects the command as a syntax
+// error anyway, so nothing runs), and a non-path word with an open quote is left alone.
+//
+// A command the shell is asked to run *as a command* is judged again by the same rules, because its
+// argument is another command line: "bash -c 'cat /etc/passwd'", "sh -c "…"", "bash -lc …", nested
+// wrappers, and "eval …". Measured before this, those three were refused only because the quote split
+// the word and the leftover half was an unclosed quote starting with a slash — so a quote-aware
+// splitter alone would have allowed them. Which names count as a wrapper is deliberately a short list
+// of POSIX shells (sh/bash/zsh/dash/ksh/fish, a single-dash flag carrying c) plus eval; "xargs",
+// "find -exec", "sudo", "ssh host cmd" and "$(…)" are named residuals, not guessed at.
+//
+// An interpreter's program text ("python -c", "node -e", "perl -e", "ruby -e") is not a command line,
+// but the string literals in it are what the program opens, so those literals are judged as paths:
+// "python3 -c "open('/etc/passwd')"" and "node -e "require('fs').readFileSync('/etc/passwd')"".
 const UNTERMINATED_QUOTE_REFUSAL =
   'a quote the shell never closes hides the rest of the path — close the quote, or spell the absolute path'
-const commandTargets = (command) => {
+const WORD_SPACE_CODES = [32, 9, 10, 13]
+const WORD_PUNCTUATION_CODES = [59, 124, 38, 40, 41, 60, 62]
+const WORD_BREAK_CODES = WORD_SPACE_CODES.concat(WORD_PUNCTUATION_CODES)
+const SHELL_WRAPPER_NAMES = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']
+const INTERPRETER_PROGRAM_FLAGS = { python: 'c', python3: 'c', perl: 'e', ruby: 'e', node: 'e' }
+const MAX_WRAPPER_DEPTH = 3
+const shellWords = (command) => {
+  const text = String(command)
+  const items = []
+  let i = 0
+  while (i < text.length) {
+    const first = text.charCodeAt(i)
+    if (WORD_SPACE_CODES.indexOf(first) >= 0) {
+      i += 1
+      continue
+    }
+    if (WORD_PUNCTUATION_CODES.indexOf(first) >= 0) {
+      items.push({ separator: true })
+      i += 1
+      continue
+    }
+    const start = i
+    let unterminated = false
+    while (i < text.length) {
+      const c = text.charCodeAt(i)
+      if (WORD_BREAK_CODES.indexOf(c) >= 0) break
+      if (c === 92) {
+        i += 2
+        continue
+      }
+      if (c === 36 && text.charCodeAt(i + 1) === 39) {
+        i += 2
+        while (i < text.length) {
+          const d = text.charCodeAt(i)
+          if (d === 92) {
+            i += 2
+            continue
+          }
+          if (d === 39) break
+          i += 1
+        }
+        if (i >= text.length) {
+          unterminated = true
+          break
+        }
+        i += 1
+        continue
+      }
+      if (c === 39 || c === 34) {
+        const quote = c
+        i += 1
+        while (i < text.length) {
+          const d = text.charCodeAt(i)
+          if (d === 92 && quote === 34) {
+            i += 2
+            continue
+          }
+          if (d === quote) break
+          i += 1
+        }
+        if (i >= text.length) {
+          unterminated = true
+          break
+        }
+        i += 1
+        continue
+      }
+      i += 1
+    }
+    items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated })
+  }
+  return items
+}
+const decodedWord = (item) => {
+  if (!item || item.separator || item.raw === undefined) return null
+  const decoded = decodeShellWord(item.raw)
+  const open = decoded.partial !== undefined
+  return { value: open ? decoded.partial : decoded.value, open }
+}
+const lastSegmentOf = (value) => {
+  let at = -1
+  for (let i = value.length - 1; i >= 0; i -= 1) {
+    const code = value.charCodeAt(i)
+    if (code === 47 || code === 92) {
+      at = i
+      break
+    }
+  }
+  return at >= 0 ? value.slice(at + 1) : value
+}
+// The string literals of an interpreter program, quotes removed: the text the program will hand to
+// open()/readFileSync(). A literal is only judged as a path when it spells one, exactly like a word.
+const sourceLiterals = (code) => {
+  const text = String(code)
   const out = []
-  for (const raw of String(command).split(/[\\s;|&()<>]+/)) {
-    const token = raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=/, '').replace(/,+$/, '')
+  let i = 0
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (c === 39 || c === 34) {
+      const quote = c
+      let j = i + 1
+      let body = ''
+      while (j < text.length) {
+        const d = text.charCodeAt(j)
+        if (d === 92 && j + 1 < text.length) {
+          body += text.charAt(j + 1)
+          j += 2
+          continue
+        }
+        if (d === quote) break
+        body += text.charAt(j)
+        j += 1
+      }
+      out.push(body)
+      i = j + 1
+      continue
+    }
+    i += 1
+  }
+  return out
+}
+const commandTargets = (command, depth) => {
+  const out = []
+  const words = shellWords(command)
+  const level = typeof depth === 'number' ? depth : 0
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
+    if (item.separator) continue
+    const token = item.raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=/, '').replace(/,+$/, '')
     if (!token) continue
     const decoded = decodeShellWord(token)
     const open = decoded.partial !== undefined
     const value = open ? decoded.partial : decoded.value
     if (!value) continue
-    if (looksLikePattern(value)) continue
+    const pattern = looksLikePattern(value)
     // A URL is fetched, not opened as a local path, and was never judged here; a word that carries
     // one is left as it was so a .. inside an address cannot turn into a refusal.
-    if (value.includes('://')) continue
-    if (!looksLikePath(value) && !value.startsWith('..') && !hasParentSegment(value)) continue
-    if (open) {
-      out.push({ target: token, refusal: UNTERMINATED_QUOTE_REFUSAL })
+    const url = value.includes('://')
+    if (!pattern && !url && (looksLikePath(value) || value.startsWith('..') || hasParentSegment(value))) {
+      out.push(open ? { target: token, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: value, refusal: null })
+    }
+    if (pattern || url || open || level >= MAX_WRAPPER_DEPTH) continue
+    const name = lastSegmentOf(value)
+    if (name === 'eval') {
+      const rest = []
+      for (let j = index + 1; j < words.length && !words[j].separator; j += 1) {
+        const word = decodedWord(words[j])
+        if (word) rest.push(word.value)
+      }
+      if (rest.length > 0) for (const entry of commandTargets(rest.join(' '), level + 1)) out.push(entry)
       continue
     }
-    out.push({ target: value, refusal: null })
+    if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
+      let flagIndex = -1
+      for (let j = index + 1; j < words.length && !words[j].separator; j += 1) {
+        const word = decodedWord(words[j])
+        if (!word) continue
+        if (/^-[A-Za-z]+$/.test(word.value) && word.value.indexOf('c') > 0) {
+          flagIndex = j
+          break
+        }
+      }
+      if (flagIndex < 0) continue
+      const program = decodedWord(words[flagIndex + 1])
+      if (program) for (const entry of commandTargets(program.value, level + 1)) out.push(entry)
+      continue
+    }
+    if (INTERPRETER_PROGRAM_FLAGS[name]) {
+      const flag = '-' + INTERPRETER_PROGRAM_FLAGS[name]
+      for (let j = index + 1; j < words.length && !words[j].separator; j += 1) {
+        const word = decodedWord(words[j])
+        if (!word || word.value !== flag) continue
+        const program = decodedWord(words[j + 1])
+        if (!program) break
+        for (const literal of sourceLiterals(program.value)) {
+          if (!literal || literal.includes('://') || looksLikePattern(literal)) continue
+          if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
+            out.push({ target: literal, refusal: null })
+          }
+        }
+        break
+      }
+    }
   }
   return out
 }

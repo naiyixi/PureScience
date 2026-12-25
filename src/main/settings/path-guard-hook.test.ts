@@ -629,6 +629,66 @@ describe('agent path guard hook', () => {
     expect(bash('cat s../inside.txt').stdout).toBe('')
   })
 
+  it('splits words the way the shell does, and judges a nested command line again', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured before this fix: each wrapper below was refused only because the whitespace inside the
+    // quote tore the word in half and the leftover half was an unclosed quote starting with a slash —
+    // so a quote-aware splitter on its own would have let the shell run them. The nested command line
+    // is judged by the same rules, and the refusal names the location rather than the torn word.
+    for (const command of [
+      "bash -c 'cat /etc/passwd'",
+      'sh -c "cat /etc/passwd"',
+      "bash -lc 'cat /etc/passwd'",
+      'bash -c "bash -c \'cat /etc/passwd\'"',
+      "eval 'cat /etc/passwd'"
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc/passwd')
+      expect(refused.permissionDecisionReason).not.toContain('never closes')
+    }
+    // An interpreter's program text is not a command line, but its string literals are what the program
+    // opens — that is where the path is read from.
+    expect(denied(`python3 -c "open('/etc/passwd')"`).permissionDecision).toBe('deny')
+    expect(denied(`node -e "require('fs').readFileSync('/etc/passwd')"`).permissionDecision).toBe(
+      'deny'
+    )
+
+    // What the log records is the location the nested command line names.
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // A quoted argument holding path-shaped text is one word and names nothing to open: the space
+    // inside the quote used to split the word and refuse an ordinary echo.
+    expect(bash("echo 'see /etc/passwd'").stdout).toBe('')
+    expect(bash('echo "path is /etc/foo"').stdout).toBe('')
+    // A quoted path with a space is one word that does name a location.
+    expect(denied("cat '/etc/pa ssword'").permissionDecisionReason).toContain('pa ssword')
+    // A nested command line that stays inside the roots, and programs whose literals name nothing.
+    expect(bash("bash -c 'cat ./inside.txt'").stdout).toBe('')
+    expect(bash('python3 -c "print(1)"').stdout).toBe('')
+    expect(bash(`node -e "console.log('ok')"`).stdout).toBe('')
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
