@@ -1,3 +1,69 @@
+## 四百七十八、本轮追加（执行器，2026-12-25 08:5x–09:1x）—— 路径守卫读不懂的 shell tilde 形式（`~root` / `~-` / `~+`）被当成相对 token 判「在根内」，shell 展开后读的是根外
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（`v3.2.4` 已发布）；`/tmp/ps-exec-1225` 上我此前 **8 笔**仍在本地
+  （`cron_mode` 拦 push，本轮又试一次仍 BLOCKED）⇒ 推送仍归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`（线性，基 `b0de11c65`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项，含 `settings/**`、`i18n/**`、
+  `session-package/**`）⇒ **一字节没碰**；本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` —— 这两个文件**不在脏树里**。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。本机内存压力仍高
+  （空闲页 4,064 ≈64 MB、swap 已用 18.4/19.5 GB）⇒ 没启动 Electron、没跑 `build:e2e` ⇒ 取一项**可离线判定**的真缺陷
+  （队列里「从新能力面自拟单元，可离线判、差异化点能写成断言」这条口径）。
+
+### 一 缺陷（源码级 + 生成脚本真跑）
+
+生成的 `hooks/path-guard.cjs` 只在 `target.replace(/^~(?=\/|$)/, os.homedir())` 这一步展开 `~/…` 与裸 `~`。
+`looksLikePath` 认 `value.startsWith('~')` ⇒ `~root/.ssh/config`、`~-/.ssh/config` 这些 token **被判了**，却按
+`<cwd>/~root/.ssh/config` 解析 —— 落在项目的根里 ⇒ **放行**，决定日志里只有一行 `allow`。而 Bash 工具正是把这串字交给 shell 跑的。
+
+| 写法 | shell 里是什么（本机 `bash -c` 现取） |
+| --- | --- |
+| `~root/.ssh/config` | `/var/root/.ssh/config`（`echo ~root/...` 逐字） |
+| `~-` | `$OLDPWD`（`cd /tmp && cd /var && echo ~-` ⇒ `/tmp`） |
+| `~+` | `$PWD` |
+| `~otheruser/notes.txt` | 那个账户的家目录 |
+
+修前探针（临时数据根当 roots，逐条喂真 stdin JSON）：`cat ~/.ssh/config` ⇒ deny（正常），
+而 `cat ~root/.ssh/config` / `cat ~-/.ssh/config` / `ls ~+/project/file` / `ls ~otheruser/notes.txt` 四者**都无输出（放行）**。
+**同族第二个形状**：`looksLikePattern` 的头判 `/^[~/]*[(^{|+]/` 把**裸** `~+` / `~-` 读成正则程序（`+` 是量词类元字符），
+token 在过滤阶段就被丢掉 ⇒ 连判定都没有。
+
+### 二 交付（`f3c3cf734`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/settings/path-guard-hook.ts` | 新 `expandTilde(value, cwd, oldPwd)`：`~` / `~/…` / `~\…`（charCode 47/92 判分界，模板里不写反斜杠）→ 家目录；`~+` → payload 的 cwd；`~-` → `process.env.OLDPWD`（非空且绝对时）；`~name` 与拿不到基路径的 `~+`/`~-` ⇒ **具名拒答**（句首换成 `expanded.refusal`，`Allowed roots … start from …` 后半段逐字不变；`record()` 形状不变、未解析时 `resolved: null`）。`looksLikePattern` 不再把整 token `~+` / `~-` 当正则。模块头补一条把 `$HOME`/`${X}`/命令替换写成 **named residual** |
+| `src/main/settings/path-guard-hook.test.ts` | 加 1 例（7 条断言，原 14 → **15 passed**）：`~root` 拒答且句里带 `~root` 与 `another account home`、决定日志记 `{ tool:'Bash', target:'~root/.ssh/config', decision:'deny' }`；`~-` 无 `OLDPWD` 时按「上一目录」拒答、有值且在根外时走普通越界句；裸 `ls ~-` 拒答；`ls ~+/notebooks` 与 `ls ~+`（cwd 在根内）放行；`~\Documents\notes.txt` 按越界拒；`./~notes.txt` 仍放行 |
+| `docs/evidence/2026-12-25-path-guard-tilde-forms.md` | 修前/修后探针读数、修法、门禁、变异、边界 |
+
+### 三 门禁与变异（本机现取）
+
+- `vitest src/main/settings/path-guard-hook.test.ts` **15 passed**；同目录仅有的另两个引用方
+  （`claude-config-provision.test.ts` / `agent-runtime-manager.test.ts`）**2 files / 37 passed**
+- `eslint --no-cache` 两文件 **0 problem**；`prettier --check` 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**
+  （`--composite false`，`NODE_OPTIONS=8192`）；`bash scripts/pre-push-checks.sh` **EXIT=0**（96 launcher、6 文件 lint 0 problem）
+- 变异三次均还原：① 调用点换回旧展开（`charAt` 判断）⇒ 1 failed；② 去掉 `~+`/`~-` 的 pattern 例外 ⇒ 1 failed（裸 `ls ~-` 无输出）；
+  ③ `~+` 不再从 cwd 解析 ⇒ 1 failed（`expected '{"hookSpecificOutput":{"hookEventName…' to be ''`）
+
+### 四 边界（具名未办）
+
+1. **`$VAR` / `${X}` / 命令替换仍放行**：`cat $HOME/.ssh/config` 这类 token 从来不被读成路径（生成脚本原话
+   「allows anything it cannot read as a path」）。改它要先拍板「展开哪些变量、按 hook 进程的环境还是按 shell 的环境」——
+   **设计分叉**，本轮只在模块头写成 named residual，没有放开也没有顺手拒掉。
+2. **没有真 agent 回合读数**：判据是真 Bash 工具跑一次 `cat ~root/.ssh/config`、决定日志里出现 `deny`。内存压力下未启动 Electron，
+   上面是「生成脚本真跑（node 子进程 + 真 stdin JSON）」的读数，按「单测不算实机」具名立案。
+3. **`~\…` 的 Windows 语义**只在本机用分界字符模拟（darwin）；Windows 车道（`Windows Full Test` 分片）会把整套用例跑一遍，本机给不出 Windows 读数。
+4. 名字以 `~` 开头的项目内文件：按 shell 的读法当「另一个账户」，要写 `./~notes.txt` 才放行（已加断言钉住）。
+
+### 五 下一轮第一步
+
+- ① 用户推完 **10 笔**（原 8 + `f3c3cf734` + 本节）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`；再等一次
+  `Scheduled Regression`（`17 3 * * *` UTC）看 `Vitest stability`（4096 堆）是否转绿；`macOS Upgrade Smoke` 等一次 arm64 落在 90 分钟内的样本。
+- ② `$VAR`/命令替换这个 named residual 是设计分叉 —— 要拍板，不自行放开或关闭。
+- ③ 真机补读数清单不变：Windows 真机导出支持包后磁盘内容不含家目录；真 Bash 回合 `cat ~root/.ssh/config` 出现 deny。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ⑤ 可自主候选：55 处手写控件整族扫／hover·focus 态图标读数／侧栏 hover 摘要重取／空机时重取整份 accessibility spec（都要真窗口，内存压力下取不了）。
+
 ## 四百七十七、本轮追加（执行器，2026-12-25 06:4x–07:2x）—— 支持包的家目录读了 `$HOME`：Windows 上它通常不存在，于是针为空、脱敏空转、读回校验必然通过
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
