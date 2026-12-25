@@ -412,7 +412,7 @@ const HomePage = ({
               type="button"
               aria-label={t('home.searchSessionsAndArtifacts')}
               onClick={() => window.dispatchEvent(new Event(GLOBAL_SEARCH_OPEN_EVENT))}
-              className="group inline-flex h-9 w-48 items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-xs text-muted-foreground shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-border-300 hover:text-foreground/60 hover:text-text-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-56"
+              className="group inline-flex h-9 w-48 items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-xs text-muted-foreground shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-border-300 hover:text-foreground/60 hover:text-text-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:w-72"
             >
               <Search className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-left">
@@ -475,7 +475,7 @@ const HomePage = ({
 
         <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section
-            className="relative z-10 min-w-0 lg:-mr-1 lg:translate-x-0"
+            className="relative z-10 min-w-0"
             aria-label={t('home.projects')}
           >
             <h2 className={sectionHeadingClassName}>
@@ -683,7 +683,7 @@ const HomePage = ({
           ) : null}
 
           <section
-            className="relative z-0 min-w-0 lg:ml-1 lg:mt-20"
+            className="relative z-0 min-w-0"
             aria-label={t('ui.recentsessions')}
           >
             <h2 className={sectionHeadingClassName}>

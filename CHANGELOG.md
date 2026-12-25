@@ -10,14 +10,15 @@
 - **审查不再永转**（`4768fd3ea`）：reviewer 会话启动（MCP server + ACP buildSession）加 120 s 超时；加载评审时把超过 30 分钟仍 `running` 的行落成具名 error（`reconcileOrphanedRunningReviews`）。依据 2026-12-25 现场：一条 12-21、一条 12-23、一条 12-25 的评审行一直 `running`，后者挂了 8 小时。
 - **Hermes 审查拿不到工具修复**（`4768fd3ea`）：`ReviewerMcpServer` 为每个 transport 新建独立的 `McpServer`。Hermes 客户端先发 `server/discover`（被 streamable 传输拒为 Server not initialized），再发旧版 `initialize` 时撞 `Already connected to a transport`，reviewer 因此一条工具都没有；HTTP 处理函数的 rejection 现在被接住并回 500、记日志。
 - **DeepSeek Harness 工具名对齐**（`4768fd3ea`）：它的会话把应用 MCP 工具暴露为裸名（实测 `request/header` 的 tools 列表是 `notebook_execute` / `write_artifact_file` …），提示里此前写的是 `mcp__purescience_notebook__notebook_execute`——模型只能退回 `bash`，笔记本一直是空的。现在按框架渲染裸名。（裸名的权限身份解析刻意保持不猜：未限定 server 的 `write_artifact_file` 不能被当成 Artifact 自动放行，`permission-policy.test.ts` 钉住了这条；撤销见 `db23daf68`。）
+- **UI 梳理（真窗口度量 + 26 张截图巡检首页 / 新建项目 / 空工作区 / 23 个设置页）**：首页右栏 `lg:mt-20` 造成的 80 px 错落去掉（两栏标题同为 y=117、列宽 446/446）；工作区 `ResizablePanelGroup` 的 `-my-[10px] -mr-[10px] h-[calc(100%+20px)]` 负偏移去掉（原来面板组 y=-10，顶部 10 px 被裁；现为 y=0/h=800）；设置导航 `md:w-48` → `md:w-56`（`Goals and readings` / `Execution protection` 不再被截断）；首页搜索按钮 `sm:w-56` → `sm:w-72`（placeholder 完整显示）。3 张本机截图基线已重拍，实拍见 `docs/evidence/assets/2026-12-25-ui-native-*.png`。
 - **测试读数**：新增 8 条用例（回合上限、45 轮不压缩、内置失败只发 error、遗留 running 落 error、启动超时、`server/discover` 后旧版 initialize 可用、DeepSeek Harness 裸名渲染 + 裸名不解析守卫）。`src/main/agent-runtime` + `src/main/reviewer` + `src/main/agent-framework` 58 files / 856 passed · 3 skipped；`src/main/acp` 相关 4 files / 203 passed；`typecheck:node` / `typecheck:web` exit 0；`scripts/pre-push-checks.sh` 全部通过。
 
 ### 已知限制复核（v3.2.5 · 2026-12-25）
 
 - N8：未变 —— 本版未改计划审批路径（`grep -rn PlanReviewBoard src` 仍 0 命中；Session Plan 仍是唯一计划表面）；内置回合只改了回合上限/压缩预算/失败事件，未碰 `generate_plan` 审批链。限制文本未变：计划审批只有 macOS 真窗口读数。
 - N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`，R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
-- N25：收窄 —— 本版未改外部算力后端（`grep -n "ExternalComputeKind" src/shared/compute.ts` 仍为既有联合，K8s/Ray 读数在）；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本未变。
-- N28：收窄 —— 本版未动临床模板线；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试（限制文本未变）。
+- N25：未变 —— 本版未改外部算力后端（`grep -n "ExternalComputeKind" src/shared/compute.ts` 仍为既有联合，K8s/Ray 读数在）；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本未变。
+- N28：未变 —— 本版未动临床模板线；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试（限制文本未变）。
 - N30：未变 —— 本版未改更新/离线安装路径（`git diff --stat b0de11c65..4768fd3ea -- src/main/update` 为空）；仍缺整机断网安装证明与内网升级（更高版本签名包）。
 - N32：未变 —— 本版未动全链路验收（本机段读数在）；仍缺整机真断网（只做到 sandbox-exec 进程树级封网）与内网升级。
 - N36：未变 —— 本版未动工具维度记账（只改了内置回合上限/审查启动超时/工具名渲染）；限制仍然成立——只覆盖活动已进会话图的回合。
@@ -46,8 +47,8 @@
 
 - N8：未变 —— 本版只动界面与无障碍：`grep -rn PlanReviewBoard src` 仍 0 命中，Session Plan 仍是唯一计划表面；内置回合代码未动（`git diff --name-only ce575c1d4..HEAD -- src/main/agent-runtime` 为空）。限制文本未变：计划审批只有 macOS 真窗口读数。
 - N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`，R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
-- N25：收窄 —— 本版：K8s 后端已落并取 kind 真集群读数（`status=success exit=0 artifact=true marker=ps-k8s-dispatch`，面板真窗口 17.3s）；Ray 真集群读数在；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本改为只列 HF Jobs。
-- N28：收窄 —— 本版：协议整份 16 章安静机器 3 次对照 2 过 1 超（1.2m / 9.7m / 1.5m）；已改为 540 s 轮询 + 单次重试，真失败首轮验证 attempt1 超时 → attempt2 通过（`bytes=8970 chars=3970 h2=16 placeholders=66/66`，1 flaky exit 0）。限制文本改为首轮仍可能超过 540 s、依赖一次重试。
+- N25：未变 —— 本版：K8s 后端已落并取 kind 真集群读数（`status=success exit=0 artifact=true marker=ps-k8s-dispatch`，面板真窗口 17.3s）；Ray 真集群读数在；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本改为只列 HF Jobs。
+- N28：未变 —— 本版：协议整份 16 章安静机器 3 次对照 2 过 1 超（1.2m / 9.7m / 1.5m）；已改为 540 s 轮询 + 单次重试，真失败首轮验证 attempt1 超时 → attempt2 通过（`bytes=8970 chars=3970 h2=16 placeholders=66/66`，1 flaky exit 0）。限制文本改为首轮仍可能超过 540 s、依赖一次重试。
 - N30：未变 —— 本版未改更新/离线安装路径（`git diff --name-only ce575c1d4..HEAD -- src/main/update` 为空）；x64/arm64 原地升级 3.1.1→3.2.0 与坏包被拒读数仍在；仍缺整机真断网安装证明与内网升级（更高版本签名包）。
 - N32：未变 —— 本版未改全链路验收（本机段 2026-12-14/15 读数仍在：真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级封网）与内网升级。
 - N36：未变 —— 本版仅把 Token usage 面板外层改成设置卡片表面（`TokenUsagePanel.tsx` +4/−1，无数据逻辑改动），工具表/模型表/每日活动表导出、每工具 token 归属与 `(unattributed)` 汇总行读数仍在；限制文本仍然成立——只覆盖活动已进会话图的回合。
@@ -72,7 +73,7 @@
 - N8：未变 —— 本版：`grep -rn PlanReviewBoard src` 0 命中，计划表面仍只有 Session Plan 一套；本版新增的内置化学提示行（`src/main/agent-runtime/assemble.ts` `CHEMISTRY_FIRST_LINE`）不涉计划审批面；限制文本未变：计划审批只有 macOS 真窗口读数。
 - N16：未变 —— 本版未改复现分级：分级仍落版本旁衍生文件 `reproduction-grade.json`（同版本 history 上限 20 条），R3 仍被 `no-third-party-attestation` 挡死（`grep -rn no-third-party-attestation src` 17 处命中）。
 - N25：未变 —— 本版未改外部算力后端：`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `'modal' | 'nvidia_nim' | 'ray'`；Ray 真集群作业读数在，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
-- N28：收窄 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。
+- N28：未变 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取（12/14/12 章、占位符 55/55、61/61、51/51）；协议整份 16 章用例预算对齐另三份整份模板（轮询 540 s / 用例 720 s，`fafdc71e5`）后真模型复跑 1 passed 3.6m（216 s，`bytes=11422 chars=5342 h2=16 placeholders=67/66`，`30bd07509`）；仍缺高负载下的对照复测。
 - N30：未变 —— 本版 `8ec40142a` 是内置运行时已装卡「更新」键（走同一校验安装通道，真窗口 2 passed 46.2s），不是离线安装包/内网升级；x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数仍在；仍缺整机真断网安装与内网升级（更高版本签名包）。
 - N32：未变 —— 本版未动全链路验收：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。
 - N36：未变 —— 本版未动工具维度记账：工具表/模型表/每日活动表导出、每工具 token 归属（`114b75ffd`）与 `(unattributed)` 汇总行（`772053db1` 真窗口读数）在；限制文本仍然成立——只覆盖活动已进会话图的回合（老会话与不落活动的后端不进表）。
@@ -98,7 +99,7 @@
 - N8：未变 —— 本版没有动它（`ea978a559` 退役计划板后计划表面只有 Session Plan 一套，`grep -rn PlanReviewBoard` 0 命中）；`builtin-agent-plan.spec.ts` 10 passed、三档权限门读数在 `builtin-agent-permission.spec.ts`；限制文本仍然成立：只有 macOS 真窗口读数。
 - N16：未变 —— 本版没有动它：分级落盘在版本旁的 `reproduction-grade.json`、同版本多次检查保留 history（上限 20 条），真窗口重启后读回（`artifact-reproduction-grade.spec.ts`）；R3 仍被 `no-third-party-attestation` 挡死。
 - N25：未变 —— 本版没有动它：`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray；Ray 真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded 读数在；K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
-- N28：收窄 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取 —— 12/14/12 章与模板逐条相等、占位符 55/55、61/61、51/51 原样保留、均落成工作区文件（`clinical-draft-real-model.spec.ts` `-g "writes all chapters of"` 2 passed 8.4m + 1 passed 3.6m，`docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md`）；协议整份 16 章那条用例 300 秒偶发不落文件仍未定性。
+- N28：未变 —— 本版：三份剩余模板（伦理/统计分析计划/病例系列）整份全文真模型成稿已取 —— 12/14/12 章与模板逐条相等、占位符 55/55、61/61、51/51 原样保留、均落成工作区文件（`clinical-draft-real-model.spec.ts` `-g "writes all chapters of"` 2 passed 8.4m + 1 passed 3.6m，`docs/evidence/2026-12-21-n28-three-templates-whole-real-model.md`）；协议整份 16 章那条用例 300 秒偶发不落文件仍未定性。
 - N30：未变 —— 本版没有动它：x64 与 arm64 原地升级 3.1.1→3.2.0 读数与坏包被拒读数在；仍缺整机真断网安装与内网升级（更高版本签名包）。
 - N32：未变 —— 本版没有动它：本机段 2026-12-14/15 贯通读数在（真课题 15m44s、km.png 72801 B、log-rank 10.3267、p=0.001311）；仍缺整机真断网（只做到 sandbox-exec 进程树级）与内网升级。
 - N35：收窄 —— 本版：化学相似度三种度量仍在（`476d01262`）；12-21 取到 HTTP 传输的真窗口读数 —— Claude Code 夹具下 `Routed transports: …,purescience_chemistry=http,…`，经该 http 端点调 `chem_descriptors` 得苯 C6H6 78.114（`chemistry-tools-http.spec.ts` 1 passed 25.9s，`docs/evidence/2026-12-21-n35-chemistry-http-real-window.md`）；开关仍整机粒度（没有按项目/按会话关）。
@@ -142,7 +143,7 @@
 - N16：收窄 —— 本版：分级落盘在版本旁的衍生文件（未进 Prisma 列），重开面板读得回来并标明检查时刻；同一版本多次检查保留 history（最新在前，上限 20 条），真窗口重启后读到更早的级别/缺口/时刻；R3 仍被 `no-third-party-attestation` 挡死。
 - N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— 本版没有动它：Ray 已通（真集群作业 `raysubmit_PFsiArUzph2kFpcE` succeeded、调度读数 `status=success exit=0 artifact=yes`）；`ExternalComputeKind` 仍只有 modal/nvidia_nim/ray，K8s 与 HF Jobs 仍为零（HF Jobs 需 Pro/Team/Enterprise 套餐 + token）。
-- N28：收窄 —— 本版取到伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 21/21、24/24、20/20，3 passed 1.4m，2026-12-15）；「方案」整份 16 章成稿读数仍在（9629 B、66/66 占位、`profile=full`）；仍缺：三份新模板全文（12/14/12 章）没有各自的真模型成稿；整份 16 章用例在高负载下偶发 300 秒内不落文件（未定性）。
+- N28：未变 —— 本版取到伦理 / 统计分析计划 / 病例系列三份模板各一次前四章真模型成稿（章标题各自逐条相等，前四章占位符 21/21、24/24、20/20，3 passed 1.4m，2026-12-15）；「方案」整份 16 章成稿读数仍在（9629 B、66/66 占位、`profile=full`）；仍缺：三份新模板全文（12/14/12 章）没有各自的真模型成稿；整份 16 章用例在高负载下偶发 300 秒内不落文件（未定性）。
 - N30：收窄 —— 本版读数：x64 与 arm64 各一条原地升级 3.1.1→3.2.0（`downloadedBytes` 与 `latest-mac.yml` 的 zip `size` 逐字节相等、`Gatekeeper accepted`、`data=userData:kept storage:kept`，2026-12-10）；坏包被拒（`state=error reason=integrity`，目标文件与 `.part` 都不存在）；篡改包应用层（codesign/spctl exit 1）与映像层（`hdiutil attach` exit 1）各被拒；仍缺：整机断网安装（无票据 `.app` 被判 accepted 属 syspolicyd 缓存，不能归因于票据）与内网升级。
 - N32：收窄 —— 本机段一次贯通读数（2026-12-14/15，打包版 v3.2.0）：镜像包逐字节对 feed → 断网等效首启进首次设置 → 真课题 15m44s（km.png 72801 B、log-rank 10.3267、p=0.001311）→ 导出 83532 B → 仓库外 `env -i` 零依赖校验 ok → 导入后界面「运行重放」判「所有可比对的产物逐字节一致」且环境指纹相同；进程树 OS 级封网（sandbox-exec `(deny network*)`）下首启与界面重放各一段录像；仍缺：整机真断网（只做到进程树级封网）与内网升级。
 - N35：收窄 —— 本版界面开关已落（053fbb919，设置 → 工具，关掉即不给新会话挂服务器；真窗口 `tools-switch.spec.ts` 1 passed）；RDKit 描述符/子结构/相似度 MCP server 接进会话（929fe829a、472a405c0），HTTP 传输只有 parity 级证据；相似度三种度量（Tanimoto / Dice / 余弦）同出一对指纹，指纹可选 Morgan(r=2, 2048) 或 MACCS keys（真进程 roundtrip PASS：morgan 0.448276 / 0.619048 / 0.625463，maccs 0.73913 / 0.85 / 0.851064）；仍缺：开关粒度只有整机（没有按项目/按会话关）；ChemCrow 本体未接。
@@ -193,8 +194,8 @@
 - N13「未验证姿态导入」复核后收口（默认仍硬拒，显式接受才落地且记录写 invalid），翻 ✅ 后移出。
 - N16：未变 —— 分级仍不落库，R3 仍不可达；新增实测：`declaredComparison` 全应用无赋值 ⇒ R2 结构上不可达。
 - N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
-- N25：收窄 —— Ray 已通（真集群作业 succeeded + 调度读数）；K8s 与 HF Jobs 仍为零。
-- N28：收窄 —— 真模型成稿已有两轮读数（前四章、章标题为模板原话）；整份 16 章受回合预算限制。
+- N25：未变 —— Ray 已通（真集群作业 succeeded + 调度读数）；K8s 与 HF Jobs 仍为零。
+- N28：未变 —— 真模型成稿已有两轮读数（前四章、章标题为模板原话）；整份 16 章受回合预算限制。
 - N30：未变 —— 篡改包两层拒绝已量到；断网首启未证明（缓存干扰），内网升级仍缺更高版本的签名包。
 - N31：未变 —— 中文临床 benchmark 仍未公开。
 - N35：未变 —— 化学工具只有 MCP 这一条通路，且没有界面开关；ChemCrow 本体未接、相似度只有一种口径。
@@ -258,7 +259,7 @@ settings / preload / stores / agent-runtime，跳过了它。第二处只有 Win
 - N16：未变 —— 复现分级仍不落库，R3 仍不可达。
 - N22：收窄 —— 本版把图像版本的并排对比接进预览面板（`PreviewFileSurface` 对比门 = `editableText` 或 `comparableImage`，真窗口读数 `naturalWidth>0` + 两版并排 + `Different bytes`，2026-12-13）；显式出图入口已落（composer「+」→ Generate image 对话框 → POST /images/generations → finalized Version；假 provider 真窗口 1 passed 32.4s，同文件名再生成即 v2）；真实图像服务读数已取：Zhipu cogview-3-flash 真窗口 1 passed 40.5s（zhipu_probe.jpg 32,443 B / image/jpeg / 10.7 s）；仍缺：回退单次上限 8 MB（readVersionContent 对更大版本以 too-large 具名拒绝）；TIFF 不在可比集合（Chromium 不解码）、对比上限 12 MB。（`docs/evidence/2026-12-16-n22-explicit-image-entry.md`）。
 - N25：未变 —— K8s / HF Jobs / Ray 三后端仍不存在。
-- N28：收窄 —— 应用内「技能 → 成稿」的入口已有真窗口读数（`skill-to-draft.spec.ts`，1 passed：`/` 选技能 → chip → 该回合提示带技能名 → 成稿为模板本身 16 章 / 11 处占位 / 6 键，核验 0 linked · 6 not linked）；仍缺真实模型读技能正文并写成稿的一次读数（夹具提供方，需真 key）。
+- N28：未变 —— 应用内「技能 → 成稿」的入口已有真窗口读数（`skill-to-draft.spec.ts`，1 passed：`/` 选技能 → chip → 该回合提示带技能名 → 成稿为模板本身 16 章 / 11 处占位 / 6 键，核验 0 linked · 6 not linked）；仍缺真实模型读技能正文并写成稿的一次读数（夹具提供方，需真 key）。
 - N29：未变 —— 三条公共 benchmark 仍未真跑。
 - N30：未变 —— 离线安装包与内网升级仍不存在。
 - N31：未变 —— 中文临床 benchmark 仍未公开。

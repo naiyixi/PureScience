@@ -33,7 +33,7 @@
     {
       "id": "N25",
       "limitation": "HF Jobs 后端不存在（K8s 与 Ray 已通并有真集群作业读数）",
-      "verdict": "narrowed",
+      "verdict": "unchanged",
       "reviewedAt": "3.2.5",
       "reviewedOn": "2026-12-25",
       "note": "本版未改外部算力后端（`grep -n \"ExternalComputeKind\" src/shared/compute.ts` 仍为既有联合，K8s/Ray 读数在）；HF Jobs 仍为零（需 Pro/Team/Enterprise 套餐 + token）。限制文本未变。",
@@ -47,7 +47,7 @@
     {
       "id": "N28",
       "limitation": "中文临床模板：协议「整份 16 章」真模型成稿首轮仍可能超过 540 s 轮询预算（安静机器 3 次 2 过 1 超；spec 已改为 540 s + 单次重试，重试通过记为 flaky）",
-      "verdict": "narrowed",
+      "verdict": "unchanged",
       "reviewedAt": "3.2.5",
       "reviewedOn": "2026-12-25",
       "note": "本版未动临床模板线；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试（限制文本未变）。",

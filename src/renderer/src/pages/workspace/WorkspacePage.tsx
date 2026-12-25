@@ -3093,12 +3093,11 @@ const WorkspacePage = ({
             onMobileClose={() => setIsMobileSidebarOpen(false)}
           />
         ) : null}
-        {/* Cancel the workspace's vertical and trailing padding so panel dividers meet the app edges. */}
+        {/* No negative bleed: the shell itself has no padding any more, so a -my/-mr offset pushed the
+            panel group 10 px above the window and clipped the top of the sidebar/toolbar. */}
         <ResizablePanelGroup
           orientation="horizontal"
-          className={
-            isMobile ? 'min-w-0 flex-1' : '-my-[10px] -mr-[10px] h-[calc(100%+20px)] min-w-0 flex-1'
-          }
+          className={isMobile ? 'min-w-0 flex-1' : 'min-w-0 flex-1'}
         >
           {!isMobile ? (
             <>

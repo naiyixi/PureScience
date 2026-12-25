@@ -1093,7 +1093,7 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
             aria-hidden={isMobile && !isMobileNavOpen ? true : undefined}
             inert={isMobile && !isMobileNavOpen ? true : undefined}
             className={cn(
-              'fixed inset-y-0 left-0 z-[70] flex w-[min(86vw,340px)] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-r border-border bg-rail-card-bg p-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:static md:z-auto md:w-48 md:translate-x-0',
+              'fixed inset-y-0 left-0 z-[70] flex w-[min(86vw,340px)] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-r border-border bg-rail-card-bg p-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:static md:z-auto md:w-56 md:translate-x-0',
               isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'
             )}
           >
