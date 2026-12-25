@@ -1,3 +1,69 @@
+## 四百八十、本轮追加（执行器，2026-12-25 13:0x–13:3x）—— 路径守卫只认前缀：`sub/../../outside/…` 这种「词里面自己走上去」的相对路径一次都没被判过
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == b0de11c65`（`v3.2.4` 已发布）；`/tmp/ps-exec-1225` 上我此前 **12 笔**仍在本地
+  （`cron_mode` 拦 push，本轮又试一次仍 BLOCKED）⇒ 推送归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`（线性，基 `b0de11c65`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + `docs/evidence/…`。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。
+  本机内存压力仍高（空闲页 3,714 ≈59 MB、swap 已用 24,235/25,600 MB）⇒ 未启动 Electron。
+- **上一节 §五② 那个候选（懂引号的词法切分）开工前先现取探针，结论是「不能直接换」**：`cat '/etc/pa ssword'` 今天
+  **已经是 deny**（上一轮加的「不闭合引号具名拒答」抓的是首片 `'/etc/pa`，日志 `target:"'/etc/pa"`、`resolved:null`）——
+  上一节 §四② 写的「仍放行」是错的，本轮更正。而真换成懂引号的词法会把 `bash -c 'cat /etc/passwd'`、
+  `sh -c "cat /etc/passwd"`、`python3 -c "open('/etc/passwd')"` 这三条**放行**（它们今天只靠「碎片里剩下 `/etc/passwd'`
+  这个不闭合引号」才被拒）⇒ 属设计分叉（还要判引号里的内容是否像命令），本轮不改、具名留档，改取同族里**可离线判定**的另一半。
+
+### 一 缺陷（源码级 + 生成脚本真跑）
+
+`looksLikePath` 只认 `/`、`~`、`./`、`../`、盘符、UNC 开头；相对路径可以在**词自己的拼写里**走上去：
+
+```
+cat sub/../../outside/secret.txt        # 以 sub 开头 ⇒ 一次都没进判定
+```
+
+修前探针（真 stdin JSON，唯一 root `<tmp>/path-guard-probe-*/root`）：`cat sub/../../outside/secret.txt` 与
+`cat 'sub/../../outside/secret.txt'` 都是**裸 allow**（日志只有 `{tool:'Bash',decision:'allow'}`，连 target 都没有），
+而 shell 从根里启动读到的是根的兄弟目录。对照（正常）：`./sub/../../…` deny、`../outside/…` deny、`sub/../inside.txt` allow。
+另外更正一处常见误判：`cat sub/..\../outside/secret.txt`（单反斜杠）**不是**穿越 —— bash 的 `\.` 只产生一个字面点，
+词变成 `sub/..../…`（4 个点的一段名），allow 是对的。
+
+### 二 交付（`fix(path-guard)` 本笔）
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/main/settings/path-guard-hook.ts` | 新 `hasParentSegment(value)`：解码后的词只要有一段正好是 `..` 也进判定；分隔符按**字符码**比（`/`=47，`win32` 再加 `\`=92）—— 模板字面量里写反斜杠会再转义一次；词里带 `://` 的跳过（URL 是去取的，本来不判，若不跳过一个 `../../` 很多的地址会被当相对路径误拒）。`commandTargets` 的过滤条件改为 `!looksLikePath && !startsWith('..') && !hasParentSegment ⇒ continue`，之后的 resolve/realPath/inside/拒答句全不变，日志记解码后的 `target` 与 `resolved`。模块头加一条 bullet |
+| `src/main/settings/path-guard-hook.test.ts` | 加 1 例（第 17 个，`judges a relative path that walks up inside its own spelling, which no prefix test saw`）：3 条走上去的写法（裸、`..''`拼接、引号内含空格）、日志里 `target:"sub/../../outside/secret.txt"` 与 `resolved` 到 `outside/secret.txt`、4 条不该挡的对照（`sub/../inside.txt`、`git log --oneline`、两条 URL 含 6 个 `../`、`s../inside.txt`） |
+| `docs/evidence/2026-12-25-path-guard-relative-parent-segment.md` | 修前/修后探针、修法、门禁、三次变异、边界（含对 §四百七十九 §四② 的更正与「懂引号词法为什么不能直接换」） |
+
+### 三 门禁与变异（本机现取）
+
+- `vitest path-guard-hook.test.ts` **17 passed**（原 16）；同目录两引用方 2 files / **37 passed**；
+  `src/main/settings` 整目录 105 passed + 1 skipped / **1565 passed**（原 1564，3 skipped）
+- `eslint --no-cache` 两文件 **0 problem**；`prettier --check` 全过；`tsc --noEmit` node **EXIT=0**、web **EXIT=0**
+  （`--composite false`、`NODE_OPTIONS=8192`）；`bash scripts/pre-push-checks.sh` **EXIT=0**
+- 变异三次均还原：① 不查 `hasParentSegment` ⇒ 1 failed；② 去掉 `://` 跳过 ⇒ 1 failed（6 个 `../` 的 URL 被拒）；
+  ③ `hasParentSegment` 只查第一段（`start === 0`）⇒ 1 failed
+
+### 四 边界（具名未办）
+
+1. **懂引号的词法切分不做**：空白切分造成的误拒（`echo 'see /etc/passwd'`、`echo "path is /etc/foo"` 现为 deny）
+   与它「恰好」挡住 `bash -c 'cat /etc/passwd'` 这三条是同一件事的两面，换词法必须同时做「引号内内容当命令再判」⇒ 设计分叉，下一轮候选。
+2. **`$VAR` / `${X}` / 命令替换仍是 named residual**（未改）。
+3. **没有真 agent 回合读数**：内存压力高未启动 Electron；读数是「生成脚本真跑（node 子进程 + 真 stdin JSON）」，按「单测不算实机」具名立案。
+4. **Windows 读数**：`hasParentSegment` 在 `win32` 也认 `\`，本机给不出；该用例会进 `Windows Full Test` 分片。
+5. 未推：本轮 2 笔叠在此前 12 笔上 = **14 笔**在 `/tmp/ps-exec-1225`，`origin/main` 仍 `b0de11c65` ⇒ 无新 CI 读数。
+6. `docs/competitive-tracking` 在隔离检出不存在（gitignored），仍未追加。
+
+### 五 下一轮第一步
+
+- ① 用户推完 **14 笔**后按 40 位 SHA 读 `Nightly` + `Windows Full Test`；等 `17 3 * * *` UTC（12-25 17:03Z）的
+  `Scheduled Regression` 看 `Vitest stability`（4096 堆）是否转绿；`macOS Upgrade Smoke` 等 arm64 90 分钟样本。
+- ② 下一单元候选（同族、可离线、不重复）：**引号内命令再判**（`bash -c '…'` / `sh -c` / `python -c` / `node -e` 的参数内容当命令再跑一遍判定）
+  —— 它是「懂引号词法」的前置，也是今天这三条只靠碎片不闭合引号才挡住的原因；要先定「哪些命令算 shell 包装」（`bash -c`、`sh -c`、`zsh -c`、`env …`？）这一设计分叉。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ④ 可自主候选（都要真窗口，内存压力下取不了）：55 处手写控件整族扫／hover·focus 态图标读数／侧栏 hover 摘要重取／accessibility spec。
+
 ## 四百七十九、本轮追加（执行器，2026-12-25 10:5x–11:1x）—— 守卫拿 shell 词的原文判：`$'…'` / 引号拼接 / 反斜杠转义读成「没路径」，shell 打开的是根外 `/etc/passwd`
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
