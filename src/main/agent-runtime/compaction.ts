@@ -64,7 +64,11 @@ export type TranscriptCompactionResult = {
 // Exported because the turn loop has to measure the same budget the policy enforces: two literals would
 // drift, and the failure mode is a transcript compacted at 48,000 by one and 40,000 by the other.
 export const DEFAULT_COMPACTION_POLICY: CompactionPolicy = {
-  maxCharacters: 48_000,
+  // 48,000 characters (~12k tokens) folded a research transcript three times in seven minutes while the
+  // selected model carries a 1M-token window — every fold replaces earlier evidence with a summary the
+  // model then has to trust. 240,000 characters (~60k tokens) still fits a 128k-token model, so this is a
+  // real safety valve, but it only fires when the transcript genuinely outgrows the window.
+  maxCharacters: 240_000,
   keepTailTurns: 4,
   elideToolOutputCharacters: 1_200
 }

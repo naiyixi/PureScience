@@ -100,10 +100,14 @@ vi.mock('../renderer-broadcast', () => ({ broadcastToRenderers }))
 // repository-driven setup, not this stubbed path. The mock forwards ALL args so the spy records the
 // full call (reviews, session, dataRoot) the way the production function receives it.
 const flagStaleReviews = vi.fn(async (reviews: unknown) => reviews)
-vi.mock('./stale-reviews', () => ({
-  flagStaleReviews: (...args: unknown[]) =>
-    (flagStaleReviews as unknown as (...a: unknown[]) => unknown)(...args)
-}))
+vi.mock('./stale-reviews', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./stale-reviews')>()
+  return {
+    ...actual,
+    flagStaleReviews: (...args: unknown[]) =>
+      (flagStaleReviews as unknown as (...a: unknown[]) => unknown)(...args)
+  }
+})
 
 const { createReviewerCommandOwner, registerReviewerIpcHandlers } = await import('./ipc')
 const { beginMigration, clearMigrationPending } = await import('../storage/migration-state')

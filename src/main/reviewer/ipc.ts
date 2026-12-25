@@ -22,7 +22,11 @@ import type { SearchEvidenceService } from '../search/search-evidence'
 import { createReviewEvidenceService } from './review-evidence-service'
 import { createLogger } from '../logger'
 import { runReview } from './orchestrator'
-import { flagStaleReviews } from './stale-reviews'
+import {
+  flagStaleReviews,
+  ORPHANED_RUNNING_REVIEW_ERROR,
+  reconcileOrphanedRunningReviews
+} from './stale-reviews'
 import { ReviewRepository } from './repository'
 import type { ReviewerAcpRuntime } from './acp-runtime'
 import { resolveDataRoot, resolveStorageRoot } from '../storage-root'
@@ -166,9 +170,13 @@ const createReviewerCommandOwner = (options: ReviewerIpcOptions): ReviewerComman
     // question every other slow line in the app now answers. Sampled at the same instant as `startedAt` so
     // both cover one window.
     const cpuStartedAt = process.cpuUsage()
-    const reviews = await reviewRepository.getReviewsForProjectSession(
-      request.projectId,
-      request.appSessionId
+    const reviews = await reconcileOrphanedRunningReviews(
+      await reviewRepository.getReviewsForProjectSession(request.projectId, request.appSessionId),
+      (reviewId) =>
+        reviewRepository.updateReview(reviewId, {
+          lifecycle: 'error',
+          errorMessage: ORPHANED_RUNNING_REVIEW_ERROR
+        })
     )
     const reviewsQueryMs = Date.now() - startedAt
     let session: PersistedChatSession | undefined

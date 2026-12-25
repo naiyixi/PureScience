@@ -334,6 +334,34 @@ describe('reviewer orchestrator', () => {
     await client.$disconnect()
   })
 
+  it('settles the Review row as an error when reviewer startup never finishes', async () => {
+    // Measured 2026-12-25: a reviewer whose MCP readiness timed out never settled buildReviewerSession,
+    // so the row stayed `running` for eight hours. Startup is now bounded and the row becomes a named
+    // error the reader can re-run.
+    const runtime = {
+      buildReviewerSession: (): Promise<never> => new Promise<never>(() => {})
+    } as unknown as Parameters<typeof runReview>[0]['acpRuntime']
+
+    const client = createProjectDbClient(temporaryRoot!)
+    await ensureProjectSchema(client)
+    const repository = new ReviewRepository(() => Promise.resolve(client))
+    const session = makeSession()
+
+    const review = await runReview({
+      sessionId: 'session-1',
+      turnMessageId: 'msg-2',
+      projectId: 'project-1',
+      getSession: () => session,
+      reviewRepository: repository,
+      acpRuntime: runtime,
+      artifactStorageRoot: temporaryRoot!,
+      reviewerStartupTimeoutMs: 50
+    })
+
+    expect(review.lifecycle).toBe('error')
+    expect(review.errorMessage).toContain('reviewer startup timed out')
+  })
+
   it('fails closed when the reviewer stops without submitting findings', async () => {
     const process = new FakeAgentProcess()
     startFakeReviewerAgent(process, 'reviewer-session-1')

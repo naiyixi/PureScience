@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { compactTranscript, type TranscriptEntry } from './compaction'
+import { compactTranscript, DEFAULT_COMPACTION_POLICY, type TranscriptEntry } from './compaction'
+
+// The old budget was 48,000 characters (~12k tokens): a research turn folded three times in seven minutes
+// while the selected model carried a 1M-token window. The default has to stay a safety valve for small
+// windows, not a knee-jerk fold for any real task.
+describe('default compaction policy', () => {
+  it('keeps the default character budget large enough for a full research transcript', () => {
+    expect(DEFAULT_COMPACTION_POLICY.maxCharacters).toBeGreaterThanOrEqual(200_000)
+  })
+})
 
 const entry = (
   turn: number,

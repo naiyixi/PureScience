@@ -48,7 +48,12 @@ export type RunOptions = {
   onMessages?: (messages: readonly AgentMessage[]) => void
 }
 
-const DEFAULT_MAX_TURNS = 24
+// A research turn is not a chat reply: one literature pass can take a dozen tool rounds on its own, and
+// a 24-turn ceiling ended every real task mid-flight (measured 2026-12-25: three built-in sessions all
+// stopped after ~7 minutes with 26–29 tool activities, no answer, and "turn limit reached after 24
+// turns"). The limit still exists to stop a runaway loop, so it stays high enough for the work but
+// finite. Callers can override it per runtime.
+const DEFAULT_MAX_TURNS = 200
 
 export class AgentRuntime {
   private readonly provider: ProviderAdapter
@@ -66,7 +71,11 @@ export class AgentRuntime {
     this.registry = options.registry
     this.maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS
     this.compactor = options.compactor
-    this.contextLimitMessages = options.contextLimitMessages ?? 80
+    // A turn is three messages on average (assistant, tool result, next assistant), so 80 messages
+    // compacted after ~26 turns — a research pass that reaches its own answer without ever approaching
+    // the model's context window. Same reasoning as DEFAULT_MAX_TURNS: fold only when the transcript
+    // actually grows past a research-sized conversation.
+    this.contextLimitMessages = options.contextLimitMessages ?? 200
     this.contextLimitCharacters = options.contextLimitCharacters
     this.now = options.now ?? (() => Date.now())
     this.idFactory = options.idFactory ?? (() => `rt-${(this.sequence += 1)}`)

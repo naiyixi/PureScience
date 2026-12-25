@@ -111,6 +111,8 @@ export type RunReviewOptions = {
   onRunReviewCalled?: () => void
   // Wall-clock budget for the reviewer session drive loop before it is aborted as an error.
   reviewerTimeoutMs?: number
+  // Bound on starting the reviewer (MCP server + ACP buildSession). Absent ⇒ 120 s.
+  reviewerStartupTimeoutMs?: number
   // Hard cap on reviewer session updates before the drive loop aborts (guards a fast-looping agent).
   reviewerMaxUpdates?: number
   // Distinct tool calls one review run may make before it stops without a verdict (cost ceiling).
@@ -166,6 +168,34 @@ const reviewerToolBudgetMessage = (budget: number): string =>
 
 const DEFAULT_SESSION_REFRESH_TIMEOUT_MS = 10_000
 const SESSION_REFRESH_POLL_MS = 50
+
+// The 900 s wall clock above only covers the drive loop — AFTER the reviewer session exists. Starting that
+// session (MCP server start + ACP buildSession) had no bound at all: measured 2026-12-25 a claude-code
+// reviewer failed MCP readiness, `buildReviewerSession` never settled, and the Review row stayed
+// `running` for eight hours with no error line. A start that takes longer than this cannot succeed by
+// waiting more; it becomes the review's named error instead of a spinner that never stops.
+const DEFAULT_REVIEWER_STARTUP_TIMEOUT_MS = 120_000
+
+const withReviewerStartupTimeout = async <Result>(
+  work: Promise<Result>,
+  stage: string,
+  timeoutMs: number = DEFAULT_REVIEWER_STARTUP_TIMEOUT_MS
+): Promise<Result> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`reviewer startup timed out while ${stage} (${timeoutMs} ms)`)),
+          timeoutMs
+        )
+      })
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
 
 // The sentence a user reads on the Review card when the fix could not be delivered, one per named
 // cause. `send-failed` keeps the original wording (nothing about it changed); the two new ones say what
@@ -1203,7 +1233,7 @@ const runScopedReview = async (options: {
       trackedChecks.map((check) => check.id),
       { command: process.execPath, entryPath: reviewerMcpEntryPath }
     )
-    await mcpServer.start()
+    await withReviewerStartupTimeout(mcpServer.start(), 'starting the reviewer MCP server')
 
     const reviewerPrompt = buildReviewerPrompt(scope, trackedChecks)
     logSupervisorLedger(sessionId, options.supervisor)
@@ -1213,11 +1243,14 @@ const runScopedReview = async (options: {
     )
     const cwd = session.cwd || homedir()
 
-    const built = await acpRuntime.buildReviewerSession({
-      cwd,
-      mcpServers: [mcpServer.toAcpMcpServerConfig()],
-      systemPromptAppend
-    })
+    const built = await withReviewerStartupTimeout(
+      acpRuntime.buildReviewerSession({
+        cwd,
+        mcpServers: [mcpServer.toAcpMcpServerConfig()],
+        systemPromptAppend
+      }),
+      'starting the reviewer session'
+    )
     reviewerSession = built.session
 
     // opencode has no system-prompt preset, so the rubric rides back as a prompt prefix; Claude gets
@@ -1402,6 +1435,7 @@ const runReviewWithSession = async (
     onCorrectionDeferred,
     onCorrectionFailed,
     reviewerTimeoutMs = DEFAULT_REVIEWER_TIMEOUT_MS,
+    reviewerStartupTimeoutMs = DEFAULT_REVIEWER_STARTUP_TIMEOUT_MS,
     reviewerMaxUpdates = DEFAULT_REVIEWER_MAX_UPDATES,
     reviewerMaxToolCalls = DEFAULT_REVIEWER_MAX_TOOL_CALLS,
     fixLoopMaxRounds = 3,
@@ -1479,7 +1513,11 @@ const runReviewWithSession = async (
       [],
       { command: process.execPath, entryPath: reviewerMcpEntryPath }
     )
-    await mcpServer.start()
+    await withReviewerStartupTimeout(
+      mcpServer.start(),
+      'starting the reviewer MCP server',
+      reviewerStartupTimeoutMs
+    )
 
     const reviewerPrompt = buildReviewerPrompt(scope)
 
@@ -1497,11 +1535,15 @@ const runReviewWithSession = async (
     // Spawn the reviewer ACP session (clean context, reviewer-only tools).
     const cwd = session.cwd || homedir()
 
-    const built = await acpRuntime.buildReviewerSession({
-      cwd,
-      mcpServers: [mcpServer.toAcpMcpServerConfig()],
-      systemPromptAppend
-    })
+    const built = await withReviewerStartupTimeout(
+      acpRuntime.buildReviewerSession({
+        cwd,
+        mcpServers: [mcpServer.toAcpMcpServerConfig()],
+        systemPromptAppend
+      }),
+      'starting the reviewer session',
+      reviewerStartupTimeoutMs
+    )
     reviewerSession = built.session
 
     log.info('reviewer session started', { sessionId: reviewerSession.sessionId })

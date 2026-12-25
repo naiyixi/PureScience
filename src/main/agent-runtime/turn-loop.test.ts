@@ -255,6 +255,62 @@ describe('AgentRuntime turn loop', () => {
     }
   })
 
+  it('keeps a research turn going past the old 24-turn ceiling', async () => {
+    // Measured 2026-12-25: three built-in sessions stopped mid-task after ~7 minutes with 26–29 tool
+    // activities and no answer, because the default ceiling was 24 turns. A research pass needs far more
+    // tool rounds than a chat reply; the default must not cut it off at the old number.
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const toolTurn: ProviderDelta[] = [
+      { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+      { kind: 'done', stopReason: 'tool-calls' }
+    ]
+    const script: ProviderDelta[][] = Array.from({ length: 25 }, () => toolTurn)
+    script.push([
+      { kind: 'text', text: 'final answer' },
+      { kind: 'done', stopReason: 'end' }
+    ])
+    const runtime = new AgentRuntime({ provider: scriptedProvider(script), registry })
+
+    const events = await collect(runtime.run('long research'))
+
+    expect(events.filter((event) => event.kind === 'failure')).toHaveLength(0)
+    const finished = events.at(-1)
+    expect(finished).toMatchObject({ kind: 'run-finished', turns: 26 })
+  })
+
+  it('does not compact a research-sized transcript before it approaches the window', async () => {
+    // The old defaults compacted at 80 messages (≈26 tool rounds) and 48k characters — three folds inside
+    // one 7-minute research turn. A 45-round run is 91 messages and must stay verbatim.
+    const registry = new ToolRegistry(allowGate)
+    echoTool(registry)
+    const toolTurn: ProviderDelta[] = [
+      { kind: 'tool-call', call: { id: 'c1', name: 'echo', arguments: { value: 'x' } } },
+      { kind: 'done', stopReason: 'tool-calls' }
+    ]
+    const script: ProviderDelta[][] = Array.from({ length: 45 }, () => toolTurn)
+    script.push([
+      { kind: 'text', text: 'final answer' },
+      { kind: 'done', stopReason: 'end' }
+    ])
+    let compactions = 0
+    const runtime = new AgentRuntime({
+      provider: scriptedProvider(script),
+      registry,
+      compactor: {
+        compact: async (messages) => {
+          compactions += 1
+          return { messages, compacted: true, reason: 'test compactor' }
+        }
+      }
+    })
+
+    const events = await collect(runtime.run('long research'))
+
+    expect(compactions).toBe(0)
+    expect(events.some((event) => event.kind === 'compacted')).toBe(false)
+  })
+
   it('names the turn limit instead of looping forever', async () => {
     const registry = new ToolRegistry(allowGate)
     echoTool(registry)

@@ -1,11 +1,48 @@
 // Staleness detection for persisted reviews, kept free of electron/IPC imports so it is directly
 // unit-testable and usable from any loader (IPC handler, CLI, future batch job).
 
-import type { ReviewWithChecks, TurnScope } from '../../shared/reviewer'
+import type { Review, ReviewWithChecks, TurnScope } from '../../shared/reviewer'
 import type { PersistedChatSession } from '../../shared/session-persistence'
 import { resolveTurnScopeWithArtifactDigests } from './artifact-digest'
 import type { ArtifactVersionContentResolver } from './host-sdk'
 import { isTurnScopeStale } from './scope'
+
+// A review row is inserted as `running` before its reviewer session starts, and the UI renders that as a
+// spinner. Nothing ever expired a row an earlier process left behind: measured 2026-12-25 the Reviews
+// table held three `running` rows from 12-21, 12-23 and 12-25, one of them spinning for eight hours after
+// its reviewer session hung at MCP readiness. A `running` row older than this window cannot still belong
+// to a live reviewer turn (the drive loop has a 15-minute wall clock), so reloading it settles it with a
+// named failure instead of an endless spinner.
+export const REVIEWER_RUNNING_STALE_MS = 30 * 60 * 1000
+
+export const ORPHANED_RUNNING_REVIEW_ERROR =
+  'Reviewer never finished: the run stopped before submitting findings. Reloading marked it failed so it can be re-run.'
+
+// Settles persisted `running` rows that no live reviewer turn can still own. `persist` writes the
+// transition and returns the stored row; an implementation that throws leaves the row as it was.
+export const reconcileOrphanedRunningReviews = async (
+  reviews: ReviewWithChecks[],
+  persist: (reviewId: string) => Promise<Review>,
+  now: number = Date.now(),
+  staleMs: number = REVIEWER_RUNNING_STALE_MS
+): Promise<ReviewWithChecks[]> => {
+  if (!reviews.some((review) => review.lifecycle === 'running')) return reviews
+  const cutoff = now - staleMs
+  const reconciled: ReviewWithChecks[] = []
+  for (const review of reviews) {
+    if (review.lifecycle !== 'running' || review.updatedAt > cutoff) {
+      reconciled.push(review)
+      continue
+    }
+    try {
+      const updated = await persist(review.id)
+      reconciled.push({ ...updated, checks: review.checks })
+    } catch {
+      reconciled.push(review)
+    }
+  }
+  return reconciled
+}
 
 // How many recompositions this call actually ran versus how many reviews asked for one. Reported by the
 // load path so a later reading can tell "sixty reviews cost sixty recomputations" from "sixty reviews

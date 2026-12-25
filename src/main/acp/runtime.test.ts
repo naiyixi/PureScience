@@ -20622,6 +20622,56 @@ describe('built-in runtime routing (PureBio-agent)', () => {
     })
   })
 
+  it('publishes the failure event and no stop event when a built-in turn fails', async () => {
+    // Measured 2026-12-25: a built-in turn that hit its turn limit published `error` and then a `stop`.
+    // The renderer's finishRun clears the error and flips the session to idle, so the reader saw only
+    // "context compacted 3 times" and then nothing — no error anywhere. The error event must be the
+    // terminal event of a failed turn.
+    const process = new FakeAgentProcess()
+    startFakeAgent(process, ['builtin-failure'], {
+      modes: createModes(['read-only', 'agent', 'agent-full-access'], 'agent')
+    })
+    const { lease } = createBackendLeaseHarness()
+    const events: AcpRuntimeEvent[] = []
+    const runtime = new AcpRuntime({
+      appVersion: '0.1.0',
+      defaultCwd: '/workspace',
+      resolveBackend: () => ({
+        framework: { ...codexFramework, spawn: () => asAgentProcess(process) },
+        executablePath: '/bin/codex-acp',
+        env: {},
+        responsesBridgeLease: lease
+      }),
+      callbacks: { onEvent: (event) => events.push(event) },
+      builtinTurn: async () => ({
+        async *run() {
+          yield {
+            kind: 'failure',
+            at: Date.now(),
+            failure: {
+              kind: 'protocol',
+              name: 'AgentRuntimeError',
+              message: 'turn limit reached after 200 turns without a final answer',
+              retryable: false
+            }
+          }
+        }
+      })
+    })
+
+    const session = await runtime.createSession({ cwd: '/workspace', permissionProfile: 'full' })
+    await runtime.sendPrompt({
+      sessionId: session.sessionId,
+      text: 'go',
+      provenanceContext: { promptMessageId: 'prompt-fail' }
+    })
+
+    expect(events.some((event) => event.kind === 'error' && event.title === 'Prompt failed')).toBe(
+      true
+    )
+    expect(events.filter((event) => event.kind === 'stop')).toHaveLength(0)
+  })
+
   it('cancels a built-in turn when the stop control is used, instead of doing nothing', async () => {
     // Measured on 2026-12-02: the stop control on a built-in session was a no-op — `cancelPrompt` only
     // knew how to tell an ACP connection, and a built-in turn has none. This pins the wiring: the call

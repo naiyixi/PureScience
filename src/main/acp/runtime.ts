@@ -1307,23 +1307,32 @@ class AcpRuntime {
         // renderer and flushes the transcript. A built-in turn that ends silently leaves the session
         // "running" for the rest of its life and never persists — measured on a real window 2026-12-02:
         // the reply rendered, the session stayed running, the file on disk held zero messages.
-        this.pushEvent({
-          kind: 'stop',
-          level: 'info',
-          sessionId: request.sessionId,
-          ...(request.provenanceContext?.promptMessageId
-            ? { promptMessageId: request.provenanceContext.promptMessageId }
-            : {}),
-          // Same field the ACP path fills from the provider's PromptResponse. It is what the renderer's
-          // usage line reads; leaving it out is why a built-in turn showed "usage unavailable" for every
-          // message even when the provider had reported totals.
-          ...(result.turnUsage === undefined ? {} : { turnUsage: result.turnUsage }),
-          // 这一轮是谁跑的：内置循环。渲染层拿它改会话的归属，否则新会话会一直挂着选择器上的 CLI 名。
-          frameworkId: BUILTIN_AGENT_RUNTIME_ID,
-          backendId: 'builtin',
-          title: 'Prompt stopped',
-          text: result.stopReason
-        })
+        //
+        // Exception: a failed turn already settled itself with the `error` event (the renderer's
+        // `failRun`), and a `stop` after it calls `finishRun`, which clears `error` and flips the session
+        // back to idle. Measured 2026-12-25: a built-in turn hit its turn limit, the failure was published
+        // and then erased by this stop — the reader saw "context compacted 3 times" and then nothing, with
+        // no error at all. So a turn that reports a failure publishes no stop; its error event is the
+        // terminal event.
+        if (result.failure === undefined) {
+          this.pushEvent({
+            kind: 'stop',
+            level: 'info',
+            sessionId: request.sessionId,
+            ...(request.provenanceContext?.promptMessageId
+              ? { promptMessageId: request.provenanceContext.promptMessageId }
+              : {}),
+            // Same field the ACP path fills from the provider's PromptResponse. It is what the renderer's
+            // usage line reads; leaving it out is why a built-in turn showed "usage unavailable" for every
+            // message even when the provider had reported totals.
+            ...(result.turnUsage === undefined ? {} : { turnUsage: result.turnUsage }),
+            // 这一轮是谁跑的：内置循环。渲染层拿它改会话的归属，否则新会话会一直挂着选择器上的 CLI 名。
+            frameworkId: BUILTIN_AGENT_RUNTIME_ID,
+            backendId: 'builtin',
+            title: 'Prompt stopped',
+            text: result.stopReason
+          })
+        }
         return { stopReason: result.stopReason } as PromptResponse
       } finally {
         // Only forget the token this turn owns: a queued second turn for the same session must not have

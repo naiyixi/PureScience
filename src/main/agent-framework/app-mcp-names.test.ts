@@ -113,7 +113,8 @@ describe('resolveCanonicalMcpToolIdentity', () => {
       'mcp__purescience_plan__update_step_status'
     ],
     ['codex', 'generate_plan', 'update_step_status'],
-    ['opencode', 'purescience_plan_generate_plan', 'purescience_plan_update_step_status']
+    ['opencode', 'purescience_plan_generate_plan', 'purescience_plan_update_step_status'],
+    ['deepseek-harness', 'generate_plan', 'update_step_status']
   ] as const)(
     'renders the same planning policy with callable names for %s',
     (frameworkId, generateTool, updateTool) => {
@@ -172,6 +173,16 @@ describe('resolveCanonicalMcpToolIdentity', () => {
         []
       )
     ).toBeUndefined()
+  })
+
+  it('resolves a bare app tool name that DeepSeek Harness exposes without a server prefix', () => {
+    // Measured 2026-12-25: its session header lists `notebook_execute` / `write_artifact_file` bare, while
+    // the prompt named `mcp__purescience_notebook__notebook_execute` — a tool that did not exist for it.
+    expect(resolveCanonicalMcpToolIdentity('notebook_execute', ['purescience_notebook'])).toBe(
+      'purescience_notebook/notebook_execute'
+    )
+    expect(resolveCanonicalMcpToolIdentity('notebook_execute', [])).toBeUndefined()
+    expect(resolveCanonicalMcpToolIdentity('lookup', ['purescience_notebook'])).toBeUndefined()
   })
 
   it('does not turn an unregistered Claude MCP prefix into durable identity', () => {

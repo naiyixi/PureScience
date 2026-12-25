@@ -243,12 +243,18 @@ export type SubmitFindingsHandler = (
 
 // The per-run reviewer MCP server: exposes submit_findings and starts/stops with the review.
 export class ReviewerMcpServer {
-  private readonly mcpServer: ModelContextProtocolServer
   private readonly httpServer: ReturnType<typeof createServer>
   private readonly token: string
   private _endpoint: string | undefined
   private _socketPath: string | undefined
   private readonly transports = new Map<string, StreamableHTTPServerTransport>()
+  // One MCP Server per transport. An MCP `Server` can be connected to exactly one transport at a time:
+  // sharing one instance meant a second initialize (measured 2026-12-25 with hermes: its client sends a
+  // `server/discover` POST first, gets "Server not initialized", then starts the legacy initialize — two
+  // transports on one server) threw "Already connected to a transport" as an unhandledRejection and left
+  // the client waiting until it cancelled. Each accepted initialize now gets its own server over the same
+  // shared evidence/submission state.
+  private readonly servers = new Set<ModelContextProtocolServer>()
   private readonly trackedFindingIds: ReadonlySet<string>
   private readonly evidenceAccess = {
     turnRead: false,
@@ -269,9 +275,20 @@ export class ReviewerMcpServer {
   ) {
     this.trackedFindingIds = new Set(trackedFindingIds)
     this.token = randomUUID()
-    this.mcpServer = this.buildMcpServer()
     this.httpServer = createServer((req, res) => {
-      void this.handleHttpRequest(req, res)
+      void this.handleHttpRequest(req, res).catch((error: unknown) => {
+        // A rejected request used to surface as an unhandledRejection (the callable was `void`ed) and the
+        // caller waited for a response that never came. Answer with a 500 and log the real cause.
+        log.error('reviewer MCP HTTP request failed', {
+          error: error instanceof Error ? error.message : String(error)
+        })
+        if (!res.headersSent) {
+          res.writeHead(500, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: 'Internal Server Error' }))
+        } else if (!res.writableEnded) {
+          res.end()
+        }
+      })
     })
   }
 
@@ -299,6 +316,10 @@ export class ReviewerMcpServer {
       await transport.close().catch(() => undefined)
     }
     this.transports.clear()
+    for (const server of this.servers) {
+      await server.close().catch(() => undefined)
+    }
+    this.servers.clear()
 
     await new Promise<void>((resolve) => this.httpServer.close(() => resolve()))
 
@@ -621,8 +642,12 @@ export class ReviewerMcpServer {
       // here — connecting a second transport to the shared McpServer would throw "Already connected".
       transport = existingTransport
     } else if (!sessionId && req.method === 'POST') {
-      // The initialize request is the only one without a session id: create the transport, register it
-      // as soon as the session id is assigned, and connect the McpServer to it exactly once.
+      // The initialize request is the only one without a session id: create a fresh server + transport pair,
+      // register it as soon as the session id is assigned, and connect that server exactly once. A second
+      // initialize without a session id (a client probing with server/discover first, or a reconnect) is
+      // allowed and gets its own pair instead of throwing "Already connected to a transport".
+      const server = this.buildMcpServer()
+      this.servers.add(server)
       transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (id) => {
@@ -631,8 +656,9 @@ export class ReviewerMcpServer {
       })
       transport.onclose = () => {
         if (transport.sessionId) this.transports.delete(transport.sessionId)
+        this.servers.delete(server)
       }
-      await this.mcpServer.connect(transport)
+      await server.connect(transport)
     } else {
       res.writeHead(400, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ error: 'Bad Request: missing or unknown mcp-session-id' }))

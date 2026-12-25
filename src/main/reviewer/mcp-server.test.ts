@@ -683,6 +683,36 @@ describe('ReviewerMcpServer HTTP transport', () => {
     }
   })
 
+  it('serves the legacy initialize after a rejected server/discover probe, instead of throwing Already connected', async () => {
+    // Measured 2026-12-25 with hermes: its client posts `server/discover` first (no session id), the
+    // streamable transport rejects a non-initialize request before initialization ("Server not
+    // initialized"), and the legacy initialize that follows hit "Already connected to a transport"
+    // because both attempts shared one McpServer. The reviewer then had no tools at all.
+    const server = new ReviewerMcpServer(scope, async () => undefined, createReviewerEvidence())
+    const { endpoint, token } = await server.start()
+
+    try {
+      const probe = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: MCP_ACCEPT,
+          authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'server/discover', params: {} })
+      })
+      await probe.text()
+      expect(probe.status).toBeGreaterThanOrEqual(400)
+
+      const { sessionId, headers } = await initialize(endpoint, token)
+      const result = await callTool(endpoint, sessionId, headers, 'read_turn', {})
+
+      expect(result.result?.content?.[0]?.text).toBeTruthy()
+    } finally {
+      await server.stop()
+    }
+  })
+
   it('rejects a request with an unknown mcp-session-id', async () => {
     const server = new ReviewerMcpServer(scope, async () => undefined)
     const { endpoint, token } = await server.start()

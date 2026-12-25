@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createLinearConversationGraph } from '../../shared/conversation-graph'
 import type { ReviewWithChecks } from '../../shared/reviewer'
 import type { PersistedChatSession } from '../../shared/session-persistence'
-import { flagStaleReviews } from './stale-reviews'
+import { flagStaleReviews, ORPHANED_RUNNING_REVIEW_ERROR, reconcileOrphanedRunningReviews } from './stale-reviews'
 import { resolveTurnScopeWithArtifactDigests } from './artifact-digest'
 
 let storageRoot: string | undefined
@@ -321,5 +321,66 @@ describe('flagStaleReviews', () => {
     const [result] = await flagStaleReviews([review], session, storageRoot)
 
     expect(result.stale).toBe(false)
+  })
+})
+
+describe('reconcileOrphanedRunningReviews', () => {
+  const running = (overrides: Partial<ReviewWithChecks> = {}): ReviewWithChecks =>
+    buildReview({} as never, {
+      lifecycle: 'running',
+      outcome: null,
+      updatedAt: 1_000,
+      ...overrides
+    })
+
+  it('settles a running row older than the window with a named error', async () => {
+    // Measured 2026-12-25: three `running` rows were still spinning on reload — one eight hours after
+    // its reviewer hung at MCP readiness. They must become a retriable error, not an endless spinner.
+    const persisted: string[] = []
+    const stale = running({ id: 'stale' })
+    const fresh = running({ id: 'fresh', updatedAt: 9_500 })
+
+    const [settled, kept] = await reconcileOrphanedRunningReviews(
+      [stale, fresh],
+      async (reviewId) => {
+        persisted.push(reviewId)
+        return {
+          ...stale,
+          lifecycle: 'error',
+          errorMessage: ORPHANED_RUNNING_REVIEW_ERROR,
+          checks: undefined
+        } as unknown as Awaited<ReturnType<typeof buildReview>>
+      },
+      10_000,
+      1_000
+    )
+
+    expect(persisted).toEqual(['stale'])
+    expect(settled.lifecycle).toBe('error')
+    expect(settled.errorMessage).toBe(ORPHANED_RUNNING_REVIEW_ERROR)
+    expect(settled.checks).toEqual([])
+    expect(kept.lifecycle).toBe('running')
+  })
+
+  it('keeps the row as it was when the write fails, and never touches non-running reviews', async () => {
+    const stale = running({ id: 'stale' })
+    const done = buildReview({} as never, { lifecycle: 'complete', updatedAt: 1_000 })
+    const persisted: string[] = []
+
+    const [settled] = await reconcileOrphanedRunningReviews(
+      [stale],
+      async (reviewId) => {
+        persisted.push(reviewId)
+        throw new Error('db down')
+      },
+      10_000,
+      1_000
+    )
+
+    expect(persisted).toEqual(['stale'])
+    expect(settled.lifecycle).toBe('running')
+    expect(await reconcileOrphanedRunningReviews([done], async () => {
+      throw new Error('must not be called')
+    })).toEqual([done])
   })
 })

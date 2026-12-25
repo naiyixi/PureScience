@@ -254,6 +254,16 @@ const resolveCanonicalMcpToolIdentity = (
     if (name.startsWith(openCodePrefix)) return `${server}/${name.slice(openCodePrefix.length)}`
   }
 
+  // A framework can hand the model bare tool names (DeepSeek Harness): resolve a declared app tool
+  // name back to its server when the server is in this session's configured set.
+  const bareToolOwners = APP_MCP_SERVERS.filter((definition) => definition.tools.includes(name))
+  if (bareToolOwners.length === 1) {
+    const owner = bareToolOwners[0]
+    if (owner && mcpServerNames.some((server) => canonicalAppMcpServerName(server) === owner.canonicalName)) {
+      return `${owner.canonicalName}/${name}`
+    }
+  }
+
   return undefined
 }
 
@@ -269,6 +279,13 @@ const modelFacingAppMcpToolName = (
   }
   if (frameworkId === 'opencode') {
     return `${modelFacingAppMcpServerName(frameworkId, canonicalServer)}_${tool}`
+  }
+  // DeepSeek Harness mounts stdio MCP servers into one flat tool namespace and exposes the bare tool
+  // names (measured 2026-12-25 from its own session header: `notebook_execute`, `write_artifact_file`,
+  // …). Guidance that named `mcp__purescience_notebook__notebook_execute` handed the model a tool that
+  // did not exist in its list, so it fell back to `bash` and the notebook stayed empty.
+  if (frameworkId === 'deepseek-harness') {
+    return tool
   }
 
   return `mcp__${canonicalServer.replace(/[^a-zA-Z0-9_]/g, '_')}__${tool}`
