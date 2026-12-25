@@ -947,12 +947,10 @@ export const zh = {
   'settings.scenarioModelsHint':
     '会话详情、子智能体与审查各自使用的默认模型；未在此单独指定时，与主模型相同。',
   'settings.functionModels': '功能模型',
-  'settings.functionModelsHint':
-    '应用为自身发起的窄用途调用。每一行都会说明当前生效的模型，以及模型不可用时走哪条内置路径。',
+  'settings.functionModelsHint': '应用为自身发起的窄用途调用，不走对话模型。',
   'settings.functionModelDetect': '检测',
   'settings.functionModelTrail': '最近的功能调用',
-  'settings.functionModelTrailHint':
-    '应用自身窄用途调用的实际结果，最新在前——记录下来，是为了让「这次为什么没用我的模型」有答案。',
+  'settings.functionModelTrailHint': '最近 10 次调用，最新在前。',
   'settings.functionModelTrailRefresh': '刷新',
   'settings.functionModelTrailEmpty': '暂无记录。',
   'settings.functionModelTrailUsed': '使用 {model}（来自 {provider}）',
@@ -984,8 +982,7 @@ export const zh = {
   'settings.functionModelDetectReasonInvalidResponse': '端点返回了没有内容的应答',
 
   'settings.functionModelSkillSelection': '能力自动选择',
-  'settings.functionModelSkillSelectionDetail':
-    '在每轮开始前从目录中挑出这一轮要加载哪些技能。 在桥接（Codex）回合路径上执行——这是该调用唯一发生的路径。',
+  'settings.functionModelSkillSelectionDetail': '每轮开始前从技能目录预选本轮要加载的技能；只在桥接（Codex）回合路径上执行。',
   'settings.functionModelBuiltInPath': '内置路径（不调用模型）',
   'settings.functionModelUsing': '使用 {model}（来自 {provider}）。',
   'settings.functionModelsFallbackSkillSelection':
@@ -998,10 +995,8 @@ export const zh = {
   'settings.functionModelUnavailable': '此窗口无法读取功能模型设置。',
   'settings.localParsingModels': '本地解析模型',
   'settings.localParsingModelsHint': '在本机运行、用于解析文档与插图的模型。',
-  'settings.localParsingModelsIntro':
-    '清单随包提供，权重不随包。只有你点了下载，才会从本应用自己的发布位取回该模型；而且只有字节与已公布的 SHA256 一致，它才会留在本机。',
-  'settings.localParsingModelsNotParsingYet':
-    '在这里取回模型，并不代表它已经开始解析：把这些资产接进文档与插图解析是下一件要做的事，本版不作此声称。',
+  'settings.localParsingModelsIntro': '按需下载；只有 SHA-256 与公布值一致才保留在本机。',
+  'settings.localParsingModelsNotParsingYet': '目前只下载与校验，尚未接入文档解析。',
   'settings.localParsingModelsLoading': '正在读取本构建随包的清单…',
   'settings.localParsingModelsUnavailable': '此窗口无法使用本地解析模型。',
   'settings.localParsingModelsLoadFailed': '读取本地解析模型失败。',
@@ -1013,9 +1008,8 @@ export const zh = {
     '清单通过校验，但没有列出任何模型，因此这里没有可取回的条目。',
   'settings.localParsingModelsInstalled': '本机已就位',
   'settings.localParsingModelsMissing': '本机还没有',
-  'settings.localParsingModelsPublisherMd5Label': '发布方自己公布的校验值，留作交叉核对',
-  'settings.localParsingModelsConsent':
-    '我明白这会从互联网下载 {size}，且摘要不一致时什么都不会留下。',
+  'settings.localParsingModelsPublisherMd5Label': '发布方公布值，供交叉核对',
+  'settings.localParsingModelsConsent': '下载 {size}；校验不通过不会保留。',
   'settings.localParsingModelsDownload': '下载并校验',
   'settings.localParsingModelsDownloading': '正在下载…',
 

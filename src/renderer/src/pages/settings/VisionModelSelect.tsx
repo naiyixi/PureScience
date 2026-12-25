@@ -188,7 +188,6 @@ const VisionModelSelect = (): React.JSX.Element | null => {
       {savedWithoutCandidate ? (
         <p className="text-xs text-muted-foreground">{t('settings.visionModelSavedNotOffered')}</p>
       ) : null}
-      <p className="text-xs text-muted-foreground">{t('settings.visionModelHint')}</p>
     </div>
   )
 }

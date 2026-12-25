@@ -2211,12 +2211,10 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Modèles par défaut des tâches dérivées : détails de conversation, sous-agents et revue. Chaque scénario hérite du modèle actif sauf si vous le remplacez ici.',
   'settings.functionModels': 'Modèles par fonction',
-  'settings.functionModelsHint':
-    "Les appels ciblés que l'application fait pour elle-même. Chaque ligne indique le modèle en vigueur et la voie intégrée utilisée sans modèle.",
+  'settings.functionModelsHint': 'Les appels ciblés que l’application fait pour elle-même, hors modèle de conversation.',
   'settings.functionModelDetect': 'Tester',
   'settings.functionModelTrail': 'Appels de fonction récents',
-  'settings.functionModelTrailHint':
-    'Ce que les appels ciblés de l’application ont réellement fait, du plus récent au plus ancien — consigné pour que « pourquoi cette exécution n’a pas utilisé mon modèle » ait une réponse.',
+  'settings.functionModelTrailHint': 'Les 10 derniers appels, du plus récent au plus ancien.',
   'settings.functionModelTrailRefresh': 'Actualiser',
   'settings.functionModelTrailEmpty': 'Rien de consigné pour le moment.',
   'settings.functionModelTrailUsed': 'a utilisé {model} de {provider}',
@@ -2254,8 +2252,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': "le point d'accès a répondu sans contenu",
 
   'settings.functionModelSkillSelection': 'Sélection des compétences',
-  'settings.functionModelSkillSelectionDetail':
-    "Choisit dans le catalogue les compétences chargées par un tour avant son démarrage. S'exécute sur le chemin ponté (Codex) d'un tour : c'est le seul endroit où cet appel a lieu.",
+  'settings.functionModelSkillSelectionDetail': 'Choisit dans le catalogue les compétences d’un tour ; uniquement sur le chemin ponté (Codex).',
   'settings.functionModelBuiltInPath': 'Voie intégrée (sans modèle)',
   'settings.functionModelUsing': 'Utilise {model} de {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2271,10 +2268,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': "Modèles d'analyse locaux",
   'settings.localParsingModelsHint':
     'Modèles exécutés sur cette machine pour analyser documents et figures.',
-  'settings.localParsingModelsIntro':
-    "Le manifeste est livré avec l'application, pas les poids. Un modèle n'est récupéré depuis la publication de cette application que si vous le demandez, et il n'est conservé que si ses octets correspondent au SHA256 publié.",
-  'settings.localParsingModelsNotParsingYet':
-    "Récupérer un modèle ici ne le fait pas encore analyser quoi que ce soit : relier ces fichiers à l'analyse des documents et des figures est le prochain travail, et cette version ne prétend pas le contraire.",
+  'settings.localParsingModelsIntro': 'Téléchargé à la demande ; conservé seulement si le SHA-256 correspond à la valeur publiée.',
+  'settings.localParsingModelsNotParsingYet': 'Pour l’instant, téléchargement et vérification uniquement — pas encore branché sur l’analyse de documents.',
   'settings.localParsingModelsLoading': 'Lecture du manifeste livré avec cette version…',
   'settings.localParsingModelsUnavailable':
     "Les modèles d'analyse locaux ne sont pas disponibles dans cette fenêtre.",
@@ -2287,10 +2282,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
     "Le manifeste est valide et ne liste aucun modèle : il n'y a donc rien à récupérer ici.",
   'settings.localParsingModelsInstalled': 'Sur cette machine',
   'settings.localParsingModelsMissing': 'Absent de cette machine',
-  'settings.localParsingModelsPublisherMd5Label':
-    "la somme de contrôle de l'éditeur lui-même, gardée pour recoupement",
-  'settings.localParsingModelsConsent':
-    "Je comprends que cela télécharge {size} sur Internet et qu'une empreinte non concordante ne laisse rien derrière.",
+  'settings.localParsingModelsPublisherMd5Label': 'l’empreinte de l’éditeur, pour recoupement',
+  'settings.localParsingModelsConsent': 'Télécharge {size} ; rien n’est conservé si l’empreinte ne correspond pas.',
   'settings.localParsingModelsDownload': 'Télécharger et vérifier',
   'settings.localParsingModelsDownloading': 'Téléchargement…',
 

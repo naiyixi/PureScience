@@ -245,7 +245,12 @@ describe('FunctionModelRow', () => {
 
     await render()
 
-    expect(container.textContent).toContain('Using small-model from Gateway.')
+    expect(container.textContent).toContain('small-model')
+    expect(container.textContent).toContain('Gateway')
+    // The select itself already names the model and its service; no second line repeats it.
+    expect(
+      container.querySelector('[data-testid="function-model-state-skill-selection"]')
+    ).toBeNull()
     // With a usable override in force there is nothing to explain away.
     expect(
       container.querySelector('[data-testid="function-model-fallback-skill-selection"]')

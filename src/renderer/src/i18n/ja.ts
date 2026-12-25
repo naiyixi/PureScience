@@ -2154,12 +2154,10 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     '会話詳細・サブエージェント・レビューで使う既定モデル。ここで指定しない限り、各シナリオはアクティブモデルを引き継ぎます。',
   'settings.functionModels': '機能モデル',
-  'settings.functionModelsHint':
-    'アプリ自身が行う用途を絞った呼び出しです。各行は現在有効なモデルと、モデルが使えないときの内蔵経路を示します。',
+  'settings.functionModelsHint': 'アプリ自身が行う用途を絞った呼び出しです（チャットモデルは使いません）。',
   'settings.functionModelDetect': '検出',
   'settings.functionModelTrail': '最近の機能呼び出し',
-  'settings.functionModelTrailHint':
-    'アプリ自身の絞った呼び出しの実際の結果を新しい順に示します。「なぜ今回は自分のモデルが使われなかったのか」に答えられるように記録しています。',
+  'settings.functionModelTrailHint': '直近 10 件の呼び出し（新しい順）。',
   'settings.functionModelTrailRefresh': '更新',
   'settings.functionModelTrailEmpty': 'まだ記録がありません。',
   'settings.functionModelTrailUsed': '{provider} の {model} を使用',
@@ -2194,8 +2192,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'エンドポイントは中身のない応答を返しました',
 
   'settings.functionModelSkillSelection': 'スキルの選択',
-  'settings.functionModelSkillSelectionDetail':
-    'ターンの開始前に、カタログからそのターンで読み込むスキルを選びます。 実行されるのはブリッジ（Codex）経路のターンです。この呼び出しが行われる唯一の経路です。',
+  'settings.functionModelSkillSelectionDetail': 'ターン開始前にカタログからスキルを選びます。ブリッジ（Codex）経路のターンでのみ実行されます。',
   'settings.functionModelBuiltInPath': '内蔵経路（モデル不使用）',
   'settings.functionModelUsing': '{provider} の {model} を使用します。',
   'settings.functionModelsFallbackSkillSelection':
@@ -2208,10 +2205,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.functionModelUnavailable': 'このウィンドウでは機能モデルを利用できません。',
   'settings.localParsingModels': 'ローカル解析モデル',
   'settings.localParsingModelsHint': '文書や図表の解析のためにこの端末で動くモデルです。',
-  'settings.localParsingModelsIntro':
-    'マニフェストはアプリに同梱されますが、重みは同梱されません。モデルはあなたが要求したときだけ、このアプリ自身のリリースから取得され、バイト列が公表された SHA256 と一致した場合にのみ保存されます。',
-  'settings.localParsingModelsNotParsingYet':
-    'ここでモデルを取得しても、まだ何も解析できるようにはなりません。これらの資産を文書と図の解析に接続するのは次の作業で、本版はそう主張しません。',
+  'settings.localParsingModelsIntro': '必要なときだけダウンロードし、SHA-256 が公開値と一致した場合のみ保存します。',
+  'settings.localParsingModelsNotParsingYet': '現時点ではダウンロードと検証のみで、文書解析にはまだ接続されていません。',
   'settings.localParsingModelsLoading': 'このビルドに同梱されたマニフェストを読んでいます…',
   'settings.localParsingModelsUnavailable':
     'このウィンドウではローカル解析モデルを利用できません。',
@@ -2224,9 +2219,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'マニフェストは有効ですが、モデルが一つも載っていないため、ここで取得できるものはありません。',
   'settings.localParsingModelsInstalled': 'このマシンにあり',
   'settings.localParsingModelsMissing': 'このマシンになし',
-  'settings.localParsingModelsPublisherMd5Label': '公開元自身のチェックサム（照合用）',
-  'settings.localParsingModelsConsent':
-    'これはインターネット経由で {size} をダウンロードし、ダイジェストが一致しない場合は何も残らないことを理解しました。',
+  'settings.localParsingModelsPublisherMd5Label': '公開元のチェックサム（照合用）',
+  'settings.localParsingModelsConsent': '{size} をダウンロードします。チェックサムが一致しない場合は残しません。',
   'settings.localParsingModelsDownload': 'ダウンロードして検証',
   'settings.localParsingModelsDownloading': 'ダウンロード中…',
 

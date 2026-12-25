@@ -2119,12 +2119,10 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     '대화 상세·서브에이전트·리뷰에 사용하는 기본 모델입니다. 여기서 지정하지 않으면 각 시나리오는 활성 모델을 따릅니다.',
   'settings.functionModels': '기능 모델',
-  'settings.functionModelsHint':
-    '앱이 스스로 수행하는 좁은 용도의 호출입니다. 각 행은 현재 적용되는 모델과 모델을 쓸 수 없을 때의 내장 경로를 밝힙니다.',
+  'settings.functionModelsHint': '앱이 스스로 수행하는 좁은 용도의 호출입니다(대화 모델은 사용하지 않음).',
   'settings.functionModelDetect': '검사',
   'settings.functionModelTrail': '최근 기능 호출',
-  'settings.functionModelTrailHint':
-    '앱이 스스로 수행한 좁은 호출의 실제 결과를 최신순으로 보여줍니다. "이번에는 왜 내 모델이 쓰이지 않았나"에 답할 수 있도록 기록합니다.',
+  'settings.functionModelTrailHint': '최근 10건, 최신순.',
   'settings.functionModelTrailRefresh': '새로 고침',
   'settings.functionModelTrailEmpty': '아직 기록이 없습니다.',
   'settings.functionModelTrailUsed': '{provider}의 {model} 사용',
@@ -2160,8 +2158,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': '엔드포인트가 내용 없는 응답을 보냈습니다',
 
   'settings.functionModelSkillSelection': '스킬 자동 선택',
-  'settings.functionModelSkillSelectionDetail':
-    '턴이 시작되기 전에 카탈로그에서 그 턴에 불러올 스킬을 고릅니다. 브리지(Codex) 경로의 턴에서 실행됩니다. 이 호출이 일어나는 유일한 경로입니다.',
+  'settings.functionModelSkillSelectionDetail': '턴이 시작되기 전에 카탈로그에서 불러올 스킬을 고릅니다. 브리지(Codex) 경로의 턴에서만 실행됩니다.',
   'settings.functionModelBuiltInPath': '내장 경로(모델 미사용)',
   'settings.functionModelUsing': '{provider}의 {model}을(를) 사용합니다.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2176,10 +2173,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': '로컬 파싱 모델',
   'settings.localParsingModelsHint':
     '문서와 그림을 해석하기 위해 이 컴퓨터에서 실행되는 모델입니다.',
-  'settings.localParsingModelsIntro':
-    '매니페스트는 앱에 포함되지만 가중치는 포함되지 않습니다. 모델은 요청할 때만 이 앱 자체의 릴리스에서 내려받아지고, 바이트가 공개된 SHA256과 일치할 때만 남습니다.',
-  'settings.localParsingModelsNotParsingYet':
-    '여기서 모델을 내려받아도 아직 무엇도 파싱하지 않습니다. 이 자산을 문서와 그림 파싱에 연결하는 일은 다음 작업이며, 이 버전은 그렇다고 주장하지 않습니다.',
+  'settings.localParsingModelsIntro': '필요할 때만 내려받으며, SHA-256이 공개 값과 일치할 때만 보관합니다.',
+  'settings.localParsingModelsNotParsingYet': '현재는 내려받기와 검증만 하며, 문서 파싱에는 아직 연결되지 않았습니다.',
   'settings.localParsingModelsLoading': '이 빌드에 포함된 매니페스트를 읽는 중…',
   'settings.localParsingModelsUnavailable': '이 창에서는 로컬 파싱 모델을 사용할 수 없습니다.',
   'settings.localParsingModelsLoadFailed': '로컬 파싱 모델을 읽지 못했습니다.',
@@ -2191,9 +2186,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '매니페스트는 유효하지만 나열된 모델이 없어 여기서 받을 것이 없습니다.',
   'settings.localParsingModelsInstalled': '이 컴퓨터에 있음',
   'settings.localParsingModelsMissing': '이 컴퓨터에 없음',
-  'settings.localParsingModelsPublisherMd5Label': '게시자가 직접 공개한 체크섬(교차 확인용)',
-  'settings.localParsingModelsConsent':
-    '인터넷에서 {size}를 내려받으며, 다이제스트가 일치하지 않으면 아무것도 남지 않는다는 점을 이해했습니다.',
+  'settings.localParsingModelsPublisherMd5Label': '게시자가 공개한 체크섬(교차 확인용)',
+  'settings.localParsingModelsConsent': '{size}를 내려받습니다. 체크섬이 맞지 않으면 남기지 않습니다.',
   'settings.localParsingModelsDownload': '내려받아 검증',
   'settings.localParsingModelsDownloading': '내려받는 중…',
 

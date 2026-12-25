@@ -1000,12 +1000,10 @@ export const en: Record<ZhKey, string> = {
   'settings.scenarioModelsHint':
     'Default models used for derived work: conversation details, sub-agents and review. Each scenario inherits the active model unless overridden here.',
   'settings.functionModels': 'Function models',
-  'settings.functionModelsHint':
-    'The narrow calls the app makes for itself. Each one names the model in force and the built-in path that runs when no model is usable.',
+  'settings.functionModelsHint': 'The narrow calls the app makes for itself, outside the chat model.',
   'settings.functionModelDetect': 'Detect',
   'settings.functionModelTrail': 'Recent function calls',
-  'settings.functionModelTrailHint':
-    'What the app’s own narrow calls did, newest first — recorded so that “why did this run not use my model” has an answer.',
+  'settings.functionModelTrailHint': 'The last 10 calls, newest first.',
   'settings.functionModelTrailRefresh': 'Refresh',
   'settings.functionModelTrailEmpty': 'Nothing recorded yet.',
   'settings.functionModelTrailUsed': 'used {model} from {provider}',
@@ -1039,8 +1037,7 @@ export const en: Record<ZhKey, string> = {
   'settings.functionModelDetectReasonInvalidResponse': 'the endpoint answered without a completion',
 
   'settings.functionModelSkillSelection': 'Skill selection',
-  'settings.functionModelSkillSelectionDetail':
-    'Decides which skills a turn loads, choosing from the catalog before the turn starts.  Runs on the bridged (Codex) turn path — the only place this call is made.',
+  'settings.functionModelSkillSelectionDetail': 'Picks the skills a turn loads from the catalog, only on the bridged (Codex) turn path.',
   'settings.functionModelBuiltInPath': 'Built-in path (no model)',
   'settings.functionModelUsing': 'Using {model} from {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -1054,10 +1051,8 @@ export const en: Record<ZhKey, string> = {
   'settings.localParsingModels': 'Local parsing models',
   'settings.localParsingModelsHint':
     'Models that run on this machine to parse documents and figures.',
-  'settings.localParsingModelsIntro':
-    'The manifest ships with the app; the weights do not. A model is fetched from this app’s own release only when you ask for it, and it is kept only if its bytes match the published SHA256.',
-  'settings.localParsingModelsNotParsingYet':
-    'Fetching a model here does not make it parse anything yet: wiring these assets into document and figure parsing is the next piece of work, and this version does not claim otherwise.',
+  'settings.localParsingModelsIntro': 'Downloaded on demand; kept only if its SHA-256 matches the published value.',
+  'settings.localParsingModelsNotParsingYet': 'Downloads only for now — not yet wired into document parsing.',
   'settings.localParsingModelsLoading': 'Reading the manifest that shipped with this build…',
   'settings.localParsingModelsUnavailable': 'Local parsing models are unavailable in this window.',
   'settings.localParsingModelsLoadFailed': 'Could not read the local parsing models.',
@@ -1069,10 +1064,8 @@ export const en: Record<ZhKey, string> = {
     'The manifest is valid and lists no models, so there is nothing to fetch here.',
   'settings.localParsingModelsInstalled': 'On this machine',
   'settings.localParsingModelsMissing': 'Not on this machine',
-  'settings.localParsingModelsPublisherMd5Label':
-    'the publisher’s own checksum, kept as a cross-check',
-  'settings.localParsingModelsConsent':
-    'I understand this downloads {size} over the internet, and that a digest which does not match leaves nothing behind.',
+  'settings.localParsingModelsPublisherMd5Label': 'the publisher\'s checksum, for cross-checking',
+  'settings.localParsingModelsConsent': 'Download {size}; nothing is kept if the checksum fails.',
   'settings.localParsingModelsDownload': 'Download and verify',
   'settings.localParsingModelsDownloading': 'Downloading…',
 

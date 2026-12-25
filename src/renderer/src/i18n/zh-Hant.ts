@@ -1990,12 +1990,10 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     '會話詳情、子智能體與審查各自使用的預設模型；未在此單獨指定時，與主模型相同。',
   'settings.functionModels': '功能模型',
-  'settings.functionModelsHint':
-    '應用為自身發起的窄用途呼叫。每一列都會說明當前生效的模型，以及模型不可用時走哪條內建路徑。',
+  'settings.functionModelsHint': '應用為自身發起的窄用途呼叫，不走對話模型。',
   'settings.functionModelDetect': '檢測',
   'settings.functionModelTrail': '最近的功能呼叫',
-  'settings.functionModelTrailHint':
-    '應用自身窄用途呼叫的實際結果，最新在前——記錄下來，是為了讓「這次為什麼沒用我的模型」有答案。',
+  'settings.functionModelTrailHint': '最近 10 次呼叫，最新在前。',
   'settings.functionModelTrailRefresh': '重新整理',
   'settings.functionModelTrailEmpty': '目前沒有記錄。',
   'settings.functionModelTrailUsed': '使用 {model}（來自 {provider}）',
@@ -2027,8 +2025,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': '端點回傳了沒有內容的回應',
 
   'settings.functionModelSkillSelection': '能力自動選擇',
-  'settings.functionModelSkillSelectionDetail':
-    '在每輪開始前從目錄中挑出這一輪要載入哪些技能。 在橋接（Codex）回合路徑上執行——這是該呼叫唯一發生的路徑。',
+  'settings.functionModelSkillSelectionDetail': '每輪開始前從技能目錄預選本輪要載入的技能；只在橋接（Codex）回合路徑上執行。',
   'settings.functionModelBuiltInPath': '內建路徑（不呼叫模型）',
   'settings.functionModelUsing': '使用 {model}（來自 {provider}）。',
   'settings.functionModelsFallbackSkillSelection':
@@ -2041,10 +2038,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.functionModelUnavailable': '此視窗無法讀取功能模型設定。',
   'settings.localParsingModels': '本機解析模型',
   'settings.localParsingModelsHint': '在本機執行、用於解析文件與圖表的模型。',
-  'settings.localParsingModelsIntro':
-    '清單隨包提供，權重不隨包。只有你按下下載，才會從本應用程式自己的發佈位置取回該模型；而且只有位元組與已公佈的 SHA256 一致，它才會留在本機。',
-  'settings.localParsingModelsNotParsingYet':
-    '在這裡取回模型，並不代表它已經開始解析：把這些資產接進文件與圖表解析是下一件要做的事，本版不作此聲稱。',
+  'settings.localParsingModelsIntro': '按需下載；只有 SHA-256 與公佈值一致才保留在本機。',
+  'settings.localParsingModelsNotParsingYet': '目前只下載與校驗，尚未接入文件解析。',
   'settings.localParsingModelsLoading': '正在讀取本建置隨包的清單…',
   'settings.localParsingModelsUnavailable': '此視窗無法使用本機解析模型。',
   'settings.localParsingModelsLoadFailed': '讀取本機解析模型失敗。',
@@ -2056,9 +2051,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
     '清單通過驗證，但沒有列出任何模型，因此這裡沒有可取回的項目。',
   'settings.localParsingModelsInstalled': '本機已就位',
   'settings.localParsingModelsMissing': '本機還沒有',
-  'settings.localParsingModelsPublisherMd5Label': '發佈方自己公佈的校驗值，留作交叉核對',
-  'settings.localParsingModelsConsent':
-    '我明白這會從網際網路下載 {size}，且摘要不一致時什麼都不會留下。',
+  'settings.localParsingModelsPublisherMd5Label': '發佈方公佈值，供交叉核對',
+  'settings.localParsingModelsConsent': '下載 {size}；校驗不通過不會保留。',
   'settings.localParsingModelsDownload': '下載並驗證',
   'settings.localParsingModelsDownloading': '正在下載…',
 

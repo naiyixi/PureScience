@@ -210,17 +210,6 @@ export const FunctionModelRow = ({
     .filter((group) => group.options.length > 0)
 
   const reason = resolution?.unusable[0]
-  const stateText = resolution
-    ? resolution.override
-      ? t('settings.functionModelUsing', {
-          model: resolution.override.model,
-          provider:
-            providers.find((provider) => provider.id === resolution.override?.providerId)?.name ??
-            ''
-        })
-      : t('settings.functionModelBuiltInPath')
-    : t('settings.functionModelLoading')
-
   return (
     <div className="flex flex-col gap-1.5" data-testid={`function-model-row-${functionId}`}>
       <span className="text-xs font-medium text-foreground">
@@ -269,13 +258,11 @@ export const FunctionModelRow = ({
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">{t(FUNCTION_DETAIL_KEYS[functionId])}</p>
-      {/* What is in force, then what runs instead of an unusable override — both named, never implied. */}
-      <p
-        className="text-xs text-muted-foreground"
-        data-testid={`function-model-state-${functionId}`}
-      >
-        {failed ? t('settings.functionModelUnavailable') : stateText}
-      </p>
+      {failed ? (
+        <p className="text-xs text-muted-foreground" data-testid={`function-model-state-${functionId}`}>
+          {t('settings.functionModelUnavailable')}
+        </p>
+      ) : null}
       {!failed && !resolution?.override ? (
         <p
           className="text-xs text-muted-foreground"
@@ -327,7 +314,7 @@ export const FunctionModelRow = ({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           className="h-7 px-2 text-xs"
           data-testid={`function-model-detect-${functionId}`}
           disabled={detecting || !current}
@@ -346,7 +333,7 @@ export const FunctionModelRow = ({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           className="h-7 px-2 text-xs"
           data-testid={`function-model-run-probe-${functionId}`}
           disabled={probing}
@@ -354,9 +341,6 @@ export const FunctionModelRow = ({
         >
           {probing ? t('settings.functionModelProbing') : t('settings.functionModelProbeRun')}
         </Button>
-        <span className="text-xs text-muted-foreground">
-          {t('settings.functionModelProbeNote')}
-        </span>
       </div>
     </div>
   )
@@ -426,7 +410,7 @@ export const FunctionModelTrail = (): React.JSX.Element => {
         </span>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           className="h-7 px-2 text-xs"
           data-testid="function-model-trail-refresh"
           onClick={() => void load().catch(() => setFailed(true))}

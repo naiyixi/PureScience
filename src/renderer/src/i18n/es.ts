@@ -2201,12 +2201,10 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Modelos predeterminados para tareas derivadas: detalles de conversación, subagentes y revisión. Cada escenario hereda el modelo activo salvo que se indique otra cosa aquí.',
   'settings.functionModels': 'Modelos por función',
-  'settings.functionModelsHint':
-    'Las llamadas concretas que la aplicación hace para sí misma. Cada fila indica el modelo vigente y la ruta integrada que se usa sin modelo.',
+  'settings.functionModelsHint': 'Las llamadas concretas que la aplicación hace por sí misma, fuera del modelo de chat.',
   'settings.functionModelDetect': 'Comprobar',
   'settings.functionModelTrail': 'Llamadas recientes de funciones',
-  'settings.functionModelTrailHint':
-    'Lo que hicieron realmente las llamadas concretas de la aplicación, lo más reciente primero — registrado para que «por qué esta ejecución no usó mi modelo» tenga respuesta.',
+  'settings.functionModelTrailHint': 'Las últimas 10 llamadas, lo más reciente primero.',
   'settings.functionModelTrailRefresh': 'Actualizar',
   'settings.functionModelTrailEmpty': 'Todavía no hay registros.',
   'settings.functionModelTrailUsed': 'usó {model} de {provider}',
@@ -2243,8 +2241,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'el punto de acceso respondió sin contenido',
 
   'settings.functionModelSkillSelection': 'Selección de habilidades',
-  'settings.functionModelSkillSelectionDetail':
-    'Elige del catálogo qué habilidades carga cada turno antes de empezar. Se ejecuta en la ruta puenteada (Codex) del turno: es el único lugar donde se hace esta llamada.',
+  'settings.functionModelSkillSelectionDetail': 'Elige del catálogo las habilidades de cada turno; solo en la ruta puenteada (Codex).',
   'settings.functionModelBuiltInPath': 'Ruta integrada (sin modelo)',
   'settings.functionModelUsing': 'Usa {model} de {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2261,10 +2258,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Modelos de análisis locales',
   'settings.localParsingModelsHint':
     'Modelos que se ejecutan en este equipo para analizar documentos y figuras.',
-  'settings.localParsingModelsIntro':
-    'El manifiesto se incluye con la aplicación, los pesos no. Un modelo solo se descarga del propio release de esta aplicación cuando lo pides, y solo se conserva si sus bytes coinciden con el SHA256 publicado.',
-  'settings.localParsingModelsNotParsingYet':
-    'Descargar aquí un modelo todavía no hace que analice nada: conectar estos archivos al análisis de documentos y figuras es el siguiente trabajo, y esta versión no afirma lo contrario.',
+  'settings.localParsingModelsIntro': 'Se descarga bajo demanda; solo se conserva si el SHA-256 coincide con el publicado.',
+  'settings.localParsingModelsNotParsingYet': 'Por ahora solo descarga y comprobación; aún no se usa al analizar documentos.',
   'settings.localParsingModelsLoading': 'Leyendo el manifiesto incluido en esta compilación…',
   'settings.localParsingModelsUnavailable':
     'Los modelos de análisis locales no están disponibles en esta ventana.',
@@ -2277,10 +2272,8 @@ export const es: Partial<Record<ZhKey, string>> = {
     'El manifiesto es válido y no lista ningún modelo, así que aquí no hay nada que descargar.',
   'settings.localParsingModelsInstalled': 'En esta máquina',
   'settings.localParsingModelsMissing': 'No está en esta máquina',
-  'settings.localParsingModelsPublisherMd5Label':
-    'la suma de comprobación del propio editor, para cotejo',
-  'settings.localParsingModelsConsent':
-    'Entiendo que esto descarga {size} por internet y que una huella que no coincida no deja nada detrás.',
+  'settings.localParsingModelsPublisherMd5Label': 'la suma del editor, para cotejo',
+  'settings.localParsingModelsConsent': 'Descarga {size}; no se conserva nada si la suma no coincide.',
   'settings.localParsingModelsDownload': 'Descargar y verificar',
   'settings.localParsingModelsDownloading': 'Descargando…',
 

@@ -2153,12 +2153,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Модели по умолчанию для производных задач: деталей разговора, субагентов и рецензирования. Каждый сценарий наследует активную модель, если не указано иное.',
   'settings.functionModels': 'Модели для функций',
-  'settings.functionModelsHint':
-    'Узкие вызовы, которые приложение делает для себя. Каждая строка называет действующую модель и встроенный путь, работающий без модели.',
+  'settings.functionModelsHint': 'Узкие вызовы, которые приложение делает само, вне модели диалога.',
   'settings.functionModelDetect': 'Проверить',
   'settings.functionModelTrail': 'Недавние вызовы функций',
-  'settings.functionModelTrailHint':
-    'Что на самом деле сделали собственные узкие вызовы приложения, сначала новые — записано, чтобы у вопроса «почему этот запуск не использовал мою модель» был ответ.',
+  'settings.functionModelTrailHint': 'Последние 10 вызовов, сначала новые.',
   'settings.functionModelTrailRefresh': 'Обновить',
   'settings.functionModelTrailEmpty': 'Пока ничего не записано.',
   'settings.functionModelTrailUsed': 'использована {model} от {provider}',
@@ -2192,8 +2190,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'конечная точка ответила без результата',
 
   'settings.functionModelSkillSelection': 'Подбор навыков',
-  'settings.functionModelSkillSelectionDetail':
-    'Перед началом хода выбирает из каталога, какие навыки загрузит этот ход. Выполняется на мостовом (Codex) пути хода — единственном месте, где происходит этот вызов.',
+  'settings.functionModelSkillSelectionDetail': 'Выбирает из каталога навыки хода; только на мостовом (Codex) пути.',
   'settings.functionModelBuiltInPath': 'Встроенный путь (без модели)',
   'settings.functionModelUsing': 'Используется {model} от {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2207,10 +2204,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Локальные модели разбора',
   'settings.localParsingModelsHint':
     'Модели, работающие на этой машине для разбора документов и иллюстраций.',
-  'settings.localParsingModelsIntro':
-    'Манифест поставляется вместе с приложением, а веса — нет. Модель загружается из собственного выпуска этого приложения только по вашему запросу и сохраняется лишь тогда, когда её байты совпадают с опубликованным SHA256.',
-  'settings.localParsingModelsNotParsingYet':
-    'Загрузка модели здесь ещё не означает, что она что-то разбирает: подключить эти файлы к разбору документов и иллюстраций — следующая работа, и эта версия не утверждает обратного.',
+  'settings.localParsingModelsIntro': 'Загружается по запросу; сохраняется, только если SHA-256 совпадает с опубликованным.',
+  'settings.localParsingModelsNotParsingYet': 'Пока только загрузка и проверка — к разбору документов ещё не подключено.',
   'settings.localParsingModelsLoading': 'Чтение манифеста, поставленного с этой сборкой…',
   'settings.localParsingModelsUnavailable': 'Локальные модели разбора недоступны в этом окне.',
   'settings.localParsingModelsLoadFailed': 'Не удалось прочитать локальные модели разбора.',
@@ -2222,10 +2217,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Манифест корректен и не содержит моделей, поэтому загружать здесь нечего.',
   'settings.localParsingModelsInstalled': 'Есть на этой машине',
   'settings.localParsingModelsMissing': 'Нет на этой машине',
-  'settings.localParsingModelsPublisherMd5Label':
-    'контрольная сумма самого издателя, для перекрёстной проверки',
-  'settings.localParsingModelsConsent':
-    'Я понимаю, что это скачает {size} из интернета, и что при несовпадении дайджеста ничего не останется.',
+  'settings.localParsingModelsPublisherMd5Label': 'контрольная сумма издателя для перекрёстной проверки',
+  'settings.localParsingModelsConsent': 'Загрузка {size}; при несовпадении контрольной суммы ничего не сохраняется.',
   'settings.localParsingModelsDownload': 'Скачать и проверить',
   'settings.localParsingModelsDownloading': 'Загрузка…',
 

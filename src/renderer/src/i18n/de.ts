@@ -2215,12 +2215,10 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Standardmodelle für abgeleitete Arbeiten: Konversationsdetails, Sub-Agents und Review. Jedes Szenario übernimmt das aktive Modell, sofern hier nichts anderes festgelegt ist.',
   'settings.functionModels': 'Funktionsmodelle',
-  'settings.functionModelsHint':
-    'Die schmalen Aufrufe, die die App für sich selbst macht. Jede Zeile nennt das wirksame Modell und den eingebauten Weg, der ohne Modell läuft.',
+  'settings.functionModelsHint': 'Die schmalen Aufrufe, die die App selbst macht – außerhalb des Chatmodells.',
   'settings.functionModelDetect': 'Prüfen',
   'settings.functionModelTrail': 'Letzte Funktionsaufrufe',
-  'settings.functionModelTrailHint':
-    'Was die eigenen schmalen Aufrufe der App tatsächlich getan haben, neueste zuerst — aufgezeichnet, damit „warum hat dieser Lauf nicht mein Modell genutzt“ eine Antwort hat.',
+  'settings.functionModelTrailHint': 'Die letzten 10 Aufrufe, neueste zuerst.',
   'settings.functionModelTrailRefresh': 'Aktualisieren',
   'settings.functionModelTrailEmpty': 'Noch nichts aufgezeichnet.',
   'settings.functionModelTrailUsed': '{model} von {provider} genutzt',
@@ -2260,8 +2258,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'der Endpunkt antwortete ohne Vervollständigung',
 
   'settings.functionModelSkillSelection': 'Skill-Auswahl',
-  'settings.functionModelSkillSelectionDetail':
-    'Wählt vor dem Lauf aus dem Katalog, welche Skills dieser Durchgang lädt. Läuft auf dem gebrückten (Codex-)Pfad eines Durchgangs — dort, und nur dort, findet dieser Aufruf statt.',
+  'settings.functionModelSkillSelectionDetail': 'Wählt vor jedem Lauf die Skills aus dem Katalog; nur auf dem gebrückten (Codex-)Pfad.',
   'settings.functionModelBuiltInPath': 'Eingebauter Weg (ohne Modell)',
   'settings.functionModelUsing': 'Verwendet {model} von {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2277,10 +2274,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Lokale Analysemodelle',
   'settings.localParsingModelsHint':
     'Modelle, die auf diesem Rechner Dokumente und Abbildungen auswerten.',
-  'settings.localParsingModelsIntro':
-    'Das Manifest wird mit der App ausgeliefert, die Gewichte nicht. Ein Modell wird nur auf Anforderung aus dem eigenen Release dieser App geladen und nur behalten, wenn seine Bytes zum veröffentlichten SHA256 passen.',
-  'settings.localParsingModelsNotParsingYet':
-    'Ein hier geladenes Modell analysiert noch nichts: Diese Dateien an die Dokument- und Abbildungsanalyse anzubinden ist der nächste Arbeitsschritt, und diese Version behauptet nichts anderes.',
+  'settings.localParsingModelsIntro': 'Bei Bedarf geladen; nur behalten, wenn der SHA-256-Wert mit dem veröffentlichten übereinstimmt.',
+  'settings.localParsingModelsNotParsingYet': 'Vorerst nur Download und Prüfung – noch nicht an die Dokumentanalyse angebunden.',
   'settings.localParsingModelsLoading': 'Das mit diesem Build ausgelieferte Manifest wird gelesen…',
   'settings.localParsingModelsUnavailable':
     'Lokale Analysemodelle sind in diesem Fenster nicht verfügbar.',
@@ -2294,10 +2289,8 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Das Manifest ist gültig und listet keine Modelle, hier gibt es also nichts zu laden.',
   'settings.localParsingModelsInstalled': 'Auf diesem Rechner',
   'settings.localParsingModelsMissing': 'Nicht auf diesem Rechner',
-  'settings.localParsingModelsPublisherMd5Label':
-    'die Prüfsumme des Verlags selbst, als Gegenprobe',
-  'settings.localParsingModelsConsent':
-    'Mir ist klar, dass dies {size} über das Internet lädt und dass bei abweichender Prüfsumme nichts zurückbleibt.',
+  'settings.localParsingModelsPublisherMd5Label': 'Prüfsumme des Verlags, zur Gegenprobe',
+  'settings.localParsingModelsConsent': 'Lädt {size} herunter; bei abweichender Prüfsumme wird nichts behalten.',
   'settings.localParsingModelsDownload': 'Laden und prüfen',
   'settings.localParsingModelsDownloading': 'Wird geladen…',
 
