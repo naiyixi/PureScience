@@ -1263,6 +1263,53 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a bare-tag heredoc body (perl print <<EOF, ruby puts <<P)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, ruby 2.6.10): print <<EOF and puts <<P without ~ or
+    // - are heredocs like any other, and `ruby -e 'puts File.read(<<P.strip)'` printed the first
+    // line of /etc/passwd while the guard wrote a bare allow. The tag is only settled by its
+    // terminator line, since the same two angle brackets spell the append operator.
+    for (const command of [
+      `perl -e 'print <<EOF;\n/etc/passwd\nEOF'`,
+      `ruby -e 'puts <<P\n/etc/passwd\nP'`,
+      `ruby -e 'puts File.read(<<P.strip).lines.first\n/etc/passwd\nP'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: bodies naming a file inside the roots, bodies with no path at all, the
+    // append operator (no terminator line, so not a body), and the shift operator (numeric tag).
+    for (const command of [
+      `perl -e 'print <<EOF;\n${join(dataRoot, 'inside.txt')}\nEOF'`,
+      `ruby -e 'puts <<P\n${join(dataRoot, 'inside.txt')}\nP'`,
+      `perl -e 'print <<EOF;\nhello\nEOF'`,
+      `ruby -e 'puts <<P\nhello\nP'`,
+      `ruby -e 'a=[]; a <<"x"; puts a'`,
+      `ruby -e 'a=[]; b=1; a <<b; puts a'`,
+      `perl -e 'print 1<<3'`,
+      `ruby -e 'puts 1<<3'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

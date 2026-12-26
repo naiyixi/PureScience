@@ -835,8 +835,10 @@ const trimLeadingSpace = (line) => {
 // <<'TAG' / <<"TAG" only where the << starts an expression — after = ( [ { , ; : ? ! | & + * / <
 // or the start of a line. A letter, ) or ] right before it is the append operator: measured on a real
 // machine, a <<b gives [1] and a <<"x" gives ["x"], not a heredoc, and reading those as a body
-// would swallow the rest of the program. Kept out (named residual): print <<EOF (perl) and
-// puts <<P (ruby) without ~ or - — their shape is indistinguishable from the append operator here.
+// would swallow the rest of the program. Where the spelling is also the append operator, the
+// terminator line settles it: print <<EOF (perl) and puts <<P (ruby) are heredocs — measured on a
+// real machine, ruby -e 'puts File.read(<<P.strip)' printed the file — and a heredoc always has a
+// line holding its tag, while an append has none, so a form with no terminator line is left alone.
 // A single-quoted tag does not interpolate; an unquoted or double-quoted one does, and the code inside
 // #{...} is the program again, so it is scanned like the program text it is.
 const readHeredoc = (text, i) => {
@@ -866,14 +868,16 @@ const readHeredoc = (text, i) => {
     j = k
   }
   if (!tag || !HEREDOC_TAG.test(tag)) return null
+  let ambiguous = false
   if (!marker) {
     let p = i - 1
     while (p >= 0 && isSpaceCharacter(text.charAt(p)) && text.charCodeAt(p) !== 10) p -= 1
     if (p >= 0) {
       const before = text.charAt(p)
-      if (isWordCharacter(before)) return null
-      if (before === ')' || before === ']' || before === '}' || before === "'" || before === '"') return null
-      if (before === TEMPLATE_QUOTE) return null
+      if (isWordCharacter(before)) ambiguous = true
+      else if (before === ')' || before === ']' || before === '}' || before === "'" || before === '"')
+        ambiguous = true
+      else if (before === TEMPLATE_QUOTE) ambiguous = true
     }
   }
   const lineEnd = text.indexOf(LINE_BREAK, j)
@@ -894,6 +898,7 @@ const readHeredoc = (text, i) => {
     if (nl < 0) break
     cursor = nl + 1
   }
+  if (ambiguous) return null
   return { body: text.slice(bodyStart), next: text.length, interpolating: !single }
 }
 // The program inside a ruby interpolation: #{"..."}, #{...}. A backslash escapes the hash, so an
