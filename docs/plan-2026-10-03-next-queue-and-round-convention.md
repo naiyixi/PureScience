@@ -1,3 +1,77 @@
+## 四百九十一、本轮追加（执行器，2026-12-27 03:2x–）—— 裸 TAG 的 heredoc 体没判：perl `print <<EOF` / ruby `puts <<P` 无 `~` 或 `-` 时修前裸 allow；靠终结符行与 append 运算符区分
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = `fa1806e84`（会话 12-26 新推两笔：`3d284f8b2`、`fa1806e84`，比隔离树基线 `1005b784c` 多 3 笔）；
+  隔离树 `/tmp/ps-exec-1225` 的 `exec/1225-release-record` 工作树干净，进轮 `git rev-list origin/main..HEAD` = 35 笔
+  （本轮 fix + 文档两笔落定后 = 37）⇒ **与 origin/main 分叉，本轮不 rebase、不 push**（cron 下 push 仍被拦成 BLOCKED），
+  推送与合并归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`（先 rebase 到 `fa1806e84` 或由用户决定）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep`（HEAD `5eefd84eb`，脏树）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份新证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 续 §四百九十 §五② 点名的
+  同族候选（裸 TAG heredoc）。
+
+### 一 缺陷（真机现取 perl 5.34.1 / ruby 2.6.10，`##` = `/etc/passwd` 首行）
+
+不带 `~`/`-` 的 `<<TAG` 只要前面是一个词字符，上一轮的 `readHeredoc` 就整条放弃（为避开 ruby append `a <<b`）⇒
+`print <<EOF`（perl）、`puts <<P`（ruby）这两种最常见的 heredoc 声明，体从来没被读过：
+`ruby -e 'puts File.read(<<P.strip).lines.first\n/etc/passwd\nP'` 真机打印 `##`，守卫写裸 allow。
+真机对照：`ruby a=[]; a <<"x"` 给 `["x"]`、`a <<b` 给 `[1]`（append，不是 heredoc）；`perl -e 'print 1<<3'` 给 `8`（移位）。
+
+修前/修后探针（`1005b784c` 树 vs 修后树，隔离根真跑守卫，14 条同一命令表）：
+
+| 命令 | 修前 | 修后 |
+| --- | --- | --- |
+| `perl -e 'print <<EOF;\n/etc/passwd\nEOF'` | **allow** | deny（`/etc/passwd`） |
+| `ruby -e 'puts <<P\n/etc/passwd\nP'` | **allow** | deny（`/etc/passwd`） |
+| `ruby -e 'puts File.read(<<P.strip)...'` 体 `/etc/passwd` | deny | deny（回归守卫） |
+| `ruby -e 'x = <<P\n/etc/passwd\nP\n...'` | deny | deny（回归守卫） |
+| `perl -e 'my $x = <<EOF;\n/etc/passwd\nEOF\nprint $x'` | deny | deny（回归守卫） |
+
+对照两侧都 allow（12 条）：body 指向 root 内文件或 `hello`、ruby append `a <<"x"` / `a <<b`、移位 `1<<3`。
+
+### 二 修法（`8d7eb19e6`）
+
+`readHeredoc`：不带 `~`/`-` 且前面是词字符 / `)` / `]` / `}` / 引号 / 反引号时不再立刻 `return null`，改记
+`ambiguous = true` 继续找终结符行 —— 找到就是 heredoc（`print <<EOF`、`puts <<P`），遍历完没有终结符行才 `return null`
+（append 运算符没有终结符行）。判断标准一个字没改；模块头那段说明改写成现在这条判法并删掉上一轮的具名残留句。
+`sourceLiterals` / `sourceCommandBodies` 无需改动（都走 `readHeredoc`）。
+
+仍不读（具名残留）：perl `open(F, "-|", "cmd")` / `open(F, "cmd |")` 管道形（本轮已量，两侧都 allow）、
+perl `m//` `s///` `qr//`、运行期拼路径、`printf 'cat …' | sh`（拍板）、`$VAR` / `${X}` 展开（拍板）、
+`awk` / `osascript -e` / `bun -e`、`ssh` / `scp` / `xargs` 占位符。
+
+### 三 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **29 passed**（原 28，本轮 +1 例：3 deny + 8 allow） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1577 passed**（3 skipped） |
+| `eslint --no-cache` 两文件 / `prettier --check` 两文件 | EXIT=0 / 全过 |
+| `tsc -p tsconfig.node.json --noEmit --composite false` / `…web…`（8192 堆） | **EXIT=0 / EXIT=0**（0 行输出） |
+| 变异一次（`ambiguous` 的写法恢复成修前的立刻 return） | **1 failed**（还原后 29 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 四 CI 读数（`gh run list` / `gh api` 本轮现取）
+
+- `3d284f8b2`（origin/main）：**Windows Full Test `51983375676` success**；**Nightly `51983375708` failure** ——
+  唯一红是 `build / Verify` **cancelled、`steps=0`、`runner_name=""`、17:34:36Z→17:49:37Z 正好 15 分钟**（抢不到
+  macOS runner），`publish` skipped ⇒ 基础设施问题，不是代码红。
+- `fa1806e84`（origin/main 最新）：`gh api …?head_sha=fa1806e84c0783823751d1e230b37e026b7d4232` 现取
+  `total_count: 0` ⇒ 尚无 CI 读数。
+- `bb5f8b7c5` / `1ebc864a2` 读数同 §四百九十：Windows 均 success；`bb5f8b7c5` 的 Nightly 同为 macos-arm64 cancelled。
+- 本分支 37 笔未推 ⇒ `path-guard-hook.ts` 这一串变更仍无 CI 读数。
+
+### 五 下一轮第一步
+
+- ① 用户把 `/tmp/ps-exec-1225`（37 笔，`origin/main` 已到 `fa1806e84`，非 fast-forward）rebase/合并并推到 main 后，
+  按 40 位 SHA 读 `Nightly` + `Windows Full Test`（`path-guard-hook.ts` 这串第一次进 CI）。
+- ② 同族下一候选（本轮已量，两侧都 allow）：`perl -e 'open(my $fh, "-|", "head -1 /etc/passwd"); print <$fh>'`
+  三参数管道形（真机输出 `##`），以及两参数 `open(F, "cmd |")`。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`、运行期拼路径、`printf|sh`（拍板）、`$VAR` 展开（拍板）、
+  `awk`/`osascript -e`/`bun -e`、`ssh`/`scp`/`xargs`。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十、本轮追加（执行器，2026-12-27 01:1x–）—— heredoc 体与具名调用的命令没判：ruby `<<~P` / `<<-P` 体、perl `<<~P` 体、perl `readpipe()` / `system()`、ruby `IO.popen()` / `system()` 修前裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
