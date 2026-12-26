@@ -1,3 +1,53 @@
+## 四百八十七、本轮追加（执行器，2026-12-26 18:4x–）—— 解释器程序文本里的 `file:` URL 走了 `://` 豁免：`python3 -c"…urlopen('file:///etc/passwd')…"` 修前是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 远端在这半日里前进了 3 笔：`origin/main` 由 `c04cf8e51` → **`1ebc864a2`**（`b53e76fec` 通知铃无障碍名走字典、`72f38f4b2` DeepSeek Harness ACP 真探针、`1ebc864a2` reviewer 启动超时用例补 `$disconnect`）。
+  隔离树 `exec/1225-release-record` 原 28 笔已 **rebase 到 `1ebc864a2`**：其中 `74c9b8de7`（同一处 `$disconnect` 修复）与上游 `1ebc864a2` 逐字重复 ⇒ `rebase --skip` 丢掉 ⇒ **27 笔**，本轮 +2 笔 ⇒ **29 笔**。
+  推送仍被 `cron_mode` 拦成 BLOCKED（本轮又试了一次）⇒ 推送归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份新证据档 + 上一份证据档的两处更正 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上一节 §五② 点名的同族候选。
+
+### 一 缺陷（真机执行 python 3.9.6 / node 22.22.3 + 探针实跑）
+
+上一轮只补了 **shell 词**那一侧的 `file:` 例外；**解释器程序文本的字面量**那一步仍是 `literal.includes('://')` 直接跳过。真机实测：
+`python3 -c"…urlopen('file:///etc/passwd')…"`、单斜线 `file:/…`、`file://localhost/…`、`FILE:///…`、`%70`、`%2e%2e`、`#frag`
+**都读出 `/etc/passwd`**；node 22 的 `new URL('file:///…')` / `fileURLToPath('file:///…')` 四种写法同样读得出。
+反证两条：urllib 的 `…?x=1` 报 `ENOENT '/etc/passwd?x=1'`（把 query 当文件名），node 的 `readFileSync('file:///…')` 裸字符串报 `ENOENT`。
+守卫探针对 13 条写法 **修前全是裸 allow（无路径）**，修后全 deny（target `/etc/passwd` 或 `/etc/../etc/passwd`）；对照 5 条（根内 file URL ×2、`print('hello')`、https 带 `..` ×2）两侧都 allow。
+
+### 二 修法（`9f7790cf0`）
+
+`commandTargets` 里 `sourceLiterals(program)` 的消费点：字面量先过 `fileUrlPath(literal)`（上一轮那一个，一字未改），取到路径就按别的词
+同一套判据（`looksLikePath` / `startsWith('..')` / `hasParentSegment`）判并 `continue`，取不到才走 `literal.includes('://')` 跳过。
+模块头 `file:` bullet 补解释器程序文本这一侧与上面两条实测边界。判定标准一个字没改。
+
+### 三 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`，已 rebase 到 `1ebc864a2`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **24 passed**（原 23，+1 例：13 deny + 5 allow 对照） |
+| `vitest run src/main/settings` | 105 + 1 skipped files / **1572 passed**（3 skipped） |
+| `eslint --no-cache` 两文件 / `prettier --check` 两文件 | EXIT=0 / 全过 |
+| `tsc -p tsconfig.node.json` / `tsconfig.web.json`（`--noEmit --composite false`，8192 堆） | **EXIT=0 / EXIT=0** |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（8 文件 0 problems，品牌扫描零命中） |
+| 变异两次 | ① `literalUrlPath` 一律 `null` ⇒ 1 failed；② 整段还原成修前 `includes('://')` 跳过 ⇒ 1 failed（还原后 24 passed） |
+
+### 四 本轮取到的 CI 读数（按 40 位 SHA，`1ebc864a2420e5c0c7bb6d1f5202f2989e4f1536`）
+
+- `Windows Full Test` `51929719071` @ `1ebc864a2`：**completed / success** ⇒ 连续多 run 的分片 3 `EBUSY … unlink purescience.db-shm` 转绿（`1ebc864a2` 的 `$disconnect` 就是那件的修）。
+- `Nightly` `51929719008` @ 同头：`pending`（09:42Z 起跑）。
+- `Scheduled Regression` `51932991012` @ 同头（schedule）：`failure`，但两个 job（`Vitest stability`、`Per-turn IPC growth`）**steps=0、跑满 15 分钟被 cancelled** ⇒ 抢不到 runner 那一类，不是代码红；另有一条 `workflow_dispatch` `51937160755` 在排队。
+- 本分支未推 ⇒ 无新读数。
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **29 笔** 后按 40 位 SHA 读 `Nightly` + `Windows Full Test`（重点看 `path-guard-hook.ts` 那一串第一次进 CI）。
+- ② 同族下一候选（未实测先量）：`sourceLiterals` 只认引号字面量 —— `python3 -c"open('/etc/""passwd")"` 拼接、`os.environ['X']`、`chr()` 拼路径仍是运行期文本（已具名残留）；可量的是 `python -c` 的 `.py` 文件（`python3 script.py` 里写 `/etc/passwd` 的事先不管？需先想清是否属本守卫职责）。
+- ③ 具名残留不变：`printf 'cat /etc/passwd' | sh`（需拍板）、`$VAR` / `${X}` 展开（需拍板）、`awk` / `osascript -e` / `bun -e`、`ssh` / `scp` / `xargs` 占位符。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百八十六、本轮追加（执行器，2026-12-26 16:4x–）—— `file:` URL 是本地打开，不是「去取的」：`curl file:///etc/passwd` 修前是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）

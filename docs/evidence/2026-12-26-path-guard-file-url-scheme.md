@@ -60,7 +60,10 @@
 | 模块头 | 把「URL 一律放过」那句改成带 `file:` 例外的说法，并新增一条 bullet 记这一族与实测边界 |
 
 判定标准（`looksLikePath` / `hasParentSegment` / `looksLikePattern`）**一个字没改**；只多了「URL 里的
-路径从哪取出来」。`sourceLiterals` 那一侧（解释器程序文本里的字面量）没动：python 等不认 `file:` URL。
+路径从哪取出来」。`sourceLiterals` 那一侧（解释器程序文本里的字面量）本笔没动。
+**更正（同日晚，`9f7790cf0` / §四百八十七）**：本笔当时写的「python 等不认 `file:` URL」是错的 ——
+真机实测 python3 3.9.6 的 `urllib` 与 node 22 的 `URL` 都打开 `file:` 地址，同一轮已把字面量那一侧
+按同一判据补上（见 `docs/evidence/2026-12-26-path-guard-interpreter-program-file-url.md`）。
 
 ## 三 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`，已 rebase 到 `c04cf8e51`）
 
@@ -82,6 +85,6 @@
 4. `awk` / `osascript -e` / `bun -e` 的程序文本不读（`bun -e` 实测两种写法都跑了并读了 `/etc/hosts`；
    `osascript` 的本机执行未测——cron 下安全守卫拦下 osascript 调用）。
 5. `ssh host cmd` / `scp host:/path` / `xargs -I{}` 占位符拼路径。
-6. 同族下一候选（未开工）：`python3 -c"import urllib.request; print(urllib.request.urlopen('file:///etc/passwd').read())"` 不走
-   （程序文本里的 `file://` 仍在 `://` 豁免里）——需先量这一条真机到底读不读得出东西，再决定动不动
-   `sourceLiterals` 那一侧的 `://` 跳过。
+6. ~~同族下一候选（未开工）：`python3 -c"…urlopen('file:///etc/passwd')…"` 不走（程序文本里的 `file://` 仍在 `://` 豁免里）~~ ——
+   **已做**（`9f7790cf0`，§四百八十七 / `2026-12-26-path-guard-interpreter-program-file-url.md`）：
+   真机实测 urlopen / node URL 都读得出文件，修后 13 条写法全 deny。
