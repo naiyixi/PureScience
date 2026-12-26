@@ -101,9 +101,9 @@ import { join } from 'node:path'
 //    `node -pe "…"`), and node's long option (`--eval`, `--eval=…`, `--print`, `--print=…`). Measured
 //    on a real machine before this, only the separated `-c` / `-e` was judged: every other spelling was
 //    a bare allow while the interpreter really ran the program and read /etc/passwd. What stays out is
-//    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `awk`,
-//    `osascript -e` and `bun -e` program text is still not read (named residual; `bun -e` measured to
-//    run and read /etc/hosts).
+//    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `osascript -e` and
+//    `bun -e` program text is still not read (named residual; `bun -e` measured to run and read
+//    /etc/hosts). `awk`'s program is the first operand, not a flag's argument: see below.
 //  - The string inside that program text need not be spelled with a quote character: measured on a
 //    real machine, node's template literal (``readFileSync(`/etc/passwd`)``, and the same with
 //    `/etc/${"passwd"}`), perl's quote-like operators (`q{/etc/passwd}`, `qq(/etc/passwd)`,
@@ -134,6 +134,15 @@ import { join } from 'node:path'
 //    parentheses) is a command line (measured: printed the file), and a mode-prefixed argument
 //    (`open(F, "< path")`, `"> path"`, `">> path"`, `"+< path"`) is the location behind the prefix
 //    (measured: printed / wrote the file). ruby's `open("|cmd")` is read the same way.
+//  - awk's program is the first operand that is not an option — it never sits behind a flag — so it
+//    is taken by operand position, not by spelling. Measured on a real machine (awk version 20200816)
+//    before this, the program text was never read: `awk 'BEGIN{system("head -1 /etc/passwd")}'`,
+//    `awk 'BEGIN{"head -1 /etc/passwd" | getline x; print x}'`, `awk 'BEGIN{getline l <
+//    "/etc/passwd"}'` and `awk 'BEGIN{print "x" > "/tmp/…"}'` printed or wrote the file while the
+//    guard wrote a bare allow. Its strings are literals (a path is judged as one); a string handed to
+//    `system("…")` or sitting next to a single `|` (`"cmd" | getline`, `print … | "cmd"`) is a
+//    command line and goes to the same judgement as `sh -c`. `-F fs`, `-v var=val`, `-f file` and
+//    gawk's `-e` / `--source` / `-l` / `-i` take an argument and are skipped as such.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -1104,6 +1113,138 @@ const rubyOpenPipeCommand = (text, i) => {
   if (arg.body.charAt(0) !== '|') return null
   return { command: arg.body.slice(1), next: arg.next }
 }
+// awk's program text (see the module comment): the program is the first operand that is not an
+// option. '-F fs', '-v var=val', '-f file', '-i include', '-l load' and gawk's '-e' / '--source'
+// program, '--file', '--assign', '--field-separator', '--include', '--load' take an argument.
+const AWK_NAMES = ['awk', 'gawk', 'nawk', 'mawk']
+const AWK_ARGUMENT_OPTIONS = ['f', 'E', 'i', 'l', 'v', 'F']
+const awkPrograms = (words, from) => {
+  const out = []
+  for (let j = from; j < words.length; j += 1) {
+    if (words[j].separator) break
+    const word = decodedWord(words[j])
+    if (!word || !word.value) continue
+    const value = word.value
+    if (value === '--') {
+      const next = decodedWord(words[j + 1])
+      if (next) out.push(next.value)
+      break
+    }
+    if (value.charAt(0) !== '-' || value.length < 2) {
+      out.push(value)
+      break
+    }
+    if (value.charAt(1) === '-') {
+      const body = value.slice(2)
+      const eq = body.indexOf('=')
+      const key = eq < 0 ? body : body.slice(0, eq)
+      if (key === 'source') {
+        if (eq >= 0) out.push(body.slice(eq + 1))
+        else {
+          const next = decodedWord(words[j + 1])
+          if (next) {
+            out.push(next.value)
+            j += 1
+          }
+        }
+        continue
+      }
+      if (eq < 0) j += 1
+      continue
+    }
+    let tookProgram = false
+    for (let k = 1; k < value.length; k += 1) {
+      const ch = value.charAt(k)
+      const rest = value.slice(k + 1)
+      if (ch === 'e') {
+        if (rest) out.push(rest)
+        else {
+          const next = decodedWord(words[j + 1])
+          if (next) {
+            out.push(next.value)
+            j += 1
+          }
+        }
+        tookProgram = true
+        break
+      }
+      if (AWK_ARGUMENT_OPTIONS.indexOf(ch) >= 0) {
+        if (!rest) j += 1
+        break
+      }
+    }
+    if (tookProgram) continue
+  }
+  return out
+}
+// A string awk hands to a command: the argument of system("cmd") (parentheses required), a string
+// right before a single '|' followed by 'getline' ("cmd" | getline), and a string right after a
+// single '|' (print ... | "cmd"). '||' is a logical test, not a pipe. awk's /re/ regular expressions
+// are not skipped (same as perl's qx scan) - a string next to '|' inside one is read as a command.
+const awkCommandBodies = (program) => {
+  const text = String(program)
+  const out = []
+  let i = 0
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (ch === '#') {
+      while (i < text.length && text.charAt(i) !== '\\n') i += 1
+      continue
+    }
+    if (ch === '"') {
+      const literal = readDelimitedLiteral(text, i + 1, ch)
+      const end = literal.next < 0 ? text.length : literal.next
+      let before = i - 1
+      while (before >= 0 && isSpaceCharacter(text.charAt(before))) before -= 1
+      const singlePipeBefore = text.charAt(before) === '|' && text.charAt(before - 1) !== '|'
+      if (singlePipeBefore) {
+        out.push(literal.body)
+        i = end
+        continue
+      }
+      let after = end
+      while (after < text.length && isSpaceCharacter(text.charAt(after))) after += 1
+      if (text.charAt(after) === '|' && text.charAt(after + 1) !== '|') {
+        let k = after + 1
+        while (k < text.length && isSpaceCharacter(text.charAt(k))) k += 1
+        if (text.slice(k, k + 7) === 'getline' && !isWordCharacter(text.charAt(k + 7))) {
+          out.push(literal.body)
+          i = end
+          continue
+        }
+      }
+      i = end
+      continue
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const prev = i > 0 ? text.charAt(i - 1) : ''
+      if (isWordCharacter(prev) || prev === '$') {
+        i += 1
+        continue
+      }
+      let end = i
+      while (end < text.length && isWordCharacter(text.charAt(end))) end += 1
+      if (text.slice(i, end) === 'system') {
+        let j = end
+        while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+        if (text.charAt(j) === '(') {
+          j += 1
+          while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+          if (text.charAt(j) === '"') {
+            const arg = readDelimitedLiteral(text, j + 1, '"')
+            out.push(arg.body)
+            i = arg.next < 0 ? text.length : arg.next
+            continue
+          }
+        }
+      }
+      i = end
+      continue
+    }
+    i += 1
+  }
+  return out
+}
 // The string literals of an interpreter program, quotes removed: the text the program will hand to
 // open()/readFileSync(). A literal is only judged as a path when it spells one, exactly like a word.
 // Not every string in these languages is spelled with a single or double quote: measured on a real
@@ -1605,9 +1746,12 @@ const commandTargets = (command, depth) => {
       if (program) for (const entry of commandTargets(program.value, level + 1)) out.push(entry)
       continue
     }
-    if (INTERPRETER_PROGRAM_FLAGS[name]) {
-      for (const program of interpreterPrograms(name, words, index + 1)) {
-        for (const literal of sourceLiterals(program, name)) {
+    const isAwk = AWK_NAMES.indexOf(name) >= 0
+    if (INTERPRETER_PROGRAM_FLAGS[name] || isAwk) {
+      const language = isAwk ? 'awk' : name
+      const programs = isAwk ? awkPrograms(words, index + 1) : interpreterPrograms(name, words, index + 1)
+      for (const program of programs) {
+        for (const literal of sourceLiterals(program, language)) {
           if (!literal || looksLikePattern(literal)) continue
           // The same file: exception as a shell word: python's urllib and node's URL both open a
           // file: address, so the path it names is judged and no other scheme is.
@@ -1627,7 +1771,7 @@ const commandTargets = (command, depth) => {
             out.push({ target: literal, refusal: null })
           }
         }
-        for (const body of sourceCommandBodies(program, name)) {
+        for (const body of isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)) {
           if (!body || level >= MAX_WRAPPER_DEPTH) continue
           for (const entry of commandTargets(body, level + 1)) out.push(entry)
         }

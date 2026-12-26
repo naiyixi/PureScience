@@ -1362,6 +1362,53 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads an awk program: its literals, system("cmd") and strings next to a pipe', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (awk version 20200816): every line here printed or wrote the file
+    // while the guard wrote a bare allow — the program text is the first operand, never a flag's
+    // argument, so it was never read.
+    for (const command of [
+      `awk 'BEGIN{system("head -1 /etc/passwd")}'`,
+      `awk 'BEGIN{"head -1 /etc/passwd" | getline x; print x}'`,
+      `awk 'BEGIN{getline l < "/etc/passwd"; print l}'`,
+      `awk 'BEGIN{print "x" | "cat /etc/passwd"}'`,
+      `awk 'BEGIN{print "x" > "/etc/passwd"}'`,
+      `awk -v x=1 'BEGIN{system("head -1 /etc/passwd")}'`,
+      `awk -F: 'BEGIN{system("head -1 /etc/passwd")}'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a program with no location in it, options before the program, a string
+    // that names a file inside the roots, and a pipe to a command with no path in it.
+    for (const command of [
+      `awk 'BEGIN{print 1}'`,
+      `awk -F: '{print $1}' file.txt`,
+      `awk 'BEGIN{system("echo hi")}'`,
+      `awk 'BEGIN{print "hi" | "cat -n"}'`,
+      `awk 'BEGIN{getline l < "${join(dataRoot, 'inside.txt')}"; print l}'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
