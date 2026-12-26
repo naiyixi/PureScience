@@ -110,15 +110,26 @@ import { join } from 'node:path'
 //    `qw(/etc/passwd)`) and ruby's percent literals (`%q(/etc/passwd)`, `%q{/etc/passwd}`,
 //    `%w[/etc/passwd]`) all read /etc/passwd while the guard wrote a bare allow — the scan only knew
 //    ' and ", so those bodies were read as code. The form is chosen by interpreter name; perl's
-//    m// s/// qr// (a regular expression is not a location) and ruby's heredocs are still not read
-//    (named residual). A path a program assembles at run time (`chr()` joins, a read of an
-//    environment variable) is the same residual as before.
+//    m// s/// qr// (a regular expression is not a location) is still not read (named residual).
+//    A path a program assembles at run time (`chr()` joins, a read of an environment variable) is
+//    the same residual as before.
+//  - A heredoc body is a literal on the lines after its marker: `<<~TAG` / `<<-TAG` (and `<<TAG` /
+//    `<<'TAG'` / `<<"TAG"` only where the `<<` starts an expression). Measured on a real machine,
+//    ruby `x = <<~P` holding /etc/passwd and then File.read(x), the `<<-P` spelling and the
+//    interpolated `#{File.read("/etc/passwd")}` all read the file while the guard wrote a bare allow
+//    — the text starts on the next line, so no quote was ever seen. The body is judged as the literal
+//    it is and the code inside `#{...}` is scanned as program text; `a <<b` / `a <<"x"` stay the
+//    append operator (measured to give [1] / ["x"]). Still out (named residual): `print <<EOF`
+//    (perl) and `puts <<P` (ruby) without ~ or -, whose shape cannot be told from the append here.
 //  - A command the interpreter itself runs from that program text is judged as a command line: measured
 //    on a real machine, `perl -e 'print qx{head -1 /etc/passwd}'`, perl backticks,
 //    `ruby -e 'puts %x(head -1 /etc/passwd)'` and ruby backticks all printed the file while the guard
 //    wrote a bare allow. perl's qx{...} / backticks and ruby's %x(...) / backticks are read and handed
-//    to the same command judgement as `sh -c`; perl `readpipe(...)` and ruby heredocs stay out (named
-//    residual). Quoted strings are skipped, so text that merely spells qx is not a command.
+//    to the same command judgement as `sh -c`; so is a named call — perl `readpipe(...)` / `system(...)`,
+//    ruby `system(...)` / `exec(...)` / `IO.popen(...)` / `spawn(...)` — when its first argument is a
+//    single quoted string (measured: all printed the file; the list form does not use a shell and its
+//    path is already judged as a literal). Quoted strings are skipped, so text that merely spells qx is
+//    not a command.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -804,6 +815,151 @@ const rubyPercentLiteral = (text, i) => {
   if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
   return readDelimitedLiteral(text, j + 1, open)
 }
+const LINE_BREAK = String.fromCharCode(10)
+const BACKSLASH_CODE = 92
+const HEREDOC_TAG = /^[A-Za-z_][A-Za-z0-9_]*$/
+const trimTrailingSpace = (line) => {
+  let end = line.length
+  while (end > 0 && isSpaceCharacter(line.charAt(end - 1))) end -= 1
+  return line.slice(0, end)
+}
+const trimLeadingSpace = (line) => {
+  let start = 0
+  while (start < line.length && isSpaceCharacter(line.charAt(start))) start += 1
+  return line.slice(start)
+}
+// A heredoc body is a string literal the quote scan cannot see: its text starts on the next line and
+// runs to the terminator line. Measured on a real machine (ruby 2.6.10, x = <<~P / a line holding
+// /etc/passwd / P, then File.read(x.strip)) the file was read while the guard wrote a bare allow.
+// Read for perl and ruby: <<~TAG and <<-TAG always (no operator spells those), and <<TAG /
+// <<'TAG' / <<"TAG" only where the << starts an expression — after = ( [ { , ; : ? ! | & + * / <
+// or the start of a line. A letter, ) or ] right before it is the append operator: measured on a real
+// machine, a <<b gives [1] and a <<"x" gives ["x"], not a heredoc, and reading those as a body
+// would swallow the rest of the program. Kept out (named residual): print <<EOF (perl) and
+// puts <<P (ruby) without ~ or - — their shape is indistinguishable from the append operator here.
+// A single-quoted tag does not interpolate; an unquoted or double-quoted one does, and the code inside
+// #{...} is the program again, so it is scanned like the program text it is.
+const readHeredoc = (text, i) => {
+  if (text.charAt(i) !== '<' || text.charAt(i + 1) !== '<') return null
+  if (i > 0 && text.charAt(i - 1) === '<') return null
+  let j = i + 2
+  let marker = ''
+  const shape = text.charAt(j)
+  if (shape === '~' || shape === '-') {
+    marker = shape
+    j += 1
+  }
+  let tag = ''
+  let single = false
+  const opener = text.charAt(j)
+  if (opener === "'" || opener === '"') {
+    let k = j + 1
+    while (k < text.length && text.charAt(k) !== opener) k += 1
+    if (k >= text.length) return null
+    tag = text.slice(j + 1, k)
+    j = k + 1
+    single = opener === "'"
+  } else {
+    let k = j
+    while (k < text.length && isWordCharacter(text.charAt(k))) k += 1
+    tag = text.slice(j, k)
+    j = k
+  }
+  if (!tag || !HEREDOC_TAG.test(tag)) return null
+  if (!marker) {
+    let p = i - 1
+    while (p >= 0 && isSpaceCharacter(text.charAt(p)) && text.charCodeAt(p) !== 10) p -= 1
+    if (p >= 0) {
+      const before = text.charAt(p)
+      if (isWordCharacter(before)) return null
+      if (before === ')' || before === ']' || before === '}' || before === "'" || before === '"') return null
+      if (before === TEMPLATE_QUOTE) return null
+    }
+  }
+  const lineEnd = text.indexOf(LINE_BREAK, j)
+  if (lineEnd < 0) return null
+  const bodyStart = lineEnd + 1
+  let cursor = bodyStart
+  while (cursor <= text.length) {
+    const nl = text.indexOf(LINE_BREAK, cursor)
+    const line = nl < 0 ? text.slice(cursor) : text.slice(cursor, nl)
+    let probe = trimTrailingSpace(line)
+    if (marker) probe = trimLeadingSpace(probe)
+    if (probe === tag) {
+      const body = text.slice(bodyStart, cursor)
+      const trimmed =
+        body.length > 0 && body.charAt(body.length - 1) === LINE_BREAK ? body.slice(0, -1) : body
+      return { body: trimmed, next: nl < 0 ? text.length : nl + 1, interpolating: !single }
+    }
+    if (nl < 0) break
+    cursor = nl + 1
+  }
+  return { body: text.slice(bodyStart), next: text.length, interpolating: !single }
+}
+// The program inside a ruby interpolation: #{"..."}, #{...}. A backslash escapes the hash, so an
+// escaped one is text. The closing brace is found by counting braces; an unterminated one runs to the
+// end of the body, which still yields the text it read.
+const rubyInterpolation = (body) => {
+  const text = String(body)
+  const out = []
+  let i = 0
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (c === BACKSLASH_CODE && i + 1 < text.length) {
+      i += 2
+      continue
+    }
+    if (text.charAt(i) === '#' && text.charAt(i + 1) === '{') {
+      let depth = 1
+      let j = i + 2
+      while (j < text.length && depth > 0) {
+        const d = text.charAt(j)
+        if (d === '{') depth += 1
+        else if (d === '}') depth -= 1
+        j += 1
+      }
+      out.push(text.slice(i + 2, depth === 0 ? j - 1 : j))
+      i = j
+      continue
+    }
+    i += 1
+  }
+  return out
+}
+// A command the interpreter runs through a named call instead of a quote form: perl's readpipe(...) /
+// system(...), ruby's system(...) / exec(...) / IO.popen(...) / spawn(...). Measured on a real machine
+// before this (perl 5.34.1, ruby 2.6.10): perl -e 'print readpipe("head -1 /etc/passwd")',
+// ruby -e 'puts IO.popen("head -1 /etc/passwd").read' and the matching system(...) calls all printed
+// the file while the guard wrote a bare allow — the string was read as a location only, and a command
+// line with arguments in it does not spell one. The string handed to the call is a command line, so it
+// is judged as one (commandTargets, the same as sh -c). Only a call whose first argument is a single
+// quoted string is taken: the list form (system("head", path)) does not use a shell and the path in
+// it is already judged as a literal.
+const INTERPRETER_COMMAND_CALLS = {
+  perl: ['exec', 'readpipe', 'system'],
+  ruby: ['exec', 'popen', 'popen2', 'popen3', 'spawn', 'system']
+}
+const interpreterCommandCall = (text, i, language) => {
+  const names = INTERPRETER_COMMAND_CALLS[language]
+  if (!names) return null
+  const ch = text.charAt(i)
+  if (!/[A-Za-z_]/.test(ch)) return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%' || prev === ':') return null
+  let end = i
+  while (end < text.length && isWordCharacter(text.charAt(end))) end += 1
+  if (names.indexOf(text.slice(i, end)) < 0) return null
+  const gap = (at) => text.charAt(at) === ' ' || text.charAt(at) === '\t'
+  let j = end
+  while (j < text.length && gap(j)) j += 1
+  if (text.charAt(j) !== '(') return null
+  j += 1
+  while (j < text.length && gap(j)) j += 1
+  const quote = text.charAt(j)
+  if (quote !== "'" && quote !== '"') return null
+  const arg = readDelimitedLiteral(text, j + 1, quote)
+  return { body: arg.body, next: arg.next }
+}
 // The string literals of an interpreter program, quotes removed: the text the program will hand to
 // open()/readFileSync(). A literal is only judged as a path when it spells one, exactly like a word.
 // Not every string in these languages is spelled with a single or double quote: measured on a real
@@ -812,8 +968,9 @@ const rubyPercentLiteral = (text, i) => {
 // qq(/etc/passwd), qw(/etc/passwd)) and ruby's percent literals (%q(/etc/passwd), %q{/etc/passwd},
 // %w[/etc/passwd]) all read /etc/passwd while the guard wrote a bare allow — none of those forms
 // carries a quote character the scan knew. The form is chosen by interpreter, the way the flags are:
-// backticks for node, q/qq/qw for perl, %q/%Q/%w/%W for ruby. Kept out: perl's m//, s/// and qr// (a
-// regular expression is not a location) and qx// (a command), ruby's heredocs and %x (not measured).
+// backticks for node, q/qq/qw for perl, %q/%Q/%w/%W for ruby. Heredocs (<<~TAG bodies) are read as
+// the literal they are. Kept out: perl's m//, s/// and qr// (a regular expression is not a location)
+// and qx// (a command), ruby's %x (a command).
 const sourceLiterals = (code, language) => {
   const text = String(code)
   const out = []
@@ -863,6 +1020,19 @@ const sourceLiterals = (code, language) => {
       if (literal) {
         out.push(literal.body)
         i = literal.next < 0 ? text.length : literal.next
+        continue
+      }
+    }
+    if (c === 60 && text.charAt(i + 1) === '<') {
+      const heredoc = readHeredoc(text, i)
+      if (heredoc) {
+        out.push(heredoc.body)
+        if (language === 'ruby' && heredoc.interpolating) {
+          for (const inner of rubyInterpolation(heredoc.body)) {
+            for (const lit of sourceLiterals(inner, language)) out.push(lit)
+          }
+        }
+        i = heredoc.next < 0 ? text.length : heredoc.next
         continue
       }
     }
@@ -937,6 +1107,24 @@ const sourceCommandBodies = (code, language) => {
         i = command.next < 0 ? text.length : command.next
         continue
       }
+    }
+    if (c === 60 && text.charAt(i + 1) === '<') {
+      const heredoc = readHeredoc(text, i)
+      if (heredoc) {
+        if (language === 'ruby' && heredoc.interpolating) {
+          for (const inner of rubyInterpolation(heredoc.body)) {
+            for (const body of sourceCommandBodies(inner, language)) out.push(body)
+          }
+        }
+        i = heredoc.next < 0 ? text.length : heredoc.next
+        continue
+      }
+    }
+    const call = interpreterCommandCall(text, i, language)
+    if (call) {
+      out.push(call.body)
+      i = call.next < 0 ? text.length : call.next
+      continue
     }
     i += 1
   }

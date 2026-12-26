@@ -1168,6 +1168,101 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges a command an interpreter runs through a named call (perl readpipe / system, ruby IO.popen / system)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, ruby 2.6.10, all printed the first line of /etc/passwd):
+    // readpipe / system / IO.popen run a command line held in a string, and a command line with
+    // arguments in it does not spell a path of its own, so the guard wrote a bare allow.
+    for (const command of [
+      `perl -e 'print readpipe("head -1 /etc/passwd")'`,
+      `perl -e 'system("head -1 /etc/passwd")'`,
+      `ruby -e 'puts IO.popen("head -1 /etc/passwd").read'`,
+      `ruby -e 'system("head -1 /etc/passwd")'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // What stays allowed: the same calls naming a file inside the roots, a call with no path at all,
+    // the list form (no shell involved), and a name that only ends in one of these words.
+    for (const command of [
+      `perl -e 'print readpipe("head -1 ${join(dataRoot, 'inside.txt')}")'`,
+      `perl -e 'system("echo hi")'`,
+      `ruby -e 'puts IO.popen("echo hi").read'`,
+      `ruby -e 'system("echo hi")'`,
+      `perl -e 'system("head", "${join(dataRoot, 'inside.txt')}")'`,
+      `ruby -e 'mysystem("head -1 /etc/passwd")'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
+  it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (ruby 2.6.10, perl 5.34.1): a heredoc body is a string whose text
+    // starts on the next line, so the quote scan never saw it and the guard wrote a bare allow while
+    // File.read(<<~P) / File.read(x) and the interpolated form read /etc/passwd.
+    for (const command of [
+      `ruby -e 'x = <<~P\n/etc/passwd\nP\nputs File.read(x.strip).lines.first'`,
+      `ruby -e 'x = <<-P\n/etc/passwd\n  P\nputs File.read(x.strip).lines.first'`,
+      `ruby -e 'x = <<~P\n#{File.read("/etc/passwd")}\nP\nputs x.lines.first'`,
+      `ruby -e 'puts <<~P\n#{\`head -1 /etc/passwd\`}\nP'`,
+      `perl -e 'my $x = <<~P;\n/etc/passwd\nP\nprint $x'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a body naming a file inside the roots, a body with no path at all, and the
+    // append operator ruby spells with the same two angle brackets (a <<"x" gives ["x"], not a body).
+    for (const command of [
+      `ruby -e 'x = <<~P\n${join(dataRoot, 'inside.txt')}\nP\nputs File.read(x.strip).lines.first'`,
+      `ruby -e 'x = <<~P\necho hi\nP\nputs x'`,
+      `ruby -e 'a=[]; a <<"x"; puts a'`,
+      `ruby -e 'a=[]; b=1; a <<b; puts a'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
