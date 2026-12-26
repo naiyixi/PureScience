@@ -12,7 +12,7 @@ La documentation complète — capacités, réglages des modèles, permissions e
 
 ## Démarrer en trois étapes
 
-1. **Télécharger** — [dernière version](https://github.com/naiyixi/PureScience/releases/latest) : macOS (Apple Silicon, 268 Mo · Intel, 284 Mo), Windows (installateur, 220 Mo), Linux (AppImage, 288 Mo · `.deb`, 216 Mo). Les sommes de contrôle de tous les paquets sont dans `SHA256SUMS.txt`, dans la même version.
+1. **Télécharger** — [dernière version](https://github.com/naiyixi/PureScience/releases/latest) : macOS (Apple Silicon, 299 Mo · Intel, 315 Mo), Windows (installateur, 249 Mo), Linux (AppImage, 323 Mo · `.deb`, 246 Mo). Les sommes de contrôle de tous les paquets sont dans `SHA256SUMS.txt`, dans la même version.
 2. **Premier lancement** — au premier démarrage, on choisit la langue et un fournisseur de modèles ; sans clé, rien ne s'exécute et rien n'est envoyé ailleurs.
 3. **Première tâche** — créez un projet, décrivez la tâche en langage courant, lancez-la. Le résultat arrive sous forme d'artefact avec version, provenance et historique d'activité.
 

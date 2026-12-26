@@ -393,6 +393,34 @@ jobs:
       # mac signing state so the refreshed record cannot be read as "signed because the job was green".
       # Credentials are present in this job by construction (the gate above), so the writer's gate is
       # the fail-closed one: a stapled bundle without the Developer ID signature throws here.
+      # The build job's record is where the lane readings were measured; stapling replaces bytes, not
+      # lanes. Copy the two readings from the downloaded record instead of asserting them: a literal
+      # `passed` here silently rewrote an arm64 visual lane that had recorded `failed` (v3.2.5 release
+      # run: build log said `visual regression reading: failed`, the published record said passed).
+      - name: Read prior lane readings
+        id: prior
+        if: >-
+          steps.gate.outputs.enabled == 'true' &&
+          inputs.from_run &&
+          inputs.certified_build
+        run: |
+          set -euo pipefail
+          record="mac/certification-macos-${{ matrix.arch }}.json"
+          reading() {
+            node -e '
+              const fs = require("node:fs")
+              try {
+                const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))
+                process.stdout.write(String((r && r.checks && r.checks[process.argv[2]]) || "not-applicable"))
+              } catch {
+                process.stdout.write("not-applicable")
+              }
+            ' "$record" "$1"
+          }
+          echo "electron_p0=$(reading electronP0)" >> "$GITHUB_OUTPUT"
+          echo "visual_regression=$(reading visualRegression)" >> "$GITHUB_OUTPUT"
+          echo "prior readings: electronP0=$(reading electronP0) visualRegression=$(reading visualRegression)"
+
       - name: Refresh macOS certification evidence
         if: >-
           steps.gate.outputs.enabled == 'true' &&
@@ -405,8 +433,8 @@ jobs:
           --platform "macos-${{ matrix.arch }}"
           --artifact-dir mac
           --output "mac/certification-macos-${{ matrix.arch }}.json"
-          --electron-p0 "${{ matrix.arch == 'arm64' && 'passed' || 'not-applicable' }}"
-          --visual-regression "${{ matrix.arch == 'arm64' && 'passed' || 'not-applicable' }}"
+          --electron-p0 "${{ steps.prior.outputs.electron_p0 }}"
+          --visual-regression "${{ steps.prior.outputs.visual_regression }}"
           --package-smoke passed
           --authenticode not-applicable
           --mac-signing-credentials present

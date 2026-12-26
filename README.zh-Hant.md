@@ -12,11 +12,11 @@ PureScience 是一套開源的科研工作台：在你自己的電腦上本地�
 
 ## 版本讀數
 
-> 💡 **[PureScience v3.0.0 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — 三條軸同時落地，每一條都帶著自己的讀數。**自研 Agent**：OpenAI 相容的串流 provider 把半幀、分片參數、截斷串流都當正常輸入；最小工具集（read/write/edit/list/search/shell）拒絕越出會話目錄的路徑；上下文壓縮留下收據，用量進帳本。**可驗證的記錄**：會話包簽名只 claim 作者與未被篡改——**不** claim 結果正確；簽名覆蓋整份清單（改標題、改計數都會失效）；只要 Node 的離線驗證器不必安裝本應用；`unsigned` 永不併入 `invalid`。**複現分級**：R0–R3 由事實推出，級別永遠帶著限定它的缺口；環境 lock 會自己說缺什麼——空的套件清單讓它報 `no-packages-recorded` 並擋住 R1，那是閘門在工作，不是缺陷。差在宣告容差內的差別有自己的名字（`within-tolerance`），絕不升格成 `identical`，判定仍是 `not-reproduced`。**這裡的讀數是跑出來的**：真 python、真腳本、三種產出形態——`stats.csv`（含 `repr(0.1+0.2)`）、`plot.png`（二進位）、`report.txt`（多行中文）——**三條全部達到 `grade = R2`**，`verdict = reproduced`、`environmentLock.gaps = []`；真重跑產出 `1.000001` 對上記錄的 `1.000000`（相對容差 `1e-5`）讀作 `within-tolerance`、`withinTolerance = 1`；定級鏈路第一次從真視窗走到尾（`1 passed (17.1s)`），腳下是 **2139 個測試**、node 與 web 型別檢查零錯誤。**沒做到的部分照寫**：帶表頭的 CSV 走數值容差會被拒（`expected-not-numeric`），我們寧可說「比不了」也不把表頭當 0；面板還沒有宣告容差的入口；R3 需要第三方證詞通道，尚未接上；而 fake-agent 的產物根本封不住配方——沒有執行證據就沒有複現主張，那是判定在誠實工作。
+> 💡 **[PureScience v3.2.5 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — **PureBio 回合不再停在第 24 回合、審查不再空轉、DeepSeek Harness 拿到真實工具名**：內建回合上限 24→200，壓縮預算 240,000 字元，失敗事件不再被 stop 抹掉；審查啟動限時 120 秒，掛在 running 的孤兒列改記為具名錯誤；審查器 MCP 伺服器每個 transport 各建一個 MCP server（修好 Hermes 拿不到審查工具）；DeepSeek Harness 的提示工具名對齊它的裸工具命名空間（`notebook_execute` / `write_artifact_file`）。
 
 ## 三步上手
 
-1. **下載** — [最新版本](https://github.com/naiyixi/PureScience/releases/latest)：macOS（Apple silicon 268 MB · Intel 284 MB）、Windows（安裝檔 220 MB）、Linux（AppImage 288 MB · `.deb` 216 MB）。所有安裝檔的校驗值都在同一版的 `SHA256SUMS.txt`。
+1. **下載** — [最新版本](https://github.com/naiyixi/PureScience/releases/latest)：macOS（Apple silicon 299 MB · Intel 315 MB）、Windows（安裝檔 249 MB）、Linux（AppImage 323 MB · `.deb` 246 MB）。所有安裝檔的校驗值都在同一版的 `SHA256SUMS.txt`。
 2. **首次啟動** — 第一次開啟時設定語言與模型供應商；沒有金鑰就不會執行任何東西，也不會把資料送出去。
 3. **第一個任務** — 建立專案，用日常語言描述任務，讓它跑。結果會以帶版本、來歷與活動紀錄的產物留下來。
 

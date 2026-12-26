@@ -12,7 +12,7 @@ PureScience는 오픈소스 연구 워크벤치입니다. 사용자의 컴퓨터
 
 ## 세 단계로 시작하기
 
-1. **내려받기** — [최신 릴리스](https://github.com/naiyixi/PureScience/releases/latest): macOS(Apple Silicon 268 MB · Intel 284 MB), Windows(설치 파일 220 MB), Linux(AppImage 288 MB · `.deb` 216 MB). 모든 패키지의 체크섬은 같은 릴리스의 `SHA256SUMS.txt`에 있습니다.
+1. **내려받기** — [최신 릴리스](https://github.com/naiyixi/PureScience/releases/latest): macOS(Apple Silicon 299 MB · Intel 315 MB), Windows(설치 파일 249 MB), Linux(AppImage 323 MB · `.deb` 246 MB). 모든 패키지의 체크섬은 같은 릴리스의 `SHA256SUMS.txt`에 있습니다.
 2. **첫 실행** — 처음 열 때 언어와 모델 제공자를 정합니다. 키가 없으면 아무것도 실행되지 않고, 어디로도 전송되지 않습니다.
 3. **첫 작업** — 프로젝트를 만들고 작업을 일상 언어로 적어 실행하면 됩니다. 결과는 버전·출처·활동 이력을 가진 산출물로 남습니다.
 

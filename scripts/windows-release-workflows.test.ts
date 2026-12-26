@@ -242,7 +242,19 @@ describe('post-merge Windows validation', () => {
       ]
     })
     expect(refreshedMacosEvidence.run).toContain('--package-smoke passed')
-    expect(refreshedMacosEvidence.run).toContain("matrix.arch == 'arm64'")
+    // The two lane readings come from the build job's own record, not from a literal: a hardcoded
+    // `passed` here rewrote a measured arm64 visual `failed` into a pass in the published record.
+    const priorReadings = findStep(notarize, 'Read prior lane readings')
+    expect(priorReadings.run).toContain('certification-macos-${{ matrix.arch }}.json')
+    expect(priorReadings.run).toContain('echo "electron_p0=')
+    expect(priorReadings.run).toContain('echo "visual_regression=')
+    expect(refreshedMacosEvidence.run).toContain(
+      '--electron-p0 "${{ steps.prior.outputs.electron_p0 }}"'
+    )
+    expect(refreshedMacosEvidence.run).toContain(
+      '--visual-regression "${{ steps.prior.outputs.visual_regression }}"'
+    )
+    expect(refreshedMacosEvidence.run).not.toContain("&& 'passed'")
     expect(refreshedMacosEvidence.if).toContain('inputs.certified_build')
     expect(notarizeDryRun.with?.certified_build).toBe(false)
     expect(names.indexOf('Record platform certification evidence')).toBeGreaterThan(
