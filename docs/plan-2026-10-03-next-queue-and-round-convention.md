@@ -1,3 +1,67 @@
+## 四百八十三、本轮追加（执行器，2026-12-26 10:1x–11:0x）—— 未加引号的 `{a,b}` 花括号展开被当成正则整词跳过：`cat {/etc/passwd,./x}`、`cat {/etc,}/passwd`、`{sh,bash} -c 'cat /etc/passwd'` 修前都是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 7d18e1ac6`（`v3.2.5` 已发布、`Latest`）。隔离树 `/tmp/ps-exec-1225` 上此前 **19 笔**仍在本地产：
+  本轮 `git push origin HEAD:main` **仍被 `cron_mode` 拦成 BLOCKED** ⇒ 推送仍归用户，命令不变
+  （`git -C /tmp/ps-exec-1225 push origin HEAD:main`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。本机内存压力仍高
+  （`vm_stat` 空闲 3,936 页 ≈ 63 MB；swap 已用 16,889/18,432 MB）⇒ 没起 Electron ⇒ 取上一节 §五② 点名的候选，
+  但**先量再定**：`xargs` / `find -exec` 实测不需要单独成规（见 §三），真正的洞是**花括号展开**。
+
+### 一 缺陷（探针实跑，生成 `path-guard.cjs` + 真 stdin JSON）
+
+守卫把「首个分量以 `{` 开头的词」按正则整词跳过（`REGEX_COMPONENT_HEAD` 含 `{`）；shell 却在跑任何命令之前先做
+花括号展开：未加引号的 `{a,b}` 直接变成两个词。
+
+| 命令 | 修前 | 日志 |
+| --- | --- | --- |
+| `cat {/etc/passwd,./x}` | **allow** | `{"tool":"Bash","decision":"allow"}`（无路径） |
+| `cat {/etc,}/passwd` | **allow** | 同上（shell 展开成 `/etc/passwd` `/passwd`） |
+| `ls {/etc,/tmp}` / `cat {..,/tmp}/x` | **allow** | 同上 |
+| `cat {~,./x}/.ssh/config` | **allow** | 同上（展开成家目录） |
+| `{sh,bash} -c 'cat /etc/passwd'` | **allow** | 同上：包装名从没单独成词，包装规则看不见 |
+
+shell 行为实测：`printf '[%s]\n' {/etc/passwd,./x}` → `/etc/passwd` `./x`；双引号内不展开；`{a,b}{1,2}` → 4 词；
+无逗号 `{/etc/passwd}`、转义 `\{a,b\}` 都是字面量。
+
+### 二 设计分叉的取值（记档）
+
+1. **展开发生在判词之前**（`shellWords` 之后、进循环之前逐词换 `braceVariants`）：包装名与路径因此各自成词，
+   `{sh,bash} -c …` 靠这条才被挡。
+2. 活动范围跟 shell 一致：引号内、转义后、`$` 紧邻的 `{`（参数展开）都不展开。
+3. `{a..z}` 序列式不展开（造不出命令行里没写过的路径）；`BRACE_WORD_LIMIT = 256`，超预算的词只展开一部分 —— 具名残留。
+4. **`xargs` / `find -exec` 不再算残留**（实测 `xargs cat /etc/passwd`、`find . -exec cat /etc/passwd ;`、
+   `find . -exec sh -c 'cat /etc/passwd' ;` 修前就 deny，词本身会被判）；收窄为「占位符运行期拼出来的路径」
+   （`xargs -I{} cat {}/passwd` 仍 allow，那段文本命令行里根本没有）。`sudo`、`ssh host cmd`、`$VAR`/`${X}` 仍不判。
+
+### 三 修法（`fe4a25670`）
+
+`quotedEnd`（引号/`$'…'` 跳到闭合）、`braceGroupAt`（本层深度有逗号才算展开组；外层无逗号时继续找内层）、
+`braceVariants`（递归展开全部活动组，预算 256）、`commandTargets` 词表预处理换成展开后的词。原有判定一字未改。
+守卫用例 +1 例（`20 passed`），变异两次各 1 failed（不调 `braceVariants`／只展一层）。
+
+证据档 `docs/evidence/2026-12-26-path-guard-brace-expansion.md`。
+
+### 四 本轮取到的 CI 读数（都在已发布的 `7d18e1ac6` 上；近 20 条 run 里没有今天新起的）
+
+| run | 读数 |
+| --- | --- |
+| `Nightly` `51818902920` @ `7d18e1ac6` | failure：唯一失败作业 `build / Build macos-arm64` = cancelled；`Verify`、`Build windows-x64`、`Build macos-x64`、`Build linux-x64` success，`publish` skipped |
+| `Windows Full Test` `51818902857` @ `7d18e1ac6` | failure：只有 `Windows full test (3/8)` 红，其余 7 片 success（EBUSY 修在未推的 `b10cf78b0`） |
+| `Release` `51818967241` / `macOS Upgrade Smoke` `51849721530` / `Mirror feed check` `51849717196` | success（无变化） |
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **21 笔**（基 `7d18e1ac6`）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：先看分片 3
+  （reviewer orchestrator EBUSY，`b10cf78b0`）是否转绿、`Scheduled Regression` 的 4096 堆是否转绿（`1de225d9e`）。
+- ② 同族下一候选：`$VAR` / `${X}` 展开（**需拍板**：按 hook 进程环境展开还是当未知不许猜）——不做猜测，先记档；
+  `sudo` / `ssh host cmd` / `xargs` 占位符拼路径 同样是具名残留（`sudo cat /etc/passwd` 已因词被判，只有占位符那条开着）。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ④ 可自主候选（需真窗口，内存压力高）：55 处手写控件整族扫／hover·focus 图标／侧栏 hover 摘要／accessibility spec。
+
 ## 四百八十二、本轮追加（执行器，2026-12-26 08:1x–）—— 双引号里的命令替换整块被跳过：`cat "$(echo /etc/passwd)"`（含反引号写法）修前是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
