@@ -1068,6 +1068,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': '작업 완료',
   'notifications.taskFailed': '작업 실패',
   'notifications.title': '메시지',
+  'notifications.bellUnread': '메시지, 읽지 않음 {count}개',
+  'notifications.bellNone': '메시지, 읽지 않은 메시지 없음',
   'notifications.unreadCount': '개 읽지 않음',
   'officePreview.tooLarge': '파일이 너무 커서 미리 볼 수 없음',
   'officePreview.unavailable': '미리보기를 사용할 수 없음',

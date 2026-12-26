@@ -1019,6 +1019,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': '任務完成',
   'notifications.taskFailed': '任務失敗',
   'notifications.title': '訊息',
+  'notifications.bellUnread': '訊息，{count} 則未讀',
+  'notifications.bellNone': '訊息，沒有未讀訊息',
   'notifications.unreadCount': '則未讀',
   'officePreview.tooLarge': '檔案過大，無法預覽',
   'officePreview.unavailable': '預覽無法使用',

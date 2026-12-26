@@ -1082,6 +1082,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': 'Задача выполнена',
   'notifications.taskFailed': 'Задача не выполнена',
   'notifications.title': 'Сообщения',
+  'notifications.bellUnread': 'Сообщения, непрочитано: {count}',
+  'notifications.bellNone': 'Сообщения, непрочитанных нет',
   'notifications.unreadCount': 'непрочитанных',
   'officePreview.tooLarge': 'Файл слишком большой для предпросмотра',
   'officePreview.unavailable': 'Предпросмотр недоступен',

@@ -1112,6 +1112,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': 'Aufgabe abgeschlossen',
   'notifications.taskFailed': 'Aufgabe fehlgeschlagen',
   'notifications.title': 'Nachrichten',
+  'notifications.bellUnread': 'Nachrichten, {count} ungelesen',
+  'notifications.bellNone': 'Nachrichten, keine ungelesenen Nachrichten',
   'notifications.unreadCount': 'ungelesen',
   'officePreview.tooLarge': 'Datei zu groß für die Vorschau',
   'officePreview.unavailable': 'Vorschau nicht verfügbar',

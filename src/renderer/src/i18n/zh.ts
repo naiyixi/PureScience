@@ -386,6 +386,8 @@ export const zh = {
   'workspace.notebookCell': '笔记本单元格',
   'notifications.markAllRead': '全部标为已读',
   'notifications.title': '消息',
+  'notifications.bellUnread': '消息，{count} 条未读',
+  'notifications.bellNone': '消息，没有未读消息',
   'notifications.unreadCount': '条未读',
   'notifications.allCaughtUp': '全部已读',
   'notifications.loadingMessages': '正在加载消息…',

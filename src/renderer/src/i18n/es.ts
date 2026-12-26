@@ -1103,6 +1103,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': 'Tarea completada',
   'notifications.taskFailed': 'Tarea fallida',
   'notifications.title': 'Mensajes',
+  'notifications.bellUnread': 'Mensajes, {count} sin leer',
+  'notifications.bellNone': 'Mensajes, no hay mensajes sin leer',
   'notifications.unreadCount': 'sin leer',
   'officePreview.tooLarge': 'Archivo demasiado grande para previsualizar',
   'officePreview.unavailable': 'Vista previa no disponible',

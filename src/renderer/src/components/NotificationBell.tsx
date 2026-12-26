@@ -255,7 +255,9 @@ const NotificationBell = ({
         ref={triggerRef}
         type="button"
         aria-label={
-          unreadCount > 0 ? `Messages, ${unreadCount} unread` : 'Messages, no unread messages'
+          unreadCount > 0
+            ? t('notifications.bellUnread', { count: unreadCount })
+            : t('notifications.bellNone')
         }
         aria-expanded={open}
         aria-controls={panelId}

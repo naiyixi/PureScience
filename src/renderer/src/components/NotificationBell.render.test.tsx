@@ -85,7 +85,9 @@ const render = (language?: string): void => {
 }
 
 const openCentre = async (): Promise<HTMLElement> => {
-  const bell = document.querySelector<HTMLButtonElement>('[aria-label^="Messages"]')
+  // The bell's accessible name is localized, so it is found by its disclosure attributes rather than by
+  // an English prefix (the label itself is pinned by the language test below).
+  const bell = document.querySelector<HTMLButtonElement>('button[aria-expanded][aria-controls]')
   if (!bell) throw new Error('the bell was not rendered')
   await act(async () => {
     bell.click()
@@ -254,5 +256,30 @@ describe('notification inbox store — reader deletions', () => {
       await useNotificationInboxStore.getState().clearAll()
     })
     expect(bridge.clearAll).not.toHaveBeenCalled()
+  })
+})
+
+describe('notification bell accessible name', () => {
+  const bellLabel = (): string | null | undefined =>
+    document
+      .querySelector<HTMLButtonElement>('button[aria-expanded][aria-controls]')
+      ?.getAttribute('aria-label')
+
+  it('speaks the interface language instead of a hard-coded English label', async () => {
+    useNotificationInboxStore.setState({ ...snapshotOf(centre), status: 'ready' })
+    render('zh')
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(bellLabel()).toBe('消息，2 条未读')
+  })
+
+  it('keeps the English label in English', async () => {
+    useNotificationInboxStore.setState({ ...snapshotOf(centre), status: 'ready' })
+    render('en')
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(bellLabel()).toBe('Messages, 2 unread')
   })
 })

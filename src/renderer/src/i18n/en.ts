@@ -411,6 +411,8 @@ export const en: Record<ZhKey, string> = {
   'workspace.notebookCell': 'Notebook cell',
   'notifications.markAllRead': 'Mark all read',
   'notifications.title': 'Messages',
+  'notifications.bellUnread': 'Messages, {count} unread',
+  'notifications.bellNone': 'Messages, no unread messages',
   'notifications.unreadCount': 'unread',
   'notifications.allCaughtUp': 'All caught up',
   'notifications.loadingMessages': 'Loading messages…',

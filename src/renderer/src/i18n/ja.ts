@@ -1081,6 +1081,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': 'タスクが完了しました',
   'notifications.taskFailed': 'タスクに失敗しました',
   'notifications.title': 'メッセージ',
+  'notifications.bellUnread': 'メッセージ、未読 {count} 件',
+  'notifications.bellNone': 'メッセージ、未読なし',
   'notifications.unreadCount': '件の未読',
   'officePreview.tooLarge': 'ファイルが大きすぎてプレビューできません',
   'officePreview.unavailable': 'プレビューを利用できません',

@@ -1111,6 +1111,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'notifications.taskCompleted': 'Tâche terminée',
   'notifications.taskFailed': 'Échec de la tâche',
   'notifications.title': 'Messages',
+  'notifications.bellUnread': 'Messages, {count} non lus',
+  'notifications.bellNone': 'Messages, aucun message non lu',
   'notifications.unreadCount': 'non lus',
   'officePreview.tooLarge': 'Fichier trop volumineux pour l’aperçu',
   'officePreview.unavailable': 'Aperçu indisponible',
