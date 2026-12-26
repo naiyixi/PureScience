@@ -1,3 +1,57 @@
+## 四百八十九、本轮追加（执行器，2026-12-26 23:1x–）—— 解释器程序文本里跑的命令没判：perl `qx{}` / 反引号、ruby `%x()` / 反引号 修前是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮先收口上一轮遗留（§四百八十八 的修法 + 文档已提交 `458e85fe5` / `220cea2a3`，pre-push EXIT=0），
+  再取 §四百八十八 §五② 点名的同族候选。`origin/main` 仍 `1ebc864a2`（本轮没前进）；隔离树
+  `exec/1225-release-record` 由 31 笔 + 本轮 2 笔（`4f33b76ea` fix + 文档）⇒ **33 笔**，工作树干净。
+  推送仍被 `cron_mode` 拦成 BLOCKED ⇒ 归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份新证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 续同族候选。
+
+### 一 缺陷（本轮真机现取：perl 5.34.1 / ruby 2.6.10 都打印出 `/etc/passwd` 首行 `##`）
+
+解释器程序文本里的**字符串字面量**上一轮已读，但**程序自己跑的命令**没读：`perl -e 'print qx{head -1 /etc/passwd}'`、
+perl 反引号、`ruby -e 'puts %x(head -1 /etc/passwd)'`、`ruby -e 'puts %x{…}'`、ruby 反引号 —— 真机全读出 `##`，
+守卫只找字面量 ⇒ 探针修前 4 条全裸 allow（另有 `readpipe` 与 ruby heredoc 两条具名残留，修前修后都 allow）。
+`perl -e 'print "ok\n" if "/etc/passwd" =~ m{/etc/passwd}'` 真机打印 `ok`（正则不是位置，不进判据）。
+
+### 二 修法（`4f33b76ea`）
+
+新增 `sourceCommandBodies(code, language)`：逐字扫程序文本、跳过 `'`/`"` 与 perl `q/qq/qw`、ruby `%q/%Q/%w/%W`
+字面量（字面量文本里写着 `qx{…}` 不算命令）；取 perl 的 `qx` 算子（前接词字符或 `$ @ %` 不认）与反引号、
+ruby 的 `%x`/`%X` 与反引号；消费点（`INTERPRETER_PROGRAM_FLAGS` 分支）把每个命令体交给
+`commandTargets(body, level + 1)` —— 与 `sh -c` 同一套词切分、路径判据与 `MAX_WRAPPER_DEPTH`。
+模块头补 bullet。证据档 `docs/evidence/2026-12-26-path-guard-interpreter-command-bodies.md`。
+
+### 三 门禁（隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **26 passed**（本轮现取；原 25，+1 例：4 deny + 5 allow 对照） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1574 passed**（3 skipped，本轮现取） |
+| `eslint --no-cache` 两文件 / `prettier --check` 两文件 | EXIT=0 / 全过（本轮现取） |
+| `tsc -p tsconfig.node.json --noEmit --composite false` / `…web…`（8192 堆） | **EXIT=0 / EXIT=0**（本轮现取） |
+| 变异一次（消费点改成空列表） | **1 failed**（还原后 26 passed，本轮现取） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（本轮现取） |
+
+### 四 CI 读数（同 §四百八十八 本轮现取，无变化）
+
+`Nightly` `51929719008` / `Windows Full Test` `51929719071` @ `1ebc864a2` 均 success；`Mirror feed check`
+`51956354053` success；`Scheduled Regression` `51937160755` failure（`Vitest stability` 作业 worker 崩溃，上一轮日志读数；
+本轮未重取日志）。本分支 33 笔未推 ⇒ 无新读数。
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **33 笔** 后按 40 位 SHA 读 `Nightly` + `Windows Full Test`（`path-guard-hook.ts` 这串第一次进 CI）。
+- ② 同族下一候选（本轮已量，**仍是具名残留**）：`perl -e 'print readpipe("head -1 /etc/passwd")'`（读 quote 后字面量当命令）
+  与 ruby heredoc（`<<~P` 体是字面量，体里写 `/etc/passwd` 后被 `File.read` 读到）；两条都先看要不要按「字面量/命令」分类再动。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`（正则不是位置）；运行期拼路径（`chr()` / 环境变量 / 拼接）；
+  `printf 'cat /etc/passwd' | sh`（需拍板）；`$VAR` / `${X}` 展开（需拍板）；`awk` / `osascript -e` / `bun -e`；
+  `ssh` / `scp` / `xargs` 占位符。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百八十八、本轮追加（执行器，2026-12-26 23:0x–）—— 不带引号的字符串字面量漏判：node 模板字面量 / perl `q{}` / ruby `%q()` 修前是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
