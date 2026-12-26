@@ -1,3 +1,61 @@
+## 四百八十二、本轮追加（执行器，2026-12-26 08:1x–）—— 双引号里的命令替换整块被跳过：`cat "$(echo /etc/passwd)"`（含反引号写法）修前是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == 7d18e1ac6`（`v3.2.5` 已发布、`Latest`）。隔离树 `/tmp/ps-exec-1225` 上此前 **17 笔**仍在本地产：
+  本轮 `git push origin HEAD:main` **仍被 `cron_mode` 拦成 BLOCKED** ⇒ 推送仍归用户，命令不变
+  （`git -C /tmp/ps-exec-1225 push origin HEAD:main`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。本机内存压力仍高
+  （`vm_stat` 空闲 5,995 页 ≈ 98 MB；swap 已用 16,828/17,408 MB）⇒ 没起 Electron ⇒ 取上一节 §五② 第一步点名的候选：
+  **`$(…)` / 反引号命令替换的文本再判**。
+
+### 一 缺陷（探针实跑，生成 `path-guard.cjs` + 真 stdin JSON）
+
+上一轮换成懂引号的切词之后，引号里的内容是一整个词。命令替换在**双引号里也是活动的**（单引号里才是字面量），
+但守卫只判解码后的整词，`$(…)` / 反引号里的文本一次都没被当命令行读过：
+
+| 命令 | 修前 | 日志 |
+| --- | --- | --- |
+| `cat "$(echo /etc/passwd)"` / `cat "$(cat /etc/passwd)"` | **allow** | `{"tool":"Bash","decision":"allow"}`（无路径） |
+| 反引号写法 `cat "\`echo /etc/passwd\`"` | **allow** | 同上 |
+| `echo "$(ls /etc)"` | **allow** | 同上 |
+| 对照：不加引号的 `cat $(echo /etc/passwd)` | deny | 只因 `(` `)` 是标点分隔符才看见 `/etc/passwd` |
+
+### 二 设计分叉与本轮取值（记档）
+
+1. 命令替换的文本**当另一条命令行**再判（`commandTargets(inner, level + 1)`），深度沿用上限 3。
+2. **活动范围跟 shell 一致**：不加引号与双引号里都判；**单引号里不判**（`git commit -m 'fix: $(printf ok)'` 必须仍放行）；
+   `$'…'` 与 `\$` 转义按字面量跳过。
+3. **`$((…))` 是算术不是命令**，按括号配对整段跳过（`echo $((1+2))` 仍 allow）。
+4. **具名残留**：`$VAR` / `${X}` 展开（要信 hook 进程的环境）、进程替换 `<(...)`、运行期拼路径。写进模块头。
+
+### 三 修法（`c4bbceae4`）
+
+`scanSubstitution(text, from, closer)`（扫到配对 `)` / 反引号，认嵌套括号、双/单引号、`$'…'`、转义；未闭合返回 `inner: null`）
++ `commandSubstitutions(raw)`（只取**活动**的替换：单引号内与转义后跳过，`$((` 跳过）+ `commandTargets` 里那条递归入口
+（非正则、非 URL、深度未到上限）。原有判定一字没改。守卫用例 +1 例（`19 passed`），变异两次各 1 failed（关掉递归入口／不认单引号）。
+
+### 四 本轮取到的新 CI 读数（都在已发布的 `7d18e1ac6` 上，本分支未推所以没有新读数）
+
+| run | 读数 |
+| --- | --- |
+| `macOS Upgrade Smoke` `51849721530` @ `7d18e1ac6` | **success**：arm64（32 分钟）与 x64 两半都 `macOS upgrade reading: passed from=3.2.4 to=3.2.5 relaunched="3.2.5" data=userData:kept storage:kept feed=offers 3.2.5`；arm64 下载 300,252,470 B / 1,563 s ≈ 187 KB/s |
+| `Scheduled Regression` `51772350256` @ `739795360` | `Vitest stability` **failure**：`FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory`（此前 `Tests 20084 passed | 253 skipped`）。`1de225d9e`（4096 堆）**不是** `739795360` 的祖先 ⇒ 这是 4096 堆那笔的又一例证 |
+| `Mirror feed check` `51849717196` @ `7d18e1ac6` | success（12-25 21:20Z） |
+
+证据档 `docs/evidence/2026-12-26-path-guard-command-substitution.md`。
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **19 笔**（基 `7d18e1ac6`）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：先看分片 3
+  （reviewer orchestrator EBUSY，`b10cf78b0`）是否转绿、`Scheduled Regression` 的 4096 堆是否转绿（`1de225d9e`）。
+- ② 同族下一候选：`$VAR` / `${X}` 展开（**需拍板**：按 hook 进程环境展开还是当未知不许猜）——不做猜测，先记档；
+  或把 `xargs` / `find -exec` 纳入嵌套名单（具名，名单变长属新分叉）。
+- ③ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+- ④ 可自主候选（需真窗口，内存压力高）：55 处手写控件整族扫／hover·focus 图标／侧栏 hover 摘要／accessibility spec。
+
 ## 四百八十一、本轮追加（执行器，2026-12-26 06:0x–06:4x）—— 守卫按空白无条件切词：`bash -c 'cat /etc/passwd'` 只靠「碎片里剩一半不闭合引号」才被挡，`echo 'see /etc/passwd'` 反被拒；顺带收掉 Windows 分片 3 的 EBUSY
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
