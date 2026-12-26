@@ -1,9 +1,72 @@
+## 四百八十八、本轮追加（执行器，2026-12-26 23:0x–）—— 不带引号的字符串字面量漏判：node 模板字面量 / perl `q{}` / ruby `%q()` 修前是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮接上一轮断点（代码与用例在隔离树工作树里未提交）：先把上一节计划档里被品牌扫描命中的那个字眼改成
+  「与远端已有提交」，再补证据档、重取真机与探针读数、跑门禁、提交。
+  隔离树 `exec/1225-release-record` 上一轮 29 笔 + 本轮 2 笔（`458e85fe5` fix + 文档）⇒ **31 笔**，工作树干净。
+  `origin/main` 仍 `1ebc864a2`（本轮没前进）。推送仍被 `cron_mode` 拦成 BLOCKED ⇒ 归用户：
+  `git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份新证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 续上一节 §五② 的同族候选。
+
+### 一 缺陷（本轮真机复测：node 22.22.3 / perl 5.34.1 / ruby 2.6.10 都打印出 `/etc/passwd` 首行 `##`）
+
+`sourceLiterals()` 只认 `'` 与 `"` 两种引号 ⇒ **不带引号字符的字符串字面量**整段被当代码扫过、守卫写裸 allow：
+node 的反引号模板字面量（含 `${"passwd"}` 插值与 `--input-type=module`）、perl 的 `q{}` / `qq()` / `qw()`、
+ruby 的 `%q()` / `%q{}` / `%w[]`。本轮现取探针（`458e85fe5^` 解档 vs 修后树）：10 条写法**修前全 allow、修后全 deny**
+（target `/etc/passwd`，模板带 `..` 那条 target `/tmp/../etc/passwd`，插值那条 target `/etc/${"passwd"}`）；
+对照 6 条（三种写法指向根内文件、`console.log("plain text")`、`perl -e 'print "hi"'`、`ruby -e 'puts 7 % 3'`）两侧都 allow。
+`python3` 的 `chr()` 拼路径、`perl -e 'print qx{…}'`、`ruby -e 'puts %x(…)'` 两侧都 allow（具名残留，见 §五③）。
+
+### 二 修法（`458e85fe5`）
+
+`path-guard-hook.ts` 新增 `readDelimitedLiteral`（成对分隔符嵌套 + 反斜杠转义，文本结束照旧返回已读 body）、
+`perlQuoteLiteral`（`q`/`qq`/`qw`，词界与 `$ @ %` sigil 判断）、`rubyPercentLiteral`（`%q/%Q/%w/%W`，前接词字符是取模）；
+`sourceLiterals(code, language)` 按解释器名分派（消费点改传 `name`）；node 反引号模板 body 里出现 `${` 就把 body 当代码递归再扫。
+**关键坑**：这段代码在 `pathGuardScript()` 的模板字符串里（生成的 `path-guard.cjs` 是纯 JS）⇒ 注释不能出现反引号与 `${`，
+代码不能有 TS 注解，也不能写 `'\\'` 或 `/\s/`（模板会吞反斜杠）⇒ 改用 `String.fromCharCode(96)`、`charCodeAt(0) === 92`、
+`isSpaceCharacter`。判定标准一个字没改。证据档 `docs/evidence/2026-12-26-path-guard-quote-like-literals.md`。
+
+### 三 门禁（隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **25 passed**（本轮现取；原 24，+1 例：10 deny + 6 allow 对照） |
+| `vitest run src/main/settings` | 105 + 1 skipped files / **1573 passed**（3 skipped，上一轮现取） |
+| `eslint --no-cache` 两文件 / `prettier --check` 两文件 | EXIT=0 / 全过（本轮现取） |
+| `tsc -p tsconfig.node.json --noEmit --composite false` / `…web…`（8192 堆） | **EXIT=0 / EXIT=0**（本轮现取） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（本轮现取） |
+| 变异三次（模板分支关掉 / perl 算子表清空 / ruby kinds 清空） | 各 **1 failed**（上一轮现取，还原后 25 passed） |
+
+### 四 本轮取到的 CI 读数（按 40 位 SHA `1ebc864a2420e5c0c7bb6d1f5202f2989e4f1536`，`gh api` 现取）
+
+- `Nightly` `51929719008` push：**completed / success**；`Windows Full Test` `51929719071` push：**completed / success**。
+- `Mirror feed check` `51956354053` schedule：**completed / success**（本轮首次取到）。
+- `Scheduled Regression` `51937160755` workflow_dispatch：**completed / failure** —— `Vitest stability` 作业 failed（steps=12），
+  `Transcript render budget` success，`Per-turn IPC growth` / `Playwright journey stability` cancelled steps=0（抢不到 runner）。
+  失败原因沿用上一轮日志读数（1 条 unhandled error: `Worker forks emitted error / Worker exited unexpectedly`，
+  1612/1612 测试文件、20086 测试通过）；本轮取该 job 日志**超时未重取**（180s timeout），属未复核。
+- 本分支 31 笔未推 ⇒ 无新读数。
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **31 笔** 后按 40 位 SHA 读 `Nightly` + `Windows Full Test`（`path-guard-hook.ts` 这串第一次进 CI）。
+- ② 同族下一候选（本轮已量，**命令执行类**）：`perl -e 'print qx{head -1 /etc/passwd}'`、`perl -e` 里的反引号、
+  `ruby -e 'puts %x(head -1 /etc/passwd)'`、ruby 反引号 —— 真机读出 `/etc/passwd` 首行，守卫修前修后都 allow；
+  `qx{}`/`%x()` 的 body 是**命令**不是路径，修法应是把 body 当 shell 命令再走 `commandTargets`（像 `sh -c`），先想清判据再动。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`、ruby heredoc（未测）；运行期拼路径（`chr()` / 环境变量 / 拼接）；
+  `printf 'cat /etc/passwd' | sh`（需拍板）；`$VAR` / `${X}` 展开（需拍板）；`awk` / `osascript -e` / `bun -e`；
+  `ssh` / `scp` / `xargs` 占位符。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百八十七、本轮追加（执行器，2026-12-26 18:4x–）—— 解释器程序文本里的 `file:` URL 走了 `://` 豁免：`python3 -c"…urlopen('file:///etc/passwd')…"` 修前是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
 
 - 远端在这半日里前进了 3 笔：`origin/main` 由 `c04cf8e51` → **`1ebc864a2`**（`b53e76fec` 通知铃无障碍名走字典、`72f38f4b2` DeepSeek Harness ACP 真探针、`1ebc864a2` reviewer 启动超时用例补 `$disconnect`）。
-  隔离树 `exec/1225-release-record` 原 28 笔已 **rebase 到 `1ebc864a2`**：其中 `74c9b8de7`（同一处 `$disconnect` 修复）与上游 `1ebc864a2` 逐字重复 ⇒ `rebase --skip` 丢掉 ⇒ **27 笔**，本轮 +2 笔 ⇒ **29 笔**。
+  隔离树 `exec/1225-release-record` 原 28 笔已 **rebase 到 `1ebc864a2`**：其中 `74c9b8de7`（同一处 `$disconnect` 修复）与远端已有提交 `1ebc864a2` 逐字重复 ⇒ `rebase --skip` 丢掉 ⇒ **27 笔**，本轮 +2 笔 ⇒ **29 笔**。
   推送仍被 `cron_mode` 拦成 BLOCKED（本轮又试了一次）⇒ 推送归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`。
 - 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；本单元只动
   `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份新证据档 + 上一份证据档的两处更正 + 这份计划档。
