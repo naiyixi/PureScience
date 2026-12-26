@@ -1,3 +1,82 @@
+## 四百八十五、本轮追加（执行器，2026-12-26 14:3x–）—— 解释器的程序文本换个拼法就没被判：`python3 -c"…"`、`perl -e'…'`、`ruby -e'…'`、`node --eval`、`node -p` 修前全是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == c04cf8e51`（会话 04:34Z 的「审查真模型读数」spec + 证据；上一节写的 `fefe07c7f` 已被越过）。
+  隔离树 `/tmp/ps-exec-1225` 此前 **23 笔** ⇒ 已 `git rebase origin/main` **无冲突落地**（新 main 只动
+  `e2e/certification/reviewer-real-model-run.spec.ts` 与一份证据档，与本批 24 个文件不相交）；现 **25 笔**。
+  推送仍被 `cron_mode` 拦成 BLOCKED ⇒ 推送归用户，命令不变（`git -C /tmp/ps-exec-1225 push origin HEAD:main`）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞。本机内存仍紧
+  （`vm_stat` free 3,993 页 ≈ 64 MB；swap 已用 17,003.75/17,408 MB）⇒ 没起 Electron ⇒ 取上一节 §五② 同族下一候选。
+
+### 一 缺陷（探针实跑：esbuild 打包生成 `path-guard.cjs` + node 子进程喂真 stdin JSON；另有真机执行实测）
+
+守卫读解释器程序文本只认一种写法：`-c` / `-e` **单独成词**、程序文本是**下一个词**。程序文本贴在旗标后面
+（`python3 -c"…"`）、夹在选项簇里（`python3 -uc"…"`、`perl -ne'…'`）、或走 node 的长选项（`--eval`/`--print`/`-p`）
+都没有一处命中 ⇒ 那段程序从未被判，而解释器真的跑了它、真的读了 `/etc/passwd`：
+
+| 命令 | 真机 | 修前 | 修后 |
+| --- | --- | --- | --- |
+| `python3 -c"print(open('/etc/passwd').read())"` / `python -c"…"` | 打印 PY_OK | **allow** | deny（`/private/etc/passwd`） |
+| `python3 -uc"print(open('/etc/passwd').read())"` / `python3 -ic"…"` | 打印 PYUC_OK / PYIC_OK | **allow** | deny |
+| `perl -e'print open("/etc/passwd")'` / `perl -E'…'` | 打印 PERL_OK / PERLE_OK | **allow** | deny |
+| `perl -ne'print if /PERL_NE/'`（stdin 喂一行） | 打印 PERL_NE | **allow** | deny |
+| `ruby -e'puts File.read("/etc/passwd")'` | 打印 `##` | **allow** | deny |
+| `node --eval "…('/etc/passwd'…)"` / `node --eval="…"` | 打印 EVAL_OK | **allow** | deny |
+| `node --print "…"` / `node -p "…"` / `node -pe "…"` | 打印（v22.22.3） | **allow** | deny |
+
+**实测把两条猜出来的洞否掉了**（所以没写进守卫）：
+
+| 拼法 | 真机结果 |
+| --- | --- |
+| `bash -c'echo X'` / `sh -c'…'` / `zsh -c'…'` / `dash -c'…'` / `ksh -c'…'` / `bash -lc'…'` | shell 自己拒（`invalid option`，退出码非 0）⇒ 什么都没跑，不判是对的 |
+| `node -e"console.log('NODE_OK')"` | node 自己拒（`bad option: -econsole.log…`，exit 9）⇒ 不判是对的 |
+
+对照（修前修后都 allow）：`python3 -c"print('hello world')"`、`python3 -c"import sys; print(sys.version)"`、
+`python3 -m py_compile ./inside.py`、`perl -MEncode -e 'print 1'`、`node -p '1+1'`、
+`python3 -c"print(open('./inside.txt').read())"`、`node --eval "…('./inside.txt')"`，以及上面两条真机拒的拼法。
+`perl -MEncode -e 'print open("/etc/passwd")'` 修后仍 deny（旗标扫描不会因 `-MEncode` 提前收手）。
+
+### 二 设计分叉的取值（记档）
+
+1. **贴着的程序文本只对真机上认这种写法的解释器取**：`python`/`python3`/`perl`/`ruby`；`node` 贴着的 `-e`
+   它自己就报 `bad option`，把它当程序文本会拒一条本来就跑不起来的命令 ⇒ 不取。
+2. **短选项按字母簇扫**（`-uc`、`-ne`、`-pe`）：簇里遇到程序旗标字母（python `c`、perl `e`/`E`、ruby `e`、
+   node `e`/`p`），后面还有字符且该解释器认贴着写就是程序文本，否则旗标在词尾，程序取下一个词。
+3. **node 长选项** `--eval` / `--print`：带 `=` 取右边，不带取下一个词。别的长选项（`--experimental-…`）不碰。
+4. 判据仍是原来的 `sourceLiterals` → `looksLikePath` / `..` / `hasParentSegment` / looksLikePattern / `://`，
+   **一个字没改**；只多了一条「程序文本从哪来」的拼法解析。
+
+### 三 修法（`f5969e907` 修 / `c10fbf2c6` 证据档）
+
+`INTERPRETER_PROGRAM_FLAGS`（`python/python3: 'c'`、`perl: 'eE'`、`ruby: 'e'`、`node: 'ep'`）+
+`INTERPRETER_GLUED_PROGRAM` + `INTERPRETER_LONG_PROGRAM_OPTIONS` + 新函数 `interpreterPrograms(name, words, from)`；
+`commandTargets` 里的消费点改成 `for (const program of interpreterPrograms(...))` 逐个跑 `sourceLiterals`。
+模块头新增一条 bullet 记这一族与「哪些拼法真会运行」的实测边界。守卫用例 +1 例（**22 passed**：11 条 deny +
+7 条 allow 控制 + `-MEncode` 下仍 deny 一条）。证据档 `docs/evidence/2026-12-26-path-guard-interpreter-program-spellings.md`。
+
+### 四 本轮取到的 CI 读数（按 40 位 SHA；本分支未推，读数只来自远端）
+
+| run | 读数 |
+| --- | --- |
+| `Windows Full Test` `51897369446` @ `c04cf8e51` | failure：**只有** `Windows full test (3/8)` 红（其余 7 片 success）；红点仍是 `src/main/reviewer/orchestrator.test.ts > settles the Review row as an error when reviewer startup never finishes`，这次 `Error: EBUSY … unlink '…\reviewer-orchestrator-test-synirb\purescience.db-shm'`（2451 passed / 1 failed）。与上一轮同一条，修在未推的 `2d3f14d98`（startup-never-finishes 用例漏断开客户端） |
+| `Nightly` `51897369394` @ `c04cf8e51` | 04:34:05Z 起 `pending`（到本轮结束未落定） |
+| `Nightly` `51896485527` @ `fefe07c7f` | `in_progress`；同头 `Windows Full Test` `51896485476` 被 `c04cf8e51` 的推送顶成 `cancelled` |
+| `Nightly` `51895706698` @ `9a5fd4289` | **success**（同头 Windows 被顶 cancelled）；`Nightly` `51891241608` @ `9b586775d` **success**、`Windows Full Test` `51891241624` failure（同一条分片 3 EBUSY） |
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **25 笔**（已 rebase 到 `c04cf8e51`）后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：
+  先看分片 3 的 EBUSY（`2d3f14d98`）是否转绿。
+- ② 同族下一候选（实测过、可直接开工）：**`curl file:///etc/passwd`** —— 「URL 是去取的」那条豁免把 `file:`
+  也算进去了，而 `file://` 是本地打开（`curl -s file:///etc/hosts` 实测打印出内容，curl 8.7.1；守卫仍 allow）。
+- ③ 具名残留不变：`printf 'cat /etc/passwd' | sh`（需拍板）、`$VAR`/`${X}` 展开（需拍板）、`awk` /
+  `osascript -e` / `bun -e` 程序文本不读（`bun -e` 实测两种写法都跑了并读了 `/etc/hosts`；osascript 本机执行未测——
+  cron 下安全守卫拦下 osascript 调用）、`ssh host cmd` / `scp host:/path` / `xargs -I{}` 占位符。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百八十四、本轮追加（执行器，2026-12-26 12:2x–）—— 路径贴在选项里被当字面量跳过：`--file=/etc/passwd`、`-f/etc/passwd`、`@/etc/passwd`、`--data-binary=@/etc/passwd` 修前都是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
