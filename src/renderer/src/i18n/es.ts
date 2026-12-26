@@ -3694,6 +3694,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceUpdated': 'Actualizado {time}',
   'ws.marketplaceUserAdded': 'Fuente añadida por el usuario',
   'ws.marketplaceViewDetails': 'Ver detalles',
+  'ws.messageSent': 'Enviado',
   'ws.messageCompleted': 'Completado',
   'ws.messageFailed': 'Fallido',
   'ws.messages': 'Mensajes',

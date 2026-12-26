@@ -31,7 +31,7 @@
 - 唯一一条是侧栏会话行的 `line-clamp-2`（两行截断，scroll 61 / client 30）——**有意的单行/多行省略号**，与上一轮同判。
 - 中文面转录与 Files 视图 0 条：中文文案（`会话状态：空闲`、`会话与书签`、`文献库`、`复核员 · 审查出错 · 没有结论`、`随便问问` 占位提示等）没有撑破盒子。
 
-## 本轮修掉的一处（中文面发现的硬编码英文）
+## 本轮修掉的两处（中文面发现的硬编码英文）
 
 中文界面的**通知铃**无障碍名仍是英文：`src/renderer/src/components/NotificationBell.tsx:258` 写死
 ``unreadCount > 0 ? `Messages, ${unreadCount} unread` : 'Messages, no unread messages'``，
@@ -43,6 +43,24 @@
 （已换成 `button[aria-expanded][aria-controls]`），并新增两条断言钉住中英两种语言的铃标签；
 `npx vitest run src/renderer/src/components/NotificationBell.render.test.tsx src/renderer/src/i18n/languages.test.ts src/renderer/src/i18n/translation-quality.test.ts`
 → **3 files / 56 passed**。
+
+### 下一轮补修（2026-12-26 晚，真窗口复测时）
+
+上面中文面 body dump 里那句 `Sent Dec 26, 3:41 PM` 是同一类缺陷的第二处：`WorkspaceMessageItem.tsx:1233` 的
+`<MessageTimestamp label="Sent" … />` 写死英文（同一 footer 的 `terminalLabel` 早已走 `t('ws.messageCompleted')`）。修：
+
+- 新增 `ws.messageSent`（zh `已发送` / en `Sent` / de `Gesendet` / es `Enviado` / fr `Envoyé` / ja `送信済み` /
+  ko `전송됨` / ru `Отправлено` / zh-Hant `已傳送`），九语种同笔；组件改 `t('ws.messageSent')`。
+- **真窗口复测暴露出第二层**：标签换成中文后时间还是英文格式 —— `已发送 Dec 26, 10:47 PM`。
+  原因在 `i18n/index.tsx` 的 `LanguageProvider`：`setUiLocale()` / `setRelativeTimeLanguage()` 只在
+  `useEffect` 里调，副作用跑在子组件 render 之后，语言切换那一帧子组件拿到的 `getUiLocale()` 仍是 `en-US`，
+  且这个模块级变量变化不触发重新渲染（要等别的原因再渲染一次才纠正）。两行同步挪进 `useMemo`（render 期），
+  效果后读数 `已发送 12月26日 22:59`（同一次 `npx playwright test e2e/zz-sent-label-zh.spec.ts`，spec 已删；
+  切语言前同一条是 `Sent Dec 26, 10:59 PM`）。
+- 单测：`WorkspaceMessageItem.actions.test.tsx` 新增一条（zh 下 footer time 匹配 `/^已发送 \d+月\d+日/` 且不含
+  `Sent`），并给 `renderItem` 套上 `LanguageProvider`、`afterEach` 清 `localStorage` 的 `purescience-language`。
+  `npx vitest run src/renderer/src/pages/workspace/WorkspaceMessageItem.actions.test.tsx src/renderer/src/i18n/`
+  → **7 files / 79 passed**。
 
 ## 还没覆盖的（下一轮）
 

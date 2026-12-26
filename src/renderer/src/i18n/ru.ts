@@ -3625,6 +3625,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceUpdated': 'Обновлено {time}',
   'ws.marketplaceUserAdded': 'Источник, добавленный пользователем',
   'ws.marketplaceViewDetails': 'Просмотреть сведения',
+  'ws.messageSent': 'Отправлено',
   'ws.messageCompleted': 'Завершено',
   'ws.messageFailed': 'Не удалось',
   'ws.messages': 'Сообщения',

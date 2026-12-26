@@ -723,6 +723,7 @@ export const en: Record<ZhKey, string> = {
   'update.viewNotes': 'View release notes on GitHub',
   'ws.compute': 'Compute',
   'ws.computeHint': 'Run jobs on a remote SSH host, or manage hosts.',
+  'ws.messageSent': 'Sent',
   'ws.messageCompleted': 'Completed',
   'ws.messageFailed': 'Failed',
   'ws.elapsed': 'Elapsed',

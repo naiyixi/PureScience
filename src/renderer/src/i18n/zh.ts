@@ -683,6 +683,7 @@ export const zh = {
   'update.viewNotes': '在 GitHub 查看更新说明',
   'ws.compute': '计算',
   'ws.computeHint': '在远程 SSH 主机上运行任务，或管理主机。',
+  'ws.messageSent': '已发送',
   'ws.messageCompleted': '已完成',
   'ws.messageFailed': '失败',
   'ws.elapsed': '耗时',

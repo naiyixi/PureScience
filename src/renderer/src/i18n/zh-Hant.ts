@@ -3349,6 +3349,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceUpdated': '更新於 {time}',
   'ws.marketplaceUserAdded': '使用者新增的來源',
   'ws.marketplaceViewDetails': '檢視詳細資料',
+  'ws.messageSent': '已傳送',
   'ws.messageCompleted': '已完成',
   'ws.messageFailed': '失敗',
   'ws.messages': '訊息',

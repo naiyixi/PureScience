@@ -8,6 +8,7 @@ import type { JSX, PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useSessionStore, type ChatMessage, type ChatSession } from '@/stores/session-store'
+import { LanguageProvider } from '@/i18n'
 
 import type { ComposerDoc } from './composer/composer-doc'
 import { WorkspaceMessageItem } from './WorkspaceMessageItem'
@@ -83,20 +84,22 @@ const renderItem = async (
   seedLaterTurns(options.laterUserTurns ?? 0)
   await act(async () => {
     root.render(
-      <WorkspaceMessageEditStateProvider canEditMessage={options.canEditMessage ?? false}>
-        <WorkspaceMessageItem
-          message={message}
-          sessionId={SESSION_ID}
-          onPreviewArtifact={noop}
-          onPreviewUploadAttachment={noop}
-          onOpenSkillMention={noop}
-          onPreviewMentionArtifact={noop}
-          onOpenSessionMention={noop}
-          showUserActions={options.showUserActions}
-          onSendEditedMessage={options.onSendEditedMessage}
-          revisionNavigation={options.revisionNavigation}
-        />
-      </WorkspaceMessageEditStateProvider>
+      <LanguageProvider>
+        <WorkspaceMessageEditStateProvider canEditMessage={options.canEditMessage ?? false}>
+          <WorkspaceMessageItem
+            message={message}
+            sessionId={SESSION_ID}
+            onPreviewArtifact={noop}
+            onPreviewUploadAttachment={noop}
+            onOpenSkillMention={noop}
+            onPreviewMentionArtifact={noop}
+            onOpenSessionMention={noop}
+            showUserActions={options.showUserActions}
+            onSendEditedMessage={options.onSendEditedMessage}
+            revisionNavigation={options.revisionNavigation}
+          />
+        </WorkspaceMessageEditStateProvider>
+      </LanguageProvider>
     )
   })
 }
@@ -163,6 +166,7 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   document.body.innerHTML = ''
+  window.localStorage.removeItem('purescience-language')
 })
 
 describe('WorkspaceMessageItem user message actions', () => {
@@ -415,5 +419,20 @@ describe('WorkspaceMessageItem user message actions', () => {
     expect(getDialog()).toBeNull()
     // The editor stays open so the adjusted draft is not lost.
     expect(getEditor()).not.toBeNull()
+  })
+
+  it('renders the send timestamp label in the interface language', async () => {
+    // Measured 2026-12-26 in a real window: the Chinese transcript still read "Sent Dec 26, 3:41 PM"
+    // while the same footer already localized 已完成 / 耗时 / 用量. The label now comes from the dictionary.
+    window.localStorage.setItem('purescience-language', 'zh')
+    await renderItem(createMessage())
+
+    const sentTime = container.querySelector('[data-slot="user-message-footer"] time')
+    if (!sentTime) throw new Error('user message send time not found')
+    // Both the label and the date/time formatting follow the interface language: the date part used to
+    // stay English ("Dec 26, 10:47 PM") because the locale registry was synced in an effect, after the
+    // children of the language switch had already rendered.
+    expect(sentTime.textContent).toMatch(/^已发送 \d+月\d+日/)
+    expect(sentTime.textContent).not.toContain('Sent')
   })
 })

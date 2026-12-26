@@ -3622,6 +3622,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceUpdated': '{time} に更新',
   'ws.marketplaceUserAdded': 'ユーザー追加ソース',
   'ws.marketplaceViewDetails': '詳細を表示',
+  'ws.messageSent': '送信済み',
   'ws.messageCompleted': '完了',
   'ws.messageFailed': '失敗',
   'ws.messages': 'メッセージ',

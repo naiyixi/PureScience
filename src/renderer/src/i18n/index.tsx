@@ -82,9 +82,6 @@ const LanguageProvider = ({ children }: { children: ReactNode }): React.JSX.Elem
 
   useEffect(() => {
     document.documentElement.lang = LOCALE_TAG[lang]
-    // Dense relative labels ("2周" vs "2w") follow the same concrete language.
-    setRelativeTimeLanguage(lang)
-    setUiLocale(LOCALE_TAG[lang])
     // Main-process prose (a background delivery's continuation turn, which is written even when no
     // window is open) has to speak this language too, so the resolved language is reported rather than
     // the preference: 'system' means nothing to a process with no window to read it from.
@@ -94,15 +91,23 @@ const LanguageProvider = ({ children }: { children: ReactNode }): React.JSX.Elem
   }, [lang])
 
   const value = useMemo<LanguageContextValue>(
-    () => ({
-      lang,
-      preference,
-      setLang: setPreference,
-      t: (key, vars) => {
-        const text = dictionaries[lang][key] ?? dictionaries.en[key] ?? key
-        return interpolate(text, vars)
+    () => {
+      // Sync the module-level formatters while rendering, not in an effect: a child rendered in this
+      // same pass would otherwise format dates with the previous locale. Measured 2026-12-26 in a real
+      // window: after switching to 简体中文 the transcript read 「已发送 Dec 26, 10:47 PM」 and stayed that
+      // way until an unrelated re-render.
+      setRelativeTimeLanguage(lang)
+      setUiLocale(LOCALE_TAG[lang])
+      return {
+        lang,
+        preference,
+        setLang: setPreference,
+        t: (key, vars) => {
+          const text = dictionaries[lang][key] ?? dictionaries.en[key] ?? key
+          return interpolate(text, vars)
+        }
       }
-    }),
+    },
     [lang, preference]
   )
 

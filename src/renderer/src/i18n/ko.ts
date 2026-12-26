@@ -3558,6 +3558,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceUpdated': '{time}에 업데이트됨',
   'ws.marketplaceUserAdded': '사용자 추가 소스',
   'ws.marketplaceViewDetails': '세부 정보 보기',
+  'ws.messageSent': '전송됨',
   'ws.messageCompleted': '완료됨',
   'ws.messageFailed': '실패',
   'ws.messages': '메시지',
