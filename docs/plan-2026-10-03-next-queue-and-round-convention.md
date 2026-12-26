@@ -1,3 +1,63 @@
+## 四百九十三、本轮追加（执行器，2026-12-27 07:4x–08:0x）—— awk 的程序文本从没读过：`awk 'BEGIN{system("head -1 /etc/passwd")}'` / `"cmd" | getline` / `getline < "/etc/passwd"` / `print > "/tmp/x"` 修前裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮在 §四百九十二 收尾之后接着做同一族的下一候选（awk）。进轮 `origin/main` = `fa1806e84`（未变）；隔离树
+  `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：`5450811f5`（§四百九十二 docs）→ `08f4eb1ee`（本单元 fix）→ 本笔 docs = **41 笔未推**
+  （非 fast-forward，cron 下 push 仍被拦成 BLOCKED；推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档 `docs/evidence/2026-12-27-path-guard-awk-program.md` + 本档。
+- 先量了 perl `system { "cmd" }` 块形、`do` / `require`：修前就 deny（字面量判据已覆盖）⇒ 不入本单元，只作回归探针。
+
+### 一 缺陷（真机 awk version 20200816）
+
+awk 的程序是**第一个非选项操作数**，不是旗标的参数；`INTERPRETER_PROGRAM_FLAGS` 里没有 awk ⇒ 整个程序只是一个 shell 词。
+真机：`awk 'BEGIN{system("head -1 /etc/passwd")}'`、`"head -1 /etc/passwd" | getline`、`getline l < "/etc/passwd"` 都打印 `##`，
+`print "x" > "/tmp/awk-redir.txt"` 写出 2 字节，`print "hi" | "cat -n"` 打印 `1 hi`，`print "x" | "cat /etc/passwd"` 打印整份文件；
+`-v x=1` / `-F:` 放在程序前同样执行。
+
+探针（修前 `5450811f5` vs 修后 `08f4eb1ee`，20 条，日志 `/tmp/ps-exec-1227-awk-{before,after}.log`）：**8 allow→deny、6 deny→deny、6 allow→allow**。
+必拒 8 条：`system()`（含 `-v x=1` 形）、`"cmd" | getline`、`getline < "/etc/passwd"`（两种写法）、`print "x" > "/tmp/…"`、
+`print "/etc/passwd"`（保守，同 perl/ruby 口径）、`print "hi" | "cat /etc/passwd"`。仍放行 6 条：`print 1`、`-F: … file.txt`、
+`{print $0} file.txt`、`system("echo hi")`、`print "hi" | "cat -n"`、`perl -e 'system {"echo"} "hi"'`。
+
+### 二 修法（`08f4eb1ee`）
+
+`awkPrograms` 按操作数位置取程序（跳过 `-F`/`-v`/`-f`/`-E`/`-i`/`-l` 及其参数、gawk `-e`/`--source`，`--` 后第一个词，或第一个非选项词）；
+`awkCommandBodies` 抽 `system("cmd")` 与紧挨单个 `|` 的串（前置 `getline` 形与后置 `print … | "cmd"` 形），`||` 不算管道；
+程序里的引号串走既有 `sourceLiterals(program, 'awk')`。`commandTargets` 把旗标取程序与操作数取程序并成一条分支，
+程序体分别走 `awkCommandBodies` / `sourceCommandBodies`。模块头补 awk 一条并把它从具名残留里删掉。
+新增用例 `reads an awk program: its literals, system("cmd") and strings next to a pipe`（7 deny + 5 allow）。
+
+### 三 门禁（本机现取，隔离树）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **31 passed**（原 30） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1579 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异三次（`isAwk` 置假 / `system` 分支配假 / 前置管道判据置假） | 三次各 **1 failed**（还原后 31 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（docs 提交后复跑） |
+
+（途中一次：模板字符串里写了反引号与未转义 `'\n'` ⇒ 生成的 `path-guard.cjs` 语法错、测试 28 failed；已改成无反引号注释与 `'\\n'`。）
+
+### 四 CI 读数（`gh api` 本轮现取）
+
+- `fa1806e84`（origin/main 最新）：`…/runs?head_sha=fa1806e84…` `total_count: 1` —— 仅 `Mirror feed check`
+  （`schedule`、`52017817469`、success）；`Nightly` / `Windows Full Test`（push 触发）在该 SHA 上没跑。
+- 仓库最近测试运行仍是 `3d284f8b2` 那一对：Windows Full Test `51983375676` success / Nightly `51983375708` failure
+  （`build / Verify` cancelled、`steps=0`、抢不到 macOS runner，非代码红）。
+- 本分支 **41 笔未推** ⇒ `path-guard-hook.ts` 这串仍无 CI 读数。
+
+### 五 下一轮第一步
+
+- ① 用户把 `/tmp/ps-exec-1225`（41 笔）rebase/合并并推到 main 后，按 40 位 SHA 读 `Nightly` + `Windows Full Test`。
+- ② 同族下一候选（待量）：`osascript -e 'do shell script "…"'`、`bun -e '…'`、GNU sed `e` 命令（本机 BSD sed 没有，需验）。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、`osascript -e` / `bun -e`、
+  `ssh` / `scp` / `xargs`、`$cmd` 形式的 `open`、awk 运行期拼命令与 `/re/` 正则。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十二、本轮追加（执行器，2026-12-27 05:3x–07:5x）—— perl `open()` 的管道形与模式前缀没判：`open(F, "cmd |")` / `open(my $fh, "-|", "cmd")` / `open(F, "< /etc/passwd")` / ruby `open("|cmd")`（含无括号形）修前裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
