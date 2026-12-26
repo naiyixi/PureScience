@@ -1,3 +1,62 @@
+## 四百八十六、本轮追加（执行器，2026-12-26 16:4x–）—— `file:` URL 是本地打开，不是「去取的」：`curl file:///etc/passwd` 修前是裸 allow
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main == c04cf8e51`（与会话 04:34Z 那笔相同）—— **用户还没推** `/tmp/ps-exec-1225` 那批。隔离树
+  `exec/1225-release-record` 进轮时 **26 笔**、工作树干净、已在 `c04cf8e51` 上（无需 rebase）；本轮 +2 笔 ⇒ **28 笔**。
+  推送仍被 `cron_mode` 拦成 BLOCKED（本轮又试了一次）⇒ 推送归用户：`git -C /tmp/ps-exec-1225 push origin HEAD:main`。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树（139 项）⇒ **一字节没碰**；
+  本单元只动 `src/main/settings/path-guard-hook.ts` / `.test.ts` + 一份证据档 + 这份计划档。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽；A 段无 ≥3 天无人动项；C 段外部阻塞 ⇒ 取上一节 §五②
+  的同族下一候选（`curl file://` 那条，已实测、无需拍板）。
+
+### 一 缺陷（真机执行 curl 8.7.1 + 探针实跑）
+
+守卫的 URL 判据是整词带 `://` 就放过（「URL 是去取的，不是本地打开的」）—— 而 `file:` 正是那个唯一指名
+本机路径的 scheme。真机实测（输出 `##` = 本机 `/etc/passwd` 首行）：`curl -s file:///etc/passwd`、单斜线
+`file:/etc/passwd`、带主机 `file://localhost/etc/passwd`、大写 `FILE:///etc/passwd`、百分号编码
+`file:///etc/%70asswd` 与 `%2e%2e`、尾巴 `?x=1` / `#frag`、以及 `--url file:///etc/passwd` **都打印出 `##`**；
+守卫探针对这十种写法全是裸 allow（日志 `{"tool":"Bash","decision":"allow"}`，无路径）。反证两条：`curl -s file://`
+与 `file://localhost` 无路径可开（rc=3）；相对写法 `file:pg-probe-file.txt` curl 自己拒（rc=3）⇒ 都不是洞，不判。
+
+### 二 修法（`02489bd1b`）
+
+`fileUrlPath(value)`（新）：认 `file:`（大小写不敏感），`//` 后跳过主机名到下一个 `/`，单斜线写法路径紧跟
+`file:`，去掉 `?query` / `#frag`，`decodeURIComponent` 按 curl 的解法百分号解码；`commandTargets` 里改成
+`url = value.includes('://') && urlPath === null`，`urlPath` 再过一遍别的词同一套判据（`looksLikePath` /
+`..` / `hasParentSegment`）；`attachedTargets` 消费点也过 `fileUrlPath`（`--data-binary=@file:///…`、
+`-F file=@file:///…`）。模块头把「URL 一律放过」改成带 `file:` 例外并新增一条 bullet。判定标准一个字没改。
+
+### 三 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **23 passed**（原 22，+1 例：10 deny + 5 allow 对照） |
+| `vitest run src/main/settings` | 105 + 1 skipped files / **1571 passed**（3 skipped） |
+| `eslint --no-cache` 两文件 / `prettier --check` 两文件 | EXIT=0 / 全过 |
+| `typecheck:node` / `typecheck:web`（`NODE_OPTIONS=8192`） | **EXIT=0 / EXIT=0** |
+| `bash scripts/pre-push-checks.sh` | 见本轮汇报 |
+| 变异两次 | ① `fileUrlPath` 一律 `null` ⇒ 1 failed；② 删 `attachedTargets` 的 file: 分支 ⇒ 1 failed（还原后 23 passed） |
+
+### 四 本轮取到的 CI 读数（按 40 位 SHA；本分支未推，读数只来自远端）
+
+`origin/main == c04cf8e51`（`c04cf8e510cf871314d311b14e5413c1122e2f63`）：`Nightly` `51897369394` 上轮读作
+`pending`，本轮 `gh run list` 读作 **completed / success**（04:34:05Z）；`Windows Full Test` `51897369446` 仍
+failure —— 只分片 3 红，`reviewer/orchestrator.test.ts > settles the Review row as an error when reviewer
+startup never finishes` 的 `EBUSY … unlink purescience.db-shm`（修在未推的 `2d3f14d98`）。`Mirror feed check`
+`51910399514` @ 同头 success（06:39Z）。本分支未推 ⇒ 无新读数。
+
+### 五 下一轮第一步
+
+- ① 用户推 `/tmp/ps-exec-1225` **28 笔** 后按 40 位 SHA 读 `Nightly` + `Windows Full Test`：先看分片 3 的 EBUSY 是否转绿。
+- ② 同族下一候选（**未实测**，先量再动）：解释器程序文本里的 `file://` 仍在 `://` 豁免里 ——
+  `python3 -c"import urllib.request; print(urllib.request.urlopen('file:///etc/passwd').read())"` 这一族
+  是否真读得出文件，量了再决定动不动 `sourceLiterals` 那一侧的 `://` 跳过。
+- ③ 具名残留不变：`printf 'cat /etc/passwd' | sh`（需拍板）、`$VAR` / `${X}` 展开（需拍板）、
+  `awk` / `osascript -e` / `bun -e`（`bun -e` 实测读了 `/etc/hosts`；`osascript` 本机执行未测）、
+  `ssh host cmd` / `scp host:/path` / `xargs -I{}` 占位符。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百八十五、本轮追加（执行器，2026-12-26 14:3x–）—— 解释器的程序文本换个拼法就没被判：`python3 -c"…"`、`perl -e'…'`、`ruby -e'…'`、`node --eval`、`node -p` 修前全是裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
