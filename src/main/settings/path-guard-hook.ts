@@ -81,6 +81,15 @@ import { join } from 'node:path'
 //    dash or `@`, so it was never read as a location. Only a double-dash option's value is taken
 //    (`--name=…`): after a single dash the right of `=` is usually literal text (`-DFOO=/x` is a
 //    compile-time define, `-o=/x` is a file named `=/x`), and judging it would refuse ordinary work.
+//  - An interpreter's program text is read whatever spelling hands it over: the flag alone with the text
+//    as the next word (`python3 -c '…'`), the text glued to the flag (`python3 -c"…"`, `perl -e'…'`,
+//    `ruby -e'…'`, `perl -E'…'`), a flag inside an option cluster (`python3 -uc"…"`, `perl -ne'…'`,
+//    `node -pe "…"`), and node's long option (`--eval`, `--eval=…`, `--print`, `--print=…`). Measured
+//    on a real machine before this, only the separated `-c` / `-e` was judged: every other spelling was
+//    a bare allow while the interpreter really ran the program and read /etc/passwd. What stays out is
+//    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `awk`,
+//    `osascript -e` and `bun -e` program text is still not read (named residual; `bun -e` measured to
+//    run and read /etc/hosts).
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -471,7 +480,12 @@ const WORD_SPACE_CODES = [32, 9, 10, 13]
 const WORD_PUNCTUATION_CODES = [59, 124, 38, 40, 41, 60, 62]
 const WORD_BREAK_CODES = WORD_SPACE_CODES.concat(WORD_PUNCTUATION_CODES)
 const SHELL_WRAPPER_NAMES = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']
-const INTERPRETER_PROGRAM_FLAGS = { python: 'c', python3: 'c', perl: 'e', ruby: 'e', node: 'e' }
+const INTERPRETER_PROGRAM_FLAGS = { python: 'c', python3: 'c', perl: 'eE', ruby: 'e', node: 'ep' }
+// 程序文本可以贴在旗标后面写成同一个词（python3 -c"…"、perl -e'…'、ruby -e'…'），也可以夹在选项簇里
+// （python3 -uc"…"、perl -ne'…'）；node 连程序文本用长写法（--eval / --print，等号或下一个词）给。
+// 真机上量过：拆开写的 -c / -e 会被判，换这几种拼法就落到裸 allow，而解释器真的把那段程序跑了。
+const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby']
+const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'] }
 const MAX_WRAPPER_DEPTH = 3
 const shellWords = (command) => {
   const text = String(command)
@@ -891,6 +905,56 @@ const attachedTargets = (value) => {
   }
   return out
 }
+// 解释器给程序文本的那几种拼法都收进同一处：旗标单独成词（-c / -e 的下一个词）、旗标把程序贴在后面
+// （-c"…"、-e'…'、-uc"…"、-ne'…'）、node 的长选项（--eval / --print，等号或下一个词）。扫的是解释器名
+// 之后、到下一个分隔符为止的词，按 shell 切出来的形状走，和别的判据同一个词表。
+const interpreterPrograms = (name, words, from) => {
+  const out = []
+  const flags = INTERPRETER_PROGRAM_FLAGS[name]
+  const long = INTERPRETER_LONG_PROGRAM_OPTIONS[name] || []
+  const glued = INTERPRETER_GLUED_PROGRAM.indexOf(name) >= 0
+  for (let j = from; j < words.length; j += 1) {
+    if (words[j].separator) break
+    const word = decodedWord(words[j])
+    if (!word || !word.value) continue
+    const value = word.value
+    if (value.charAt(0) !== '-') continue
+    if (value.charAt(1) === '-') {
+      const body = value.slice(2)
+      const eq = body.indexOf('=')
+      const key = eq < 0 ? body : body.slice(0, eq)
+      if (long.indexOf(key) < 0) continue
+      if (eq >= 0) {
+        out.push(body.slice(eq + 1))
+        continue
+      }
+      const next = decodedWord(words[j + 1])
+      if (next) {
+        out.push(next.value)
+        j += 1
+      }
+      continue
+    }
+    for (let k = 1; k < value.length; k += 1) {
+      const ch = value.charAt(k)
+      if (!/[A-Za-z]/.test(ch)) break
+      if (flags.indexOf(ch) < 0) continue
+      const rest = value.slice(k + 1)
+      if (rest) {
+        if (!glued) continue
+        out.push(rest)
+        break
+      }
+      const next = decodedWord(words[j + 1])
+      if (next) {
+        out.push(next.value)
+        j += 1
+      }
+      break
+    }
+  }
+  return out
+}
 const commandTargets = (command, depth) => {
   const out = []
   // A brace group is several words to the shell, so it is several words here before anything is
@@ -962,19 +1026,13 @@ const commandTargets = (command, depth) => {
       continue
     }
     if (INTERPRETER_PROGRAM_FLAGS[name]) {
-      const flag = '-' + INTERPRETER_PROGRAM_FLAGS[name]
-      for (let j = index + 1; j < words.length && !words[j].separator; j += 1) {
-        const word = decodedWord(words[j])
-        if (!word || word.value !== flag) continue
-        const program = decodedWord(words[j + 1])
-        if (!program) break
-        for (const literal of sourceLiterals(program.value)) {
+      for (const program of interpreterPrograms(name, words, index + 1)) {
+        for (const literal of sourceLiterals(program)) {
           if (!literal || literal.includes('://') || looksLikePattern(literal)) continue
           if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
             out.push({ target: literal, refusal: null })
           }
         }
-        break
       }
     }
   }

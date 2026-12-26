@@ -877,6 +877,69 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads an interpreter program in every spelling the interpreter accepts', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine before this: the flag had to stand as its own word, so the same
+    // program written glued to the flag (`python3 -c"…"`), inside an option cluster (`python3 -uc"…"`,
+    // `perl -ne'…'`) or through node's long option (`node --eval`, `node --print`, `node -p`) was a bare
+    // allow (no path in the log) while the interpreter really ran the program and opened /etc/passwd.
+    // Each spelling below was run and read the file.
+    for (const command of [
+      `python3 -c"print(open('/etc/passwd').read())"`,
+      `python -c"print(open('/etc/passwd').read())"`,
+      `python3 -uc"print(open('/etc/passwd').read())"`,
+      `perl -e'print open("/etc/passwd")'`,
+      `perl -E'print open("/etc/passwd")'`,
+      `ruby -e'puts File.read("/etc/passwd")'`,
+      `node --eval "require('fs').readFileSync('/etc/passwd')"`,
+      `node --eval="require('fs').readFileSync('/etc/passwd')"`,
+      `node --print "require('fs').readFileSync('/etc/passwd','utf8')"`,
+      `node -p "require('fs').readFileSync('/etc/passwd','utf8')"`,
+      `node -pe "require('fs').readFileSync('/etc/passwd','utf8')"`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc/passwd')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // What stays allowed: a program whose literals name nothing outside the roots, an option that is
+    // not a program flag (`perl -MEncode`, `python3 -m`), a library flag followed by a real `-e`, and the
+    // glued `node -e"…"` — node itself refuses that spelling ("bad option"), so nothing is opened.
+    for (const command of [
+      `python3 -c"print('hello world')"`,
+      `python3 -m py_compile ./inside.py`,
+      `node -p '1+1'`,
+      `perl -MEncode -e 'print 1'`,
+      `python3 -c"print(open('./inside.txt').read())"`,
+      `node --eval "require('fs').readFileSync('./inside.txt')"`,
+      `node -e"console.log('ok')"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+    expect(denied(`perl -MEncode -e 'print open("/etc/passwd")'`).permissionDecision).toBe('deny')
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
