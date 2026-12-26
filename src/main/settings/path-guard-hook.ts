@@ -53,7 +53,12 @@ import { join } from 'node:path'
 //    (`file:///etc/%70asswd`, `%2e%2e`, `%2F`) and a trailing `?x=1` or `#frag` (curl 8.7.1 opens the
 //    file in every one of those spellings). The path is taken out of the URL, percent-decoded the way
 //    curl decodes it, and judged by the same rules as any other word; a `file:` URL that lands inside
-//    the roots (a local git remote, say) is still allowed.
+//    the roots (a local git remote, say) is still allowed. The same exception holds inside interpreter
+//    program text: measured on a real machine, `python3 -c"…urlopen('file:///etc/passwd')…"` and
+//    `node -e "…readFileSync(new URL('file:///etc/passwd'))…"` read the file while the guard wrote a
+//    bare allow — the literal was skipped because it carried `://`. urllib opens the one-slash,
+//    host, upper-case, percent-encoded and `#frag` spellings too (its `?x=1` spelling looks for a file
+//    named `/etc/passwd?x=1`); node opens the URL-object forms but not a bare string.
 //  - Words are split the way the shell splits them, and a nested command line is judged again. Quoted
 //    text is one word whatever spaces it holds (`echo 'see /etc/passwd'` was refused, while
 //    `cat '/etc/pa ssword'` names a real location), and the argument of a shell wrapper — `bash -c`,
@@ -1068,7 +1073,21 @@ const commandTargets = (command, depth) => {
     if (INTERPRETER_PROGRAM_FLAGS[name]) {
       for (const program of interpreterPrograms(name, words, index + 1)) {
         for (const literal of sourceLiterals(program)) {
-          if (!literal || literal.includes('://') || looksLikePattern(literal)) continue
+          if (!literal || looksLikePattern(literal)) continue
+          // The same file: exception as a shell word: python's urllib and node's URL both open a
+          // file: address, so the path it names is judged and no other scheme is.
+          const literalUrlPath = fileUrlPath(literal)
+          if (literalUrlPath) {
+            if (
+              looksLikePath(literalUrlPath) ||
+              literalUrlPath.startsWith('..') ||
+              hasParentSegment(literalUrlPath)
+            ) {
+              out.push({ target: literalUrlPath, refusal: null })
+            }
+            continue
+          }
+          if (literal.includes('://')) continue
           if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
             out.push({ target: literal, refusal: null })
           }

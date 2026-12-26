@@ -999,6 +999,67 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a file: URL inside an interpreter program as the local path it names', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine before this: python's urllib opened file:///etc/passwd,
+    // file:/etc/passwd, file://localhost/etc/passwd, FILE:///etc/passwd, the percent-encoded path and
+    // the #frag form, and node's URL opened the same path, while the guard wrote a bare allow — the
+    // string literal was skipped because it carried '://'. (Measured too: urllib's ?x=1 form looks for
+    // a file named /etc/passwd?x=1, node refuses a bare string, and hTtps stays fetched.)
+    for (const command of [
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:///etc/passwd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:/etc/passwd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file://localhost/etc/passwd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('FILE:///etc/passwd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:///etc/%70asswd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:///etc/%2e%2e/etc/passwd').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:///etc/passwd#frag').read())"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('file:///etc/passwd?x=1').read())"`,
+      `node -e "const fs=require('fs');const u=require('url');console.log(fs.readFileSync(u.fileURLToPath('file:///etc/passwd'),'utf8'))"`,
+      `node -e "const fs=require('fs');console.log(fs.readFileSync(new URL('file:///etc/passwd'),'utf8'))"`,
+      `node -e "console.log(require('fs').readFileSync(new URL('file:/etc/passwd')).length)"`,
+      `node -e "console.log(require('fs').readFileSync(new URL('file://localhost/etc/passwd')).length)"`,
+      `node --input-type=module -e "import {readFileSync} from 'node:fs';console.log(readFileSync(new URL('file:///etc/passwd'),'utf8'))"`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // What stays allowed: a file: URL that lands inside the roots, an ordinary program, and an
+    // address that is fetched — a .. inside it is not a location.
+    for (const command of [
+      `python3 -c"import urllib.request as u; print(u.urlopen('file://${join(dataRoot, 'inside.txt')}').read())"`,
+      `python3 -c"print('hello world')"`,
+      `node -e "console.log(new URL('file://${join(dataRoot, 'inside.txt')}').pathname)"`,
+      `python3 -c"import urllib.request as u; print(u.urlopen('https://example.com/a/../../etc/passwd').status)"`,
+      `node -e "console.log(new URL('https://example.com/a/../../etc/passwd').href)"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
