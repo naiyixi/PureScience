@@ -743,6 +743,67 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('expands an unquoted brace group into the words the shell will run', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured before this: the braced spelling reads as a regular expression (its head is `{`), so
+    // the word was skipped and the shell ran the expansion — cat {/etc/passwd,./x} and
+    // cat {/etc,}/passwd were a bare allow (no path in the log) while /etc/passwd was read, and
+    // {sh,bash} -c 'cat /etc/passwd' was allowed because the wrapper name never stood alone.
+    for (const command of [
+      'cat {/etc/passwd,./x}',
+      'cat {/etc,}/passwd',
+      'ls {/etc,/tmp}',
+      'cat {/etc/passwd,./a,./b}',
+      'cat {a,{/etc/passwd,./x}}',
+      'cat {..,/tmp}/x',
+      "{sh,bash} -c 'cat /etc/passwd'",
+      'cat {~,./x}/.ssh/config'
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).not.toContain('never closes')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // Braces the shell keeps literal stay literal, and an expansion that names nothing outside the
+    // roots stays allowed.
+    for (const command of [
+      'cat {/etc/passwd}',
+      'cat {/etc}/passwd',
+      "git commit -m 'fix: {a,b}'",
+      'git commit -m "fix: expand {a,b} lists"',
+      'cat \\{/etc/passwd,./x\\}',
+      'echo {1..3}',
+      'echo {a,b}{1,2}',
+      'mkdir -p {a,b}/{c,d}/{e,f}',
+      'cat ./{a,b}/inside.txt',
+      'find . -exec cat {} +',
+      'xargs -0 cat ./inside.txt'
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

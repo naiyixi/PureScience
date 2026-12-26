@@ -55,9 +55,23 @@ import { join } from 'node:path'
 //    `cat "$(echo /etc/passwd)"`, `cat "$(cat /etc/passwd)"` and the backtick spelling were written
 //    into the decision log as a bare `allow` (no path in the entry) while the shell read /etc/passwd:
 //    the quoted word kept the inner text in one piece, so no word was ever judged. `$((…))` arithmetic
-//    is not a command and is skipped. Named residuals: `xargs`, `find -exec`, `sudo`, `ssh host cmd`,
+//    is not a command and is skipped. Named residuals: `sudo`, `ssh host cmd`,
 //    `$VAR` / `${X}` expansion (expanding it would mean trusting the hook process's environment for
-//    what the shell will actually see) and program text the interpreter builds at run time.
+//    what the shell will actually see), and program text the interpreter builds at run time.
+//  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
+//    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
+//    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
+//    path in the entry) while the shell read /etc/passwd — the braced spelling reads as a regular
+//    expression (the head test accepts `{`), so the word was skipped and a wrapper name inside it
+//    never stood on its own. The word is expanded into the words the shell will run before anything
+//    is judged. Kept as written: braces inside quotes, a brace right after `$`, an escaped `\{`, the
+//    `{a..z}` sequence form, and a word whose expansion needs more than BRACE_WORD_LIMIT words.
+//  - `xargs` and `find -exec` needed no rule of their own: measured on a real machine,
+//    `xargs cat /etc/passwd`, `xargs -0 cat /etc/passwd`, `find . -exec cat /etc/passwd \;` and
+//    `find . -exec sh -c 'cat /etc/passwd' \;` are refused by the words themselves, because the
+//    words after them are judged like any other. What stays open is a path the `xargs` / `-exec`
+//    placeholder assembles at run time: the text it substitutes comes from stdin or from find's own
+//    walk and never appears in the command line.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -434,8 +448,10 @@ const decodeShellWord = (raw) => {
 // wrappers, and "eval …". Measured before this, those three were refused only because the quote split
 // the word and the leftover half was an unclosed quote starting with a slash — so a quote-aware
 // splitter alone would have allowed them. Which names count as a wrapper is deliberately a short list
-// of POSIX shells (sh/bash/zsh/dash/ksh/fish, a single-dash flag carrying c) plus eval; "xargs",
-// "find -exec", "sudo", "ssh host cmd" and "$(…)" are named residuals, not guessed at.
+// of POSIX shells (sh/bash/zsh/dash/ksh/fish, a single-dash flag carrying c) plus eval; "sudo" and
+// "ssh host cmd" are named residuals, not guessed at. "xargs" and "find -exec" need no rule here:
+// the words after them are judged like any other word, and only a placeholder they fill at run
+// time stays open. Command substitutions are judged where the word is scanned (commandSubstitutions).
 //
 // An interpreter's program text ("python -c", "node -e", "perl -e", "ruby -e") is not a command line,
 // but the string literals in it are what the program opens, so those literals are judged as paths:
@@ -514,6 +530,147 @@ const shellWords = (command) => {
     items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated })
   }
   return items
+}
+// Brace expansion is the shell's own step on a word, before any command runs: an unquoted
+// {a,b} becomes two words. Measured on this machine, a printf with a one-per-line format printed
+// /etc/passwd and ./x from the word {/etc/passwd,./x}, while the guard read that braced spelling as
+// a regular expression (its head test accepts a brace) and wrote a bare allow entry for
+// cat {/etc/passwd,./x}, cat {/etc,}/passwd, ls {/etc,/tmp} and cat {..,/tmp}/x — the shell read
+// /etc/passwd each time. {sh,bash} -c 'cat /etc/passwd' was allowed for the same reason: the
+// wrapper name never stood as its own word, so the wrapper rule never saw it. The word is expanded
+// here, before anything is judged, so what is judged is the words the shell will actually run.
+// Not expanded: braces inside quotes (the shell keeps them literal), a brace right after a dollar
+// sign (parameter expansion), an escaped opening brace, and the {a..z} sequence form. A word whose
+// expansion needs more than BRACE_WORD_LIMIT words is only partly expanded — named residual.
+const BRACE_WORD_LIMIT = 256
+// Index just past a quoted stretch starting at 'from': an opening quote (39 or 34), or the ANSI-C
+// $'…' form when 'from' points at the dollar. text.length when the quote never closes.
+const quotedEnd = (text, from) => {
+  const quote = text.charCodeAt(from)
+  const ansi = quote === 36
+  const closer = ansi ? 39 : quote
+  let i = ansi ? from + 2 : from + 1
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (c === 92 && (quote === 34 || ansi)) {
+      i += 2
+      continue
+    }
+    if (c === closer) return i + 1
+    i += 1
+  }
+  return text.length
+}
+// The group that starts at 'from' (a brace outside quotes): its alternatives when it holds a comma
+// at its own depth — outside quotes, outside nested braces and outside a dollar-brace expansion —
+// or null when it does not (the shell leaves those braces literal, and a nested group may still
+// expand inside them).
+const braceGroupAt = (text, from) => {
+  let depth = 0
+  const commas = []
+  let i = from
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (c === 92) {
+      i += 2
+      continue
+    }
+    if (c === 39 || c === 34) {
+      i = quotedEnd(text, i)
+      continue
+    }
+    if (c === 36 && text.charCodeAt(i + 1) === 39) {
+      i = quotedEnd(text, i)
+      continue
+    }
+    if (c === 36 && text.charCodeAt(i + 1) === 123) {
+      let inner = 0
+      let j = i + 1
+      while (j < text.length) {
+        const d = text.charCodeAt(j)
+        if (d === 123) inner += 1
+        else if (d === 125) {
+          inner -= 1
+          if (inner === 0) {
+            j += 1
+            break
+          }
+        }
+        j += 1
+      }
+      i = j
+      continue
+    }
+    if (c === 123) {
+      depth += 1
+      i += 1
+      continue
+    }
+    if (c === 125) {
+      depth -= 1
+      if (depth === 0) {
+        if (commas.length === 0) return null
+        const parts = []
+        let prev = from + 1
+        for (const at of commas) {
+          parts.push(text.slice(prev, at))
+          prev = at + 1
+        }
+        parts.push(text.slice(prev, i))
+        return { end: i + 1, parts }
+      }
+      i += 1
+      continue
+    }
+    if (c === 44 && depth === 1) commas.push(i)
+    i += 1
+  }
+  return null
+}
+const braceVariants = (raw) => {
+  const text = String(raw)
+  let left = BRACE_WORD_LIMIT
+  let truncated = false
+  const expand = (s) => {
+    let i = 0
+    while (i < s.length) {
+      const c = s.charCodeAt(i)
+      if (c === 92) {
+        i += 2
+        continue
+      }
+      if (c === 39 || c === 34) {
+        i = quotedEnd(s, i)
+        continue
+      }
+      if (c === 36 && s.charCodeAt(i + 1) === 39) {
+        i = quotedEnd(s, i)
+        continue
+      }
+      if (c === 123 && s.charCodeAt(i - 1) !== 36) {
+        const group = braceGroupAt(s, i)
+        if (group) {
+          const out = []
+          for (const part of group.parts) {
+            const joined = s.slice(0, i) + part + s.slice(group.end)
+            for (const variant of expand(joined)) {
+              if (left <= 0) {
+                truncated = true
+                return out
+              }
+              left -= 1
+              out.push(variant)
+            }
+          }
+          return out
+        }
+      }
+      i += 1
+    }
+    return [s]
+  }
+  const variants = expand(text)
+  return { variants, truncated }
 }
 const decodedWord = (item) => {
   if (!item || item.separator || item.raw === undefined) return null
@@ -702,7 +859,21 @@ const commandSubstitutions = (raw) => {
 }
 const commandTargets = (command, depth) => {
   const out = []
-  const words = shellWords(command)
+  // A brace group is several words to the shell, so it is several words here before anything is
+  // judged: the wrapper name and the path each stand on their own (see braceVariants).
+  const words = []
+  for (const item of shellWords(command)) {
+    if (item.separator) {
+      words.push(item)
+      continue
+    }
+    const spread = braceVariants(item.raw).variants
+    if (spread.length <= 1) {
+      words.push(item)
+      continue
+    }
+    for (const raw of spread) words.push({ raw, unterminated: item.unterminated })
+  }
   const level = typeof depth === 'number' ? depth : 0
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
