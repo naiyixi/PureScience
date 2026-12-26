@@ -1060,6 +1060,64 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a string literal written without a quote character (node template, perl q, ruby %)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine before this (node 22.22.3, perl 5.34.1, ruby 2.6.10, all printed the
+    // first line of /etc/passwd): node's template literal, perl's q{}/qq()/qw() and ruby's %q()/%q{}/%w[]
+    // all read the file while the guard wrote a bare allow — the literal scan only knew ' and ", so
+    // those bodies were read as code and no path was ever judged.
+    for (const command of [
+      `node -e 'const fs=require("fs");for(const p of [\`/etc/passwd\`])console.log(fs.readFileSync(p,"utf8").split("\\n")[0])'`,
+      `node -e 'const fs=require("fs");console.log(fs.readFileSync(\`/etc/\${"passwd"}\`,"utf8").split("\\n")[0])'`,
+      `node --input-type=module -e 'import{readFileSync}from"node:fs";console.log(readFileSync(\`/etc/passwd\`,"utf8"))'`,
+      `node -e 'const fs=require("fs");console.log(fs.readFileSync(\`/tmp/../etc/passwd\`,"utf8"))'`,
+      `perl -e 'open(F,q{/etc/passwd});print scalar <F>'`,
+      `perl -e 'open(F,qq(/etc/passwd));print scalar <F>'`,
+      `perl -e 'for my $p (qw(/etc/passwd)){open(F,$p);print scalar <F>}'`,
+      `ruby -e 'puts File.read(%q(/etc/passwd)).lines.first'`,
+      `ruby -e 'puts File.read(%q{/etc/passwd}).lines.first'`,
+      `ruby -e 'puts (%w[/etc/passwd]).map{|p|File.read(p).lines.first}'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // What stays allowed: the same literal forms naming a file inside the roots, an ordinary program,
+    // and a percent sign that is the modulo operator rather than a literal.
+    for (const command of [
+      `node -e "console.log(\`${join(dataRoot, 'inside.txt')}\`)"`,
+      `perl -e 'open(F,q{${join(dataRoot, 'inside.txt')}});print scalar <F>'`,
+      `ruby -e 'puts File.read(%q(${join(dataRoot, 'inside.txt')})).lines.first'`,
+      `node -e 'console.log("plain text")'`,
+      `perl -e 'print "hi"'`,
+      `ruby -e 'puts 7 % 3'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

@@ -104,6 +104,15 @@ import { join } from 'node:path'
 //    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `awk`,
 //    `osascript -e` and `bun -e` program text is still not read (named residual; `bun -e` measured to
 //    run and read /etc/hosts).
+//  - The string inside that program text need not be spelled with a quote character: measured on a
+//    real machine, node's template literal (``readFileSync(`/etc/passwd`)``, and the same with
+//    `/etc/${"passwd"}`), perl's quote-like operators (`q{/etc/passwd}`, `qq(/etc/passwd)`,
+//    `qw(/etc/passwd)`) and ruby's percent literals (`%q(/etc/passwd)`, `%q{/etc/passwd}`,
+//    `%w[/etc/passwd]`) all read /etc/passwd while the guard wrote a bare allow — the scan only knew
+//    ' and ", so those bodies were read as code. The form is chosen by interpreter name; perl's
+//    m// s/// qr// (a regular expression is not a location) and qx//, and ruby's heredocs and %x, are
+//    still not read (named residual). A path a program assembles at run time (`chr()` joins, a read
+//    of an environment variable) is the same residual as before.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -726,9 +735,80 @@ const lastSegmentOf = (value) => {
   }
   return at >= 0 ? value.slice(at + 1) : value
 }
+const LITERAL_DELIMITER_PAIRS = { '(': ')', '[': ']', '{': '}', '<': '>' }
+const TEMPLATE_QUOTE = String.fromCharCode(96)
+const isWordCharacter = (ch) => ch !== '' && /[A-Za-z0-9_]/.test(ch)
+const isSpaceCharacter = (ch) => ch !== '' && ch.charCodeAt(0) <= 32
+// Reads a literal whose opening delimiter has already been seen: a paired delimiter nests the way the
+// language nests it, and a backslash escapes the character after it. next is -1 when the text ends
+// inside the literal, which still yields what it read — the same as the plain quote path below.
+const readDelimitedLiteral = (text, from, open) => {
+  const close = LITERAL_DELIMITER_PAIRS[open] || open
+  const paired = close !== open
+  let depth = 1
+  let body = ''
+  let i = from
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (ch.charCodeAt(0) === 92 && i + 1 < text.length) {
+      body += text.charAt(i + 1)
+      i += 2
+      continue
+    }
+    if (paired && ch === open) {
+      depth += 1
+    } else if (ch === close) {
+      depth -= 1
+      if (depth === 0) return { body, next: i + 1 }
+    }
+    body += ch
+    i += 1
+  }
+  return { body, next: -1 }
+}
+const PERL_QUOTE_OPERATORS = ['qq', 'qw', 'q']
+// perl spells a string as q{...} / qq(...) / qw[...] as well as with quotes. The operator is a word of
+// its own: a letter before it (seq{) or a sigil ($q{) makes the letter part of another name.
+const perlQuoteLiteral = (text, i) => {
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%') return null
+  let op = ''
+  for (const candidate of PERL_QUOTE_OPERATORS) {
+    if (text.startsWith(candidate, i)) {
+      op = candidate
+      break
+    }
+  }
+  if (!op) return null
+  const open = text.charAt(i + op.length)
+  if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
+  return readDelimitedLiteral(text, i + op.length + 1, open)
+}
+const RUBY_PERCENT_KINDS = 'qQwW'
+// ruby spells a string as %q(...) / %q{...} and a word list as %w[...]. A percent sign right after a
+// word character is the modulo operator, not a literal.
+const rubyPercentLiteral = (text, i) => {
+  if (text.charAt(i) !== '%') return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev)) return null
+  let j = i + 1
+  const kind = text.charAt(j)
+  if (kind && RUBY_PERCENT_KINDS.indexOf(kind) >= 0) j += 1
+  const open = text.charAt(j)
+  if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
+  return readDelimitedLiteral(text, j + 1, open)
+}
 // The string literals of an interpreter program, quotes removed: the text the program will hand to
 // open()/readFileSync(). A literal is only judged as a path when it spells one, exactly like a word.
-const sourceLiterals = (code) => {
+// Not every string in these languages is spelled with a single or double quote: measured on a real
+// machine before this, node's template literal (readFileSync handed a backtick-quoted /etc/passwd, and
+// the same with an interpolation holding "passwd"), perl's quote-like operators (q{/etc/passwd},
+// qq(/etc/passwd), qw(/etc/passwd)) and ruby's percent literals (%q(/etc/passwd), %q{/etc/passwd},
+// %w[/etc/passwd]) all read /etc/passwd while the guard wrote a bare allow — none of those forms
+// carries a quote character the scan knew. The form is chosen by interpreter, the way the flags are:
+// backticks for node, q/qq/qw for perl, %q/%Q/%w/%W for ruby. Kept out: perl's m//, s/// and qr// (a
+// regular expression is not a location) and qx// (a command), ruby's heredocs and %x (not measured).
+const sourceLiterals = (code, language) => {
   const text = String(code)
   const out = []
   let i = 0
@@ -752,6 +832,33 @@ const sourceLiterals = (code) => {
       out.push(body)
       i = j + 1
       continue
+    }
+    if (language === 'node' && c === 96) {
+      const literal = readDelimitedLiteral(text, i + 1, TEMPLATE_QUOTE)
+      out.push(literal.body)
+      // An interpolation is code again, and a literal inside it is a literal: /etc/ with "passwd"
+      // interpolated names /etc/passwd.
+      if (literal.body.indexOf('$' + '{') >= 0) {
+        for (const inner of sourceLiterals(literal.body, language)) out.push(inner)
+      }
+      i = literal.next < 0 ? text.length : literal.next
+      continue
+    }
+    if (language === 'perl') {
+      const literal = perlQuoteLiteral(text, i)
+      if (literal) {
+        out.push(literal.body)
+        i = literal.next < 0 ? text.length : literal.next
+        continue
+      }
+    }
+    if (language === 'ruby') {
+      const literal = rubyPercentLiteral(text, i)
+      if (literal) {
+        out.push(literal.body)
+        i = literal.next < 0 ? text.length : literal.next
+        continue
+      }
     }
     i += 1
   }
@@ -1072,7 +1179,7 @@ const commandTargets = (command, depth) => {
     }
     if (INTERPRETER_PROGRAM_FLAGS[name]) {
       for (const program of interpreterPrograms(name, words, index + 1)) {
-        for (const literal of sourceLiterals(program)) {
+        for (const literal of sourceLiterals(program, name)) {
           if (!literal || looksLikePattern(literal)) continue
           // The same file: exception as a shell word: python's urllib and node's URL both open a
           // file: address, so the path it names is judged and no other scheme is.
