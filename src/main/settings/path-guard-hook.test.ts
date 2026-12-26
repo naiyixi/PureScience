@@ -1118,6 +1118,56 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges a command an interpreter runs from its program text (perl qx / backticks, ruby %x / backticks)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine before this (perl 5.34.1, ruby 2.6.10, all printed the first line of
+    // /etc/passwd): perl qx{...} / backticks and ruby %x(...) / backticks run a shell command from
+    // inside the program text, and the guard wrote a bare allow — only string literals were read.
+    for (const command of [
+      `perl -e 'print qx{head -1 /etc/passwd}'`,
+      `perl -e 'print \`head -1 /etc/passwd\`'`,
+      `ruby -e 'puts %x(head -1 /etc/passwd)'`,
+      `ruby -e 'puts \`head -1 /etc/passwd\`'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // What stays allowed: the same command operators naming a file inside the roots, a command with no
+    // path at all, and a quoted string whose text merely spells qx / %x (not a command).
+    for (const command of [
+      `perl -e 'print qx{head -1 ${join(dataRoot, 'inside.txt')}}'`,
+      `perl -e 'print qx{echo hi}'`,
+      `ruby -e 'puts %x(echo hi)'`,
+      `perl -e 'print "qx{echo hi}"'`,
+      `ruby -e 'puts "%x(echo hi)"'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

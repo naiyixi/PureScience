@@ -110,9 +110,15 @@ import { join } from 'node:path'
 //    `qw(/etc/passwd)`) and ruby's percent literals (`%q(/etc/passwd)`, `%q{/etc/passwd}`,
 //    `%w[/etc/passwd]`) all read /etc/passwd while the guard wrote a bare allow — the scan only knew
 //    ' and ", so those bodies were read as code. The form is chosen by interpreter name; perl's
-//    m// s/// qr// (a regular expression is not a location) and qx//, and ruby's heredocs and %x, are
-//    still not read (named residual). A path a program assembles at run time (`chr()` joins, a read
-//    of an environment variable) is the same residual as before.
+//    m// s/// qr// (a regular expression is not a location) and ruby's heredocs are still not read
+//    (named residual). A path a program assembles at run time (`chr()` joins, a read of an
+//    environment variable) is the same residual as before.
+//  - A command the interpreter itself runs from that program text is judged as a command line: measured
+//    on a real machine, `perl -e 'print qx{head -1 /etc/passwd}'`, perl backticks,
+//    `ruby -e 'puts %x(head -1 /etc/passwd)'` and ruby backticks all printed the file while the guard
+//    wrote a bare allow. perl's qx{...} / backticks and ruby's %x(...) / backticks are read and handed
+//    to the same command judgement as `sh -c`; perl `readpipe(...)` and ruby heredocs stay out (named
+//    residual). Quoted strings are skipped, so text that merely spells qx is not a command.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -864,6 +870,78 @@ const sourceLiterals = (code, language) => {
   }
   return out
 }
+// A command the interpreter runs from inside its program text: perl's qx{...} and backticks, ruby's
+// %x(...) and backticks. Measured on a real machine: perl qx{head -1 /etc/passwd}, perl backticks,
+// ruby %x(head -1 /etc/passwd) and ruby backticks all print the file while the guard wrote a bare
+// allow — the scan only looked for string literals. The body is a shell command, not a location, so
+// the consumer judges it as a command line (commandTargets, the same as sh -c). Quoted strings are
+// skipped so text that merely spells qx is not read as a command; perl readpipe(...) and ruby
+// heredocs stay out (named residual).
+const perlCommandOperator = (text, i) => {
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%') return null
+  if (!text.startsWith('qx', i)) return null
+  const open = text.charAt(i + 2)
+  if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
+  return readDelimitedLiteral(text, i + 3, open)
+}
+const rubyCommandLiteral = (text, i) => {
+  if (text.charAt(i) !== '%') return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev)) return null
+  const kind = text.charAt(i + 1)
+  if (kind !== 'x' && kind !== 'X') return null
+  const open = text.charAt(i + 2)
+  if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
+  return readDelimitedLiteral(text, i + 3, open)
+}
+const sourceCommandBodies = (code, language) => {
+  const text = String(code)
+  const out = []
+  let i = 0
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (c === 39 || c === 34) {
+      const quoted = readDelimitedLiteral(text, i + 1, text.charAt(i))
+      i = quoted.next < 0 ? text.length : quoted.next
+      continue
+    }
+    if (c === 96 && (language === 'perl' || language === 'ruby')) {
+      const body = readDelimitedLiteral(text, i + 1, TEMPLATE_QUOTE)
+      out.push(body.body)
+      i = body.next < 0 ? text.length : body.next
+      continue
+    }
+    if (language === 'perl') {
+      const quoted = perlQuoteLiteral(text, i)
+      if (quoted) {
+        i = quoted.next < 0 ? text.length : quoted.next
+        continue
+      }
+      const command = perlCommandOperator(text, i)
+      if (command) {
+        out.push(command.body)
+        i = command.next < 0 ? text.length : command.next
+        continue
+      }
+    }
+    if (language === 'ruby') {
+      const percent = rubyPercentLiteral(text, i)
+      if (percent) {
+        i = percent.next < 0 ? text.length : percent.next
+        continue
+      }
+      const command = rubyCommandLiteral(text, i)
+      if (command) {
+        out.push(command.body)
+        i = command.next < 0 ? text.length : command.next
+        continue
+      }
+    }
+    i += 1
+  }
+  return out
+}
 // A command substitution is another command line: the shell expands $(…) and backticks both unquoted
 // and inside double quotes (single quotes keep them literal), so the text inside is judged again at
 // the same depth limit. Measured on a real machine before this, cat "$(echo /etc/passwd)",
@@ -1198,6 +1276,10 @@ const commandTargets = (command, depth) => {
           if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
             out.push({ target: literal, refusal: null })
           }
+        }
+        for (const body of sourceCommandBodies(program, name)) {
+          if (!body || level >= MAX_WRAPPER_DEPTH) continue
+          for (const entry of commandTargets(body, level + 1)) out.push(entry)
         }
       }
     }
