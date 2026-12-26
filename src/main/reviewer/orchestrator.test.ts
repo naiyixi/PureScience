@@ -360,6 +360,10 @@ describe('reviewer orchestrator', () => {
 
     expect(review.lifecycle).toBe('error')
     expect(review.errorMessage).toContain('reviewer startup timed out')
+
+    // Disconnect before afterEach removes temporaryRoot: on Windows a live SQLite client keeps
+    // `purescience.db-shm` mapped and `rm(..., { force })` fails with EBUSY (Windows Full Test, shard 3/8).
+    await client.$disconnect()
   })
 
   it('fails closed when the reviewer stops without submitting findings', async () => {
