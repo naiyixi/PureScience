@@ -689,6 +689,60 @@ describe('agent path guard hook', () => {
     expect(bash(`node -e "console.log('ok')"`).stdout).toBe('')
   })
 
+  it('judges a command substitution as another command line, quoted or not', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured before this: a substitution inside double quotes (or backticks) was a bare allow — the
+    // quoted word kept the inner command line in one piece, so no word was ever judged, while the shell
+    // ran it. Each of these is now refused by the location its inner command line names.
+    for (const command of [
+      'cat "$(echo /etc/passwd)"',
+      'cat "$(cat /etc/passwd)"',
+      'echo "$(ls /etc)"',
+      'cat "`echo /etc/passwd`"',
+      'cat "$(echo "$(cat /etc/passwd)")"'
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+      expect(refused.permissionDecisionReason).not.toContain('never closes')
+    }
+    expect(await decisions(configDir)).toContainEqual({
+      tool: 'Bash',
+      target: '/etc/passwd',
+      resolved: expect.any(String),
+      decision: 'deny'
+    })
+
+    // Single quotes keep the text literal, arithmetic is not a command, and a substitution that names
+    // nothing outside the roots stays allowed.
+    for (const command of [
+      "cat '$(echo /etc/passwd)'",
+      "git commit -m 'fix: $(printf ok)'",
+      'echo $((1+2))',
+      'echo "$(date)"',
+      'git commit -m "fix: run $(basename ./x)"',
+      'cat "$(echo ./inside.txt)"',
+      'cat "`echo ./inside.txt`"'
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

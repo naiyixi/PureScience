@@ -49,9 +49,15 @@ import { join } from 'node:path'
 //    text is one word whatever spaces it holds (`echo 'see /etc/passwd'` was refused, while
 //    `cat '/etc/pa ssword'` names a real location), and the argument of a shell wrapper — `bash -c`,
 //    `sh -c`, `-lc`, `eval`, nested — or of an interpreter program (`python -c`, `node -e`) is judged
-//    by the same rules, because that text is another command line or the literals it opens. Named
-//    residuals: `xargs`, `find -exec`, `sudo`, `ssh host cmd`, `$(…)` arguments and program text the
-//    interpreter builds at run time are not read.
+//    by the same rules, because that text is another command line or the literals it opens.
+//  - A command substitution is another command line and is judged as one, unquoted and inside double
+//    quotes alike — single quotes keep it literal, as the shell does. Measured on a real machine:
+//    `cat "$(echo /etc/passwd)"`, `cat "$(cat /etc/passwd)"` and the backtick spelling were written
+//    into the decision log as a bare `allow` (no path in the entry) while the shell read /etc/passwd:
+//    the quoted word kept the inner text in one piece, so no word was ever judged. `$((…))` arithmetic
+//    is not a command and is skipped. Named residuals: `xargs`, `find -exec`, `sudo`, `ssh host cmd`,
+//    `$VAR` / `${X}` expansion (expanding it would mean trusting the hook process's environment for
+//    what the shell will actually see) and program text the interpreter builds at run time.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -557,6 +563,143 @@ const sourceLiterals = (code) => {
   }
   return out
 }
+// A command substitution is another command line: the shell expands $(…) and backticks both unquoted
+// and inside double quotes (single quotes keep them literal), so the text inside is judged again at
+// the same depth limit. Measured on a real machine before this, cat "$(echo /etc/passwd)",
+// cat "$(cat /etc/passwd)" and the backtick spelling were a bare allow (no path in the log) while the
+// shell read /etc/passwd — the quoted word held the inner text in one piece and nothing judged it.
+// $((…)) is arithmetic, not a command, and is skipped with balanced parentheses; dollar-brace
+// expansion and process substitution stay the named residuals.
+const scanSubstitution = (text, from, closer) => {
+  let i = from
+  let depth = closer === 41 ? 1 : 0
+  let q = 0
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (q === 3) {
+      if (c === 92) {
+        i += 2
+        continue
+      }
+      if (c === 39) q = 0
+      i += 1
+      continue
+    }
+    if (q === 39) {
+      if (c === 39) q = 0
+      i += 1
+      continue
+    }
+    if (c === 92) {
+      i += 2
+      continue
+    }
+    if (q === 34) {
+      if (c === 34) {
+        q = 0
+        i += 1
+        continue
+      }
+    } else {
+      if (c === 39) {
+        q = text.charCodeAt(i - 1) === 36 ? 3 : 39
+        i += 1
+        continue
+      }
+      if (c === 34) {
+        q = 34
+        i += 1
+        continue
+      }
+    }
+    if (closer === 41) {
+      if (c === 40) {
+        depth += 1
+        i += 1
+        continue
+      }
+      if (c === 41) {
+        depth -= 1
+        if (depth === 0) return { inner: text.slice(from, i), end: i + 1 }
+        i += 1
+        continue
+      }
+    } else if (c === 96) {
+      return { inner: text.slice(from, i), end: i + 1 }
+    }
+    i += 1
+  }
+  return { inner: null, end: text.length }
+}
+const commandSubstitutions = (raw) => {
+  const text = String(raw)
+  const out = []
+  let i = 0
+  let q = 0
+  while (i < text.length) {
+    const c = text.charCodeAt(i)
+    if (q === 3) {
+      if (c === 92) {
+        i += 2
+        continue
+      }
+      if (c === 39) q = 0
+      i += 1
+      continue
+    }
+    if (q === 39) {
+      if (c === 39) q = 0
+      i += 1
+      continue
+    }
+    if (c === 92) {
+      i += 2
+      continue
+    }
+    if (q === 0 && c === 39) {
+      q = text.charCodeAt(i - 1) === 36 ? 3 : 39
+      i += 1
+      continue
+    }
+    if (c === 34) {
+      q = q === 34 ? 0 : 34
+      i += 1
+      continue
+    }
+    if (c === 36 && text.charCodeAt(i + 1) === 40) {
+      if (text.charCodeAt(i + 2) === 40) {
+        let depth = 0
+        let j = i + 1
+        while (j < text.length) {
+          const d = text.charCodeAt(j)
+          if (d === 40) depth += 1
+          else if (d === 41) {
+            depth -= 1
+            if (depth === 0) {
+              j += 1
+              break
+            }
+          }
+          j += 1
+        }
+        i = j
+        continue
+      }
+      const scanned = scanSubstitution(text, i + 2, 41)
+      if (scanned.inner !== null) out.push(scanned.inner)
+      i = scanned.end
+      continue
+    }
+    if (c === 96) {
+      const scanned = scanSubstitution(text, i + 1, 96)
+      if (scanned.inner !== null) out.push(scanned.inner)
+      i = scanned.end
+      continue
+    }
+    i += 1
+  }
+  return out
+}
 const commandTargets = (command, depth) => {
   const out = []
   const words = shellWords(command)
@@ -576,6 +719,11 @@ const commandTargets = (command, depth) => {
     const url = value.includes('://')
     if (!pattern && !url && (looksLikePath(value) || value.startsWith('..') || hasParentSegment(value))) {
       out.push(open ? { target: token, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: value, refusal: null })
+    }
+    if (!pattern && !url && level < MAX_WRAPPER_DEPTH) {
+      for (const inner of commandSubstitutions(item.raw)) {
+        for (const entry of commandTargets(inner, level + 1)) out.push(entry)
+      }
     }
     if (pattern || url || open || level >= MAX_WRAPPER_DEPTH) continue
     const name = lastSegmentOf(value)
