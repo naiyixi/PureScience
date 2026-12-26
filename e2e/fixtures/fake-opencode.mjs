@@ -1504,9 +1504,45 @@ if (process.argv.includes('--version')) {
         emittedTools += 1
         steps.push({ kind: 'tool', index: emittedTools })
       }
+      // `PURESCIENCE_E2E_DIFF_TOOL = '1'` appends one edit-kind tool call that reports a structured diff
+      // in its completed update — the shape an Edit/Write tool sends, and the only way a style/overflow
+      // survey can reach the diff viewer inside an expanded tool card (the fetch cards carry no diff).
+      if (process.env.PURESCIENCE_E2E_DIFF_TOOL === '1') steps.push({ kind: 'diff' })
       for (let stepIndex = 0; stepIndex < steps.length; stepIndex += 1) {
         const step = steps[stepIndex]
         const isLastStep = stepIndex === steps.length - 1
+        if (step.kind === 'diff') {
+          const toolCallId = `e2e-${process.pid}-${replyMessageId}-diff`
+          const notifyDiff = async (update) =>
+            context.client.notify(acp.methods.client.session.update, {
+              sessionId: context.params.sessionId,
+              update
+            })
+          await notifyDiff({
+            sessionUpdate: 'tool_call',
+            toolCallId,
+            title: 'Edit notes.md',
+            kind: 'edit',
+            status: 'in_progress'
+          })
+          await notifyDiff({
+            sessionUpdate: 'tool_call_update',
+            toolCallId,
+            title: 'Edit notes.md',
+            kind: 'edit',
+            status: 'completed',
+            content: [
+              {
+                type: 'diff',
+                path: 'notes.md',
+                oldText: '# Notes\n\nalpha\nbeta\ngamma\n',
+                newText: '# Notes\n\nalpha\nbeta changed\ngamma\ndelta\n'
+              }
+            ]
+          })
+          agentLog(`diff -> ${context.params.sessionId} ${toolCallId}: completed`)
+          continue
+        }
         if (step.kind === 'failed-tool') {
           // No output, and an empty title: exactly what the two adapters send when a call fails before
           // producing anything. `title` cannot be omitted — the protocol's own schema requires the field,
