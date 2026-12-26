@@ -44,7 +44,16 @@ import { join } from 'node:path'
 //    the folder `../outside/x` names, but it starts with neither `/`, `~` nor `../`. Measured on a
 //    real machine, `cat sub/../../outside/secret.txt` was logged as a bare allow while the shell,
 //    started in the roots, read a sibling of them; the decoded word is judged and the folder it
-//    lands in decides. A word carrying a URL (`://`) is left alone: it is fetched, not opened.
+//    lands in decides. A word carrying a URL (`://`) is left alone: it is fetched, not opened — except
+//    a `file:` URL, which names a path on this machine (see the `file:` bullet below).
+//  - `file:` is the one URL scheme that opens a local path. Measured on a real machine, `curl -s
+//    file:///etc/passwd` printed the file while the guard wrote a bare allow: the URL exemption above
+//    swallowed it. So did the one-slash form (`file:/etc/passwd`), the host spelling
+//    (`file://localhost/etc/passwd`), an upper-case scheme (`FILE:///…`), a percent-encoded path
+//    (`file:///etc/%70asswd`, `%2e%2e`, `%2F`) and a trailing `?x=1` or `#frag` (curl 8.7.1 opens the
+//    file in every one of those spellings). The path is taken out of the URL, percent-decoded the way
+//    curl decodes it, and judged by the same rules as any other word; a `file:` URL that lands inside
+//    the roots (a local git remote, say) is still allowed.
 //  - Words are split the way the shell splits them, and a nested command line is judged again. Quoted
 //    text is one word whatever spaces it holds (`echo 'see /etc/passwd'` was refused, while
 //    `cat '/etc/pa ssword'` names a real location), and the argument of a shell wrapper — `bash -c`,
@@ -905,6 +914,27 @@ const attachedTargets = (value) => {
   }
   return out
 }
+// file: 是唯一指名本机路径的 URL scheme。真机上量到：curl -s file:///etc/passwd 打印出文件内容，
+// 日志里却是裸 allow —— 「URL 是去取的」那条豁免把 file: 也算进去了；单斜线（file:/etc/passwd）、
+// 带主机（file://localhost/etc/passwd）、大写 scheme（FILE:///etc/passwd）、百分号编码
+// （file:///etc/%70asswd、%2e%2e、%2F）与尾巴上的 ?x=1 / #frag 都打开同一个文件（curl 8.7.1，
+// 实测）。路径从 URL 里取出来、按 curl 的解法百分号解码，再按别的词同一套判据判。
+const fileUrlPath = (value) => {
+  if (value.slice(0, 5).toLowerCase() !== 'file:') return null
+  let rest = value.slice(5)
+  if (rest.slice(0, 2) === '//') {
+    const slash = rest.indexOf('/', 2)
+    rest = slash < 0 ? '' : rest.slice(slash)
+  }
+  const stop = rest.search(/[?#]/)
+  if (stop >= 0) rest = rest.slice(0, stop)
+  if (!rest) return null
+  try {
+    return decodeURIComponent(rest)
+  } catch (error) {
+    return rest
+  }
+}
 // 解释器给程序文本的那几种拼法都收进同一处：旗标单独成词（-c / -e 的下一个词）、旗标把程序贴在后面
 // （-c"…"、-e'…'、-uc"…"、-ne'…'）、node 的长选项（--eval / --print，等号或下一个词）。扫的是解释器名
 // 之后、到下一个分隔符为止的词，按 shell 切出来的形状走，和别的判据同一个词表。
@@ -984,12 +1014,22 @@ const commandTargets = (command, depth) => {
     if (!value) continue
     const pattern = looksLikePattern(value)
     // A URL is fetched, not opened as a local path, and was never judged here; a word that carries
-    // one is left as it was so a .. inside an address cannot turn into a refusal.
-    const url = value.includes('://')
+    // one is left as it was so a .. inside an address cannot turn into a refusal. file: is the
+    // exception (see fileUrlPath): it names a path on this machine, so that path is judged.
+    const urlPath = fileUrlPath(value)
+    const url = value.includes('://') && urlPath === null
     if (!pattern && !url && (looksLikePath(value) || value.startsWith('..') || hasParentSegment(value))) {
       out.push(open ? { target: token, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: value, refusal: null })
     }
+    if (!pattern && urlPath && (looksLikePath(urlPath) || urlPath.startsWith('..') || hasParentSegment(urlPath))) {
+      out.push(open ? { target: urlPath, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: urlPath, refusal: null })
+    }
     for (const attached of attachedTargets(value)) {
+      const attachedUrl = fileUrlPath(attached)
+      if (attachedUrl && (looksLikePath(attachedUrl) || attachedUrl.startsWith('..') || hasParentSegment(attachedUrl))) {
+        out.push(open ? { target: attachedUrl, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attachedUrl, refusal: null })
+        continue
+      }
       if (looksLikePattern(attached) || attached.includes('://')) continue
       if (!(looksLikePath(attached) || attached.startsWith('..') || hasParentSegment(attached))) continue
       out.push(open ? { target: attached, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attached, refusal: null })
