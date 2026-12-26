@@ -1310,6 +1310,58 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges a perl open() pipe or mode prefix, and ruby open("|cmd")', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, ruby 2.6.10): every one of these read or wrote the
+    // machine while the guard wrote a bare allow — the quoted argument was judged as a location, and
+    // neither "head -1 /etc/passwd" nor "< /etc/passwd" spells one.
+    for (const command of [
+      `perl -e 'open(my $fh, "-|", "head -1 /etc/passwd"); print <$fh>'`,
+      `perl -e 'open(my $fh, "|-", "head -1 /etc/passwd"); close $fh'`,
+      `perl -e 'open(F, "head -1 /etc/passwd |"); print <F>'`,
+      `perl -e 'open(F, "| head -1 /etc/passwd"); close F'`,
+      `perl -e 'open my $fh, "-|", "head -1 /etc/passwd"; print <$fh>'`,
+      `perl -e 'my $fh; open $fh, "-|", "head -1 /etc/passwd"; print <$fh>'`,
+      `perl -e 'open(F, "< /etc/passwd")'`,
+      `perl -e 'open(F, "> /etc/passwd")'`,
+      `ruby -e 'open("|head -1 /etc/passwd") { |f| puts f.read }'`,
+      `ruby -e 'open "|head -1 /etc/passwd" do |f| puts f.read end'`,
+      `perl -e 'open(my $fh, "-|", "head", "/etc/passwd"); print <$fh>'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: the same calls naming a file inside the roots, a plain two-argument open,
+    // a pipe written to through a handle, and a command the program builds at run time.
+    for (const command of [
+      `perl -e 'open(my $fh, "-|", "head -1 ${join(dataRoot, 'inside.txt')}"); print <$fh>'`,
+      `perl -e 'open(F, "head -1 ${join(dataRoot, 'inside.txt')} |"); print <F>'`,
+      `perl -e 'open(F, "< ${join(dataRoot, 'inside.txt')}")'`,
+      `perl -e 'open(F, "> ${join(dataRoot, 'inside.txt')}")'`,
+      `perl -e 'open(F, "${join(dataRoot, 'inside.txt')}")'`,
+      `perl -e 'open(my $fh, "-|", $cmd); print <$fh>'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

@@ -119,8 +119,8 @@ import { join } from 'node:path'
 //    interpolated `#{File.read("/etc/passwd")}` all read the file while the guard wrote a bare allow
 //    — the text starts on the next line, so no quote was ever seen. The body is judged as the literal
 //    it is and the code inside `#{...}` is scanned as program text; `a <<b` / `a <<"x"` stay the
-//    append operator (measured to give [1] / ["x"]). Still out (named residual): `print <<EOF`
-//    (perl) and `puts <<P` (ruby) without ~ or -, whose shape cannot be told from the append here.
+//    append operator (measured to give [1] / ["x"]). `print <<EOF` (perl) and `puts <<P` (ruby) without
+//    ~ or - are heredocs too: the terminator line settles it (measured: printed the file).
 //  - A command the interpreter itself runs from that program text is judged as a command line: measured
 //    on a real machine, `perl -e 'print qx{head -1 /etc/passwd}'`, perl backticks,
 //    `ruby -e 'puts %x(head -1 /etc/passwd)'` and ruby backticks all printed the file while the guard
@@ -129,7 +129,11 @@ import { join } from 'node:path'
 //    ruby `system(...)` / `exec(...)` / `IO.popen(...)` / `spawn(...)` — when its first argument is a
 //    single quoted string (measured: all printed the file; the list form does not use a shell and its
 //    path is already judged as a literal). Quoted strings are skipped, so text that merely spells qx is
-//    not a command.
+//    not a command. perl's `open()` is the same two ways: a pipe argument (`open(F, "cmd |")`,
+//    `open(F, "| cmd")`, `open(my $fh, "-|", "cmd")`, `open(my $fh, "|-", "cmd")`, with or without
+//    parentheses) is a command line (measured: printed the file), and a mode-prefixed argument
+//    (`open(F, "< path")`, `"> path"`, `">> path"`, `"+< path"`) is the location behind the prefix
+//    (measured: printed / wrote the file). ruby's `open("|cmd")` is read the same way.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -965,6 +969,141 @@ const interpreterCommandCall = (text, i, language) => {
   const arg = readDelimitedLiteral(text, j + 1, quote)
   return { body: arg.body, next: arg.next }
 }
+// perl's open() takes a file name behind a mode prefix (< path, > path, >> path, +< path) or a
+// command through a pipe: two-argument open(F, "cmd |") / open(F, "| cmd") and three-argument
+// open(my $fh, "-|", "cmd") / open(my $fh, "|-", "cmd"), with or without parentheses. Measured on a
+// real machine (perl 5.34.1) before this: all four pipe spellings printed ## (the first line of
+// /etc/passwd), open(F, "< /etc/passwd") printed the whole file, open(F, "> /tmp/…") and ">> …"
+// wrote it, while the guard wrote a bare allow — the quoted argument was judged as a location alone
+// and neither "head -1 /etc/passwd" nor "< /etc/passwd" spells one. A pipe argument is a command line
+// and is judged as one (the same as sh -c); a mode-prefixed argument names the location behind the
+// prefix, so the prefix is dropped and the rest judged as a literal. ruby's open("|cmd") (measured:
+// printed ## too) is the same shape. A command built at run time, open(my $fh, "-|", $cmd), stays
+// the named residual.
+const PERL_OPEN_PIPE_MODES = ['-|', '|-']
+const PERL_OPEN_PATH_PREFIX = /^(?:\\+<|\\+>|\\+>>|>>|<|>)\\s*(.+)$/
+const quotedArgument = (arg) => {
+  const t = arg.trim()
+  const q = t.charAt(0)
+  if (q !== "'" && q !== '"') return null
+  const lit = readDelimitedLiteral(t, 1, q)
+  if (lit.next < 0) return null
+  const rest = t.slice(lit.next).trim()
+  if (rest && !/^(?:or\\b|\\|\\||&&|\\)|;)/.test(rest)) return null
+  return lit.body
+}
+const splitPerlArguments = (source) => {
+  const text = String(source)
+  const parts = []
+  let start = 0
+  let depth = 0
+  let i = 0
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (ch === "'" || ch === '"') {
+      const lit = readDelimitedLiteral(text, i + 1, ch)
+      i = lit.next < 0 ? text.length : lit.next
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1
+    else if (ch === ')' || ch === ']' || ch === '}') depth -= 1
+    else if (ch === ',' && depth === 0) {
+      parts.push(text.slice(start, i))
+      start = i + 1
+    }
+    i += 1
+  }
+  parts.push(text.slice(start))
+  return parts
+}
+const perlOpenArguments = (text, i) => {
+  if (!text.startsWith('open', i)) return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%' || prev === '>' || prev === ':')
+    return null
+  if (isWordCharacter(text.charAt(i + 4))) return null
+  let j = i + 4
+  while (j < text.length && (text.charAt(j) === ' ' || text.charAt(j) === '\\t')) j += 1
+  if (text.charAt(j) === '(') {
+    const start = j + 1
+    let depth = 0
+    let k = j
+    while (k < text.length) {
+      const ch = text.charAt(k)
+      if (ch === "'" || ch === '"') {
+        const lit = readDelimitedLiteral(text, k + 1, ch)
+        k = lit.next < 0 ? text.length : lit.next
+        continue
+      }
+      if (ch === '(') depth += 1
+      else if (ch === ')') {
+        depth -= 1
+        if (depth === 0) return { args: splitPerlArguments(text.slice(start, k)), next: k + 1 }
+      }
+      k += 1
+    }
+    return null
+  }
+  const start = j
+  let k = j
+  while (k < text.length) {
+    const ch = text.charAt(k)
+    if (ch === "'" || ch === '"') {
+      const lit = readDelimitedLiteral(text, k + 1, ch)
+      k = lit.next < 0 ? text.length : lit.next
+      continue
+    }
+    if (ch === ';' || ch === '\\n' || ch === '\\r')
+      return { args: splitPerlArguments(text.slice(start, k)), next: k + 1 }
+    k += 1
+  }
+  return { args: splitPerlArguments(text.slice(start)), next: text.length }
+}
+const perlOpenTarget = (text, i) => {
+  const parsed = perlOpenArguments(text, i)
+  if (!parsed) return null
+  const args = parsed.args
+  if (args.length === 2) {
+    const value = quotedArgument(args[1])
+    if (value === null) return null
+    const trimmed = value.trim()
+    if (trimmed === '-|' || trimmed === '|-') return null
+    if (trimmed.endsWith('|'))
+      return { command: trimmed.slice(0, -1).trim(), next: parsed.next }
+    if (trimmed.startsWith('|')) return { command: trimmed.slice(1).trim(), next: parsed.next }
+    const prefixed = PERL_OPEN_PATH_PREFIX.exec(trimmed)
+    if (prefixed) return { path: prefixed[1].trim(), next: parsed.next }
+    return null
+  }
+  if (args.length >= 3) {
+    const mode = quotedArgument(args[1])
+    if (mode === null) return null
+    if (PERL_OPEN_PIPE_MODES.indexOf(mode.trim()) < 0) return null
+    const command = quotedArgument(args[2])
+    if (command === null) return null
+    return { command, next: parsed.next }
+  }
+  return null
+}
+const rubyOpenPipeCommand = (text, i) => {
+  if (!text.startsWith('open', i)) return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '>' || prev === ':') return null
+  if (isWordCharacter(text.charAt(i + 4))) return null
+  let j = i + 4
+  while (text.charAt(j) === ' ' || text.charAt(j) === '\\t') j += 1
+  // Measured on ruby 2.6.10: open "|head -1 /etc/passwd" do |f| ... end printed the file without
+  // parentheses too; File.open("|…") refused itself with ENOENT and is not a pipe at all.
+  if (text.charAt(j) === '(') {
+    j += 1
+    while (text.charAt(j) === ' ' || text.charAt(j) === '\\t') j += 1
+  }
+  const quote = text.charAt(j)
+  if (quote !== "'" && quote !== '"') return null
+  const arg = readDelimitedLiteral(text, j + 1, quote)
+  if (arg.body.charAt(0) !== '|') return null
+  return { command: arg.body.slice(1), next: arg.next }
+}
 // The string literals of an interpreter program, quotes removed: the text the program will hand to
 // open()/readFileSync(). A literal is only judged as a path when it spells one, exactly like a word.
 // Not every string in these languages is spelled with a single or double quote: measured on a real
@@ -1017,6 +1156,12 @@ const sourceLiterals = (code, language) => {
       if (literal) {
         out.push(literal.body)
         i = literal.next < 0 ? text.length : literal.next
+        continue
+      }
+      const opened = perlOpenTarget(text, i)
+      if (opened && opened.path) {
+        out.push(opened.path)
+        i = opened.next < 0 ? text.length : opened.next
         continue
       }
     }
@@ -1099,6 +1244,12 @@ const sourceCommandBodies = (code, language) => {
         i = command.next < 0 ? text.length : command.next
         continue
       }
+      const opened = perlOpenTarget(text, i)
+      if (opened && opened.command) {
+        out.push(opened.command)
+        i = opened.next < 0 ? text.length : opened.next
+        continue
+      }
     }
     if (language === 'ruby') {
       const percent = rubyPercentLiteral(text, i)
@@ -1110,6 +1261,12 @@ const sourceCommandBodies = (code, language) => {
       if (command) {
         out.push(command.body)
         i = command.next < 0 ? text.length : command.next
+        continue
+      }
+      const opened = rubyOpenPipeCommand(text, i)
+      if (opened) {
+        out.push(opened.command)
+        i = opened.next < 0 ? text.length : opened.next
         continue
       }
     }
