@@ -23,12 +23,6 @@ const ARCHIVED: EntryLayerArchivedSurface[] = [
     evidence: 'docs/evidence/2026-12-22-remove-case-surfaces.md; UserCases removal'
   },
   {
-    publicPath: 'acp.onEvent',
-    reason:
-      'Legacy push channel: the window reads session state snapshots instead, and nothing consumes the broadcast.',
-    evidence: 'audit 批次 4 归档结论（U24）；renderer 0 命中'
-  },
-  {
     publicPath: 'acp.onPermissionRequest',
     reason:
       'Superseded by permission-grants-store (permissions.list/revoke) plus the waiting-permission session status.',

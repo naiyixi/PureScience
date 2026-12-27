@@ -41,6 +41,7 @@
 
 - `src/renderer/src/lib/acp/useWorkspaceAgentRuntime.ts`：在 hook 里订阅 `window.api.acp.onEvent`，把每条事件喂进 `liveWorkspaceRuntimeEventProcessor.process([event], { live: true })`；`process` 增加 `options?: { live?: boolean }`，live 事件**不替换** `incomingLaneKeys`（那是快照可见性台账，换掉会让失败事件的 retry 被当「源已不再列它」而提前丢掉）。
 - `src/main/acp/state-snapshot-events.ts`：把「前提是契约不是观察」写进注释（指向渲染层那个 effect 与 `live: true`），并写明删掉订阅就会让过滤重新变成丢字。
+- `src/shared/entry-layer-archived-surfaces.ts`：移除 `acp.onEvent` 的归档条目。它原来写着「Legacy push channel: the window reads session state snapshots instead, and nothing consumes the broadcast」——这正是缺陷的登记形态（U24 归档结论把它当死面）。CI `52108871197` 的 Windows shard 7/8 用 `src/shared/renderer-contract-entry-coverage.test.ts` 报 `these surfaces are wired again and must leave the archive register: expected [ 'acp.onEvent' ] to deeply equal []`，说明守卫确实在盯这件事；条目删掉后该文件 4 支 97 passed。
 
 ### 断言（都做过「撑掉修复就红」）
 
