@@ -996,6 +996,14 @@ const rubyInterpolation = (body) => {
 // allow. The list now holds every Open3.singleton_methods name; pipeline_w was measured too (it
 // spawns the command and hands back its stdin). IO.popen2e does not exist in ruby 2.6 (NoMethodError),
 // so the name is listed for the Open3 spelling only.
+// perl and ruby also take the argument of these calls without a parenthesis: perl -e 'system "head -1
+// /etc/passwd"', the same behind exec / readpipe, ruby -e 'system "head -1 /etc/passwd"', the same
+// behind exec / spawn / IO.popen "…". Measured on a real machine (perl 5.34.1, ruby 2.6.10): every
+// one of them printed the first line of /etc/passwd while the guard wrote a bare allow — the call was
+// only looked for with a parenthesis after the name, and without one the string was read as a
+// location alone. The quoted word right after the name is the same argument, so it is judged as a
+// command line the same way. A name that merely ends in one of these words (mysystem "…") is still
+// not a call.
 const INTERPRETER_COMMAND_CALLS = {
   node: [
     'exec',
@@ -1084,7 +1092,13 @@ const interpreterCommandCall = (text, i, language) => {
   const gap = (at) => text.charAt(at) === ' ' || text.charAt(at) === '\t'
   let j = end
   while (j < text.length && gap(j)) j += 1
-  if (text.charAt(j) !== '(') return null
+  if (text.charAt(j) !== '(') {
+    const bare = text.charAt(j)
+    if (language !== 'perl' && language !== 'ruby') return null
+    if (bare !== "'" && bare !== '"') return null
+    const literal = readDelimitedLiteral(text, j + 1, bare)
+    return { bodies: [literal.body], next: literal.next }
+  }
   j += 1
   while (j < text.length && gap(j)) j += 1
   const quote = text.charAt(j)

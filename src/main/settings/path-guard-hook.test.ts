@@ -1269,6 +1269,54 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges a bare-string perl or ruby call as a command line (no parenthesis)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, ruby 2.6.10, every line printed the first line of
+    // /etc/passwd): the named call was only looked for with a parenthesis after the name, so the
+    // bare-string spelling of the same call was a bare allow.
+    for (const command of [
+      `perl -e 'system "head -1 /etc/passwd"'`,
+      `perl -e 'print readpipe "head -1 /etc/passwd"'`,
+      `perl -e 'exec "head -1 /etc/passwd"'`,
+      `ruby -e 'system "head -1 /etc/passwd"'`,
+      `ruby -e 'exec "head -1 /etc/passwd"'`,
+      `ruby -e 'spawn "head -1 /etc/passwd"'`,
+      `ruby -e 'io = IO.popen "head -1 /etc/passwd"; puts io.read'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a string with no path in it, the same call naming a file inside the
+    // roots, a word that only ends in one of these names, and the word inside a string literal.
+    for (const command of [
+      `perl -e 'system "echo hi"'`,
+      `ruby -e 'system "echo hi"'`,
+      `perl -e 'print readpipe "head -1 ${join(dataRoot, 'inside.txt')}"'`,
+      `ruby -e 'system "head -1 ${join(dataRoot, 'inside.txt')}"'`,
+      `perl -e 'mysystem "head -1 /etc/passwd"'`,
+      `ruby -e 'puts "system /etc/passwd"'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')
