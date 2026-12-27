@@ -130,6 +130,20 @@ Test Files  1613 passed | 39 skipped (1652)
 
 `Per-turn IPC growth` 的本机读数（同一脚本 `npm run test:e2e:perf-leak -- --workers=1`，`13ec66786` + `a5434fd1e` 的构建，`build:e2e` RC=0）：`1 passed (15.3s)`，`[ipc] leak check (broadcast acp:event): per-turn=13KB/12KB/12KB/12KB/13KB allowance=27KB`。
 
+### 重跑一次（run `52058505379`，`workflow_dispatch`，`0d5fc81ee`）：五条 job 全绿
+
+上一次 run 剩下的两条被容量取消的 lane，这次都拿到了机器、跑完并 success：
+
+| job | 时间（UTC） | 结论 | 读数 |
+| --- | --- | --- | --- |
+| Vitest stability (retry budget 1) | 04:45:14 → 04:57:13 | success | `Test Files 1613 passed | 39 skipped (1652)`；`No unstable tests: report v1, retry budget 1, 0 unhandled error(s)` |
+| Transcript render budget (deterministic counters) | 04:57:16 → 05:00:33 | success | `1 passed (30.4s)`；`[chunks] 40 turns: total=40 (1.0/turn) committed=40 | row renders per chunk: 3.00`；`[turn-cost] LayoutCount=12 RecalcStyleCount=23 LayoutDuration=3ms RecalcStyleDuration=7ms TaskDuration=98ms` |
+| Per-turn IPC growth (leak assertion) | 05:00:35 → 05:03:39 | success | `1 passed (25.0s)`；`[ipc] leak check (broadcast acp:event): per-turn=13KB/12KB/12KB/13KB/13KB allowance=27KB` |
+| Playwright journey stability (zero flake tolerance) | 05:03:42 → 05:08:09 | success | `6 passed (1.2m)`，`--fail-on-flaky-tests` |
+| Track the result in an issue | 05:08:15 → 05:08:29 | success | `[scheduled-regression] lanes={"vitest":"success","e2e":"success","perf_leak":"success","transcript":"success"} action=close` |
+
+整条 run `completed/success`（05:08:29Z），总耗时 23 分 23 秒，无一条 cancelled。上一次（`52052122680`）的两处 cancelled 由此确认为 runner 容量排队，与测试无关。
+
 ## 本机全量回归（同一 lane 口径：`NODE_OPTIONS=--max-old-space-size=2048 npx vitest run --retry=1`）
 
 ```
