@@ -1443,14 +1443,64 @@ describe('agent path guard hook', () => {
       expect(refused.permissionDecisionReason).toContain('/etc')
     }
 
-    // What stays allowed: a program with no location in it, a plain script run, and a file inside
-    // the roots. A command built through child_process is the same residual node has (a literal is
-    // judged as a location, not as a command line).
+    // What stays allowed: a program with no location in it and a plain script run. A command handed
+    // to child_process is now judged as a command line (same rule as node; see the next case).
     for (const command of [
       `bun -e 'console.log(1+1)'`,
       `bun run build`,
-      `bun -e 'console.log(require("fs").readFileSync("${join(dataRoot, 'inside.txt')}","utf8"))'`,
-      `bun -e 'require("child_process").execSync("head -1 /etc/passwd")'`
+      `bun -e 'console.log(require("fs").readFileSync("${join(dataRoot, 'inside.txt')}","utf8"))'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
+  it('judges a node child_process command argument as a command line, and the argv -c form', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine before this (node v22.22.3, bun 1.3.14): every line here printed
+    // the first line of /etc/passwd while the guard wrote a bare allow — the string handed to
+    // child_process was judged as a location only, and a command line with a space in it is not one.
+    for (const command of [
+      `node -e 'require("child_process").execSync("head -1 /etc/passwd")'`,
+      `node -e 'require("child_process").exec("head -1 /etc/passwd")'`,
+      `node -e 'const {execSync}=require("child_process"); execSync("head -1 /etc/passwd")'`,
+      `node -e 'const cp = require("child_process"); cp.execSync("cat /etc/passwd")'`,
+      `node -p 'require("child_process").execSync("head -1 /etc/passwd").toString()'`,
+      `node -e 'require("node:child_process").execSync("head -1 /etc/passwd")'`,
+      `node -e 'require("child_process").execSync(\`head -1 /etc/passwd\`)'`,
+      `node -e 'require("child_process").spawnSync("sh", ["-c", "head -1 /etc/passwd"])'`,
+      `node -e 'require("child_process").execFileSync("/bin/sh", ["-c", "head -1 /etc/passwd"])'`,
+      `bun -e 'require("child_process").execSync("head -1 /etc/passwd")'`,
+      `bun --eval 'require("child_process").exec("head -1 /etc/passwd")'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a command with no location, an argv call with no shell, a regex exec on a
+    // plain string, and a command naming a file inside the roots.
+    for (const command of [
+      `node -e 'require("child_process").execSync("echo hi")'`,
+      `node -e 'require("child_process").execSync("git status")'`,
+      `node -e 'require("child_process").spawn("git", ["status"])'`,
+      `node -e 'console.log(1+1)'`,
+      `node -e 'console.log(/a/.exec("abc"))'`,
+      `node -e 'require("child_process").execSync("head -1 ${join(dataRoot, 'inside.txt')}")'`
     ]) {
       expect(bash(command).stdout).toBe('')
     }

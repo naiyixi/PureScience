@@ -112,9 +112,9 @@ import { join } from 'node:path'
 //    its program was an ordinary shell word. It now takes the same flags ('-e', '-p', '--eval',
 //    '--print') and the same glued spelling, and its program is scanned as node's (quoted strings,
 //    template literals and the code inside ${…}). `bun -pe '…'` is not an option cluster (measured:
-//    bun reads the text as a file named e and runs nothing). What node cannot do either is the same
-//    residual: a command string the program builds at run time, and child_process calls are judged as
-//    literals only, not as command lines.
+//    bun reads the text as a file named e and runs nothing). A command string the program builds at
+//    run time is the same residual node has; a command handed to child_process is judged as a
+//    command line (see the named-call entry below).
 //  - The string inside that program text need not be spelled with a quote character: measured on a
 //    real machine, node's template literal (``readFileSync(`/etc/passwd`)``, and the same with
 //    `/etc/${"passwd"}`), perl's quote-like operators (`q{/etc/passwd}`, `qq(/etc/passwd)`,
@@ -965,17 +965,84 @@ const rubyInterpolation = (body) => {
   return out
 }
 // A command the interpreter runs through a named call instead of a quote form: perl's readpipe(...) /
-// system(...), ruby's system(...) / exec(...) / IO.popen(...) / spawn(...). Measured on a real machine
-// before this (perl 5.34.1, ruby 2.6.10): perl -e 'print readpipe("head -1 /etc/passwd")',
+// system(...), ruby's system(...) / exec(...) / IO.popen(...) / spawn(...), and node's child_process
+// entry points exec / execSync / spawn / spawnSync / execFile / execFileSync / fork. Measured on a
+// real machine before this (perl 5.34.1, ruby 2.6.10): perl -e 'print readpipe("head -1 /etc/passwd")',
 // ruby -e 'puts IO.popen("head -1 /etc/passwd").read' and the matching system(...) calls all printed
 // the file while the guard wrote a bare allow — the string was read as a location only, and a command
 // line with arguments in it does not spell one. The string handed to the call is a command line, so it
 // is judged as one (commandTargets, the same as sh -c). Only a call whose first argument is a single
 // quoted string is taken: the list form (system("head", path)) does not use a shell and the path in
 // it is already judged as a literal.
+// node and bun (same language) were measured after the bun flag fix: node -e 'require(
+// "child_process").execSync("head -1 /etc/passwd")', the same behind exec, behind a destructured
+// const {execSync}=require("child_process") or a variable, and bun's -e / --eval spellings all
+// printed ## while the guard wrote a bare allow — the command string was only a literal, and a
+// command line with a space in it does not spell a location. The template-literal spelling
+// (execSync('head -1 /etc/passwd') with backticks) is the same and is read too; for node the first
+// argument may be a template literal, not just ' or ".
+// The list form of those calls can still reach a shell when the program is a shell and the array
+// names -c: node -e 'require("child_process").spawnSync("sh", ["-c", "head -1 /etc/passwd"])'
+// (measured: printed ##, guard wrote a bare allow). That array is read for the string behind -c and
+// judged as a command line too. An array without -c, or a program that is not a shell, is left as
+// the literals it is; a command built at run time stays the named residual.
 const INTERPRETER_COMMAND_CALLS = {
+  node: [
+    'exec',
+    'execFile',
+    'execFileSync',
+    'execSync',
+    'fork',
+    'spawn',
+    'spawnSync'
+  ],
   perl: ['exec', 'readpipe', 'system'],
   ruby: ['exec', 'popen', 'popen2', 'popen3', 'spawn', 'system']
+}
+const SHELL_ARGV_CALLS = ['execFile', 'execFileSync', 'fork', 'spawn', 'spawnSync']
+const SHELL_PROGRAM_NAMES = ['bash', 'dash', 'ksh', 'sh', 'zsh']
+// The string behind a -c flag in an argument array that follows the program name of a shell call.
+const shellArgvCommand = (text, from, program) => {
+  const base = program.split(/[\\/]/).pop()
+  if (SHELL_PROGRAM_NAMES.indexOf(base) < 0) return null
+  let j = from
+  const skip = () => {
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  }
+  skip()
+  if (text.charAt(j) !== ',') return null
+  j += 1
+  skip()
+  if (text.charAt(j) !== '[') return null
+  j += 1
+  const items = []
+  while (j < text.length) {
+    skip()
+    const c = text.charAt(j)
+    if (c === ']') {
+      j += 1
+      break
+    }
+    if (c === ',') {
+      j += 1
+      continue
+    }
+    if (c === "'" || c === '"' || c === TEMPLATE_QUOTE) {
+      const literal = readDelimitedLiteral(text, j + 1, c)
+      items.push(literal.body)
+      j = literal.next < 0 ? text.length : literal.next
+      continue
+    }
+    while (j < text.length && text.charAt(j) !== ',' && text.charAt(j) !== ']') j += 1
+    items.push(null)
+  }
+  for (let k = 0; k + 1 < items.length; k += 1) {
+    const flag = items[k]
+    if (flag && flag.charAt(0) === '-' && flag.indexOf('c') >= 0 && items[k + 1]) {
+      return { body: items[k + 1], next: j }
+    }
+  }
+  return null
 }
 const interpreterCommandCall = (text, i, language) => {
   const names = INTERPRETER_COMMAND_CALLS[language]
@@ -986,7 +1053,8 @@ const interpreterCommandCall = (text, i, language) => {
   if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%' || prev === ':') return null
   let end = i
   while (end < text.length && isWordCharacter(text.charAt(end))) end += 1
-  if (names.indexOf(text.slice(i, end)) < 0) return null
+  const name = text.slice(i, end)
+  if (names.indexOf(name) < 0) return null
   const gap = (at) => text.charAt(at) === ' ' || text.charAt(at) === '\t'
   let j = end
   while (j < text.length && gap(j)) j += 1
@@ -994,9 +1062,18 @@ const interpreterCommandCall = (text, i, language) => {
   j += 1
   while (j < text.length && gap(j)) j += 1
   const quote = text.charAt(j)
-  if (quote !== "'" && quote !== '"') return null
+  const templated = language === 'node' && quote === TEMPLATE_QUOTE
+  if (quote !== "'" && quote !== '"' && !templated) return null
   const arg = readDelimitedLiteral(text, j + 1, quote)
-  return { body: arg.body, next: arg.next }
+  const bodies = [arg.body]
+  if (language === 'node' && SHELL_ARGV_CALLS.indexOf(name) >= 0 && arg.next >= 0) {
+    const shell = shellArgvCommand(text, arg.next, arg.body)
+    if (shell) {
+      bodies.push(shell.body)
+      return { bodies, next: shell.next }
+    }
+  }
+  return { bodies, next: arg.next }
 }
 // perl's open() takes a file name behind a mode prefix (< path, > path, >> path, +< path) or a
 // command through a pipe: two-argument open(F, "cmd |") / open(F, "| cmd") and three-argument
@@ -1445,7 +1522,7 @@ const sourceCommandBodies = (code, language) => {
     }
     const call = interpreterCommandCall(text, i, language)
     if (call) {
-      out.push(call.body)
+      for (const body of call.bodies) out.push(body)
       i = call.next < 0 ? text.length : call.next
       continue
     }
