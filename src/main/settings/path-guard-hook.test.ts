@@ -1219,6 +1219,56 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges a ruby Open3 call as a command line (capture2 / capture3 / popen2e / pipeline family)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (ruby 2.6.10, every line printed the first line of /etc/passwd):
+    // Open3 runs a command line under its own method names, and only popen2 / popen3 were listed,
+    // so capture2 / capture2e / capture3 / popen2e and the pipeline family were a bare allow.
+    for (const command of [
+      `ruby -r open3 -e 'puts Open3.capture2("head -1 /etc/passwd").first'`,
+      `ruby -r open3 -e 'puts Open3.capture2e("head -1 /etc/passwd").first'`,
+      `ruby -r open3 -e 'puts Open3.capture3("head -1 /etc/passwd").first'`,
+      `ruby -r open3 -e 'Open3.popen2e("head -1 /etc/passwd"){|i,o,e| puts o.read}'`,
+      `ruby -r open3 -e 'puts Open3.pipeline("head -1 /etc/passwd").first'`,
+      `ruby -r open3 -e 'puts Open3.pipeline_r("head -1 /etc/passwd").first.read'`,
+      `ruby -r open3 -e 'Open3.pipeline_start("head -1 /etc/passwd"){|w| w.wait}'`,
+      `ruby -r open3 -e 'i,o,w = Open3.pipeline_rw("head -1 /etc/passwd"); puts o.read'`,
+      `ruby -r open3 -e 'puts Open3.pipeline_w("head -1 /etc/passwd").size'`,
+      `ruby -e 'require "open3"; puts Open3.capture2("head -1 /etc/passwd").first'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a command with no path at all, the same call naming a file inside the
+    // roots, the list form, and a name that only ends in one of these words.
+    for (const command of [
+      `ruby -r open3 -e 'puts Open3.capture2("echo hi").first'`,
+      `ruby -r open3 -e 'puts Open3.capture2("git status").first'`,
+      `ruby -r open3 -e 'puts Open3.capture2("head -1 ${join(dataRoot, 'inside.txt')}").first'`,
+      `ruby -r open3 -e 'puts Open3.capture2("head", "-1", "${join(dataRoot, 'inside.txt')}").first'`,
+      `ruby -r open3 -e 'mypipeline("head -1 /etc/passwd")'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

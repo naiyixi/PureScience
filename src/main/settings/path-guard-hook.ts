@@ -139,7 +139,10 @@ import { join } from 'node:path'
 //    to the same command judgement as `sh -c`; so is a named call — perl `readpipe(...)` / `system(...)`,
 //    ruby `system(...)` / `exec(...)` / `IO.popen(...)` / `spawn(...)` — when its first argument is a
 //    single quoted string (measured: all printed the file; the list form does not use a shell and its
-//    path is already judged as a literal). Quoted strings are skipped, so text that merely spells qx is
+//    path is already judged as a literal). ruby's Open3 module is the same shape under its own names:
+//    `Open3.capture2("head -1 /etc/passwd")`, `capture2e`, `capture3`, `popen2e` and the `pipeline`
+//    family also printed the file while the guard wrote a bare allow (ruby 2.6.10), so every
+//    Open3.singleton_methods name is listed. Quoted strings are skipped, so text that merely spells qx is
 //    not a command. perl's `open()` is the same two ways: a pipe argument (`open(F, "cmd |")`,
 //    `open(F, "| cmd")`, `open(my $fh, "-|", "cmd")`, `open(my $fh, "|-", "cmd")`, with or without
 //    parentheses) is a command line (measured: printed the file), and a mode-prefixed argument
@@ -986,6 +989,13 @@ const rubyInterpolation = (body) => {
 // (measured: printed ##, guard wrote a bare allow). That array is read for the string behind -c and
 // judged as a command line too. An array without -c, or a program that is not a shell, is left as
 // the literals it is; a command built at run time stays the named residual.
+// ruby's Open3 module runs a command line through its own method names: capture2 / capture2e /
+// capture3 / pipeline / pipeline_r / pipeline_rw / pipeline_start / pipeline_w / popen2e were not in
+// the list (popen2 and popen3 were), so measured on a real machine (ruby 2.6.10) Open3.capture2("head
+// -1 /etc/passwd") and the pipeline_* / popen2e spellings printed ## while the guard wrote a bare
+// allow. The list now holds every Open3.singleton_methods name; pipeline_w was measured too (it
+// spawns the command and hands back its stdin). IO.popen2e does not exist in ruby 2.6 (NoMethodError),
+// so the name is listed for the Open3 spelling only.
 const INTERPRETER_COMMAND_CALLS = {
   node: [
     'exec',
@@ -997,7 +1007,23 @@ const INTERPRETER_COMMAND_CALLS = {
     'spawnSync'
   ],
   perl: ['exec', 'readpipe', 'system'],
-  ruby: ['exec', 'popen', 'popen2', 'popen3', 'spawn', 'system']
+  ruby: [
+    'capture2',
+    'capture2e',
+    'capture3',
+    'exec',
+    'pipeline',
+    'pipeline_r',
+    'pipeline_rw',
+    'pipeline_start',
+    'pipeline_w',
+    'popen',
+    'popen2',
+    'popen2e',
+    'popen3',
+    'spawn',
+    'system'
+  ]
 }
 const SHELL_ARGV_CALLS = ['execFile', 'execFileSync', 'fork', 'spawn', 'spawnSync']
 const SHELL_PROGRAM_NAMES = ['bash', 'dash', 'ksh', 'sh', 'zsh']
