@@ -1317,6 +1317,61 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges perl qx with a space, CORE:: / Kernel:: names and IPC::Open3 / Open2 calls', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, ruby 2.6.10, every line printed the first line of
+    // /etc/passwd): qx with a space between the operator and its delimiter, the CORE:: / Kernel::
+    // spelling of the same builtins, and open3 / open2 whose leading arguments are handle
+    // declarations were all a bare allow.
+    for (const command of [
+      `perl -e 'print qx "head -1 /etc/passwd"'`,
+      `perl -e 'print qx (head -1 /etc/passwd)'`,
+      `perl -e 'CORE::system("head -1 /etc/passwd")'`,
+      `perl -e 'CORE::exec("head -1 /etc/passwd")'`,
+      `perl -e 'print CORE::readpipe("head -1 /etc/passwd")'`,
+      `ruby -e 'Kernel::system("head -1 /etc/passwd")'`,
+      `ruby -e 'Kernel::exec("head -1 /etc/passwd")'`,
+      `perl -e 'use IPC::Open3; my $pid = open3(my $in, my $out, my $err, "head -1 /etc/passwd"); print <$out>'`,
+      `perl -MIPC::Open2 -e 'open2(my $out, my $in, "head -1 /etc/passwd"); print <$out>'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a command with no path in it, the same call naming a file inside the roots,
+    // a "::" name whose scope is not the builtin one (measured: CORE::GLOBAL::system is an Undefined
+    // subroutine, main::system and Foo::system are not commands), the $qx variable, and a command
+    // built at run time (the named residual).
+    for (const command of [
+      `perl -e 'print qx "echo hi"'`,
+      `perl -e 'print qx "head -1 ${join(dataRoot, 'inside.txt')}"'`,
+      `perl -e 'my $qx = 1; print $qx'`,
+      `perl -e 'CORE::GLOBAL::system("head -1 /etc/passwd")'`,
+      `perl -e 'main::system("head -1 /etc/passwd")'`,
+      `ruby -e 'Foo::system("head -1 /etc/passwd")'`,
+      `perl -e 'open3(my $in, my $out, my $err, "echo hi")'`,
+      `perl -e 'use IPC::Open3; my $c = "head -1 /etc/passwd"; open3(my $in, my $out, my $err, $c)'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

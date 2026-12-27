@@ -1004,6 +1004,13 @@ const rubyInterpolation = (body) => {
 // location alone. The quoted word right after the name is the same argument, so it is judged as a
 // command line the same way. A name that merely ends in one of these words (mysystem "…") is still
 // not a call.
+// Three more spellings were measured on the same machine and printed /etc/passwd while the guard
+// wrote a bare allow: perl's package-qualified builtins (CORE::system / CORE::exec / CORE::readpipe
+// — the scope before the "::" is what names them, so only that scope is let through; CORE::GLOBAL::
+// system is an Undefined subroutine and main::system is not a command), ruby's Kernel::system /
+// Kernel::exec (a "::" call is real there too), and perl's IPC::Open3 / IPC::Open2 open3(my $in, my
+// $out, my $err, "cmd …") / open2(my $out, my $in, "cmd …") — the leading arguments are handle
+// declarations, not strings, so the call only shows itself once those are behind it.
 const INTERPRETER_COMMAND_CALLS = {
   node: [
     'exec',
@@ -1014,7 +1021,7 @@ const INTERPRETER_COMMAND_CALLS = {
     'spawn',
     'spawnSync'
   ],
-  perl: ['exec', 'readpipe', 'system'],
+  perl: ['exec', 'open2', 'open3', 'readpipe', 'system'],
   ruby: [
     'capture2',
     'capture2e',
@@ -1078,13 +1085,69 @@ const shellArgvCommand = (text, from, program) => {
   }
   return null
 }
+// The scope a package-qualified call has to sit in to be the builtin it names: perl's CORE:: is the
+// real one (CORE::GLOBAL::system is an Undefined subroutine on a real machine), ruby's Kernel:: is
+// where system / exec / spawn live. Any other scope (main::system, Foo::system) is not a command.
+const INTERPRETER_BUILTIN_SCOPES = { perl: ['CORE'], ruby: ['Kernel'] }
+const interpreterBuiltinScope = (text, at, language) => {
+  const scopes = INTERPRETER_BUILTIN_SCOPES[language]
+  if (!scopes) return false
+  if (at < 2 || text.charAt(at - 1) !== ':' || text.charAt(at - 2) !== ':') return false
+  let start = at - 2
+  while (start > 0 && isWordCharacter(text.charAt(start - 1))) start -= 1
+  return scopes.indexOf(text.slice(start, at - 2)) >= 0
+}
+// perl's IPC::Open3 / IPC::Open2: open3(my $in, my $out, my $err, "cmd …") and open2(my $out, my $in,
+// "cmd …"). The arguments before the command are handle declarations, not strings, so the call is
+// only a call once they are behind it; what follows is the argument list the module runs, joined
+// with a space the way a command line reads. An argument that is not a string literal (a command
+// built at run time) leaves the call unjudged — the named residual.
+const PERL_MODULE_HANDLE_CALLS = ['open2', 'open3']
+const parenthesizedText = (text, open) => {
+  let depth = 0
+  let k = open
+  while (k < text.length) {
+    const ch = text.charAt(k)
+    if (ch === "'" || ch === '"') {
+      const lit = readDelimitedLiteral(text, k + 1, ch)
+      k = lit.next < 0 ? text.length : lit.next
+      continue
+    }
+    if (ch === '(') depth += 1
+    else if (ch === ')') {
+      depth -= 1
+      if (depth === 0) return { inner: text.slice(open + 1, k), next: k + 1 }
+    }
+    k += 1
+  }
+  return null
+}
+const perlModuleCallBodies = (inner) => {
+  const parts = splitPerlArguments(inner).filter((part) => part.trim() !== '')
+  let from = -1
+  for (let k = 0; k < parts.length; k += 1) {
+    if (quotedArgument(parts[k]) !== null) {
+      from = k
+      break
+    }
+  }
+  if (from < 0) return null
+  const values = []
+  for (let k = from; k < parts.length; k += 1) {
+    const value = quotedArgument(parts[k])
+    if (value === null) return null
+    values.push(value)
+  }
+  return [values.join(' ')]
+}
 const interpreterCommandCall = (text, i, language) => {
   const names = INTERPRETER_COMMAND_CALLS[language]
   if (!names) return null
   const ch = text.charAt(i)
   if (!/[A-Za-z_]/.test(ch)) return null
   const prev = i > 0 ? text.charAt(i - 1) : ''
-  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%' || prev === ':') return null
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%') return null
+  if (prev === ':' && !interpreterBuiltinScope(text, i, language)) return null
   let end = i
   while (end < text.length && isWordCharacter(text.charAt(end))) end += 1
   const name = text.slice(i, end)
@@ -1092,6 +1155,13 @@ const interpreterCommandCall = (text, i, language) => {
   const gap = (at) => text.charAt(at) === ' ' || text.charAt(at) === '\t'
   let j = end
   while (j < text.length && gap(j)) j += 1
+  if (language === 'perl' && PERL_MODULE_HANDLE_CALLS.indexOf(name) >= 0 && text.charAt(j) === '(') {
+    const list = parenthesizedText(text, j)
+    if (!list) return null
+    const bodies = perlModuleCallBodies(list.inner)
+    if (!bodies) return null
+    return { bodies, next: list.next }
+  }
   if (text.charAt(j) !== '(') {
     const bare = text.charAt(j)
     if (language !== 'perl' && language !== 'ruby') return null
@@ -1474,14 +1544,19 @@ const sourceLiterals = (code, language) => {
 // allow — the scan only looked for string literals. The body is a shell command, not a location, so
 // the consumer judges it as a command line (commandTargets, the same as sh -c). Quoted strings are
 // skipped so text that merely spells qx is not read as a command; perl readpipe(...) and ruby
-// heredocs stay out (named residual).
+// heredocs stay out (named residual). perl also takes whitespace between qx and its delimiter:
+// measured on a real machine, print qx "head -1 /etc/passwd" and print qx (head -1 /etc/passwd)
+// printed ## while the scan stopped at the space — the gap is skipped now (still only a delimiter that
+// is not a word character, so a bareword qx is not read as one).
 const perlCommandOperator = (text, i) => {
   const prev = i > 0 ? text.charAt(i - 1) : ''
   if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%') return null
   if (!text.startsWith('qx', i)) return null
-  const open = text.charAt(i + 2)
+  let j = i + 2
+  while (text.charAt(j) === ' ' || text.charAt(j) === '\t') j += 1
+  const open = text.charAt(j)
   if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
-  return readDelimitedLiteral(text, i + 3, open)
+  return readDelimitedLiteral(text, j + 1, open)
 }
 const rubyCommandLiteral = (text, i) => {
   if (text.charAt(i) !== '%') return null
