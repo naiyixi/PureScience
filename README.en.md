@@ -26,7 +26,7 @@ We label every capability the way we build it: ✅ shipped **and verified on a r
 - 🗺️ **Planned**: see [`ROADMAP.md`](ROADMAP.md).
 - Release-by-release changes and evidence: [`CHANGELOG.md`](CHANGELOG.md), [`docs/evidence/`](docs/evidence/).
 
-> 💡 **[PureScience v3.2.6 released](https://github.com/naiyixi/PureScience/releases/latest)** — **Built-in agent fixes taken from real sessions**: tool parameter schemas now reach the model (11 tools, `additionalProperties` fallback); the runtime channel refresh no longer waits for a rejected `extraTools` (channel moved 3.2.4 → 3.2.5); failure text keeps up to 400 characters of the provider error body; an approved Plan stays executable for later interactions of the same prompt; built-in turns adopt notebook data-directory outputs into the artifact ledger.
+> 💡 **[PureScience v3.2.6 released](https://github.com/naiyixi/PureScience/releases/latest)** — **Built-in agent fixes taken from real sessions**: tool parameter schemas now reach the model (every tool carries an `additionalProperties` fallback); the runtime channel refresh no longer waits for a rejected `extraTools` (channel moved 3.2.4 → 3.2.5); failure text keeps up to 400 characters of the provider error body; an approved Plan stays executable for later interactions of the same prompt; built-in turns adopt notebook data-directory outputs into the artifact ledger.
 
 ---
 

@@ -12,7 +12,7 @@ PureScience 是一套開源的科研工作台：在你自己的電腦上本地�
 
 ## 版本讀數
 
-> 💡 **[PureScience v3.2.6 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — **自研 Agent 現場修復**：工具參數表發給模型（11 個工具、`additionalProperties` 兜底）；運行時渠道刷新不再等 `extraTools` 被拒（渠道 3.2.4 → 3.2.5）；失敗文案保留 400 字元回應原文；已批准 Plan 對同一 prompt 的後續互動仍可執行；內建回合把筆記本資料目錄的產出收進產物帳。
+> 💡 **[PureScience v3.2.6 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — **自研 Agent 現場修復**：工具參數表發給模型（每個工具都帶 `additionalProperties` 兜底）；運行時渠道刷新不再等 `extraTools` 被拒（渠道 3.2.4 → 3.2.5）；失敗文案保留 400 字元回應原文；已批准 Plan 對同一 prompt 的後續互動仍可執行；內建回合把筆記本資料目錄的產出收進產物帳。
 
 ## 三步上手
 
