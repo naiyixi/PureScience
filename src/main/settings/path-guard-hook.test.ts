@@ -1416,6 +1416,64 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges perl regex-quote operators whose pattern carries a quote, and the code a pattern runs', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, every line printed the first line of /etc/passwd): a
+    // quote inside a regex pattern (m{"}, m{'}, qr{"}, s{"}{x}, tr{"}{x}) is a character of the
+    // pattern, not the start of a string. The scan took it for one, skipped the language's own
+    // delimiters and never read the system call behind it — all five were a bare allow. A pattern
+    // that runs code — (?{ ... }) / (??{ ... }) inside it, and the replacement of s/// under e —
+    // stays refused as well.
+    for (const command of [
+      `perl -e 'm{"}; system("head -1 /etc/passwd")'`,
+      `perl -e "m{'}; system(\\"head -1 /etc/passwd\\")"`,
+      `perl -e 's{"}{x}g; system("head -1 /etc/passwd")'`,
+      `perl -e 'tr{"}{x}; system("head -1 /etc/passwd")'`,
+      `perl -e 'qr{"}; system("head -1 /etc/passwd")'`,
+      `perl -e '$_="x"; $_ =~ m{"}g; system("head -1 /etc/passwd")'`,
+      `perl -e 'm{"}; open my $f, "<", "/etc/passwd"; print <$f>'`,
+      `perl -e 'print "x" if "x" =~ m{(?{ system("head -1 /etc/passwd") })}'`,
+      `perl -e 'my $r = qr{(?{ system("head -1 /etc/passwd") })}; "x" =~ $r'`,
+      `perl -e '$_="x"; s{x}{system("head -1 /etc/passwd")}e'`,
+      `perl -e '$_="x"; s{x}{qx{head -1 /etc/passwd}}e'`,
+      `perl -e 's/.*/system("head -1 \\/etc\\/passwd")/e'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a pattern is not a location (even one that spells a path or a command
+    // line), an ordinary substitution, and the perl variables and hash keys these letters also name.
+    for (const command of [
+      `perl -e 'print "x" if "x" =~ m{/etc/passwd}'`,
+      `perl -e 'print "x" if "x" =~ m{head -1 /etc/passwd}'`,
+      `perl -e 'print "x" if "x" =~ m{${join(dataRoot, 'inside.txt')}}'`,
+      `perl -e '$_="abc"; s{b}{y}'`,
+      `perl -e 'print "x" if "abc" =~ m{b}'`,
+      `perl -e 'my $s = "abc"; $s =~ s/b/y/; print $s'`,
+      `perl -e 'my %h = (s => 1); print $h{s}'`,
+      `perl -e 'print join("-", map { $_ } 1..3)'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

@@ -120,10 +120,18 @@ import { join } from 'node:path'
 //    `/etc/${"passwd"}`), perl's quote-like operators (`q{/etc/passwd}`, `qq(/etc/passwd)`,
 //    `qw(/etc/passwd)`) and ruby's percent literals (`%q(/etc/passwd)`, `%q{/etc/passwd}`,
 //    `%w[/etc/passwd]`) all read /etc/passwd while the guard wrote a bare allow — the scan only knew
-//    ' and ", so those bodies were read as code. The form is chosen by interpreter name; perl's
-//    m// s/// qr// (a regular expression is not a location) is still not read (named residual).
+//    ' and ", so those bodies were read as code. The form is chosen by interpreter name.
 //    A path a program assembles at run time (`chr()` joins, a read of an environment variable) is
 //    the same residual as before.
+//  - perl's regular-expression operators (m// qr// s/// tr/// y//) are read as the patterns they are,
+//    not as strings: their delimiter need not be a quote, and a quote inside a pattern belongs to the
+//    pattern. Measured on a real machine (perl 5.34.1) before this, each of these printed ## (the
+//    first line of /etc/passwd) while the guard wrote a bare allow: `m{"}; system("head -1
+//    /etc/passwd")`, the same with a single quote inside `m{}`, `qr{"}`, `s{"}{x}`, `tr{"}{x}`, and
+//    `$_ =~ m{"}g; system(…)` — the quote opened a string literal in the scan, whose body swallowed
+//    the call. The body is skipped as a pattern now (a regular expression is not a location), and the
+//    code perl runs out of a pattern is read back as program text: (?{ ... }) and (??{ ... }) inside
+//    the pattern, and the replacement of s/// when its modifiers carry e.
 //  - A heredoc body is a literal on the lines after its marker: `<<~TAG` / `<<-TAG` (and `<<TAG` /
 //    `<<'TAG'` / `<<"TAG"` only where the `<<` starts an expression). Measured on a real machine,
 //    ruby `x = <<~P` holding /etc/passwd and then File.read(x), the `<<-P` spelling and the
@@ -837,6 +845,107 @@ const perlQuoteLiteral = (text, i) => {
   if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
   return readDelimitedLiteral(text, i + op.length + 1, open)
 }
+// perl's regular-expression operators: m// (match), qr// (compile a pattern), s/// (substitute) and
+// tr/// / y/// (transliterate). A regular expression is not a location, so the body is skipped — but
+// its delimiter need not be a quote character, and a quote inside the pattern is a character of the
+// pattern, not the start of a string. Measured on a real machine (perl 5.34.1) before this: perl -e
+// 'm{"}; system("head -1 /etc/passwd")', the s{"}{x}, tr{"}{x} and qr{"} spellings, and
+// '$_ =~ m{"}g; system(…)' each printed ## (the first line of /etc/passwd) while the guard wrote a
+// bare allow — the scan took that quote for the start of a string literal, skipped over the system
+// call and never read it. The body is skipped as a pattern; the code perl itself runs out of a pattern
+// is read back as program text: (?{ ... }) / (??{ ... }) inside the pattern, and the replacement of
+// s/// when its modifiers carry e.
+const PERL_REGEX_OPERATORS = ['qr', 'tr', 'm', 's', 'y']
+const PERL_REGEX_TWO_PARTS = ['tr', 's', 'y']
+const perlRegexLiteral = (text, i) => {
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev) || prev === '$' || prev === '@' || prev === '%') return null
+  let op = ''
+  for (const candidate of PERL_REGEX_OPERATORS) {
+    if (text.startsWith(candidate, i)) {
+      op = candidate
+      break
+    }
+  }
+  if (!op) return null
+  let j = i + op.length
+  const gapStart = j
+  while (text.charAt(j) === ' ' || text.charAt(j) === '\\t') j += 1
+  const open = text.charAt(j)
+  if (!open || isWordCharacter(open) || isSpaceCharacter(open)) return null
+  if (j > gapStart && open === '#') return null
+  if ('=,)]};'.indexOf(open) >= 0) return null
+  const paired = typeof LITERAL_DELIMITER_PAIRS[open] === 'string'
+  const first = readDelimitedLiteral(text, j + 1, open)
+  if (first.next < 0) return null
+  if (PERL_REGEX_TWO_PARTS.indexOf(op) < 0) {
+    return { patterns: [first.body], code: null, next: first.next }
+  }
+  let k = first.next
+  if (paired) {
+    if (text.charAt(k) !== open) return null
+    k += 1
+  }
+  const second = readDelimitedLiteral(text, k, open)
+  if (second.next < 0) return null
+  let m = second.next
+  let modifiers = ''
+  while (m < text.length && isWordCharacter(text.charAt(m))) {
+    modifiers += text.charAt(m)
+    m += 1
+  }
+  return {
+    patterns: [first.body],
+    code: modifiers.indexOf('e') >= 0 ? second.body : null,
+    next: m
+  }
+}
+// Code perl runs out of a pattern: (?{ ... }) runs each time the pattern is tried, (??{ ... }) runs
+// it and matches what it returns. Both were refused only because the call text sat verbatim in the
+// program; skipping the pattern must not lose them, so the code between the braces is read back as
+// program text. A quoted literal inside the code is skipped as a whole so a brace in it does not end
+// the block early.
+const perlPatternCodeBlocks = (body) => {
+  const out = []
+  let i = 0
+  while (i < body.length) {
+    const at = body.indexOf('(?', i)
+    if (at < 0) break
+    let k = at + 2
+    if (body.charAt(k) === '?') k += 1
+    if (body.charAt(k) !== '{') {
+      i = at + 2
+      continue
+    }
+    let depth = 1
+    let j = k + 1
+    let code = ''
+    while (j < body.length && depth > 0) {
+      const ch = body.charAt(j)
+      if (body.charCodeAt(j) === 92 && j + 1 < body.length) {
+        code += ch + body.charAt(j + 1)
+        j += 2
+        continue
+      }
+      if (ch === '"' || ch === "'") {
+        const literal = readDelimitedLiteral(body, j + 1, ch)
+        code += ch + literal.body + ch
+        j = literal.next < 0 ? body.length : literal.next
+        continue
+      }
+      if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+      code += ch
+      j += 1
+    }
+    if (depth === 0) out.push(code)
+    i = j + 1
+  }
+  return out
+}
 const RUBY_PERCENT_KINDS = 'qQwW'
 // ruby spells a string as %q(...) / %q{...} and a word list as %w[...]. A percent sign right after a
 // word character is the modulo operator, not a literal.
@@ -1479,8 +1588,9 @@ const awkCommandBodies = (program) => {
 // %w[/etc/passwd]) all read /etc/passwd while the guard wrote a bare allow — none of those forms
 // carries a quote character the scan knew. The form is chosen by interpreter, the way the flags are:
 // backticks for node, q/qq/qw for perl, %q/%Q/%w/%W for ruby. Heredocs (<<~TAG bodies) are read as
-// the literal they are. Kept out: perl's m//, s/// and qr// (a regular expression is not a location)
-// and qx// (a command), ruby's %x (a command).
+// the literal they are. perl's regex operators (m// qr// s/// tr/// y//) are skipped as the patterns
+// they are — a regular expression is not a location — and the code a pattern runs is read back as
+// program text (see perlRegexLiteral). Kept out: perl's qx// (a command), ruby's %x (a command).
 const sourceLiterals = (code, language) => {
   const text = String(code)
   const out = []
@@ -1522,6 +1632,19 @@ const sourceLiterals = (code, language) => {
       if (literal) {
         out.push(literal.body)
         i = literal.next < 0 ? text.length : literal.next
+        continue
+      }
+      const regex = perlRegexLiteral(text, i)
+      if (regex) {
+        for (const part of regex.patterns) {
+          for (const inner of perlPatternCodeBlocks(part)) {
+            for (const nested of sourceLiterals(inner, language)) out.push(nested)
+          }
+        }
+        if (regex.code !== null) {
+          for (const nested of sourceLiterals(regex.code, language)) out.push(nested)
+        }
+        i = regex.next
         continue
       }
       const opened = perlOpenTarget(text, i)
@@ -1607,6 +1730,19 @@ const sourceCommandBodies = (code, language) => {
       const quoted = perlQuoteLiteral(text, i)
       if (quoted) {
         i = quoted.next < 0 ? text.length : quoted.next
+        continue
+      }
+      const pattern = perlRegexLiteral(text, i)
+      if (pattern) {
+        for (const part of pattern.patterns) {
+          for (const inner of perlPatternCodeBlocks(part)) {
+            for (const body of sourceCommandBodies(inner, language)) out.push(body)
+          }
+        }
+        if (pattern.code !== null) {
+          for (const body of sourceCommandBodies(pattern.code, language)) out.push(body)
+        }
+        i = pattern.next
         continue
       }
       const command = perlCommandOperator(text, i)
