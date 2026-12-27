@@ -44,7 +44,7 @@
 | 工作流 | run | 结果 | 读数 |
 | --- | --- | --- | --- |
 | Windows Full Test | `52139380090` | success | 8 个 shard 全 success（整套单测在 Windows 上跑通） |
-| Nightly | `52139380185` | attempt 1/2/3 均 failure | `build / Verify` 三次都是 `cancelled` + `steps=0` + `runner_name` 空（macOS 托管 runner 15 分钟抢不到机器），Resolve platform matrix success，Build/publish skipped |
+| Nightly | `52139380185` | attempt 5 success | 7 job 全 success：Resolve platform matrix、Verify（lint + typecheck + test + coverage + package 10 步）、Build macos-arm64、Build macos-x64、Build linux-x64、Build windows-x64、publish。attempt 1–3 的 Verify 与 attempt 4 的 Build macos-arm64 均为 `cancelled` + `steps=0` + `runner_name` 空（macOS 托管 runner 抢不到），靠 `gh run rerun --failed` 逐次补跑 |
 
 本机补的同一组闸门：`npm run lint` 0 errors / 174 warnings（均为既有 prettier warning）；`typecheck:node` / `typecheck:web` 无错误输出。
 
