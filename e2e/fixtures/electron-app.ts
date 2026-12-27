@@ -41,6 +41,15 @@ const electronLaunchTarget = (
   platform: NodeJS.Platform = process.platform
 ): { args: string[]; executablePath?: string } => {
   const executablePath = environment.PURESCIENCE_E2E_EXECUTABLE
+  // Preload modules the specs opt into for the MAIN process (a `-r` on Electron's own argv, the same
+  // mechanism Playwright uses for its loader). NODE_OPTIONS cannot be used for this: Playwright deletes
+  // NODE_OPTIONS from the child environment before spawning Electron (coreBundle: `delete
+  // env.NODE_OPTIONS`), measured 2026-12-27 — PS_OFFLINE_SIM_LOG reached the main process while
+  // NODE_OPTIONS was gone and the preload never ran. Delimiter-separated so one spec can load several.
+  const mainRequires = (environment.PURESCIENCE_E2E_MAIN_REQUIRE ?? '')
+    .split(delimiter)
+    .filter(Boolean)
+    .flatMap((target) => ['-r', target])
   return {
     args: [
       // Force English so selectors stay deterministic regardless of the host OS locale
@@ -49,6 +58,7 @@ const electronLaunchTarget = (
       '--lang=en-US',
       `--user-data-dir=${userDataRoot}`,
       ...(platform === 'linux' ? ['--password-store=basic'] : []),
+      ...mainRequires,
       ...(executablePath ? [] : [APP_ROOT])
     ],
     ...(executablePath ? { executablePath } : {})
