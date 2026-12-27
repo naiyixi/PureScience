@@ -157,6 +157,55 @@ describe('runBuiltinTurn', () => {
     expect(result.text).toBe('部分回答')
   })
 
+  it("carries the provider's own words in the failure text, not just its verdict", async () => {
+    const { published, result } = await collect([
+      {
+        kind: 'failure',
+        at: 0,
+        failure: {
+          kind: 'provider',
+          name: 'PureBio-agent',
+          message: 'PureBio-agent answered HTTP 400',
+          detail: '{\n  "error": {"message": "This model\'s maximum context length is 65536 tokens"}\n}',
+          retryable: false
+        }
+      }
+    ])
+
+    // The body is folded onto one line and appended, so the sentence the vendor sent is what the reader and
+    // the persisted session.error keep (measured 2026-12-27: only the verdict was kept, and a 400 was
+    // undiagnosable).
+    expect(published.at(-1)).toMatchObject({
+      kind: 'error',
+      text:
+        'PureBio-agent answered HTTP 400 — { "error": {"message": "This model\'s maximum context length ' +
+        'is 65536 tokens"} }',
+      providerError: true
+    })
+    expect(result.failure).toContain('maximum context length')
+  })
+
+  it('bounds a huge provider error body instead of pasting it whole', async () => {
+    const { result } = await collect([
+      {
+        kind: 'failure',
+        at: 0,
+        failure: {
+          kind: 'provider',
+          name: 'ProviderError',
+          message: 'Provider answered HTTP 502',
+          detail: 'x'.repeat(5_000),
+          retryable: true
+        }
+      }
+    ])
+
+    const failure = result.failure ?? ''
+    expect(failure.startsWith('Provider answered HTTP 502 — ')).toBe(true)
+    expect(failure.length).toBeLessThan(520)
+    expect(failure.endsWith('…')).toBe(true)
+  })
+
   it('reports cancellation as cancelled, not as a completed turn', async () => {
     const { result } = await collect([{ kind: 'cancelled', at: 0, stage: 'model stream' }])
 

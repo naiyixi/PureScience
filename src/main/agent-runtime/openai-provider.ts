@@ -92,7 +92,14 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
           : {
               tools: request.tools.map((tool) => ({
                 type: 'function',
-                function: { name: tool.name, description: tool.description }
+                function: {
+                  name: tool.name,
+                  description: tool.description,
+                  // The argument schema travels with every tool. Without it the model only sees a name and
+                  // a sentence, guesses parameter names, and the call fails validation (measured 2026-12-27:
+                  // `update_step_status` called with `step_title` instead of `title`).
+                  parameters: tool.parameters ?? { type: 'object', properties: {} }
+                }
               })),
               tool_choice: 'auto'
             })

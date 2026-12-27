@@ -172,6 +172,9 @@ export const openBuiltinStdioBridge = async (
         name: tool.name,
         description: `${tool.description ?? tool.name}\nArguments (JSON schema): ${schemaText}`,
         ...(required.length > 0 ? { requiredArguments: required } : {}),
+        // The same schema also goes out structurally: a description is prose to a model, `parameters` is
+        // the contract every OpenAI-compatible vendor actually validates tool calls against.
+        parameters: schema,
         defaultTimeoutMs: timeoutMs,
         run: async (arguments_) => {
           const result = await client.callTool({ name: tool.name, arguments: arguments_ })

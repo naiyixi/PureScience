@@ -217,6 +217,43 @@ describe('OpenAiCompatibleProvider', () => {
 
     await expect(running).rejects.toMatchObject({ kind: 'cancel' })
   })
+
+  it('sends the argument schema of every tool to the vendor', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(streamOf([sse({ content: 'ok' }), sse({}, { finish_reason: 'stop' })]), {
+          status: 200
+        })
+    )
+    const provider = providerWith(fetchImpl as unknown as typeof fetch)
+    const schema = {
+      type: 'object',
+      properties: { title: { type: 'string' }, status: { type: 'string', enum: ['completed'] } },
+      required: ['title', 'status']
+    }
+    for await (const delta of provider.stream(
+      {
+        messages: [],
+        tools: [
+          { name: 'update_step_status', description: 'records a step', parameters: schema },
+          { name: 'list', description: 'lists files' }
+        ]
+      },
+      new CancellationToken()
+    )) {
+      if (delta.kind === 'done') break
+    }
+
+    const [, init] = (fetchImpl as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[0]
+    const body = JSON.parse(String(init.body)) as {
+      tools: Array<{ type: string; function: { name: string; parameters?: unknown } }>
+    }
+    expect(body.tools[0]?.function.parameters).toEqual(schema)
+    // A tool with no declared schema still sends an object schema rather than omitting the field: several
+    // OpenAI-compatible vendors reject a function tool without `parameters`.
+    expect(body.tools[1]?.function.parameters).toEqual({ type: 'object', properties: {} })
+  })
 })
 
 describe('toOpenAiMessages', () => {

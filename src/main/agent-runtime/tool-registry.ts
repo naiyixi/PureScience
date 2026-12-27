@@ -27,6 +27,12 @@ export type ToolSpec = {
   // Only presence is enforced here. Type/range checking belongs to the tool, which knows its own grammar;
   // inventing a second schema language in the transport would only drift from it.
   requiredArguments?: string[]
+  // The JSON Schema the provider is shown for this tool's arguments. Until 2026-12-27 this field did not
+  // exist and the provider only received name + description: measured on a real 6M0J run, the model had to
+  // guess argument names and called `update_step_status` with `step_title` while the tool requires `title`
+  // ("missing required arguments — missing title; received {step_title, status}"). Derived from
+  // `requiredArguments` when a tool does not declare one; a bridged MCP tool passes its own inputSchema.
+  parameters?: Record<string, unknown>
   defaultTimeoutMs?: number
   run(arguments_: Record<string, unknown>, context: ToolContext): Promise<ToolOutput | string>
 }
@@ -54,6 +60,17 @@ const visibleArguments = (call: ToolCall): string => {
   return `{${keys.join(', ')}}`
 }
 
+// Fallback argument schema for a tool that does not declare one: every required argument as a string
+// property. It is deliberately permissive (additionalProperties) so a tool with optional arguments keeps
+// accepting them; a tool that knows its own grammar declares `parameters` instead (the two plan tools and
+// the bridged notebook MCP tools do).
+export const deriveParametersSchema = (required: readonly string[]): Record<string, unknown> => ({
+  type: 'object',
+  properties: Object.fromEntries(required.map((key) => [key, { type: 'string' }])),
+  ...(required.length === 0 ? {} : { required: [...required] }),
+  additionalProperties: true
+})
+
 export class ToolRegistry {
   private readonly specs = new Map<string, ToolSpec>()
 
@@ -72,10 +89,15 @@ export class ToolRegistry {
     return this.specs.has(name)
   }
 
-  list(): ReadonlyArray<{ name: string; description: string }> {
+  list(): ReadonlyArray<{
+    name: string
+    description: string
+    parameters: Record<string, unknown>
+  }> {
     return [...this.specs.values()].map((spec) => ({
       name: spec.name,
-      description: spec.description
+      description: spec.description,
+      parameters: spec.parameters ?? deriveParametersSchema(spec.requiredArguments ?? [])
     }))
   }
 

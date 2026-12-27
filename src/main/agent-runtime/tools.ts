@@ -929,6 +929,56 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         'decision with plan content. Nothing may run before the plan is approved.',
       // Either a decision or plan content is required, so neither is listed as required on its own.
       requiredArguments: [],
+      // The plan content schema, spelled out: without it a model has to infer the nested shape from the
+      // description, and the first thing it got wrong on a real run was a sibling tool's argument names.
+      parameters: {
+        type: 'object',
+        properties: {
+          decision: { type: 'string', enum: ['approved', 'rejected'] },
+          task_summary: { type: 'string' },
+          phases: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                delegations: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string' },
+                      steps: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            title: { type: 'string' },
+                            description: { type: 'string' }
+                          },
+                          required: ['title']
+                        }
+                      }
+                    },
+                    required: ['name', 'steps']
+                  }
+                }
+              },
+              required: ['name', 'delegations']
+            }
+          },
+          desired_outputs: { type: 'array', items: { type: 'string' } },
+          feasibility: {
+            type: 'object',
+            properties: {
+              confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+              rationale: { type: 'string' }
+            },
+            required: ['confidence', 'rationale']
+          }
+        },
+        additionalProperties: true
+      },
       defaultTimeoutMs: PLAN_WAIT_TIMEOUT_MS,
       run: async (arguments_): Promise<ToolOutput> => {
         const decision = optionalString(arguments_, 'decision')
@@ -988,6 +1038,22 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         'Record the status of one step of the approved plan, by its exact title ' +
         '(in_progress / completed / blocked / skipped). Steps cannot finish out of order.',
       requiredArguments: ['title', 'status'],
+      // Explicit schema: `status` is an enum, and the two plan tools are the ones a model got wrong when
+      // it had only a description to read (it sent `step_title`).
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'The exact step title from the approved plan.' },
+          status: {
+            type: 'string',
+            enum: ['in_progress', 'completed', 'blocked', 'skipped'],
+            description: 'in_progress / completed / blocked / skipped'
+          },
+          notes: { type: 'string', description: 'Optional one-line note recorded with the status.' }
+        },
+        required: ['title', 'status'],
+        additionalProperties: true
+      },
       defaultTimeoutMs: 60_000,
       run: async (arguments_): Promise<ToolOutput> => {
         const title = requireString(arguments_, 'title').trim()

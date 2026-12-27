@@ -1,5 +1,6 @@
 import type { AcpRuntimeEvent, AcpToolStepTokens, AcpTurnTokenUsage } from '../../shared/acp'
 import { isCancellation, type CancellationToken } from '../agent-runtime/cancellation'
+import type { AgentFailureShape } from '../agent-runtime/errors'
 import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
 
@@ -48,6 +49,20 @@ export type BuiltinTurnResult = {
 // Tool results are shown to the reader, not archived: the transcript keeps the tool's name and status, and
 // a bounded excerpt of what it returned.
 const TOOL_OUTPUT_EXCERPT = 4_000
+
+// A failure sentence carries the provider's own words, not only its verdict. The runtime already captured
+// the vendor's error body in `detail` (a 400 from DeepSeek says which field it rejected); this seam used
+// to publish and persist only `shape.message`, so the 6M0J run of 2026-12-27 left the reader with
+// "PureBio-agent answered HTTP 400" and nothing to act on. Bounded and whitespace-folded so a long HTML
+// error page cannot flood the transcript.
+const MAX_FAILURE_DETAIL = 400
+const failureText = (shape: AgentFailureShape): string => {
+  const detail = (shape.detail ?? '').replace(/\s+/g, ' ').trim()
+  if (detail === '') return shape.message
+  const bounded =
+    detail.length > MAX_FAILURE_DETAIL ? `${detail.slice(0, MAX_FAILURE_DETAIL)}…` : detail
+  return `${shape.message} — ${bounded}`
+}
 
 export const runBuiltinTurn = async ({
   sessionId,
@@ -195,7 +210,7 @@ export const runBuiltinTurn = async ({
         })
         break
       case 'failure':
-        failure = event.failure.message
+        failure = failureText(event.failure)
         publish({
           kind: 'error',
           level: 'error',
@@ -232,13 +247,13 @@ export const runBuiltinTurn = async ({
       stopReason = 'cancelled'
     } else {
       const shape = describeFailure(error)
-      failure = shape.message
+      failure = failureText(shape)
       publish({
         kind: 'error',
         level: 'error',
         sessionId,
         title: 'Prompt failed',
-        text: shape.message,
+        text: failure,
         ...(shape.kind === 'provider' ? { providerError: true } : {})
       })
     }

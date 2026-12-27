@@ -163,4 +163,47 @@ describe('ToolRegistry', () => {
     expect(result.text).toContain('plan command refused: invalid-transition')
     expect(result.text).not.toContain('failed: AgentRuntimeError')
   })
+
+  it('lists every tool with a JSON schema for its arguments', () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'update_step_status',
+      description: 'records a step',
+      requiredArguments: ['title', 'status'],
+      run: async (): Promise<string> => 'ok'
+    })
+    registry.register({
+      name: 'note',
+      description: 'no required arguments',
+      run: async (): Promise<string> => 'ok'
+    })
+    registry.register({
+      name: 'bridged',
+      description: 'own schema',
+      parameters: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] },
+      run: async (): Promise<string> => 'ok'
+    })
+
+    const listed = registry.list()
+
+    // Derived: one string property per required argument, so a model no longer has to guess names.
+    expect(listed.find((tool) => tool.name === 'update_step_status')?.parameters).toEqual({
+      type: 'object',
+      properties: { title: { type: 'string' }, status: { type: 'string' } },
+      required: ['title', 'status'],
+      additionalProperties: true
+    })
+    // No required arguments still produces a readable object schema, not `undefined`.
+    expect(listed.find((tool) => tool.name === 'note')?.parameters).toEqual({
+      type: 'object',
+      properties: {},
+      additionalProperties: true
+    })
+    // A tool that declares its own schema (a bridged MCP tool) is passed through untouched.
+    expect(listed.find((tool) => tool.name === 'bridged')?.parameters).toEqual({
+      type: 'object',
+      properties: { code: { type: 'string' } },
+      required: ['code']
+    })
+  })
 })

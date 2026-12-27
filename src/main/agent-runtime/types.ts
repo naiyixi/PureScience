@@ -52,7 +52,14 @@ export type ProviderDelta =
 
 export type ProviderRequest = {
   messages: AgentMessage[]
-  tools: ReadonlyArray<{ name: string; description: string }>
+  tools: ReadonlyArray<{
+    name: string
+    description: string
+    // JSON Schema of the argument object. Required since 2026-12-27: a vendor that only receives a name
+    // and a description leaves the model guessing parameter names (a 6M0J run sent `step_title` where the
+    // plan tool requires `title`).
+    parameters?: Record<string, unknown>
+  }>
 }
 
 // A provider is a stream, not a promise: text has to reach the transcript while it is being produced,
