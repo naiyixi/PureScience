@@ -1,3 +1,87 @@
+## 四百九十七、本轮追加（执行器，2026-12-27 19:3x–）—— perl/ruby 的具名调用不带括号时不按命令行判：`system "…"` / `readpipe "…"` / `exec "…"` / `spawn "…"` / `IO.popen "…"` 修前裸 allow（真机 perl 5.34.1、ruby 2.6.10 读出 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取上一节 §六 ② 自己写下的同族候选（perl / ruby 具名调用的其他拼法，先量再改）。进轮
+  `origin/main` = **`af77a45ed`**（`chore(release): v3.2.6`），轮内走到 **`3a19f7b9f`**（见 §五）。隔离树
+  `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：上一笔 `b90d68ba8`（§四百九十六 docs）→
+  `6d124e579`（本单元 fix）→ 本笔 docs = **49 笔未推**（非 fast-forward；cron 下 push 仍被拦成 BLOCKED，
+  推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-27-path-guard-bare-string-calls.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 perl 5.34.1 / ruby 2.6.10p210，macOS 27.0.1 arm64）
+
+`interpreterCommandCall` 只认「名字 → `(` → 引号串」这一形：名字后面不是 `(` 就直接 `return null`
+（`src/main/settings/path-guard-hook.ts:1095` 那一行）。而 perl 与 ruby 都把同一个实参允许写成名字后面的
+**裸字符串**。真机逐条跑（每条都打印 `##` 即 /etc/passwd 首行）：
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `perl -e 'system "head -1 /etc/passwd"'` | allow | `##` |
+| `perl -e 'print readpipe "head -1 /etc/passwd"'` | allow | `##` |
+| `perl -e 'exec "head -1 /etc/passwd"'` | allow | `##` |
+| `ruby -e 'system "head -1 /etc/passwd"'` | allow | `##` |
+| `ruby -e 'exec "head -1 /etc/passwd"'` | allow | `##` |
+| `ruby -e 'spawn "head -1 /etc/passwd"'` | allow | `##` |
+| `ruby -e 'io = IO.popen "head -1 /etc/passwd"; puts io.read'` | allow | `##` |
+
+修前已经 deny 的对照：`perl -e 'system("head -1 /etc/passwd")'`（带括号那一形）、
+`ruby -e 'puts \`head -1 /etc/passwd\`'`（反引号那一形）。
+
+### 二 修法（`6d124e579`）
+
+`interpreterCommandCall`：名字之后那个字符不是 `(` 时，对 perl / ruby 若它是 `'` 或 `"`，就把这个字面量
+当作实参、交给与带括号那一形同一个消费方（`commandTargets`，即 sh -c 那套命令行判定）判；node/bun 不放宽
+（JS 没有这个写法）。名字边界与 `$`/`@`/`%`/`:` 前缀的排除原样保留（`mysystem "…"` 仍不是调用）。模块头的
+「具名调用」段加一段记这一族。新增用例 `judges a bare-string perl or ruby call as a command line (no
+parenthesis)`：**7 deny + 6 allow**（allow 侧：`echo hi`、根内路径、只以名单里的词结尾的名字、字符串字面量里
+的那个词）。
+
+### 三 探针（`b90d68ba8` vs `6d124e579`，16 条，日志 `/tmp/ps-exec-1227-bare-{before,after}.log`）
+
+**7 allow→deny / 1 deny→deny / 8 allow→allow**：allow→deny 是上表七条各一条；deny→deny 是带括号那一形；
+allow→allow 是两条真残留（`perl -e 'print qx "…"'` 的空白形、`perl -e 'CORE::system("…")'` 的包限定名）
+加 6 条 allow 侧对照。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **35 passed**（原 34） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1583 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异两次（去掉 ruby 那一支 / 裸串体不再作命令行判） | 两次各 **1 failed**（还原后 35 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（fix 提交后；docs 提交后复跑见汇报） |
+
+### 五 CI 读数（`gh api` 本轮现取）
+
+- **v3.2.6 本轮已经发出去**：`Release` run **`52069859922`**（`headSha be4ec539e`、**attempt 2**）=
+  **success**；12 个作业 11 success + `refresh-checksums` skipped；`gh release list` 的 Latest = **v3.2.6**，
+  **17 个资产**。`af77a45ed` 的 `Release preflight 52067227214` 那次 failure（windows streak 2/3）由
+  `be4ec539e` 的 attempt 2 走通。
+- `af77a45ed` 的 `Nightly 52067226965`（`Verify` failure）与 `Windows Full Test 52067226903`（分片 6/8
+  failure）是「11 tools」横幅断言撞红的那一笔；`be4ec539e`（`fix(release): v3.2.6 横幅不再写「11 tools」`）
+  之后不再出现（会话已写发布记录 `3a19f7b9f`）。
+- `origin/main` 现为 **`3a19f7b9f`**，`runs?head_sha=3a19f7b9f` **total_count 0**（纯 docs，`paths-ignore` 跳过）。
+- 本分支（`exec/1225-release-record`，48 笔未推）仍无 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 同族下一条（都已实测到、本单元未做）：**perl 模块的具名调用** —— `use IPC::Open3;
+  open3(my $in, my $out, my $err, "head -1 /etc/passwd")`（修前修后都 allow，真机打印 `##`）与
+  `IPC::Open2` 的 `open2(my $out, my $in, "…")`（同形）；第一实参是句柄声明，不是串 ⇒ 要跳过前置实参。
+  另外两条量到的残留：perl `qx "…"`（`perlCommandOperator` 不认带空白的 `qx`）、`CORE::system(...)`
+  这类带 `::` 限定符的名字（`prev === ':'` 早退）；`main::system(...)` 真机是 Undefined subroutine，不算命令。
+- ② 用户把 `/tmp/ps-exec-1225` 这批 rebase/合并推到 main 后按 40 位 SHA 复读 `path-guard-hook.ts` 的 CI 读数。
+- ③ 具名残留（未做）：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、
+  `osascript -e`（cron 终端守卫拦，需会话侧真机）、`ssh`/`scp`/`xargs`、`$cmd` 形式的 `open`、awk 运行期拼
+  命令与 `/re/`、GNU sed `e`（本机无 GNU sed）。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十六、本轮追加（执行器，2026-12-27 14:0x–）—— ruby `Open3` 的执行方法名不在名单里：`capture2` / `capture2e` / `capture3` / `popen2e` / `pipeline` 家族修前裸 allow（真机 ruby 2.6.10 读出 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
