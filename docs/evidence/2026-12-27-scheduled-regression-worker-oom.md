@@ -126,7 +126,9 @@ Test Files  1613 passed | 39 skipped (1652)
 
 修前同一条是 `1612 passed | 39 skipped (1652)` + `1 unhandled error(s)`（那一个文件的结果随 worker 一起没了）；现在是 1613 + 0 —— 全部 1652 个文件都报了结果，`Worker exited unexpectedly` 消失。
 
-同一 run 后面两条 job 是另一个问题：`Transcript render budget` 在 `04:03:46Z → 04:18:47Z`（15 分 1 秒）`cancelled`，注解原文 `The job was not acquired by Runner of type hosted even after multiple attempts`（仍是 macOS 托管 runner 容量，见 `2026-12-27-ci-macos-runner-capacity.md`）；`Per-turn IPC growth` 还在排队。
+同一 run 后面两条 job 是另一个问题：`Transcript render budget` 在 `04:03:46Z → 04:18:47Z`（15 分 1 秒）`cancelled`、`Per-turn IPC growth` 在 `04:18:47Z → 04:33:48Z`（15 分 1 秒）`cancelled`，注解都是 `The job was not acquired by Runner of type hosted even after multiple attempts`（macOS 托管 runner 容量，见 `2026-12-27-ci-macos-runner-capacity.md`）；`Playwright journey stability` 从 `04:33:48Z` 起排队。这两条都没跑起来，不是测试红。
+
+`Per-turn IPC growth` 的本机读数（同一脚本 `npm run test:e2e:perf-leak -- --workers=1`，`13ec66786` + `a5434fd1e` 的构建，`build:e2e` RC=0）：`1 passed (15.3s)`，`[ipc] leak check (broadcast acp:event): per-turn=13KB/12KB/12KB/12KB/13KB allowance=27KB`。
 
 ## 本机全量回归（同一 lane 口径：`NODE_OPTIONS=--max-old-space-size=2048 npx vitest run --retry=1`）
 
