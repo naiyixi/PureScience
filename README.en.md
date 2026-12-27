@@ -26,7 +26,7 @@ We label every capability the way we build it: ✅ shipped **and verified on a r
 - 🗺️ **Planned**: see [`ROADMAP.md`](ROADMAP.md).
 - Release-by-release changes and evidence: [`CHANGELOG.md`](CHANGELOG.md), [`docs/evidence/`](docs/evidence/).
 
-> 💡 **[PureScience v3.2.5 released](https://github.com/naiyixi/PureScience/releases/latest)** — **PureBio turns no longer stop at 24 turns, reviews stop spinning, DeepSeek Harness gets real tool names**: built-in turn ceiling 24→200 with a 240k-character compaction budget and a failure event that is no longer erased by the stop; reviewer startup bounded at 120 s with orphaned running rows settled to a named error; reviewer MCP server creates one MCP server per transport (fixes Hermes losing every reviewer tool); DeepSeek Harness prompt tool names match its bare tool namespace (`notebook_execute` / `write_artifact_file`).
+> 💡 **[PureScience v3.2.6 released](https://github.com/naiyixi/PureScience/releases/latest)** — **Built-in agent fixes taken from real sessions**: tool parameter schemas now reach the model (11 tools, `additionalProperties` fallback); the runtime channel refresh no longer waits for a rejected `extraTools` (channel moved 3.2.4 → 3.2.5); failure text keeps up to 400 characters of the provider error body; an approved Plan stays executable for later interactions of the same prompt; built-in turns adopt notebook data-directory outputs into the artifact ledger.
 
 ---
 

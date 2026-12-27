@@ -12,7 +12,7 @@ PureScience 是一套開源的科研工作台：在你自己的電腦上本地�
 
 ## 版本讀數
 
-> 💡 **[PureScience v3.2.5 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — **PureBio 回合不再停在第 24 回合、審查不再空轉、DeepSeek Harness 拿到真實工具名**：內建回合上限 24→200，壓縮預算 240,000 字元，失敗事件不再被 stop 抹掉；審查啟動限時 120 秒，掛在 running 的孤兒列改記為具名錯誤；審查器 MCP 伺服器每個 transport 各建一個 MCP server（修好 Hermes 拿不到審查工具）；DeepSeek Harness 的提示工具名對齊它的裸工具命名空間（`notebook_execute` / `write_artifact_file`）。
+> 💡 **[PureScience v3.2.6 發佈](https://github.com/naiyixi/PureScience/releases/latest)** — **自研 Agent 現場修復**：工具參數表發給模型（11 個工具、`additionalProperties` 兜底）；運行時渠道刷新不再等 `extraTools` 被拒（渠道 3.2.4 → 3.2.5）；失敗文案保留 400 字元回應原文；已批准 Plan 對同一 prompt 的後續互動仍可執行；內建回合把筆記本資料目錄的產出收進產物帳。
 
 ## 三步上手
 

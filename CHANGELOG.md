@@ -1,5 +1,32 @@
 # PureScience 更新日记
 
+## v3.2.6 — 2026-12-27
+
+> 这一版把 v3.2.5 之后的自研 Agent 现场修复一起发出去：工具参数表发给模型、运行时渠道刷新盲区、失败原文保留、已批准 Plan 的续跑授权、内置回合产物对账，以及两处中文界面文案与一条 P0 取证修正。
+
+### 这一版里真跑出来的
+
+- **工具参数表发给模型**（`13ec66786`）：`ToolSpec.parameters`（JSON Schema）进入 `ToolRegistry.list()` 并由 `openai-provider` 透传到 `function.parameters`；未声明的工具用 `deriveParametersSchema(requiredArguments)` 兜底（`additionalProperties: true`）；`update_step_status` / `generate_plan` 写了显式 schema，笔记本 MCP 桥把 `inputSchema` 原样传。依据：构建产物 smoke 读到 `tools sent: 11` / `every tool carries parameters: true`，`update_step_status` 的 `status` 枚举为 `in_progress | completed | blocked | skipped`。此前模型收到 11 个工具但没有任何参数表，靠猜键名调用。
+- **运行时渠道刷新盲区修复 + 渠道 3.2.5 已发布**（`13ec66786`）：`refreshOutdatedPureBioRuntime` 改为每进程无条件检查一次（原来只在 `extraTools` 被忽略时才查，渠道停在 3.2.4 —— 24 轮上限 / 48k 压缩预算 —— 时从未被看）；`https://purescience.work/download/purebio-agent/latest.json` 读回 = 3.2.5（93,212 B，sha256 `d42b8c43…`，含 `parameters:` 4 处、`maxCharacters: 24e4`、`DEFAULT_MAX_TURNS = 200`），本机 `installed.json` 同步为 3.2.5。本版会随发布重建并推送运行时渠道 3.2.6。
+- **失败文案带响应体原文**（`13ec66786`）：`AgentFailureShape.detail` 折空白、截 400 字符（`MAX_FAILURE_DETAIL = 400`）后拼到 message 之后，`builtin-turn-runner.ts` 两处发布/落盘文案都用它；`PureBio-agent answered HTTP 400` 不再吞掉响应体。
+- **已批准 Plan 的授权跟着用户 prompt 走**（`f07c31e1a`）：`SessionPlanExecutionBinding` 增可选 `promptMessageId`，`bindExecution` 三处写入；`updateStepStatus` 的守卫改为「序号不同且不是同一个 prompt」才拒 —— 同一 prompt 下的 app 自有续跑（审查纠正轮）沿用授权，换 prompt 仍走 `planContinuation` 显式续跑。现场（内置会话 `1a6b1d5d`，UTC）：03:00:08Z 用户按钮批准 → 03:19:52Z 三条 `update_step_status` 报 `interaction-mismatch` → 03:21:28Z 模型自己重发 `generate_plan {decision:"approved"}`（日志 `source: agent-continuation`）才把绑定接回。
+- **内置回合把内核数据目录的产出收进产物账**（`f07c31e1a`）：`adoptWorkspaceOutputsForTurn` 增 `alsoRoots`，内置回合传入 `notebooks/<project>/<session>/data`；登记过的校验和记入集合，两个根目录里同内容只登记一次。现场：会话 cwd `workspaces/daf4e723-…` 是空目录，13 个文件 7.8 MB 全在 `data/`，`session.artifacts` 只有 `plan-2ff8fb2e.json` 一条；新增 `src/main/acp/workspace-adoption.test.ts` 3 条用例。
+- **中文界面两处硬编码英文**（`bb5f8b7c5`、`b53e76fec`）：用户消息时间标签走 `ws.messageSent` 九语种并把 `setUiLocale/setRelativeTimeLanguage` 移进 render 期（真窗口读数从 `Sent Dec 26, 10:59 PM` 变为 `已发送 12月26日 22:59`）；通知铃无障碍名走 `notifications.bellUnread / bellNone`，中文界面不再读 `Messages, N unread`。
+- **测试与取证修正**：`f45d97de0` 9 MB Buffer 不再走 `toEqual`（Scheduled Regression `Worker exited unexpectedly` 实为测试侧 V8 堆溢出，修后 CI `1613 passed | 39 skipped (1652)`、`0 unhandled error(s)`，run `52058505379` 五条 job 全 success）；`66a71b8e9` 离线安装源不可达反馈转正为真窗口 spec（`[offline-install] feedback in 18 ms; alert="getaddrinfo ENOTFOUND …"`、`1 passed (24.4s)`）；`1ebc864a2` Windows 分片 EBUSY 根因（reviewer 启动超时用例补 `$disconnect`）；`9a5fd4289` 公证后续写认证记录沿用构建读数（不再写死 `passed`）并更新 7 语种 README 下载尺寸；`3d284f8b2` 对话面溢出巡检 0 缺陷（1024/1100 宽的剩余命中全是有意省略号）；`72f38f4b2` DeepSeek Harness ACP 真探针（0.1.27 纯文本 3.8 s / 9 步 19.6 s，本机未复现 hang，未加旁路）。
+- **测试读数**：`npx vitest run src/main/acp src/main/session-plan` → 107 files / 1670 passed（含新增 5 条）；`src/main/acp src/main/agent-runtime` 125 files / 1833 passed · 3 skipped（`13ec66786` 时）；`typecheck:node` exit 0；`scripts/pre-push-checks.sh` 全部通过。
+
+### 已知限制复核（v3.2.6 · 2026-12-27）
+
+- N8：未变 —— 本版改了计划执行授权（`src/main/acp/runtime-plan-composition.ts`：`bindExecution` 记 `promptMessageId`，同一 prompt 的新交互可继续更新步骤），但计划审批的真窗口读数仍只有 macOS（`e2e/certification/builtin-agent-plan.spec.ts` 本版未改、无 Windows 读数；`grep -rn PlanReviewBoard src` 仍 0 命中）。限制文本未变。
+- N16：未变 —— 本版未改复现分级（`git diff --stat v3.2.5..HEAD -- src/main src/shared src/renderer` 共 32 个文件，无复现分级相关文件；`grep -rn no-third-party-attestation src` 仍 17 处命中）；R3 仍不可达。限制文本未变。
+- N25：未变 —— 本版未改外部算力后端（`grep -n "ExternalComputeKind" src/shared/compute.ts` 仍为 `modal | nvidia_nim | ray | k8s` 四项，无 HF Jobs）。限制文本未变。
+- N28：未变 —— 本版未动临床模板线（32 个改动文件无临床模板/草稿相关）；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试。限制文本未变。
+- N30：未变 —— 本版把安装源不可达的反馈转成真窗口读数（`e2e/agent-install-offline-feedback.spec.ts`：`feedback in 18 ms; alert="getaddrinfo ENOTFOUND …"`），但整机断网安装的证明与内网升级（更高版本签名包）仍缺。限制文本未变。
+- N32：未变 —— 本版未动全链路验收（改动集中在自研运行时工具参数表/失败文案、计划授权、内置回合产物对账与界面文案）；仍缺整机真断网与内网升级。限制文本未变。
+- N36：未变 —— 本版未动工具维度记账（改的是工具参数表下发 `src/main/agent-runtime/tool-registry.ts` 与失败文案 400 字符截断）；限制仍然成立——只覆盖活动已进会话图的回合。
+
+
+
 ## v3.2.5 — 2026-12-25
 
 > 这一版修 3.2.4 使用中报出的三组问题：PureBio 内置回合跑到一半静默停止、审查永转或拿不到工具、DeepSeek Harness 的提示工具名对不上（笔记本一直空）。
