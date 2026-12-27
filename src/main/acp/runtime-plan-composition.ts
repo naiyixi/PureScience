@@ -95,7 +95,8 @@ const composeAcpRuntimePlanWorkflow = (
     interactions.bindExecution({
       sessionId,
       interactionSequence: interaction.sequence,
-      artifactVersionId
+      artifactVersionId,
+      ...(interaction.promptMessageId ? { promptMessageId: interaction.promptMessageId } : {})
     })
   }
   const rejectApprovalForInteraction = (
@@ -164,7 +165,10 @@ const composeAcpRuntimePlanWorkflow = (
           ? {
               sessionId: input.sessionId,
               artifactVersionId: projection.artifactVersionId,
-              interactionSequence: interaction.sequence
+              interactionSequence: interaction.sequence,
+              ...(interaction.promptMessageId
+                ? { promptMessageId: interaction.promptMessageId }
+                : {})
             }
           : undefined
       if (
@@ -219,7 +223,10 @@ const composeAcpRuntimePlanWorkflow = (
               interactions.bindExecution({
                 sessionId: input.sessionId,
                 interactionSequence: authorization.interactionSequence,
-                artifactVersionId: result.projection.artifactVersionId
+                artifactVersionId: result.projection.artifactVersionId,
+                ...(authorization.promptMessageId
+                  ? { promptMessageId: authorization.promptMessageId }
+                  : {})
               })
             }
           } else {
@@ -267,7 +274,15 @@ const composeAcpRuntimePlanWorkflow = (
         'Continuing this Plan requires an explicit user continuation.'
       )
     }
-    if (!interaction || binding.interactionSequence !== interaction.sequence) {
+    // The authority belongs to the user prompt that granted it. A new interaction under the same
+    // promptMessageId is that same prompt still in force — an app-owned continuation such as the Auditor
+    // correction turn — and is allowed to execute the Plan; a different prompt needs the explicit
+    // continuation path above to bind itself.
+    const samePrompt =
+      binding.promptMessageId !== undefined &&
+      interaction?.kind === 'prompt' &&
+      interaction.promptMessageId === binding.promptMessageId
+    if (!interaction || (binding.interactionSequence !== interaction.sequence && !samePrompt)) {
       throw new PlanCommandError(
         'interaction-mismatch',
         'This interaction is not authorized to execute the active Plan.'
@@ -506,7 +521,8 @@ const composeAcpRuntimePlanWorkflow = (
         interactions.bindExecution({
           sessionId: request.sessionId,
           interactionSequence: interaction.sequence,
-          artifactVersionId: authorized.artifactVersionId
+          artifactVersionId: authorized.artifactVersionId,
+          ...(interaction.promptMessageId ? { promptMessageId: interaction.promptMessageId } : {})
         })
       }
       return Object.freeze({

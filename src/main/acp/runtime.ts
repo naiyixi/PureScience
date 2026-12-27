@@ -1286,7 +1286,23 @@ class AcpRuntime {
             cwd:
               this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
               this.options.defaultCwd,
-            sinceMs: builtinTurnStartedAt
+            sinceMs: builtinTurnStartedAt,
+            // 内置运行时的工具在内核里跑，文件落在 `notebooks/<project>/<session>/data`（见该会话
+            // run.json 的 `dataRoot`），工作区 cwd 可以一直是空的。只扫 cwd 的结果就是「跑了很久、
+            // 产物 0 条」—— 实测 2026-12-27：13 个文件 7.8 MB 在 data/ 里，产物账上只有计划文件。
+            alsoRoots: [
+              ...(this.artifactOptions?.dataRoot
+                ? [
+                    join(
+                      this.artifactOptions.dataRoot,
+                      'notebooks',
+                      this.resolveSessionProjectName(request.sessionId),
+                      request.sessionId,
+                      'data'
+                    )
+                  ]
+                : [])
+            ]
           })
           const publication = await this.artifactTurns.finalize(builtinArtifact)
           if (publication) {

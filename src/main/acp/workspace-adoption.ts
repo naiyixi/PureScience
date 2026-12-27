@@ -25,8 +25,13 @@ export const adoptWorkspaceOutputsForTurn = async (request: {
   sessionId: string
   cwd: string | undefined
   sinceMs: number | undefined
+  // 额外需要扫描的根目录：内置运行时把文件写在内核的数据目录（`notebooks/<project>/<session>/data`），
+  // 而不是工作区 cwd。实测 2026-12-27：一个跑了 25 分钟的内置会话，cwd 是空目录，13 个文件 7.8 MB
+  // 全在内核目录里，`session.artifacts` 只有计划文件一条 —— 用户看到「产物 0 条」。同样的三条线仍然
+  // 有效：只登记真文件、按 sha256 去重、来源标 workspace-adopted。
+  alsoRoots?: ReadonlyArray<string>
 }): Promise<{ adopted: number; candidates: number; truncated: boolean }> => {
-  const { turns, sessionId, cwd, sinceMs } = request
+  const { turns, sessionId, cwd, sinceMs, alsoRoots } = request
   if (!cwd || sinceMs === undefined) return { adopted: 0, candidates: 0, truncated: false }
 
   const ownedFiles = await turns.listTurnOwnedFiles(sessionId)
@@ -34,7 +39,23 @@ export const adoptWorkspaceOutputsForTurn = async (request: {
     ownedFiles.map((file) => file.checksum).filter((value): value is string => Boolean(value))
   )
 
-  const scan = await scanWorkspaceForReconciliation({ cwd, sinceMs })
+  const roots = [cwd, ...(alsoRoots ?? []).filter((root) => root !== cwd)]
+  let scan = await scanWorkspaceForReconciliation({ cwd: roots[0]!, sinceMs })
+  for (const root of roots.slice(1)) {
+    const extra = await scanWorkspaceForReconciliation({ cwd: root, sinceMs })
+    scan = {
+      candidates: [...scan.candidates, ...extra.candidates],
+      skipped: {
+        olderThanWindow: scan.skipped.olderThanWindow + extra.skipped.olderThanWindow,
+        tooLarge: scan.skipped.tooLarge + extra.skipped.tooLarge,
+        overFileBudget: scan.skipped.overFileBudget + extra.skipped.overFileBudget,
+        overByteBudget: scan.skipped.overByteBudget + extra.skipped.overByteBudget,
+        alreadyKnown: scan.skipped.alreadyKnown + extra.skipped.alreadyKnown,
+        unreadable: scan.skipped.unreadable + extra.skipped.unreadable
+      },
+      truncated: scan.truncated || extra.truncated
+    }
+  }
   let adopted = 0
   for (const candidate of scan.candidates) {
     let bytes: Buffer
@@ -57,6 +78,9 @@ export const adoptWorkspaceOutputsForTurn = async (request: {
       kind: 'workspace-adopted'
     })
     adopted += 1
+    // 两个根目录里可能有同一份内容（工作区拷了一份、内核目录也留了一份）：登记过的校验和记进集合，
+    // 后一个候选看到它就跳过，不然产物页会出现两条一模一样的版本。
+    ownedByChecksum.add(checksum)
   }
 
   if (adopted > 0) {

@@ -12,6 +12,13 @@ type SessionPlanApprovalParking = Readonly<{
 type SessionPlanExecutionBinding = Readonly<{
   artifactVersionId: string
   interactionSequence: number
+  // The prompt this authority was granted for. A later interaction carrying the same promptMessageId is
+  // the same user request still in force (an app-owned continuation — the Auditor correction turn — not
+  // a new turn), so it may keep executing the same Plan. Measured 2026-12-27 on a real session: an
+  // approved 7-step Plan, one Auditor correction injected under the original prompt, three
+  // `update_step_status` calls refused with `interaction-mismatch`, and the model had to re-issue
+  // `generate_plan {decision: "approved"}` (revision 9) to get its own authority back.
+  promptMessageId?: string
 }>
 
 type SessionPlanAgentDecisionAuthorization = SessionPlanExecutionBinding
@@ -156,10 +163,15 @@ class SessionPlanInteractionOwner {
   bindExecution({
     sessionId,
     artifactVersionId,
-    interactionSequence
+    interactionSequence,
+    promptMessageId
   }: SessionPlanExecutionBinding & Readonly<{ sessionId: string }>): void {
     const row = this.rows.get(sessionId) ?? {}
-    row.execution = { artifactVersionId, interactionSequence }
+    row.execution = {
+      artifactVersionId,
+      interactionSequence,
+      ...(promptMessageId ? { promptMessageId } : {})
+    }
     this.rows.set(sessionId, row)
   }
 

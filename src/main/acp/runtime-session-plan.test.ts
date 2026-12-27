@@ -434,6 +434,62 @@ describe('AcpRuntime Session Plan seam', () => {
     expect(updateStepStatus).toHaveBeenCalledOnce()
   })
 
+  it('keeps a Plan executable for a later interaction of the same prompt (Auditor correction)', async () => {
+    // Measured 2026-12-27: an approved 7-step Plan, the Auditor correction injected as an app-owned
+    // continuation under the same promptMessageId — its interaction had a new sequence, so three
+    // `update_step_status` calls were refused with `interaction-mismatch` until the model re-issued
+    // `generate_plan {decision: "approved"}`. The authority belongs to the prompt, not the sequence.
+    const { runtime, interactions, updateStepStatus } = createRuntimeHarness({
+      activeProjection: {
+        ...projection('version-1', 4),
+        approval: 'approved',
+        lifecycle: 'approved'
+      }
+    })
+    interactions.bindExecution({
+      sessionId: 'session-1',
+      interactionSequence: 6,
+      artifactVersionId: 'version-1',
+      promptMessageId: 'interaction-1'
+    })
+
+    await expect(
+      runtime.callSessionPlan({
+        projectId: 'project-1',
+        sessionId: 'session-1',
+        operation: 'updateStepStatus',
+        input: { title: 'Analyze the data', status: 'in_progress' }
+      })
+    ).resolves.toMatchObject({ changed: true })
+    expect(updateStepStatus).toHaveBeenCalledOnce()
+  })
+
+  it('still refuses a Plan bound to a different prompt even when the sequence is newer', async () => {
+    const { runtime, interactions, updateStepStatus } = createRuntimeHarness({
+      activeProjection: {
+        ...projection('version-1', 4),
+        approval: 'approved',
+        lifecycle: 'approved'
+      }
+    })
+    interactions.bindExecution({
+      sessionId: 'session-1',
+      interactionSequence: 6,
+      artifactVersionId: 'version-1',
+      promptMessageId: 'some-other-prompt'
+    })
+
+    await expect(
+      runtime.callSessionPlan({
+        projectId: 'project-1',
+        sessionId: 'session-1',
+        operation: 'updateStepStatus',
+        input: { title: 'Analyze the data', status: 'in_progress' }
+      })
+    ).rejects.toMatchObject({ code: 'interaction-mismatch' })
+    expect(updateStepStatus).not.toHaveBeenCalled()
+  })
+
   it('rejects an MCP server-bound execution version after a replacement became active', async () => {
     const { runtime, interactions, updateStepStatus } = createRuntimeHarness({
       activeProjection: {
@@ -715,7 +771,8 @@ describe('AcpRuntime Session Plan seam', () => {
 
     expect(interactions.executionBindingFor('session-1')).toEqual({
       artifactVersionId: 'version-1',
-      interactionSequence: 7
+      interactionSequence: 7,
+      promptMessageId: 'interaction-1'
     })
   })
 
