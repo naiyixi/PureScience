@@ -172,6 +172,25 @@ import { join } from 'node:path'
 //    file while the guard wrote a bare allow — only the first string was read as the command and a
 //    piece that is not a whole path is not a path. Named residual: a string expression with a
 //    variable between two strings, and the run-time link that gives that variable its text.
+//  - python runs a command from its program text through a call, never a builtin: `os.system(…)` and
+//    `os.popen(…)` hand their string to the shell, `subprocess.run` / `call` / `check_call` /
+//    `check_output` / `Popen` do when `shell=True` (`subprocess.getoutput` / `getstatusoutput` always
+//    do), `asyncio.create_subprocess_shell(…)` always does. Measured on a real machine (python 3.9.6)
+//    before this, `python3 -c 'import os; os.system("head -1 /etc/passwd")'`, the `os.popen` spelling,
+//    `subprocess.run` / `check_output` with `shell=True`, `getoutput`, `Popen` and `call`, the asyncio
+//    call and `from os import system; system(…)` all printed the file while the guard wrote a bare
+//    allow — the string was read as a location only, and a command line with arguments in it does not
+//    spell one. The command string is judged as a command line (the same as `sh -c`); python joins
+//    literals written side by side before the call sees them, so that join is read too
+//    (`os.popen("head -1 /etc/" "passwd")` printed the file). A program-name list whose first item is
+//    a shell and which names `-c` next to a string is read as its command
+//    (`subprocess.run(["sh","-c","head -1 /etc/passwd"])`, measured: printed the file). A string
+//    without `shell=True` runs nothing (measured: `subprocess.run("head -1 /etc/passwd")` raises
+//    FileNotFoundError), so it is left alone. Only `os` / `subprocess` / `asyncio` names are taken,
+//    bare only when the program imports them (`from os import system`, `import subprocess as sp`), so
+//    a `run(…)` of some other framework is not taken for the subprocess one. Named residuals: a
+//    command built at run time (a variable, an f-string with an interpolation, a `**kwargs` dict),
+//    and a `shell` flag that is not the literal `True`.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -576,7 +595,7 @@ const INTERPRETER_PROGRAM_FLAGS = {
 const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby', 'bun']
 const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'], bun: ['eval', 'print'] }
 // bun 的程序文本按 node 那一套读（引号串、模板字面量、花括号插值里的代码）：同一个运行时语言。
-const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node' }
+const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node', python3: 'python' }
 const MAX_WRAPPER_DEPTH = 3
 const shellWords = (command) => {
   const text = String(command)
@@ -1319,6 +1338,264 @@ const interpreterCommandCall = (text, i, language) => {
   }
   return { bodies, next: arg.next }
 }
+// python runs a command from its program text through a call, not a builtin: os.system(...) and
+// os.popen(...) hand their string to the shell, subprocess.run / call / check_call / check_output /
+// Popen do the same when shell=True (subprocess.getoutput / getstatusoutput always do),
+// asyncio.create_subprocess_shell(...) always does, and a program-name list whose program is a shell
+// with -c names the command behind -c. Measured on a real machine (python 3.9.6) before this:
+// python3 -c 'import os; os.system("head -1 /etc/passwd")', the os.popen spelling, subprocess.run /
+// check_output with shell=True, getoutput, Popen and call each printed the first line of /etc/passwd
+// while the guard wrote a bare allow - the string was read as a location only, and a command line
+// with arguments in it does not spell one. python also joins literals written side by side ("head -1
+// /etc/" "passwd") before the call sees them; the join is read here. A command built at run time
+// (a variable, an f-string, a module alias that is not an import alias, a **kwargs dict, a shell
+// flag that is not the literal True) stays the named residual. A string without shell=True is not
+// a shell command: measured, subprocess.run("head -1 /etc/passwd") raises FileNotFoundError.
+const PYTHON_COMMAND_CALLS = {
+  asyncio: ['create_subprocess_shell'],
+  os: ['popen', 'system'],
+  subprocess: ['Popen', 'call', 'check_call', 'check_output', 'getoutput', 'getstatusoutput', 'run']
+}
+const PYTHON_ALWAYS_SHELL_CALLS = ['create_subprocess_shell', 'getoutput', 'getstatusoutput', 'popen', 'system']
+const PYTHON_COMMAND_MODULES = ['asyncio', 'os', 'subprocess']
+const PYTHON_STRING_PREFIXES = ['', 'b', 'r', 'u', 'rb', 'br', 'ur', 'ru', 'f', 'rf', 'fr']
+const pythonCommandModuleOf = (name) => {
+  for (const module of PYTHON_COMMAND_MODULES) {
+    if (PYTHON_COMMAND_CALLS[module].indexOf(name) >= 0) return module
+  }
+  return null
+}
+// The names the program makes available: "import subprocess as sp" makes sp mean subprocess, and
+// "from os import system" makes a bare system(...) the os call. Only these three modules are read,
+// so a run(...) of some other framework is not taken for the subprocess one.
+const pythonCommandScope = (program) => {
+  const text = String(program)
+  const aliases = {}
+  for (const module of PYTHON_COMMAND_MODULES) aliases[module] = module
+  const bare = {}
+  let match
+  const imported = /(?:^|[\\n;])\\s*import\\s+([^\\n;#]+)/g
+  while ((match = imported.exec(text)) !== null) {
+    for (const part of match[1].split(',')) {
+      const piece = part.trim()
+      const named = /^([A-Za-z_][A-Za-z0-9_]*)\\s+as\\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(piece)
+      const module = named ? named[1] : piece
+      if (PYTHON_COMMAND_MODULES.indexOf(module) < 0) continue
+      aliases[named ? named[2] : module] = module
+    }
+  }
+  const fromImported = /(?:^|[\\n;])\\s*from\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+import\\s+([^\\n;#]+)/g
+  while ((match = fromImported.exec(text)) !== null) {
+    const module = match[1]
+    if (PYTHON_COMMAND_MODULES.indexOf(module) < 0) continue
+    for (const part of match[2].replace(/[()]/g, ' ').split(',')) {
+      const piece = part.trim()
+      if (piece === '*') {
+        for (const name of PYTHON_COMMAND_CALLS[module]) bare[name] = module
+        continue
+      }
+      const named = /^([A-Za-z_][A-Za-z0-9_]*)(?:\\s+as\\s+([A-Za-z_][A-Za-z0-9_]*))?$/.exec(piece)
+      if (!named) continue
+      if (PYTHON_COMMAND_CALLS[module].indexOf(named[1]) < 0) continue
+      bare[named[2] || named[1]] = module
+    }
+  }
+  return { aliases, bare }
+}
+// One python string literal, with an optional prefix (r/b/u/f), quoted or triple-quoted. An f-string
+// with an interpolation in it is built at run time and is not read; one without is just the text it
+// spells (measured: os.system(f"head -1 /etc/passwd") printed the file).
+const pythonStringLiteral = (text, from) => {
+  let j = from
+  while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  let k = j
+  while (k < text.length && k - j < 2 && /[A-Za-z]/.test(text.charAt(k))) k += 1
+  const prefix = text.slice(j, k).toLowerCase()
+  const quote = text.charAt(k)
+  if (quote !== "'" && quote !== '"') return null
+  if (PYTHON_STRING_PREFIXES.indexOf(prefix) < 0) return null
+  let literal
+  if (text.charAt(k + 1) === quote && text.charAt(k + 2) === quote) {
+    const stop = text.indexOf(quote + quote + quote, k + 3)
+    if (stop < 0) return null
+    literal = { body: text.slice(k + 3, stop), next: stop + 3 }
+  } else {
+    literal = readDelimitedLiteral(text, k + 1, quote)
+    if (literal.next < 0) return null
+  }
+  if (prefix.indexOf('f') >= 0 && literal.body.indexOf('{') >= 0) return null
+  return literal
+}
+// A python string expression: one or more literals written side by side (the compiler joins them, no
+// operator), optionally wrapped in parentheses.
+const pythonStringExpression = (text, from) => {
+  let i = from
+  let opens = 0
+  let value = ''
+  let read = 0
+  for (;;) {
+    let j = i
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+    if (read === 0 && text.charAt(j) === '(') {
+      opens += 1
+      i = j + 1
+      continue
+    }
+    const literal = pythonStringLiteral(text, j)
+    if (!literal) break
+    value += literal.body
+    read += 1
+    i = literal.next
+  }
+  if (read === 0) return null
+  let end = i
+  for (let n = 0; n < opens; n += 1) {
+    let k = end
+    while (k < text.length && isSpaceCharacter(text.charAt(k))) k += 1
+    if (text.charAt(k) !== ')') break
+    end = k + 1
+  }
+  return { value, next: end }
+}
+// The arguments of a call, split at the commas of its own level: quoted literals and nested
+// brackets (a program-name list, a dict, a nested call) stay inside the piece they belong to. Each
+// piece carries where it starts in the text so a string expression is read from there.
+const pythonArguments = (text, open) => {
+  const parts = []
+  let depth = 0
+  let start = open + 1
+  let i = open
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (ch === "'" || ch === '"') {
+      const literal = readDelimitedLiteral(text, i + 1, ch)
+      i = literal.next < 0 ? text.length : literal.next
+      continue
+    }
+    if (ch === '#') {
+      while (i < text.length && text.charAt(i) !== '\\n') i += 1
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1
+    else if (ch === ')' || ch === ']' || ch === '}') {
+      depth -= 1
+      if (depth === 0) {
+        parts.push({ text: text.slice(start, i), start })
+        return { parts, next: i + 1 }
+      }
+    } else if (ch === ',' && depth === 1) {
+      parts.push({ text: text.slice(start, i), start })
+      start = i + 1
+    }
+    i += 1
+  }
+  return null
+}
+const pythonListItemValues = (text, from) => {
+  let j = from
+  while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  if (text.charAt(j) !== '[') return null
+  const items = []
+  let start = j + 1
+  let depth = 1
+  j += 1
+  while (j < text.length) {
+    const ch = text.charAt(j)
+    if (ch === "'" || ch === '"') {
+      const literal = readDelimitedLiteral(text, j + 1, ch)
+      j = literal.next < 0 ? text.length : literal.next
+      continue
+    }
+    if (ch === '[' || ch === '(' || ch === '{') depth += 1
+    else if (ch === ']' || ch === ')' || ch === '}') {
+      depth -= 1
+      if (depth === 0) {
+        items.push({ text: text.slice(start, j), start })
+        break
+      }
+    } else if (ch === ',' && depth === 1) {
+      items.push({ text: text.slice(start, j), start })
+      start = j + 1
+    }
+    j += 1
+  }
+  return items
+}
+// A program-name list whose first item is a shell and which names -c next to a string: the string
+// behind -c is the command line the shell runs.
+const pythonShellArgvCommand = (text, items) => {
+  if (!items || items.length === 0) return null
+  const program = pythonStringExpression(text, items[0].start)
+  if (!program) return null
+  const base = program.value.split(/[\\\\/]/).pop()
+  if (SHELL_PROGRAM_NAMES.indexOf(base) < 0) return null
+  for (let k = 0; k + 1 < items.length; k += 1) {
+    const flag = pythonStringExpression(text, items[k].start)
+    if (!flag || flag.value !== '-c') continue
+    const command = pythonStringExpression(text, items[k + 1].start)
+    if (command) return command.value
+  }
+  return null
+}
+const pythonCommandCall = (text, i, scope) => {
+  if (!/[A-Za-z_]/.test(text.charAt(i))) return null
+  const prev = i > 0 ? text.charAt(i - 1) : ''
+  if (isWordCharacter(prev)) return null
+  let end = i
+  while (end < text.length && isWordCharacter(text.charAt(end))) end += 1
+  const name = text.slice(i, end)
+  const module = pythonCommandModuleOf(name)
+  if (!module) return null
+  if (prev === '.') {
+    let start = i - 2
+    while (start >= 0 && isWordCharacter(text.charAt(start))) start -= 1
+    if (scope.aliases[text.slice(start + 1, i - 1)] !== module) return null
+  } else if (scope.bare[name] !== module) {
+    return null
+  }
+  let j = end
+  while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  if (text.charAt(j) !== '(') return null
+  const parsed = pythonArguments(text, j)
+  if (!parsed) return null
+  let command = null
+  let shellValue = null
+  let positional = null
+  for (const part of parsed.parts) {
+    const trimmed = part.text.trim()
+    if (!trimmed) continue
+    const lead = part.text.length - part.text.replace(/^[\\s]+/, '').length
+    const keyword = /^([A-Za-z_][A-Za-z0-9_]*)\\s*=(?!=)/.exec(trimmed)
+    if (keyword) {
+      const valueStart = part.start + lead + keyword[0].length
+      const value = text.slice(valueStart, part.start + part.text.length)
+      if (keyword[1] === 'shell') shellValue = value.trim()
+      if (keyword[1] === 'args') command = { text: value, start: valueStart }
+      continue
+    }
+    if (positional === null) positional = part
+  }
+  if (command === null) command = positional
+  if (command === null || !command.text.trim()) return null
+  const wantShell =
+    PYTHON_ALWAYS_SHELL_CALLS.indexOf(name) >= 0 || (shellValue !== null && shellValue === 'True')
+  const bodies = []
+  const commandStart = command.start + (command.text.length - command.text.replace(/^[\\s]+/, '').length)
+  if (command.text.trim().charAt(0) === '[') {
+    const items = pythonListItemValues(text, commandStart)
+    if (wantShell) {
+      const first = items && items.length > 0 ? pythonStringExpression(text, items[0].start) : null
+      if (first) bodies.push(first.value)
+    } else {
+      const wrapped = pythonShellArgvCommand(text, items)
+      if (wrapped) bodies.push(wrapped)
+    }
+  } else if (wantShell) {
+    const expression = pythonStringExpression(text, commandStart)
+    if (expression) bodies.push(expression.value)
+  }
+  return bodies.length > 0 ? { bodies } : null
+}
 // perl's open() takes a file name behind a mode prefix (< path, > path, >> path, +< path) or a
 // command through a pipe: two-argument open(F, "cmd |") / open(F, "| cmd") and three-argument
 // open(my $fh, "-|", "cmd") / open(my $fh, "|-", "cmd"), with or without parentheses. Measured on a
@@ -1767,6 +2044,7 @@ const sourceCommandBodies = (code, language) => {
   const text = String(code)
   const out = []
   let i = 0
+  const pythonScope = language === 'python' ? pythonCommandScope(text) : null
   while (i < text.length) {
     const c = text.charCodeAt(i)
     if (c === 39 || c === 34) {
@@ -1840,6 +2118,14 @@ const sourceCommandBodies = (code, language) => {
           }
         }
         i = heredoc.next < 0 ? text.length : heredoc.next
+        continue
+      }
+    }
+    if (pythonScope !== null) {
+      const pythonCall = pythonCommandCall(text, i, pythonScope)
+      if (pythonCall) {
+        for (const body of pythonCall.bodies) out.push(body)
+        i += 1
         continue
       }
     }

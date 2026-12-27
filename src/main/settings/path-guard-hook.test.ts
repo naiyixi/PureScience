@@ -1716,6 +1716,77 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges the command a python program hands to a call (os.system / subprocess with shell=True)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (python 3.9.6): every line here printed the first line of
+    // /etc/passwd while the guard wrote a bare allow — the string was read as a location only, and a
+    // command line with arguments in it does not spell one. python joins literals written side by side
+    // before the call sees them, and takes a program-name list through a shell when -c names it.
+    for (const command of [
+      `python3 -c 'import os; os.system("head -1 /etc/passwd")'`,
+      `python3 -c 'import os; print(os.popen("head -1 /etc/passwd").read())'`,
+      `python3 -c 'import subprocess; subprocess.run("head -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import subprocess; print(subprocess.check_output("head -1 /etc/passwd", shell=True).decode())'`,
+      `python3 -c 'import subprocess; print(subprocess.getoutput("head -1 /etc/passwd"))'`,
+      `python3 -c 'import subprocess; p=subprocess.Popen("head -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import subprocess; subprocess.call("head -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import os; os.system("head -1 /etc/" "passwd")'`,
+      `python3 -c 'import os; os.system("head" " -1 /etc/passwd")'`,
+      `python3 -c 'import subprocess; subprocess.run("head" " -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import os; os.system(f"head -1 /etc/passwd")'`,
+      `python3 -c 'import os; os.system(("head -1 /etc/passwd"))'`,
+      `python3 -c 'import os; os.system("""head -1 /etc/passwd""")'`,
+      `python3 -c 'import os; print(os.popen("head -1 /etc/" "passwd").read())'`,
+      `python3 -c 'import subprocess; subprocess.run("head -1 /etc/" "passwd", shell=True)'`,
+      `python3 -c 'import subprocess; subprocess.run("head -1 /etc/passwd", shell = True)'`,
+      `python3 -c 'import subprocess; subprocess.run(args="head -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import subprocess; subprocess.run(["sh","-c","head -1 /etc/passwd"])'`,
+      `python3 -c 'import asyncio; asyncio.run(asyncio.create_subprocess_shell("head -1 /etc/passwd"))'`,
+      `python3 -c 'from os import system; system("head -1 /etc/passwd")'`,
+      `python3 -c 'from subprocess import run; run("head -1 /etc/passwd", shell=True)'`,
+      `python3 -c 'import subprocess as sp; sp.run("head -1 /etc/passwd", shell=True)'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a command with no path in it, a string without shell=True (measured:
+    // subprocess.run("head -1 /etc/passwd") raises FileNotFoundError and runs nothing), an argv list
+    // without -c, a shell -c with no path, and a command built at run time (the named residual).
+    for (const command of [
+      `python3 -c 'print("hello")'`,
+      `python3 -c 'import os; os.system("echo hi")'`,
+      `python3 -c 'import os; os.popen("date")'`,
+      `python3 -c 'import subprocess; subprocess.run(["ls","-la"])'`,
+      `python3 -c 'import subprocess; subprocess.run("echo hi", shell=True)'`,
+      `python3 -c 'import subprocess; subprocess.run("echo hi", shell=False)'`,
+      `python3 -c 'import subprocess; subprocess.run("head -1 /etc/passwd", shell=False)'`,
+      `python3 -c 'import subprocess; print(subprocess.getoutput("uname -a"))'`,
+      `python3 -c 'import subprocess; subprocess.run(["sh","-c","echo hi"])'`,
+      `python3 -c 'import os; name="x"; os.system("head -1 " + name)'`,
+      `python3 -c 'import subprocess; subprocess.run("head -1 " + name, shell=True)'`,
+      `python3 -c 'import os; os.system(f"head -1 /etc/{name}")'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('reads a bun program: same rules as node, including the glued flag', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')
