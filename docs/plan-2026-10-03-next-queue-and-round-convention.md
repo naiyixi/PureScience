@@ -1,3 +1,68 @@
+## 四百九十五、本轮追加（执行器，2026-12-27 11:5x–）—— node/bun 的 `child_process` 命令实参从没按命令行判：`execSync("head -1 /etc/passwd")` / `exec` / 析构形 / 模板字面量 / argv `["-c", "…"]` 修前裸 allow（真机 node 22.22.3、bun 1.3.14 读出 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取上一节 §五 ② 自己写下的同族候选（`child_process` 实参只按字面量判）。进轮 `origin/main` =
+  **`14d21289c`**（`66a71b8e9` 之后会话又推两笔：`f45d97de0`、`14d21289c`，都不碰 `path-guard-hook.*`）。
+  隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：`8b8c6aeaf`（§四百九十四 docs）→ `403db77ed`
+  （本单元 fix）→ 本笔 docs = **45 笔未推**（非 fast-forward；cron 下 push 仍被拦成 BLOCKED，推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-27-path-guard-node-child-process.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 node v22.22.3、bun 1.3.14）
+
+`INTERPRETER_COMMAND_CALLS` 只有 perl/ruby；node 程序里交给 `child_process` 的命令串只按**位置**判，
+而带空格的命令行不是位置 ⇒ `execSync("head -1 /etc/passwd")`、`exec(...)`、析构 `{execSync}` 形、
+`cp.execSync(...)`、`node -p` 形、`node:child_process` 形、模板字面量形、`spawnSync("sh", ["-c", "…"])`
+与 `execFileSync("/bin/sh", ["-c", "…"])` 修前全部 allow（真机打印 `##`）；bun 的 `-e` / `--eval` 同口径同缺口。
+
+### 二 修法（`403db77ed`）
+
+`INTERPRETER_COMMAND_CALLS` 加 `node: ['exec','execFile','execFileSync','execSync','fork','spawn','spawnSync']`
+（bun 经 `INTERPRETER_LANGUAGE_ALIASES` 同套）；`interpreterCommandCall` 对 node 允许模板字面量作首实参并返回
+`bodies` 数组；新增 `shellArgvCommand`（程序名是 shell 且第二实参数组里有 `-c`/`-lc` 簇 ⇒ 取其后元素按命令行判；
+数组无 `-c` 或程序名非 shell ⇒ 按字面量）。模块头残留句改写。新增用例 11 deny + 6 allow，bun 用例那条
+`execSync("head -1 …")` 从 allow 移到新用例 deny 侧。
+
+**坑（写下来）**：`pathGuardScript` 整个守卫脚本住在模板字面量里（源文件 ~191–2007 行），内嵌区注释里出现反引号
+会破坏模板、esbuild 报 `Expected ";" but found …`；内嵌区注释一律不用反引号。
+
+### 三 探针（`8b8c6aeaf` vs `403db77ed`，20 条，日志 `/tmp/ps-exec-1227-cp-{before,after}.log`）
+
+**13 allow→deny、2 deny→deny、5 allow→allow**（allow→allow：`echo hi`、`git status`、`spawn("git",["status"])`、
+`/a/.exec("abc")`、`1+1`；deny→deny：`execFileSync("head",["-1","/etc/passwd"])` 与 `readFileSync`）。
+
+### 四 门禁（本机现取，隔离树）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **33 passed**（原 32） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1581 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异四次（去掉 node 名单 / 关模板字面量 / 关 argv 读法 / 名单去掉 exec） | 四次各 **1 failed**（还原后 33 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（docs 提交后复跑） |
+
+### 五 CI 读数（`gh api` 本轮现取）
+
+- `origin/main` = **`14d21289c`**；该 SHA 上只有 `Scheduled Regression` `52052122680` **queued**。
+- `66a71b8e9` 上 `Windows Full Test` `52040526585` = **success**（01:59Z）；`Nightly` `52040526626` 仍
+  **in_progress**（updated 02:25Z，12:0x CST 复读仍 in_progress）。
+- 本分支未推 ⇒ `path-guard-hook.ts` 这串仍无 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 按 40 位 SHA 读 `14d21289c`（或后来的 main）的 `Nightly` + `Windows Full Test` 终态（若起跑）；用户把
+  `/tmp/ps-exec-1225` 这批 rebase/合并推到 main 后按 40 位 SHA 复读。
+- ② 同族下一候选：`osascript -e 'do shell script "…"'`（**需会话侧真机跑一次**：cron 终端守卫拦 osascript）；
+  GNU sed `e`（需 GNU sed 真机）；`node`/`bun` 的 `cmd` 变量形（运行期拼的命令，属残留）；ruby `Kernel#\`…\`` 之外
+  的 `open3` / `popen2e` 名称未入名单（可先量）。
+- ③ 具名残留：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、`osascript -e`、
+  `ssh`/`scp`/`xargs`、`$cmd` 形式的 `open`、awk 运行期拼命令与 `/re/` 正则、运行期拼的命令串。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十四、本轮追加（执行器，2026-12-27 09:4x–）—— bun 的程序文本从没读过：`bun -e` / `--eval` / `--eval=` / `-p` / `--print` / 贴旗标 `-e'…'` 修前裸 allow（真机 bun 1.3.14 读出 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
