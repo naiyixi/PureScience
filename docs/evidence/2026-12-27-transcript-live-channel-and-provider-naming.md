@@ -69,7 +69,7 @@
 
 ## 未做 / 待验
 
-- 真窗口 e2e 复验（需先 `npm run build:purebio-runtime` 再 `electron-vite build` 重建 e2e 产物；建议跑 `e2e/certification/interrupted-turn-continuation.spec.ts` 与内置多工具回合的手看），本轮未跑。
+- 真窗口 e2e：已重建（`npm run build:e2e`，`out/main/index.js` 20:31 落盘）并跑了两支——`e2e/certification/builtin-agent-conversation.spec.ts` 1 passed（22.1 s；第二问在窗口里读到 `Earlier you told me the codeword is ORCHID-42.`）、`e2e/certification/builtin-agent-plan.spec.ts` 10 passed（2.6 m，多轮 Plan 审批 + 工具调用 + 流式文字）。两支都走真窗口 + 真 `out/main/index.js`，证明新订阅没有把快照路的事件重复应用、也没有打乱工具轮转；更直接的「丢字」复现（让 150 ms 快照窗口合并掉文字块）没有单独的 e2e 样例。
 - ② 的告警是否随 ① 消失：待真窗口复验。
 - ②b DeepSeek Harness `settleAfterQuiescence()` 不回 `session/prompt`：三次探针未复现，未动。
 - 台账 7 条 partial（N8/N16/N25/N28/N30/N32/N36）：外部/产品决策阻塞，未动。
