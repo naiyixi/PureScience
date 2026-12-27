@@ -1664,6 +1664,58 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('joins the strings awk writes side by side into the one command it runs', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // awk joins strings written next to each other with no operator. Measured on a real machine
+    // (awk version 20200816): every line here printed the first line of /etc/passwd while the guard
+    // wrote a bare allow — only the first string of the expression was read, and a piece that is not
+    // a whole path is not a path. The parentheses around the command are read as the same expression.
+    for (const command of [
+      `awk 'BEGIN{system("head" " -1 /etc/passwd")}'`,
+      `awk 'BEGIN{system("he" "ad -1 /etc/passwd")}'`,
+      `awk 'BEGIN{"head -1 /etc/" "passwd" | getline x; print x}'`,
+      `awk 'BEGIN{print "x" | ("head -1 /etc/passwd")}'`,
+      `awk 'BEGIN{("head -1 /etc/" "passwd") | getline x; print x}'`,
+      `awk 'BEGIN{print "x" | (("head -1 /etc/passwd"))}'`,
+      `awk 'BEGIN{system(("head -1 /etc/passwd"))}'`,
+      `awk 'BEGIN{print "x" | "head" " -1 /etc/passwd"}'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: joined strings that name no location, a comparison or an assignment in
+    // parentheses (measured: printed nothing / ab), a command with no path in it, and a program that
+    // only prints a string spelling a command.
+    for (const command of [
+      `awk 'BEGIN{print "a" "b"}'`,
+      `awk 'BEGIN{x = ("a" "b"); print x}'`,
+      `awk 'BEGIN{if ("a" == "b") print "CTL-ok"}'`,
+      `awk 'BEGIN{system("echo " "hi")}'`,
+      `awk 'BEGIN{printf "%s", "hello " "world"}'`,
+      `awk 'BEGIN{c = "head -1 /etc/pas" "swd"; print c}'`,
+      `awk 'BEGIN{print "head -1 /etc/passwd"}'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('reads a bun program: same rules as node, including the glued flag', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

@@ -165,6 +165,13 @@ import { join } from 'node:path'
 //    `system("…")` or sitting next to a single `|` (`"cmd" | getline`, `print … | "cmd"`) is a
 //    command line and goes to the same judgement as `sh -c`. `-F fs`, `-v var=val`, `-f file` and
 //    gawk's `-e` / `--source` / `-l` / `-i` take an argument and are skipped as such.
+//    A string expression is every string written side by side, joined the way awk joins them (no
+//    operator), with the parentheses around it read as the same expression: measured on a real
+//    machine, `system("he" "ad -1 /etc/passwd")`, `"head -1 /etc/" "passwd" | getline`,
+//    `print "x" | ("head -1 /etc/passwd")` and `print "x" | "head -1 " "/etc/passwd"` printed the
+//    file while the guard wrote a bare allow — only the first string was read as the command and a
+//    piece that is not a whole path is not a path. Named residual: a string expression with a
+//    variable between two strings, and the run-time link that gives that variable its text.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -1511,6 +1518,51 @@ const awkPrograms = (words, from) => {
   }
   return out
 }
+// A string expression in awk is one or more strings written side by side: awk joins them with no
+// operator at all ("he" "ad -1 /etc/passwd" is the one string head -1 /etc/passwd). Measured on a
+// real machine (awk version 20200816) before this, only the first string of such an expression was
+// read as the command: system("he" "ad -1 /etc/passwd"), "head -1 /etc/" "passwd" | getline,
+// print "x" | ("head -1 /etc/passwd") and print "x" | "head -1 " "/etc/passwd" all printed the file
+// while the guard wrote a bare allow - every piece but the first was never read, and a piece that
+// does not itself spell a whole path is not a path. Parentheses around the expression are read too
+// (("…" "…") | getline, print … | ("…")). The run stops at anything that is not the next string, so
+// an expression that puts a variable between two strings is never guessed at (named residual).
+const awkStringExpression = (text, from) => {
+  let j = from
+  while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  let opens = 0
+  while (text.charAt(j) === '(') {
+    opens += 1
+    j += 1
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  }
+  if (text.charAt(j) !== '"') return null
+  let value = ''
+  let end = j
+  while (text.charAt(j) === '"') {
+    const literal = readDelimitedLiteral(text, j + 1, '"')
+    value += literal.body
+    if (literal.next < 0) {
+      end = text.length
+      break
+    }
+    end = literal.next
+    j = end
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  }
+  if (opens > 0) {
+    let k = end
+    while (k < text.length && isSpaceCharacter(text.charAt(k))) k += 1
+    let closes = 0
+    while (closes < opens && text.charAt(k) === ')') {
+      closes += 1
+      k += 1
+      while (k < text.length && isSpaceCharacter(text.charAt(k))) k += 1
+    }
+    if (closes === opens) end = k
+  }
+  return { value, next: end }
+}
 // A string awk hands to a command: the argument of system("cmd") (parentheses required), a string
 // right before a single '|' followed by 'getline' ("cmd" | getline), and a string right after a
 // single '|' (print ... | "cmd"). '||' is a logical test, not a pipe. awk's /re/ regular expressions
@@ -1525,14 +1577,18 @@ const awkCommandBodies = (program) => {
       while (i < text.length && text.charAt(i) !== '\\n') i += 1
       continue
     }
-    if (ch === '"') {
-      const literal = readDelimitedLiteral(text, i + 1, ch)
-      const end = literal.next < 0 ? text.length : literal.next
+    if (ch === '"' || ch === '(') {
+      const expression = awkStringExpression(text, i)
+      if (!expression) {
+        i += 1
+        continue
+      }
+      const end = expression.next < 0 ? text.length : expression.next
       let before = i - 1
       while (before >= 0 && isSpaceCharacter(text.charAt(before))) before -= 1
       const singlePipeBefore = text.charAt(before) === '|' && text.charAt(before - 1) !== '|'
       if (singlePipeBefore) {
-        out.push(literal.body)
+        out.push(expression.value)
         i = end
         continue
       }
@@ -1542,7 +1598,7 @@ const awkCommandBodies = (program) => {
         let k = after + 1
         while (k < text.length && isSpaceCharacter(text.charAt(k))) k += 1
         if (text.slice(k, k + 7) === 'getline' && !isWordCharacter(text.charAt(k + 7))) {
-          out.push(literal.body)
+          out.push(expression.value)
           i = end
           continue
         }
@@ -1562,12 +1618,10 @@ const awkCommandBodies = (program) => {
         let j = end
         while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
         if (text.charAt(j) === '(') {
-          j += 1
-          while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
-          if (text.charAt(j) === '"') {
-            const arg = readDelimitedLiteral(text, j + 1, '"')
-            out.push(arg.body)
-            i = arg.next < 0 ? text.length : arg.next
+          const argument = awkStringExpression(text, j + 1)
+          if (argument) {
+            out.push(argument.value)
+            i = argument.next < 0 ? text.length : argument.next
             continue
           }
         }
