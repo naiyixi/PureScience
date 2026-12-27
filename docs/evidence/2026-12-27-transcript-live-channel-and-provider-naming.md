@@ -68,6 +68,16 @@
 - 效果：下一次同样的故障，错误行会是 `DeepSeek answered HTTP 400 — …` 而不是 `PureBio-agent answered HTTP 400`。
 - `runtime.ts:1267` 的 `agentName: 'PureBio-agent'` **有意不改**：ACP 路同一位置传 `currentFramework().displayName`（`runtime-prompt-composition.ts:190`），它是产物账上的 agent 身份，不是 provider 身份。
 
+## CI（`4012a67b1` 上）
+
+| 工作流 | run | 结果 | 读数 |
+| --- | --- | --- | --- |
+| Nightly | `52114016962` | success | 6 job 全绿：Resolve platform matrix、Verify（Lint / Typecheck / Test with coverage / Check CLI package 全 success，job 161143333148，1393 s）、Build macos-arm64、Build macos-x64、Build linux-x64、Build windows-x64、publish |
+| Windows Full Test | `52114017084` | success | 8 个 shard 全 success |
+| Mirror feed check | `52119136804` | success | — |
+
+前一轮（`b0406631d`）两条红的归因：Windows Full Test `52108871197` shard 7/8 = 归档清单守卫（已在 `4012a67b1` 修）；Nightly `52108871236` Verify = `cancelled` + `steps=0` + `runner_name` 空（macOS 托管 runner 抢不到机器，非代码）。
+
 ## 未做 / 待验
 
 - 真窗口 e2e：已重建（`npm run build:e2e`，`out/main/index.js` 20:31 落盘）并跑了两支——`e2e/certification/builtin-agent-conversation.spec.ts` 1 passed（22.1 s；第二问在窗口里读到 `Earlier you told me the codeword is ORCHID-42.`）、`e2e/certification/builtin-agent-plan.spec.ts` 10 passed（2.6 m，多轮 Plan 审批 + 工具调用 + 流式文字）。两支都走真窗口 + 真 `out/main/index.js`，证明新订阅没有把快照路的事件重复应用、也没有打乱工具轮转；更直接的「丢字」复现（让 150 ms 快照窗口合并掉文字块）没有单独的 e2e 样例。
