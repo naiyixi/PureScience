@@ -1,3 +1,66 @@
+## 四百九十四、本轮追加（执行器，2026-12-27 09:4x–）—— bun 的程序文本从没读过：`bun -e` / `--eval` / `--eval=` / `-p` / `--print` / 贴旗标 `-e'…'` 修前裸 allow（真机 bun 1.3.14 读出 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 进轮 `origin/main` = **`66a71b8e9`**（会话本轮两笔：`b780eb2cd` macOS runner 容量证据、`66a71b8e9` P22-余 离线安装反馈 spec；
+  都不碰 `path-guard-hook.*`）。隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：
+  `5ac322dd7`（§四百九十三 docs）→ `b49f9bd0b`（本单元 fix）→ 本笔 docs = **未推，非 fast-forward**
+  （cron 下 push 仍被拦成 BLOCKED；推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档 `docs/evidence/2026-12-27-path-guard-bun-eval.md` + 本档。
+- 先量了 `osascript -e 'do shell script "…"'` 与 GNU sed `e`：osascript **真机执行被 cron 终端守卫拦下**
+  （不绕）⇒ 不入本单元，具名立案；BSD sed 没有 `e` 命令（`bad flag in substitute command: 'e'`、
+  `invalid command code e`）⇒ GNU sed 的 `e` 本机执行未复核；而且三条 sed 写法修前守卫**已经 deny**
+  （脚本串里的斜杠让它按路径判）⇒ 不是缺口。
+
+### 一 缺陷（真机 bun 1.3.14）
+
+`bun --help`：`-e, --eval=<val>`、`-p, --print=<val>`。真机：`bun -e` / `--eval` / `--eval=` / `-p` / `--print` /
+贴旗标 `bun -e'…'` 都打印 `##`（/etc/passwd 首行）；`bun -e '…execSync("head -1 /etc/passwd")…'` 也打印 `##`；
+`bun -pe '1+1'` 报 `1 | e` 语法错、没跑程序（不是可用拼法，不纳）。守卫此前对六种写法全 allow ——
+bun 不在任何解释器名单里，程序文本只是普通 shell 词，带括号/引号/空格的串没有路径形状。
+
+### 二 修法（`b49f9bd0b`）
+
+`INTERPRETER_PROGRAM_FLAGS` 加 `bun: 'ep'`、`INTERPRETER_GLUED_PROGRAM` 加 `'bun'`、
+`INTERPRETER_LONG_PROGRAM_OPTIONS` 加 `bun: ['eval','print']`；新增
+`INTERPRETER_LANGUAGE_ALIASES = { bun: 'node' }` 并在 `commandTargets` 取 `language` 时过它 ⇒
+bun 的程序文本按 node 口径扫（引号串、模板字面量、花括号插值里的代码）。模块头把 bun 从具名残留里删掉，
+另起一条记本轮的旗标/贴写/同口径扫法与两侧共有的残留（运行期拼的命令；`child_process` 实参只按字面量判）。
+新增用例 `reads a bun program: same rules as node, including the glued flag`（7 deny + 4 allow）。
+
+### 三 门禁（本机现取，隔离树）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **32 passed**（原 31） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1580 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异四次（整笔回退 / 别名置空 / 贴旗标名单去掉 bun / 长选项去掉 bun） | 四次各 **1 failed**（还原后 32 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（docs 提交后复跑） |
+
+探针 19 条（`5ac322dd7` vs `b49f9bd0b`，日志 `/tmp/ps-exec-1227-bun-{before,after}.log`）：
+**5 allow→deny、10 allow→allow、4 deny→deny**（allow→deny 全是 bun 六写法里的五种；allow→allow 里含
+`child_process` 两种、无路径的 bun 程序两种、6 条 osascript；deny→deny 是三条 GNU sed `e` 与 `node -e` 对照）。
+
+### 四 CI 读数（`gh api` 本轮现取）
+
+- `66a71b8e9e6103717b70de933ebf7b6cc6830330`（origin/main）：`Nightly` `52040526626` / `Windows Full Test` `52040526585` 均 **in_progress**
+  （09:51 CST 刚起跑；10:0x 复读仍是 in_progress ⇒ 本轮没有终态）；`fa1806e84` 现取 `total_count: 0`。
+- 本分支未推 ⇒ `path-guard-hook.ts` 这串仍无 CI 读数。
+
+### 五 下一轮第一步
+
+- ① 按 40 位 SHA 读 `66a71b8e9`（或后来的 main）的 `Nightly` + `Windows Full Test` 终态；用户把
+  `/tmp/ps-exec-1225` 这批 rebase/合并并推到 main 后，按 40 位 SHA 复读这两个车道。
+- ② 同族下一候选：`osascript -e 'do shell script "…"'`（**需会话侧真机跑一次**：cron 终端守卫拦 osascript）；
+  GNU sed `e`（需 GNU sed 真机，本机 BSD sed 无）；`node`/`bun` 的 `child_process.execSync("cmd")` 实参按命令行判
+  （今天只按字面量判 ⇒ `execSync("head -1 /etc/passwd")` 仍 allow，node 与 bun 同缺口，属同族新候选）。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、
+  `osascript -e`、`ssh` / `scp` / `xargs`、`$cmd` 形式的 `open`、awk 运行期拼命令与 `/re/` 正则。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十三、本轮追加（执行器，2026-12-27 07:4x–08:0x）—— awk 的程序文本从没读过：`awk 'BEGIN{system("head -1 /etc/passwd")}'` / `"cmd" | getline` / `getline < "/etc/passwd"` / `print > "/tmp/x"` 修前裸 allow
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
