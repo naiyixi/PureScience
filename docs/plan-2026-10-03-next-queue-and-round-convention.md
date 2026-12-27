@@ -1,3 +1,81 @@
+## 四百九十六、本轮追加（执行器，2026-12-27 14:0x–）—— ruby `Open3` 的执行方法名不在名单里：`capture2` / `capture2e` / `capture3` / `popen2e` / `pipeline` 家族修前裸 allow（真机 ruby 2.6.10 读出 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取上一节 §六 ② 自己写下的同族候选（ruby `open3` / `popen2e` 名称未入名单，先量再改）。进轮
+  `origin/main` = **`f07c31e1a`**（会话在 `14d21289c` 之后又推 `0d5fc81ee` / `cace0c29b` / `f07c31e1a`，
+  都不碰 `path-guard-hook.*`）。隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：上一笔
+  `979964c2c`（§四百九十五 docs）→ `9267b8c4b`（本单元 fix）→ 本笔 docs = **46 笔未推**（非 fast-forward；
+  cron 下 push 仍被拦成 BLOCKED，推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-27-path-guard-ruby-open3.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 ruby 2.6.10p210）
+
+`INTERPRETER_COMMAND_CALLS.ruby` 只有 `exec / popen / popen2 / popen3 / spawn / system`，而
+`Open3.singleton_methods` 现取是 `capture2 capture2e capture3 pipeline pipeline_r pipeline_rw pipeline_start
+pipeline_w popen2 popen2e popen3` —— 9 个名字不在名单里。真机逐条跑，`Open3.capture2("head -1 /etc/passwd")`
+一类都打印 `##`（/etc/passwd 首行），`pipeline_w` 真起了进程（返回其 stdin 的 IO），修前守卫全是 allow；
+`popen2`/`popen3`、数组形与 `IO.popen` 修前已经 deny（`popen2e` 只为 `Open3` 那一支列上：`IO.popen2e` 在
+ruby 2.6.10 上是 `NoMethodError`）。
+
+### 二 修法（`9267b8c4b`）
+
+`INTERPRETER_COMMAND_CALLS.ruby` 补齐 `capture2 / capture2e / capture3 / pipeline / pipeline_r /
+pipeline_rw / pipeline_start / pipeline_w / popen2e`（原六名保留）⇒ `Open3.singleton_methods` 全列；
+内嵌区注释（模板字面量内，不用反引号）与模块头「具名调用」段各加一句；新增用例
+`judges a ruby Open3 call as a command line (capture2 / capture3 / popen2e / pipeline family)`（10 deny +
+5 allow，allow 侧含 `mypipeline(...)` 这种只以名单里的词结尾的名字）。
+
+### 三 探针（`979964c2c` vs `9267b8c4b`，17 条，日志 `/tmp/ps-exec-1227-ruby-{before,after}.log`）
+
+**11 allow→deny、4 deny→deny、2 allow→allow**（allow→deny：9 个新名字各一条 + `require "open3"` 拼法 +
+`-ropen3` 贴旗标；deny→deny：`Open3.popen3`、`Open3.popen2`、数组形 `("head","-1","/etc/passwd")`、`IO.popen`；
+allow→allow：`capture2("echo hi")`、`capture2("git status")`）。
+
+### 四 门禁（本机现取，隔离树）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **34 passed**（原 33） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1582 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异四次（名单去掉 `capture2` / `pipeline` / `pipeline_w` / `popen2e`） | 四次各 **1 failed**（还原后 34 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（docs 提交后复跑） |
+
+### 五 CI 读数（`gh api` 本轮现取）
+
+- `origin/main` = **`f07c31e1a093e7742703ea23b9c2869eff91dc30`**：`Windows Full Test` `52064395448` =
+  **success**（05:51Z）；`Nightly` `52064395440` = **pending**（updated 06:07Z）。
+- `66a71b8e9` 的 `Nightly` `52040526626` 本轮落定 = **作业级 success**（04:19Z），但
+  `windows-gate-streak` 仪器记它是 **`reading=failed`**（读数行不是作业结论；`build.yml` 的 P0 步骤带
+  `continue-on-error: true`）。`14d21289c` 的 `Scheduled Regression` `52052122680` = **failure**（04:43Z），
+  同工作流重跑 `52058505379`（`0d5fc81ee`）= **success**（05:08Z；会话那笔 `cace0c29b` 有证据档）。
+- 轮内 `origin/main` 又走到 **`af77a45ed`**（`chore(release): v3.2.6`，`06:11Z` 推 tag `v3.2.6`）：
+  `Release preflight` `52067227214` **failure** 在 `Windows lane must have three readings in a row`，日志逐字
+  `windows gate streak: 2/3 (not yet)` / `credited: 52056721145, 52050550858` /
+  `skipped: 52067226965 — no windows job`、`52064395440 — job in_progress`、`52040526626 — reading=failed`。
+  `gh release list` 的 Latest 仍是 **v3.2.5**（v3.2.6 无发布页）。⇒ 发版挡在 windows 三连读数，本轮不碰
+  tag、不重跑、不 dispatch（该 SHA 上 `Nightly` 52067226965 queued、`Windows Full Test` 52067226903 in_progress）。
+- 本分支未推 ⇒ `path-guard-hook.ts` 这一串仍无 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 按 40 位 SHA 读 `af77a45ed`（`chore(release): v3.2.6`）的 `Nightly` `52067226965` 与
+  `Windows Full Test` `52067226903` 终态，以及 `f07c31e1a` 的 `Nightly` `52064395440`：windows 闸门现为
+  **2/3**（credited `52056721145`、`52050550858`），下一份读数是绿的就要第三份（用户侧）；用户把
+  `/tmp/ps-exec-1225` 这批 rebase/合并推到 main 后按 40 位 SHA 复读。
+- ② 同族下一候选：`osascript -e 'do shell script "…"'`（**需会话侧真机跑一次**：cron 终端守卫拦 osascript）；
+  GNU sed `e`（需 GNU sed 真机，本机 BSD sed 无）；`node`/`bun` 的 `cmd` 变量形（运行期拼的命令，属残留）；
+  ruby `Open3.capture2(*%w[head -1 /etc/passwd])` 这类数组/展开实参（第一实参不是引号串，按残留）；
+  perl `readpipe` 之外 perl 模块（`IPC::Run`、`IPC::Open3`）的同形名字可先量。
+- ③ 具名残留：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、`osascript -e`、
+  `ssh`/`scp`/`xargs`、`$cmd` 形式的 `open`、awk 运行期拼命令与 `/re/`、运行期拼的命令串。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十五、本轮追加（执行器，2026-12-27 11:5x–）—— node/bun 的 `child_process` 命令实参从没按命令行判：`execSync("head -1 /etc/passwd")` / `exec` / 析构形 / 模板字面量 / argv `["-c", "…"]` 修前裸 allow（真机 node 22.22.3、bun 1.3.14 读出 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
