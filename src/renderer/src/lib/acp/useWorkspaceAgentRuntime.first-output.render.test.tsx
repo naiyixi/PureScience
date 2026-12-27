@@ -4,7 +4,7 @@ import { act, type JSX } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AcpStateSnapshot } from '../../../../shared/acp'
+import type { AcpRuntimeEvent, AcpStateSnapshot } from '../../../../shared/acp'
 import { createInitialSessionState, useSessionStore } from '../../stores/session-store'
 import { getAgentLoadingPhase } from '../../pages/workspace/agent-loading-message'
 import { resetDeferredArtifactEventsForTests } from './workspace-events'
@@ -299,5 +299,48 @@ describe('workspace Agent first-output runtime sync', () => {
 
     expect(useSessionStore.getState().sessions[0].awaitingFirstAgentOutput).toBeUndefined()
     expect(container.textContent).toBe('')
+  })
+
+  it('applies a live acp:event chunk without waiting for a state snapshot', async () => {
+    let listener: ((event: AcpRuntimeEvent) => void) | undefined
+    let removed = false
+    const previousApi = (window as unknown as { api?: unknown }).api
+    ;(window as unknown as { api?: unknown }).api = {
+      acp: {
+        onEvent: (next: (event: AcpRuntimeEvent) => void) => {
+          listener = next
+          return () => {
+            removed = true
+          }
+        }
+      }
+    }
+    try {
+      await act(async () => root.render(<Probe />))
+      expect(listener).toBeTypeOf('function')
+
+      await act(async () => {
+        listener?.({
+          id: 'live-chunk-1',
+          timestamp: 1710000000000,
+          kind: 'message',
+          level: 'info',
+          sessionId: 'session-1',
+          role: 'assistant',
+          messageId: 'live-stream-1',
+          text: 'I'
+        })
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+
+      expect(useSessionStore.getState().sessions[0].messages.at(-1)).toMatchObject({
+        role: 'agent',
+        content: 'I'
+      })
+      expect(removed).toBe(false)
+    } finally {
+      ;(window as unknown as { api?: unknown }).api = previousApi
+    }
   })
 })

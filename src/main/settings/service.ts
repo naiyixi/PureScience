@@ -1042,7 +1042,7 @@ class SettingsService {
   }
 
   async resolveAuxiliaryChatTarget(): Promise<
-    { url: string; model: string; key?: string } | undefined
+    { url: string; model: string; key?: string; providerName?: string } | undefined
   > {
     const settings = await this.repository.getSettings()
     const providerId = settings.activeProviderId
@@ -1060,7 +1060,16 @@ class SettingsService {
     const url = openAiChatCompletionsUrl(resolved)
     if (!url) return undefined
 
-    return { url, model, ...(resolved.key ? { key: resolved.key } : {}) }
+    // The provider's own name travels with the target: a failed call has to name the service that answered
+    // HTTP 400, not the built-in runtime. Measured 2026-12-27: session 1a6b1d5d failed with
+    // "PureBio-agent answered HTTP 400", which reads as the app's own agent loop being broken.
+    const providerName = stored.name.trim()
+    return {
+      url,
+      model,
+      ...(providerName ? { providerName } : {}),
+      ...(resolved.key ? { key: resolved.key } : {})
+    }
   }
 
   /**

@@ -545,6 +545,10 @@ const createAcpRuntime = ({
             agent = resolvedPureBio.runtime.createPureBioAgent({
               root: cwd,
               provider: {
+                // Name the provider in any failure sentence (e.g. "DeepSeek answered HTTP 400"); without it
+                // the provider adapter falls back to PUREBIO_AGENT_NAME and a vendor fault reads as the
+                // built-in agent loop being broken.
+                ...(target.providerName ? { name: target.providerName } : {}),
                 baseUrl: target.url.replace(/\/chat\/completions$/, ''),
                 apiKey: target.key ?? '',
                 model: target.model

@@ -222,7 +222,10 @@ type WorkspaceSessionDeletion = {
 type RuntimeEventApplier = (event: AcpRuntimeEvent) => Promise<boolean>
 
 type WorkspaceRuntimeEventProcessor = {
-  process: (events: AcpRuntimeEvent[]) => Promise<void>
+  // `live` marks events that came from the acp:event channel rather than from a snapshot. They are applied
+  // at once but must not replace the snapshot-derived visibility ledger (incomingLaneKeys) that a failed
+  // event's retry is decided against.
+  process: (events: AcpRuntimeEvent[], options?: { live?: boolean }) => Promise<void>
   drain: (sessionId?: string) => Promise<void>
 }
 
@@ -631,10 +634,14 @@ const createWorkspaceRuntimeEventProcessor = (
   }
 
   return {
-    process: (events) => {
+    process: (events, options) => {
       latestEvents = mergeLiveEvents(latestEvents, events)
-      incomingLaneKeys = new Map<string, string | symbol>()
-      for (const event of events) incomingLaneKeys.set(event.id, getEventLaneKey(event))
+      // Live channel events do not describe what the snapshot source still lists: replacing the ledger with
+      // them would make every failed snapshot event look evicted and drop its retry.
+      if (!options?.live) {
+        incomingLaneKeys = new Map<string, string | symbol>()
+        for (const event of events) incomingLaneKeys.set(event.id, getEventLaneKey(event))
+      }
       const visibleLaneKeys = new Set<string | symbol>()
 
       for (const event of events) {
@@ -2135,6 +2142,24 @@ const useWorkspaceAgentRuntime = (): {
     syncWorkspaceAgentFirstOutputState(agentPromptInFlightSessionIds)
     void liveWorkspaceRuntimeEventProcessor.process(runtime.state.events)
   }, [agentPromptInFlightSessionIds, runtime.state.events])
+
+  // The snapshot channel trims itself on the premise that the renderer already applied the events it
+  // carries live: `state-snapshot-events.ts` drops `message` chunks out of a broadcast's replay overlap on
+  // that basis. Until this subscription existed nothing in the window listened to `acp:event`, so the one
+  // feed the transcript had could lose text for good — measured 2026-12-27 on session 1a6b1d5d: six agent
+  // messages holding fragments ("I", "Works", ", 194 obs)…"), then 184 of the missing chunks landing in one
+  // new message under the turn's last stream id minutes later, when the failure path pulled the full log.
+  // Applying the live channel here is what makes the trimmer's premise true; it is idempotent with the
+  // snapshot path because both go through the same processed-id ledger.
+  useEffect(() => {
+    if (typeof window.api?.acp?.onEvent !== 'function') return
+    const removeEventListener = window.api.acp.onEvent((event) => {
+      void liveWorkspaceRuntimeEventProcessor.process([event], { live: true })
+    })
+    return () => {
+      removeEventListener()
+    }
+  }, [])
 
   // Mirrors pending permission requests into per-session store status.
   useEffect(() => {

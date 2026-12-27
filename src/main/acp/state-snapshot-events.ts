@@ -15,6 +15,15 @@ import { isAlwaysAdmittedKind } from '../event-admission'
 // array, while the pull path (`acp.getState`, the full log) stays untouched for a window that mounts or
 // reloads.
 //
+// That premise is a contract, not an observation: the window listens to `acp:event` in
+// `src/renderer/src/lib/acp/useWorkspaceAgentRuntime.ts` (the effect that calls
+// `liveWorkspaceRuntimeEventProcessor.process([event], { live: true })`). Before that subscription existed
+// nothing in the renderer consumed the event channel for the transcript, so the filter below silently
+// dropped text whenever a snapshot was coalesced away — measured 2026-12-27 on session 1a6b1d5d: six agent
+// messages holding fragments ("I", "Works", ", 194 obs)…") and 184 missing chunks landing together under
+// the turn's last stream id when the failure path pulled the full log. Deleting that subscription without
+// removing the filter reinstates that defect.
+//
 // The overlap also bounds the one behaviour that does change: a lane that failed to apply an event retries
 // only while the event is still listed, so an older failure is now given up sooner than it was with a
 // 500-event window. Newest-first recency is what matters for every reader of this array (recent failures,

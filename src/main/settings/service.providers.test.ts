@@ -116,6 +116,7 @@ describe('SettingsService provider facade', () => {
     expect(await service.resolveAuxiliaryChatTarget()).toEqual({
       url: 'https://api.deepseek.com/v1/chat/completions',
       model: 'deepseek-v4-flash',
+      providerName: 'DeepSeek',
       key: 'sk-test-key'
     })
 
@@ -133,7 +134,8 @@ describe('SettingsService provider facade', () => {
 
     expect(await service.resolveAuxiliaryChatTarget()).toEqual({
       url: 'https://gw.example.com/v1/chat/completions',
-      model: 'gw-model'
+      model: 'gw-model',
+      providerName: 'Gateway'
     })
   })
 })

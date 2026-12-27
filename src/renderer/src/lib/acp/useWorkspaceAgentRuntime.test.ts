@@ -379,6 +379,47 @@ describe('workspace agent runtime event processing', () => {
     expect(applyEvent).toHaveBeenCalledTimes(2)
   })
 
+  it('applies a live-channel event without replacing the snapshot visibility ledger', async () => {
+    const snapshotEvent = createEvent({ id: 'artifact-event-1', kind: 'artifact' })
+    const liveChunk = createEvent({ id: 'message-event-2', kind: 'message', text: 'I' })
+    let rejectFirst!: (reason: Error) => void
+    let rejectSecond!: (reason: Error) => void
+    const firstAttempt = new Promise<boolean>((_resolve, reject) => {
+      rejectFirst = reject
+    })
+    const secondAttempt = new Promise<boolean>((_resolve, reject) => {
+      rejectSecond = reject
+    })
+    const applyEvent = vi
+      .fn<(runtimeEvent: AcpRuntimeEvent) => Promise<boolean>>()
+      .mockImplementationOnce(() => firstAttempt)
+      .mockImplementationOnce(() => secondAttempt)
+      .mockResolvedValue(true)
+    const processor = createWorkspaceRuntimeEventProcessor(applyEvent)
+
+    const snapshotDrain = processor.process([snapshotEvent])
+    rejectFirst(new Error('move failed'))
+    await snapshotDrain
+
+    // A live chunk arrives between snapshots. If it replaced the visibility ledger, the failed snapshot
+    // event would look evicted and its retry would be dropped as soon as that retry failed too.
+    const liveDrain = processor.process([liveChunk], { live: true })
+    await vi.waitFor(() => expect(applyEvent).toHaveBeenCalledTimes(2), {
+      timeout: COORDINATION_WINDOW_MS
+    })
+    rejectSecond(new Error('move still failing'))
+    await liveDrain
+
+    await processor.drain()
+
+    expect(applyEvent.mock.calls.map(([event]) => event.id)).toEqual([
+      'artifact-event-1',
+      'artifact-event-1',
+      'message-event-2',
+      'artifact-event-1'
+    ])
+  })
+
   it('resolves a snapshot without waiting for an in-flight lane that is no longer visible', async () => {
     const artifactEvent = createEvent({
       id: 'artifact-event-1',
