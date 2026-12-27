@@ -1,3 +1,71 @@
+## 五百、本轮追加（执行器，2026-12-28 01:5x–02:3x）—— 同族下一格：perl 正则算符 `m// qr// s/// tr/// y//` 模式里的引号被读成字符串开头，后面的调用被吞成 allow（真机 perl 5.34.1 打印 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §四百九十九 §六① 自己写下的残留「`perl m// s/// qr//` 形」；先真机实测再改。进轮 `origin/main` =
+  **`563c2c1b3`**（会话 `00acca56b` 之后一笔纯 docs），隔离树 `/tmp/ps-exec-1225` 分支
+  `exec/1225-release-record`：上一笔 `5d158af58`（§四百九十九 docs）→ `1e595d3c5`（本单元 fix）→ 本笔 docs。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-perl-regex-quotes.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 perl 5.34.1p210，macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1228-real.log`）
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `perl -e 'm{"}; system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e "m{'}; system(\"head -1 /etc/passwd\")"` | allow | `##` |
+| `perl -e 's{"}{x}g; system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'tr{"}{x}; system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'qr{"}; system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e '$_="x"; $_ =~ m{"}g; system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'm{"}; open my $f, "<", "/etc/passwd"; print <$f>'` | allow | 打印整份文件 |
+
+定因：`m{…} qr{…} s{…}{…} tr{…}{…}` 的定界符不是引号，模式里的 `"` / `'` 是模式里的字符；修前扫描把它当
+字符串字面量的开头，把到下一个引号为止的整段（含后面的 `system(...)` / `open …`）当字面量体跳过 ⇒ 裸 allow。
+修前已 deny 的对照：裸 `/"/` 形与 `"x" =~ /"/`、`m{(?{ system(…) })}`、`qr{(?{…})}`、`s{x}{system(…)}e`。
+
+### 二 修法（`1e595d3c5`）
+
+新增 `perlRegexLiteral`（算子 `qr/tr/m/s/y`，前一个字符是词字符或 `$@%` 不算；定界符不能是词字符/空白；
+空白后接 `#` 不算；`= , ) ] } ;` 不作定界符以免把 `s => 1` 读成算符；两段算符要读满两段；修饰符读到词字符止）
+与 `perlPatternCodeBlocks`（取 `(?{…})` / `(??{…})` 代码段，花括号配平、跳过引号）。`sourceLiterals` 与
+`sourceCommandBodies` 的 perl 分支都在 `perlQuoteLiteral` 之后加这一支：模式体跳过（正则不是位置），模式里的
+代码段与带 `e` 修饰的替换段**读回程序文本**再扫（修前已 deny 的四条不丢）。模块头 124 行与 `sourceLiterals`
+上方两处「still not read (named residual)」自陈同步改写；新用例
+`judges perl regex-quote operators whose pattern carries a quote, and the code a pattern runs`（12 deny + 8 allow）。
+
+### 三 探针（`5d158af58` vs `1e595d3c5`，19 条，日志 `/tmp/ps-exec-1228-probe-{before,after2}.log`）
+
+**6 allow→deny / 7 deny→deny / 6 allow→allow**（合计 19）。allow→deny = 表前六条；assert「模式里含
+/etc/passwd 或 head -1 /etc/passwd 的仍然 allow」（正则不是位置）六条不变。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **38 passed**（原 37） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1586 passed** |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 4 次（不跳模式 / 不扫模式里的代码段 / 去掉 e 修饰符那支 / 只 sourceLiterals 不跳） | 各 **1 failed**（还原后 38 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 五 CI 读数（本轮现取，按完整 40 位 SHA）
+
+- `00acca56b8c5fa6824b36f572827a6ed12f1afa0`（会话 fix）：`Windows Full Test` `52139380090` **success**；
+  `Nightly` `52139380185` **pending**（会话下一笔推上去就换它）。
+- `563c2c1b3b784c27a4e61a12c476e91f0bc9b5a8`（会话 docs）：`runs` 现取 total_count 0。
+- 本分支 55 笔未推（非 fast-forward；cron 下 push 仍被拦成 BLOCKED）⇒ `path-guard-hook.ts` 这一串仍无 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 同族下一条可自主：`awk` 运行期拼命令（`awk '{print | "…"}'` 非字面量形）、GNU `sed e`（本机 `sed` 是 BSD，
+  要先确认有没有 gsed）、`osascript -e`（会话侧，不取）；`IPC::Run` 仍缺模块不写读数。
+- ② 用户把 `/tmp/ps-exec-1225`（55 笔）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ③ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 四百九十九、本轮追加（执行器，2026-12-27 23:4x–）—— 同族下一格：perl `open3` / `open2` 不带括号形（`open3 my $in, my $out, my $err, "…"`）修前裸 allow，真机 perl 5.34.1 读出 /etc/passwd
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
