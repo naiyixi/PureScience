@@ -115,6 +115,19 @@ expect(
 
 - 没有把 1652 文件的完整套件在 CI 上重跑验证；本机 2 GB 堆的全量回归读数见下。
 
+## CI 侧复测（run `52052122680`，`workflow_dispatch`，`14d21289c`）
+
+读的是 `Vitest stability (retry budget 1)` 这一 job（id `160945402680`，`04:03:46Z` 完成，success）：
+
+```
+Test Files  1613 passed | 39 skipped (1652)
+✓ No unstable tests: report v1, retry budget 1, 0 unhandled error(s).
+```
+
+修前同一条是 `1612 passed | 39 skipped (1652)` + `1 unhandled error(s)`（那一个文件的结果随 worker 一起没了）；现在是 1613 + 0 —— 全部 1652 个文件都报了结果，`Worker exited unexpectedly` 消失。
+
+同一 run 后面两条 job 是另一个问题：`Transcript render budget` 在 `04:03:46Z → 04:18:47Z`（15 分 1 秒）`cancelled`，注解原文 `The job was not acquired by Runner of type hosted even after multiple attempts`（仍是 macOS 托管 runner 容量，见 `2026-12-27-ci-macos-runner-capacity.md`）；`Per-turn IPC growth` 还在排队。
+
 ## 本机全量回归（同一 lane 口径：`NODE_OPTIONS=--max-old-space-size=2048 npx vitest run --retry=1`）
 
 ```
