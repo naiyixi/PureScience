@@ -4511,6 +4511,10 @@ describe('session runtime context read diagnostics', () => {
       totalMs: 5_000,
       hasPlan: true
     })
+    // The machine's state at the moment of the line: a slow read the loop never ran in has to be
+    // distinguishable from a slow read on a machine that was thrashing (2026-12-27: loadAvg1m 53–70,
+    // freeMem 71–215 MB under the 89.7 s read).
+    expect(typeof fields.freeMemMb).toBe('number')
     // The split has to add up to the whole it was cut out of, or a later reading cannot be compared with
     // this one once the queue is what gets changed.
     expect(

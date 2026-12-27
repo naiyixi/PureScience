@@ -11,7 +11,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { PersistedChatSession } from '../../shared/session-persistence'
-import { waitForCorrectionAgentMessage } from './orchestrator'
+import { DEFAULT_SESSION_REFRESH_TIMEOUT_MS, waitForCorrectionAgentMessage } from './orchestrator'
 
 const agentMessage = (
   id: string,
@@ -147,5 +147,49 @@ describe('waitForCorrectionAgentMessage', () => {
 
     expect(result.status).toBe('aborted')
     expect(getSession).not.toHaveBeenCalled()
+  })
+
+  // The 2026-12-27 refusal: the correction turn logged complete at 03:26:34.436, the wait gave up
+  // 10 s later with `newMessages: 0`, and the message was in durable storage at 03:27:12 — 28 s after the
+  // turn finished, because the same minutes carried a 17 s event-loop stall. The default budget has to
+  // outlast that, or a correction that did land is refused as stale.
+  it('finds a correction that lands 28 s late under the default budget, and misses it under 10 s', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-12-27T03:26:34.436Z').getTime())
+      let landed = false
+      const getSession = vi.fn(async () =>
+        sessionWith([
+          userMessage('msg-1'),
+          agentMessage('msg-2'),
+          ...(landed ? [agentMessage('msg-3')] : [])
+        ])
+      )
+
+      const missed = waitForCorrectionAgentMessage({
+        sessionId: 'session-1',
+        messageIdsBefore: before,
+        getSession,
+        timeoutMs: 10_000
+      })
+      await vi.advanceTimersByTimeAsync(28_000)
+      landed = true
+      await vi.advanceTimersByTimeAsync(100)
+      expect((await missed).status).toBe('no-new-agent-message')
+
+      const found = waitForCorrectionAgentMessage({
+        sessionId: 'session-1',
+        messageIdsBefore: before,
+        getSession,
+        timeoutMs: DEFAULT_SESSION_REFRESH_TIMEOUT_MS
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      const result = await found
+      expect(result.status).toBe('found')
+      if (result.status !== 'found') throw new Error('unreachable')
+      expect(result.message.id).toBe('msg-3')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -40,6 +40,7 @@ import type { ArtifactProjectReconciliationSnapshot } from '../artifacts/provena
 import { cpuAttributionFields, type CpuUsageSample } from '../diagnostics/cpu-attribution'
 import { inFlightFsOperationCount } from '../diagnostics/fs-queue-probe'
 import { heldSplitFields } from '../diagnostics/loop-held-windows'
+import { hostLoadFields } from '../diagnostics/host-load'
 import { createLogger, diagnosticErrorFields, type Logger } from '../logger'
 
 // `sessions:save-session` is the most frequent slow handler in nine days of real-machine logs (4,282 calls,
@@ -1117,6 +1118,8 @@ class SessionPersistenceCoordinator {
         // document parse (and the reverse). The held split answers the third question — whether the loop was
         // running at all while those three phases accrued.
         ...heldSplitFields(times.requestedAt, totalMs),
+        // Whose CPU it was when it was not ours.
+        ...hostLoadFields(),
         hasPlan: times.hasPlan,
         source: times.source
       })
@@ -1519,6 +1522,8 @@ class SessionPersistenceCoordinator {
         // The other half of the same question: `session save` is the slowest channel in the real logs, and a
         // save that waited inside a window where the loop never ran is not a save that serialized for 50 s.
         ...heldSplitFields(times.requestedAt, totalMs),
+        // Whose CPU it was when it was not ours.
+        ...hostLoadFields(),
         authorityMs: times.readAt - times.startedAt,
         // Said next to the number it explains: the same `authorityMs` means different things when the
         // index answered (nothing was parsed) and when the document did (that save's own work).

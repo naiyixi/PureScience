@@ -15,6 +15,7 @@ import { withReviewerRuntimeActivity, type ReviewerAcpRuntime } from './acp-runt
 import { createLogger, errorLogFields } from '../logger'
 import { toAgentFrameworkId } from '../../shared/settings'
 import { extractProviderToolName, extractTerminalMeta } from '../acp/runtime-events'
+import { hostLoadFields } from '../diagnostics/host-load'
 import type {
   NewCheck,
   ReviewCheck,
@@ -166,7 +167,14 @@ const reviewerToolBudgetMessage = (budget: number): string =>
   `reviewer session exceeded tool-call budget (${budget}) — review stopped without a verdict. ` +
   'No checks were recorded for this turn: re-run the review, or review a smaller turn.'
 
-const DEFAULT_SESSION_REFRESH_TIMEOUT_MS = 10_000
+// 10 s was the original budget; measured 2026-12-27 (session 1a6b1d5d) the correction turn logged complete
+// at 03:26:34.436 and the wait gave up at 03:26:44.506 with `newMessages: 0` while the same minutes held a
+// 17 s `event loop stalled` and a 7.6 s `session save was slow` — the message reached durable storage at
+// 03:27:12, 28 s after the turn finished. A budget that cannot outlast a stall refuses a correction that
+// did land, so it is 30 s now; on a healthy machine the wait still returns on the first poll that sees the
+// message.
+const DEFAULT_SESSION_REFRESH_TIMEOUT_MS = 30_000
+export { DEFAULT_SESSION_REFRESH_TIMEOUT_MS }
 const SESSION_REFRESH_POLL_MS = 50
 
 // The 900 s wall clock above only covers the drive loop — AFTER the reviewer session exists. Starting that
@@ -960,6 +968,8 @@ const runFixLoop = async (options: FixLoopOptions): Promise<void> => {
         timeoutMs: sessionRefreshTimeoutMs,
         reason: correctionWait.status,
         deferred: correctionDeferred,
+        // Whether the machine was the reason the budget ran out.
+        ...hostLoadFields(),
         ...waitDiagnostics(correctionWait)
       })
       if (correctionDeferred) {

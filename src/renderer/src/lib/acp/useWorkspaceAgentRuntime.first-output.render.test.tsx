@@ -343,4 +343,52 @@ describe('workspace Agent first-output runtime sync', () => {
       ;(window as unknown as { api?: unknown }).api = previousApi
     }
   })
+
+  // The snapshot trimmer is allowed to drop `message` events out of a broadcast's replay overlap on the
+  // premise that the event channel already delivered them (state-snapshot-events.ts). This is that premise
+  // as an assertion: five chunks arrive on the live channel, then a snapshot lists only chunks 1 and 5 —
+  // the shape 2026-12-27 produced ("I", "Works", ", 194 obs)…"). The transcript must still read 12345; with
+  // the live subscription gone it reads 15.
+  it('loses no text when a coalesced snapshot lists only the chunks at the overlap edges', async () => {
+    let listener: ((event: AcpRuntimeEvent) => void) | undefined
+    const previousApi = (window as unknown as { api?: unknown }).api
+    ;(window as unknown as { api?: unknown }).api = {
+      acp: {
+        onEvent: (next: (event: AcpRuntimeEvent) => void) => {
+          listener = next
+          return () => {}
+        }
+      }
+    }
+    const chunk = (n: number): AcpRuntimeEvent => ({
+      id: `chunk-${n}`,
+      timestamp: 1710000000000 + n,
+      kind: 'message',
+      level: 'info',
+      sessionId: 'session-1',
+      role: 'assistant',
+      messageId: 'stream-1',
+      text: String(n)
+    })
+
+    try {
+      await act(async () => root.render(<Probe />))
+      await act(async () => {
+        for (const n of [1, 2, 3, 4, 5]) listener?.(chunk(n))
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      await act(async () => {
+        runtimeMock.current = createRuntime(createSnapshot({ events: [chunk(1), chunk(5)] }))
+        await root.render(<Probe />)
+      })
+
+      expect(useSessionStore.getState().sessions[0].messages.at(-1)).toMatchObject({
+        role: 'agent',
+        content: '12345'
+      })
+    } finally {
+      ;(window as unknown as { api?: unknown }).api = previousApi
+    }
+  })
 })
