@@ -1,3 +1,81 @@
+## 四百九十九、本轮追加（执行器，2026-12-27 23:4x–）—— 同族下一格：perl `open3` / `open2` 不带括号形（`open3 my $in, my $out, my $err, "…"`）修前裸 allow，真机 perl 5.34.1 读出 /etc/passwd
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §四百九十八 §五 自己写下的残留「perl 模块里不带括号的 `open3 my $in, …`」；先真机实测再改
+  （`IPC::Run` 那一格本机没装该模块 ⇒ 未复核，本轮不动）。进轮 `origin/main` = **`c55d65119`**（会话的
+  `docs(evidence): 记 4012a67b1 上三条工作流全绿读数`），隔离树 `/tmp/ps-exec-1225` 分支
+  `exec/1225-release-record`：上一笔 `6a5723ea6`（§四百九十八 docs）→ `7bbaa7706`（本单元 fix）→ 本笔
+  docs = **52 笔未推**（非 fast-forward；cron 下 push 仍被拦成 BLOCKED，推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-27-path-guard-perl-open3-bare.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 perl 5.34.1 / ruby 2.6.10p210，macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1227-real2.log`）
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>'` | allow | 打印 `##` |
+| `perl -MIPC::Open2 -e 'open2 my $out, my $in, "head -1 /etc/passwd"; print <$out>'` | allow | 打印 `##` |
+| `perl -e 'use IPC::Open3; my $pid = open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>'` | allow | 打印 `##` |
+| `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>, $in'` | allow | 打印 `##` + GLOB |
+
+同批实测、修前已 deny（不动）：括号形 `open3(my …)` 两形、不带括号列表形 `open3 my … "head", "-1",
+"/etc/passwd"`、`system { "head" } …` 与 `exec { … }`、`print readpipe(…)`、ruby 七形（`system`/`exec`/
+`spawn` 列表形、`system(*[…])`、`IO.popen([…])`、`Kernel::spawn("…")`、`open("|…")`）。
+
+**未复核**：`perl -e 'use IPC::Run; run("head -1 /etc/passwd")'` —— 本机 `Can't locate IPC/Run.pm`，
+拿不到读数，不写读数、不动它。
+
+### 二 修法（`7bbaa7706`）
+
+`interpreterCommandCall` 里 perl `open2`/`open3` 那一支原来只在紧跟 `(` 时成立，不带括号就落到「下一
+字符必须是引号」那条（`m` 不是引号 ⇒ null ⇒ 裸 allow）。现在括号形与不带括号形收在一处：新增
+`perlBareArgumentList(text, from)` 从具名之后扫到语句 `;` 或行尾（跳过字面量内的字符），把这一段交已有
+的 `perlModuleCallBodies`（切开 → 跳过句柄声明 → 从第一个引号串起要求全是字面量 → 以空格连成命令行走
+`commandTargets`）；分支条件去掉 `&& text.charAt(j) === '('`，内部再按 `(` 与否选 `parenthesizedText`
+或 `perlBareArgumentList`。新增用例 `judges perl open3 / open2 calls without parentheses`（5 deny +
+4 allow）。
+
+### 三 探针（`6a5723ea6` vs `7bbaa7706`，28 条，日志 `/tmp/ps-exec-1227-open3bare-{cur,after}.log`）
+
+**2 allow→deny / 14 deny→deny / 12 allow→allow**（合计 28）：allow→deny = 上表前两条；deny→deny = 括号形
+open3 两形、不带括号列表形、`system { … }` 两形、`exec { … }` 一形、`readpipe`、ruby 七形；allow→allow =
+`IPC::Run run(…)`（未复核残留）、根内路径五条、`echo hi` 四条、运行期 `$c`、`{ system => 1 }` 不是调用。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **37 passed**（原 36） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1585 passed** |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异三次（去不带括号支 / 扫描不停在分号 / 名单去掉 `open2`） | 三次各 **1 failed**（还原后 37 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+坑（再记一次）：内嵌在 `pathGuardScript` 模板字面量里的源码写 `'\n'` 会被模板吃成真换行（必须写
+`'\\n'`）；第一次改完 34 个用例全红在 `node --check` 的 `Invalid or unexpected token`。
+
+### 五 CI 读数（本轮现取，按完整 40 位 SHA）
+
+- `4012a67b12a6c85aa56cfc8f7dbca6de1532d4d5`：`Windows Full Test` `52114017084` **success**（9m28s）、
+  `Nightly` `52114016962` **success**（2h15m0s）⇒ 上一轮那条 in_progress 的终态是绿。
+- `origin/main` 已到 **`c55d65119c0a852ab35f1d7b50768f98521979a6`**（会话 docs 一笔，runs 现取 total_count 0）。
+- 会话侧在飞：`Scheduled Regression` `52099321076` queued；`52094736103`、macOS Upgrade Smoke `52092806991`
+  的 failure 仍属会话侧提交。
+- 本分支 52 笔未推 ⇒ `path-guard-hook.ts` 这一串仍没有 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 同族下一条先真机量：`perl` 的 `IPC::Run`（本机没装，需先装或换机器）；以及 `perl -e 'system { "head" } …'`
+  已 deny、不用做；可量 `ruby -e 'system("head", "-1", "/etc/passwd")'` 已 deny。剩余具名残留：`perl m// s/// qr//`、
+  运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、`osascript -e`（会话侧）、`ssh/scp`、`$cmd` 形式的 `open`、
+  `awk` 运行期拼命令、GNU `sed e`。
+- ② 用户把 `/tmp/ps-exec-1225`（52 笔，HEAD 待 docs 提交后）rebase 推到 main 后，按 40 位 SHA 复读 CI。
+- ③ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 四百九十八、本轮追加（执行器，2026-12-27 21:4x–）—— 同族三格：perl `qx "…"` 空白形、`CORE::system` / `Kernel::system` 限定名、`IPC::Open3·Open2` 的 `open3(§…, "…")` 修前裸 allow（真机 perl 5.34.1、ruby 2.6.10 读出 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
