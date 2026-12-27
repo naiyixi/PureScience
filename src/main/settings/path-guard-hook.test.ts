@@ -1372,6 +1372,50 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('judges perl open3 / open2 calls without parentheses', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (perl 5.34.1, every line printed the first line of /etc/passwd):
+    // the same open3 / open2 call in the unparenthesized spelling — the list runs to the ';' — was a
+    // bare allow before this.
+    for (const command of [
+      `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>'`,
+      `perl -e 'use IPC::Open3; my $pid = open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>'`,
+      `perl -MIPC::Open2 -e 'open2 my $out, my $in, "head -1 /etc/passwd"; print <$out>'`,
+      `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head", "-1", "/etc/passwd"; print <$out>'`,
+      `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head -1 /etc/passwd"; print <$out>, $in'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: the same call naming a file inside the roots, a command with no path in it,
+    // and a command built at run time (the named residual).
+    for (const command of [
+      `perl -e 'use IPC::Open3; open3 my $in, my $out, my $err, "head -1 ${join(dataRoot, 'inside.txt')}"; print <$out>'`,
+      `perl -MIPC::Open2 -e 'open2 my $out, my $in, "echo hi"; print <$out>'`,
+      `perl -e 'use IPC::Open3; my $c = "head -1 /etc/passwd"; open3 my $in, my $out, my $err, $c'`,
+      `perl -e 'print "open3 is a module"'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('judges a heredoc body as the literal it is (ruby <<~TAG / <<-TAG, perl <<~TAG)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

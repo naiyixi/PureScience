@@ -1122,6 +1122,24 @@ const parenthesizedText = (text, open) => {
   }
   return null
 }
+// open3 my $in, my $out, my $err, "cmd …" — the same list without parentheses (measured on perl
+// 5.34.1: printed ##). Without a closing parenthesis the list runs to the statement's ';' or line
+// end, so the scan stops there, skipping over literals the same way.
+const perlBareArgumentList = (text, from) => {
+  let k = from
+  while (k < text.length) {
+    const ch = text.charAt(k)
+    if (ch === "'" || ch === '"') {
+      const lit = readDelimitedLiteral(text, k + 1, ch)
+      k = lit.next < 0 ? text.length : lit.next
+      continue
+    }
+    if (ch === ';' || ch === '\\n' || ch === '\\r')
+      return { inner: text.slice(from, k), next: k + 1 }
+    k += 1
+  }
+  return { inner: text.slice(from), next: text.length }
+}
 const perlModuleCallBodies = (inner) => {
   const parts = splitPerlArguments(inner).filter((part) => part.trim() !== '')
   let from = -1
@@ -1155,8 +1173,8 @@ const interpreterCommandCall = (text, i, language) => {
   const gap = (at) => text.charAt(at) === ' ' || text.charAt(at) === '\t'
   let j = end
   while (j < text.length && gap(j)) j += 1
-  if (language === 'perl' && PERL_MODULE_HANDLE_CALLS.indexOf(name) >= 0 && text.charAt(j) === '(') {
-    const list = parenthesizedText(text, j)
+  if (language === 'perl' && PERL_MODULE_HANDLE_CALLS.indexOf(name) >= 0) {
+    const list = text.charAt(j) === '(' ? parenthesizedText(text, j) : perlBareArgumentList(text, j)
     if (!list) return null
     const bodies = perlModuleCallBodies(list.inner)
     if (!bodies) return null
