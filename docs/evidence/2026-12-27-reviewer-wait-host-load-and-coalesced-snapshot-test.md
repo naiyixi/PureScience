@@ -39,6 +39,15 @@
 - `npx vitest run src/renderer/src/lib/acp/useWorkspaceAgentRuntime.first-output.render.test.tsx src/main/reviewer/orchestrator-correction-wait.test.ts src/main/diagnostics/host-load.test.ts` → 3 files / **17 passed**
 - `typecheck:node` / `typecheck:web` 无错误输出；改动文件 `npx eslint` 0 errors / 0 warnings
 
+## CI（`00acca56b`）
+
+| 工作流 | run | 结果 | 读数 |
+| --- | --- | --- | --- |
+| Windows Full Test | `52139380090` | success | 8 个 shard 全 success（整套单测在 Windows 上跑通） |
+| Nightly | `52139380185` | attempt 1/2/3 均 failure | `build / Verify` 三次都是 `cancelled` + `steps=0` + `runner_name` 空（macOS 托管 runner 15 分钟抢不到机器），Resolve platform matrix success，Build/publish skipped |
+
+本机补的同一组闸门：`npm run lint` 0 errors / 174 warnings（均为既有 prettier warning）；`typecheck:node` / `typecheck:web` 无错误输出。
+
 ## 仍未做
 
 - ②b DeepSeek Harness `settleAfterQuiescence()` 不回 `session/prompt`：三次探针未复现，属第三方。
