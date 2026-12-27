@@ -815,7 +815,15 @@ describe('artifact provenance repository', () => {
     if (restored.state !== 'written') {
       throw new Error(`expected a written Version, got ${restored.state}`)
     }
-    await expect(readFile(restored.version.path)).resolves.toEqual(png)
+    const restoredBytes = await readFile(restored.version.path)
+    // Size + Buffer.compare instead of `expect(bytes).toEqual(png)`: Vitest builds a per-byte matcher
+    // tree for a 9 MB Buffer, which pushed the fork worker past its 2 GB V8 heap and crashed the whole
+    // Scheduled Regression run (`FATAL ERROR: Reached heap limit`, run 51937160755, 2026-12-26; with the
+    // old assertion this single test OOMs on its own at --max-old-space-size=2048, with this one it
+    // finishes in ~0.3 s at a 31 MB heap). Comparison is linear and allocates nothing per element.
+    expect(
+      restoredBytes.byteLength === png.byteLength && Buffer.compare(restoredBytes, png) === 0
+    ).toBe(true)
     const row = await client.artifactVersion.findUniqueOrThrow({
       where: { id: restored.version.versionId }
     })

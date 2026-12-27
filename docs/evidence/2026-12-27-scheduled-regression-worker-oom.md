@@ -1,0 +1,116 @@
+# Scheduled Regression `Worker exited unexpectedly` 定因（2026-12-27）
+
+`Scheduled Regression` 里那条 `Unhandled Error: Worker exited unexpectedly` 不是 vitest 的随机抖动，也不是 runner 掉线：**是一个测试用 `toEqual` 比较 9 MB Buffer，把 fork worker 的 2 GB V8 堆撑爆**。已在本机按 2 GB 堆复现、定位到断言、改掉。
+
+## 现场（run `51937160755`，`workflow_dispatch`，`1ebc864a2`）
+
+`Vitest stability (retry budget 1)` 的结论与实际通过数放在一起看很别扭：
+
+```
+Test Files  1612 passed | 39 skipped (1652)
+     Tests  20086 passed | 253 skipped (20374)
+    Errors  1 error
+⎯ Unhandled Error: [vitest-pool]: Worker forks emitted error.
+  Caused by: Error: Worker exited unexpectedly
+⎯ check-flaky-tests: ✓ No unstable tests: report v1, retry budget 1, 1 unhandled error(s).
+```
+
+一条测试都没红、retry 预算一次没用，run 却失败 —— 失败来自那个没有任何测试记在它名下的 worker 崩溃。
+
+## 日志里的凶手原话
+
+`/tmp/ps-gate/sr-dispatch-failed.log:20805`（UTC 11:08:39，运行中段）：
+
+```
+<--- Last few GCs --->
+[28461:0x140008000] 29929 ms: Mark-Compact 2048.6 (2085.4) -> 2047.3 (2084.0) MB ...
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  ...
+  10: ... Runtime_GrowArrayElements ...
+```
+
+2048 MB 是 runner 上 Node 的**默认**堆上限（不是我们配的 8 GB，那条只用在 `typecheck:node` / 构建脚本里）。
+
+## 是哪个文件
+
+日志里每个完成的文件都有一行 `✓/↓ <project> <path> (N tests) Xms`，解析出来 **1651 条**；`npx vitest list --filesOnly` 给出 **1652 个**文件。差集只有一个：
+
+```
+[database] src/main/artifacts/provenance-repository.test.ts
+```
+
+即那个死掉的 worker 正在跑它，结果一行都没来得及上报。
+
+## 本机复现（`NODE_OPTIONS=--max-old-space-size=2048`）
+
+```
+$ NODE_OPTIONS=--max-old-space-size=2048 npx vitest run src/main/artifacts/provenance-repository.test.ts
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  Tests  11 passed (46)         ← 第 12 个测试没跑完
+```
+
+`--reporter=verbose` 显示第 12 个是
+
+> `restores an image Version larger than 8 MB from its stored file, without reading it through the caller`
+
+单独跑它同样爆：
+
+```
+$ ... npx vitest run src/main/artifacts/provenance-repository.test.ts -t "larger than 8 MB"
+FATAL ERROR: Reached heap limit ... (45 skipped)
+```
+
+## 堆是在哪一行爆的
+
+在测试里临时插 `process.memoryUsage()` 探针（已在提交前移除）：
+
+| 时点 | heapUsed | rss |
+| --- | --- | --- |
+| 造完 9 MB PNG | 33 MB | 111 MB |
+| `writeAppGeneratedVersion` 返回 | 30 MB | 145 MB |
+| finalize 之后 | 30 MB | 144 MB |
+| `writeUserEditedVersionFromStoredContent` 返回 | 31 MB | 134 MB |
+| **之后** | — | **OOM** |
+
+也就是说产品侧（写入、落盘、SQLite、还原、sha256）全程只有 ~30 MB 堆；爆炸点在还原之后的第一句断言：
+
+```ts
+await expect(readFile(restored.version.path)).resolves.toEqual(png)   // 9 MB Buffer
+```
+
+Vitest 对 Buffer 做 `toEqual` 会逐元素建匹配树（原生栈里的 `Runtime_GrowArrayElements` 对得上），9 MB 就够把 2 GB 堆填满。
+
+## 修复
+
+```ts
+const restoredBytes = await readFile(restored.version.path)
+expect(
+  restoredBytes.byteLength === png.byteLength && Buffer.compare(restoredBytes, png) === 0
+).toBe(true)
+```
+
+仍是逐字节等价（先比长度再 `Buffer.compare`，线性、零分配），只是不再走 matcher 的逐元素路径。同文件里另外两处 `toEqual(png)`（746、766 行）是几百字节的小图，未改；`src/main/artifacts/repository.test.ts` 等处同理。
+
+## 修复后读数（同一台机器、同样 2 GB 堆）
+
+| 命令 | 结果 |
+| --- | --- |
+| `-t "larger than 8 MB"` | `✓ ... 325ms`，`Tests 1 passed | 45 skipped`，堆 31 MB |
+| 整个文件 46 条 | `Test Files 1 passed (1)` / `Tests 46 passed (46)` / `4.93s` |
+
+`npx eslint src/main/artifacts/provenance-repository.test.ts`：0 errors。全量回归（`NODE_OPTIONS=--max-old-space-size=2048 npx vitest run --retry=1`，与 CI 那条 lane 同一口径）读数见提交说明与本档末尾追加。
+
+## 顺带把它和另一条失败分开
+
+同一个 workflow 另有一个 `schedule` 触发的 run `51932991012`（同 SHA），它**不是**这个 OOM：
+
+| job | 结论 | 原因（check-run 注解原文） |
+| --- | --- | --- |
+| `Vitest stability (retry budget 1)` | cancelled（10:12:25Z → 10:27:26Z，steps=0） | `The job was not acquired by Runner of type hosted even after multiple attempts` |
+| `Per-turn IPC growth (leak assertion)` | cancelled（10:31:43Z → 10:46:43Z，steps=0） | 同上 |
+
+即 macOS 托管 runner 容量不足、排队超时（见 `docs/evidence/2026-12-27-ci-macos-runner-capacity.md`），与代码无关。两条失败长得像（都读作 failure），成因完全不同。
+
+## 没做的
+
+- 没有把 1652 文件的完整套件在 CI 上重跑验证；本机 2 GB 堆的全量回归读数见下。
