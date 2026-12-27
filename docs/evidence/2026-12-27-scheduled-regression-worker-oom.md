@@ -114,3 +114,17 @@ expect(
 ## 没做的
 
 - 没有把 1652 文件的完整套件在 CI 上重跑验证；本机 2 GB 堆的全量回归读数见下。
+
+## 本机全量回归（同一 lane 口径：`NODE_OPTIONS=--max-old-space-size=2048 npx vitest run --retry=1`）
+
+```
+Test Files  2 failed | 1614 passed | 36 skipped (1652)
+     Tests  2 failed | 20126 passed | 247 skipped (20375)
+   Duration  1600.72s
+```
+
+- 日志里 `FATAL` / `heap out of memory` / `Worker exited unexpectedly` **一次都没有**（`grep -c` = 0）—— 原崩溃点消失。
+- 那 2 条红都与本条无关，是本机满载下的超时：
+  - `src/main/agent-framework/hermes-certification.test.ts` › `answers a prompt turn…`：`Error: initialize timed out`（244 s，retry 后仍超时）
+  - `src/main/storage/ipc.test.ts` › `rejects a concurrent migrate call…`：`Test timed out in 60000ms`（121 s）
+  这两个文件在 CI 的 Scheduled Regression 里是过的（`1612 passed | 39 skipped`，0 failed）；本机这次跑满了 26 分钟、并发抢 CPU，时长本身就是不稳的信号，不作为结论采信，如实记在这里。
