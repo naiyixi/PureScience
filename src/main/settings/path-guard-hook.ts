@@ -101,9 +101,20 @@ import { join } from 'node:path'
 //    `node -pe "…"`), and node's long option (`--eval`, `--eval=…`, `--print`, `--print=…`). Measured
 //    on a real machine before this, only the separated `-c` / `-e` was judged: every other spelling was
 //    a bare allow while the interpreter really ran the program and read /etc/passwd. What stays out is
-//    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `osascript -e` and
-//    `bun -e` program text is still not read (named residual; `bun -e` measured to run and read
-//    /etc/hosts). `awk`'s program is the first operand, not a flag's argument: see below.
+//    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `bun -e` is read the
+//    same way as node (see below); `osascript -e` program text is still not read (named residual).
+//    `awk`'s program is the first operand, not a flag's argument: see below.
+//  - bun is the same runtime language as node, so its program text is read with node's rules: measured
+//    on a real machine (bun 1.3.14) before this, `bun -e 'console.log(require("fs").readFileSync(
+//    "/etc/passwd","utf8"))'`, the same text behind `--eval`, `--eval=`, `-p`, `--print`, the glued
+//    `-e'…'`, and a child process (`bun -e 'require("child_process").execSync("head -1 /etc/passwd")'`)
+//    all ran and printed the file while the guard wrote a bare allow — bun was in no list at all, so
+//    its program was an ordinary shell word. It now takes the same flags ('-e', '-p', '--eval',
+//    '--print') and the same glued spelling, and its program is scanned as node's (quoted strings,
+//    template literals and the code inside ${…}). `bun -pe '…'` is not an option cluster (measured:
+//    bun reads the text as a file named e and runs nothing). What node cannot do either is the same
+//    residual: a command string the program builds at run time, and child_process calls are judged as
+//    literals only, not as command lines.
 //  - The string inside that program text need not be spelled with a quote character: measured on a
 //    real machine, node's template literal (``readFileSync(`/etc/passwd`)``, and the same with
 //    `/etc/${"passwd"}`), perl's quote-like operators (`q{/etc/passwd}`, `qq(/etc/passwd)`,
@@ -533,12 +544,21 @@ const WORD_SPACE_CODES = [32, 9, 10, 13]
 const WORD_PUNCTUATION_CODES = [59, 124, 38, 40, 41, 60, 62]
 const WORD_BREAK_CODES = WORD_SPACE_CODES.concat(WORD_PUNCTUATION_CODES)
 const SHELL_WRAPPER_NAMES = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']
-const INTERPRETER_PROGRAM_FLAGS = { python: 'c', python3: 'c', perl: 'eE', ruby: 'e', node: 'ep' }
+const INTERPRETER_PROGRAM_FLAGS = {
+  python: 'c',
+  python3: 'c',
+  perl: 'eE',
+  ruby: 'e',
+  node: 'ep',
+  bun: 'ep'
+}
 // 程序文本可以贴在旗标后面写成同一个词（python3 -c"…"、perl -e'…'、ruby -e'…'），也可以夹在选项簇里
 // （python3 -uc"…"、perl -ne'…'）；node 连程序文本用长写法（--eval / --print，等号或下一个词）给。
 // 真机上量过：拆开写的 -c / -e 会被判，换这几种拼法就落到裸 allow，而解释器真的把那段程序跑了。
-const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby']
-const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'] }
+const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby', 'bun']
+const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'], bun: ['eval', 'print'] }
+// bun 的程序文本按 node 那一套读（引号串、模板字面量、花括号插值里的代码）：同一个运行时语言。
+const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node' }
 const MAX_WRAPPER_DEPTH = 3
 const shellWords = (command) => {
   const text = String(command)
@@ -1748,7 +1768,7 @@ const commandTargets = (command, depth) => {
     }
     const isAwk = AWK_NAMES.indexOf(name) >= 0
     if (INTERPRETER_PROGRAM_FLAGS[name] || isAwk) {
-      const language = isAwk ? 'awk' : name
+      const language = isAwk ? 'awk' : INTERPRETER_LANGUAGE_ALIASES[name] || name
       const programs = isAwk ? awkPrograms(words, index + 1) : interpreterPrograms(name, words, index + 1)
       for (const program of programs) {
         for (const literal of sourceLiterals(program, language)) {

@@ -1409,6 +1409,53 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a bun program: same rules as node, including the glued flag', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (bun 1.3.14): every line here printed the first /etc/passwd line
+    // while the guard wrote a bare allow — bun was in no interpreter list, so its program was an
+    // ordinary shell word and nothing inside it was read.
+    for (const command of [
+      `bun -e 'console.log(require("fs").readFileSync("/etc/passwd","utf8"))'`,
+      `bun --eval 'console.log(require("fs").readFileSync("/etc/passwd","utf8"))'`,
+      `bun --eval='console.log(require("fs").readFileSync("/etc/passwd","utf8"))'`,
+      `bun -p 'require("fs").readFileSync("/etc/passwd","utf8")'`,
+      `bun --print 'require("fs").readFileSync("/etc/passwd","utf8")'`,
+      `bun -e'console.log(require("fs").readFileSync("/etc/passwd","utf8"))'`,
+      `bun -e 'console.log(require("fs").readFileSync(\`/etc/passwd\`,"utf8"))'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a program with no location in it, a plain script run, and a file inside
+    // the roots. A command built through child_process is the same residual node has (a literal is
+    // judged as a location, not as a command line).
+    for (const command of [
+      `bun -e 'console.log(1+1)'`,
+      `bun run build`,
+      `bun -e 'console.log(require("fs").readFileSync("${join(dataRoot, 'inside.txt')}","utf8"))'`,
+      `bun -e 'require("child_process").execSync("head -1 /etc/passwd")'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
