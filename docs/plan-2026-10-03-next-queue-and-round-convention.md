@@ -1,3 +1,75 @@
+## 五百零一、本轮追加（执行器，2026-12-28 04:0x–04:2x）—— 同族下一格：awk 相邻字符串的拼接只读了第一条字面量，命令位被拆开时剩下几段没人读（真机 awk 20200816 打印 /etc/passwd 首行）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百 §六① 自己写下的同族候选「`awk` 运行期拼命令（非字面量 `|` / `"…"` 形）」的**编译期**那一半
+  （相邻字面量拼接）；先真机实测再改。进轮 `origin/main` = **`563c2c1b3`**，隔离树 `/tmp/ps-exec-1225` 分支
+  `exec/1225-release-record`：上一笔 `f00ef86f2`（§五百 docs）→ `04466ce9e`（本单元 fix）→ 本笔 docs。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-awk-joined-strings.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。GNU `sed e` 本机没 `gsed`（BSD sed）
+  ⇒ 不写读数，本轮不做。
+
+### 一 缺陷（真机 awk version 20200816，macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1228b-real.log`、`-real2.log`）
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `awk 'BEGIN{system("head" " -1 /etc/passwd")}'` | allow | 打印 `##` |
+| `awk 'BEGIN{system("he" "ad -1 /etc/passwd")}'` | allow | 打印 `##` |
+| `awk 'BEGIN{"head -1 /etc/" "passwd" \| getline x; print x}'` | allow | 打印 `##` |
+| `awk 'BEGIN{print "x" \| ("head -1 /etc/passwd")}'` | allow | 打印 `##` |
+| `awk 'BEGIN{("head -1 /etc/" "passwd") \| getline x; print x}'` | allow | 打印 `##` |
+| `awk 'BEGIN{print "x" \| (("head -1 /etc/passwd"))}'` | allow | 打印 `##` |
+| `awk 'BEGIN{system(("head -1 /etc/passwd"))}'` | allow | 打印 `##` |
+| `awk 'BEGIN{print "x" \| "head" " -1 /etc/passwd"}'` | allow | 打印 `##` |
+
+定因：awk 的字符串表达式是「挨着写的几条字符串」，awk 直接把它们接起来（**没有运算符**）；修前 `awkCommandBodies`
+在 `system(` 之后、单 `|` 之前、单 `|` 之后三处都只读第一条字面量，`(` 也不跳 ⇒ 剩下的段既不是路径（如 `"he"`、
+`"passwd"`、`" -1 /etc/passwd"`）也没被读成命令 ⇒ 裸 allow。修前已 deny 的对照：两条里有一条整份是路径的形、
+单条字面量的三种命令、`print "x" > "/tmp/ps-awk-write"`。修后仍 allow 的对照见 §四。
+
+### 二 修法（`04466ce9e`）
+
+- 新增 `awkStringExpression(text, from)`：跳过空白与成对的 `(`，读第一条字面量，**后面只要还是 `"` 就接着拼**
+  （同一表达式里的相邻字面量），前面吃过 `(` 就把配平数量的 `)` 一起吃掉；遇到变量等非字面量即停（不猜）。
+  返回 `{ value, next }`。
+- `awkCommandBodies` 的字符串分支改成以 `"` 或 `(` 起头调它（读不到前进一格），然后照旧判「单 `|` 之前」与
+  「单 `|` 之后 `getline`」两种命令位置，推入拼好的那一条；`system(` 之后也改调它。
+- 模块头 awk 那一段补上「字符串表达式=相邻字面量拼接 / 括号算同一表达式 / 具名残留（夹变量与运行期链接）」。
+- 新用例 `joins the strings awk writes side by side into the one command it runs`（8 deny + 7 allow）。
+
+### 三 探针（`f00ef86f2` vs `04466ce9e`，共 47 条，日志 `/tmp/ps-exec-1228b-probe*-{before,after}.log`）
+
+第一组 35 条 **4 allow→deny / 24 deny→deny / 7 allow→allow**；第二组 12 条 **4 allow→deny / 2 deny→deny /
+6 allow→allow**；合计 **8 allow→deny / 26 deny→deny / 13 allow→allow**。修后仍 allow 的：变量夹在中间/运行期
+链接三条、`print "CTL-ok"`、`print "head -1 /etc/passwd"`、`print "a" "b"`、python 那条（见 §五①）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **39 passed**（原 38） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1587 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 4 次（不拼 / 不认括号 / 不认「单 `|` 之前」/ 只从 `"` 起头） | 1/1/2/1 failed（还原后 39 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+坑（再记一次）：这个守卫的源码住在一个模板字面量里，**注释里写反引号会提前闭合模板**（本轮第一次改完 esbuild
+报 `Expected ";" but found "system"`，把反引号去掉即好）。
+
+### 五 新量到的一格（本轮未修）与下一轮第一步
+
+- ① **python 的命令位整体没被读成命令**（真机 `python3 -c` 五条全部打印 `##`，探针五条全部 allow；日志
+  `/tmp/ps-exec-1228b-realpy.log`、`/tmp/ps-exec-1228b-probe-py.log`）：
+  `os.system("head -1 /etc/passwd")`、`os.popen("head -1 /etc/passwd").read()`、
+  `subprocess.run("head -1 /etc/passwd", shell=True)`、`subprocess.check_output("head -1 /etc/passwd", shell=True)`、
+  以及 `os.popen("head -1 /etc/" "passwd")`。⇒ **下一轮先做这一格**（python 的 `os.system` / `os.popen` 与
+  `subprocess.*` 的命令字符串按 shell 命令行判）。
+- ② 用户把 `/tmp/ps-exec-1225` 的这串（现 57 笔，HEAD 为本笔 docs）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ③ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 五百、本轮追加（执行器，2026-12-28 01:5x–02:3x）—— 同族下一格：perl 正则算符 `m// qr// s/// tr/// y//` 模式里的引号被读成字符串开头，后面的调用被吞成 allow（真机 perl 5.34.1 打印 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
