@@ -1,3 +1,90 @@
+## 四百九十八、本轮追加（执行器，2026-12-27 21:4x–）—— 同族三格：perl `qx "…"` 空白形、`CORE::system` / `Kernel::system` 限定名、`IPC::Open3·Open2` 的 `open3(§…, "…")` 修前裸 allow（真机 perl 5.34.1、ruby 2.6.10 读出 /etc/passwd）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取上一节 §六 ① 自己写下的同族三条（perl `qx` 空白形 / `::` 限定名 / `open3`·`open2` 句柄前置）。
+  进轮 `origin/main` = **`4012a67b1`**（会话 12:31Z 的 `b0406631d` 与 13:14Z 的 `4012a67b1`），隔离树
+  `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：上一笔 `b179d3c67`（§四百九十七 docs）→
+  `5440ecafc`（本单元 fix）→ 本笔 docs = **50 笔未推**（非 fast-forward；cron 下 push 仍被拦成
+  BLOCKED，推送/合并归用户）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-27-path-guard-perl-qx-core-open3.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 perl 5.34.1 / ruby 2.6.10p210，macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1227-real.log`）
+
+九条实测打印 `##`（/etc/passwd 首行）而修前守卫全是 allow：
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `perl -e 'print qx "head -1 /etc/passwd"'` | allow | `##` |
+| `perl -e 'print qx (head -1 /etc/passwd)'` | allow | `##` |
+| `perl -e 'CORE::system("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'CORE::exec("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'print CORE::readpipe("head -1 /etc/passwd")'` | allow | `##` |
+| `perl -e 'use IPC::Open3; my $pid = open3(my $in, my $out, my $err, "head -1 /etc/passwd"); print <$out>'` | allow | `##` |
+| `perl -MIPC::Open2 -e 'open2(my $out, my $in, "head -1 /etc/passwd"); print <$out>'` | allow | `##` |
+| `ruby -e 'Kernel::system("head -1 /etc/passwd")'` | allow | `##` |
+| `ruby -e 'Kernel::exec("head -1 /etc/passwd")'` | allow | `##` |
+
+修前已 deny 的对照：`qx{…}`（无空白形）、`ruby -e 'Kernel.system(…)'`（点号形）、
+`open3(…, "head", "-1", "/etc/passwd")`（列表形，字面量被当路径判）。不是命令的对照（修后仍 allow）：
+`CORE::GLOBAL::system(…)`（`Undefined subroutine &CORE::GLOBAL::system`）、`main::system(…)`
+（`Undefined subroutine &main::system`）、`Foo::system(…)`（perl / ruby 各一）。
+
+### 二 修法（`5440ecafc`）
+
+1. `perlCommandOperator`：`qx` 之后跳过空格/制表符再取分隔符（仍只认非词字符，`qxfoo` 不读成算符）。
+2. `interpreterCommandCall`：`prev === ':'` 的早退改为 `interpreterBuiltinScope`，只放 perl `CORE::`、
+   ruby `Kernel::`（`CORE::GLOBAL::` 读出的是 `GLOBAL`，拒）。
+3. perl 名单加 `open2`/`open3`；`interpreterCommandCall` 对它们先走 `PERL_MODULE_HANDLE_CALLS` 那一支：
+   `parenthesizedText` 取括号内实参 → `perlModuleCallBodies`（`splitPerlArguments` 切开、跳过前面不是引号串的
+   句柄声明、从第一个引号串起要求全是字面量、以空格连成一条命令行交 `commandTargets`）；有一个不是字面量
+   就整条不判（具名残留）。新增用例 `judges perl qx with a space, CORE:: / Kernel:: names and IPC::Open3 /
+   Open2 calls`：**9 deny + 8 allow**。
+
+### 三 探针（`b179d3c67` vs `5440ecafc`，24 条，日志 `/tmp/ps-exec-1227-perlmod-{before,after}.log`）
+
+**10 allow→deny / 3 deny→deny / 11 allow→allow**（合计 24）：allow→deny = 上表九条 + 不读 `$out` 的
+`open3(…, "head -1 /etc/passwd"); sleep 0`；deny→deny = `qx{…}`、`Kernel.system`、open3 列表形；
+allow→allow = `CORE::GLOBAL::system` / `main::system` / `Foo::system`（perl、ruby）/ `my $qx = 1; print $qx` /
+`qx "echo hi"` / `qx "…<roots>/inside.txt"` / `open3(…, "…<roots>/inside.txt")` / `open3(…, "echo hi")` /
+运行期 `$c` / `ruby -e 'Kernel::system("echo hi")'`。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **36 passed**（原 35） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1584 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异三次（去 `::` 作用域允准 / 去 `qx` 空白跳过 / 去 open3·open2 那一支） | 三次各 **1 failed**（还原后 36 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（fix 提交前；docs 提交后复跑见汇报） |
+
+### 五 CI 读数（`gh api` 本轮现取；与本分支无关，只作背景）
+
+- `origin/main` = **`4012a67b1`**：`Windows Full Test` **`52114017084`** = **success**（13:14Z 起跑）、
+  `Nightly` **`52114016962`** = **in_progress**（同刻起跑）。
+- 会话的 `b0406631d`（12:31Z）两车道都红：`Nightly` `52108871236` failure、`Windows Full Test` `52108871197`
+  failure；`4012a67b1` 的提交信息写明「acp.onEvent 已接线，移出归档清单（CI Windows shard 7/8 红）」，
+  Windows 分片已复绿。`be4ec539e` 上 `Scheduled Regression` 两次 failure（`52094736103`、`52099321076`）与
+  `macOS Upgrade Smoke` `52092806991` failure 是会话那一侧的事（本分支不碰）。
+- 本分支 **50 笔未推** ⇒ `path-guard-hook.ts` 这一串仍无 CI 读数。
+
+### 六 下一轮第一步
+
+- ① 同族下一条先说量到的：perl `IPC::Run`（`run("head -1 /etc/passwd")` 一类）与 `open3` 不带括号的形式
+  （`open3 my $in, my $out, my $err, "…"`）当前不判，需先真机确认是否打印；ruby 的 `Kernel.` 点号形已按
+  `system` 名字命中（`Kernel.system` 修前就 deny）。
+- ② 用户把 `/tmp/ps-exec-1225`（50 笔，HEAD `5440ecafc`）rebase 推到 main 后按 40 位 SHA 复读
+  `path-guard-hook.ts` 的 CI 读数；轮内 `Nightly 52114016962`（`4012a67b1`）落定后也复读一次。
+- ③ 具名残留不变：perl `m//` `s///` `qr//`、运行期拼路径、`$VAR` 展开（拍板）、`printf|sh`（拍板）、
+  `osascript -e`（cron 守卫拦，需会话侧）、`ssh`/`scp`/`xargs`、`$cmd` 形式的 `open`、awk 运行期拼命令、
+  GNU sed `e`（本机无 GNU sed）。
+- ④ 待拍板不变：`exec/1223-a11y-chain` 33 笔是否并 main；M2 产品决定；空闲 python 内核回收策略。
+
 ## 四百九十七、本轮追加（执行器，2026-12-27 19:3x–）—— perl/ruby 的具名调用不带括号时不按命令行判：`system "…"` / `readpipe "…"` / `exec "…"` / `spawn "…"` / `IO.popen "…"` 修前裸 allow（真机 perl 5.34.1、ruby 2.6.10 读出 /etc/passwd）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
