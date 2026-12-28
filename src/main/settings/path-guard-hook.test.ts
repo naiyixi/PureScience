@@ -1915,6 +1915,56 @@ describe('agent path guard hook', () => {
       `cat <<'EOF' | python3 2>&1\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' | python3 2>/dev/null\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' 2>&1 | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      // Multi-stage pipelines hand the body along through pass-through stages: measured on a real
+      // machine (python 3.9.6 / node 22.22.3) `cat <<'EOF' | tee f | python3`, `| grep -v zzz |
+      // python3`, `| cat | node`, `| tee f | tee g | python3` and `| tee f | sh` each printed the
+      // first line of /etc/passwd while the guard wrote a bare allow — only the stage right after
+      // the marker was asked who reads standard input as a program.
+      `cat <<'EOF' | tee out.txt | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | grep -v zzz | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | cat | node\nconsole.log(require('child_process').execSync('head -1 /etc/passwd').toString().trim())\nEOF`,
+      `cat <<'EOF' | tee out.txt | sh\nhead -1 /etc/passwd\nEOF`,
+      `cat <<'EOF' | tee out.txt | tee out2.txt | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | grep -v zzz | grep -v qqq | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt > out2.txt | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt | python3 -u -\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      // env -S / --split-string: measured, `env -S 'python3 -' <<'EOF'`, `env -Spython3 <<'EOF'`,
+      // `env -S 'python3 -u -' <<'EOF'`, `env -S 'FOO=1 python3 -' <<'EOF'`, `env -i -S 'python3 -'
+      // <<'EOF'`, `env -S 'python3 -' -i <<'EOF'`, `time env -S 'python3 -' <<'EOF'`,
+      // `cat <<'EOF' | env -S 'python3 -'`, `cat <<'EOF' | time env -S 'python3 -'`,
+      // `cat <<'EOF' | tee out.txt | env -S 'python3 -'` and `env -S 'sh -c "head -1 /etc/passwd"'`
+      // each printed the first line of /etc/passwd while the guard wrote a bare allow: the whole
+      // split string was one word, so the interpreter and its -c program were never in the list.
+      `env -S 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -Spython3 <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'python3 -u -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'FOO=1 python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -i -S 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'python3 -' -i <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'python3 -' <<'EOF' > out.txt\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time env -S 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | env -S 'python3 -'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | time env -S 'python3 -'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt | env -S 'python3 -'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'sh -c "head -1 /etc/passwd"'`,
+      `env -S 'python3 -c "import os; os.system(\\"head -1 /etc/passwd\\")"'`,
+      // A redirection ahead of the command is not a command word: measured on the same machines,
+      // `2>/dev/null python3 - <<'EOF'`, `2>&1 python3 - <<'EOF'`, `cat <<'EOF' | 2>&1 python3` and
+      // `cat <<'EOF' | 3<&0 python3` each printed the first line of /etc/passwd while the guard wrote
+      // a bare allow — the shell word list broke at the first punctuation, leaving the fd digits as
+      // the command word.
+      `2>/dev/null python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `2>&1 python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | 2>&1 python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | 3<&0 python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      // nice is the same kind of prefix: measured, `nice python3 - <<'EOF'`, `nice -n 5 python3 -`,
+      // `nice -5 python3 -`, `cat <<'EOF' | nice python3` and `nice -n 5 sh <<'EOF'` all printed the
+      // first line of /etc/passwd.
+      `nice python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `nice -n 5 python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | nice python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | nice -n 5 python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `nice -n 5 sh <<'EOF'\nhead -1 /etc/passwd\nEOF`,
       `sh <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`
     ]) {
       const refused = denied(command)
@@ -1925,10 +1975,13 @@ describe('agent path guard hook', () => {
     // What stays allowed: a program with no path in it, a system prefix (/etc/hosts), a relative
     // path inside the roots, a heredoc handed to an interpreter that also carries a script operand
     // or a -c program (the body is stdin data there, not program text), a here-string, a `<<` that
-    // is a shift operator, an unquoted string that merely spells a marker, a pipeline whose
-    // downstream stage is not an interpreter (grep, sed), and the named residual `env -S` (its value
-    // is a split string that holds the interpreter; measured on this machine, `env -S 'python3 -'`
-    // printed the first line of /etc/passwd and stays a bare allow).
+    // is a shift operator, an unquoted string that merely spells a marker, a pipeline whose stages
+    // never hand the body to an interpreter (grep, sed, tee | grep, tee | sed), a stage that pipes
+    // the body on but reads no program (| tee f | python3 script.py, | tee f | python3 -c, | tee f
+    // | python3 over a harmless body), a body handed to an interpreter behind a redirection
+    // (`2>/dev/null python3 - <<'EOF'` over a harmless body), an env -S whose split string names
+    // no interpreter (`env -S 'grep hi'`), a logical connection (||, &&) where the right side does
+    // not get the body, and a `nice` over a harmless body.
     for (const command of [
       `python3 - <<'EOF'\nprint(1)\nEOF`,
       `python3 - <<'EOF'\nimport os\nos.system("cat /etc/hosts")\nEOF`,
@@ -1949,7 +2002,25 @@ describe('agent path guard hook', () => {
       `cat <<'EOF' || python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' || true | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' && python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
-      `env -S 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt | grep hi\nhi\nEOF`,
+      `cat <<'EOF' | tee out.txt | sed -n 1p\nhello\nEOF`,
+      `cat <<'EOF' | tee out.txt | tee out2.txt | grep hi\nhi\nEOF`,
+      `cat <<'EOF' | tee out.txt | python3\nprint(1)\nEOF`,
+      `cat <<'EOF' | tee out.txt | python3 script.py\nprint(1)\nEOF`,
+      `cat <<'EOF' | tee out.txt | python3 -c 'print(1)'\nprint(1)\nEOF`,
+      `cat <<'EOF' | grep -v zzz | python3 -c 'print(1)'\nprint(1)\nEOF`,
+      `cat <<'EOF' | tee out.txt || python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt || true | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | tee out.txt && python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | xargs python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | 2>&1 grep hi\nhi\nEOF`,
+      `cat <<'EOF' | nice python3\nprint(1)\nEOF`,
+      `nice python3 - <<'EOF'\nprint(1)\nEOF`,
+      `2>/dev/null python3 - <<'EOF'\nprint(1)\nEOF`,
+      `env -S 'python3 -' <<'EOF'\nprint(1)\nEOF`,
+      `env -S 'grep hi' <<'EOF'\nhi\nEOF`,
+      `env -S 'python3 - ' <<'EOF'\nprint(open('data/notes.txt').read())\nEOF`,
+      `cat <<'EOF' | tee out.txt | python3\nimport os\nos.system("cat /etc/hosts")\nEOF`,
       `time python3 --version`,
       `command -v python3`,
       `bash <<'EOF'\ncat notes.txt\nEOF`,

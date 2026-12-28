@@ -198,13 +198,15 @@ import { join } from 'node:path'
 //    neither the literal `True` nor a name bound to it.
 //  - A program an interpreter reads from standard input is read too: a shell heredoc (`python3 -
 //    <<'EOF'`, `node <<'EOF'`, `sh <<'EOF'`) and a program written in one stage and piped in
-//    (`cat <<'EOF' | python3`) both count, and a command prefix in front of the interpreter (`time`,
-//    `env`, `nohup`, `command`, `exec`, with or without their valued flags) is looked through.
-//    Measured on a real machine (python 3.9.6 / node 22.22.3) before this, every one of those forms
-//    printed the first line of /etc/passwd while the guard wrote a bare allow. Named residuals: a
-//    heredoc handed to an interpreter that also carries a script operand (stdin data, not program
-//    text), `env -S '…'` (its value is a split string holding the interpreter), a pipe broken across
-//    lines, process substitution, and a here-string.
+//    (`cat <<'EOF' | python3`, across any number of pass-through stages, e.g. `| tee f | python3`)
+//    both count, a command prefix in front of the interpreter (`time`, `env`, `nohup`, `command`,
+//    `exec`, `nice`, with or without their valued flags) is looked through, an `env -S '…'` split
+//    string value is spread back into words, and a redirection ahead of the command (`2>/dev/null
+//    python3 - <<'EOF'`, `cat <<'EOF' | 2>&1 python3`) is skipped. Measured on a real machine
+//    (python 3.9.6 / node 22.22.3) before this, every one of those forms printed the first line of
+//    /etc/passwd while the guard wrote a bare allow. Named residuals: a heredoc handed to an
+//    interpreter that also carries a script operand (stdin data, not program text), a pipe broken
+//    across lines, process substitution, and a here-string.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -617,13 +619,15 @@ const MAX_WRAPPER_DEPTH = 3
 // time node <<'EOF' 每一条都打印了 /etc/passwd 首行，而守卫读命令只看命令段的第 0 个词，于是认不出
 // 那个解释器、heredoc 体一个字没读（裸 allow）。名单和 shell 包装一样是短名单；带值的前缀旗标
 // （env -u/-C/-S、time -f/-o、exec -a）后面那个词是旗标的值不是命令名，连着值一起吃；两个横线的
-// 终止符收尾。
+// 终止符收尾。nice 同一族（真机 nice python3 - <<'EOF'、nice -n 5 python3 -、nice -5 python3 -
+// 与 cat <<'EOF' | nice -n 5 python3 都打印 /etc/passwd 首行），带值的旗标只有 -n。
 const COMMAND_PREFIX_WORDS = {
   time: ['-f', '-o', '--format', '--output'],
   env: ['-u', '-C', '-S', '--unset', '--chdir', '--split-string'],
   nohup: [],
   command: [],
-  exec: ['-a']
+  exec: ['-a'],
+  nice: ['-n']
 }
 // 跳开 argv 前面的赋值词与命令前缀，返回真正那条命令在 argv 里的下标（没有命令词就返回 argv.length）。
 const commandWordIndex = (argv) => {
@@ -646,6 +650,236 @@ const commandWordIndex = (argv) => {
       if (valued.indexOf(word) >= 0 && i < argv.length) i += 1
     }
   }
+}
+// 重定向不是命令词也不是操作数，但它会把「谁吃标准输入」那一段切坏：真机上 2>/dev/null python3 -
+// <<'EOF'、2>&1 python3 - <<'EOF'、cat <<'EOF' | 2>&1 python3、cat <<'EOF' | 3<&0 python3 都打印
+// /etc/passwd 首行，而守卫的 shell 词表在第一个标点处就断了（命令段那个数字词被当成命令名，管道段
+// 那个数字词被当成命令词）⇒ 裸 allow。这段文本专门用来找「吃标准输入的命令」，把非 heredoc 的
+// 重定向算子连同它的目标词删掉（<< 留给 shellHeredocs，<(…) 进程替换是有意留着的具名残留）；
+// 全命令那一股照旧逐词判路径，所以被删掉的目标文件名没有漏判。
+const withoutRedirections = (text) => {
+  const source = String(text)
+  let out = ''
+  let quote = ''
+  let i = 0
+  const isSpace = (code) => code === 32 || code === 9 || code === 13 || code === 10
+  const skipTarget = (from) => {
+    let j = from
+    while (j < source.length && isSpace(source.charCodeAt(j))) j += 1
+    if (source.charAt(j) === '&') {
+      j += 1
+      while (j < source.length) {
+        const code = source.charCodeAt(j)
+        if (code < 48 || code > 57) break
+        j += 1
+      }
+      if (source.charAt(j) === '-') j += 1
+      return j
+    }
+    while (j < source.length) {
+      const c = source.charCodeAt(j)
+      if (c === 39) {
+        const end = source.indexOf("'", j + 1)
+        return end < 0 ? source.length : end + 1
+      }
+      if (c === 34) {
+        j += 1
+        while (j < source.length) {
+          const d = source.charCodeAt(j)
+          if (d === 92) {
+            j += 2
+            continue
+          }
+          j += 1
+          if (d === 34) break
+        }
+        continue
+      }
+      if (c === 92) {
+        j += 2
+        continue
+      }
+      if (isSpace(c) || ';|&()<>'.indexOf(source.charAt(j)) >= 0) break
+      j += 1
+    }
+    return j
+  }
+  const dropFdDigits = () => {
+    let start = out.length
+    while (start > 0) {
+      const code = out.charCodeAt(start - 1)
+      if (code < 48 || code > 57) break
+      start -= 1
+    }
+    if (start === out.length) return
+    if (start > 0) {
+      const before = out.charAt(start - 1)
+      if (!isSpace(before.charCodeAt(0)) && ';|&()<>'.indexOf(before) < 0) return
+    }
+    out = out.slice(0, start)
+  }
+  while (i < source.length) {
+    const ch = source.charAt(i)
+    const code = source.charCodeAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        out += source.slice(i, i + 2)
+        i += 2
+        continue
+      }
+      if (code === 39 && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (code === 34 && quote === 'double') quote = ''
+      out += ch
+      i += 1
+      continue
+    }
+    if (code === 92) {
+      out += source.slice(i, i + 2)
+      i += 2
+      continue
+    }
+    if (code === 36 && source.charCodeAt(i + 1) === 39) {
+      quote = 'ansi'
+      out += "$'"
+      i += 2
+      continue
+    }
+    if (code === 39) {
+      quote = 'single'
+      out += ch
+      i += 1
+      continue
+    }
+    if (code === 34) {
+      quote = 'double'
+      out += ch
+      i += 1
+      continue
+    }
+    if (code === 60 && source.charCodeAt(i + 1) === 60) {
+      out += '<<'
+      i += 2
+      if (source.charCodeAt(i) === 45) {
+        out += '-'
+        i += 1
+      }
+      continue
+    }
+    if ((code === 60 || code === 62) && source.charCodeAt(i + 1) !== 40) {
+      dropFdDigits()
+      let j = i + 1
+      if (code === 62 && source.charCodeAt(j) === 62) j += 1
+      if (code === 62 && source.charCodeAt(j) === 124) j += 1
+      i = skipTarget(j)
+      out += ' '
+      continue
+    }
+    out += ch
+    i += 1
+  }
+  return out
+}
+// env -S / --split-string 的值是 env 自己再切一遍的句子：真机上 env -S 'python3 -' <<'EOF'、
+// env -Spython3 <<'EOF'、env -S 'FOO=1 python3 -' <<'EOF'、env -S 'sh -c "head -1 /etc/passwd"' 与
+// env -S 'python3 -c "…"' 都打印 /etc/passwd 首行，而守卫把那一整个值当一个词，解释器、旗标、
+// 程序都没回到词表里（裸 allow）。把这个值按空白与引号切开再插回词表（-S 与它的值两个字都不留），
+// 后面的判据就不必知道 env 有过这一层。BSD 的 env 只认 -S（本机量到 --split-string 是非法选项），
+// GNU 的长写法一起认 —— 多认一个只会更严。只认 env 自己选项区里的 -S：遇到 -- 或非旗标词就收。
+const splitStringWords = (value) => {
+  const text = String(value)
+  const out = []
+  let i = 0
+  const isSpace = (code) => code === 32 || code === 9 || code === 13 || code === 10
+  while (i < text.length) {
+    while (i < text.length && isSpace(text.charCodeAt(i))) i += 1
+    if (i >= text.length) break
+    const start = i
+    while (i < text.length) {
+      const code = text.charCodeAt(i)
+      if (isSpace(code)) break
+      if (code === 39) {
+        const end = text.indexOf("'", i + 1)
+        i = end < 0 ? text.length : end + 1
+        continue
+      }
+      if (code === 34) {
+        i += 1
+        while (i < text.length) {
+          const d = text.charCodeAt(i)
+          if (d === 92) {
+            i += 2
+            continue
+          }
+          i += 1
+          if (d === 34) break
+        }
+        continue
+      }
+      if (code === 92) {
+        i += 2
+        continue
+      }
+      i += 1
+    }
+    const raw = text.slice(start, Math.min(i, text.length))
+    if (raw) out.push({ raw, unterminated: false })
+  }
+  return out
+}
+const expandSplitStrings = (words) => {
+  const out = []
+  let i = 0
+  while (i < words.length) {
+    const item = words[i]
+    if (item.separator) {
+      out.push(item)
+      i += 1
+      continue
+    }
+    const word = decodedWord(item)
+    if (!word || lastSegmentOf(word.value) !== 'env') {
+      out.push(item)
+      i += 1
+      continue
+    }
+    out.push(item)
+    i += 1
+    while (i < words.length && !words[i].separator) {
+      const opt = decodedWord(words[i])
+      if (!opt || opt.value === undefined) break
+      const value = opt.value
+      if (value === '--' || value.length < 2 || value.charAt(0) !== '-') break
+      if (value === '-u' || value === '-C' || value === '--unset' || value === '--chdir') {
+        out.push(words[i])
+        i += 1
+        if (i < words.length && !words[i].separator) {
+          out.push(words[i])
+          i += 1
+        }
+        continue
+      }
+      if (value === '-S' || value === '--split-string') {
+        const next = i + 1 < words.length && !words[i + 1].separator ? decodedWord(words[i + 1]) : null
+        if (!next || next.value === undefined) break
+        for (const split of splitStringWords(next.value)) out.push(split)
+        i += 2
+        continue
+      }
+      if (value.indexOf('--split-string=') === 0) {
+        for (const split of splitStringWords(value.slice(15))) out.push(split)
+        i += 1
+        continue
+      }
+      if (value.indexOf('-S') === 0) {
+        for (const split of splitStringWords(value.slice(2))) out.push(split)
+        i += 1
+        continue
+      }
+      out.push(words[i])
+      i += 1
+    }
+  }
+  return out
 }
 const shellWords = (command) => {
   const text = String(command)
@@ -2696,7 +2930,7 @@ const shellHeredocs = (command) => {
 // 它不吃标准输入当程序（有操作数或有 -c 程序）—— 此时正文也不是下一段的程序。尾部的纯数字词是重定向
 // 写在那里的描述符（python3 2>/dev/null <<EOF）不是操作数；把脚本名写成裸数字仍算具名残留。
 const stdinTargets = (segmentText, body, level) => {
-  const words = shellWords(segmentText)
+  const words = expandSplitStrings(shellWords(withoutRedirections(segmentText)))
   const argv = []
   const wordAt = []
   for (let index = 0; index < words.length; index += 1) {
@@ -2729,75 +2963,81 @@ const stdinTargets = (segmentText, body, level) => {
   return out
 }
 // 管道把前一段的正文喂进下一段的标准输入：cat <<'EOF' | python3 真机打印 /etc/passwd 首行，守卫修前
-// 是裸 allow（heredoc 只看标记自己那一段的第 0 个词是 cat）。取标记之后、同一条逻辑行里第一个顶层
-// 竖线后面那一段（两条竖线是逻辑或，不是管道；>& / <& 是描述符复制，不算断句），引号、$'…'、
-// 反斜杠按 shell 的切法跳过。
-// 跨行的管道（| 后面换行）、三段以上的接续、进程替换是具名残留。
-const pipelineStageAfter = (text) => {
+// 是裸 allow（heredoc 只看标记自己那一段的第 0 个词是 cat）。取标记之后、同一条逻辑行里顶层竖线
+// 切出来的每一段（两条竖线是逻辑或，不是管道；>& / <& 是描述符复制，不算断句），引号、$'…'、反斜杠
+// 按 shell 的切法跳过。真机上三段以上也照喂：cat <<'EOF' | tee f | python3、| grep -v zzz | grep -v
+// qqq | python3、| cat | node、| tee f | tee g | python3、| tee f | sh 都打印 /etc/passwd 首行 ⇒
+// 逐段往下看：每段先问它是不是吃标准输入当程序的命令（stdinTargets）。null 是这一段不读程序（tee /
+// grep / cat 只是把正文递给下一段）⇒ 继续看下一段；非 null 是它接住了正文（解释器按程序文本读，或
+// shell 包装按 shell 命令读；有操作数 / -c 时返回空数组 ⇒ 正文只是数据）⇒ 到此为止。|| 与 && 、;
+// 是逻辑连接，右边那条命令的标准输入不是这个 heredoc（真机：cat <<'EOF' || true | python3 打印的是
+// cat 吐出来的正文，python3 什么也没拿到）。
+// 跨行的管道（| 后面换行）与进程替换仍是具名残留。
+const pipelineStagesAfter = (text) => {
   const source = String(text)
+  const stages = []
   let i = 0
   let quote = ''
   let start = -1
+  const closeStage = (end) => {
+    if (start < 0) return
+    const stage = source.slice(start, end)
+    if (stage.trim()) stages.push(stage)
+    start = -1
+  }
   while (i < source.length) {
-    const ch = source.charAt(i)
+    const code = source.charCodeAt(i)
     if (quote) {
-      if (ch === '\\\\' && quote !== 'single') {
+      if (code === 92 && quote !== 'single') {
         i += 2
         continue
       }
-      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
-      else if (ch === '"' && quote === 'double') quote = ''
+      if (code === 39 && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (code === 34 && quote === 'double') quote = ''
       i += 1
       continue
     }
-    if (ch === '\\\\') {
+    if (code === 92) {
       i += 2
       continue
     }
-    if (ch === '$' && source.charAt(i + 1) === "'") {
+    if (code === 36 && source.charCodeAt(i + 1) === 39) {
       quote = 'ansi'
       i += 2
       continue
     }
-    if (ch === "'") {
+    if (code === 39) {
       quote = 'single'
       i += 1
       continue
     }
-    if (ch === '"') {
+    if (code === 34) {
       quote = 'double'
       i += 1
       continue
     }
-    if (ch === '|' && source.charAt(i + 1) === '|') {
-      // 两条竖线是逻辑或：右边那条命令的标准输入不是这个 heredoc（真机：cat <<'EOF' || true | python3
-      // 打印的是 cat 吐出来的正文，python3 什么也没拿到）⇒ 到此为止，不往右找。
-      if (start < 0) return null
-      break
+    if (code === 124) {
+      closeStage(i)
+      if (source.charCodeAt(i + 1) === 124) break
+      start = i + 1
+      i += 1
+      continue
     }
-    if (ch === '|') {
-      if (start < 0) {
-        start = i + 1
+    if (code === 59 || code === 38) {
+      if (code === 38 && (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<')) {
         i += 1
         continue
       }
-      break
-    }
-    if (ch === ';' || ch === '&') {
-      if (ch === '&' && (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<')) {
-        i += 1
-        continue
-      }
-      if (start < 0) return null
+      closeStage(i)
       break
     }
     i += 1
   }
-  if (start < 0) return null
-  return source.slice(start, i)
+  closeStage(source.length)
+  return stages
 }
 // heredoc 正文归谁吃：标记所在命令段（time python3 - <<EOF 的前缀词也跳开看），或者自己的命令不吃
-// 时，管道后面那一段（cat <<'EOF' | python3）。
+// 时，沿着管道一段段往下看（cat <<'EOF' | python3，以及 | tee f | python3 这种多段）。
 const heredocTargets = (command, heredoc, level) => {
   const out = []
   const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), heredoc.body, level)
@@ -2806,29 +3046,34 @@ const heredocTargets = (command, heredoc, level) => {
     return out
   }
   if (heredoc.lineEnd === undefined) return out
-  const stage = pipelineStageAfter(command.slice(heredoc.at, heredoc.lineEnd))
-  if (stage === null) return out
-  const piped = stdinTargets(stage, heredoc.body, level)
-  if (piped !== null) for (const entry of piped) out.push(entry)
+  for (const stage of pipelineStagesAfter(command.slice(heredoc.at, heredoc.lineEnd))) {
+    const piped = stdinTargets(stage, heredoc.body, level)
+    if (piped === null) continue
+    for (const entry of piped) out.push(entry)
+    break
+  }
   return out
 }
 const commandTargets = (command, depth) => {
   const out = []
   // A brace group is several words to the shell, so it is several words here before anything is
-  // judged: the wrapper name and the path each stand on their own (see braceVariants).
-  const words = []
+  // judged: the wrapper name and the path each stand on their own (see braceVariants). An env -S
+  // split string is several words to env too (see expandSplitStrings), so it is spread before the
+  // scan as well.
+  const expanded = []
   for (const item of shellWords(command)) {
     if (item.separator) {
-      words.push(item)
+      expanded.push(item)
       continue
     }
     const spread = braceVariants(item.raw).variants
     if (spread.length <= 1) {
-      words.push(item)
+      expanded.push(item)
       continue
     }
-    for (const raw of spread) words.push({ raw, unterminated: item.unterminated })
+    for (const raw of spread) expanded.push({ raw, unterminated: item.unterminated })
   }
+  const words = expandSplitStrings(expanded)
   const level = typeof depth === 'number' ? depth : 0
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
