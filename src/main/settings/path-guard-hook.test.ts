@@ -1965,7 +1965,30 @@ describe('agent path guard hook', () => {
       `cat <<'EOF' | nice python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' | nice -n 5 python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `nice -n 5 sh <<'EOF'\nhead -1 /etc/passwd\nEOF`,
-      `sh <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`
+      `sh <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`,
+      // An outer group or a backslash-newline in front of the reader is the same reader: measured on a
+      // real machine (python 3.9.6 / node 22.22.3, macOS arm64), `cat <<'EOF' | ( python3 )`,
+      // `| { python3; }`, `| (python3 -)`, `| ( tee out.txt | python3 )`, `| ( sh )`,
+      // `cat <<'EOF' | \` + newline + `python3`, `| \` + newline + `grep -v zzz | \` + newline +
+      // `python3`, `| \` + newline + `node`, `| tee out.txt \` + newline + `| python3`,
+      // `( python3 ) <<'EOF'`, `{ python3; } <<'EOF'`, `{ python3 -; } <<'EOF'`, `( python3 -) <<'EOF'`
+      // and `( sh ) <<'EOF'` each printed the first line of /etc/passwd while the guard wrote a bare
+      // allow — the word list broke at `(` / `{` (the stage had no command word left) and the
+      // backslash-newline stayed glued onto the first word.
+      `cat <<'EOF' | ( python3 )\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | { python3; }\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | (python3 -)\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | ( tee out.txt | python3 )\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | ( sh )\nhead -1 /etc/passwd\nEOF`,
+      `cat <<'EOF' | \\\npython3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | \\\ngrep -v zzz | \\\npython3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | \\\nnode\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `cat <<'EOF' | tee out.txt \\\n| python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `( python3 ) <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `{ python3; } <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `{ python3 -; } <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `( python3 - ) <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `( sh ) <<'EOF'\nhead -1 /etc/passwd\nEOF`
     ]) {
       const refused = denied(command)
       expect(refused.permissionDecision).toBe('deny')
@@ -2027,7 +2050,25 @@ describe('agent path guard hook', () => {
       `bash -c 'echo hi' <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`,
       `python3 -c 'print(1 << 2)'`,
       `echo "<<EOF"\nhello`,
-      `python3 - <<'EOF'\nimport os\nos.system(cmd)\nEOF`
+      `python3 - <<'EOF'\nimport os\nos.system(cmd)\nEOF`,
+      // The group and the continuation over a harmless body stay allowed: a program with nothing
+      // outside the roots in it (print(1)), a stage in a group that reads no program (| ( grep hi )),
+      // a -c program, a pipe through tee after a continuation, a shell wrapper with echo, and a
+      // brace expression that is a word (`echo {a,b}`).
+      `cat <<'EOF' | ( python3 )\nprint(1)\nEOF`,
+      `cat <<'EOF' | { python3; }\nprint(1)\nEOF`,
+      `( python3 ) <<'EOF'\nprint(1)\nEOF`,
+      `{ python3; } <<'EOF'\nprint(1)\nEOF`,
+      `cat <<'EOF' | ( grep hi )\nhi\nEOF`,
+      `cat <<'EOF' | ( python3 -c 'print(1)' )\nprint(1)\nEOF`,
+      `cat <<'EOF' | \\\npython3\nprint(1)\nEOF`,
+      `cat <<'EOF' | \\\ngrep hi\nhi\nEOF`,
+      `cat <<'EOF' | \\\ntee out.txt | python3\nprint(1)\nEOF`,
+      `cat <<'EOF' | ( python3 )\nprint(open('data/notes.txt').read())\nEOF`,
+      `cat <<'EOF' | \\\nsh\necho hi\nEOF`,
+      `{ python3 -; } <<'EOF'\nprint(1)\nEOF`,
+      `cat <<'EOF' | ( python3 - )\nprint(1)\nEOF`,
+      `echo {a,b}`
     ]) {
       expect(bash(command).stdout).toBe('')
     }

@@ -779,6 +779,178 @@ const withoutRedirections = (text) => {
   }
   return out
 }
+// 反斜杠加换行是 shell 的行接续：真机上 cat <<'EOF' | \\ 换行 python3、| \\ 换行 grep -v zzz | \\ 换行
+// python3、| \\ 换行 node、| tee f \\ 换行 | python3 都打印 /etc/passwd 首行，而守卫把这一对字符
+// 原样留在管道段里（shellWords 吃到反斜杠后把换行当成被转义的字符），第一个词成了「换行+python3」
+// 一整个词 ⇒ 认不出解释器（裸 allow）。判成读者之前先把这对字符当成空白：引号里只有双引号和
+// $'…' 会把反斜杠换行删掉，单引号里它是字面字符，所以单引号内原样留着。
+const joinLineContinuations = (text) => {
+  const source = String(text)
+  let out = ''
+  let quote = ''
+  let i = 0
+  while (i < source.length) {
+    const code = source.charCodeAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        if (source.charCodeAt(i + 1) === 10) {
+          out += ' '
+          i += 2
+          continue
+        }
+        if (source.charCodeAt(i + 1) === 13 && source.charCodeAt(i + 2) === 10) {
+          out += ' '
+          i += 3
+          continue
+        }
+        out += source.slice(i, i + 2)
+        i += 2
+        continue
+      }
+      if (code === 39 && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (code === 34 && quote === 'double') quote = ''
+      out += source.charAt(i)
+      i += 1
+      continue
+    }
+    if (code === 36 && source.charCodeAt(i + 1) === 39) {
+      quote = 'ansi'
+      out += "$'"
+      i += 2
+      continue
+    }
+    if (code === 39) {
+      quote = 'single'
+      out += source.charAt(i)
+      i += 1
+      continue
+    }
+    if (code === 34) {
+      quote = 'double'
+      out += source.charAt(i)
+      i += 1
+      continue
+    }
+    if (code === 92 && source.charCodeAt(i + 1) === 10) {
+      out += ' '
+      i += 2
+      continue
+    }
+    if (code === 92 && source.charCodeAt(i + 1) === 13 && source.charCodeAt(i + 2) === 10) {
+      out += ' '
+      i += 3
+      continue
+    }
+    out += source.charAt(i)
+    i += 1
+  }
+  return out
+}
+// 管道段外面还能再包一层：真机上 cat <<'EOF' | ( python3 )、| { python3; }、| (python3 -)、
+// | ( sh ) 与 ( python3 ) <<'EOF'、{ python3; } <<'EOF'、{ python3 -; } <<'EOF'、{ python3; } <<'EOF'
+// 都打印 /etc/passwd 首行，而守卫的词表在第一个标点就断（( / { 是断词符）⇒ 这一段看上去没有命令词
+// （裸 allow）。一个段只有整段被一层括号或花括号包住才算包装：里面还是那一条命令（或又一条管道），
+// 按同一份正文接着判（stageReaderTargets）。
+const wrappedGroup = (text) => {
+  const trimmed = String(text).trim()
+  if (trimmed.length < 2) return null
+  const first = trimmed.charAt(0)
+  const last = trimmed.charAt(trimmed.length - 1)
+  const pair = first === '(' ? ')' : first === '{' ? '}' : ''
+  if (!pair || last !== pair) return null
+  let quote = ''
+  let depth = 0
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i)
+    const ch = trimmed.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 1
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      continue
+    }
+    if (code === 92) {
+      i += 1
+      continue
+    }
+    if (ch === '$' && trimmed.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 1
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      continue
+    }
+    if (ch === '(' || ch === '{') depth += 1
+    else if (ch === ')' || ch === '}') {
+      depth -= 1
+      // 包在第 0 个字符上的那一层在结尾之前就合上了 ⇒ 这一段不止一个词（"( a ) ( b )"），不是包装。
+      if (depth === 0 && i < trimmed.length - 1) return null
+    }
+  }
+  if (depth !== 0) return null
+  return trimmed.slice(1, -1)
+}
+// 标记前的那条命令若整条被一层括号 / 花括号包住，把这个组取出来（行首到标记前的那段文本）：
+// 只有行尾剩下的全是空白、最后一个顶层组正好收在行尾，才算这一段是组；组前后还夹着别的词
+// （cat ( a ) <<EOF 之类）就返回 null，交回原来的段判据。
+const trailingGroup = (text) => {
+  const source = String(text)
+  const stack = []
+  let quote = ''
+  let span = null
+  for (let i = 0; i < source.length; i += 1) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 1
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      continue
+    }
+    if (code === 92) {
+      i += 1
+      continue
+    }
+    if (ch === '$' && source.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 1
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      continue
+    }
+    if (ch === '(' || ch === '{') {
+      stack.push({ ch, at: i })
+      continue
+    }
+    if (ch === ')' || ch === '}') {
+      const top = stack[stack.length - 1]
+      if (!top || (top.ch === '(' ? ')' : '}') !== ch) continue
+      stack.pop()
+      if (stack.length === 0) span = { start: top.at, end: i }
+    }
+  }
+  if (!span || stack.length > 0) return null
+  if (source.slice(span.end + 1).trim() !== '') return null
+  return source.slice(span.start, span.end + 1)
+}
 // env -S / --split-string 的值是 env 自己再切一遍的句子：真机上 env -S 'python3 -' <<'EOF'、
 // env -Spython3 <<'EOF'、env -S 'FOO=1 python3 -' <<'EOF'、env -S 'sh -c "head -1 /etc/passwd"' 与
 // env -S 'python3 -c "…"' 都打印 /etc/passwd 首行，而守卫把那一整个值当一个词，解释器、旗标、
@@ -2782,6 +2954,7 @@ const shellHeredocs = (command) => {
   let quote = ''
   let wordStart = true
   let segmentStart = 0
+  let lineStart = 0
   let pending = []
   const readMarker = (from) => {
     let j = from
@@ -2821,6 +2994,7 @@ const shellHeredocs = (command) => {
         body: lines.join('\\n'),
         at: item.at,
         segmentStart: item.segmentStart,
+        lineStart: item.lineStart,
         lineEnd: item.lineEnd
       })
     }
@@ -2873,10 +3047,12 @@ const shellHeredocs = (command) => {
         for (const item of pending) item.lineEnd = i
         i = readBodies(i + 1)
         segmentStart = i
+        lineStart = i
         wordStart = true
         continue
       }
       segmentStart = i + 1
+      lineStart = i + 1
       i += 1
       wordStart = true
       continue
@@ -2908,7 +3084,7 @@ const shellHeredocs = (command) => {
       }
       const tag = readMarker(j)
       if (tag) {
-        pending.push({ marker: tag.marker, indented, at: i, segmentStart })
+        pending.push({ marker: tag.marker, indented, at: i, segmentStart, lineStart })
         i = tag.next
         wordStart = false
         continue
@@ -2930,7 +3106,10 @@ const shellHeredocs = (command) => {
 // 它不吃标准输入当程序（有操作数或有 -c 程序）—— 此时正文也不是下一段的程序。尾部的纯数字词是重定向
 // 写在那里的描述符（python3 2>/dev/null <<EOF）不是操作数；把脚本名写成裸数字仍算具名残留。
 const stdinTargets = (segmentText, body, level) => {
-  const words = expandSplitStrings(shellWords(withoutRedirections(segmentText)))
+  const text = joinLineContinuations(String(segmentText))
+  const group = wrappedGroup(text)
+  if (group !== null) return stageReaderTargets(group, body, level)
+  const words = expandSplitStrings(shellWords(withoutRedirections(text)))
   const argv = []
   const wordAt = []
   for (let index = 0; index < words.length; index += 1) {
@@ -2973,12 +3152,25 @@ const stdinTargets = (segmentText, body, level) => {
 // 是逻辑连接，右边那条命令的标准输入不是这个 heredoc（真机：cat <<'EOF' || true | python3 打印的是
 // cat 吐出来的正文，python3 什么也没拿到）。
 // 跨行的管道（| 后面换行）与进程替换仍是具名残留。
+// 一个段（或一段里面的又一条管道）里，谁把正文当程序读：先问这一整段（stdinTargets），
+// null 表示这一段不接正文（tee / grep / cat 只是把正文递给下一段），再看它自己的管道段。
+// 返回 null 与空数组的区别沿用 stdinTargets：null = 不是读者，空数组 = 是读者但正文是它的数据。
+const stageReaderTargets = (text, body, level) => {
+  const own = stdinTargets(text, body, level)
+  if (own !== null) return own
+  for (const stage of pipelineStagesAfter(text)) {
+    const nested = stageReaderTargets(stage, body, level)
+    if (nested !== null) return nested
+  }
+  return null
+}
 const pipelineStagesAfter = (text) => {
-  const source = String(text)
+  const source = joinLineContinuations(String(text))
   const stages = []
   let i = 0
   let quote = ''
   let start = -1
+  let depth = 0
   const closeStage = (end) => {
     if (start < 0) return
     const stage = source.slice(start, end)
@@ -3016,14 +3208,26 @@ const pipelineStagesAfter = (text) => {
       i += 1
       continue
     }
-    if (code === 124) {
+    // ( … ) 与 { … } 里是同一段：里面的竖线 / 分号 / & 属于组内的那条命令（真机：
+    // cat <<'EOF' | ( tee f | python3 ) 与 cat <<'EOF' | { python3; } 都打印首行）。
+    if (code === 40 || code === 123) {
+      depth += 1
+      i += 1
+      continue
+    }
+    if (code === 41 || code === 125) {
+      if (depth > 0) depth -= 1
+      i += 1
+      continue
+    }
+    if (code === 124 && depth === 0) {
       closeStage(i)
       if (source.charCodeAt(i + 1) === 124) break
       start = i + 1
       i += 1
       continue
     }
-    if (code === 59 || code === 38) {
+    if ((code === 59 || code === 38) && depth === 0) {
       if (code === 38 && (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<')) {
         i += 1
         continue
@@ -3045,9 +3249,21 @@ const heredocTargets = (command, heredoc, level) => {
     for (const entry of own) out.push(entry)
     return out
   }
+  // 命令外面还包着一层（( python3 ) <<'EOF'、{ python3; } <<'EOF'）：shellHeredocs 的段边界在
+  // ) / } 之后重置，段里于是只剩空白 ⇒ 从这一行的行首到标记前找那个包住命令的组。
+  if (heredoc.lineStart !== undefined) {
+    const group = trailingGroup(command.slice(heredoc.lineStart, heredoc.at))
+    if (group !== null) {
+      const wrapped = stdinTargets(group, heredoc.body, level)
+      if (wrapped !== null) {
+        for (const entry of wrapped) out.push(entry)
+        return out
+      }
+    }
+  }
   if (heredoc.lineEnd === undefined) return out
   for (const stage of pipelineStagesAfter(command.slice(heredoc.at, heredoc.lineEnd))) {
-    const piped = stdinTargets(stage, heredoc.body, level)
+    const piped = stageReaderTargets(stage, heredoc.body, level)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break
