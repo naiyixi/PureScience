@@ -2447,6 +2447,230 @@ const interpreterPrograms = (name, words, from) => {
   }
   return out
 }
+// The targets one program text yields: the string literals in it (what the program opens) and the
+// commands it hands to a call (the bodies sourceCommandBodies / awkCommandBodies find). Kept in
+// one place so a program written on a -c / -e / --eval flag and a program fed on standard input
+// (see shellHeredocs) are judged by one rule.
+const programTargets = (program, language, level, bodies) => {
+  const out = []
+  for (const literal of sourceLiterals(program, language)) {
+    if (!literal || looksLikePattern(literal)) continue
+    // The same file: exception as a shell word: python's urllib and node's URL both open a
+    // file: address, so the path it names is judged and no other scheme is.
+    const literalUrlPath = fileUrlPath(literal)
+    if (literalUrlPath) {
+      if (
+        looksLikePath(literalUrlPath) ||
+        literalUrlPath.startsWith('..') ||
+        hasParentSegment(literalUrlPath)
+      ) {
+        out.push({ target: literalUrlPath, refusal: null })
+      }
+      continue
+    }
+    if (literal.includes('://')) continue
+    if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
+      out.push({ target: literal, refusal: null })
+    }
+  }
+  for (const body of bodies) {
+    if (!body || level >= MAX_WRAPPER_DEPTH) continue
+    for (const entry of commandTargets(body, level + 1)) out.push(entry)
+  }
+  return out
+}
+// A shell heredoc hands the lines after its marker to a command's standard input: <<TAG, <<-TAG
+// (a tab-indented terminator is allowed) and the quoted spellings <<'TAG' / <<"TAG" / a tag whose
+// first character is backslash-escaped (the shell hands those bytes over unexpanded). The body
+// starts on the line after the one that
+// carries the marker and runs to the terminator line. Measured on a real machine (python 3.9.6,
+// node 22.22.3, macOS arm64): python3 - <<'EOF' holding os.system("head -1 /etc/passwd"),
+// subprocess.run("head -1 /etc/passwd", shell=True), cmd = "…"; os.system(cmd), and node <<'EOF'
+// with require('child_process').execSync('head -1 /etc/passwd') each printed the first line of
+// /etc/passwd while the guard wrote a bare allow — the program text was never read, because
+// interpreterPrograms only looks for a -c / -e flag. Read here: for an interpreter that takes its
+// program from standard input (no program flag and no script operand), the body is its program
+// text; for a shell wrapper without -c (sh <<EOF), the body is shell commands. Named residual:
+// a heredoc handed to an interpreter that also carries a script operand (python3 script.py <<EOF)
+// is stdin data and is not read as program text; a here-string (<<<) is not a heredoc; an
+// unquoted marker would let the shell expand the body before the program sees it and the body is
+// read as written (which can only make the guard stricter).
+const HEREDOC_MARKER_BREAK = /[\\s;|&<>()]/
+const shellHeredocs = (command) => {
+  const text = String(command)
+  const found = []
+  let i = 0
+  let quote = ''
+  let wordStart = true
+  let segmentStart = 0
+  let pending = []
+  const readMarker = (from) => {
+    let j = from
+    while (j < text.length && (text.charAt(j) === ' ' || text.charAt(j) === '\\t')) j += 1
+    const head = text.charAt(j)
+    if (head === "'" || head === '"') {
+      const close = text.indexOf(head, j + 1)
+      if (close < 0) return null
+      const marker = text.slice(j + 1, close)
+      return marker ? { marker, next: close + 1 } : null
+    }
+    if (head === '\\\\') {
+      const marker = text.charAt(j + 1)
+      return marker ? { marker, next: j + 2 } : null
+    }
+    let k = j
+    while (k < text.length && !HEREDOC_MARKER_BREAK.test(text.charAt(k))) k += 1
+    const marker = text.slice(j, k)
+    return marker ? { marker, next: k } : null
+  }
+  const readBodies = (from) => {
+    let cursor = from
+    for (const item of pending) {
+      const lines = []
+      while (cursor < text.length) {
+        const lineEnd = text.indexOf('\\n', cursor)
+        const stop = lineEnd < 0 ? text.length : lineEnd
+        let line = text.slice(cursor, stop)
+        if (line.charAt(line.length - 1) === '\\r') line = line.slice(0, -1)
+        cursor = lineEnd < 0 ? text.length : lineEnd + 1
+        const probe = item.indented ? line.replace(/^\\t+/, '') : line
+        if (probe === item.marker) break
+        lines.push(line)
+      }
+      found.push({ marker: item.marker, body: lines.join('\\n'), at: item.at, segmentStart: item.segmentStart })
+    }
+    pending = []
+    return cursor
+  }
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (quote) {
+      if (ch === '\\\\' && quote !== 'single') {
+        i += 2
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      i += 1
+      continue
+    }
+    if (ch === '\\\\') {
+      i += 2
+      wordStart = false
+      continue
+    }
+    if (ch === '#' && wordStart) {
+      const nl = text.indexOf('\\n', i)
+      i = nl < 0 ? text.length : nl
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      i += 1
+      wordStart = false
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      i += 1
+      wordStart = false
+      continue
+    }
+    if (ch === '$' && text.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 2
+      wordStart = false
+      continue
+    }
+    if (ch === '\\n') {
+      if (pending.length > 0) {
+        i = readBodies(i + 1)
+        segmentStart = i
+        wordStart = true
+        continue
+      }
+      segmentStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === ';' || ch === '|' || ch === '(' || ch === ')') {
+      segmentStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === '&') {
+      // '>&' / '<&' duplicate a descriptor; only a bare '&' ends a command.
+      if (text.charAt(i - 1) !== '>' && text.charAt(i - 1) !== '<') segmentStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === '<' && text.charAt(i + 1) === '<') {
+      if (text.charAt(i + 2) === '<') {
+        i += 3
+        wordStart = false
+        continue
+      }
+      let j = i + 2
+      let indented = false
+      if (text.charAt(j) === '-') {
+        indented = true
+        j += 1
+      }
+      const tag = readMarker(j)
+      if (tag) {
+        pending.push({ marker: tag.marker, indented, at: i, segmentStart })
+        i = tag.next
+        wordStart = false
+        continue
+      }
+      i += 2
+      wordStart = false
+      continue
+    }
+    wordStart = ch === ' ' || ch === '\\t' || ch === '\\r' || ch === '>' || ch === '<'
+    i += 1
+  }
+  if (pending.length > 0) readBodies(text.length)
+  return found
+}
+// What a heredoc body yields when the command that carries the marker reads its program from
+// standard input: an interpreter with no program flag and no script operand, or a shell wrapper
+// without -c. A trailing all-digit word is the descriptor a redirection was spelled with
+// (python3 2>/dev/null <<EOF), not an operand; a script operand written as a bare number stays the
+// named residual.
+const heredocTargets = (command, heredoc, level) => {
+  const out = []
+  const segmentWords = shellWords(command.slice(heredoc.segmentStart, heredoc.at))
+  const argv = []
+  for (const item of segmentWords) {
+    if (item.separator || item.unterminated) break
+    const word = decodedWord(item)
+    if (!word || !word.value) continue
+    argv.push(word.value)
+  }
+  while (argv.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) argv.shift()
+  if (argv.length === 0) return out
+  const name = lastSegmentOf(argv[0])
+  const rest = argv.slice(1)
+  if (rest.length > 0 && /^\\d+$/.test(rest[rest.length - 1])) rest.pop()
+  const operand = rest.some((value) => value.charAt(0) !== '-')
+  if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
+    if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return out
+    if (level >= MAX_WRAPPER_DEPTH) return out
+    for (const entry of commandTargets(heredoc.body, level + 1)) out.push(entry)
+    return out
+  }
+  if (!INTERPRETER_PROGRAM_FLAGS[name]) return out
+  if (operand) return out
+  if (interpreterPrograms(name, segmentWords, 1).length > 0) return out
+  const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
+  const bodies = sourceCommandBodies(heredoc.body, language)
+  for (const entry of programTargets(heredoc.body, language, level, bodies)) out.push(entry)
+  return out
+}
 const commandTargets = (command, depth) => {
   const out = []
   // A brace group is several words to the shell, so it is several words here before anything is
@@ -2532,32 +2756,15 @@ const commandTargets = (command, depth) => {
       const language = isAwk ? 'awk' : INTERPRETER_LANGUAGE_ALIASES[name] || name
       const programs = isAwk ? awkPrograms(words, index + 1) : interpreterPrograms(name, words, index + 1)
       for (const program of programs) {
-        for (const literal of sourceLiterals(program, language)) {
-          if (!literal || looksLikePattern(literal)) continue
-          // The same file: exception as a shell word: python's urllib and node's URL both open a
-          // file: address, so the path it names is judged and no other scheme is.
-          const literalUrlPath = fileUrlPath(literal)
-          if (literalUrlPath) {
-            if (
-              looksLikePath(literalUrlPath) ||
-              literalUrlPath.startsWith('..') ||
-              hasParentSegment(literalUrlPath)
-            ) {
-              out.push({ target: literalUrlPath, refusal: null })
-            }
-            continue
-          }
-          if (literal.includes('://')) continue
-          if (looksLikePath(literal) || literal.startsWith('..') || hasParentSegment(literal)) {
-            out.push({ target: literal, refusal: null })
-          }
-        }
-        for (const body of isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)) {
-          if (!body || level >= MAX_WRAPPER_DEPTH) continue
-          for (const entry of commandTargets(body, level + 1)) out.push(entry)
-        }
+        const bodies = isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)
+        for (const entry of programTargets(program, language, level, bodies)) out.push(entry)
       }
     }
+  }
+  // A program fed on standard input (python3 - <<'EOF', node <<'EOF', sh <<'EOF') is read here too:
+  // interpreterPrograms looks for a flag and never sees it.
+  for (const heredoc of shellHeredocs(command)) {
+    for (const entry of heredocTargets(command, heredoc, level)) out.push(entry)
   }
   return out
 }

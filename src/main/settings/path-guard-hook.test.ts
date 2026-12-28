@@ -1848,6 +1848,79 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a program fed to an interpreter on a standard-input heredoc (python3 - <<EOF, node <<EOF, sh <<EOF)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (python 3.9.6 / node 22.22.3, macOS arm64): every line here
+    // printed the first line of /etc/passwd on its own while the guard wrote a bare allow — the
+    // program went to the interpreter on standard input, and interpreterPrograms only looks for a
+    // -c / -e flag. The body is read as the interpreter's program text (sh <<'OUTER' holding a
+    // python3 heredoc is read as shell commands, then as that program).
+    for (const command of [
+      `python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<'EOF'\nimport subprocess\nsubprocess.run("head -1 /etc/passwd", shell=True)\nEOF`,
+      `python3 - <<'EOF'\nimport os\ncmd = "head -1 /etc/passwd"\nos.system(cmd)\nEOF`,
+      `python3 - <<'EOF'\nimport os\nprint(os.popen("head -1 /etc/passwd").read())\nEOF`,
+      `python3 - <<'EOF'\nimport subprocess\nsubprocess.run(["sh", "-c", "head -1 /etc/passwd"])\nEOF`,
+      `python3 <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 -u - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<"EOF"\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<EOF\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<-'EOF'\n\timport os\n\tos.system("head -1 /etc/passwd")\n\tEOF`,
+      `python3 2>/dev/null <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `FOO=1 python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<'EOF' > out.txt\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 - <<'EOF' && echo done\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `d=$(python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF\n)`,
+      `node <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `node - <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `sh <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a program with no path in it, a system prefix (/etc/hosts), a relative
+    // path inside the roots, a heredoc handed to an interpreter that also carries a script operand
+    // or a -c program (the body is stdin data there, not program text), a here-string, a `<<` that
+    // is a shift operator, an unquoted string that merely spells a marker, and a wrapper word the
+    // guard does not look through (the named residuals).
+    for (const command of [
+      `python3 - <<'EOF'\nprint(1)\nEOF`,
+      `python3 - <<'EOF'\nimport os\nos.system("cat /etc/hosts")\nEOF`,
+      `python3 - <<'EOF'\nprint(open("data/notes.txt").read())\nEOF`,
+      `python3 script.py <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 -c 'print(1)' <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
+      `python3 -uc'print(1)' <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
+      `node script.js <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `python3 -m json.tool <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `bash <<'EOF'\ncat notes.txt\nEOF`,
+      `bash -c 'echo hi' <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`,
+      `python3 -c 'print(1 << 2)'`,
+      `echo "<<EOF"\nhello`,
+      `python3 - <<'EOF'\nimport os\nos.system(cmd)\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('reads a bun program: same rules as node, including the glued flag', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')
