@@ -1,3 +1,56 @@
+## 五百一十一、本轮追加（执行器，2026-12-29 05:1x–06:xx）—— 同族下一格：here-string `<<<`（`python3 <<< '…'` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `HEAD` = `08223097d`（§五百一十 docs 笔），工作树里残留 1 个**含语法错**的文件（上一轮 here-string
+  半成品；上一轮报告记的是 esbuild 在该处报 `Expected ">" but found` 加一个反引号，未定因）⇒ 先
+  `git checkout -- src/main/settings/path-guard-hook.ts` 回到绿色的 `08223097d`，再从头做这一格。本轮
+  这一块改为「先写单层 JS 文本、再在脚本里统一把所有反斜杠翻倍」生成（注释里不放反引号），一次过 ——
+  单独把 `\t` 这类单反斜杠写进模板字面量会变成真制表符/换行，正则与字符字面量就坏了。
+- `origin/main` 仍 `cc89b2640`（PB-9），本分支 **75 笔未推**，merge-base `1ebc864a2`、非 fast-forward；
+  cron 下 `git push origin HEAD:main` 被 `approvals.cron_mode=deny` 拦（上轮原样报回、本轮未重试）。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。
+  B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十 §三① 的候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`shellHeredocs` 遇 `<<<` 直接 `i += 3` 跳走，`withoutRedirections` 又把 `<<<` 连同后面那个词当普通重定向
+整段删掉 ⇒ 读者判据与路径判据都看不见那个词，整个形状没判。真机（macOS 27.0.1 arm64 / bash 3.2.57 /
+python 3.9.6 / node 22.22.3 / perl 5.34.1 / ruby 2.6.10）上 `python3 <<< 'import os;
+os.system("head -1 /etc/passwd")'`、`bash <<< 'head -1 /etc/passwd'`、`sh <<< …`、`python3 - <<< …`、
+`sh -c 'python3 -' <<< …`、`cat <<< '…' | python3`、`( python3 ) <<< …`、`if true; then python3; fi <<< …`、
+`time python3 <<< …`、`python3 <<<"…"`、`python3 <<<'…'`、`python3 <<< $'…'`、`python3 <<< $"…"`、
+`sh -c "python3 <<< '…'"` 全打印 `##`（cases4 11 条 + cases5 5 条）。
+
+修法：新增 `hereStringParts(command)`（扫描与 heredoc 同一套引号／`$'…'`／反斜杠／注释／段界），遇 `<<<`
+用 `shellWords` + `decodeShellWord` 取词（与 `-c` 程序词同一份解码 ⇒ `$'…'` / `$"…"` / 黏连写法都读得出字面量），
+产出 heredoc 形 part（`body / at / segmentStart / lineStart / lineEnd`）交给 **`heredocTargets`** 判（段内命令是
+读者就按它判，包里层的组／复合命令、管道往下喂都复用原有路径）；`commandTargets` 末尾加一段循环调用。
+模块头 comment 的「Named residuals … and a here-string」改为「here-string 现在判；残留 = here-string 词里
+带变量／命令替换时按写下的样子读」。新用例 1 个 `it`（**14 deny + 12 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1245/`）
+
+- cases4 22 条：**13 allow→deny**、6 allow→allow、3 deny→deny、**0 deny→allow**；
+  cases5 20 条：**4 allow→deny**（F1/F2/F3/F17）、1 deny→deny（F4 修前已拒）、15 allow→allow；
+  cases6 5 条：2 deny→deny、2 allow→deny、1 allow→allow；
+  上轮 cases（17）/ cases2（13）**逐条 0 变化**；cases3（7）4 allow→deny + 3 不变、0 deny→allow。
+  决策日志（cases5）20 条、`"error"` **0** 条（allow 15 / deny 5）。
+- `vitest path-guard-hook.test.ts` **43 passed**；`vitest src/main/settings` 105 passed + 1 skipped files /
+  **1591 passed**（3 skipped）；prettier / eslint 0 / 0；双 tsc **EXIT=0 / EXIT=0**；
+  变异 2 次（删掉调用点；把词按 raw 读不解码）**2 killed**；`scripts/pre-push-checks.sh` **EXIT=0**。
+  证据档 `docs/evidence/2026-12-29-path-guard-here-string.md`。
+
+### 三 边界与下一轮第一步
+
+- ① here-string 词里带变量／命令替换（`python3 <<< "$code"`）仍按写下的样子读（与 heredoc 正文 `$VAR`
+  同一条具名残留，未单独量真机）；`python3 <<< "$(printf '%s' '…')"` 修前修后都 deny。
+- ② `cat <<< '/etc/passwd'` 既有的 deny 假阳性未动（与 `cat <<'EOF'\n/etc/passwd\nEOF` 同形：heredoc 正文
+  里的路径文本也被路径判据判）；要改需把重定向目标词从路径判据摘掉，属另一格。
+- ③ `hereStringParts` 不跳 heredoc 正文 ⇒ 正文里出现 `<<<` 文本时会叠判（保守方向），未单独量。
+- ④ 本分支再增 2 笔（fix + docs），仍未推（`origin/main` `cc89b2640`）⇒ 用户 rebase 后按 40 位 SHA 读 CI。
+- ⑤ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百一十、本轮追加（执行器，2026-12-29 03:0x–04:xx）—— 同族下一格：shell 包装 `-c` 的 heredoc（`sh -c 'python3 -' <<'EOF' … EOF`）真机打印首行、守卫裸 allow
 
 ### 〇 开工核对
