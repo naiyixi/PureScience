@@ -66,6 +66,9 @@ export type BuiltinStdioBridgeOptions = {
   env?: NodeJS.ProcessEnv
   // Name used in failure messages ("notebook" / "chemistry").
   label?: string
+  // Allowlisted tools that are safe to overlap (read-only: the two knowledge queries). Everything else
+  // stays sequential in the turn loop.
+  concurrencySafeNames?: readonly string[]
 }
 
 export type BuiltinNotebookBridgeOptions = {
@@ -176,6 +179,7 @@ export const openBuiltinStdioBridge = async (
         // the contract every OpenAI-compatible vendor actually validates tool calls against.
         parameters: schema,
         defaultTimeoutMs: timeoutMs,
+        ...(options.concurrencySafeNames?.includes(tool.name) ? { concurrencySafe: true } : {}),
         run: async (arguments_) => {
           const result = await client.callTool({ name: tool.name, arguments: arguments_ })
           const text = flattenToolResult(result)

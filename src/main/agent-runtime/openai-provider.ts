@@ -31,10 +31,20 @@ export type OpenAiCompatibleProviderOptions = {
   // without it an OpenAI-compatible vendor sends no token counts at all, so every turn reads "unknown" in
   // the usage panel. A vendor that rejects the field is handled below instead of being a permanent loss.
   streamUsage?: boolean
+  // Bounded retry policy for retryable failures (408/429/5xx, truncated stream) that happen before any
+  // delta reached the caller. Default: 3 retries, 1 s base (1 s / 2 s / 4 s + jitter, Retry-After honoured).
+  maxRetries?: number
+  retryBaseDelayMs?: number
 }
 
 const DEFAULT_TIMEOUT_MS = 300_000
 const ERROR_BODY_LIMIT = 400
+
+// Retry policy (see stream()). 1 s / 2 s / 4 s + jitter, capped at 30 s; a vendor Retry-After wins when it
+// is present, also capped, because an unbounded header would let a vendor stall a turn indefinitely.
+const DEFAULT_MAX_RETRIES = 3
+const DEFAULT_RETRY_BASE_DELAY_MS = 1_000
+const MAX_RETRY_DELAY_MS = 30_000
 
 type OpenAiToolCall = {
   id: string
@@ -74,7 +84,50 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
     this.name = options.name
   }
 
+  // Retries: a provider answering 408/429/5xx, or a stream that ends without a finish reason before any
+  // delta reached the caller, produced nothing the UI saw — so the request is re-issued after a bounded
+  // exponential backoff (1 s / 2 s / 4 s + jitter, or the vendor's Retry-After when it sends one). Once a
+  // delta has been yielded a retry would duplicate text, so the error surfaces instead. Each retry emits a
+  // `retry` delta so a turn that is waiting is visibly waiting, not hung. Cancelling the token ends the
+  // wait at once (the pending timer is cleared).
   async *stream(request: ProviderRequest, token: CancellationToken): AsyncIterable<ProviderDelta> {
+    const maxRetries = Math.max(0, this.options.maxRetries ?? DEFAULT_MAX_RETRIES)
+    const baseDelayMs = Math.max(0, this.options.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS)
+    let emitted = false
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        for await (const delta of this.attempt(request, token)) {
+          emitted = true
+          yield delta
+        }
+        return
+      } catch (error) {
+        if (
+          token.cancelled ||
+          emitted ||
+          attempt >= maxRetries ||
+          !isRetryableProviderError(error)
+        ) {
+          throw error
+        }
+        const retryAfterMs = error instanceof AgentRuntimeError ? error.retryAfterMs : undefined
+        const delayMs = nextRetryDelayMs(attempt, retryAfterMs, baseDelayMs)
+        await waitForRetry(delayMs, token)
+        yield {
+          kind: 'retry',
+          attempt: attempt + 1,
+          delayMs,
+          reason: error instanceof Error ? error.message : String(error)
+        }
+      }
+    }
+  }
+
+  // One request/stream attempt; stream() above owns the retry loop.
+  private async *attempt(
+    request: ProviderRequest,
+    token: CancellationToken
+  ): AsyncIterable<ProviderDelta> {
     const fetchImpl = this.options.fetchImpl ?? fetch
     const timeoutMs = this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     const controller = new AbortController()
@@ -124,7 +177,8 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
       const rejected = async (response: Response, body: string): Promise<AgentRuntimeError> =>
         new AgentRuntimeError('provider', `${this.options.name} answered HTTP ${response.status}`, {
           detail: body || '(empty body)',
-          retryable: response.status === 408 || response.status === 429 || response.status >= 500
+          retryable: response.status === 408 || response.status === 429 || response.status >= 500,
+          retryAfterMs: parseRetryAfterMs(response.headers?.get?.('retry-after') ?? null)
         })
 
       const askedForUsage = this.options.streamUsage !== false
@@ -217,6 +271,58 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
 
 const isAbort = (error: unknown): boolean =>
   error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')
+
+// Only errors the provider itself marked retryable are retried; a cancel never is.
+export const isRetryableProviderError = (error: unknown): boolean =>
+  error instanceof Error &&
+  (error as { retryable?: unknown }).retryable === true &&
+  (error as { kind?: unknown }).kind !== 'cancel'
+
+// Retry-After is either delta-seconds ("2") or an HTTP-date (RFC 9110). Anything unparsable is ignored
+// rather than turned into a zero delay.
+export const parseRetryAfterMs = (value: string | null): number | undefined => {
+  if (!value) return undefined
+  const trimmed = value.trim()
+  if (trimmed === '') return undefined
+  const seconds = Number(trimmed)
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000)
+  const at = Date.parse(trimmed)
+  if (Number.isFinite(at)) return Math.max(0, at - Date.now())
+  return undefined
+}
+
+export const nextRetryDelayMs = (
+  attempt: number,
+  retryAfterMs: number | undefined,
+  baseDelayMs: number
+): number => {
+  if (retryAfterMs !== undefined && Number.isFinite(retryAfterMs)) {
+    return Math.min(Math.max(0, retryAfterMs), MAX_RETRY_DELAY_MS)
+  }
+  const backoff = baseDelayMs * 2 ** attempt
+  const jitter = Math.floor(Math.random() * Math.min(Math.max(baseDelayMs, 1), 250))
+  return Math.min(backoff, MAX_RETRY_DELAY_MS) + jitter
+}
+
+// Wait for the backoff without ignoring a cancel: the timer is cleared and the promise rejects the moment
+// the token aborts, so a stopped turn does not sit out a 4 s (or 30 s) delay.
+const waitForRetry = (ms: number, token: CancellationToken): Promise<void> => {
+  if (token.cancelled) {
+    return Promise.reject(new AgentRuntimeError('cancel', 'cancelled while waiting to retry'))
+  }
+  if (ms <= 0) return Promise.resolve()
+  return new Promise<void>((resolve, reject) => {
+    const onCancel = (): void => {
+      clearTimeout(timer)
+      reject(new AgentRuntimeError('cancel', 'cancelled while waiting to retry'))
+    }
+    const timer = setTimeout(() => {
+      token.signal.removeEventListener('abort', onCancel)
+      resolve()
+    }, ms)
+    token.signal.addEventListener('abort', onCancel, { once: true })
+  })
+}
 
 const readLimited = async (response: Response): Promise<string> => {
   try {

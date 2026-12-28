@@ -34,6 +34,11 @@ export type ToolSpec = {
   // `requiredArguments` when a tool does not declare one; a bridged MCP tool passes its own inputSchema.
   parameters?: Record<string, unknown>
   defaultTimeoutMs?: number
+  // Whether two calls to this tool may overlap without changing the answer. Default false: a write, a
+  // shell command, a notebook cell or a plan change must stay strictly ordered with its neighbours. The
+  // turn loop batches consecutive concurrencySafe calls (MAX_TOOL_CONCURRENCY) and still writes every
+  // tool message back in the model's original call order.
+  concurrencySafe?: boolean
   run(arguments_: Record<string, unknown>, context: ToolContext): Promise<ToolOutput | string>
 }
 
@@ -87,6 +92,11 @@ export class ToolRegistry {
 
   has(name: string): boolean {
     return this.specs.has(name)
+  }
+
+  // Unknown tools answer false: a tool that is not registered cannot be asserted safe to overlap.
+  concurrencySafe(name: string): boolean {
+    return this.specs.get(name)?.concurrencySafe === true
   }
 
   list(): ReadonlyArray<{

@@ -48,6 +48,9 @@ export type ProviderDelta =
   | { kind: 'tool-call'; call: ToolCall }
   // Reported usage, when the provider sends it. A provider that never reports is not reported as zero.
   | { kind: 'usage'; usage: ProviderUsage }
+  // Emitted by a provider adapter after a retryable failure, once the backoff has elapsed and before the
+  // re-issued attempt starts producing deltas. Lets the UI say "retrying" instead of looking hung.
+  | { kind: 'retry'; attempt: number; delayMs: number; reason: string }
   | { kind: 'done'; stopReason: ProviderStopReason }
 
 export type ProviderRequest = {
@@ -95,6 +98,14 @@ export type TurnEvent =
   | { kind: 'tool-finished'; turn: number; result: ToolResult }
   | { kind: 'compacted'; at: number; reason: string }
   | { kind: 'usage'; turn: number; usage: ProviderUsage }
+  | {
+      kind: 'provider-retry'
+      turn: number
+      attempt: number
+      delayMs: number
+      reason: string
+      at: number
+    }
   | { kind: 'turn-finished'; turn: number; stopReason: ProviderStopReason; at: number }
   | { kind: 'run-finished'; runId: string; turns: number; at: number }
   | { kind: 'cancelled'; at: number; stage: string }

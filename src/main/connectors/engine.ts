@@ -118,6 +118,12 @@ export class ParserEngine {
     const nextDelay = (attempt: number, retryAfter: string | null): number => {
       const ra = retryAfter ? Number(retryAfter) : NaN
       if (Number.isFinite(ra) && ra >= 0) return Math.min(ra * 1000, 5_000)
+      // HTTP-date form (RFC 9110): some gateways send it; ignoring it meant retrying inside the vendor's
+      // own cooldown, which is how a 429 turns into a burst of 429s.
+      if (retryAfter) {
+        const at = Date.parse(retryAfter)
+        if (Number.isFinite(at)) return Math.min(Math.max(0, at - Date.now()), 5_000)
+      }
       return Math.min(this.backoffMs * 2 ** attempt, 4_000) + Math.random() * this.backoffMs
     }
 

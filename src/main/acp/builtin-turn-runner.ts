@@ -3,6 +3,9 @@ import { isCancellation, type CancellationToken } from '../agent-runtime/cancell
 import type { AgentFailureShape } from '../agent-runtime/errors'
 import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
+import { createLogger } from '../logger'
+
+const log = createLogger('builtin-turn-runner')
 
 // A PureBio-agent turn, published as the same events the ACP runtime publishes.
 //
@@ -222,6 +225,16 @@ export const runBuiltinTurn = async ({
         break
       case 'cancelled':
         stopReason = 'cancelled'
+        break
+      case 'provider-retry':
+        // Observable but not a transcript message: the retry delta already reached the runtime's event
+        // stream, so the turn is not silently hanging. Logged with the delay for post-hoc reads.
+        log.info('provider retry scheduled', {
+          sessionId,
+          attempt: event.attempt,
+          delayMs: event.delayMs,
+          reason: event.reason
+        })
         break
       case 'usage':
         // Recorded, not published: the reader's usage line is bound to the message when the turn stops, so

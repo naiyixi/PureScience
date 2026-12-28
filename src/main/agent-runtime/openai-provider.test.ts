@@ -104,9 +104,9 @@ describe('OpenAiCompatibleProvider', () => {
   it('marks 429 and 5xx retryable, 400 not', async () => {
     const at = async (status: number): Promise<{ retryable: unknown }> => {
       const fetchImpl = vi.fn(async () => new Response('nope', { status }))
-      const error = await collect(providerWith(fetchImpl as unknown as typeof fetch)).catch(
-        (e: unknown) => e
-      )
+      const error = await collect(
+        providerWith(fetchImpl as unknown as typeof fetch, { maxRetries: 0 })
+      ).catch((e: unknown) => e)
       return error as { retryable: unknown }
     }
     expect((await at(429)).retryable).toBe(true)

@@ -43,12 +43,15 @@ export type AgentRuntimeErrorOptions = {
   detail?: string
   retryable?: boolean
   cause?: unknown
+  // Vendor-provided Retry-After, in ms, when the failure came from an HTTP response that carried one.
+  retryAfterMs?: number
 }
 
 export class AgentRuntimeError extends Error {
   readonly kind: AgentFailureKind
   readonly detail?: string
   readonly retryable: boolean
+  readonly retryAfterMs?: number
   readonly causeName?: string
 
   constructor(kind: AgentFailureKind, message: string, options: AgentRuntimeErrorOptions = {}) {
@@ -56,6 +59,7 @@ export class AgentRuntimeError extends Error {
     this.name = 'AgentRuntimeError'
     this.kind = kind
     this.retryable = options.retryable ?? false
+    this.retryAfterMs = options.retryAfterMs
     this.detail = options.detail === undefined ? undefined : redactSecrets(options.detail)
     if (options.cause !== undefined) {
       // The concrete class or code of the underlying error is the part that actually identifies the

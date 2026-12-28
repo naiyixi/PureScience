@@ -61,6 +61,37 @@ describe('ParserEngine declarative path', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3) // 1 initial + 2 retries
   })
 
+  it('retries a 429 and honors Retry-After in both seconds and HTTP-date form', async () => {
+    const make = (header: string): typeof fetch =>
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 429,
+          headers: { get: (name: string) => (name === 'retry-after' ? header : null) }
+        } as Response)
+        .mockResolvedValueOnce(jsonResponse({ value: 9 }))
+    const desc: ToolDescriptor = {
+      id: 't',
+      connector: 'c',
+      description: '',
+      input: {},
+      url: () => 'https://api.openalex.org/works',
+      parse: (r) => (r as { value: number }).value
+    }
+    const seconds = make('0')
+    expect(
+      await new ParserEngine({ fetchImpl: seconds, retryBackoffMs: 0 }).call(desc, {}, {})
+    ).toBe(9)
+    expect(seconds).toHaveBeenCalledTimes(2)
+    const past = new Date(Date.now() - 1000).toUTCString()
+    const dated = make(past)
+    expect(await new ParserEngine({ fetchImpl: dated, retryBackoffMs: 0 }).call(desc, {}, {})).toBe(
+      9
+    )
+    expect(dated).toHaveBeenCalledTimes(2)
+  })
+
   it('retries a transient 5xx then succeeds', async () => {
     const fetchImpl = vi
       .fn()

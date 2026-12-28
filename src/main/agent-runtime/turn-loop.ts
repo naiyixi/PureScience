@@ -8,6 +8,7 @@ import type {
   ProviderDelta,
   ProviderStopReason,
   ToolCall,
+  ToolResult,
   TurnEvent
 } from './types'
 
@@ -55,6 +56,31 @@ export type RunOptions = {
 // finite. Callers can override it per runtime.
 const DEFAULT_MAX_TURNS = 200
 
+// How many concurrencySafe calls in one model step may overlap. 4 is the measured sweet spot: big enough
+// that four literature/database reads stop costing four round trips, small enough that a 12-call step does
+// not open a dozen sockets or hit a provider's per-host rate limit.
+const MAX_TOOL_CONCURRENCY = 4
+
+// Third consecutive identical failure (same tool, same arguments, failed or empty) earns this line at the
+// end of the tool result. It does not stop the tool from running — the model may have a reason — it just
+// names the loop the transcript is in.
+const REPEAT_FAILURE_NOTICE_THRESHOLD = 3
+export const REPEAT_FAILURE_NOTICE =
+  '[runtime notice: this tool call has failed 3 times with identical arguments; stop repeating it, change strategy, inspect inputs, or ask the user]'
+
+// Stable key order so {a:1,b:2} and {b:2,a:1} are one signature: the check is about the call repeating,
+// not about JSON key order drifting between turns.
+const canonicalJson = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
+      left < right ? -1 : left > right ? 1 : 0
+    )
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
 export class AgentRuntime {
   private readonly provider: ProviderAdapter
   private readonly registry: ToolRegistry
@@ -65,6 +91,10 @@ export class AgentRuntime {
   private readonly now: () => number
   private readonly idFactory: () => string
   private sequence = 0
+  // Repeat-failure window (see applyRepeatFailureNotice): the last failed call's signature and how many
+  // times in a row the identical call has failed.
+  private lastFailureSignature: string | undefined
+  private lastFailureCount = 0
 
   constructor(options: AgentRuntimeOptions) {
     this.provider = options.provider
@@ -86,6 +116,8 @@ export class AgentRuntime {
     const runId = this.idFactory()
     const messages: AgentMessage[] = [...(options.history ?? [])]
     messages.push({ id: this.idFactory(), role: 'user', text: input, createdAt: this.now() })
+    this.lastFailureSignature = undefined
+    this.lastFailureCount = 0
 
     let stage = 'run start'
     let turns = 0
@@ -139,6 +171,16 @@ export class AgentRuntime {
             // here would be a counter nobody reads, and would drift from the messages it duplicates.
             yield { kind: 'usage', turn, usage: delta.usage }
           }
+          if (delta.kind === 'retry') {
+            yield {
+              kind: 'provider-retry',
+              turn,
+              attempt: delta.attempt,
+              delayMs: delta.delayMs,
+              reason: delta.reason,
+              at: this.now()
+            }
+          }
           if (delta.kind === 'done') stopReason = delta.stopReason
         }
 
@@ -168,21 +210,50 @@ export class AgentRuntime {
           token.throwIfCancelled(stage)
         }
 
-        for (const call of calls) {
-          stage = `tool ${call.name}`
-          yield { kind: 'tool-started', turn, call, stepCalls: calls.length }
+        // A maximal run of consecutive concurrencySafe calls (read/list/search/repo_map/fetch, the
+        // read-only knowledge queries, mounted connector reads) overlaps up to MAX_TOOL_CONCURRENCY;
+        // anything else — write, edit, undo, shell, notebook_execute, plan changes — stays one at a time
+        // and in order. Even inside a concurrent run the tool-started events, the tool-finished events and
+        // the tool messages are written in the model's original call order, so the transcript and the event
+        // stream are the same as they would have been serially.
+        for (let index = 0; index < calls.length;) {
+          const first = calls[index]!
+          const safe = this.registry.concurrencySafe(first.name)
+          const batch: ToolCall[] = [first]
+          if (safe) {
+            while (
+              batch.length < MAX_TOOL_CONCURRENCY &&
+              index + batch.length < calls.length &&
+              this.registry.concurrencySafe(calls[index + batch.length]!.name)
+            ) {
+              batch.push(calls[index + batch.length]!)
+            }
+          }
+          for (const call of batch) {
+            stage = `tool ${call.name}`
+            yield { kind: 'tool-started', turn, call, stepCalls: calls.length }
+          }
           // `dispatch` returns failures as results instead of throwing, so a denied or broken tool still
           // produces a message the model can read.
-          const result = await this.registry.dispatch(call, { token, turn })
-          yield { kind: 'tool-finished', turn, result }
-          messages.push({
-            id: this.idFactory(),
-            role: 'tool',
-            text: result.text,
-            toolCallId: call.id,
-            toolName: result.name,
-            createdAt: this.now()
-          })
+          const results =
+            batch.length === 1
+              ? [await this.registry.dispatch(batch[0]!, { token, turn })]
+              : await this.dispatchConcurrently(batch, token, turn)
+          token.throwIfCancelled('tool batch')
+          for (let offset = 0; offset < batch.length; offset += 1) {
+            const call = batch[offset]!
+            const result = this.applyRepeatFailureNotice(call, results[offset]!)
+            yield { kind: 'tool-finished', turn, result }
+            messages.push({
+              id: this.idFactory(),
+              role: 'tool',
+              text: result.text,
+              toolCallId: call.id,
+              toolName: result.name,
+              createdAt: this.now()
+            })
+          }
+          index += batch.length
         }
 
         yield { kind: 'turn-finished', turn, stopReason: 'tool-calls', at: this.now() }
@@ -212,6 +283,50 @@ export class AgentRuntime {
       // listening: the next prompt must see what the user already saw in the transcript.
       options.onMessages?.(messages)
     }
+  }
+
+  // Runs one batch of concurrencySafe calls with at most MAX_TOOL_CONCURRENCY in flight; results land in
+  // their original slots so callers can emit them in order. Every dispatch gets the same token, so a
+  // cancel stops whichever calls are still running.
+  private async dispatchConcurrently(
+    batch: readonly ToolCall[],
+    token: CancellationToken,
+    turn: number
+  ): Promise<ToolResult[]> {
+    const results: ToolResult[] = new Array(batch.length)
+    let next = 0
+    const worker = async (): Promise<void> => {
+      for (;;) {
+        const slot = next
+        next += 1
+        if (slot >= batch.length) return
+        results[slot] = await this.registry.dispatch(batch[slot]!, { token, turn })
+      }
+    }
+    await Promise.all(
+      Array.from({ length: Math.min(MAX_TOOL_CONCURRENCY, batch.length) }, () => worker())
+    )
+    return results
+  }
+
+  // Tracks consecutive identical failures (failed or empty result, same tool, canonical same arguments)
+  // and appends REPEAT_FAILURE_NOTICE from the third one on. Any different or successful call resets the
+  // window: the notice is about a loop, not about a tool that failed twice for two reasons.
+  private applyRepeatFailureNotice(call: ToolCall, result: ToolResult): ToolResult {
+    const failed = !result.ok || result.text.trim().length === 0
+    if (!failed) {
+      this.lastFailureSignature = undefined
+      this.lastFailureCount = 0
+      return result
+    }
+    const signature = `${call.name}:${canonicalJson(call.arguments)}`
+    if (signature === this.lastFailureSignature) this.lastFailureCount += 1
+    else {
+      this.lastFailureSignature = signature
+      this.lastFailureCount = 1
+    }
+    if (this.lastFailureCount < REPEAT_FAILURE_NOTICE_THRESHOLD) return result
+    return { ...result, text: `${result.text}\n${REPEAT_FAILURE_NOTICE}` }
   }
 
   private collect(delta: ProviderDelta, text: string[], calls: ToolCall[]): void {

@@ -397,6 +397,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'read',
     description: 'Read a UTF-8 text file from the workspace',
     requiredArguments: ['path'],
+    concurrencySafe: true,
     run: async (arguments_): Promise<ToolOutput> => {
       const requested = requireString(arguments_, 'path')
       const { absolute, relativePath } = await resolveInsideRoot(
@@ -550,6 +551,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'repo_map',
     description:
       'Outline workspace code declarations as `path:line name` (lexical outline, not a semantic index)',
+    concurrencySafe: true,
     run: async (arguments_): Promise<ToolOutput> => {
       const query = typeof arguments_.query === 'string' ? arguments_.query.trim() : ''
       const requestedBudget =
@@ -761,6 +763,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
   const list: ToolSpec = {
     name: 'list',
     description: 'List a directory in the workspace',
+    concurrencySafe: true,
     run: async (arguments_): Promise<ToolOutput> => {
       const requested =
         typeof arguments_.path === 'string' && arguments_.path.length > 0 ? arguments_.path : '.'
@@ -787,6 +790,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'search',
     description: 'Search workspace file contents for a pattern',
     requiredArguments: ['pattern'],
+    concurrencySafe: true,
     run: async (arguments_): Promise<ToolOutput> => {
       const pattern = requireString(arguments_, 'pattern')
       const requested =
@@ -841,6 +845,7 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
   // never opens a socket of its own.
   const fetchTool: ToolSpec = {
     name: 'fetch',
+    concurrencySafe: true,
     description:
       'Fetch an http(s) URL and return its readable text (HTML is reduced to text; the response status, ' +
       'content type and byte count are reported)',

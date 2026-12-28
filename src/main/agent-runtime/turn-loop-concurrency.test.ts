@@ -1,0 +1,300 @@
+import { describe, expect, it } from 'vitest'
+import { AgentRuntime, REPEAT_FAILURE_NOTICE } from './turn-loop'
+import { ToolRegistry, type GateDecision, type ToolGate, type ToolSpec } from './tool-registry'
+import { CancellationToken } from './cancellation'
+import type { AgentMessage, ProviderAdapter, ProviderDelta, TurnEvent } from './types'
+
+const allowGate: ToolGate = {
+  authorize: async (): Promise<GateDecision> => ({ decision: 'allow' })
+}
+
+const scripted = (script: ProviderDelta[][]): ProviderAdapter => {
+  let index = 0
+  return {
+    name: 'scripted',
+    async *stream() {
+      const deltas = script[Math.min(index, script.length - 1)]
+      index += 1
+      for (const delta of deltas) yield delta
+    }
+  }
+}
+
+const collect = async (events: AsyncGenerator<TurnEvent>): Promise<TurnEvent[]> => {
+  const listed: TurnEvent[] = []
+  for await (const event of events) listed.push(event)
+  return listed
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+type Call = { id: string; name: string; arguments: Record<string, unknown> }
+
+const toolTurn = (calls: Call[]): ProviderDelta[] => [
+  ...calls.map((call): ProviderDelta => ({ kind: 'tool-call', call })),
+  { kind: 'done', stopReason: 'tool-calls' }
+]
+
+const answerTurn = (text = 'done'): ProviderDelta[] => [
+  { kind: 'text', text },
+  { kind: 'done', stopReason: 'end' }
+]
+
+// A tool that sleeps for its own duration, records when it was in flight, and answers with its label.
+const timedTool = (
+  name: string,
+  delayMs: number,
+  log: { starts: string[]; ends: string[]; inFlight: number; maxInFlight: number },
+  options: { concurrencySafe?: boolean; label?: string } = {}
+): ToolSpec => ({
+  name,
+  description: `sleeps ${delayMs} ms`,
+  ...(options.concurrencySafe === true ? { concurrencySafe: true } : {}),
+  run: async () => {
+    log.starts.push(`${name}@${Date.now()}`)
+    log.inFlight += 1
+    log.maxInFlight = Math.max(log.maxInFlight, log.inFlight)
+    await sleep(delayMs)
+    log.inFlight -= 1
+    log.ends.push(`${name}@${Date.now()}`)
+    return options.label ?? name
+  }
+})
+
+describe('turn loop read-only concurrency', () => {
+  it('overlaps four concurrencySafe calls, is faster than serial, and keeps event/message order', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const log = { starts: [] as string[], ends: [] as string[], inFlight: 0, maxInFlight: 0 }
+    // Slowest first: completion order is the reverse of call order, so an out-of-order write-back would show.
+    registry.register(timedTool('read_a', 90, log, { concurrencySafe: true }))
+    registry.register(timedTool('read_b', 70, log, { concurrencySafe: true }))
+    registry.register(timedTool('read_c', 50, log, { concurrencySafe: true }))
+    registry.register(timedTool('read_d', 30, log, { concurrencySafe: true }))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([
+          { id: 'c1', name: 'read_a', arguments: {} },
+          { id: 'c2', name: 'read_b', arguments: {} },
+          { id: 'c3', name: 'read_c', arguments: {} },
+          { id: 'c4', name: 'read_d', arguments: {} }
+        ]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    let messages: readonly AgentMessage[] = []
+    const startedAt = Date.now()
+    const events = await collect(
+      runtime.run('read four things', { onMessages: (m) => (messages = m) })
+    )
+    const elapsed = Date.now() - startedAt
+
+    expect(log.maxInFlight).toBe(4)
+    // Serial would be 90+70+50+30 = 240 ms; with four in flight the batch costs the slowest one (~90 ms).
+    expect(elapsed).toBeLessThan(230)
+
+    const finished = events.filter((event) => event.kind === 'tool-finished')
+    expect(finished.map((event) => event.result.callId)).toEqual(['c1', 'c2', 'c3', 'c4'])
+    expect(finished.map((event) => event.result.text)).toEqual([
+      'read_a',
+      'read_b',
+      'read_c',
+      'read_d'
+    ])
+    const toolMessages = messages.filter((message) => message.role === 'tool')
+    expect(toolMessages.map((message) => message.toolCallId)).toEqual(['c1', 'c2', 'c3', 'c4'])
+    expect(toolMessages.map((message) => message.text)).toEqual([
+      'read_a',
+      'read_b',
+      'read_c',
+      'read_d'
+    ])
+  })
+
+  it('serializes a write between reads: no overlap across the unsafe call', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const log = { starts: [] as string[], ends: [] as string[], inFlight: 0, maxInFlight: 0 }
+    registry.register(timedTool('read_one', 30, log, { concurrencySafe: true }))
+    registry.register(timedTool('write_one', 30, log))
+    registry.register(timedTool('read_two', 30, log, { concurrencySafe: true }))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([
+          { id: 'c1', name: 'read_one', arguments: {} },
+          { id: 'c2', name: 'write_one', arguments: {} },
+          { id: 'c3', name: 'read_two', arguments: {} }
+        ]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    await collect(runtime.run('mixed calls'))
+
+    // maxInFlight never exceeds 1: the write breaks the run, so the two reads around it cannot overlap.
+    expect(log.maxInFlight).toBe(1)
+    const order = log.starts.map((entry) => entry.split('@')[0])
+    expect(order).toEqual(['read_one', 'write_one', 'read_two'])
+  })
+
+  it('only treats concurrencySafe tools as safe, and does not cap nothing', () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register(timedTool('plain', 0, { starts: [], ends: [], inFlight: 0, maxInFlight: 0 }))
+    registry.register(
+      timedTool(
+        'safe',
+        0,
+        { starts: [], ends: [], inFlight: 0, maxInFlight: 0 },
+        { concurrencySafe: true }
+      )
+    )
+    expect(registry.concurrencySafe('plain')).toBe(false)
+    expect(registry.concurrencySafe('safe')).toBe(true)
+    expect(registry.concurrencySafe('unknown')).toBe(false)
+  })
+
+  it('caps a long run of safe calls at four in flight', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const log = { starts: [] as string[], ends: [] as string[], inFlight: 0, maxInFlight: 0 }
+    for (let index = 0; index < 8; index += 1) {
+      registry.register(timedTool(`read_${index}`, 25, log, { concurrencySafe: true }))
+    }
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn(
+          Array.from({ length: 8 }, (_, index) => ({
+            id: `c${index}`,
+            name: `read_${index}`,
+            arguments: {}
+          }))
+        ),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    await collect(runtime.run('eight reads'))
+
+    expect(log.maxInFlight).toBe(4)
+  })
+
+  it('propagates a cancel into concurrent calls', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const log = { starts: [] as string[], ends: [] as string[], inFlight: 0, maxInFlight: 0 }
+    registry.register(timedTool('slow_a', 200, log, { concurrencySafe: true }))
+    registry.register(timedTool('slow_b', 200, log, { concurrencySafe: true }))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([
+          { id: 'c1', name: 'slow_a', arguments: {} },
+          { id: 'c2', name: 'slow_b', arguments: {} }
+        ]),
+        answerTurn()
+      ]),
+      registry
+    })
+    const token = new CancellationToken()
+    const events: TurnEvent[] = []
+    const run = (async () => {
+      for await (const event of runtime.run('two slow reads', { token })) events.push(event)
+    })()
+    setTimeout(() => token.cancel('stop'), 20)
+    await run
+
+    // The token abort lands on the dispatch guard, so the run ends as cancelled rather than after 400 ms.
+    expect(events.some((event) => event.kind === 'cancelled')).toBe(true)
+  })
+})
+
+describe('turn loop repeat-failure notice', () => {
+  const failing = (name: string): ToolSpec => ({
+    name,
+    description: 'always fails',
+    run: async () => {
+      throw new Error('boom')
+    }
+  })
+
+  it('adds the runtime notice on the third identical failure and not before', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register(failing('flaky'))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'flaky', arguments: { q: 'x', n: 1 } }]),
+        toolTurn([{ id: 'c2', name: 'flaky', arguments: { n: 1, q: 'x' } }]),
+        toolTurn([{ id: 'c3', name: 'flaky', arguments: { q: 'x', n: 1 } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('retry the same call'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+
+    expect(results).toHaveLength(3)
+    expect(results[0]!.text).not.toContain(REPEAT_FAILURE_NOTICE)
+    expect(results[1]!.text).not.toContain(REPEAT_FAILURE_NOTICE)
+    expect(results[2]!.text).toContain(REPEAT_FAILURE_NOTICE)
+    expect(results[2]!.text).toMatch(
+      /\[runtime notice: this tool call has failed 3 times with identical arguments; stop repeating it, change strategy, inspect inputs, or ask the user\]$/
+    )
+  })
+
+  it('resets the window when the arguments differ or a call succeeds', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register(failing('flaky'))
+    registry.register({
+      name: 'fine',
+      description: 'succeeds',
+      run: async () => 'ok'
+    })
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'flaky', arguments: { q: 'x' } }]),
+        toolTurn([{ id: 'c2', name: 'flaky', arguments: { q: 'x' } }]),
+        toolTurn([{ id: 'c3', name: 'flaky', arguments: { q: 'y' } }]),
+        toolTurn([{ id: 'c4', name: 'flaky', arguments: { q: 'y' } }]),
+        toolTurn([{ id: 'c5', name: 'fine', arguments: {} }]),
+        toolTurn([{ id: 'c6', name: 'flaky', arguments: { q: 'y' } }]),
+        toolTurn([{ id: 'c7', name: 'flaky', arguments: { q: 'y' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('mixed failures'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+
+    // c1..c2 = 2 in a row; c3 changes args (1); c4 = 2; c5 succeeds (window resets); c6 = 1; c7 = 2.
+    expect(results.every((result) => !result.text.includes(REPEAT_FAILURE_NOTICE))).toBe(true)
+  })
+
+  it('counts an empty successful result as a failure for the window', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'silent',
+      description: 'returns nothing',
+      run: async () => ''
+    })
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'silent', arguments: { path: 'a' } }]),
+        toolTurn([{ id: 'c2', name: 'silent', arguments: { path: 'a' } }]),
+        toolTurn([{ id: 'c3', name: 'silent', arguments: { path: 'a' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('empty results'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+    expect(results[2]!.text).toContain(REPEAT_FAILURE_NOTICE)
+  })
+})
