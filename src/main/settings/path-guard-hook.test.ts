@@ -2005,6 +2005,12 @@ describe('agent path guard hook', () => {
     // if true; then python3; fi <<'EOF', | ( if true; then python3; fi )).
     for (const command of [
       `python3 <(echo 'import os; os.system("head -1 /etc/passwd")')`,
+      // Measured on a real machine: `. <(echo 'head -1 /etc/passwd')` printed the first line of
+      // /etc/passwd through the dot builtin while the guard wrote a bare allow — the substitution's
+      // output is the script the shell reads, and neither `.` nor `source` was treated as a reader.
+      `. <(echo 'head -1 /etc/passwd')`,
+      `source <(echo 'head -1 /etc/passwd')`,
+      `. <(cat <<'EOF'\nhead -1 /etc/passwd\nEOF\n)`,
       `python3 < <(echo 'import os; os.system("head -1 /etc/passwd")')`,
       `python3 <(cat <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF\n)`,
       `python3 < <(cat <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF\n)`,
@@ -2115,6 +2121,8 @@ describe('agent path guard hook', () => {
       // a >(…) reader that greps, a compound block whose commands touch nothing outside the roots,
       // and a substitution that is only an argument because -c names the program.
       `python3 <(echo 'print(1)')`,
+      `. <(echo 'echo hi')`,
+      `source <(echo 'echo hi')`,
       `bash <(echo 'echo hi')`,
       `cat <(echo hi)`,
       `diff <(echo a) <(echo b)`,

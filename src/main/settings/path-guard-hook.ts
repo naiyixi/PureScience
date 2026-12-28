@@ -3539,6 +3539,11 @@ const stdinProgramReader = (text) => {
   const rest = argv.slice(start + 1)
   if (rest.length > 0 && /^\\d+$/.test(rest[rest.length - 1])) rest.pop()
   const operand = rest.some((value) => value.charAt(0) !== '-')
+  // source <(…) / . <(…)：替换写出去的那份就是 shell 读进来的脚本（掩掉替换之后这里没有操作数）。
+  if (name === 'source' || name === '.') {
+    if (operand) return null
+    return { kind: 'shell', name, language: 'shell' }
+  }
   if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
     if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return null
     return { kind: 'shell', name, language: 'shell' }
