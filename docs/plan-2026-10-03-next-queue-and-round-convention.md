@@ -1,3 +1,78 @@
+## 五百零五、本轮追加（执行器，2026-12-28 12:5x–13:1x）—— 同族下一格：命令前缀词与管道喂程序（time/env/nohup/command/exec python3 - <<'EOF'、cat <<'EOF' | python3），真机 python 3.9.6 / node 22.22.3 打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零四 §五① 自己写下的下一格「包装词没看穿 / 管道喂程序」；先真机实测、再改。进轮 `origin/main` =
+  **`563c2c1b3`**，隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：`c5d6a9bd3` → `03cf915c3`（本单元
+  fix）→ 本笔 docs。先核了 `git log --since="3 days ago"` 与 §五百零四 的已做清单：heredoc 的 stdin 判据是上一轮
+  刚落的（`614eb84d6`），本轮只补「前缀词」与「管道下一段」两条，没重做。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一个字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-prefix-and-pipeline-programs.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 python 3.9.6 / node 22.22.3 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1232/real*.log`）
+
+修前 21 条 unique 探针 allow 且真机打印 `##`：`time` / `env` / `nohup` / `command` / `exec` / `env FOO=1` /
+`env -i` / `env -u HOME` / `/usr/bin/time -p` / `time -p` 顶在 `python3 - <<'EOF'` 前面；`time node <<'EOF'`、
+`nohup node <<'EOF'`、`env time python3`；以及 `cat <<'EOF' | python3`、`| node`、`| env python3`、`| time python3`、
+`time cat <<'EOF' | python3`、`cat <<'EOF' | python3 2>&1`、`cat <<'EOF' | python3 2>/dev/null`、
+`cat <<'EOF' 2>&1 | python3`。
+
+定因两条：① `heredocTargets` 只看命令段第 0 个词（argv[0]），前缀词顶在前面就认不出解释器（`commandTargets`
+那条路扫每个词，所以 `time python3 -c '…'` 修前就是 deny，heredoc 这条路没跟上）；② 管道喂程序时标记挂在
+`cat` 上，标记那段不是解释器，而真正读程序的 `python3` 在下一段、命令行上没有 heredoc 标记。
+
+对照组真机量过：`cat <<'EOF' | python3 script.py` 打印 `script ran hello stdin` ⇒ 正文是 stdin 数据不读；
+`cat <<'EOF' || python3`、`cat <<'EOF' || true | python3`、`cat <<'EOF' && python3` 只有 cat 吐正文，python3
+没拿到；`| grep hi` / `| sed -n 1p` 下游不是解释器；`print(1)` 的 `time/env` 形 allow。
+
+### 二 修法（`03cf915c3`，只改 `path-guard-hook.ts` / `.test.ts`）
+
+- 新增 `COMMAND_PREFIX_WORDS` + `commandWordIndex(argv)`：跳开前导 `VAR=` 与命令前缀（`time` / `env` /
+  `nohup` / `command` / `exec`），带值旗标（`env -u/-C/-S`、`time -f/-o`、`exec -a`）连着值一起吃，两个横线的
+  终止符收尾；返回真正那条命令的下标。
+- `heredocTargets` 拆出 `stdinTargets(segmentText, body, level)`：判据不变（解释器无 `-c`/`-e` 程序、无非旗标
+  操作数 ⇒ 正文按程序文本走 `programTargets`；shell 包装无 `-c` 无操作数 ⇒ 正文按 shell 命令递归），命令名改用
+  `commandWordIndex` 找到的那个，`interpreterPrograms` 从它的下标往后扫。返回值分两种：`null` = 不是解释器 /
+  shell 包装（正文归别的命令，管道后面再看）；`[]` = 是它但不吃标准输入当程序（有操作数或 `-c`）⇒ 管道后面也不用看。
+- `shellHeredocs` 多记 `lineEnd`（标记所在逻辑行结束处，在换行分支里给本行 pending 打上）。
+- 新增 `pipelineStageAfter(text)`：标记之后、同一条逻辑行里第一个顶层单竖线后面那一段（到下一个顶层 `|` / `;` /
+  `&` 或行尾）；引号、`$'…'`、反斜杠按 shell 的切法跳过；`>&` / `<&` 不算断句；两条竖线是逻辑或 ⇒ 就地收尾
+  （U1 真机：`cat <<'EOF' || true | python3` 只有 cat 吐正文）。
+- 模块头注释补一条（标准输入程序：heredoc / 管道 / 前缀词 + 具名残留）。新用例 **21 deny + 11 allow**
+  （该 test 块 18/16 → 39/27；上一轮写在 allow 里的三条转 deny）。
+
+### 三 探针（`git show HEAD` 那棵 vs 本笔，51 条，日志 `/tmp/ps-exec-1232/all-{before,after}.log` + `c4-*.log`）
+
+**21 allow→deny / 22 allow→allow / 8 deny→deny / 0 deny→allow**。`deny→deny` 8 条：`cat … | sh`、
+`command sh <<'EOF'`、`time`/`env`/`nohup`/`command python3 -c`、`time bash -c`、`env bash -c`。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **42 passed** |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1590 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 7 次（不跳前缀 / 不找管道段 / 带值旗标不吃值 / 不记 `lineEnd` / `>&` 当断句 / 自己不是读者也找管道 / `\|\|` 不收尾） | 6 killed；`\|\|` 不收尾**存活**（等价变异：变异后 stage 文本只剩一个 `\|`，`shellWords` 切不出命令，判词相同） |
+| `bash scripts/pre-push-checks.sh` | 首跑 EXIT=1（品牌词扫描：注释里 3 处禁用词）⇒ 改词后 **EXIT=0** |
+
+### 五 边界与具名未办
+
+- ① `env -S 'python3 -'` 真机打印 `##`、仍 allow（`-S` 的值是再切开的字符串，没拆回 argv）⇒ 下一格候选之一。
+- ② 三段以上接续（`cat <<EOF | tee f | python3`，tee 原样转发正文）、跨行管道、进程替换 `<(...)` 不读；具名。
+- ③ 上一轮具名残留不变：赋值两次 / 右侧表达式 / 元组 `args=(…)` / 名字绑名字 / 名字交给运算 / 列表拼接、
+  非字面量 shell 标志、`**kwargs`、f-string、`python3 -m json.tool <<EOF`、`<<<` here-string、无终止符体。
+- ④ 用户把 `/tmp/ps-exec-1225`（现 64 笔）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ⑤ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
+### 六 下一轮第一步
+
+- ① 先做 ①：`commandWordIndex` 里把 `env -S` / `--split-string` 的值按空白切回 argv（注意 `wordAt` 下标随之
+  重算，`interpreterPrograms` 按词的切片走），或做 ② 的三段接续。② 用户推了这串之后按 40 位 SHA 读 CI。
+
 ## 五百零四、本轮追加（执行器，2026-12-28 10:4x–11:0x）—— 同族下一格：shell heredoc 喂给解释器的程序文本整体没读（python3 - <<'EOF'），真机 python 3.9.6 / node 22.22.3 打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
