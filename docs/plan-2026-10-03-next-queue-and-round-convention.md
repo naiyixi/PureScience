@@ -1,3 +1,81 @@
+## 五百零六、本轮追加（执行器，2026-12-28 15:1x–17:4x）—— 同族下一格：多段管道接续 / `env -S` 分句 / 命令前重定向 / `nice` 前缀，真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零五 §五①② 自己写下的下一格（`env -S` + 三段接续），同族顺手量了重定向与 `nice`；先真机实测、再改。
+  进轮 `origin/main` = **`563c2c1b3`**（收尾时已到 `4946bc9c8`），隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：
+  `995c845d1`（进轮 HEAD，工作树 2 个文件在制 = 上一趟 402 中断留下的半成品）→ `79ae90eae`（本单元 fix）→ 本笔 docs。
+  先核了 `git log --since="3 days ago"` 与 §五百零五 的已做清单：`time/env/nohup/command/exec` 前缀与管道第一段是上一格
+  刚落的（`03cf915c3`），本轮只补「多段 / `-S` / 重定向 / `nice`」四条，没重做。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一个字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-multistage-splitstring-redirection-nice.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 python 3.9.6 / node 22.22.3 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1233/real-c.log`，50 条逐条重跑）
+
+修前 25 条 unique 探针 allow 且真机打印 `##`：三段以上接续（`| tee f | python3`、`| grep -v zzz | python3`、`| cat | node`、
+`| tee f | sh`、`| tee f | tee g | python3`、`| grep -v zzz | grep -v qqq | python3`、`| tee f | python3 -u -`）；
+`env -S 'python3 -' <<'EOF'`、`env -Spython3`、`-S 'python3 -u -'`、`-S 'FOO=1 python3 -'`、`env -i -S`、`env -S 'python3 -' -i`、
+`time env -S …`、`| env -S 'python3 -'`、`| time env -S …`、`| tee f | env -S …`、`env -S 'sh -c "…"'`、`env -S 'python3 -c "…"'`；
+`2>/dev/null python3 - <<'EOF'`、`2>&1 python3 - <<'EOF'`、`cat <<'EOF' | 2>&1 python3`、`cat <<'EOF' | 3<&0 python3`；
+`nice python3 - <<'EOF'`、`nice -n 5 python3 -`、`nice -5 python3 -`、`| nice python3`、`| nice -n 5 python3`、`nice -n 5 sh <<'EOF'`。
+
+定因四条：① `pipelineStageAfter` 只看标记后第一段，`tee` 不吃标准输入当程序 ⇒ 到此为止；② `env -S` 的值是 env 再切一遍
+的句子，被当旗标值吃完 ⇒ 解释器没回到词表；③ `2>/dev/null python3 -` 的 fd 数字被 shell 词当成第 0 个词；④ `nice` 不在
+`COMMAND_PREFIX_WORDS`。
+
+对照组真机量过：`| tee f | python3` 的 `print(1)` 打印 `1`；`| tee f | python3 script.py` 退出 2；`| tee f | python3 -c 'print(1)'`
+打印 `1`；`| grep` / `| sed` / `| awk` 下游不是解释器；`| tee f || python3`、`| tee f || true | python3`、`| tee f && python3`
+只有 cat 的正文；`| xargs python3` 退出 1 无输出；`env -S 'grep hi'` 打印 `hi`；`env -S 'python3 - '`（尾空格）退出 1；
+`nice … + print(1)` allow。
+
+**一处更正**：`cat <<'EOF' | cat | node` 若正文只有 `require('child_process').execSync('head -1 /etc/passwd')`（无 `console.log`）
+真机无输出 —— 上一格 h2.sh 的 A6 是带 `console.log` 的。本轮用例改成 `console.log(…toString().trim())` 并重跑确认打印 `##`。
+
+### 二 修法（`79ae90eae`，只改 `path-guard-hook.ts` / `.test.ts`）
+
+- 新增 `withoutRedirections(text)`：给「谁吃标准输入」那段判据用的清洗器 —— 非 heredoc 的重定向（`<` `>` `>>` `>|` + fd 前缀
+  数字）连目标词删掉，`<<` 留给 `shellHeredocs`，`<(…)` 有意留着（具名残留）；引号 / `$'…'` / 反斜杠按 shell 切法跳过。
+  全命令那一股照旧逐词判路径 ⇒ 被删掉的目标文件名没漏判。
+- 新增 `splitStringWords(value)` + `expandSplitStrings(words)`：`env` 选项区里 `-S <val>` / `--split-string <val>` /
+  `-S<val>` / `--split-string=<val>` 展开回词表（`-u`/`-C` 的值一起吃掉；遇 `--` 或非旗标词就收）。
+- `COMMAND_PREFIX_WORDS` 加 `nice: ['-n']`。
+- `pipelineStageAfter` → `pipelineStagesAfter(text)`：返回同一逻辑行里顶层竖线切出的所有段（`||` 就地收尾；`>&`/`<&`
+  不算断句）；`heredocTargets` 逐段 `stdinTargets`：`null` 继续下一段，非 `null` 就停。
+- `stdinTargets` 的词 = `expandSplitStrings(shellWords(withoutRedirections(segmentText)))`；`commandTargets` 也过
+  `expandSplitStrings`。新用例 **30 deny + 18 allow**（该 test 块 39/27 → 69/45）。
+
+### 三 探针（`995c845d1` vs `79ae90eae`，50 条，日志 `/tmp/ps-exec-1233/before2.log` vs `after3.log`）
+
+**25 allow→deny / 22 allow→allow / 3 deny→deny / 0 deny→allow**。`deny→deny` 3 条：`cat <<'EOF' | tee out4.txt | sh`、
+`python3 - <<'EOF'`、`cat <<'EOF' | python3`（后两条上一格已 deny）。没有一条 deny→allow（清洗器没放过原本该拒的）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **42 passed**（用例条数不变，循环里 39/27 → 69/45） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1590 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 8 次（不洗重定向 / 不吃 fd 数字 / 不展开 `-S` / `-S` 不切句 / 只看第一段 / `\|\|` 不收尾 / `>&` 当断句 / 去掉 `nice`） | **8 killed**（每条 1 failed / 41 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（敏感词零命中、8 个新增文件 lint 0 problems） |
+
+### 五 边界与具名未办
+
+- ① 本分支 66 笔仍未推（HEAD `79ae90eae` 之后的 docs 笔；`origin/main` 已到 `4946bc9c8`，merge-base `1ebc864a2`，
+  cron 下 push 被拦）⇒ 用户 rebase 到 main 后按 40 位 SHA 复读 CI。
+- ② 跨行管道（`|` 后换行）、进程替换 `<(...)` 仍不读；`| tee f > g | python3` 按 deny（保守，python3 实际拿到空输入）。
+- ③ 上一轮具名残留不变：赋值两次 / 右侧表达式 / 元组 `args=(…)` / 名字绑名字 / 名字交给运算 / 列表拼接、非字面量 shell
+  标志、`**kwargs`、f-string 插值、`python3 -m json.tool <<EOF`、`<<<` here-string、无终止符体、heredoc 的 `-` 分支。
+- ④ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
+### 六 下一轮第一步
+
+- ① 先做 ②：进程替换 `<(...)` 与跨行管道（真机先量），或往上一层嵌套（`env -S 'sh -c "python3 - <<EOF"'`）；
+  ② 用户推了这串之后按 40 位 SHA 读 CI。
+
 ## 五百零五、本轮追加（执行器，2026-12-28 12:5x–13:1x）—— 同族下一格：命令前缀词与管道喂程序（time/env/nohup/command/exec python3 - <<'EOF'、cat <<'EOF' | python3），真机 python 3.9.6 / node 22.22.3 打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
