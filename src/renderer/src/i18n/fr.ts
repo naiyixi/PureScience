@@ -816,7 +816,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'Dernier nettoyage : {at} · examinées {scanned} · conservées {kept} · supprimées {removed} · échouées {failed}',
   'settings.knowledge.page': 'Page {page} sur {pages}',
   'settings.knowledge.previous': 'Précédent',
-  'settings.knowledge.next': 'Suivant',
+  'settings.knowledge.next': 'Page suivante',
   'settings.knowledge.sweep': 'Nettoyer les copies inutilisées',
   'settings.knowledge.swept':
     '{count} copie(s) inutilisée(s) supprimée(s), {bytes} octet(s) libéré(s).',
@@ -2213,7 +2213,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Modèles par défaut des tâches dérivées : détails de conversation, sous-agents et revue. Chaque scénario hérite du modèle actif sauf si vous le remplacez ici.',
   'settings.functionModels': 'Modèles par fonction',
-  'settings.functionModelsHint': 'Les appels ciblés que l’application fait pour elle-même, hors modèle de conversation.',
+  'settings.functionModelsHint':
+    'Les appels ciblés que l’application fait pour elle-même, hors modèle de conversation.',
   'settings.functionModelDetect': 'Tester',
   'settings.functionModelTrail': 'Appels de fonction récents',
   'settings.functionModelTrailHint': 'Les 10 derniers appels, du plus récent au plus ancien.',
@@ -2254,7 +2255,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': "le point d'accès a répondu sans contenu",
 
   'settings.functionModelSkillSelection': 'Sélection des compétences',
-  'settings.functionModelSkillSelectionDetail': 'Choisit dans le catalogue les compétences d’un tour ; uniquement sur le chemin ponté (Codex).',
+  'settings.functionModelSkillSelectionDetail':
+    'Choisit dans le catalogue les compétences d’un tour ; uniquement sur le chemin ponté (Codex).',
   'settings.functionModelBuiltInPath': 'Voie intégrée (sans modèle)',
   'settings.functionModelUsing': 'Utilise {model} de {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2270,8 +2272,10 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': "Modèles d'analyse locaux",
   'settings.localParsingModelsHint':
     'Modèles exécutés sur cette machine pour analyser documents et figures.',
-  'settings.localParsingModelsIntro': 'Téléchargé à la demande ; conservé seulement si le SHA-256 correspond à la valeur publiée.',
-  'settings.localParsingModelsNotParsingYet': 'Pour l’instant, téléchargement et vérification uniquement — pas encore branché sur l’analyse de documents.',
+  'settings.localParsingModelsIntro':
+    'Téléchargé à la demande ; conservé seulement si le SHA-256 correspond à la valeur publiée.',
+  'settings.localParsingModelsNotParsingYet':
+    'Pour l’instant, téléchargement et vérification uniquement — pas encore branché sur l’analyse de documents.',
   'settings.localParsingModelsLoading': 'Lecture du manifeste livré avec cette version…',
   'settings.localParsingModelsUnavailable':
     "Les modèles d'analyse locaux ne sont pas disponibles dans cette fenêtre.",
@@ -2285,7 +2289,8 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsInstalled': 'Sur cette machine',
   'settings.localParsingModelsMissing': 'Absent de cette machine',
   'settings.localParsingModelsPublisherMd5Label': 'l’empreinte de l’éditeur, pour recoupement',
-  'settings.localParsingModelsConsent': 'Télécharge {size} ; rien n’est conservé si l’empreinte ne correspond pas.',
+  'settings.localParsingModelsConsent':
+    'Télécharge {size} ; rien n’est conservé si l’empreinte ne correspond pas.',
   'settings.localParsingModelsDownload': 'Télécharger et vérifier',
   'settings.localParsingModelsDownloading': 'Téléchargement…',
 
@@ -2341,7 +2346,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': 'Actualiser',
   'settings.endpointsRegister': 'Inscrire',
   'settings.endpointsSkill': 'Compétence runbook',
-  'settings.endpointsStart': 'Démarrer',
+  'settings.endpointsStart': 'Démarrer le service',
   'settings.endpointsStartScript': 'Script de démarrage',
   'settings.endpointsStartScriptPlaceholder':
     'bash idempotent — reçoit HOST_PORT, SERVICE_DIR et la valeur de l’identifiant en variables d’environnement. p. ex. docker inspect … && docker start … || docker run -d …',
@@ -3401,7 +3406,7 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': 'Autoriser une fois',
   'ws.annotationAdd': 'Ajouter comme annotation',
   'ws.annotationImageCancel': 'Annuler',
-  'ws.annotationImageConfirm': 'Confirmer',
+  'ws.annotationImageConfirm': 'Ajouter une annotation',
   'ws.annotationImageHint': 'Faites glisser pour sélectionner une région',
   'ws.annotationImagePicker': 'Sélectionner une région',
   'ws.annotationImageRegionLabel': 'Région de l’image',

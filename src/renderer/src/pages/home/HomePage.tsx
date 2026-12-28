@@ -18,6 +18,7 @@ import { formatRelativeTime } from '@/lib/format-relative-time'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '@/i18n'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SessionPackageImportDialog } from '@/components/session-package/SessionPackageImportDialog'
 import { useNavigationStore } from '@/stores/navigation-store'
 import type { ChatSession } from '@/stores/session-store'
@@ -86,10 +87,10 @@ const listCardClassName =
 const scrollableListClassName = 'max-h-[55vh] overflow-y-auto overscroll-contain'
 
 const rowClassName =
-  'group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm leading-relaxed transition-colors duration-200 ease-out hover:bg-surface-control-hover'
+  'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm leading-relaxed transition-colors duration-200 ease-out hover:bg-surface-control-hover'
 
 const rowActionClassName =
-  'shrink-0 rounded p-0.5 text-text-300 opacity-100 transition-[opacity,color,background-color] duration-150 ease-out hover:bg-bg-400 hover:text-text-000 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100'
+  'relative z-10 shrink-0 rounded p-0.5 text-text-300 opacity-100 transition-[opacity,color,background-color] duration-150 ease-out hover:bg-bg-400 hover:text-text-000 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 data-[state=open]:opacity-100'
 
 const menuContentClassName =
   'z-modal min-w-[9rem] rounded-xl border-[0.5px] border-border-200 bg-bg-000 p-1.5 shadow-menu'
@@ -542,11 +543,23 @@ const HomePage = ({
             ) : !projectsLoaded ? (
               // The list arrives one IPC round-trip after the first paint. Without this branch the
               // first frame shows the empty state, so a user with projects is told they have none.
+              // Skeleton rows, not a dashed text box: the list that arrives replaces rows of the same height
+              // (name line, count, time, menu) so the page does not jump when loading ends.
               <div
-                className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
+                className={cn(listCardClassName, scrollableListClassName)}
                 data-testid="home-projects-loading"
+                aria-busy="true"
               >
-                {t('home.loadingProjects')}
+                <span className="sr-only">{t('home.loadingProjects')}</span>
+                {[0, 1, 2, 3].map((row) => (
+                  <div key={row} className={rowClassName} aria-hidden="true">
+                    <Skeleton className="h-4 w-1/3" />
+                    <span className="flex-1" />
+                    <Skeleton className="h-3 w-14" />
+                    <Skeleton className="hidden h-3 w-10 sm:block" />
+                    <Skeleton className="size-4" />
+                  </div>
+                ))}
               </div>
             ) : projectSummaries.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground">
@@ -562,7 +575,7 @@ const HomePage = ({
                   >
                     <button
                       type="button"
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
                       onClick={() => openProject(project.id, 'user')}
                     >
                       <span className="truncate font-semibold text-text-000">{project.name}</span>

@@ -15,10 +15,23 @@ import { isRemoteMediaSource, remoteMediaHost } from './remote-media-source'
 const RemoteMediaImage: NonNullable<Components['img']> = ({ src, alt, ...rest }) => {
   const { t } = useLanguage()
   const [requested, setRequested] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const source = typeof src === 'string' ? src : undefined
 
   if (requested || !isRemoteMediaSource(source)) {
-    return <img src={src} alt={alt} {...rest} />
+    // A fixed-height placeholder keeps the paragraph from jumping while the image decodes: the
+    // block is the same height for the first paint, and is dropped the moment the image has loaded.
+    return (
+      <>
+        {!loaded ? (
+          <span
+            aria-hidden="true"
+            className="my-2 block h-40 w-full animate-pulse rounded-md bg-muted"
+          />
+        ) : null}
+        <img src={src} alt={alt} {...rest} onLoad={() => setLoaded(true)} />
+      </>
+    )
   }
 
   const host = remoteMediaHost(source ?? '')

@@ -811,7 +811,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Última limpieza: {at} · revisadas {scanned} · conservadas {kept} · eliminadas {removed} · fallidas {failed}',
   'settings.knowledge.page': 'Página {page} / {pages}',
   'settings.knowledge.previous': 'Anterior',
-  'settings.knowledge.next': 'Siguiente',
+  'settings.knowledge.next': 'Página siguiente',
   'settings.knowledge.sweep': 'Limpiar las copias sin usar',
   'settings.knowledge.swept':
     'Se eliminaron {count} copia(s) sin usar y se liberaron {bytes} byte(s).',
@@ -2203,7 +2203,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Modelos predeterminados para tareas derivadas: detalles de conversación, subagentes y revisión. Cada escenario hereda el modelo activo salvo que se indique otra cosa aquí.',
   'settings.functionModels': 'Modelos por función',
-  'settings.functionModelsHint': 'Las llamadas concretas que la aplicación hace por sí misma, fuera del modelo de chat.',
+  'settings.functionModelsHint':
+    'Las llamadas concretas que la aplicación hace por sí misma, fuera del modelo de chat.',
   'settings.functionModelDetect': 'Comprobar',
   'settings.functionModelTrail': 'Llamadas recientes de funciones',
   'settings.functionModelTrailHint': 'Las últimas 10 llamadas, lo más reciente primero.',
@@ -2243,7 +2244,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'el punto de acceso respondió sin contenido',
 
   'settings.functionModelSkillSelection': 'Selección de habilidades',
-  'settings.functionModelSkillSelectionDetail': 'Elige del catálogo las habilidades de cada turno; solo en la ruta puenteada (Codex).',
+  'settings.functionModelSkillSelectionDetail':
+    'Elige del catálogo las habilidades de cada turno; solo en la ruta puenteada (Codex).',
   'settings.functionModelBuiltInPath': 'Ruta integrada (sin modelo)',
   'settings.functionModelUsing': 'Usa {model} de {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2260,8 +2262,10 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Modelos de análisis locales',
   'settings.localParsingModelsHint':
     'Modelos que se ejecutan en este equipo para analizar documentos y figuras.',
-  'settings.localParsingModelsIntro': 'Se descarga bajo demanda; solo se conserva si el SHA-256 coincide con el publicado.',
-  'settings.localParsingModelsNotParsingYet': 'Por ahora solo descarga y comprobación; aún no se usa al analizar documentos.',
+  'settings.localParsingModelsIntro':
+    'Se descarga bajo demanda; solo se conserva si el SHA-256 coincide con el publicado.',
+  'settings.localParsingModelsNotParsingYet':
+    'Por ahora solo descarga y comprobación; aún no se usa al analizar documentos.',
   'settings.localParsingModelsLoading': 'Leyendo el manifiesto incluido en esta compilación…',
   'settings.localParsingModelsUnavailable':
     'Los modelos de análisis locales no están disponibles en esta ventana.',
@@ -2275,7 +2279,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsInstalled': 'En esta máquina',
   'settings.localParsingModelsMissing': 'No está en esta máquina',
   'settings.localParsingModelsPublisherMd5Label': 'la suma del editor, para cotejo',
-  'settings.localParsingModelsConsent': 'Descarga {size}; no se conserva nada si la suma no coincide.',
+  'settings.localParsingModelsConsent':
+    'Descarga {size}; no se conserva nada si la suma no coincide.',
   'settings.localParsingModelsDownload': 'Descargar y verificar',
   'settings.localParsingModelsDownloading': 'Descargando…',
 
@@ -2331,7 +2336,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': 'Actualizar',
   'settings.endpointsRegister': 'Registrar',
   'settings.endpointsSkill': 'Habilidad runbook',
-  'settings.endpointsStart': 'Iniciar',
+  'settings.endpointsStart': 'Iniciar servicio',
   'settings.endpointsStartScript': 'Script de inicio',
   'settings.endpointsStartScriptPlaceholder':
     'bash idempotente: recibe HOST_PORT, SERVICE_DIR y el valor de la credencial en las variables de entorno, p. ej. docker inspect … && docker start … || docker run -d …',
@@ -3381,7 +3386,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': 'Permitir una vez',
   'ws.annotationAdd': 'Añadir como anotación',
   'ws.annotationImageCancel': 'Cancelar',
-  'ws.annotationImageConfirm': 'Confirmar',
+  'ws.annotationImageConfirm': 'Añadir anotación',
   'ws.annotationImageHint': 'Arrastra para seleccionar una región',
   'ws.annotationImagePicker': 'Seleccionar región',
   'ws.annotationImageRegionLabel': 'Región de la imagen',

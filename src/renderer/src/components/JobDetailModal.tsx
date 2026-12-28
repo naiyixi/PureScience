@@ -449,8 +449,10 @@ export function JobDetailModal({
 
   return (
     <>
+      {/* One modal at a time: while the remote workdir picker is open this dialog is not rendered (no
+          dialog-inside-dialog). Closing the picker brings this one back. */}
       <Dialog.Root
-        open={open}
+        open={open && !fileBrowserOpen}
         onOpenChange={(o) => {
           if (!o) onClose()
         }}

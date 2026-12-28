@@ -794,7 +794,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '前回の整理: {at} · 走査 {scanned} · 保持 {kept} · 削除 {removed} · 失敗 {failed}',
   'settings.knowledge.page': 'ページ {page} / {pages}',
   'settings.knowledge.previous': '前へ',
-  'settings.knowledge.next': '次へ',
+  'settings.knowledge.next': '次のページ',
   'settings.knowledge.sweep': '未参照のコピーを整理',
   'settings.knowledge.swept': '未参照のコピーを {count} 件削除し、{bytes} バイトを解放しました。',
   'settings.knowledge.sweptPartial':
@@ -2156,7 +2156,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     '会話詳細・サブエージェント・レビューで使う既定モデル。ここで指定しない限り、各シナリオはアクティブモデルを引き継ぎます。',
   'settings.functionModels': '機能モデル',
-  'settings.functionModelsHint': 'アプリ自身が行う用途を絞った呼び出しです（チャットモデルは使いません）。',
+  'settings.functionModelsHint':
+    'アプリ自身が行う用途を絞った呼び出しです（チャットモデルは使いません）。',
   'settings.functionModelDetect': '検出',
   'settings.functionModelTrail': '最近の機能呼び出し',
   'settings.functionModelTrailHint': '直近 10 件の呼び出し（新しい順）。',
@@ -2194,7 +2195,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'エンドポイントは中身のない応答を返しました',
 
   'settings.functionModelSkillSelection': 'スキルの選択',
-  'settings.functionModelSkillSelectionDetail': 'ターン開始前にカタログからスキルを選びます。ブリッジ（Codex）経路のターンでのみ実行されます。',
+  'settings.functionModelSkillSelectionDetail':
+    'ターン開始前にカタログからスキルを選びます。ブリッジ（Codex）経路のターンでのみ実行されます。',
   'settings.functionModelBuiltInPath': '内蔵経路（モデル不使用）',
   'settings.functionModelUsing': '{provider} の {model} を使用します。',
   'settings.functionModelsFallbackSkillSelection':
@@ -2207,8 +2209,10 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.functionModelUnavailable': 'このウィンドウでは機能モデルを利用できません。',
   'settings.localParsingModels': 'ローカル解析モデル',
   'settings.localParsingModelsHint': '文書や図表の解析のためにこの端末で動くモデルです。',
-  'settings.localParsingModelsIntro': '必要なときだけダウンロードし、SHA-256 が公開値と一致した場合のみ保存します。',
-  'settings.localParsingModelsNotParsingYet': '現時点ではダウンロードと検証のみで、文書解析にはまだ接続されていません。',
+  'settings.localParsingModelsIntro':
+    '必要なときだけダウンロードし、SHA-256 が公開値と一致した場合のみ保存します。',
+  'settings.localParsingModelsNotParsingYet':
+    '現時点ではダウンロードと検証のみで、文書解析にはまだ接続されていません。',
   'settings.localParsingModelsLoading': 'このビルドに同梱されたマニフェストを読んでいます…',
   'settings.localParsingModelsUnavailable':
     'このウィンドウではローカル解析モデルを利用できません。',
@@ -2222,7 +2226,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsInstalled': 'このマシンにあり',
   'settings.localParsingModelsMissing': 'このマシンになし',
   'settings.localParsingModelsPublisherMd5Label': '公開元のチェックサム（照合用）',
-  'settings.localParsingModelsConsent': '{size} をダウンロードします。チェックサムが一致しない場合は残しません。',
+  'settings.localParsingModelsConsent':
+    '{size} をダウンロードします。チェックサムが一致しない場合は残しません。',
   'settings.localParsingModelsDownload': 'ダウンロードして検証',
   'settings.localParsingModelsDownloading': 'ダウンロード中…',
 
@@ -2276,7 +2281,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': '更新',
   'settings.endpointsRegister': '登録',
   'settings.endpointsSkill': 'ランブックスキル',
-  'settings.endpointsStart': '起動',
+  'settings.endpointsStart': 'サービスを起動',
   'settings.endpointsStartScript': '起動スクリプト',
   'settings.endpointsStartScriptPlaceholder':
     '冪等な bash — 環境変数に HOST_PORT、SERVICE_DIR、認証情報の値を受け取ります。例: docker inspect … && docker start … || docker run -d …',
@@ -3316,7 +3321,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': '1回だけ許可',
   'ws.annotationAdd': '注釈として追加',
   'ws.annotationImageCancel': 'キャンセル',
-  'ws.annotationImageConfirm': '確認',
+  'ws.annotationImageConfirm': '注釈を追加',
   'ws.annotationImageHint': 'ドラッグして画像の領域を選択',
   'ws.annotationImagePicker': '領域を選択',
   'ws.annotationImageRegionLabel': '画像の領域',

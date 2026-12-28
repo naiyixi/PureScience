@@ -796,7 +796,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Последняя очистка: {at} · проверено {scanned} · оставлено {kept} · удалено {removed} · сбоев {failed}',
   'settings.knowledge.page': 'Страница {page} / {pages}',
   'settings.knowledge.previous': 'Назад',
-  'settings.knowledge.next': 'Далее',
+  'settings.knowledge.next': 'Следующая страница',
   'settings.knowledge.sweep': 'Очистить неиспользуемые копии',
   'settings.knowledge.swept': 'Удалено неиспользуемых копий: {count}, освобождено байт: {bytes}.',
   'settings.knowledge.sweptPartial':
@@ -2155,7 +2155,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Модели по умолчанию для производных задач: деталей разговора, субагентов и рецензирования. Каждый сценарий наследует активную модель, если не указано иное.',
   'settings.functionModels': 'Модели для функций',
-  'settings.functionModelsHint': 'Узкие вызовы, которые приложение делает само, вне модели диалога.',
+  'settings.functionModelsHint':
+    'Узкие вызовы, которые приложение делает само, вне модели диалога.',
   'settings.functionModelDetect': 'Проверить',
   'settings.functionModelTrail': 'Недавние вызовы функций',
   'settings.functionModelTrailHint': 'Последние 10 вызовов, сначала новые.',
@@ -2192,7 +2193,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': 'конечная точка ответила без результата',
 
   'settings.functionModelSkillSelection': 'Подбор навыков',
-  'settings.functionModelSkillSelectionDetail': 'Выбирает из каталога навыки хода; только на мостовом (Codex) пути.',
+  'settings.functionModelSkillSelectionDetail':
+    'Выбирает из каталога навыки хода; только на мостовом (Codex) пути.',
   'settings.functionModelBuiltInPath': 'Встроенный путь (без модели)',
   'settings.functionModelUsing': 'Используется {model} от {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2206,8 +2208,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Локальные модели разбора',
   'settings.localParsingModelsHint':
     'Модели, работающие на этой машине для разбора документов и иллюстраций.',
-  'settings.localParsingModelsIntro': 'Загружается по запросу; сохраняется, только если SHA-256 совпадает с опубликованным.',
-  'settings.localParsingModelsNotParsingYet': 'Пока только загрузка и проверка — к разбору документов ещё не подключено.',
+  'settings.localParsingModelsIntro':
+    'Загружается по запросу; сохраняется, только если SHA-256 совпадает с опубликованным.',
+  'settings.localParsingModelsNotParsingYet':
+    'Пока только загрузка и проверка — к разбору документов ещё не подключено.',
   'settings.localParsingModelsLoading': 'Чтение манифеста, поставленного с этой сборкой…',
   'settings.localParsingModelsUnavailable': 'Локальные модели разбора недоступны в этом окне.',
   'settings.localParsingModelsLoadFailed': 'Не удалось прочитать локальные модели разбора.',
@@ -2219,8 +2223,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Манифест корректен и не содержит моделей, поэтому загружать здесь нечего.',
   'settings.localParsingModelsInstalled': 'Есть на этой машине',
   'settings.localParsingModelsMissing': 'Нет на этой машине',
-  'settings.localParsingModelsPublisherMd5Label': 'контрольная сумма издателя для перекрёстной проверки',
-  'settings.localParsingModelsConsent': 'Загрузка {size}; при несовпадении контрольной суммы ничего не сохраняется.',
+  'settings.localParsingModelsPublisherMd5Label':
+    'контрольная сумма издателя для перекрёстной проверки',
+  'settings.localParsingModelsConsent':
+    'Загрузка {size}; при несовпадении контрольной суммы ничего не сохраняется.',
   'settings.localParsingModelsDownload': 'Скачать и проверить',
   'settings.localParsingModelsDownloading': 'Загрузка…',
 
@@ -2277,7 +2283,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': 'Обновить',
   'settings.endpointsRegister': 'Зарегистрировать',
   'settings.endpointsSkill': 'Навык-инструкция',
-  'settings.endpointsStart': 'Запустить',
+  'settings.endpointsStart': 'Запустить сервис',
   'settings.endpointsStartScript': 'Скрипт запуска',
   'settings.endpointsStartScriptPlaceholder':
     'Идемпотентный bash — в env передаются HOST_PORT, SERVICE_DIR и значение учётных данных. Напр.: docker inspect … && docker start … || docker run -d …',
@@ -3315,7 +3321,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': 'Разрешить один раз',
   'ws.annotationAdd': 'Добавить как аннотацию',
   'ws.annotationImageCancel': 'Отмена',
-  'ws.annotationImageConfirm': 'Подтвердить',
+  'ws.annotationImageConfirm': 'Добавить аннотацию',
   'ws.annotationImageHint': 'Перетащите, чтобы выделить область',
   'ws.annotationImagePicker': 'Выделить область',
   'ws.annotationImageRegionLabel': 'Область изображения',

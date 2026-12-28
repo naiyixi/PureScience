@@ -785,7 +785,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '마지막 정리: {at} · 검사 {scanned} · 유지 {kept} · 삭제 {removed} · 실패 {failed}',
   'settings.knowledge.page': '페이지 {page} / {pages}',
   'settings.knowledge.previous': '이전',
-  'settings.knowledge.next': '다음',
+  'settings.knowledge.next': '다음 페이지',
   'settings.knowledge.sweep': '참조되지 않는 사본 정리',
   'settings.knowledge.swept':
     '참조되지 않는 사본 {count}개를 삭제하고 {bytes}바이트를 확보했습니다.',
@@ -2121,7 +2121,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     '대화 상세·서브에이전트·리뷰에 사용하는 기본 모델입니다. 여기서 지정하지 않으면 각 시나리오는 활성 모델을 따릅니다.',
   'settings.functionModels': '기능 모델',
-  'settings.functionModelsHint': '앱이 스스로 수행하는 좁은 용도의 호출입니다(대화 모델은 사용하지 않음).',
+  'settings.functionModelsHint':
+    '앱이 스스로 수행하는 좁은 용도의 호출입니다(대화 모델은 사용하지 않음).',
   'settings.functionModelDetect': '검사',
   'settings.functionModelTrail': '최근 기능 호출',
   'settings.functionModelTrailHint': '최근 10건, 최신순.',
@@ -2160,7 +2161,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': '엔드포인트가 내용 없는 응답을 보냈습니다',
 
   'settings.functionModelSkillSelection': '스킬 자동 선택',
-  'settings.functionModelSkillSelectionDetail': '턴이 시작되기 전에 카탈로그에서 불러올 스킬을 고릅니다. 브리지(Codex) 경로의 턴에서만 실행됩니다.',
+  'settings.functionModelSkillSelectionDetail':
+    '턴이 시작되기 전에 카탈로그에서 불러올 스킬을 고릅니다. 브리지(Codex) 경로의 턴에서만 실행됩니다.',
   'settings.functionModelBuiltInPath': '내장 경로(모델 미사용)',
   'settings.functionModelUsing': '{provider}의 {model}을(를) 사용합니다.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2175,8 +2177,10 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': '로컬 파싱 모델',
   'settings.localParsingModelsHint':
     '문서와 그림을 해석하기 위해 이 컴퓨터에서 실행되는 모델입니다.',
-  'settings.localParsingModelsIntro': '필요할 때만 내려받으며, SHA-256이 공개 값과 일치할 때만 보관합니다.',
-  'settings.localParsingModelsNotParsingYet': '현재는 내려받기와 검증만 하며, 문서 파싱에는 아직 연결되지 않았습니다.',
+  'settings.localParsingModelsIntro':
+    '필요할 때만 내려받으며, SHA-256이 공개 값과 일치할 때만 보관합니다.',
+  'settings.localParsingModelsNotParsingYet':
+    '현재는 내려받기와 검증만 하며, 문서 파싱에는 아직 연결되지 않았습니다.',
   'settings.localParsingModelsLoading': '이 빌드에 포함된 매니페스트를 읽는 중…',
   'settings.localParsingModelsUnavailable': '이 창에서는 로컬 파싱 모델을 사용할 수 없습니다.',
   'settings.localParsingModelsLoadFailed': '로컬 파싱 모델을 읽지 못했습니다.',
@@ -2189,7 +2193,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsInstalled': '이 컴퓨터에 있음',
   'settings.localParsingModelsMissing': '이 컴퓨터에 없음',
   'settings.localParsingModelsPublisherMd5Label': '게시자가 공개한 체크섬(교차 확인용)',
-  'settings.localParsingModelsConsent': '{size}를 내려받습니다. 체크섬이 맞지 않으면 남기지 않습니다.',
+  'settings.localParsingModelsConsent':
+    '{size}를 내려받습니다. 체크섬이 맞지 않으면 남기지 않습니다.',
   'settings.localParsingModelsDownload': '내려받아 검증',
   'settings.localParsingModelsDownloading': '내려받는 중…',
 
@@ -2244,7 +2249,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': '새로 고침',
   'settings.endpointsRegister': '등록',
   'settings.endpointsSkill': '런북 스킬',
-  'settings.endpointsStart': '시작',
+  'settings.endpointsStart': '서비스 시작',
   'settings.endpointsStartScript': '시작 스크립트',
   'settings.endpointsStartScriptPlaceholder':
     '멱등성 bash — HOST_PORT, SERVICE_DIR 및 자격 증명 값을 환경 변수로 받습니다. 예: docker inspect … && docker start … || docker run -d …',
@@ -3253,7 +3258,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': '한 번만 허용',
   'ws.annotationAdd': '주석으로 추가',
   'ws.annotationImageCancel': '취소',
-  'ws.annotationImageConfirm': '확인',
+  'ws.annotationImageConfirm': '주석 추가',
   'ws.annotationImageHint': '드래그하여 영역 선택',
   'ws.annotationImagePicker': '영역 선택',
   'ws.annotationImageRegionLabel': '이미지 영역',

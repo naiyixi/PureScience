@@ -2027,7 +2027,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.functionModelDetectReasonInvalidResponse': '端點回傳了沒有內容的回應',
 
   'settings.functionModelSkillSelection': '能力自動選擇',
-  'settings.functionModelSkillSelectionDetail': '每輪開始前從技能目錄預選本輪要載入的技能；只在橋接（Codex）回合路徑上執行。',
+  'settings.functionModelSkillSelectionDetail':
+    '每輪開始前從技能目錄預選本輪要載入的技能；只在橋接（Codex）回合路徑上執行。',
   'settings.functionModelBuiltInPath': '內建路徑（不呼叫模型）',
   'settings.functionModelUsing': '使用 {model}（來自 {provider}）。',
   'settings.functionModelsFallbackSkillSelection':
@@ -2107,7 +2108,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': '重新整理',
   'settings.endpointsRegister': '註冊',
   'settings.endpointsSkill': '操作手冊技能',
-  'settings.endpointsStart': '啟動',
+  'settings.endpointsStart': '啟動服務',
   'settings.endpointsStartScript': '啟動指令碼',
   'settings.endpointsStartScriptPlaceholder':
     '具冪等性的 bash——可從環境變數取得 HOST_PORT、SERVICE_DIR 與憑證值。例如 docker inspect … && docker start … || docker run -d …',
@@ -3056,7 +3057,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': '僅允許一次',
   'ws.annotationAdd': '新增為註解',
   'ws.annotationImageCancel': '取消',
-  'ws.annotationImageConfirm': '確認',
+  'ws.annotationImageConfirm': '新增標註',
   'ws.annotationImageHint': '拖曳以框選區域',
   'ws.annotationImagePicker': '框選區域',
   'ws.annotationImageRegionLabel': '影像區域',

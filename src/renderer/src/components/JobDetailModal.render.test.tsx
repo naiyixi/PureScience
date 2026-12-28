@@ -223,6 +223,8 @@ describe('JobDetailModal — detail view', () => {
 
     const browser = container.querySelector('[data-testid="file-browser-modal"]')
     expect(browser).toBeTruthy()
+    // One modal at a time: the job detail dialog is not rendered while the workdir picker is open.
+    expect(container.querySelector('[data-testid="job-detail-modal"]')).toBeNull()
     expect(browser?.getAttribute('data-provider')).toBe('ssh:biowulf')
   })
 })

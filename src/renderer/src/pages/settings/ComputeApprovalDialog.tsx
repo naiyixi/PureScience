@@ -73,146 +73,166 @@ export function ComputeApprovalDialog(): React.JSX.Element | null {
     : undefined
 
   return (
-    <Dialog.Root open={Boolean(request)}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cn(dialogOverlayClassName, 'z-[60]')} />
-        <Dialog.Content
-          onOpenAutoFocus={focusRestore.onOpenAutoFocus}
-          onCloseAutoFocus={focusRestore.onCloseAutoFocus}
-          onInteractOutside={(event) => event.preventDefault()}
-          onEscapeKeyDown={(event) => event.preventDefault()}
-          className={dialogPanelClassName(
-            'z-[60] w-[min(480px,calc(100vw-2rem))] overscroll-contain'
-          )}
-        >
-          <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" aria-hidden="true" />
-            <div className="min-w-0">
-              <Dialog.Title className={dialogTitleClassName}>
-                {t('settings.allowRemoteCommand')}
-              </Dialog.Title>
-              <Dialog.Description
-                className={cn(dialogDescriptionClassName, 'text-xs [text-wrap:pretty]')}
-              >
-                {t('settings.remoteCommandsNotSandboxed')}
-              </Dialog.Description>
-            </div>
-          </div>
-
-          <div className="mt-3 space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-            <div className="flex gap-2">
-              <span className="w-16 shrink-0 text-muted-foreground">
-                {t('settings.approvalHost')}
-              </span>
-              <span className="min-w-0 truncate font-medium text-foreground">
-                {dialogRequest.provider_name}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <span className="w-16 shrink-0 text-muted-foreground">{t('settings.intent')}</span>
-              <span className="min-w-0 break-words text-foreground">{dialogRequest.intent}</span>
-            </div>
-            <div className="flex gap-2">
-              <span className="w-16 shrink-0 text-muted-foreground">{t('settings.command')}</span>
-              <div className="min-w-0 flex-1">
-                <span className="break-all font-mono text-muted-foreground">
-                  {showFull ? dialogRequest.command_full : dialogRequest.command_preview}
-                </span>
-                {isLongCommand && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedRequestId((id) =>
-                        id === dialogRequest.id ? null : dialogRequest.id
-                      )
-                    }
-                    className="mt-1 flex items-center gap-0.5 text-xs text-primary hover:underline"
-                    aria-expanded={showFull}
-                  >
-                    {showFull ? (
-                      <>
-                        <ChevronUp className="size-3" aria-hidden="true" /> {t('ui.showless')}
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="size-3" aria-hidden="true" />{' '}
-                        {t('ui.showfullcommand')}
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-            {dialogRequest.inputs_summary && (
-              <div className="flex gap-2">
-                <span className="w-16 shrink-0 text-muted-foreground">{t('settings.inputs')}</span>
-                <span className="min-w-0 break-words text-foreground">
-                  {dialogRequest.inputs_summary}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {protectionLabelKey && (
-            <div
-              data-slot="compute-approval-protection"
-              className={cn(
-                'mt-3 space-y-1.5 rounded-lg border p-3 text-xs',
-                isUnprotected ? 'border-destructive/40 bg-destructive/10' : 'border-border bg-card'
+    <>
+      {/* One modal at a time: the broad-scope confirmation replaces this card instead of opening on top
+          of it (no dialog-inside-dialog). Cancelling brings the card back; confirming answers the request. */}
+      {pendingBroadScope ? null : (
+        <Dialog.Root open={Boolean(request)}>
+          <Dialog.Portal>
+            <Dialog.Overlay className={cn(dialogOverlayClassName, 'z-[60]')} />
+            <Dialog.Content
+              onOpenAutoFocus={focusRestore.onOpenAutoFocus}
+              onCloseAutoFocus={focusRestore.onCloseAutoFocus}
+              onInteractOutside={(event) => event.preventDefault()}
+              onEscapeKeyDown={(event) => event.preventDefault()}
+              className={dialogPanelClassName(
+                'z-[60] w-[min(480px,calc(100vw-2rem))] overscroll-contain'
               )}
             >
-              <div className="flex gap-2">
-                <span className="w-16 shrink-0 text-muted-foreground">
-                  {t('protection.runEvidenceLabel')}
-                </span>
-                <span
-                  data-slot="compute-approval-protection-level"
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-500" aria-hidden="true" />
+                <div className="min-w-0">
+                  <Dialog.Title className={dialogTitleClassName}>
+                    {t('settings.allowRemoteCommand')}
+                  </Dialog.Title>
+                  <Dialog.Description
+                    className={cn(dialogDescriptionClassName, 'text-xs [text-wrap:pretty]')}
+                  >
+                    {t('settings.remoteCommandsNotSandboxed')}
+                  </Dialog.Description>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                <div className="flex gap-2">
+                  <span className="w-16 shrink-0 text-muted-foreground">
+                    {t('settings.approvalHost')}
+                  </span>
+                  <span className="min-w-0 truncate font-medium text-foreground">
+                    {dialogRequest.provider_name}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="w-16 shrink-0 text-muted-foreground">
+                    {t('settings.intent')}
+                  </span>
+                  <span className="min-w-0 break-words text-foreground">
+                    {dialogRequest.intent}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="w-16 shrink-0 text-muted-foreground">
+                    {t('settings.command')}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="break-all font-mono text-muted-foreground">
+                      {showFull ? dialogRequest.command_full : dialogRequest.command_preview}
+                    </span>
+                    {isLongCommand && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedRequestId((id) =>
+                            id === dialogRequest.id ? null : dialogRequest.id
+                          )
+                        }
+                        className="mt-1 flex items-center gap-0.5 text-xs text-primary hover:underline"
+                        aria-expanded={showFull}
+                      >
+                        {showFull ? (
+                          <>
+                            <ChevronUp className="size-3" aria-hidden="true" /> {t('ui.showless')}
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="size-3" aria-hidden="true" />{' '}
+                            {t('ui.showfullcommand')}
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {dialogRequest.inputs_summary && (
+                  <div className="flex gap-2">
+                    <span className="w-16 shrink-0 text-muted-foreground">
+                      {t('settings.inputs')}
+                    </span>
+                    <span className="min-w-0 break-words text-foreground">
+                      {dialogRequest.inputs_summary}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {protectionLabelKey && (
+                <div
+                  data-slot="compute-approval-protection"
                   className={cn(
-                    'min-w-0 font-medium',
-                    isUnprotected ? 'text-destructive' : 'text-foreground'
+                    'mt-3 space-y-1.5 rounded-lg border p-3 text-xs',
+                    isUnprotected
+                      ? 'border-destructive/40 bg-destructive/10'
+                      : 'border-border bg-card'
                   )}
                 >
-                  {t(protectionLabelKey)}
-                </span>
-              </div>
-              {isUnprotected && (
-                <>
-                  <p className="text-muted-foreground">{t('protection.approvalUnprotectedBody')}</p>
-                  <p className="text-muted-foreground">{t('protection.approvalPolicyPointer')}</p>
-                </>
+                  <div className="flex gap-2">
+                    <span className="w-16 shrink-0 text-muted-foreground">
+                      {t('protection.runEvidenceLabel')}
+                    </span>
+                    <span
+                      data-slot="compute-approval-protection-level"
+                      className={cn(
+                        'min-w-0 font-medium',
+                        isUnprotected ? 'text-destructive' : 'text-foreground'
+                      )}
+                    >
+                      {t(protectionLabelKey)}
+                    </span>
+                  </div>
+                  {isUnprotected && (
+                    <>
+                      <p className="text-muted-foreground">
+                        {t('protection.approvalUnprotectedBody')}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {t('protection.approvalPolicyPointer')}
+                      </p>
+                    </>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          <div className={cn(dialogFooterClassName, 'mt-4 flex-wrap')}>
-            <Button type="button" variant="destructive" onClick={deny}>
-              {t('common.deny')}
-            </Button>
-            <Button type="button" variant="outline" onClick={approveOnce}>
-              {t('ws.once')}
-            </Button>
-            {/* Remembered scopes are hidden for an unprotected run (see the note above the label):
+              <div className={cn(dialogFooterClassName, 'mt-4 flex-wrap')}>
+                <Button type="button" variant="destructive" onClick={deny}>
+                  {t('common.deny')}
+                </Button>
+                <Button type="button" variant="outline" onClick={approveOnce}>
+                  {t('ws.once')}
+                </Button>
+                {/* Remembered scopes are hidden for an unprotected run (see the note above the label):
                 only an explicit opt-in in settings makes such a grant effective. */}
-            {!isUnprotected && (
-              <>
-                <Button type="button" variant="outline" onClick={approveSession}>
-                  {t('settings.thisSessionScope')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setPendingBroadScope('project')}
-                >
-                  {t('settings.thisProjectScope')}
-                </Button>
-                <Button type="button" onClick={() => setPendingBroadScope('global')}>
-                  {t('settings.alwaysScope')}
-                </Button>
-              </>
-            )}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
+                {!isUnprotected && (
+                  <>
+                    <Button type="button" variant="outline" onClick={approveSession}>
+                      {t('settings.thisSessionScope')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setPendingBroadScope('project')}
+                    >
+                      {t('settings.thisProjectScope')}
+                    </Button>
+                    <Button type="button" onClick={() => setPendingBroadScope('global')}>
+                      {t('settings.alwaysScope')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
       <PermissionScopeConfirmationDialog
         confirmation={
           pendingBroadScope
@@ -226,6 +246,6 @@ export function ComputeApprovalDialog(): React.JSX.Element | null {
         onCancel={() => setPendingBroadScope(undefined)}
         onConfirm={confirmBroadScope}
       />
-    </Dialog.Root>
+    </>
   )
 }

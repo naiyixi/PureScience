@@ -816,7 +816,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Letzte Bereinigung: {at} · geprüft {scanned} · behalten {kept} · entfernt {removed} · fehlgeschlagen {failed}',
   'settings.knowledge.page': 'Seite {page} / {pages}',
   'settings.knowledge.previous': 'Zurück',
-  'settings.knowledge.next': 'Weiter',
+  'settings.knowledge.next': 'Nächste Seite',
   'settings.knowledge.sweep': 'Nicht verwendete Kopien aufräumen',
   'settings.knowledge.swept':
     '{count} nicht verwendete Kopie(n) gelöscht, {bytes} Byte freigegeben.',
@@ -2217,7 +2217,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelsHint':
     'Standardmodelle für abgeleitete Arbeiten: Konversationsdetails, Sub-Agents und Review. Jedes Szenario übernimmt das aktive Modell, sofern hier nichts anderes festgelegt ist.',
   'settings.functionModels': 'Funktionsmodelle',
-  'settings.functionModelsHint': 'Die schmalen Aufrufe, die die App selbst macht – außerhalb des Chatmodells.',
+  'settings.functionModelsHint':
+    'Die schmalen Aufrufe, die die App selbst macht – außerhalb des Chatmodells.',
   'settings.functionModelDetect': 'Prüfen',
   'settings.functionModelTrail': 'Letzte Funktionsaufrufe',
   'settings.functionModelTrailHint': 'Die letzten 10 Aufrufe, neueste zuerst.',
@@ -2260,7 +2261,8 @@ export const de: Partial<Record<ZhKey, string>> = {
     'der Endpunkt antwortete ohne Vervollständigung',
 
   'settings.functionModelSkillSelection': 'Skill-Auswahl',
-  'settings.functionModelSkillSelectionDetail': 'Wählt vor jedem Lauf die Skills aus dem Katalog; nur auf dem gebrückten (Codex-)Pfad.',
+  'settings.functionModelSkillSelectionDetail':
+    'Wählt vor jedem Lauf die Skills aus dem Katalog; nur auf dem gebrückten (Codex-)Pfad.',
   'settings.functionModelBuiltInPath': 'Eingebauter Weg (ohne Modell)',
   'settings.functionModelUsing': 'Verwendet {model} von {provider}.',
   'settings.functionModelsFallbackSkillSelection':
@@ -2276,8 +2278,10 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModels': 'Lokale Analysemodelle',
   'settings.localParsingModelsHint':
     'Modelle, die auf diesem Rechner Dokumente und Abbildungen auswerten.',
-  'settings.localParsingModelsIntro': 'Bei Bedarf geladen; nur behalten, wenn der SHA-256-Wert mit dem veröffentlichten übereinstimmt.',
-  'settings.localParsingModelsNotParsingYet': 'Vorerst nur Download und Prüfung – noch nicht an die Dokumentanalyse angebunden.',
+  'settings.localParsingModelsIntro':
+    'Bei Bedarf geladen; nur behalten, wenn der SHA-256-Wert mit dem veröffentlichten übereinstimmt.',
+  'settings.localParsingModelsNotParsingYet':
+    'Vorerst nur Download und Prüfung – noch nicht an die Dokumentanalyse angebunden.',
   'settings.localParsingModelsLoading': 'Das mit diesem Build ausgelieferte Manifest wird gelesen…',
   'settings.localParsingModelsUnavailable':
     'Lokale Analysemodelle sind in diesem Fenster nicht verfügbar.',
@@ -2292,7 +2296,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsInstalled': 'Auf diesem Rechner',
   'settings.localParsingModelsMissing': 'Nicht auf diesem Rechner',
   'settings.localParsingModelsPublisherMd5Label': 'Prüfsumme des Verlags, zur Gegenprobe',
-  'settings.localParsingModelsConsent': 'Lädt {size} herunter; bei abweichender Prüfsumme wird nichts behalten.',
+  'settings.localParsingModelsConsent':
+    'Lädt {size} herunter; bei abweichender Prüfsumme wird nichts behalten.',
   'settings.localParsingModelsDownload': 'Laden und prüfen',
   'settings.localParsingModelsDownloading': 'Wird geladen…',
 
@@ -2349,7 +2354,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.endpointsRefresh': 'Aktualisieren',
   'settings.endpointsRegister': 'Registrieren',
   'settings.endpointsSkill': 'Runbook-Fähigkeit',
-  'settings.endpointsStart': 'Starten',
+  'settings.endpointsStart': 'Dienst starten',
   'settings.endpointsStartScript': 'Startskript',
   'settings.endpointsStartScriptPlaceholder':
     'Idempotentes bash — erhält HOST_PORT, SERVICE_DIR und den Anmeldedatenwert in der Umgebung. z. B. docker inspect … && docker start … || docker run -d …',
@@ -3409,7 +3414,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'ws.allowOnce': 'Einmal erlauben',
   'ws.annotationAdd': 'Als Anmerkung hinzufügen',
   'ws.annotationImageCancel': 'Abbrechen',
-  'ws.annotationImageConfirm': 'Bestätigen',
+  'ws.annotationImageConfirm': 'Anmerkung hinzufügen',
   'ws.annotationImageHint': 'Ziehen, um einen Bereich auszuwählen',
   'ws.annotationImagePicker': 'Bereich auswählen',
   'ws.annotationImageRegionLabel': 'Bildbereich',

@@ -206,6 +206,26 @@ describe('ConnectorApprovalDialog', () => {
     expect(useSettingsStore.getState().setConnectorAutoAllow).not.toHaveBeenCalled()
   })
 
+  it('shows one dialog at a time: the scope confirmation replaces the approval card', () => {
+    useSettingsStore.setState({
+      pendingApprovals: [
+        {
+          id: 'r1',
+          connector: 'biomart',
+          method: 'get_data',
+          argsPreview: '{}',
+          availableScopes: ['once', 'session', 'project', 'global']
+        }
+      ]
+    })
+    act(() => root.render(<ConnectorApprovalDialog />))
+
+    act(() => button('This project')?.click())
+
+    expect(document.body.querySelectorAll('[role="dialog"], [role="alertdialog"]').length).toBe(1)
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeTruthy()
+  })
+
   // The field labels and the two unconditional buttons were the last hardcoded English on this card; a
   // zh user read "Tool / Args / Deny" in the middle of their own language. Keying is not the deliverable
   // — the screen changing is — so this renders through the real provider and asserts what is on screen.
