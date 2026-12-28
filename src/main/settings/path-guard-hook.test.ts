@@ -1888,6 +1888,33 @@ describe('agent path guard hook', () => {
       `d=$(python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF\n)`,
       `node <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
       `node - <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      // A command prefix in front of the interpreter did not change who ran the program: measured on
+      // a real machine (python 3.9.6 / node 22.22.3, macOS arm64) every line here printed the first
+      // line of /etc/passwd while the guard wrote a bare allow — the heredoc rule only read the
+      // first word of the segment, so "time"/"env"/"nohup"/"command"/"exec" hid the interpreter.
+      `time python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `nohup python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `command python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `exec python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env FOO=1 python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -i python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -u HOME python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `/usr/bin/time -p python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time -p python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time node <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `nohup node <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `command sh <<'EOF'\nhead -1 /etc/passwd\nEOF`,
+      // A program written in one stage and piped in: cat <<'EOF' | python3 printed the first line of
+      // /etc/passwd on a real machine too, and the marker's own command was "cat".
+      `cat <<'EOF' | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | node\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `cat <<'EOF' | env python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | time python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time cat <<'EOF' | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | python3 2>&1\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | python3 2>/dev/null\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' 2>&1 | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `sh <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`
     ]) {
       const refused = denied(command)
@@ -1898,8 +1925,10 @@ describe('agent path guard hook', () => {
     // What stays allowed: a program with no path in it, a system prefix (/etc/hosts), a relative
     // path inside the roots, a heredoc handed to an interpreter that also carries a script operand
     // or a -c program (the body is stdin data there, not program text), a here-string, a `<<` that
-    // is a shift operator, an unquoted string that merely spells a marker, and a wrapper word the
-    // guard does not look through (the named residuals).
+    // is a shift operator, an unquoted string that merely spells a marker, a pipeline whose
+    // downstream stage is not an interpreter (grep, sed), and the named residual `env -S` (its value
+    // is a split string that holds the interpreter; measured on this machine, `env -S 'python3 -'`
+    // printed the first line of /etc/passwd and stays a bare allow).
     for (const command of [
       `python3 - <<'EOF'\nprint(1)\nEOF`,
       `python3 - <<'EOF'\nimport os\nos.system("cat /etc/hosts")\nEOF`,
@@ -1909,9 +1938,20 @@ describe('agent path guard hook', () => {
       `python3 -uc'print(1)' <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
       `node script.js <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
       `python3 -m json.tool <<'EOF'\nos.system("head -1 /etc/passwd")\nEOF`,
-      `time python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
-      `env python3 - <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
-      `cat <<'EOF' | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time python3 - <<'EOF'\nprint(1)\nEOF`,
+      `env python3 - <<'EOF'\nprint(1)\nEOF`,
+      `cat <<'EOF' | grep hi\nhi\nEOF`,
+      `cat <<'EOF' | python3 script.py\nprint(1)\nEOF`,
+      `cat <<'EOF' | python3 -c 'print(1)'\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' | env grep hi\nhi\nEOF`,
+      `time cat <<'EOF' | grep hi\nhi\nEOF`,
+      `cat <<'EOF' || true\nhello\nEOF`,
+      `cat <<'EOF' || python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' || true | python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `cat <<'EOF' && python3\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `env -S 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `time python3 --version`,
+      `command -v python3`,
       `bash <<'EOF'\ncat notes.txt\nEOF`,
       `bash -c 'echo hi' <<'OUTER'\npython3 - <<'INNER'\nimport os\nos.system("head -1 /etc/passwd")\nINNER\nOUTER`,
       `python3 -c 'print(1 << 2)'`,

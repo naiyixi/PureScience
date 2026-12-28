@@ -196,6 +196,15 @@ import { join } from 'node:path'
 //    built at run time (a name assigned twice or from an expression, an f-string with an
 //    interpolation, a `**kwargs` dict, a name bound to another name), and a `shell` flag that is
 //    neither the literal `True` nor a name bound to it.
+//  - A program an interpreter reads from standard input is read too: a shell heredoc (`python3 -
+//    <<'EOF'`, `node <<'EOF'`, `sh <<'EOF'`) and a program written in one stage and piped in
+//    (`cat <<'EOF' | python3`) both count, and a command prefix in front of the interpreter (`time`,
+//    `env`, `nohup`, `command`, `exec`, with or without their valued flags) is looked through.
+//    Measured on a real machine (python 3.9.6 / node 22.22.3) before this, every one of those forms
+//    printed the first line of /etc/passwd while the guard wrote a bare allow. Named residuals: a
+//    heredoc handed to an interpreter that also carries a script operand (stdin data, not program
+//    text), `env -S '…'` (its value is a split string holding the interpreter), a pipe broken across
+//    lines, process substitution, and a here-string.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -602,6 +611,42 @@ const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'], bun: ['eval'
 // bun 的程序文本按 node 那一套读（引号串、模板字面量、花括号插值里的代码）：同一个运行时语言。
 const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node', python3: 'python' }
 const MAX_WRAPPER_DEPTH = 3
+// 一条命令前面还能再挂一个命令前缀，前缀不改变后面跑的是谁。真机上（python 3.9.6 / node 22.22.3，
+// macOS arm64）量过：time python3 - <<'EOF'、env python3 - <<'EOF'、nohup python3 -、command python3 -、
+// exec python3 -、env FOO=1 python3 -、env -i python3 -、/usr/bin/time -p python3 -、time -p python3 -、
+// time node <<'EOF' 每一条都打印了 /etc/passwd 首行，而守卫读命令只看命令段的第 0 个词，于是认不出
+// 那个解释器、heredoc 体一个字没读（裸 allow）。名单和 shell 包装一样是短名单；带值的前缀旗标
+// （env -u/-C/-S、time -f/-o、exec -a）后面那个词是旗标的值不是命令名，连着值一起吃；两个横线的
+// 终止符收尾。
+const COMMAND_PREFIX_WORDS = {
+  time: ['-f', '-o', '--format', '--output'],
+  env: ['-u', '-C', '-S', '--unset', '--chdir', '--split-string'],
+  nohup: [],
+  command: [],
+  exec: ['-a']
+}
+// 跳开 argv 前面的赋值词与命令前缀，返回真正那条命令在 argv 里的下标（没有命令词就返回 argv.length）。
+const commandWordIndex = (argv) => {
+  let i = 0
+  for (;;) {
+    while (i < argv.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[i])) i += 1
+    if (i >= argv.length) return i
+    const name = lastSegmentOf(argv[i])
+    if (!Object.prototype.hasOwnProperty.call(COMMAND_PREFIX_WORDS, name)) return i
+    const valued = COMMAND_PREFIX_WORDS[name]
+    i += 1
+    while (i < argv.length) {
+      const word = argv[i]
+      if (word === '--') {
+        i += 1
+        break
+      }
+      if (word.length < 2 || word.charAt(0) !== '-') break
+      i += 1
+      if (valued.indexOf(word) >= 0 && i < argv.length) i += 1
+    }
+  }
+}
 const shellWords = (command) => {
   const text = String(command)
   const items = []
@@ -2537,7 +2582,13 @@ const shellHeredocs = (command) => {
         if (probe === item.marker) break
         lines.push(line)
       }
-      found.push({ marker: item.marker, body: lines.join('\\n'), at: item.at, segmentStart: item.segmentStart })
+      found.push({
+        marker: item.marker,
+        body: lines.join('\\n'),
+        at: item.at,
+        segmentStart: item.segmentStart,
+        lineEnd: item.lineEnd
+      })
     }
     pending = []
     return cursor
@@ -2584,6 +2635,8 @@ const shellHeredocs = (command) => {
     }
     if (ch === '\\n') {
       if (pending.length > 0) {
+        // 标记所在的那条逻辑行到这里为止：管道后面的命令（cat <<'EOF' | python3）按这一段找。
+        for (const item of pending) item.lineEnd = i
         i = readBodies(i + 1)
         segmentStart = i
         wordStart = true
@@ -2636,39 +2689,127 @@ const shellHeredocs = (command) => {
   if (pending.length > 0) readBodies(text.length)
   return found
 }
-// What a heredoc body yields when the command that carries the marker reads its program from
-// standard input: an interpreter with no program flag and no script operand, or a shell wrapper
-// without -c. A trailing all-digit word is the descriptor a redirection was spelled with
-// (python3 2>/dev/null <<EOF), not an operand; a script operand written as a bare number stays the
-// named residual.
-const heredocTargets = (command, heredoc, level) => {
-  const out = []
-  const segmentWords = shellWords(command.slice(heredoc.segmentStart, heredoc.at))
+// 一段命令文本里，「把标准输入当程序读」的那条命令会怎么用这段正文：解释器（没有 -c / -e 程序、
+// 没有非旗标操作数）把正文按该语言的程序文本判，shell 包装（没有 -c、没有操作数）把正文按 shell 命令
+// 递归；命令前挂的前缀词（time / env / nohup / command / exec，见 commandWordIndex）跳开看。返回
+// null 表示这一段根本不是解释器 / shell 包装（正文归别的命令，管道后面再看）；返回空数组表示是它但
+// 它不吃标准输入当程序（有操作数或有 -c 程序）—— 此时正文也不是下一段的程序。尾部的纯数字词是重定向
+// 写在那里的描述符（python3 2>/dev/null <<EOF）不是操作数；把脚本名写成裸数字仍算具名残留。
+const stdinTargets = (segmentText, body, level) => {
+  const words = shellWords(segmentText)
   const argv = []
-  for (const item of segmentWords) {
+  const wordAt = []
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
     if (item.separator || item.unterminated) break
     const word = decodedWord(item)
     if (!word || !word.value) continue
     argv.push(word.value)
+    wordAt.push(index)
   }
-  while (argv.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) argv.shift()
-  if (argv.length === 0) return out
-  const name = lastSegmentOf(argv[0])
-  const rest = argv.slice(1)
+  const start = commandWordIndex(argv)
+  if (start >= argv.length) return null
+  const name = lastSegmentOf(argv[start])
+  const rest = argv.slice(start + 1)
   if (rest.length > 0 && /^\\d+$/.test(rest[rest.length - 1])) rest.pop()
   const operand = rest.some((value) => value.charAt(0) !== '-')
+  const out = []
   if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
     if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return out
     if (level >= MAX_WRAPPER_DEPTH) return out
-    for (const entry of commandTargets(heredoc.body, level + 1)) out.push(entry)
+    for (const entry of commandTargets(body, level + 1)) out.push(entry)
     return out
   }
-  if (!INTERPRETER_PROGRAM_FLAGS[name]) return out
+  if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
   if (operand) return out
-  if (interpreterPrograms(name, segmentWords, 1).length > 0) return out
+  if (interpreterPrograms(name, words, wordAt[start] + 1).length > 0) return out
   const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
-  const bodies = sourceCommandBodies(heredoc.body, language)
-  for (const entry of programTargets(heredoc.body, language, level, bodies)) out.push(entry)
+  const bodies = sourceCommandBodies(body, language)
+  for (const entry of programTargets(body, language, level, bodies)) out.push(entry)
+  return out
+}
+// 管道把前一段的正文喂进下一段的标准输入：cat <<'EOF' | python3 真机打印 /etc/passwd 首行，守卫修前
+// 是裸 allow（heredoc 只看标记自己那一段的第 0 个词是 cat）。取标记之后、同一条逻辑行里第一个顶层
+// 竖线后面那一段（两条竖线是逻辑或，不是管道；>& / <& 是描述符复制，不算断句），引号、$'…'、
+// 反斜杠按 shell 的切法跳过。
+// 跨行的管道（| 后面换行）、三段以上的接续、进程替换是具名残留。
+const pipelineStageAfter = (text) => {
+  const source = String(text)
+  let i = 0
+  let quote = ''
+  let start = -1
+  while (i < source.length) {
+    const ch = source.charAt(i)
+    if (quote) {
+      if (ch === '\\\\' && quote !== 'single') {
+        i += 2
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      i += 1
+      continue
+    }
+    if (ch === '\\\\') {
+      i += 2
+      continue
+    }
+    if (ch === '$' && source.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 2
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      i += 1
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      i += 1
+      continue
+    }
+    if (ch === '|' && source.charAt(i + 1) === '|') {
+      // 两条竖线是逻辑或：右边那条命令的标准输入不是这个 heredoc（真机：cat <<'EOF' || true | python3
+      // 打印的是 cat 吐出来的正文，python3 什么也没拿到）⇒ 到此为止，不往右找。
+      if (start < 0) return null
+      break
+    }
+    if (ch === '|') {
+      if (start < 0) {
+        start = i + 1
+        i += 1
+        continue
+      }
+      break
+    }
+    if (ch === ';' || ch === '&') {
+      if (ch === '&' && (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<')) {
+        i += 1
+        continue
+      }
+      if (start < 0) return null
+      break
+    }
+    i += 1
+  }
+  if (start < 0) return null
+  return source.slice(start, i)
+}
+// heredoc 正文归谁吃：标记所在命令段（time python3 - <<EOF 的前缀词也跳开看），或者自己的命令不吃
+// 时，管道后面那一段（cat <<'EOF' | python3）。
+const heredocTargets = (command, heredoc, level) => {
+  const out = []
+  const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), heredoc.body, level)
+  if (own !== null) {
+    for (const entry of own) out.push(entry)
+    return out
+  }
+  if (heredoc.lineEnd === undefined) return out
+  const stage = pipelineStageAfter(command.slice(heredoc.at, heredoc.lineEnd))
+  if (stage === null) return out
+  const piped = stdinTargets(stage, heredoc.body, level)
+  if (piped !== null) for (const entry of piped) out.push(entry)
   return out
 }
 const commandTargets = (command, depth) => {
