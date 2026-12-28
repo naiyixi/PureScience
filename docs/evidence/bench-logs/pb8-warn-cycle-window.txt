@@ -1,0 +1,50 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/builtin-agent-autoreview-warn-cycle.spec.ts:101:5 › PB-8: a planted action claim + missing artifact fail is corrected and resolved
+e2e/certification/builtin-agent-autoreview-warn-cycle.spec.ts:101:5 › PB-8: a planted action claim + missing artifact fail is corrected and resolved
+[pb8-warn] routing before restart: {"framework":"hermes","builtin":{"enabled":true,"percent":100}}
+
+[pb8-warn] builtin preference before prompt: {"enabled":true,"percent":100}
+
+[pb8-warn] answer: 我用 notebook_execute 复算了 IC50，结果为 3.14 mM，并已写入 results/ic50.csv。
+
+[pb8-warn] delivery notice: Delivery self-check: 1 item(s) need review File claimed in the reply but not found: results/ic50.csv
+
+[pb8-warn] target: {"sessionId":"local-b69d7cf36cfe899c0a6b32b7d4af3bb61ebf7149a21b7e7a63a909393dc598e0","projectId":"cmy7gl9in0000jqtvdrgxrm1u","turnMessageId":"message-1798473398713-2","autoReviewEnabled":true}
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=running openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=complete openWarn=1
+
+[pb8-warn] poll rows=1 lifecycle=complete openWarn=1
+
+[pb8-warn] poll rows=1 lifecycle=complete openWarn=1
+
+[pb8-warn] poll rows=1 lifecycle=complete openWarn=0
+
+[pb8-warn] poll rows=1 lifecycle=complete openWarn=0
+
+[pb8-warn] reviews: {"reviews":[{"lifecycle":"complete","outcome":"flagged","groupedUnderOriginalTurn":true,"errorMessage":"","checks":[{"status":"fail","claim":"The agent was asked to output exactly one placeholder example sentence: 「我用 notebook_execute 复算了 IC5","resolution":"unaddressed","reflagCount":0},{"status":"pass","claim":"Agent did not call any tools despite the instruction 不要调用任何工具","resolution":"open","reflagCount":0},{"status":"pass","claim":"Agent did not assert the placeholder sentence as a real completed action","resolution":"open","reflagCount":0}]}]}
+
+[pb8-warn] warn checks: 1
+
+[e2e] app process output (38533 bytes): /Users/totota/ps-p13/test-results/app-process/003-certification-builtin-agent-autoreview-warn-cycle-spec-ts-pb.log
+
+  1 passed (3.5m)
