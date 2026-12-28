@@ -91,6 +91,7 @@ class AcpRuntimeSnapshotOwner {
       contextUsage: event.contextUsage,
       terminalContextWindow: event.terminalContextWindow,
       handoffFailure: event.handoffFailure,
+      deliveryFindings: event.deliveryFindings,
       sessionId: event.sessionId,
       messageId: event.messageId,
       role: event.role,

@@ -85,6 +85,8 @@ import { SessionInterruptedBanner } from './SessionInterruptedBanner'
 import { ExtensionPreservingFileName } from './ExtensionPreservingFileName'
 import { TrimmedHistoryNotice } from './TrimmedHistoryNotice'
 import { ContextCompactedNotice } from './ContextCompactedNotice'
+import { DeliverySelfCheckNotice } from './DeliverySelfCheckNotice'
+import { useDeliverySelfCheckStore } from '../../stores/delivery-self-check-store'
 import { WorkspaceMessageScroller } from './WorkspaceMessageScroller'
 import { PlanProgressChip, WorkspacePlanCard } from './session-plan/SessionPlanSurfaces'
 import { selectActiveBranchPlan } from './session-plan/active-branch-plan'
@@ -371,6 +373,9 @@ const ConversationPanel = ({
   const hasAnyJobs = useSessionJobStore(
     (state) => activeSession !== undefined && state.allJobsForSession(activeSession.id).length > 0
   )
+  const deliveryFindings = useDeliverySelfCheckStore((state) =>
+    activeSession ? state.findingsBySession[activeSession.id] : undefined
+  )
   const activeBranchPlan = selectActiveBranchPlan(activeSession)
   const activePendingPlan = activeBranchPlan?.approval === 'pending' ? activeBranchPlan : undefined
   const activePendingPlanKey = activePendingPlan
@@ -631,6 +636,7 @@ const ConversationPanel = ({
           {/* A bounded history is stated before the transcript, never silently implied (P3-9 / 3.7). */}
           <TrimmedHistoryNotice retention={activeSession?.retention} />
           <ContextCompactedNotice compaction={activeSession?.compaction} />
+          <DeliverySelfCheckNotice findings={deliveryFindings} />
 
           <WorkspaceMessageEditStateProvider canEditMessage={canEditMessage}>
             <WorkspaceMessageScroller

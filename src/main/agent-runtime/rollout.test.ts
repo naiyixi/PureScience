@@ -25,13 +25,14 @@ describe('runtime rollout', () => {
   it('never sends a backend it cannot serve to the built-in runtime', () => {
     const rollout = new RuntimeRollout({ enabled: true, percent: 100 })
 
-    expect(rollout.decide({ sessionKey: 's1', backendId: 'hermes' })).toEqual({
-      target: 'acp',
-      reason: 'backend-not-eligible'
-    })
     expect(rollout.decide({ sessionKey: 's1', backendId: 'deepseek-harness' })).toEqual({
       target: 'acp',
       reason: 'backend-not-eligible'
+    })
+    // Hermes is eligible since PB-7 (a Hermes user must be able to reach the built-in runtime).
+    expect(rollout.decide({ sessionKey: 's1', backendId: 'hermes' })).toEqual({
+      target: 'builtin',
+      reason: 'bucket-hit'
     })
   })
 
@@ -88,7 +89,9 @@ describe('runtime rollout', () => {
   it('keeps an allowlist from overriding an ineligible backend', () => {
     const rollout = new RuntimeRollout({ enabled: true, percent: 100, allowlist: ['beta-user'] })
 
-    expect(rollout.decide({ sessionKey: 'beta-user', backendId: 'hermes' }).target).toBe('acp')
+    expect(rollout.decide({ sessionKey: 'beta-user', backendId: 'deepseek-harness' }).target).toBe(
+      'acp'
+    )
   })
 
   it('explains the decision in words a user can act on', () => {
@@ -100,6 +103,12 @@ describe('runtime rollout', () => {
   })
 
   it('documents which backends are eligible today', () => {
-    expect(BUILTIN_ELIGIBLE_BACKENDS).toEqual(['claude', 'codex', 'opencode', 'codebuddy'])
+    expect(BUILTIN_ELIGIBLE_BACKENDS).toEqual([
+      'claude',
+      'codex',
+      'opencode',
+      'codebuddy',
+      'hermes'
+    ])
   })
 })

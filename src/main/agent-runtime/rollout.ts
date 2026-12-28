@@ -12,11 +12,17 @@ export type BackendId =
 
 // Only these can be served by the built-in runtime today. A backend that cannot be served must never be
 // selected for it, whatever the percentage says — otherwise the flag silently disables a working backend.
+// PB-7: 'hermes' joins the list. The built-in runtime does not depend on which ACP backend a session was
+// created on — the entitlement was written before Hermes sessions could exist here, so a user whose
+// framework selector sits on Hermes could never reach PureBio-agent (measured 2026-12-28: framework
+// 'hermes' + builtinAgent 100% still routed the turn to the Hermes CLI). 'deepseek-harness' stays out
+// until its adapter is verified with a real turn.
 export const BUILTIN_ELIGIBLE_BACKENDS: readonly BackendId[] = [
   'claude',
   'codex',
   'opencode',
-  'codebuddy'
+  'codebuddy',
+  'hermes'
 ]
 
 export type RolloutDecision = {

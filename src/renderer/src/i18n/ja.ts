@@ -827,6 +827,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.contextCompacted':
     'コンテキストを {count} 回圧縮しました。古いメッセージは要約に置き換えられています。',
   'ws.contextCompactedAt': '最後の圧縮: {time}。',
+  'ws.deliverySelfCheckTitle': '納品前セルフチェック：{count} 件の要確認',
+  'ws.deliverySelfCheckCitation': 'このセッションのツール記録に存在しない引用：{key}',
+  'ws.deliverySelfCheckArtifact': '回答にあるがディスク上で見つからないファイル：{key}',
   'ws.switchProject': 'プロジェクトを切り替え',
   'ws.moreProjects': '他 {count} 件のプロジェクト…',
   'ws.sessionNotebook': 'セッションノートブック',

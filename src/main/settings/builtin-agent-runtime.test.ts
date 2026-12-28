@@ -29,7 +29,7 @@ describe('resolveRuntimeTarget', () => {
   it('refuses a backend the built-in runtime cannot serve, whatever the percent says', () => {
     const decision = resolveRuntimeTarget(
       { enabled: true, percent: 100 },
-      { sessionKey: 'session-a', backendId: 'hermes' }
+      { sessionKey: 'session-a', backendId: 'deepseek-harness' }
     )
 
     expect(decision).toEqual({ target: 'acp', reason: 'backend-not-eligible' })

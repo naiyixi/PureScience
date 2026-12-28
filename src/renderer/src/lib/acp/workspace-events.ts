@@ -23,6 +23,7 @@ import {
 import { createPreviewFileItemFromArtifact } from '../../pages/workspace/preview-file-item'
 import { getPreviewFormatForFile } from '../../pages/workspace/preview-support'
 import { usePreviewWorkbenchStore } from '../../stores/preview-workbench-store'
+import { useDeliverySelfCheckStore } from '../../stores/delivery-self-check-store'
 import { isMediaOverflowError } from '../../../../shared/media-overflow'
 import {
   getActivityGroupTitleFromToolEvent,
@@ -632,6 +633,14 @@ const applyWorkspaceRuntimeEvent = async (
     const servedBy = event.frameworkId
     if (servedBy && isAgentRuntimeId(servedBy)) {
       useSessionStore.getState().labelRuntimeOwner(event.sessionId, servedBy, event.backendId)
+    }
+    // PB-7: the built-in runtime reports its deterministic delivery self-check on the stop event. Keep the
+    // last turn's findings per session (a clean built-in turn clears them) so the notice above the composer
+    // shows what the reply claims but the session's tool records / disk do not back.
+    if (event.backendId === 'builtin') {
+      useDeliverySelfCheckStore
+        .getState()
+        .setFindings(event.sessionId, event.deliveryFindings ?? [])
     }
     activityGroupToolCallIdsBySession.delete(event.sessionId)
     const deferredArtifacts = deferredArtifactEventsBySession.get(event.sessionId)

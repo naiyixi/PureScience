@@ -42,6 +42,7 @@ const fullEventSample: Required<AcpRuntimeEvent> = {
   },
   compactionReason: 'manual',
   recoverable: 'context-overflow',
+  deliveryFindings: [{ kind: 'missing-artifact', key: 'results/hits.csv', detail: 'missing' }],
   handoffFailure: {
     targetName: 'codex',
     generation: 2,

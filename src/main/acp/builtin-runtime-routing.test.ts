@@ -38,10 +38,20 @@ describe('shouldUseBuiltinRuntime', () => {
     expect(
       shouldUseBuiltinRuntime({
         preference: { enabled: true, percent: 100 },
-        frameworkId: 'hermes',
+        frameworkId: 'deepseek-harness',
         sessionKey: 'session-a'
       })
     ).toBe(false)
+  })
+
+  it('routes a Hermes session at 100% since PB-7 (Hermes is an eligible backend now)', () => {
+    expect(
+      shouldUseBuiltinRuntime({
+        preference: { enabled: true, percent: 100 },
+        frameworkId: 'hermes',
+        sessionKey: 'session-a'
+      })
+    ).toBe(true)
   })
 
   it('honours a session that was created on the built-in runtime', () => {

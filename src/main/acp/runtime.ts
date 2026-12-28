@@ -1382,6 +1382,9 @@ class AcpRuntime {
             // usage line reads; leaving it out is why a built-in turn showed "usage unavailable" for every
             // message even when the provider had reported totals.
             ...(result.turnUsage === undefined ? {} : { turnUsage: result.turnUsage }),
+            ...(result.deliveryFindings === undefined
+              ? {}
+              : { deliveryFindings: result.deliveryFindings }),
             // 这一轮是谁跑的：内置循环。渲染层拿它改会话的归属，否则新会话会一直挂着选择器上的 CLI 名。
             frameworkId: BUILTIN_AGENT_RUNTIME_ID,
             backendId: 'builtin',

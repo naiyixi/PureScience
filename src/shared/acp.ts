@@ -519,6 +519,9 @@ export type AcpRuntimeEvent = {
   contextUsage?: AcpContextUsage
   // Present on a completed prompt's stop event when the Agent reports whole-turn token totals.
   turnUsage?: AcpTurnTokenUsage
+  // PB-5/PB-7: deterministic pre-delivery self-check findings for a built-in turn (unverified citations /
+  // claimed files that do not exist). Present on the stop event only when the check found something.
+  deliveryFindings?: import('./delivery-self-check').DeliverySelfCheckFinding[]
   // Frozen context-window snapshot published with the terminal event of each visible prompt
   // execution . The renderer binds it to the owning user Message.
   terminalContextWindow?: AcpTerminalContextWindow

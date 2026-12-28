@@ -819,6 +819,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.contextCompacted':
     '컨텍스트가 {count}번 압축되었습니다. 이전 메시지는 요약으로 대체되었습니다.',
   'ws.contextCompactedAt': '마지막 압축: {time}.',
+  'ws.deliverySelfCheckTitle': '전달 전 자체 점검: 확인 필요 {count}건',
+  'ws.deliverySelfCheckCitation': '이 세션의 도구 기록에 없는 인용: {key}',
+  'ws.deliverySelfCheckArtifact': '답변에 언급된 파일을 찾을 수 없음: {key}',
   'ws.switchProject': '프로젝트 전환',
   'ws.moreProjects': '프로젝트 {count}개 더…',
   'ws.sessionNotebook': '세션 노트북',

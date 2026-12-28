@@ -851,6 +851,10 @@ export const de: Partial<Record<ZhKey, string>> = {
   'ws.contextCompacted':
     'Kontext {count}× komprimiert – frühere Nachrichten wurden durch eine Zusammenfassung ersetzt.',
   'ws.contextCompactedAt': 'Zuletzt komprimiert um {time}.',
+  'ws.deliverySelfCheckTitle': 'Selbstprüfung vor der Übergabe: {count} Punkt(e) zu prüfen',
+  'ws.deliverySelfCheckCitation':
+    'Zitat nicht in den Werkzeugprotokollen dieser Sitzung gefunden: {key}',
+  'ws.deliverySelfCheckArtifact': 'In der Antwort genanntes, aber nicht gefundenes Element: {key}',
   'ws.switchProject': 'Projekt wechseln',
   'ws.moreProjects': '{count} weitere Projekte…',
   'ws.sessionNotebook': 'Sitzungs-Notebook',

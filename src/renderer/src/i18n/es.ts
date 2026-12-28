@@ -845,6 +845,10 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.contextCompacted':
     'Contexto compactado {count}×: los mensajes anteriores se sustituyeron por un resumen.',
   'ws.contextCompactedAt': 'Última compactación: {time}.',
+  'ws.deliverySelfCheckTitle': 'Autocomprobación de entrega: {count} elemento(s) por revisar',
+  'ws.deliverySelfCheckCitation':
+    'Cita no encontrada en los registros de herramientas de esta sesión: {key}',
+  'ws.deliverySelfCheckArtifact': 'Archivo citado en la respuesta pero no encontrado: {key}',
   'ws.switchProject': 'Cambiar de proyecto',
   'ws.moreProjects': '{count} proyectos más…',
   'ws.sessionNotebook': 'Cuaderno de sesión',

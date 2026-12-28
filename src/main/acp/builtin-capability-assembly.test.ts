@@ -66,10 +66,13 @@ describe('PureBio-agent capability bridge assembly', () => {
     expect(names).toContain('knowledge_list_sources')
     expect(names).toContain(DISCOVER_SCIENTIFIC_TOOLS_NAME)
     expect(names.some((name) => name.startsWith(SCIENTIFIC_CONNECTOR_TOOL_PREFIX))).toBe(false)
-    // 9 built-in file/shell tools + 10 notebook + 3 chemistry + 2 knowledge + 1 discovery. The plan's
-    // guideline is ≤ 25; this bare assembly is exactly 25 (the production composition adds fetch and the
-    // two plan tools, measured 28 — recorded in docs/evidence/2026-12-28-pb1-capability-bridge.md).
-    expect(names).toHaveLength(25)
+    // 9 built-in file/shell tools + 7 notebook + 3 chemistry + 2 knowledge + 1 discovery = 22. Production
+    // adds fetch (1) and the two plan tools (2) → 25, the plan's ≤ 25 guideline (PB-7; was 28 before the
+    // runtime-selection trio left the notebook allowlist).
+    expect(names).toHaveLength(22)
+    expect(names).not.toContain('notebook_bind_runtime')
+    expect(names).not.toContain('notebook_switch_runtime')
+    expect(names).not.toContain('list_notebook_runtimes')
   })
 
   it('discovery mounts a connector into the live registry and the mounted tool runs through the gate', async () => {
@@ -111,5 +114,46 @@ describe('PureBio-agent capability bridge assembly', () => {
     expect(call.ok).toBe(true)
     expect(JSON.parse(call.text)).toEqual({ ok: true, pmid: '12345678' })
     expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
+  })
+
+  it('production-shaped assembly (fetch + plan) is exactly 25 tools on the first turn', () => {
+    const hub = createScientificConnectorHub({ call: async () => ({}) })
+    const plan = {
+      propose: async () => ({ text: 'ok', approval: 'approved' as const }),
+      decide: async () => ({ text: 'ok', approval: 'approved' as const }),
+      updateStep: async () => ({ text: 'ok', approval: 'approved' as const })
+    }
+    const fetchUrl = async (
+      url: string
+    ): Promise<{
+      url: string
+      status: number
+      contentType: string
+      bytes: number
+      text: string
+    }> => ({
+      url,
+      status: 200,
+      contentType: 'text/plain',
+      bytes: 0,
+      text: ''
+    })
+    const agent = createPureBioAgent({
+      root,
+      provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' },
+      gate: allowAll,
+      sandbox: { disabled: true },
+      fetchUrl,
+      plan,
+      extraTools: extraToolsFor(hub)
+    })
+    hub.bind(agent.registry)
+    const names = agent.registry.list().map((tool) => tool.name)
+    expect(names).toHaveLength(25)
+    expect(names).toContain('fetch')
+    expect(names).toContain('generate_plan')
+    expect(names).toContain('update_step_status')
+    expect(names).toContain('notebook_execute')
+    expect(names).not.toContain('generate_image')
   })
 })

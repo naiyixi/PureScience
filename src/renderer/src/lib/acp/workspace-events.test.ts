@@ -9,6 +9,7 @@ import {
   createInitialPreviewWorkbenchState,
   usePreviewWorkbenchStore
 } from '../../stores/preview-workbench-store'
+import { useDeliverySelfCheckStore } from '../../stores/delivery-self-check-store'
 import {
   createInitialSessionState,
   toPersistedSession,
@@ -680,6 +681,28 @@ describe('workspace runtime events', () => {
     // The run finishing clears the transient status so it never lingers into the next turn.
     await applyWorkspaceRuntimeEvent(createEvent({ id: 'event-2', kind: 'stop', text: 'end_turn' }))
     expect(useSessionStore.getState().sessions[0].agentStatus).toBeUndefined()
+  })
+
+  it('keeps a built-in turn’s delivery self-check findings for the session and clears them on a clean turn', async () => {
+    const sessionId = useSessionStore.getState().sessions[0].id
+    const findings = [
+      { kind: 'missing-artifact' as const, key: 'results/hits.csv', detail: 'missing' }
+    ]
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'event-dsc-1',
+        kind: 'stop',
+        backendId: 'builtin',
+        deliveryFindings: findings
+      })
+    )
+    expect(useDeliverySelfCheckStore.getState().findingsBySession[sessionId]).toEqual(findings)
+
+    // The next built-in turn that passes the self-check clears the notice for this session.
+    await applyWorkspaceRuntimeEvent(
+      createEvent({ id: 'event-dsc-2', kind: 'stop', backendId: 'builtin' })
+    )
+    expect(useDeliverySelfCheckStore.getState().findingsBySession[sessionId]).toBeUndefined()
   })
 
   it('suppresses non-actionable Codex startup and transport fallback diagnostics', async () => {

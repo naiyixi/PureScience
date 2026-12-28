@@ -24,13 +24,15 @@ import { CHEMISTRY_MCP_SERVER_ARG, NOTEBOOK_MCP_SERVER_ARG } from '../mcp-server
 // Deliberately not "every tool the server exposes": `bash_execute` duplicates the runtime's own
 // sandboxed `shell`, and `notebook_shutdown` would let a turn tear down a kernel the user still has
 // open. Everything listed here is still gated by TOOL_CAPABILITIES in gate.ts.
+// PB-7: the runtime-selection trio (list_notebook_runtimes / notebook_bind_runtime /
+// notebook_switch_runtime) is deliberately NOT allowlisted for the built-in agent. Which interpreter a
+// project's data runs under is the user's choice in the UI; notebook_execute already uses the bound (or
+// default) runtime, so a model that wants a different interpreter has to ask rather than switch it
+// silently. Dropping them also brings the production first-turn tool list from 28 to 25 (plan guideline).
 export const BUILTIN_NOTEBOOK_TOOL_ALLOWLIST: Readonly<Record<string, number>> = {
   notebook_execute: 900_000,
   repl_execute: 600_000,
   notebook_state: 120_000,
-  list_notebook_runtimes: 120_000,
-  notebook_bind_runtime: 120_000,
-  notebook_switch_runtime: 120_000,
   notebook_restart: 300_000,
   inspect_packages: 120_000,
   manage_packages: 900_000,
