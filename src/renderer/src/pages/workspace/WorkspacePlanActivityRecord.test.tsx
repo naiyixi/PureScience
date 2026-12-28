@@ -157,7 +157,7 @@ describe('WorkspacePlanActivityRecord', () => {
     expect(container.textContent).not.toContain('Rewrite the paragraph.')
     expect(first.querySelector('span')?.className).toContain('text-[12px] text-text-000')
     expect(document.getElementById(first.getAttribute('aria-controls') ?? '')?.className).toContain(
-      'text-[10.5px] leading-[1.5] text-text-300'
+      'text-xs leading-[1.5] text-text-300'
     )
 
     act(() => second.click())

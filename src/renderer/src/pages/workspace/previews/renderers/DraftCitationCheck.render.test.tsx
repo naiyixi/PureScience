@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The strip over a markdown draft: what it says before a check, what it says after one, and the two
-// failures that must not read as "nothing to verify" — a library that could not be read, and a file that
+// failures that must not read as "nothing to verify", a library that could not be read, and a file that
 // is outside a project (no library to compare with). The press is the only thing that reads the library,
 // so opening a draft costs no IPC.
 import { act } from 'react'
@@ -54,14 +54,14 @@ describe('DraftCitationCheck', () => {
     await render('{{cite:Zhang2024}} 与 {{cite:背景-综述}} 与 {{cite:Zhang2024}}', 'project-1')
 
     expect(list).not.toHaveBeenCalled()
-    expect(testId('draft-citation-summary')?.textContent).toBe('3 citation placeholders · 2 keys')
+    expect(testId('draft-citation-summary')?.textContent).toBe('3 citation placeholders, 2 keys')
 
     await act(async () => {
       testId('draft-citation-check')?.click()
     })
 
     expect(list).toHaveBeenCalledWith('project-1')
-    expect(testId('draft-citation-summary')?.textContent).toBe('1 linked · 1 not linked')
+    expect(testId('draft-citation-summary')?.textContent).toBe('1 linked, 1 not linked')
 
     const rows = Array.from(
       container.querySelectorAll<HTMLElement>('[data-testid="draft-citation-row"]')
@@ -84,7 +84,7 @@ describe('DraftCitationCheck', () => {
     expect(testId('draft-citation-error')?.textContent).toBe(
       'The library could not be read: database is locked'
     )
-    expect(testId('draft-citation-summary')?.textContent).toBe('1 citation placeholders · 1 keys')
+    expect(testId('draft-citation-summary')?.textContent).toBe('1 citation placeholders, 1 keys')
     expect(container.querySelectorAll('[data-testid="draft-citation-row"]')).toHaveLength(0)
   })
 
@@ -101,7 +101,7 @@ describe('DraftCitationCheck', () => {
   it('names a malformed placeholder by line instead of counting it as a citation', async () => {
     await render('第一行\n{{cite: }}', 'project-1')
 
-    expect(testId('draft-citation-summary')?.textContent).toBe('0 citation placeholders · 0 keys')
+    expect(testId('draft-citation-summary')?.textContent).toBe('0 citation placeholders, 0 keys')
 
     await act(async () => {
       testId('draft-citation-toggle')?.click()

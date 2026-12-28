@@ -746,7 +746,7 @@ export function FileBrowserModal({
                   {bookmarks.length > 0 && (
                     <>
                       <div className="my-1 border-t border-border" />
-                      <p className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <p className="px-2 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
                         {t('common.bookmarks')}
                       </p>
                       {bookmarks.map((bm) => (
@@ -864,7 +864,7 @@ export function FileBrowserModal({
                   onKeyDown={handleEntryListKeyDown}
                 >
                   {/* Header row */}
-                  <div className="grid grid-cols-[1fr_80px_80px] border-b border-border bg-muted/30 px-3 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <div className="grid grid-cols-[1fr_80px_80px] border-b border-border bg-muted/30 px-3 py-1 text-xs uppercase tracking-wide text-muted-foreground">
                     <span>{t('common.name')}</span>
                     <span className="text-right">Size</span>
                     <span className="text-right">{t('settings.modified')}</span>

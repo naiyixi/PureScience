@@ -142,7 +142,7 @@ export const AnnotationDialog = ({
                   <div className="min-w-0 space-y-0.5">
                     <span
                       className={cn(
-                        'inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                        'inline-block rounded px-1.5 py-0.5 text-xs font-semibold uppercase',
                         labelColor(annotation.label)
                       )}
                     >
@@ -150,7 +150,7 @@ export const AnnotationDialog = ({
                     </span>
                     <p className="text-xs leading-relaxed">{annotation.note}</p>
                     {annotation.contentChecksum ? (
-                      <p className="truncate font-mono text-[9px] text-muted-foreground">
+                      <p className="truncate font-mono text-xs text-muted-foreground">
                         sha256:{annotation.contentChecksum.slice(0, 12)}…
                       </p>
                     ) : null}
@@ -175,7 +175,7 @@ export const AnnotationDialog = ({
                   key={candidate}
                   type="button"
                   className={cn(
-                    'rounded px-2 py-0.5 text-[11px] font-medium capitalize',
+                    'rounded px-2 py-0.5 text-xs font-medium capitalize',
                     label === candidate
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70'

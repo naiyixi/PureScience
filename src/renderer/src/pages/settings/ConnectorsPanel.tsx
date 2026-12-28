@@ -402,7 +402,7 @@ export function ConnectorsPanel({ onNavigate }: ConnectorsPanelProps): React.JSX
                     {showDomainHeading ? (
                       <li
                         data-slot="connector-domain-heading"
-                        className="pt-3 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                        className="pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
                       >
                         {t(DOMAIN_LABELS[connector.domain ?? 'tools'])}
                       </li>
@@ -439,7 +439,7 @@ export function ConnectorsPanel({ onNavigate }: ConnectorsPanelProps): React.JSX
                             // structures, chemistry, clinical, literature or a tool that is not a data source.
                             <span
                               data-slot="connector-domain"
-                              className="rounded-full border border-border px-2 py-0.5 text-[11px] leading-4 text-muted-foreground"
+                              className="rounded-md border border-border px-2 py-0.5 text-xs leading-4 text-muted-foreground"
                             >
                               {t(DOMAIN_LABELS[connector.domain])}
                             </span>

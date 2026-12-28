@@ -74,7 +74,7 @@ const AppIconSection = (): React.JSX.Element => {
                 src={preview.previewDataUrl}
                 alt=""
                 aria-hidden="true"
-                className="size-14 rounded-2xl"
+                className="size-14 rounded-xl"
               />
               <span className="text-xs font-medium text-foreground">{preview.label}</span>
             </button>

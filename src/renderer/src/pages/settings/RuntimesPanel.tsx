@@ -913,7 +913,7 @@ const RuntimesPanel = ({
         key={env.envId}
         data-testid="runtime-card"
         data-runtime-env-id={env.envId}
-        className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+        className="rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -977,7 +977,7 @@ const RuntimesPanel = ({
                 {t('settings.unregisterInterpreter').replace('{name}', title)}
               </Button>
             ) : null}
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {t('settings.runtimeSelectionHint')}
             </span>
           </div>
@@ -1208,7 +1208,7 @@ const RuntimesPanel = ({
                     <div
                       data-testid="runtime-card"
                       data-runtime-card-kind="setup"
-                      className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+                      className="rounded-xl border border-border bg-card p-5 shadow-sm"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
@@ -1359,7 +1359,7 @@ const RuntimesPanel = ({
                 <div
                   key={env.name}
                   data-testid="named-env-row"
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
+                  className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-sm"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

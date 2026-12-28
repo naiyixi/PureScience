@@ -149,16 +149,16 @@ const CsvPreview = ({
 
   return (
     <div className="flex size-full flex-col overflow-hidden bg-bg-000 p-2 text-text-000">
-      <div className="shrink-0 pb-1 text-[10px] font-medium text-text-300">{rowCountLabel}</div>
+      <div className="shrink-0 pb-1 text-xs font-medium text-text-300">{rowCountLabel}</div>
       <div className="min-h-0 flex-1 space-y-0.5 overflow-hidden">
         {csvPreview.columns.map((column) => (
-          <div key={column} className="flex items-center gap-1.5 text-[11px]">
-            <span className="w-6 shrink-0 font-mono text-[9px] text-text-300">abc</span>
+          <div key={column} className="flex items-center gap-1.5 text-xs">
+            <span className="w-6 shrink-0 font-mono text-xs text-text-300">abc</span>
             <span className="truncate text-text-100">{column}</span>
           </div>
         ))}
         {csvPreview.hiddenColumnCount > 0 ? (
-          <div className="pl-[30px] text-[10px] text-text-300">
+          <div className="pl-[30px] text-xs text-text-300">
             {t('preview.csvMoreColumnsShort', { count: csvPreview.hiddenColumnCount })}
           </div>
         ) : null}
@@ -268,7 +268,7 @@ const FileTypePreview = ({ artifact }: { artifact: MessageArtifact }): React.JSX
   return (
     <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-bg-200 text-text-300">
       <ArtifactFileIcon className={iconClassName} kind={getArtifactIconKind(artifact)} />
-      <span className="text-[10px] font-semibold text-text-100">
+      <span className="text-xs font-semibold text-text-100">
         {getArtifactExtensionLabel(artifact)}
       </span>
     </div>
@@ -415,11 +415,11 @@ export const ArtifactPreview = ({
     return (
       <div className="size-full overflow-hidden bg-bg-000 px-2 py-1.5">
         {previewText ? (
-          <pre className="m-0 line-clamp-4 whitespace-pre-wrap break-words font-mono text-[9px] leading-[1.15] text-text-100">
+          <pre className="m-0 line-clamp-4 whitespace-pre-wrap break-words font-mono text-xs leading-[1.15] text-text-100">
             {previewText}
           </pre>
         ) : (
-          <span className="text-[11px] font-semibold text-text-100">
+          <span className="text-xs font-semibold text-text-100">
             {getArtifactExtensionLabel(artifact)}
           </span>
         )}

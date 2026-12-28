@@ -223,7 +223,7 @@ const ImageRegionAnnotator = ({
               style={regionStyle}
             >
               {mode === 'selected' && (
-                <span className="absolute -top-6 left-0 whitespace-nowrap text-[10px] font-medium text-accent">
+                <span className="absolute -top-6 left-0 whitespace-nowrap text-xs font-medium text-accent">
                   {t('ws.annotationImageRegionLabel')}
                 </span>
               )}
@@ -259,7 +259,7 @@ const ImageRegionAnnotator = ({
 
       {/* Region hint while dragging */}
       {mode === 'selecting' && (
-        <span className="pointer-events-none absolute inset-x-0 top-2 text-center text-[10px] text-text-100">
+        <span className="pointer-events-none absolute inset-x-0 top-2 text-center text-xs text-text-100">
           {t('ws.annotationImageHint')}
         </span>
       )}
@@ -272,7 +272,7 @@ const ImageRegionAnnotator = ({
             data-testid="annotation-image-picker"
             aria-label={t('ws.annotationImagePicker')}
             onClick={() => setMode('selecting')}
-            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-bg-000/90 px-2 py-1 text-[11px] text-text-100 shadow-sm ring-1 ring-border-200 backdrop-blur transition-colors hover:text-foreground"
+            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-bg-000/90 px-2 py-1 text-xs text-text-100 shadow-sm ring-1 ring-border-200 backdrop-blur transition-colors hover:text-foreground"
           >
             <Crop className="size-3" aria-hidden="true" />
             {t('ws.annotationImagePicker')}
@@ -286,7 +286,7 @@ const ImageRegionAnnotator = ({
               data-testid="annotation-zoom"
               aria-label={t('ws.annotationImageZoom')}
               onClick={() => setMode('zoomed')}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
             >
               <ZoomIn className="size-3" aria-hidden="true" />
               {t('ws.annotationImageZoom')}
@@ -297,7 +297,7 @@ const ImageRegionAnnotator = ({
             data-testid="annotation-reselect"
             aria-label={t('ws.annotationImageReselect')}
             onClick={reset}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
           >
             {t('ws.annotationImageReselect')}
           </button>
@@ -306,7 +306,7 @@ const ImageRegionAnnotator = ({
             data-testid="annotation-cancel"
             aria-label={t('ws.annotationImageCancel')}
             onClick={cancel}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-text-100 transition-colors hover:bg-bg-200 hover:text-foreground"
           >
             <X className="size-3" aria-hidden="true" />
             {t('ws.annotationImageCancel')}
@@ -318,7 +318,7 @@ const ImageRegionAnnotator = ({
               aria-label={t('ws.annotationImageConfirm')}
               onClick={confirm}
               disabled={!draft}
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Check className="size-3" aria-hidden="true" />
               {t('ws.annotationImageConfirm')}

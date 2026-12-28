@@ -465,7 +465,7 @@ const SectionHeader = ({
       aria-hidden="true"
     />
     <span className="min-w-0 flex-1 truncate">{title}</span>
-    <span className="shrink-0 text-[11px] text-text-300">{countLabel}</span>
+    <span className="shrink-0 text-xs text-text-300">{countLabel}</span>
   </button>
 )
 
@@ -481,7 +481,7 @@ const PageLoadError = ({
   const text = isProjectFilesErrorKey(message) ? t(message) : message
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 text-[11px] text-danger-000">
+    <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-danger-000">
       <span className="min-w-0 flex-1 truncate">{text}</span>
       <Button type="button" variant="outline" className="h-7 shrink-0 px-2.5" onClick={onRetry}>
         {t('common.retry')}
@@ -512,10 +512,7 @@ const FilePageFooter = ({
 
   if (!hasMore && !page.isLoading) {
     return (
-      <div
-        data-testid="project-files-end"
-        className="px-4 py-2 text-center text-[11px] text-text-300"
-      >
+      <div data-testid="project-files-end" className="px-4 py-2 text-center text-xs text-text-300">
         {t('workspace.noMoreSessions')}
       </div>
     )
@@ -675,7 +672,7 @@ const FileTile = ({
             isVisible={isNearViewport}
           />
           {missing ? (
-            <span className="absolute left-1.5 top-1.5 rounded bg-text-000/75 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-bg-000 shadow-sm">
+            <span className="absolute left-1.5 top-1.5 rounded bg-text-000/75 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-bg-000 shadow-sm">
               {t(FILE_MISSING_TAG_KEY)}
             </span>
           ) : null}
@@ -683,7 +680,7 @@ const FileTile = ({
             <span
               data-testid="project-file-adopted-tag"
               title={t('files.workspaceAdoptedHint')}
-              className="absolute right-1.5 top-1.5 rounded bg-bg-000/85 px-1.5 py-0.5 text-[9px] font-semibold text-text-300 shadow-sm"
+              className="absolute right-1.5 top-1.5 rounded bg-bg-000/85 px-1.5 py-0.5 text-xs font-semibold text-text-300 shadow-sm"
             >
               {t('files.workspaceAdoptedTag')}
             </span>
@@ -693,12 +690,9 @@ const FileTile = ({
           data-testid="project-file-meta"
           className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1.5"
         >
-          <ExtensionPreservingFileName
-            name={name}
-            className="text-[11px] leading-5 text-text-000"
-          />
+          <ExtensionPreservingFileName name={name} className="text-xs leading-5 text-text-000" />
           {sizeLabel || relativeTimeLabel ? (
-            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0 text-[10px] leading-3 text-text-300">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0 text-xs leading-3 text-text-300">
               {sizeLabel ? <span className="shrink-0">{sizeLabel}</span> : null}
               {sizeLabel && relativeTimeLabel ? (
                 <span className="shrink-0" aria-hidden="true">
@@ -771,20 +765,20 @@ const FileListRow = ({
           <span
             data-testid="project-file-adopted-tag"
             title={t('files.workspaceAdoptedHint')}
-            className="shrink-0 rounded bg-bg-200 px-1 py-0.5 text-[9px] font-semibold text-text-300"
+            className="shrink-0 rounded bg-bg-200 px-1 py-0.5 text-xs font-semibold text-text-300"
           >
             {t('files.workspaceAdoptedTag')}
           </span>
         ) : null}
         {missing ? (
-          <span className="shrink-0 text-[9px] font-semibold uppercase text-text-300">
+          <span className="shrink-0 text-xs font-semibold uppercase text-text-300">
             {t(FILE_MISSING_TAG_KEY)}
           </span>
         ) : null}
         {sizeLabel || relativeTimeLabel ? (
           <span
             data-testid="project-file-list-meta"
-            className="hidden shrink-0 items-center gap-1 text-[10px] tabular-nums text-text-300 group-hover:invisible sm:flex"
+            className="hidden shrink-0 items-center gap-1 text-xs tabular-nums text-text-300 group-hover:invisible sm:flex"
           >
             {sizeLabel ? <span>{sizeLabel}</span> : null}
             {sizeLabel && relativeTimeLabel ? <span aria-hidden="true">·</span> : null}
@@ -901,7 +895,7 @@ const FilterMenuItem = ({
       {isSelected ? (
         <Check className="size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
       ) : null}
-      <span className="shrink-0 text-[11px] text-text-300">{option.count}</span>
+      <span className="shrink-0 text-xs text-text-300">{option.count}</span>
     </DropdownMenuItem>
   )
 }
@@ -1010,7 +1004,7 @@ const ProjectFilesFilterMenu = ({
           {showAllSessions && optionsLoadError ? (
             <DropdownMenuItem
               data-testid="session-options-retry"
-              className="min-h-7 py-1 text-[11px] text-muted-foreground"
+              className="min-h-7 py-1 text-xs text-muted-foreground"
               onSelect={(event) => {
                 event.preventDefault()
                 onLoadMoreOptions()
@@ -1022,7 +1016,7 @@ const ProjectFilesFilterMenu = ({
           {showSessionOptionsToggle ? (
             <DropdownMenuItem
               data-testid="session-options-toggle"
-              className="min-h-7 py-1 text-[11px] text-muted-foreground"
+              className="min-h-7 py-1 text-xs text-muted-foreground"
               onSelect={(event) => {
                 event.preventDefault()
                 onShowAllSessionsChange(!showAllSessions)
@@ -1058,7 +1052,7 @@ const ProjectFilesFilterMenu = ({
           <DropdownMenuItem disabled className="gap-2 text-muted-foreground">
             <Plus className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{t('ws.addLocalFolder')}</span>
-            <span className="ml-auto shrink-0 text-[11px]">{t('common.soon')}</span>
+            <span className="ml-auto shrink-0 text-xs">{t('common.soon')}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
@@ -1091,7 +1085,7 @@ const ProjectFilesFilterMenu = ({
                 />
                 <span className="min-w-0 flex-1 truncate">{host.displayName}</span>
                 {!reachable && (
-                  <span className="shrink-0 text-[11px] text-text-300">
+                  <span className="shrink-0 text-xs text-text-300">
                     {t('workspace.hostUnreachable')}
                   </span>
                 )}
@@ -1780,7 +1774,7 @@ const ProjectFilesViewContent = ({
           <div className="flex shrink-0 items-center gap-1.5">
             {/* Local mode has no search row, so its file count stays in the header. */}
             {isLocalMode ? (
-              <div className="text-[11px] tabular-nums text-text-300">
+              <div className="text-xs tabular-nums text-text-300">
                 {formatFileCount(localEntryCount ?? 0)}
               </div>
             ) : (
@@ -1885,7 +1879,7 @@ const ProjectFilesViewContent = ({
               </TooltipProvider>
             ) : null}
           </div>
-          <div className="shrink-0 text-[11px] tabular-nums text-text-300">
+          <div className="shrink-0 text-xs tabular-nums text-text-300">
             {formatFileCount(visibleFileCount)}
           </div>
         </div>
@@ -1896,7 +1890,7 @@ const ProjectFilesViewContent = ({
       ) : (
         <div data-testid="project-files-scroll" className="min-h-0 flex-1 overflow-y-auto pb-4">
           {!catalogIndex.overview.isIndexComplete ? (
-            <div className="mx-4 mb-2 flex items-center justify-between gap-3 border-l-2 border-warning-000 px-3 py-2 text-[11px] text-text-200">
+            <div className="mx-4 mb-2 flex items-center justify-between gap-3 border-l-2 border-warning-000 px-3 py-2 text-xs text-text-200">
               <span className="min-w-0 flex-1">
                 {catalogIndex.repairError ?? t('ws.someFilesNotIndexed')}
               </span>
@@ -1916,7 +1910,7 @@ const ProjectFilesViewContent = ({
           {unpublishedArtifacts.length > 0 ? (
             <div
               data-testid="unpublished-artifacts-notice"
-              className="mx-4 mb-2 border-l-2 border-border px-3 py-2 text-[11px] text-text-200"
+              className="mx-4 mb-2 border-l-2 border-border px-3 py-2 text-xs text-text-200"
             >
               <div className="font-medium text-text-000">
                 {t('ws.unpublishedArtifacts').replace('{n}', String(unpublishedArtifacts.length))}
@@ -2031,7 +2025,7 @@ const ProjectFilesViewContent = ({
           {visibleArtifactGroups.length > 0 ? (
             <section>
               {isAllFilter ? (
-                <div className="px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-normal text-text-300">
+                <div className="px-4 pb-1 pt-3 text-xs font-medium uppercase tracking-normal text-text-300">
                   {t('workspace.generatedFiles')}
                 </div>
               ) : null}

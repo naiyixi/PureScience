@@ -54,7 +54,7 @@ beforeEach(() => {
   ;(window as unknown as { api: unknown }).api = {
     roCrate: { exportProject, inspectExternal },
     // The read-only half reuses the existing storage picker rather than adding a native dialogue of
-    // its own — so the window's only seam here is the one that already exists.
+    // its own, so the window's only seam here is the one that already exists.
     storage: { pickDirectory }
   }
 })
@@ -248,7 +248,7 @@ describe('RoCrateExportDialog', () => {
     // What “passed” means is stated before the answer, not discovered after it.
     expect(section?.textContent).toContain('not that the crate is scientifically right')
 
-    // Only a folder stands between the reader and the check — no second, hidden gate that would leave
+    // Only a folder stands between the reader and the check, no second, hidden gate that would leave
     // a button on screen which can never be pressed.
     expect(
       container.querySelector<HTMLButtonElement>('[data-testid="ro-crate-inspect-submit"]')
@@ -280,10 +280,10 @@ describe('RoCrateExportDialog', () => {
     await typeInto('[data-slot="ro-crate-inspect-path"]', '/tmp/foreign-crate')
     await click('ro-crate-inspect-submit')
 
-    // The folder travels as the request, exactly as the reader typed it — not resolved, not rewritten.
+    // The folder travels as the request, exactly as the reader typed it, not resolved, not rewritten.
     expect(inspectExternal).toHaveBeenCalledWith({ cratePath: '/tmp/foreign-crate' })
     expect(container.querySelector('[data-testid="ro-crate-inspect-summary"]')?.textContent).toBe(
-      '2 of 2 checks passed — 0 not met.'
+      '2 of 2 checks passed, 0 not met.'
     )
     // Which document produced the report: without it, two folders look alike.
     expect(
@@ -327,7 +327,7 @@ describe('RoCrateExportDialog', () => {
     await click('ro-crate-inspect-submit')
 
     expect(container.querySelector('[data-testid="ro-crate-inspect-summary"]')?.textContent).toBe(
-      '1 of 3 checks passed — 2 not met.'
+      '1 of 3 checks passed, 2 not met.'
     )
     // "Not ok" is not an answer: every failing rule is named, and the level says whether it breaks the
     // spec or only this app's own expectation of the crates it writes.

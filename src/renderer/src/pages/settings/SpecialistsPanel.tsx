@@ -444,7 +444,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
           </div>
           <span
             role="status"
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
               exportPreview?.canExport
                 ? 'bg-success-000/10 text-success-000'
                 : exportPreview
@@ -615,7 +615,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
               {packagePreview ? (
                 <span
                   role="status"
-                  className={`ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  className={`ml-2 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
                     packagePreview.installable
                       ? 'bg-success-000/10 text-success-000'
                       : 'bg-danger-000/10 text-danger-000'
@@ -1110,7 +1110,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
                                   <strong className="block">{copy.title}</strong>
                                   <span className="block opacity-80">{copy.body}</span>
                                   {diagnostic.path || diagnostic.relatedId ? (
-                                    <span className="mt-0.5 block font-mono text-[10px] opacity-60">
+                                    <span className="mt-0.5 block font-mono text-xs opacity-60">
                                       {diagnostic.path}
                                       {diagnostic.path && diagnostic.relatedId ? ' · ' : ''}
                                       {diagnostic.relatedId ? `ID: ${diagnostic.relatedId}` : ''}
@@ -1566,7 +1566,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
                                   {item.description}
                                 </span>
                               ) : null}
-                              <span className="block text-[11px] text-muted-foreground">
+                              <span className="block text-xs text-muted-foreground">
                                 {item.setupPending
                                   ? t('settings.setupIncompleteContinueSetup')
                                   : item.capabilityMode === 'full'
@@ -1739,7 +1739,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
                           <span className="block truncate text-xs text-muted-foreground">
                             {item.description}
                           </span>
-                          <span className="block text-[11px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {t('specialist.builtin')} · {t('settings.version')} {item.version}
                           </span>
                         </div>
@@ -1855,7 +1855,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
                           <span>{skill.displayName}</span>
-                          <Badge variant="outline" className="text-[11px] font-normal">
+                          <Badge variant="outline" className="text-xs font-normal">
                             {t(SKILL_SOURCE_LABELS[skill.source])}
                           </Badge>
                         </span>

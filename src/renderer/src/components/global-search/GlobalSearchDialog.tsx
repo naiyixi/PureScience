@@ -164,7 +164,7 @@ const rowClassName =
   'relative flex min-h-12 w-full min-w-0 cursor-pointer select-none items-center justify-start gap-3 px-4 text-left outline-none transition-colors duration-150 before:absolute before:left-2 before:h-6 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity before:duration-150 hover:bg-bg-200 active:bg-bg-300 motion-reduce:transition-none motion-reduce:before:transition-none'
 const shortcutClassName = 'inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap'
 const keycapClassName =
-  'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-border bg-bg-000 px-1.5 font-mono text-[11px] leading-none text-foreground shadow-sm'
+  'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-border bg-bg-000 px-1.5 font-mono text-xs leading-none text-foreground shadow-sm'
 
 // The chip row: "All" first, then the scopes in their canonical order. Undefined means every scope.
 const SCOPE_CHIP_ORDER: readonly (GlobalSearchScope | undefined)[] = [
@@ -1451,7 +1451,7 @@ export const GlobalSearchDialog = ({
                     </button>
                     {isApplied ? (
                       <span
-                        className="text-[10px] uppercase tracking-wide"
+                        className="text-xs uppercase tracking-wide"
                         data-testid={`global-search-pin-applied-${pin.id}`}
                       >
                         {t('gs.pinApplied')}
@@ -1682,7 +1682,7 @@ export const GlobalSearchDialog = ({
                                 {searched ? (count ?? '') : '—'}
                               </span>
                               {searched && row ? (
-                                <span className="text-[10px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                   {t('gs.scopeCoverage', {
                                     considered: row.considered,
                                     contentRead: row.contentRead
@@ -1696,7 +1696,7 @@ export const GlobalSearchDialog = ({
                                 </span>
                               ) : null}
                               {searched && row?.bounded ? (
-                                <span className="text-[10px] text-destructive">
+                                <span className="text-xs text-destructive">
                                   {t('gs.scopeCoverageBounded')}
                                 </span>
                               ) : null}
@@ -1711,7 +1711,7 @@ export const GlobalSearchDialog = ({
                       {contentSearch.indexSummary ? (
                         <div
                           data-slot="gs-index-summary"
-                          className="flex flex-wrap items-center gap-2 px-4 pb-1 text-[11px] text-muted-foreground"
+                          className="flex flex-wrap items-center gap-2 px-4 pb-1 text-xs text-muted-foreground"
                         >
                           {contentSearch.indexSummary.present ? (
                             <>
@@ -1748,7 +1748,7 @@ export const GlobalSearchDialog = ({
                               data-slot="gs-index-now"
                               disabled={contentSearch.refreshingIndex}
                               onClick={() => contentSearch.refreshIndex()}
-                              className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                              className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-0.5 text-xs text-foreground transition-colors hover:bg-muted disabled:opacity-60"
                             >
                               {contentSearch.refreshingIndex ? t('gs.indexing') : t('gs.indexNow')}
                             </button>

@@ -151,12 +151,12 @@ const CredentialRow = ({
         <div className="flex items-center gap-2 text-[13px] text-text-100">
           <span className="truncate">{credential.name}</span>
           {credential.hasSecret ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-bg-200 px-2 py-0.5 text-[11px] text-text-200">
+            <span className="inline-flex items-center gap-1 rounded-md bg-bg-200 px-2 py-0.5 text-xs text-text-200">
               <ShieldCheck className="size-3" aria-hidden="true" />
               {t('settings.credentialsSaved')}
             </span>
           ) : (
-            <span className="rounded-full bg-bg-200 px-2 py-0.5 text-[11px] text-text-300">
+            <span className="rounded-md bg-bg-200 px-2 py-0.5 text-xs text-text-300">
               {t('settings.credentialsNotConfigured')}
             </span>
           )}
@@ -326,7 +326,7 @@ const CredentialEditor = ({
                   testResult.message ?? testResult.detail ?? ''
                 )}
             {!testResult.ok && testResult.kind ? (
-              <p className="mt-1 text-[11px] leading-4 opacity-80">
+              <p className="mt-1 text-xs leading-4 opacity-80">
                 {t(
                   testResult.kind === 'auth'
                     ? 'settings.credentialsRecoveryAuth'
@@ -435,7 +435,7 @@ export const CredentialsPanel = (): React.JSX.Element => {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm text-foreground">
                 <span className="truncate font-medium">{serviceLabel(t, serviceId)}</span>
-                <span className="rounded-full bg-bg-200 px-2 py-0.5 text-[11px] text-text-300">
+                <span className="rounded-md bg-bg-200 px-2 py-0.5 text-xs text-text-300">
                   {t('settings.credentialsNotConfigured')}
                 </span>
               </div>
@@ -481,7 +481,7 @@ export const CredentialsPanel = (): React.JSX.Element => {
   return (
     <div
       data-slot="credentials-panel"
-      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card"
     >
       <div className="flex items-start gap-2 px-5 pt-5">
         <KeyRound className="mt-0.5 size-4 shrink-0 text-text-300" aria-hidden="true" />

@@ -434,7 +434,7 @@ describe('NotebookPreview per-kernel tabs', () => {
       root.render(<NotebookPreview item={item} />)
     })
     // Flush the mount-deferred setTimeout(0) that kicks off loadNotebookState(), plus its state()
-    // promise resolution and the resulting re-render — React's passive effects also queue via a
+    // promise resolution and the resulting re-render, React's passive effects also queue via a
     // macrotask in this jsdom test environment, so this needs a few real event-loop turns.
     for (let i = 0; i < 5; i += 1) {
       await act(async () => {
@@ -488,7 +488,7 @@ describe('NotebookPreview per-kernel tabs', () => {
     // resolving them through `t` is what lets the pane speak the user's language.
     const divider = container.querySelector('[data-testid="notebook-terminal-divider"]')
     expect(divider).not.toBeNull()
-    expect(divider?.textContent).toContain('Python kernel · shared with the agent')
+    expect(divider?.textContent).toContain('Python kernel, shared with the agent')
     expect(divider?.textContent).toContain('idle')
   })
 
@@ -765,7 +765,7 @@ describe('NotebookPreview per-environment selector', () => {
 })
 
 // IC14: the session's runtime binding surface. Every assertion here is about what the WINDOW does with
-// the main process's answer — the binding it asks for, and the reason it shows when the bound runtime
+// the main process's answer, the binding it asks for, and the reason it shows when the bound runtime
 // cannot back a kernel.
 describe('NotebookPreview runtime binding (IC14)', () => {
   const item: NotebookPreviewItem = {
@@ -811,7 +811,7 @@ describe('NotebookPreview runtime binding (IC14)', () => {
   beforeEach(() => {
     responses = []
     listCalls = 0
-    // First call answers the BEFORE state, every later call the AFTER state — so the test can prove the
+    // First call answers the BEFORE state, every later call the AFTER state, so the test can prove the
     // row is re-read from the app rather than patched locally.
     listRuntimes = vi.fn(async () => {
       const index = Math.min(listCalls, responses.length - 1)
@@ -872,7 +872,7 @@ describe('NotebookPreview runtime binding (IC14)', () => {
     ) as HTMLButtonElement
     await act(async () => option.dispatchEvent(new MouseEvent('click', { bubbles: true })))
 
-    // The FIRST explicit choice is a bind — and it names the session and the runtime the user picked.
+    // The FIRST explicit choice is a bind, and it names the session and the runtime the user picked.
     expect(bindRuntime).toHaveBeenCalledWith({
       sessionId: 'session-1',
       workspaceCwd: '/tmp/proj',
@@ -927,7 +927,7 @@ describe('NotebookPreview runtime binding (IC14)', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
 
-    // The reason is on the row, in the app's own terms — not left for the user to discover by running a
+    // The reason is on the row, in the app's own terms, not left for the user to discover by running a
     // cell.
     const reason = container.querySelector('[data-testid="notebook-runtime-reason"]')
     expect(reason?.textContent).toContain('repair-required')
@@ -1037,7 +1037,7 @@ describe('NotebookPreview kernel controls (IC15)', () => {
     ) as HTMLButtonElement
     expect(restartButton).not.toBeNull()
     expect(closeButton).not.toBeNull()
-    // Both are actionable — a control whose predicate rejects every reachable target would be a shell.
+    // Both are actionable, a control whose predicate rejects every reachable target would be a shell.
     expect(restartButton.disabled).toBe(false)
     expect(closeButton.disabled).toBe(false)
     expect(restartButton.textContent).toContain('Restart kernel')

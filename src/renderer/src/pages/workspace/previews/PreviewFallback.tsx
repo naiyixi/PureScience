@@ -84,7 +84,7 @@ const PreviewActivityDots = (): React.JSX.Element => (
 )
 
 const PreviewFormatTile = ({ badge }: { badge: string }): React.JSX.Element => (
-  <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-bg-000 text-[9px] font-semibold text-primary">
+  <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/15 bg-bg-000 text-xs font-semibold text-primary">
     {badge}
   </div>
 )
@@ -131,7 +131,7 @@ export const PreviewLoadingContent = ({
             {(t as (key: string) => string)(loadingTitle)}
           </div>
           {loadingDescription ? (
-            <div className="mt-0.5 truncate text-[10px] text-text-300" title={loadingDescription}>
+            <div className="mt-0.5 truncate text-xs text-text-300" title={loadingDescription}>
               {loadingDescription}
             </div>
           ) : null}
@@ -179,7 +179,7 @@ export const PreviewFallbackCard = ({
         </div>
         <div className="min-w-0 pt-px">
           <div className="text-[12px] font-medium text-text-000">{resolvedTitle}</div>
-          <p className="mt-0.5 text-[10px] leading-4 text-text-300">{message}</p>
+          <p className="mt-0.5 text-xs leading-4 text-text-300">{message}</p>
           {retryable && runtime ? (
             <Button
               type="button"
@@ -254,7 +254,7 @@ export const PreviewUnsupportedContent = ({
         <PreviewFormatTile badge={presentation.badge} />
         <div className="min-w-0 pt-px">
           <div className="text-[12px] font-medium text-text-000">{t('ws.previewUnavailable')}</div>
-          <p className="mt-0.5 text-[10px] leading-4 text-text-300">{t('ws.previewUnsupported')}</p>
+          <p className="mt-0.5 text-xs leading-4 text-text-300">{t('ws.previewUnsupported')}</p>
           {source === 'local' ? (
             <LocalFileFallbackAction path={path} className="mt-3" />
           ) : (

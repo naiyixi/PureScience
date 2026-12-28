@@ -25,11 +25,11 @@ const AnnotationCards = ({
           key={annotation.id}
           className="flex items-start gap-2 rounded-xl border border-border-200 bg-bg-100 px-2.5 py-2"
         >
-          <span className="mt-0.5 shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-[10px] text-text-100">
+          <span className="mt-0.5 shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-xs text-text-100">
             {annotation.source}
           </span>
           {annotation.kind === 'image' && (
-            <span className="mt-0.5 shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-[10px] text-text-100">
+            <span className="mt-0.5 shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-xs text-text-100">
               <ImageIcon className="mr-1 inline size-2.5" aria-hidden="true" />
               {t('ws.annotationImageRegionLabel')}
             </span>

@@ -81,7 +81,7 @@ const getTextContent = (node: ReactNode): string => {
 describe('workspace session dialogs behavior wiring', () => {
   const findPanel = (elements: ElementWithProps[]): ElementWithProps | undefined =>
     elements.find((element) =>
-      String(element.props.className ?? '').includes('rounded-2xl border border-border bg-card')
+      String(element.props.className ?? '').includes('rounded-xl border border-border bg-card')
     )
 
   const expectSettingsDialogChrome = (

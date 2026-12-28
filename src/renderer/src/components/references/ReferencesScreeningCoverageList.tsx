@@ -47,7 +47,7 @@ export function ReferencesScreeningCoverageList({
   titleOf: (referenceId: string) => string
 }): React.JSX.Element {
   const { t } = useLanguage()
-  const chipClass = 'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium'
+  const chipClass = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
 
   // The unprocessed records, each still carrying the tier it would be decided on — so "what is left"
   // and "on how much evidence" are answered by one list rather than two panels.
@@ -70,7 +70,7 @@ export function ReferencesScreeningCoverageList({
       data-within-searched={checklist.withinSearched ? 'true' : 'false'}
     >
       <p
-        className="text-[11px] font-medium text-[var(--foreground)]"
+        className="text-xs font-medium text-[var(--foreground)]"
         data-testid="screening-coverage-title"
       >
         {t('references.screening.coverageList.title')}
@@ -78,7 +78,7 @@ export function ReferencesScreeningCoverageList({
 
       {/* Both totals, always together: a surface showing one of them could not be checked at all. */}
       <p
-        className="text-[10px] text-[var(--muted-foreground)]"
+        className="text-xs text-[var(--muted-foreground)]"
         data-testid="screening-coverage-reconcile"
       >
         {t('references.screening.coverageList.reconcile', {
@@ -89,19 +89,19 @@ export function ReferencesScreeningCoverageList({
         })}
       </p>
       <p
-        className="text-[10px] text-[var(--muted-foreground)]"
+        className="text-xs text-[var(--muted-foreground)]"
         data-testid="screening-coverage-scope-note"
       >
         {t('references.screening.coverageList.scopeNote')}
       </p>
       <p
-        className="text-[10px] text-[var(--muted-foreground)]"
+        className="text-xs text-[var(--muted-foreground)]"
         data-testid="screening-coverage-tier-rule"
       >
         {t('references.screening.coverageList.tierRule')}
       </p>
       <p
-        className={`text-[10px] ${
+        className={`text-xs ${
           checklist.reconciled ? 'text-[var(--muted-foreground)]' : 'text-amber-400'
         }`}
         data-testid="screening-coverage-reconciliation"
@@ -125,7 +125,7 @@ export function ReferencesScreeningCoverageList({
             data-coverage={group.coverage}
             data-count={group.count}
           >
-            <p className="flex flex-wrap items-center gap-1 text-[10px]">
+            <p className="flex flex-wrap items-center gap-1 text-xs">
               <span className={`${chipClass} bg-[var(--border)] text-[var(--muted-foreground)]`}>
                 {t(COVERAGE_LABEL[group.coverage])}
               </span>
@@ -141,7 +141,7 @@ export function ReferencesScreeningCoverageList({
             </p>
             {group.items.length === 0 ? (
               <p
-                className="mt-0.5 text-[10px] text-[var(--muted-foreground)]"
+                className="mt-0.5 text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-coverage-group-empty"
               >
                 {t('references.screening.coverageList.groupEmpty')}
@@ -151,7 +151,7 @@ export function ReferencesScreeningCoverageList({
                 {group.items.map((entry) => (
                   <li
                     key={entry.referenceId}
-                    className="flex flex-wrap items-center gap-1 text-[10px]"
+                    className="flex flex-wrap items-center gap-1 text-xs"
                     data-testid="screening-coverage-item"
                     data-reference-id={entry.referenceId}
                     data-coverage={group.coverage}
@@ -180,7 +180,7 @@ export function ReferencesScreeningCoverageList({
         data-unprocessed-count={checklist.unprocessedCount}
       >
         <p
-          className="text-[10px] text-[var(--foreground)]"
+          className="text-xs text-[var(--foreground)]"
           data-testid="screening-coverage-unprocessed-line"
         >
           {t('references.screening.coverageList.unprocessed', {
@@ -192,7 +192,7 @@ export function ReferencesScreeningCoverageList({
             {unprocessed.map((entry) => (
               <li
                 key={entry.referenceId}
-                className="flex flex-wrap items-center gap-1 text-[10px]"
+                className="flex flex-wrap items-center gap-1 text-xs"
                 data-testid="screening-coverage-unprocessed-item"
                 data-reference-id={entry.referenceId}
                 data-coverage={entry.coverage}
@@ -207,7 +207,7 @@ export function ReferencesScreeningCoverageList({
         )}
         {unprocessed.length === 0 ? null : (
           <p
-            className="mt-0.5 text-[10px] text-[var(--muted-foreground)]"
+            className="mt-0.5 text-xs text-[var(--muted-foreground)]"
             data-testid="screening-coverage-unprocessed-tiers"
           >
             {screeningUnprocessedBreakdown(checklist)
@@ -229,7 +229,7 @@ export function ReferencesScreeningCoverageList({
           className="rounded border border-amber-500/40 px-2 py-1"
           data-testid="screening-coverage-violations"
         >
-          <p className="text-[10px] text-amber-400">
+          <p className="text-xs text-amber-400">
             {t('references.screening.coverageList.violations', {
               issues: checklist.violations.join(' · ')
             })}

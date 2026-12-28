@@ -115,7 +115,7 @@ export const LocalFileHeaderActions = ({
         <span
           data-testid="saved-as-artifact"
           role="status"
-          className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-text-100"
+          className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-text-100"
         >
           <Check className="size-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           {t('common.saved')}
@@ -160,7 +160,7 @@ export const LocalFileHeaderActions = ({
             <File className="size-4 shrink-0 text-text-100" aria-hidden="true" />
             <div className="min-w-0">
               <div className="truncate text-[12px] font-medium text-text-000">{name}</div>
-              <div className="truncate text-[10px] text-text-100">{path}</div>
+              <div className="truncate text-xs text-text-100">{path}</div>
             </div>
           </div>
           <DropdownMenuSeparator />
@@ -173,7 +173,7 @@ export const LocalFileHeaderActions = ({
             )}
             {copied ? 'Copied' : 'Copy path'}
           </DropdownMenuItem>
-          <DropdownMenuLabel className="px-1 text-[10px] font-medium uppercase tracking-wider">
+          <DropdownMenuLabel className="px-1 text-xs font-medium uppercase tracking-wider">
             {t('ws.onThisMachine')}
           </DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => void download()} className="gap-2">

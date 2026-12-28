@@ -252,7 +252,7 @@ export function SessionInfoCard({
             {session.title}
           </p>
           {session.description ? (
-            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-text-300">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-text-300">
               {session.description}
             </p>
           ) : null}
@@ -279,7 +279,7 @@ export function SessionInfoCard({
           </button>
         </div>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
         {rows.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-2">
             <dt className="text-text-300">{row.label}</dt>
@@ -291,14 +291,14 @@ export function SessionInfoCard({
       </dl>
       {visionEvidence && visionEvidence.length > 0 ? (
         <div className="mt-2" data-slot="session-info-vision-evidence">
-          <div className="text-[11px] font-medium text-text-300">
+          <div className="text-xs font-medium text-text-300">
             {t('sessionInfo.visionEvidence', { count: String(visionEvidence.length) })}
           </div>
           <ul className="mt-1 space-y-1">
             {visionEvidence.map((entry) => (
               <li
                 key={entry.id}
-                className="rounded border border-[var(--border)] px-2 py-1 text-[10px] text-text-300"
+                className="rounded border border-[var(--border)] px-2 py-1 text-xs text-text-300"
                 data-slot="session-info-vision-evidence-item"
               >
                 <span className="font-mono text-text-000">{entry.imageChecksum.slice(0, 12)}</span>{' '}
@@ -314,14 +314,14 @@ export function SessionInfoCard({
       ) : null}
       {replaySteps && replaySteps.length > 0 ? (
         <div className="mt-2" data-slot="session-replay-steps">
-          <div className="text-[11px] font-medium text-text-300">
+          <div className="text-xs font-medium text-text-300">
             {t('sessionInfo.replaySteps', { count: String(replaySteps.length) })}
           </div>
           <ol className="mt-1 space-y-1" data-slot="session-replay-step-list">
             {replaySteps.slice(0, REPLAY_STEP_LIMIT).map((step) => (
               <li
                 key={step.id}
-                className="rounded border border-[var(--border)] px-2 py-1 text-[10px] text-text-300"
+                className="rounded border border-[var(--border)] px-2 py-1 text-xs text-text-300"
                 data-slot="replay-step"
                 data-replay-step-kind={step.kind}
               >
@@ -357,7 +357,7 @@ export function SessionInfoCard({
             ))}
           </ol>
           {replaySteps.length > REPLAY_STEP_LIMIT ? (
-            <div className="mt-1 text-[10px] text-text-300" data-slot="session-replay-steps-more">
+            <div className="mt-1 text-xs text-text-300" data-slot="session-replay-steps-more">
               {t('sessionInfo.replayStepsMore', {
                 shown: String(REPLAY_STEP_LIMIT),
                 total: String(replaySteps.length)
@@ -368,11 +368,11 @@ export function SessionInfoCard({
       ) : null}
       {replaySteps && replaySteps.length > 0 ? (
         <div className="mt-2" data-slot="session-replay-ask">
-          <div className="text-[11px] font-medium text-text-300">{t('sessionInfo.replayAsk')}</div>
+          <div className="text-xs font-medium text-text-300">{t('sessionInfo.replayAsk')}</div>
           <div className="mt-1 flex flex-wrap items-center gap-1">
             <select
               aria-label={t('sessionInfo.replayAskStep')}
-              className="rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+              className="rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
               value={askStepId}
               onChange={(event) => {
                 setAskStepId(event.target.value)
@@ -391,14 +391,14 @@ export function SessionInfoCard({
             <input
               aria-label={t('sessionInfo.replayAskQuestion')}
               placeholder={t('sessionInfo.replayAskQuestion')}
-              className="min-w-0 flex-1 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+              className="min-w-0 flex-1 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
               value={askQuestion}
               onChange={(event) => setAskQuestion(event.target.value)}
             />
             <button
               type="button"
               data-slot="session-replay-ask-submit"
-              className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] hover:text-text-000 disabled:opacity-50"
+              className="rounded border border-[var(--border)] px-1.5 py-0.5 text-xs hover:text-text-000 disabled:opacity-50"
               disabled={askStepId === '' || askQuestion.trim() === ''}
               onClick={() => {
                 const target = replaySteps.find((step) => step.id === askStepId)
@@ -410,10 +410,7 @@ export function SessionInfoCard({
           </div>
           {askAnswer ? (
             askAnswer.topic === null ? (
-              <p
-                className="mt-1 text-[10px] text-text-400"
-                data-slot="session-replay-ask-unanswered"
-              >
+              <p className="mt-1 text-xs text-text-400" data-slot="session-replay-ask-unanswered">
                 {t('sessionInfo.replayAskUnanswered')}
               </p>
             ) : (
@@ -421,7 +418,7 @@ export function SessionInfoCard({
                 {askAnswer.facts.map((entry) => (
                   <li
                     key={entry.source}
-                    className="text-[10px] text-text-300"
+                    className="text-xs text-text-300"
                     data-slot="replay-answer-fact"
                   >
                     {entry.recorded ? entry.value : t('sessionInfo.replayAskNotRecorded')}
@@ -439,7 +436,7 @@ export function SessionInfoCard({
       {onOpenEvidence ? (
         <button
           type="button"
-          className="mt-2 flex items-center gap-1 text-[11px] text-text-300 hover:text-text-000"
+          className="mt-2 flex items-center gap-1 text-xs text-text-300 hover:text-text-000"
           onClick={() => {
             onOpenEvidence()
             onClose()
@@ -454,7 +451,7 @@ export function SessionInfoCard({
           type="button"
           data-testid="session-info-open-review"
           aria-label={t('sessionInfo.review')}
-          className="mt-2 flex items-center gap-1 text-[11px] text-text-300 hover:text-text-000"
+          className="mt-2 flex items-center gap-1 text-xs text-text-300 hover:text-text-000"
           onClick={() => {
             onOpenReview()
             onClose()
@@ -467,7 +464,7 @@ export function SessionInfoCard({
       {/* Forking: the numbers come first, the copy second. */}
       <div className="mt-2 border-t border-border pt-2">
         {forkState.manifest ? (
-          <div data-slot="session-fork-manifest" className="text-[11px]">
+          <div data-slot="session-fork-manifest" className="text-xs">
             <p className="text-text-300">{t('sessionFork.willHold')}</p>
             <ul className="mt-1 grid grid-cols-2 gap-x-3 text-text-000 tabular-nums">
               <li>
@@ -511,7 +508,7 @@ export function SessionInfoCard({
           <button
             type="button"
             data-slot="session-fork-measure"
-            className="flex items-center gap-1 text-[11px] text-text-300 hover:text-text-000"
+            className="flex items-center gap-1 text-xs text-text-300 hover:text-text-000"
             disabled={forkBusy}
             title={t('sessionFork.measureHint')}
             onClick={() => void handleMeasureFork()}
@@ -521,7 +518,7 @@ export function SessionInfoCard({
           </button>
         )}
         {forkState.notice ? (
-          <p className="mt-1 text-[10px] text-text-300" role="status">
+          <p className="mt-1 text-xs text-text-300" role="status">
             {forkState.notice}
           </p>
         ) : null}

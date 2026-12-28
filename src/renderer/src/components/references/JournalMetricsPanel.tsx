@@ -59,7 +59,7 @@ export function JournalMetricsTable({
                   name and have no way to know the older name now points here. */}
               {row.aliases.length > 0 ? (
                 <span
-                  className="ml-1 text-[10px] text-[var(--muted-foreground)]"
+                  className="ml-1 text-xs text-[var(--muted-foreground)]"
                   data-slot="journal-alias"
                 >
                   {t('references.journalMetrics.merge.aliases', { names: row.aliases.join(' · ') })}
@@ -83,7 +83,7 @@ export function JournalMetricsTable({
                   <div className="flex items-center gap-1">
                     <span>{cell.value}</span>
                     {/* Every number carries the year and the source it came from, always. */}
-                    <span className="text-[10px] text-[var(--muted-foreground)]">
+                    <span className="text-xs text-[var(--muted-foreground)]">
                       ({cell.year} · {cell.source})
                     </span>
                     {cell.alternatives.length > 0 ? (
@@ -91,7 +91,7 @@ export function JournalMetricsTable({
                       // printed: silently keeping the newer `fetchedAt` would invent a single truth.
                       <span
                         data-testid="journal-metric-conflict"
-                        className="rounded border border-[var(--accent)] px-1 text-[10px] text-[var(--accent)]"
+                        className="rounded border border-[var(--accent)] px-1 text-xs text-[var(--accent)]"
                         title={t('references.journalMetrics.conflictBadgeTitle')}
                       >
                         {t('references.journalMetrics.conflictBadge', {
@@ -103,7 +103,7 @@ export function JournalMetricsTable({
                   {cell.alternatives.map((alternative) => (
                     <div
                       key={`${alternative.source}\u0000${alternative.value}`}
-                      className="text-[10px] text-[var(--muted-foreground)]"
+                      className="text-xs text-[var(--muted-foreground)]"
                       data-testid="journal-metric-alternative"
                     >
                       {t('references.journalMetrics.conflictLine', {
@@ -120,7 +120,7 @@ export function JournalMetricsTable({
         ))}
       </tbody>
       <tfoot>
-        <tr className="border-t border-[var(--border)] text-[10px] text-[var(--muted-foreground)]">
+        <tr className="border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
           <td colSpan={2 + kinds.length} className="py-1">
             <CountsLine counts={counts} />
           </td>
@@ -183,14 +183,14 @@ export function JournalMergeControls({
     <div className="flex flex-col gap-2 rounded border border-[var(--border)] p-2 text-xs">
       <div>
         <h4 className="text-xs font-medium">{t('references.journalMetrics.merge.title')}</h4>
-        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.merge.hint')}
         </p>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.merge.source')}
           </span>
           <select
@@ -210,7 +210,7 @@ export function JournalMergeControls({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.merge.target')}
           </span>
           <select
@@ -409,14 +409,14 @@ export function JournalMetricsPanel(): React.JSX.Element {
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
       <div>
         <h3 className="text-sm font-medium">{t('references.journalMetrics.title')}</h3>
-        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.hint')}
         </p>
       </div>
 
       <div className="flex flex-wrap items-end gap-3 text-xs" data-testid="journal-metrics-filters">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.filter.partition')}
           </span>
           <select
@@ -435,7 +435,7 @@ export function JournalMetricsPanel(): React.JSX.Element {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.filter.minImpactFactor')}
           </span>
           <input
@@ -451,7 +451,7 @@ export function JournalMetricsPanel(): React.JSX.Element {
             landed; only the floor was reachable from the window, so a reader could not ask "which journals
             are at most X" — the question a submission shortlist is usually about. */}
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.filter.maxImpactFactor')}
           </span>
           <input
@@ -464,7 +464,7 @@ export function JournalMetricsPanel(): React.JSX.Element {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.filter.year')}
           </span>
           <input

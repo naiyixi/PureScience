@@ -115,7 +115,7 @@ describe('ArtifactReplaySection', () => {
     expect(environment?.textContent).toContain('manifest abc123')
     expect(
       container.querySelector('[data-testid="artifact-replay-execution"]')?.textContent
-    ).toContain('via micromamba · exit 0 · 1234 ms')
+    ).toContain('via micromamba, exit 0, 1234 ms')
     // Per-file verdicts keep the numbers they named.
     const files =
       container.querySelector('[data-testid="artifact-replay-files"]')?.textContent ?? ''
@@ -189,7 +189,7 @@ describe('ArtifactReplaySection', () => {
     expect(container.querySelector('[data-testid="artifact-replay-verdict"]')).toBeNull()
   })
 
-  it('shows the grade the check produced, with the gaps it names — and never a level alone', async () => {
+  it('shows the grade the check produced, with the gaps it names, and never a level alone', async () => {
     checkReproduction.mockResolvedValue({
       verdict: 'bytes-match',
       recipe: { identity: { filename: 'cos.png' } },
@@ -237,7 +237,7 @@ describe('ArtifactReplaySection', () => {
     })
 
     expect(container.querySelector('[data-testid="artifact-grade-badge"]')?.textContent).toBe(
-      'R1 — the environment can be rebuilt'
+      'R1, the environment can be rebuilt'
     )
     // 缺口必须跟着级别一起出现：只有级别名会读成奖章。
     const gaps = container.querySelector('[data-testid="artifact-grade-gaps"]')
@@ -371,7 +371,7 @@ describe('ArtifactReplaySection', () => {
   })
 })
 
-// P10-余：比对声明从前面的控件进到检查里。这三条守的是同一件事的三面 —— 声明真的传出去、
+// P10-余：比对声明从前面的控件进到检查里。这三条守的是同一件事的三面：声明真的传出去、
 // 选了产出目录就不再自己重跑、填错的数当场被拒而不是变成「未比对」。
 describe('ArtifactReplaySection comparison declaration', () => {
   const gradeReport = {

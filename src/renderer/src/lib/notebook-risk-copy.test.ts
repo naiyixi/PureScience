@@ -37,7 +37,7 @@ describe('notebook risk copy', () => {
       'Review this notebook run: deletes files at line 2'
     )
     expect(notebookRiskLines(t, receipt())).toEqual([
-      "deletes files (fs-delete) — line 2: shutil.rmtree('/tmp/x')"
+      "deletes files (fs-delete), line 2: shutil.rmtree('/tmp/x')"
     ])
   })
 
@@ -74,8 +74,8 @@ describe('notebook risk copy', () => {
       ]
     })
     expect(notebookRiskLines(t, net)).toEqual([
-      "reaches the network (network-access) — line 3: requests.get('https://example.org')",
-      "evaluates code built from a string (dynamic-eval) — line 7: exec(open('generated.py').read())"
+      "reaches the network (network-access), line 3: requests.get('https://example.org')",
+      "evaluates code built from a string (dynamic-eval), line 7: exec(open('generated.py').read())"
     ])
     const zhLines = notebookRiskLines(translatorFor(zh), net)
     expect(zhLines[0]).toContain('发起网络请求')
@@ -88,7 +88,7 @@ describe('notebook risk copy', () => {
       hits: [{ ruleId: 'fs-overwrite', ruleVersion: 'v1', lines: [3, 7], excerpts: ['a', 'b'] }]
     })
     expect(notebookRiskLines(t, lines)).toEqual([
-      'overwrites files (fs-overwrite) — lines 3, 7: a | b'
+      'overwrites files (fs-overwrite), lines 3, 7: a | b'
     ])
   })
 
@@ -128,7 +128,7 @@ describe('notebook risk copy', () => {
   it("re-says a declined run in the reader's words and names the rules like the card did", () => {
     const t = translatorFor(en)
     expect(notebookRunDeclinedNotice(t, 'Notebook run declined: fs-delete')).toBe(
-      'Notebook run declined: deletes files (fs-delete) — no code was executed.'
+      'Notebook run declined: deletes files (fs-delete), no code was executed.'
     )
   })
 

@@ -148,13 +148,13 @@ const NotebookVariablesPanel = ({
   return (
     <div className="px-3 py-2" data-testid="notebook-variables">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] font-medium text-text-300">
+        <span className="text-xs font-medium text-text-300">
           {variables.length} {t('ws.notebookVariablesCount')}
         </span>
         <button
           type="button"
           onClick={onRefresh}
-          className="rounded-md border border-border-200 px-2 py-0.5 text-[11px] text-text-200 transition-colors hover:bg-bg-200"
+          className="rounded-md border border-border-200 px-2 py-0.5 text-xs text-text-200 transition-colors hover:bg-bg-200"
           data-testid="notebook-variables-refresh"
         >
           {state === 'refreshing'
@@ -168,15 +168,15 @@ const NotebookVariablesPanel = ({
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-text-000">
               {variable.name}
             </span>
-            <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 font-mono text-[10px] text-text-200">
+            <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 font-mono text-xs text-text-200">
               {variable.type}
             </span>
             {variable.shape ? (
-              <span className="shrink-0 font-mono text-[10px] text-text-300">{variable.shape}</span>
+              <span className="shrink-0 font-mono text-xs text-text-300">{variable.shape}</span>
             ) : null}
             {variable.preview ? (
               <span
-                className="max-w-64 truncate font-mono text-[10px] text-text-300"
+                className="max-w-64 truncate font-mono text-xs text-text-300"
                 title={variable.preview}
               >
                 {variable.preview}
@@ -304,7 +304,7 @@ const NotebookRunCell = ({
         </div>
       </div>
       {runAgainBlockedReason ? (
-        <p className="mb-2 text-[11px] text-text-300" data-testid="notebook-cell-rerun-blocked">
+        <p className="mb-2 text-xs text-text-300" data-testid="notebook-cell-rerun-blocked">
           {runAgainBlockedReason}
         </p>
       ) : null}
@@ -1061,7 +1061,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
               data-testid={`env-option-${envName}`}
               onClick={() => setActiveEnv(envName)}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] transition-colors',
+                'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs transition-colors',
                 effectiveActiveEnv === envName
                   ? 'bg-bg-200 text-text-100'
                   : 'text-text-300 hover:bg-bg-200 hover:text-text-100'
@@ -1082,7 +1082,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
 
       {isEnvScopedKind && runtimeListing ? (
         <div
-          className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-100 px-2 py-1 text-[11px]"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-100 px-2 py-1 text-xs"
           data-testid="notebook-runtime-binding"
         >
           <span className="text-text-300">{t('ws.notebookRuntime')}</span>
@@ -1146,7 +1146,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
 
       {restartRecommended ? (
         <div
-          className="flex shrink-0 items-center justify-between gap-2 border-b border-border-100 bg-bg-300 px-3 py-1.5 text-[11px] text-text-100"
+          className="flex shrink-0 items-center justify-between gap-2 border-b border-border-100 bg-bg-300 px-3 py-1.5 text-xs text-text-100"
           data-testid="r-restart-banner"
         >
           <span>{t('common.rKernelRestartHint')}</span>
@@ -1207,7 +1207,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
 
         <div
           aria-orientation="horizontal"
-          className="group relative flex shrink-0 select-none items-center justify-between gap-2 border-y border-border-200 bg-bg-200/70 px-3 py-1 text-[11px] text-text-300 outline-none transition-colors hover:bg-bg-200"
+          className="group relative flex shrink-0 select-none items-center justify-between gap-2 border-y border-border-200 bg-bg-200/70 px-3 py-1 text-xs text-text-300 outline-none transition-colors hover:bg-bg-200"
           data-testid="notebook-terminal-divider"
           role="separator"
         >

@@ -104,7 +104,7 @@ export function JobDeliveryLedger({
         <button
           type="button"
           data-testid="job-delivery-copy"
-          className="ml-auto shrink-0 rounded border border-border px-2 py-0.5 text-[11px] hover:bg-muted"
+          className="ml-auto shrink-0 rounded border border-border px-2 py-0.5 text-xs hover:bg-muted"
           onClick={() => void copyDetails()}
         >
           {copiedId === delivery.id ? t('jobDetail.deliveryCopied') : t('jobDetail.deliveryCopy')}

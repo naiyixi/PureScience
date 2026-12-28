@@ -49,7 +49,7 @@ const CatalogTagEditor = ({
         <span
           key={tag}
           data-testid="catalog-tag"
-          className="inline-flex max-w-28 items-center gap-0.5 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-foreground/80"
+          className="inline-flex max-w-28 items-center gap-0.5 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-foreground/80"
         >
           <span className="truncate">{tag}</span>
           <button
@@ -81,7 +81,7 @@ const CatalogTagEditor = ({
             }
           }}
           onBlur={commit}
-          className="w-24 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="w-24 rounded-md border border-border bg-background px-2 py-0.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       ) : (
         <button
@@ -89,7 +89,7 @@ const CatalogTagEditor = ({
           data-testid="catalog-tag-add"
           aria-label={addLabel}
           onClick={() => setEditing(true)}
-          className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-border-300 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-border-400 hover:text-foreground"
+          className="inline-flex items-center gap-0.5 rounded-md border border-dashed border-border-300 px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border-400 hover:text-foreground"
         >
           <Plus className="size-3" aria-hidden="true" />
           <TagIcon className="size-3" aria-hidden="true" />

@@ -93,13 +93,13 @@ const JournalClaimEditor = ({
       <p className="text-xs font-medium text-[var(--foreground)]">
         {t('references.journalMetrics.correct.title')}
       </p>
-      <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)] [text-wrap:pretty]">
+      <p className="mt-0.5 text-xs text-[var(--muted-foreground)] [text-wrap:pretty]">
         {t('references.journalMetrics.correct.hint')}
       </p>
 
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.journal')}
           </span>
           <select
@@ -117,7 +117,7 @@ const JournalClaimEditor = ({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.kind')}
           </span>
           <select
@@ -135,7 +135,7 @@ const JournalClaimEditor = ({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.value')}
           </span>
           <input
@@ -147,7 +147,7 @@ const JournalClaimEditor = ({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.year')}
           </span>
           <input
@@ -160,7 +160,7 @@ const JournalClaimEditor = ({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.source')}
           </span>
           <input
@@ -172,7 +172,7 @@ const JournalClaimEditor = ({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.correct.note')}
           </span>
           <input
@@ -195,11 +195,11 @@ const JournalClaimEditor = ({
 
       {error !== null ? <p className="mt-2 text-xs text-[var(--accent)]">{error}</p> : null}
 
-      <p className="mt-3 text-[11px] font-medium text-[var(--muted-foreground)]">
+      <p className="mt-3 text-xs font-medium text-[var(--muted-foreground)]">
         {t('references.journalMetrics.correct.history')}
       </p>
       {claims.length === 0 ? (
-        <p className="text-[11px] text-[var(--muted-foreground)]">
+        <p className="text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.correct.historyEmpty')}
         </p>
       ) : (
@@ -207,7 +207,7 @@ const JournalClaimEditor = ({
           {claims.map((claim) => (
             <li
               key={`${claim.kind}-${claim.year}-${claim.source}-${claim.value}`}
-              className="text-[11px] text-[var(--muted-foreground)]"
+              className="text-xs text-[var(--muted-foreground)]"
             >
               <span className="text-[var(--foreground)]">{claim.kind}</span>
               {' · '}

@@ -59,7 +59,7 @@ const NotebookInputDataStrip = ({
         <button
           key={`${input.sourceKind}:${input.inputFileVersionId}`}
           type="button"
-          className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-bg-000 px-2 py-1 text-xs text-text-100 hover:bg-bg-200 hover:text-text-000"
+          className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-bg-000 px-2 py-1 text-xs text-text-100 hover:bg-bg-200 hover:text-text-000"
           title={`${input.filename} · ${formatByteSize(input.sizeBytes)} · ${input.association}`}
           onClick={() =>
             openPreview(
@@ -88,9 +88,7 @@ const NotebookInputDataStrip = ({
         >
           <span className="max-w-48 truncate">{input.filename}</span>
           {input.sourceVersionNumber !== undefined ? (
-            <span className="font-mono text-[10px] text-text-300">
-              v{input.sourceVersionNumber}
-            </span>
+            <span className="font-mono text-xs text-text-300">v{input.sourceVersionNumber}</span>
           ) : null}
         </button>
       ))}

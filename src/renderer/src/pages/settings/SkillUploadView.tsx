@@ -450,11 +450,11 @@ const SkillUploadView = ({
                       </span>
                     </span>
                     {alreadyImported ? (
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                         {t('skillUpload.alreadyImported')}
                       </span>
                     ) : nameExists ? (
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                         {t('skillUpload.nameExists')}
                       </span>
                     ) : null}

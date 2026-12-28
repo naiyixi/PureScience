@@ -144,7 +144,7 @@ const PdfZoomControls = ({
   return (
     <TooltipProvider delayDuration={300}>
       <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 rounded-md border border-border-300/50 bg-bg-000/90 p-1 shadow-sm backdrop-blur">
-        <span className="min-w-[3ch] px-1 text-center text-[11px] tabular-nums text-text-200">
+        <span className="min-w-[3ch] px-1 text-center text-xs tabular-nums text-text-200">
           {Math.round(zoom * 100)}%
         </span>
         {actions.map(({ label, icon: Icon, onClick, disabled }) => (
@@ -1090,7 +1090,7 @@ export const PdfPreviewContent = ({
       {document && gestureMode !== 'off' ? (
         <p
           data-testid="pdf-annotation-hint"
-          className="pointer-events-none absolute left-3 top-3 z-10 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-[11px] text-text-100 backdrop-blur"
+          className="pointer-events-none absolute left-3 top-3 z-10 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-xs text-text-100 backdrop-blur"
         >
           {t(ANNOTATION_HINT_KEYS[gestureMode])}
         </p>
@@ -1148,7 +1148,7 @@ export const PdfPreviewContent = ({
         <p
           data-testid="pdf-annotation-status"
           role="status"
-          className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-[11px] text-text-100 backdrop-blur @max-[33rem]/pdf-pane:bottom-16"
+          className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-xs text-text-100 backdrop-blur @max-[33rem]/pdf-pane:bottom-16"
         >
           {annotationStatus}
         </p>
@@ -1156,7 +1156,7 @@ export const PdfPreviewContent = ({
       {regionStatus ? (
         <p
           role="status"
-          className="pointer-events-none absolute left-3 top-3 z-10 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-[11px] text-text-100 backdrop-blur"
+          className="pointer-events-none absolute left-3 top-3 z-10 rounded border border-border-300/50 bg-bg-000/90 px-2 py-1 text-xs text-text-100 backdrop-blur"
         >
           {regionStatus}
         </p>

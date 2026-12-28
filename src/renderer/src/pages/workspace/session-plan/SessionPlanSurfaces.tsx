@@ -145,7 +145,7 @@ const WorkspacePlanCard = ({
             ) : null}
           </div>
         </div>
-        <div className="mt-3 inline-flex rounded-full bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">
+        <div className="mt-3 inline-flex rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
           ●{' '}
           {t('plan.confidence').replace(
             '{level}',
@@ -361,7 +361,7 @@ const PlanPreviewSurface = ({
                 key={`${phaseIndex}:${phase.name}`}
                 className="mt-7 border-t border-border pt-6"
               >
-                <div className="text-[10px] font-semibold tracking-[0.1em] text-muted-foreground">
+                <div className="text-xs font-semibold tracking-[0.1em] text-muted-foreground">
                   PHASE {phaseIndex + 1}
                 </div>
                 <h2 className="mt-1 text-lg font-medium">{phase.name}</h2>
@@ -376,7 +376,7 @@ const PlanPreviewSurface = ({
                     />
                     <div className="flex items-baseline gap-2">
                       <span className="font-medium">{delegation.name}</span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {phase.delegations.length === 1 ? 'primary agent' : 'runs in parallel'}
                       </span>
                     </div>
@@ -399,7 +399,7 @@ const PlanPreviewSurface = ({
                               step: step.title,
                               status: stepStatusLabel(state.status)
                             })}
-                            className={`mt-0.5 grid size-4 place-items-center rounded border text-[10px] ${presentation.className}`}
+                            className={`mt-0.5 grid size-4 place-items-center rounded border text-xs ${presentation.className}`}
                           >
                             {presentation.mark}
                           </span>
@@ -408,7 +408,7 @@ const PlanPreviewSurface = ({
                             <div className="text-xs text-muted-foreground">{step.description}</div>
                             {state.notes &&
                             (state.status === 'blocked' || state.status === 'skipped') ? (
-                              <div className="mt-1.5 rounded-md bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">
+                              <div className="mt-1.5 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">
                                 {state.notes}
                               </div>
                             ) : null}
@@ -435,7 +435,7 @@ const PlanPreviewSurface = ({
               )}
             </section>
             <div className="mt-7 rounded-lg bg-muted p-4">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
                 <Info className="size-3 shrink-0" aria-hidden="true" />
                 {t('plan.scopeFeasibility')} ·{' '}
                 {t('plan.confidence').replace(

@@ -294,10 +294,7 @@ const CategoryLegend = ({
       data-slot="context-category-legend"
     >
       {categories.map((category) => (
-        <div
-          key={category.key}
-          className="flex min-w-0 items-center justify-between gap-3 text-[11px]"
-        >
+        <div key={category.key} className="flex min-w-0 items-center justify-between gap-3 text-xs">
           <span className="flex min-w-0 items-center gap-2">
             <span
               className={cn(
@@ -327,7 +324,7 @@ const BreakdownDiagnostics = ({ usage }: { usage: AcpContextUsage }): React.JSX.
   if (!breakdown) return null
 
   return (
-    <div className="text-[11px] leading-4 text-muted-foreground" data-slot="context-diagnostics">
+    <div className="text-xs leading-4 text-muted-foreground" data-slot="context-diagnostics">
       {breakdown.status === 'reconciled' ? (
         <span className="tabular-nums">
           {t('ws.contextDiagnosticsReconciled')
@@ -362,7 +359,7 @@ const CurrentComposition = ({
   return (
     <section
       aria-labelledby="current-composition-title"
-      className="rounded-2xl border border-border bg-card p-6 shadow-sm"
+      className="rounded-xl border border-border bg-card p-6 shadow-sm"
       data-slot="current-composition"
     >
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -417,7 +414,7 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
 
   return (
     <section
-      className="min-w-0 rounded-2xl border border-border bg-card p-6 shadow-sm text-xs"
+      className="min-w-0 rounded-xl border border-border bg-card p-6 shadow-sm text-xs"
       data-slot="context-window-point-details"
     >
       <div className="flex items-start justify-between gap-3">
@@ -427,11 +424,11 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
               .replace('{runNumber}', String(point.runNumber))
               .replace('{messageNumber}', String(point.messageNumber))}
           </h3>
-          <div className="mt-0.5 truncate text-[11px] text-muted-foreground" title={point.prompt}>
+          <div className="mt-0.5 truncate text-xs text-muted-foreground" title={point.prompt}>
             {point.prompt || t('ws.contextEmptyPrompt')}
           </div>
         </div>
-        <span className={cn('flex shrink-0 items-center gap-1 text-[11px]', state.color)}>
+        <span className={cn('flex shrink-0 items-center gap-1 text-xs', state.color)}>
           <StateIcon className="size-3.5" aria-hidden="true" />
           {t(state.labelKey)}
         </span>
@@ -459,7 +456,7 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
               <CategoryLegend usage={usage} />
             </div>
           ) : (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               {t('ws.contextBreakdownUnavailableRun')}
             </p>
           )}
@@ -471,7 +468,7 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
           </div>
         </div>
 
-        <div className="min-w-0 space-y-1 text-[11px] leading-4 text-muted-foreground">
+        <div className="min-w-0 space-y-1 text-xs leading-4 text-muted-foreground">
           {frameworkLabel || point.agentName ? (
             <div className="flex min-w-0 items-center gap-1.5">
               <Bot className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -490,7 +487,7 @@ const PointDetails = ({ point }: { point: ContextWindowTrendPoint }): React.JSX.
               </span>
             </div>
           ) : null}
-          <div className="flex items-center justify-between gap-3 pt-1 text-[10px]">
+          <div className="flex items-center justify-between gap-3 pt-1 text-xs">
             <span>{t(sourceLabel[point.sample.source])}</span>
             <span className="shrink-0 tabular-nums">{formatDateTime(point.sample.timestamp)}</span>
           </div>
@@ -535,7 +532,7 @@ const ContextHistoryChart = ({
   return (
     <div className="flex min-w-0" data-slot="context-window-trend-chart">
       <div
-        className="flex h-60 w-12 shrink-0 flex-col justify-between border-r border-border py-2 pr-2 text-right text-[10px] tabular-nums text-muted-foreground"
+        className="flex h-60 w-12 shrink-0 flex-col justify-between border-r border-border py-2 pr-2 text-right text-xs tabular-nums text-muted-foreground"
         aria-hidden="true"
       >
         <span>{formatTokens(maximum)}</span>
@@ -617,7 +614,7 @@ const ContextHistoryChart = ({
                       ))}
                     </span>
                   </button>
-                  <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[10px] tabular-nums text-muted-foreground">
+                  <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-xs tabular-nums text-muted-foreground">
                     {point.runNumber}
                   </span>
                   {point.compactedAfter ? (
@@ -667,7 +664,7 @@ const ContextHistory = ({ points }: { points: ContextWindowTrendPoint[] }): Reac
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">{t('ws.contextHistoryHint')}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="h-2.5 w-4 rounded-[2px] bg-primary" aria-hidden="true" />
             {t('ws.contextWindowUsed')}

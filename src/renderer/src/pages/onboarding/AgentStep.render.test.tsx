@@ -106,10 +106,10 @@ describe('AgentStep', () => {
     )
     expect(panel?.querySelector('button')?.textContent).toContain('Re-detect')
     expect(container.textContent).not.toContain('Agent framework')
-    expect(container.textContent).toContain('Installed · 1')
+    expect(container.textContent).toContain('Installed, 1')
     // Six not-ready cards: the uninstalled backends plus the built-in runtime, which sits off until its
     // switch is turned on. The detection-only hermes one is among them, as is DeepSeek Harness.
-    expect(container.textContent).toContain('Available · 6')
+    expect(container.textContent).toContain('Available, 6')
     expect(container.querySelector('[aria-label="Use Claude Agent"]')).not.toBeNull()
     expect(container.querySelector('[aria-label="Install OpenCode"]')).not.toBeNull()
     expect(container.textContent).not.toContain('Uninstall')

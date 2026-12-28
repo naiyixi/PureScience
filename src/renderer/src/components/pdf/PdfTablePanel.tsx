@@ -184,7 +184,7 @@ const PdfTablePanel = ({
               <section
                 key={id}
                 data-testid="pdf-table-candidate"
-                className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+                className="rounded-xl border border-border bg-card p-5 shadow-sm"
               >
                 <header className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
@@ -200,7 +200,7 @@ const PdfTablePanel = ({
                   </span>
                   <span>{candidate.method}</span>
                 </header>
-                <ul className="mt-1 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+                <ul className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
                   {candidate.warnings.map((reason) => (
                     <li key={reason} className="rounded bg-muted px-1.5 py-0.5">
                       {reason}
@@ -251,9 +251,7 @@ const PdfTablePanel = ({
                     {t('pdf.table.copyHtml')}
                   </Button>
                   {copied?.startsWith(id) ? (
-                    <span className="text-[11px] text-muted-foreground">
-                      {t('pdf.table.copied')}
-                    </span>
+                    <span className="text-xs text-muted-foreground">{t('pdf.table.copied')}</span>
                   ) : null}
                 </div>
               </section>

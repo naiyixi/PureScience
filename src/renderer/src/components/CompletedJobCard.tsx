@@ -45,9 +45,9 @@ export function CompletedJobCard({ job, onOpen }: CompletedJobCardProps): React.
       aria-label={t('aria.completedRemoteJob').replace('{name}', job.intent)}
     >
       <Zap size={13} className={colorClass} aria-hidden="true" style={{ flexShrink: 0 }} />
-      <span className="text-[11px] text-muted-foreground shrink-0">{job.display_name}</span>
+      <span className="text-xs text-muted-foreground shrink-0">{job.display_name}</span>
       <span className="flex-1 min-w-0 truncate text-secondary-foreground">{intentDisplay}</span>
-      <span className={`text-[11px] shrink-0 ${colorClass}`}>— {statusLabel}</span>
+      <span className={`text-xs shrink-0 ${colorClass}`}>— {statusLabel}</span>
       <ChevronRight size={12} className="text-muted-foreground shrink-0" aria-hidden="true" />
     </button>
   )

@@ -97,7 +97,7 @@ const EnvironmentCheckRow = ({ check, icon }: EnvironmentCheckRowProps): React.J
           <p className="text-sm font-medium text-foreground">{check.label}</p>
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tracking-wide uppercase',
               check.status === 'passed' && 'bg-primary/10 text-primary',
               check.status === 'warning' && 'bg-session-waiting/10 text-session-waiting',
               check.status === 'failed' && 'bg-destructive/10 text-destructive'
@@ -109,7 +109,7 @@ const EnvironmentCheckRow = ({ check, icon }: EnvironmentCheckRowProps): React.J
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{check.summary}</p>
         {check.detail ? (
-          <p className="mt-1 break-words text-[11px] leading-relaxed text-muted-foreground/80">
+          <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground/80">
             {check.detail}
           </p>
         ) : null}

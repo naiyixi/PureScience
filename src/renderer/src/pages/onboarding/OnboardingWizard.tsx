@@ -51,7 +51,7 @@ const OnboardingProgress = ({ step }: { step: WizardStep }): React.JSX.Element =
           >
             <span
               className={cn(
-                'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]',
+                'flex size-5 shrink-0 items-center justify-center rounded-full text-xs',
                 state === 'active'
                   ? 'bg-primary font-medium text-primary-foreground'
                   : state === 'done'
@@ -168,7 +168,7 @@ const OnboardingWizard = (): React.JSX.Element => {
           className="mt-16 grid grid-cols-[260px_minmax(0,1fr)] gap-12"
         >
           <section aria-labelledby="onboarding-introduction-title" className="pt-2">
-            <p className="text-[11px] font-medium text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               {t('onboarding.firstTimeSetup')}
             </p>
             <h1
@@ -184,7 +184,7 @@ const OnboardingWizard = (): React.JSX.Element => {
           </section>
 
           {/* One stable work surface keeps the setup steps aligned as their content changes. */}
-          <Card className="min-h-[440px] gap-0 rounded-2xl bg-card py-0">
+          <Card className="min-h-[440px] gap-0 rounded-xl bg-card py-0">
             {/* Each step owns its validation gate and advances only through its callback. The shell
                 owns cross-step drafts so Back/Continue never discards provider or location input. */}
             {step === 'environment' ? (

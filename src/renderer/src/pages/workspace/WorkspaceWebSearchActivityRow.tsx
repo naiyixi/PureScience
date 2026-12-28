@@ -46,7 +46,7 @@ const renderSearchDetailsBody = (
             >
               {result.title}
             </a>
-            <div className="truncate text-[10px] text-text-100">{result.url}</div>
+            <div className="truncate text-xs text-text-100">{result.url}</div>
           </div>
         ))}
       </div>

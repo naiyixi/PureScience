@@ -96,15 +96,15 @@ export const RemoteJobBadge = ({
           </TooltipTrigger>
           <TooltipContent side="top" align="end" className="p-0 overflow-hidden max-w-sm">
             <div className="px-2 py-1.5">
-              <p className="text-[10px] font-medium uppercase tracking-wider opacity-60 mb-1.5">
+              <p className="text-xs font-medium uppercase tracking-wider opacity-60 mb-1.5">
                 {t('jobs.tooltipHeader').replace('{count}', String(activeJobs.length))}
               </p>
               {activeJobs.map((job) => (
                 <div key={job.job_id} className="flex items-center gap-2 py-0.5">
                   <Zap size={10} style={{ color: 'var(--session-waiting)', flexShrink: 0 }} />
-                  <span className="text-[11px] opacity-70 shrink-0">{job.display_name}</span>
-                  <span className="text-[11px] flex-1 truncate">{job.intent}</span>
-                  <span className="text-[11px] opacity-60 shrink-0 ml-1">
+                  <span className="text-xs opacity-70 shrink-0">{job.display_name}</span>
+                  <span className="text-xs flex-1 truncate">{job.intent}</span>
+                  <span className="text-xs opacity-60 shrink-0 ml-1">
                     {formatDuration(jobElapsedMs(job, now))}
                   </span>
                 </div>

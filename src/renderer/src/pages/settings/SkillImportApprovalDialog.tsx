@@ -151,13 +151,13 @@ const SkillImportApprovalRequestDialog = ({
                       </div>
                     </div>
                     {candidate.alreadyImported ? (
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                         {request.source.kind === 'github'
                           ? 'Imported'
                           : t('settings.alreadyImported')}
                       </span>
                     ) : candidate.replaceableId ? (
-                      <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600">
+                      <span className="shrink-0 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600">
                         {t('skillImportApproval.updatesExisting')}
                       </span>
                     ) : null}

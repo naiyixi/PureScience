@@ -83,9 +83,9 @@ describe('CsvPreviewRenderer', () => {
     await render()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('100+ rows · 3 columns')
-    expect(text).toContain('Showing 100 rows · 3 columns')
-    // Only the visible window is in the DOM — the other 400 rows are never rendered.
+    expect(text).toContain('100+ rows, 3 columns')
+    expect(text).toContain('Showing 100 rows, 3 columns')
+    // Only the visible window is in the DOM, the other 400 rows are never rendered.
     expect(container.querySelectorAll('tbody tr')).toHaveLength(100)
   })
 
@@ -95,7 +95,7 @@ describe('CsvPreviewRenderer', () => {
     await render()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('100 rows · 3 columns')
+    expect(text).toContain('100 rows, 3 columns')
     expect(text).not.toContain('100+ rows')
   })
 
@@ -104,9 +104,9 @@ describe('CsvPreviewRenderer', () => {
 
     await render()
 
-    // 10 parsed rows is all the preview holds, but the file continues — saying "10 rows" would
+    // 10 parsed rows is all the preview holds, but the file continues, saying "10 rows" would
     // report the preview's size as the file's.
-    expect(container.textContent ?? '').toContain('10+ rows · 3 columns')
+    expect(container.textContent ?? '').toContain('10+ rows, 3 columns')
   })
 
   it('names the columns it hides rather than dropping them silently', async () => {
@@ -134,8 +134,8 @@ describe('CsvPreviewRenderer', () => {
     await render(true)
 
     const text = container.textContent ?? ''
-    expect(text).toContain('100+ 行 · 3 列')
-    expect(text).toContain('正在显示 100 行 · 3 列')
+    expect(text).toContain('100+ 行，3 列')
+    expect(text).toContain('正在显示 100 行，3 列')
     expect(text).not.toContain('Showing 100 rows')
   })
 })

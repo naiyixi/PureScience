@@ -58,7 +58,7 @@ export const SessionHoverCard = ({ session, anchor }: SessionHoverCardProps): Re
       {session.description ? (
         <div
           data-testid="session-hover-card-description"
-          className="line-clamp-3 px-3 pb-3 pt-1 text-[11px] leading-snug text-text-300"
+          className="line-clamp-3 px-3 pb-3 pt-1 text-xs leading-snug text-text-300"
         >
           {session.description}
         </div>

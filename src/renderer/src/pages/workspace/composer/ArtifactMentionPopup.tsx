@@ -234,7 +234,7 @@ export const ArtifactMentionPopup = ({
           )}
         </span>
         {size ? <span className="text-xs text-text-300 shrink-0">{size}</span> : null}
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-accent-foreground shrink-0">
+        <span className="text-xs px-1.5 py-0.5 rounded bg-accent text-accent-foreground shrink-0">
           {row.tag}
         </span>
       </li>
@@ -262,7 +262,7 @@ export const ArtifactMentionPopup = ({
             <>
               <li
                 aria-hidden="true"
-                className="px-2 pt-1 pb-0.5 text-[11px] font-medium uppercase tracking-wide text-text-400 select-none"
+                className="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wide text-text-400 select-none"
               >
                 {SECTION_UPLOADS}
               </li>
@@ -273,7 +273,7 @@ export const ArtifactMentionPopup = ({
             <>
               <li
                 aria-hidden="true"
-                className="px-2 pt-1 pb-0.5 text-[11px] font-medium uppercase tracking-wide text-text-400 select-none"
+                className="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wide text-text-400 select-none"
               >
                 {SECTION_ARTIFACTS}
               </li>
@@ -282,7 +282,7 @@ export const ArtifactMentionPopup = ({
           ) : null}
         </ul>
       )}
-      <div className="mt-1 -mx-1.5 -mb-1.5 px-3.5 pt-1.5 pb-2 border-t border-border-300 flex items-center gap-3 text-[11px] text-text-400 select-none">
+      <div className="mt-1 -mx-1.5 -mb-1.5 px-3.5 pt-1.5 pb-2 border-t border-border-300 flex items-center gap-3 text-xs text-text-400 select-none">
         <span>
           <span className="text-text-300">↑↓</span> navigate
         </span>

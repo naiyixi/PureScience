@@ -250,7 +250,7 @@ function JobDetailView({ job, onBack, onOpenFileBrowser }: JobDetailViewProps): 
         >
           <span>{cancelMessage(cancelState.result)}</span>
           {cancelState.result.detail && (
-            <span className="break-all font-mono text-[11px] text-muted-foreground">
+            <span className="break-all font-mono text-xs text-muted-foreground">
               {cancelState.result.detail}
             </span>
           )}
@@ -293,10 +293,10 @@ function JobDetailView({ job, onBack, onOpenFileBrowser }: JobDetailViewProps): 
         />
         {/* Job ID spans full width (design.md: mono, break-all) */}
         <div className="col-span-2 flex items-baseline gap-2 border-b border-border px-4 py-1.5">
-          <span className="min-w-[54px] shrink-0 text-[11px] text-muted-foreground">
+          <span className="min-w-[54px] shrink-0 text-xs text-muted-foreground">
             {t('jobDetail.jobId')}
           </span>
-          <span className="break-all font-mono text-[10.5px] text-muted-foreground">
+          <span className="break-all font-mono text-xs text-muted-foreground">
             {latestJob.job_id}
           </span>
         </div>
@@ -345,7 +345,7 @@ type MetaRowProps = {
 function MetaRow({ label, value, isLink, onLinkClick }: MetaRowProps): React.JSX.Element {
   return (
     <div className="flex items-baseline gap-2 border-b border-border px-4 py-1.5">
-      <span className="min-w-[54px] shrink-0 text-[11px] text-muted-foreground">{label}</span>
+      <span className="min-w-[54px] shrink-0 text-xs text-muted-foreground">{label}</span>
       {isLink && onLinkClick ? (
         <button
           type="button"

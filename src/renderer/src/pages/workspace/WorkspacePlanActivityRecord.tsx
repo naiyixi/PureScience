@@ -137,7 +137,7 @@ const WorkspacePlanActivityRecord = ({
                   data-testid="plan-expand-all"
                   aria-expanded={everythingExpanded}
                   aria-controls={`plan-content-${domToken(activity.id)}`}
-                  className="rounded-[5px] px-1.5 py-0.5 text-[11px] text-text-100 transition-colors duration-150 hover:bg-bg-000/70 hover:text-text-000 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  className="rounded-[5px] px-1.5 py-0.5 text-xs text-text-100 transition-colors duration-150 hover:bg-bg-000/70 hover:text-text-000 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
                   onClick={toggleAll}
                 >
                   {everythingExpanded ? 'Collapse all' : 'Expand all'}
@@ -166,7 +166,7 @@ const WorkspacePlanActivityRecord = ({
                     data-testid="plan-task-summary-toggle"
                     aria-expanded={taskSummaryExpanded}
                     aria-controls={`plan-task-summary-${domToken(activity.id)}`}
-                    className="mt-1 rounded-[4px] p-0 text-[11px] text-text-300 transition-colors duration-150 hover:text-text-000 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    className="mt-1 rounded-[4px] p-0 text-xs text-text-300 transition-colors duration-150 hover:text-text-000 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
                     onClick={() => setTaskSummaryExpanded((expanded) => !expanded)}
                   >
                     {taskSummaryExpanded ? 'Show less' : 'Show full task'}
@@ -182,7 +182,7 @@ const WorkspacePlanActivityRecord = ({
                       key={step.number}
                       className="grid grid-cols-[20px_minmax(0,1fr)] items-start text-[12px] text-text-100"
                     >
-                      <span className="pt-0.5 text-[10px] font-semibold text-text-300">
+                      <span className="pt-0.5 text-xs font-semibold text-text-300">
                         {step.number}.
                       </span>
                       <div className="min-w-0">
@@ -204,7 +204,7 @@ const WorkspacePlanActivityRecord = ({
                         {expanded ? (
                           <p
                             id={detailsId}
-                            className="mb-[3px] mr-[18px] mt-[5px] text-[10.5px] leading-[1.5] text-text-300"
+                            className="mb-[3px] mr-[18px] mt-[5px] text-xs leading-[1.5] text-text-300"
                           >
                             {step.description}
                           </p>
@@ -215,12 +215,12 @@ const WorkspacePlanActivityRecord = ({
                 })}
               </ol>
               {remainingStepCount > 0 ? (
-                <div className="ml-5 mt-[7px] text-[11px] text-text-300">
+                <div className="ml-5 mt-[7px] text-xs text-text-300">
                   + {remainingStepCount} more {remainingStepCount === 1 ? 'step' : 'steps'}
                 </div>
               ) : null}
-              <div className="mt-3 flex items-start gap-2 border-t border-border-200 pt-[9px] text-[11px] text-text-300">
-                <span className="shrink-0 whitespace-nowrap rounded-[5px] bg-accent/10 px-1.5 py-0.5 text-[10px] text-text-100">
+              <div className="mt-3 flex items-start gap-2 border-t border-border-200 pt-[9px] text-xs text-text-300">
+                <span className="shrink-0 whitespace-nowrap rounded-[5px] bg-accent/10 px-1.5 py-0.5 text-xs text-text-100">
                   {projection.feasibility.confidence} confidence
                 </span>
                 <span>{projection.feasibility.summary}</span>

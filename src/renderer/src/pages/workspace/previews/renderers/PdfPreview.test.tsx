@@ -289,7 +289,7 @@ describe('PdfPreviewContent', () => {
     })
 
     // The inner scroller (parent of the measurement probe) owns overflow, so it must be reachable
-    // by keyboard — the outer surface that gets focus is not the scrollable element.
+    // by keyboard, the outer surface that gets focus is not the scrollable element.
     const scroll = container.querySelector<HTMLElement>('[aria-hidden="true"]')?.parentElement
     expect(scroll?.getAttribute('tabindex')).toBe('0')
     expect(scroll?.getAttribute('role')).toBe('region')
@@ -299,7 +299,7 @@ describe('PdfPreviewContent', () => {
   })
 
   it('keeps a zoomed page centered on a wide pane until it overflows the real viewport', async () => {
-    // Pane is 1200px wide — well past the 768 reading-width cap. fitWidth caps at 768 but the
+    // Pane is 1200px wide, well past the 768 reading-width cap. fitWidth caps at 768 but the
     // overflow decision must use the real 1200px viewport, not the cap.
     const clientWidthSpy = vi
       .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
@@ -637,7 +637,7 @@ describe('PdfPreviewContent', () => {
     )
     expect(getPage).toHaveBeenCalledTimes(1)
     // Displayed width is responsive (300px), while the backing store never drops below the page's
-    // intrinsic 400px width — the crisp bitmap simply downscales via CSS.
+    // intrinsic 400px width, the crisp bitmap simply downscales via CSS.
     expect(container.querySelector<HTMLCanvasElement>('canvas')?.width).toBe(400)
 
     clientWidthSpy.mockRestore()
@@ -687,7 +687,7 @@ describe('PdfPreviewContent', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     // A4-like page (595pt wide) at the 768px fit width, zoomed to 175% on a 2x display needs a
     // backing width of 768 * 1.75 * 2 = 2688px to stay sharp. A fixed 4x cap would clip it to
-    // 595 * 4 = 2380px and the browser would upscale — the blur this removal fixes.
+    // 595 * 4 = 2380px and the browser would upscale, the blur this removal fixes.
     getPage.mockResolvedValue({
       getViewport: vi.fn(({ scale }: { scale: number }) => ({
         width: 595 * scale,
@@ -1396,7 +1396,7 @@ describe('PdfPreviewContent annotations', () => {
 
   // The three silent paths of issue #16, at the level where they were silent: a press the page's overlay
   // never receives, a press that never moved, and a gesture whose instance is taken away mid-drag. Each
-  // one has to leave a named sentence in the pane's own status line — "nothing happened" is exactly the
+  // one has to leave a named sentence in the pane's own status line, "nothing happened" is exactly the
   // state the reader could not tell apart from a broken tool.
   const statusText = (): string | null =>
     container.querySelector('[data-testid="pdf-annotation-status"]')?.textContent ?? null
@@ -1436,7 +1436,7 @@ describe('PdfPreviewContent annotations', () => {
     })
 
     expect(annotations.create).not.toHaveBeenCalled()
-    expect(statusText()).toBe('That press was not on a page — nothing was started')
+    expect(statusText()).toBe('That press was not on a page, nothing was started')
   })
 
   it('names a press that never moved as a gesture that drew nothing', async () => {
@@ -1457,7 +1457,7 @@ describe('PdfPreviewContent annotations', () => {
     })
 
     expect(annotations.create).not.toHaveBeenCalled()
-    expect(statusText()).toBe('No area was dragged — nothing was drawn')
+    expect(statusText()).toBe('No area was dragged, nothing was drawn')
   })
 
   it('names a live gesture that is dropped when the tool changes under it', async () => {
@@ -1487,7 +1487,7 @@ describe('PdfPreviewContent annotations', () => {
 
     expect(container.querySelector('[data-slot="pdf-region-overlay"]')).toBeNull()
     expect(annotations.create).not.toHaveBeenCalled()
-    expect(statusText()).toBe('The gesture was interrupted — nothing was saved; draw again')
+    expect(statusText()).toBe('The gesture was interrupted, nothing was saved; draw again')
   })
 
   it('lists an annotation of another version by name, and shows what an import answered', async () => {
@@ -1498,7 +1498,7 @@ describe('PdfPreviewContent annotations', () => {
 
     const panel = container.querySelector('[data-testid="pdf-annotation-panel"]')
     expect(panel).not.toBeNull()
-    // The annotation is listed with the version it belongs to, and named as changed — never dropped.
+    // The annotation is listed with the version it belongs to, and named as changed, never dropped.
     await vi.waitFor(() => expect(panel?.textContent).toContain('version-0'), {
       timeout: COORDINATION_WINDOW_MS
     })
@@ -1530,7 +1530,7 @@ describe('PdfPreviewContent annotations', () => {
 
   // The cover decision (#16): on a pane too narrow for the panel and the page side by side, the panel
   // covers the page instead of taking room from it. jsdom has no layout, so what is held here is the
-  // STRUCTURE that makes that true — the panel is an absolutely positioned child of the PANE, not a
+  // STRUCTURE that makes that true, the panel is an absolutely positioned child of the PANE, not a
   // sibling of the pages inside the scroller whose width they are laid out to. A panel moved inside that
   // box (or given a place in its flow) is the regression that would narrow every page, and it fails here
   // before it ever shows up in the measured numbers.
@@ -1557,7 +1557,7 @@ describe('PdfPreviewContent annotations', () => {
 
     // And its width is bounded by the PANE, never by a share of it: `w-80` where the pane allows it,
     // `max-w-full` where it does not. The 85% bound this replaced shrank the panel to 283px on a 333px
-    // pane — narrower than the reading width the cover decision exists to preserve.
+    // pane, narrower than the reading width the cover decision exists to preserve.
     expect(panel!.className).toContain('w-80')
     expect(panel!.className).toContain('max-w-full')
     expect(panel!.className).not.toContain('max-w-[85%]')

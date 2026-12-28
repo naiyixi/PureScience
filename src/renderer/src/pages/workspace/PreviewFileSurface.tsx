@@ -183,7 +183,7 @@ const PreviewBookmarkAction = ({
         </Tooltip>
       </TooltipProvider>
       {notice ? (
-        <span role="status" className="shrink-0 text-[10px] text-text-100">
+        <span role="status" className="shrink-0 text-xs text-text-100">
           {notice}
         </span>
       ) : null}
@@ -237,7 +237,7 @@ const PreviewFileHeader = ({
               {item.source === 'local' ? (
                 <span
                   data-testid="local-file-path"
-                  className="flex min-w-0 items-center gap-1 text-[10px] font-normal leading-tight text-text-100"
+                  className="flex min-w-0 items-center gap-1 text-xs font-normal leading-tight text-text-100"
                 >
                   <span className="shrink-0 rounded-full bg-muted px-1.5 py-px">
                     {t('previewSurface.thisComputer')}
@@ -315,7 +315,7 @@ const PreviewFileHeader = ({
           {item.originSession?.state === 'deleted' ? (
             <span
               data-testid="deleted-origin-session"
-              className="shrink-0 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] text-warning-900"
+              className="shrink-0 rounded bg-warning-100 px-1.5 py-0.5 text-xs text-warning-900"
             >
               {t('previewSurface.sourceDeleted')}
             </span>
@@ -469,7 +469,7 @@ const ArtifactVersionNavigation = ({
               data-version-number={version.versionNumber}
             >
               <span className="min-w-0 flex-1 truncate">v{version.versionNumber}</span>
-              <span className="shrink-0 pl-3 text-[11px] text-text-300">
+              <span className="shrink-0 pl-3 text-xs text-text-300">
                 {formatVersionTimestamp(version.createdAt)}
               </span>
             </DropdownMenuItem>

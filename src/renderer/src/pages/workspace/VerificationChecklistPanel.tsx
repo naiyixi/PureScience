@@ -89,7 +89,7 @@ const ClaimRow = ({
         <VerdictIcon status={item.latestStatus} />
         <span
           className={cn(
-            'mt-0.5 shrink-0 rounded border px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+            'mt-0.5 shrink-0 rounded border px-1 py-0.5 text-xs font-semibold uppercase tracking-wide',
             badgeStyles[item.latestStatus] ?? ''
           )}
         >
@@ -102,7 +102,7 @@ const ClaimRow = ({
       <p className="mt-2 text-xs leading-relaxed text-text-300">{item.latestEvidence}</p>
 
       {/* Meta row: resolution pill, reflag count, assessment count, transcript link */}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-400">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-400">
         <span
           className={cn(
             'rounded px-1 py-0.5 font-medium',
@@ -137,7 +137,7 @@ const ClaimRow = ({
         {isResolved ? (
           <button
             type="button"
-            className="flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-text-400 transition-colors hover:bg-bg-200 hover:text-text-300"
+            className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-text-400 transition-colors hover:bg-bg-200 hover:text-text-300"
             onClick={() => onReopen(item)}
             data-testid="checklist-reopen"
           >
@@ -147,7 +147,7 @@ const ClaimRow = ({
         ) : (
           <button
             type="button"
-            className="flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-green-700 transition-colors hover:bg-green-50 dark:text-green-300 dark:hover:bg-green-950/20"
+            className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-green-700 transition-colors hover:bg-green-50 dark:text-green-300 dark:hover:bg-green-950/20"
             onClick={() => onMarkAddressed(item)}
             data-testid="checklist-mark-addressed"
           >
@@ -206,7 +206,7 @@ const VerificationChecklistPanel = ({
         <h2 className="text-[13px] font-semibold text-text-000">
           {t('checklist.verificationTitle')}
         </h2>
-        <p className="mt-0.5 text-[11px] text-text-300">
+        <p className="mt-0.5 text-xs text-text-300">
           {t('checklist.openOfClaims')
             .replace('{open}', String(openCount))
             .replace('{total}', String(items.length))}

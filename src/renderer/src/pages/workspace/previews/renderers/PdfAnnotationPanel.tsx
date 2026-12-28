@@ -136,7 +136,7 @@ const CitationLine = ({
         data-status="refused"
         data-code={outcome.code}
         role="alert"
-        className="text-[10px] text-rose-500 [overflow-wrap:anywhere]"
+        className="text-xs text-rose-500 [overflow-wrap:anywhere]"
       >
         {t('pdfAnnotation.citation.refused', { reason: outcome.message })}
       </p>
@@ -156,7 +156,7 @@ const CitationLine = ({
       data-page={record.page}
       data-rect-count={record.rects.length}
       data-quote={record.quote}
-      className="whitespace-pre-wrap rounded bg-bg-200/60 px-1.5 py-1 text-[10px] text-text-300 [overflow-wrap:anywhere]"
+      className="whitespace-pre-wrap rounded bg-bg-200/60 px-1.5 py-1 text-xs text-text-300 [overflow-wrap:anywhere]"
     >
       {formatPdfAnnotationCitation(record, labels)}
     </p>
@@ -175,14 +175,14 @@ const ImportReport = ({
   const status = (): React.JSX.Element => {
     if (importer.kind === 'idle') {
       return (
-        <p data-testid="pdf-annotation-import-status" className="text-[11px] text-text-300">
+        <p data-testid="pdf-annotation-import-status" className="text-xs text-text-300">
           {t('pdfAnnotation.import.idleHint')}
         </p>
       )
     }
     if (importer.kind === 'running') {
       return (
-        <p data-testid="pdf-annotation-import-status" className="text-[11px] text-text-300">
+        <p data-testid="pdf-annotation-import-status" className="text-xs text-text-300">
           {t('pdfAnnotation.import.running')}
         </p>
       )
@@ -192,7 +192,7 @@ const ImportReport = ({
         <p
           data-testid="pdf-annotation-import-status"
           role="alert"
-          className="text-[11px] text-rose-500"
+          className="text-xs text-rose-500"
         >
           {t('pdfAnnotation.import.failed', { message: importer.message })}
         </p>
@@ -201,17 +201,14 @@ const ImportReport = ({
     if (importer.kind === 'failure') {
       return (
         <div data-testid="pdf-annotation-import-status" role="alert" className="space-y-1">
-          <p className="text-[11px] text-rose-500">
+          <p className="text-xs text-rose-500">
             {t('pdfAnnotation.import.failure', {
               reason: t(`pdfAnnotation.import.failureReason.${importer.code}` as TranslationKey)
             })}
           </p>
           {/* The refusal's own words: which version, which digest, what the parser said. Named detail is
               what makes a refusal actionable rather than a generic error. */}
-          <p
-            data-testid="pdf-annotation-import-failure-detail"
-            className="text-[11px] text-text-300"
-          >
+          <p data-testid="pdf-annotation-import-failure-detail" className="text-xs text-text-300">
             {importer.message}
           </p>
         </div>
@@ -225,7 +222,7 @@ const ImportReport = ({
         data-status={report.status}
         className="space-y-1"
       >
-        <p className="text-[11px] text-text-100">
+        <p className="text-xs text-text-100">
           {report.status === 'imported'
             ? t('pdfAnnotation.import.imported', {
                 imported: report.imported,
@@ -240,7 +237,7 @@ const ImportReport = ({
         {report.kinds.length > 0 ? (
           <p
             data-testid="pdf-annotation-import-kinds"
-            className="text-[11px] text-text-200 [overflow-wrap:anywhere]"
+            className="text-xs text-text-200 [overflow-wrap:anywhere]"
           >
             {report.kinds
               .map(
@@ -251,10 +248,7 @@ const ImportReport = ({
           </p>
         ) : null}
         {report.status === 'imported' && report.skipped.length > 0 ? (
-          <p
-            data-testid="pdf-annotation-import-skipped-total"
-            className="text-[11px] text-text-200"
-          >
+          <p data-testid="pdf-annotation-import-skipped-total" className="text-xs text-text-200">
             {t('pdfAnnotation.import.skippedTotal', {
               count: report.skipped.reduce((sum, entry) => sum + entry.count, 0)
             })}
@@ -269,7 +263,7 @@ const ImportReport = ({
             data-reason={skip.reason}
             data-count={skip.count}
             title={skip.detail}
-            className="text-[11px] text-text-300"
+            className="text-xs text-text-300"
           >
             {t('pdfAnnotation.import.skippedLine', {
               reason: t(`pdfAnnotation.import.skipReason.${skip.reason}` as TranslationKey),
@@ -292,7 +286,7 @@ const ImportReport = ({
         variant="ghost"
         size="sm"
         data-slot="pdf-annotation-import"
-        className="h-7 px-2 text-[11px] text-text-100 hover:text-text-000"
+        className="h-7 px-2 text-xs text-text-100 hover:text-text-000"
         disabled={importer.kind === 'running'}
         onClick={onImport}
       >
@@ -333,7 +327,7 @@ const ExportReport = ({
         data-anchor-checksum={receipt.anchorChecksum}
         className="space-y-1"
       >
-        <p data-testid="pdf-annotation-export-summary" className="text-[11px] text-text-100">
+        <p data-testid="pdf-annotation-export-summary" className="text-xs text-text-100">
           {t('pdfAnnotation.export.exported', {
             exported: receipt.annotationsExported,
             inStore: receipt.annotationsInStore,
@@ -347,7 +341,7 @@ const ExportReport = ({
             data-bytes={receipt.copy.bytes}
             data-source-bytes={receipt.copy.sourceBytes}
             data-appended-bytes={receipt.copy.appendedBytes}
-            className="text-[11px] text-text-200 [overflow-wrap:anywhere]"
+            className="text-xs text-text-200 [overflow-wrap:anywhere]"
           >
             {t('pdfAnnotation.export.copyLine', { path: receipt.copy.path })}
           </p>
@@ -357,14 +351,14 @@ const ExportReport = ({
             data-testid="pdf-annotation-export-notes"
             data-path={receipt.notes.path}
             data-lines={receipt.notes.entryLines}
-            className="text-[11px] text-text-200 [overflow-wrap:anywhere]"
+            className="text-xs text-text-200 [overflow-wrap:anywhere]"
           >
             {t('pdfAnnotation.export.notesLine', { path: receipt.notes.path })}
           </p>
         ) : null}
         {/* The channel's own fact, stated rather than inferred from the file name. */}
         {receipt.channel === 'notes' ? (
-          <p data-testid="pdf-annotation-export-no-pdf" className="text-[10px] text-text-300">
+          <p data-testid="pdf-annotation-export-no-pdf" className="text-xs text-text-300">
             {t('pdfAnnotation.export.noPdf')}
           </p>
         ) : null}
@@ -374,7 +368,7 @@ const ExportReport = ({
             data-checksum-before={receipt.sourceBytes.checksumBefore}
             data-checksum-after={receipt.sourceBytes.checksumAfter}
             data-anchor-checksum={receipt.anchorChecksum}
-            className="text-[10px] text-text-300 [overflow-wrap:anywhere]"
+            className="text-xs text-text-300 [overflow-wrap:anywhere]"
           >
             {t('pdfAnnotation.export.sourceUnchanged', {
               checksumBefore: receipt.sourceBytes.checksumBefore,
@@ -384,7 +378,7 @@ const ExportReport = ({
         ) : null}
         <p
           data-testid="pdf-annotation-export-provenance"
-          className="text-[10px] text-text-300 [overflow-wrap:anywhere]"
+          className="text-xs text-text-300 [overflow-wrap:anywhere]"
         >
           {t('pdfAnnotation.export.versionLine', {
             versionId: receipt.provenance.versionId,
@@ -393,10 +387,7 @@ const ExportReport = ({
         </p>
         {receipt.skipped.length > 0 ? (
           <div data-testid="pdf-annotation-export-skipped" className="space-y-0.5">
-            <p
-              data-testid="pdf-annotation-export-skipped-total"
-              className="text-[11px] text-text-200"
-            >
+            <p data-testid="pdf-annotation-export-skipped-total" className="text-xs text-text-200">
               {t('pdfAnnotation.export.skippedTotal', { count: total })}
             </p>
             {receipt.skipped.map((entry) => (
@@ -406,7 +397,7 @@ const ExportReport = ({
                 data-reason={entry.reason}
                 data-count={entry.count}
                 title={entry.detail}
-                className="text-[10px] text-text-300"
+                className="text-xs text-text-300"
               >
                 {t('pdfAnnotation.export.skippedLine', {
                   reason: t(`pdfAnnotation.export.skipReason.${entry.reason}` as TranslationKey),
@@ -428,7 +419,7 @@ const ExportReport = ({
           data-testid="pdf-annotation-export-status"
           data-status="running"
           data-channel={exporter.channel}
-          className="text-[11px] text-text-300"
+          className="text-xs text-text-300"
         >
           {t('pdfAnnotation.export.running')}
         </p>
@@ -441,7 +432,7 @@ const ExportReport = ({
           data-status="cancelled"
           data-channel={exporter.channel}
           role="status"
-          className="text-[11px] text-text-300"
+          className="text-xs text-text-300"
         >
           {t('pdfAnnotation.export.cancelled')}
         </p>
@@ -454,7 +445,7 @@ const ExportReport = ({
           data-status="failed"
           data-channel={exporter.channel}
           role="alert"
-          className="text-[11px] text-rose-500"
+          className="text-xs text-rose-500"
         >
           {t('pdfAnnotation.export.failed', { message: exporter.message })}
         </p>
@@ -470,14 +461,14 @@ const ExportReport = ({
           role="alert"
           className="space-y-1"
         >
-          <p className="text-[11px] text-rose-500">
+          <p className="text-xs text-rose-500">
             {t('pdfAnnotation.export.failure', {
               reason: t(`pdfAnnotation.export.failureReason.${exporter.code}` as TranslationKey)
             })}
           </p>
           <p
             data-testid="pdf-annotation-export-failure-detail"
-            className="text-[11px] text-text-300 [overflow-wrap:anywhere]"
+            className="text-xs text-text-300 [overflow-wrap:anywhere]"
           >
             {exporter.message}
           </p>
@@ -493,14 +484,14 @@ const ExportReport = ({
       data-channels="annotated-pdf notes"
       className="space-y-1.5 border-b border-border-300/40 px-3 py-2"
     >
-      <p className="text-[11px] font-medium text-text-000">{t('pdfAnnotation.export.title')}</p>
+      <p className="text-xs font-medium text-text-000">{t('pdfAnnotation.export.title')}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
           variant="ghost"
           size="sm"
           data-slot="pdf-annotation-export-annotated"
-          className="h-7 px-2 text-[11px] text-text-100 hover:text-text-000"
+          className="h-7 px-2 text-xs text-text-100 hover:text-text-000"
           disabled={running}
           onClick={onExportAnnotated}
         >
@@ -511,7 +502,7 @@ const ExportReport = ({
           variant="ghost"
           size="sm"
           data-slot="pdf-annotation-export-notes"
-          className="h-7 px-2 text-[11px] text-text-100 hover:text-text-000"
+          className="h-7 px-2 text-xs text-text-100 hover:text-text-000"
           disabled={running}
           onClick={onExportNotes}
         >
@@ -520,8 +511,8 @@ const ExportReport = ({
       </div>
       {/* What each channel does, said before it is pressed: which file it writes, and that the file being
           read is not the one being written. */}
-      <p className="text-[10px] text-text-300">{t('pdfAnnotation.export.annotatedHint')}</p>
-      <p className="text-[10px] text-text-300">{t('pdfAnnotation.export.notesHint')}</p>
+      <p className="text-xs text-text-300">{t('pdfAnnotation.export.annotatedHint')}</p>
+      <p className="text-xs text-text-300">{t('pdfAnnotation.export.notesHint')}</p>
       {status()}
     </section>
   )
@@ -616,7 +607,7 @@ export const PdfAnnotationPanel = ({
         data-checksum-mismatch={counts.checksumMismatch}
         data-anchor-version={anchor?.versionId}
         data-anchor-checksum={anchor?.checksum}
-        className="border-b border-border-300/40 px-3 py-2 text-[11px] text-text-200"
+        className="border-b border-border-300/40 px-3 py-2 text-xs text-text-200"
       >
         {t('pdfAnnotation.panel.counts', {
           current: counts.current,
@@ -631,7 +622,7 @@ export const PdfAnnotationPanel = ({
         <p
           data-testid="pdf-annotation-version-notice"
           role="status"
-          className="border-b border-border-300/40 bg-amber-500/10 px-3 py-2 text-[11px] text-text-100"
+          className="border-b border-border-300/40 bg-amber-500/10 px-3 py-2 text-xs text-text-100"
         >
           {t('pdfAnnotation.anchor.notice', { count: anchoredElsewhere })}
         </p>
@@ -641,7 +632,7 @@ export const PdfAnnotationPanel = ({
         <p
           data-testid="pdf-annotation-load-error"
           role="alert"
-          className="px-3 py-2 text-[11px] text-rose-500"
+          className="px-3 py-2 text-xs text-rose-500"
         >
           {t('pdfAnnotation.status.loadFailed', { message: loadError })}
         </p>
@@ -652,13 +643,13 @@ export const PdfAnnotationPanel = ({
           data-testid="pdf-annotation-note-composer"
           className="space-y-1.5 border-b border-border-300/40 px-3 py-2"
         >
-          <p className="text-[11px] text-text-100">
+          <p className="text-xs text-text-100">
             {t('pdfAnnotation.note.page', { page: pendingNote.page })}
           </p>
           <textarea
             data-testid="pdf-annotation-note-input"
             aria-label={t('pdfAnnotation.note.page', { page: pendingNote.page })}
-            className="h-16 w-full resize-none rounded border border-border-300/50 bg-bg-000 p-1.5 text-[11px] text-text-000 outline-none"
+            className="h-16 w-full resize-none rounded border border-border-300/50 bg-bg-000 p-1.5 text-xs text-text-000 outline-none"
             placeholder={t('pdfAnnotation.note.placeholder')}
             value={noteBody}
             onChange={(event) => onNoteBodyChange(event.target.value)}
@@ -669,7 +660,7 @@ export const PdfAnnotationPanel = ({
               variant="ghost"
               size="sm"
               data-testid="pdf-annotation-note-save"
-              className="h-7 px-2 text-[11px] text-text-100 hover:text-text-000"
+              className="h-7 px-2 text-xs text-text-100 hover:text-text-000"
               disabled={noteBody.trim() === ''}
               onClick={onNoteSave}
             >
@@ -680,7 +671,7 @@ export const PdfAnnotationPanel = ({
               variant="ghost"
               size="sm"
               data-testid="pdf-annotation-note-cancel"
-              className="h-7 px-2 text-[11px] text-text-300 hover:text-text-000"
+              className="h-7 px-2 text-xs text-text-300 hover:text-text-000"
               onClick={onNoteCancel}
             >
               {t('pdfAnnotation.note.cancel')}
@@ -700,7 +691,7 @@ export const PdfAnnotationPanel = ({
       />
 
       {annotations.length === 0 ? (
-        <p data-testid="pdf-annotation-empty" className="px-3 py-2 text-[11px] text-text-300">
+        <p data-testid="pdf-annotation-empty" className="px-3 py-2 text-xs text-text-300">
           {t('pdfAnnotation.panel.empty')}
         </p>
       ) : (
@@ -717,7 +708,7 @@ export const PdfAnnotationPanel = ({
                 className="space-y-1 px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-text-000">
+                  <span className="text-xs font-medium text-text-000">
                     {t(`pdfAnnotation.kind.${view.annotation.kind}` as TranslationKey)}
                     {page === undefined ? '' : ` · ${t('pdfAnnotation.item.page', { page })}`}
                   </span>
@@ -725,7 +716,7 @@ export const PdfAnnotationPanel = ({
                     {anchoredHere ? null : (
                       <span
                         data-testid="pdf-annotation-anchor-state"
-                        className="rounded bg-amber-500/15 px-1 text-[10px] text-amber-700 dark:text-amber-300"
+                        className="rounded bg-amber-500/15 px-1 text-xs text-amber-700 dark:text-amber-300"
                       >
                         {view.anchorState === 'version-changed'
                           ? t('pdfAnnotation.anchor.versionChanged')
@@ -746,7 +737,7 @@ export const PdfAnnotationPanel = ({
                   </span>
                 </div>
 
-                <p className="whitespace-pre-wrap text-[11px] text-text-200 [overflow-wrap:anywhere]">
+                <p className="whitespace-pre-wrap text-xs text-text-200 [overflow-wrap:anywhere]">
                   {quoteOf(view)}
                 </p>
 
@@ -756,7 +747,7 @@ export const PdfAnnotationPanel = ({
 
                 {anchoredHere ? null : (
                   <div className="space-y-1">
-                    <p className="text-[11px] text-text-300">
+                    <p className="text-xs text-text-300">
                       {view.anchorState === 'version-changed'
                         ? t('pdfAnnotation.anchor.versionChangedDetail', {
                             versionId: view.annotation.versionId
@@ -770,7 +761,7 @@ export const PdfAnnotationPanel = ({
                       variant="ghost"
                       size="sm"
                       data-testid="pdf-annotation-reattach"
-                      className="h-7 px-2 text-[11px] text-text-100 hover:text-text-000"
+                      className="h-7 px-2 text-xs text-text-100 hover:text-text-000"
                       onClick={() => onReattach(view.annotation.id)}
                     >
                       {t('pdfAnnotation.action.reattach')}
@@ -784,7 +775,7 @@ export const PdfAnnotationPanel = ({
       )}
 
       {/* Stated once, at the bottom: the handling path the reader has, for the state they will hit. */}
-      <p className="mt-auto px-3 py-2 text-[10px] text-text-300">
+      <p className="mt-auto px-3 py-2 text-xs text-text-300">
         {t('pdfAnnotation.anchor.keepHint')}
       </p>
 
@@ -794,7 +785,7 @@ export const PdfAnnotationPanel = ({
           (src/main/acp/pdf-annotation-model-input-boundary.test.ts). */}
       <p
         data-testid="pdf-annotation-model-context-policy"
-        className="border-t border-border-300/40 px-3 py-2 text-[10px] text-text-300"
+        className="border-t border-border-300/40 px-3 py-2 text-xs text-text-300"
       >
         {t('pdfAnnotation.policy.modelContext')}
       </p>

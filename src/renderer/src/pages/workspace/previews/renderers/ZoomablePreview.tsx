@@ -39,7 +39,7 @@ const PreviewZoomControls = ({ reduceMotion }: { reduceMotion: boolean }): React
           aria-live="polite"
           aria-label={t('preview.zoomLevel')}
           data-testid="zoom-level"
-          className="px-1 text-[11px] tabular-nums text-text-100"
+          className="px-1 text-xs tabular-nums text-text-100"
         >
           {scalePercent}%
         </span>

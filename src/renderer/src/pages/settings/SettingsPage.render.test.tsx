@@ -683,7 +683,7 @@ describe('SettingsPage layout', () => {
       (candidate) => candidate.textContent?.trim() === 'Reinstall this agent'
     )
     expect(button).toBeTruthy()
-    // The banner says, next to the button, that the app-managed copy goes first — the part the old repair
+    // The banner says, next to the button, that the app-managed copy goes first, the part the old repair
     // dialog never said.
     expect(document.body.textContent).toContain(
       'Uninstalls the app-managed copy, then installs it again.'
@@ -2211,7 +2211,7 @@ describe('SettingsPage uninstall confirmation', () => {
     expect(cardUninstall?.disabled).toBe(false)
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull()
 
-    // Clicking it only opens the confirmation — the uninstall must not fire yet.
+    // Clicking it only opens the confirmation, the uninstall must not fire yet.
     await act(async () => {
       cardUninstall?.click()
     })
@@ -2230,7 +2230,7 @@ describe('SettingsPage uninstall confirmation', () => {
 
   it('disables uninstall on the active runtime card', async () => {
     const api = (window as unknown as { api: { settings: Record<string, unknown> } }).api
-    // Claude is both managed and the active framework — its Uninstall must be disabled.
+    // Claude is both managed and the active framework, its Uninstall must be disabled.
     api.settings.getSettings = vi.fn().mockResolvedValue({
       claude: { resolvedPath: '/data/claude-code/bin/claude', version: '2.1.0' },
       opencode: {},
@@ -2398,7 +2398,7 @@ describe('SettingsPage uninstall confirmation', () => {
     })
     expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull()
 
-    // A prompt starts while the dialog is open — the card control disables live, but confirming must
+    // A prompt starts while the dialog is open, the card control disables live, but confirming must
     // also be intercepted so the busy runtime isn't torn down out from under the task.
     await act(async () => {
       emitAcp?.({ promptInFlight: true, promptInFlightSessionIds: ['s1'] })
@@ -2422,7 +2422,7 @@ describe('SettingsPage uninstall confirmation', () => {
     api.settings.getSettings = vi.fn().mockResolvedValue(inactiveManagedClaudeSnapshot)
 
     // getState resolves LATE with a stale idle snapshot; a live in-flight event fires first. The
-    // effect must keep the button disabled — the stale snapshot must not clobber the live state.
+    // effect must keep the button disabled, the stale snapshot must not clobber the live state.
     let resolveGetState:
       ((s: { promptInFlight: boolean; promptInFlightSessionIds: string[] }) => void) | undefined
     api.acp.getState = vi.fn().mockReturnValue(
@@ -2608,7 +2608,7 @@ describe('SettingsPage Codex framework', () => {
     expect(document.body.textContent).toContain('No framework is ready yet')
     expect(document.body.textContent).toContain('Install one from the list below')
     // Five frameworks now: claude, opencode, codex, codebuddy and the detection-only hermes card.
-    expect(document.body.textContent).toContain('Available · 7')
+    expect(document.body.textContent).toContain('Available, 7')
   })
 
   it('groups cards by install state and re-detects every framework from the section action', async () => {
@@ -2648,9 +2648,9 @@ describe('SettingsPage Codex framework', () => {
     await openAgentPanel()
 
     // Two ready runtimes land in the Installed group; Codex + CodeBuddy (not ready) in Available.
-    expect(document.body.textContent).toContain('Installed · 2')
+    expect(document.body.textContent).toContain('Installed, 2')
     // Five available: the four uninstalled backends plus the built-in runtime (off by default).
-    expect(document.body.textContent).toContain('Available · 5')
+    expect(document.body.textContent).toContain('Available, 5')
     // Claude is renamed in this panel only.
     expect(document.body.textContent).toContain('Claude Agent')
 

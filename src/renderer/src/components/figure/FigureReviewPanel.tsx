@@ -160,7 +160,7 @@ const FigureReviewPanel = ({
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto px-3 py-2">
-        <p className="text-[11px] text-text-400" data-testid="figure-review-scope">
+        <p className="text-xs text-text-400" data-testid="figure-review-scope">
           {t('figureReview.hint')}
         </p>
 
@@ -296,7 +296,7 @@ const FigureReviewPanel = ({
           </label>
         </div>
 
-        <p className="mt-2 text-[11px] text-text-400" data-testid="figure-review-author-only">
+        <p className="mt-2 text-xs text-text-400" data-testid="figure-review-author-only">
           {t('figureReview.authorOnly')}
         </p>
 

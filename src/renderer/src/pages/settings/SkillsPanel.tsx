@@ -739,7 +739,7 @@ const SkillsPanel = ({
                                         ? skill.trust.evidence.join('\n')
                                         : undefined
                                     }
-                                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                                   >
                                     {t(TRUST_LABEL_KEYS[skill.trust.verification])}
                                     {skill.trust.kind === 'failure-mode'
@@ -750,7 +750,7 @@ const SkillsPanel = ({
                                 {reuse ? (
                                   <span
                                     data-testid="skill-reuse-badge"
-                                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                                   >
                                     {t('settings.skillReuseBadge')
                                       .replace('{uses}', String(reuse.uses))
@@ -761,7 +761,7 @@ const SkillsPanel = ({
                                   <span
                                     data-testid="skill-quality-badge"
                                     title={t('settings.skillTriggerQuality')}
-                                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                                   >
                                     {t('settings.skillQualityBadge').replace(
                                       '{score}',
@@ -773,14 +773,14 @@ const SkillsPanel = ({
                                   <span
                                     data-testid="skill-owner-badge"
                                     title={ownerNames.join(', ')}
-                                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                                   >
                                     {t('settings.ownerSpecialists')}
                                   </span>
                                 ) : (
                                   <span
                                     data-testid="skill-owner-badge"
-                                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                                   >
                                     {t('settings.ownerMainAgent')}
                                   </span>
@@ -894,7 +894,7 @@ const SkillsPanel = ({
                   <span className="truncate">{payoff.skillName}</span>
                   <span
                     data-testid="skill-reuse-badge"
-                    className="shrink-0 rounded-full border border-border-200 bg-bg-100 px-2 py-0.5 text-[11px] text-muted-foreground"
+                    className="shrink-0 rounded-md border border-border-200 bg-bg-100 px-2 py-0.5 text-xs text-muted-foreground"
                   >
                     {t('settings.skillReuseBadge')
                       .replace('{uses}', String(payoff.uses))

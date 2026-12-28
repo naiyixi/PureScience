@@ -144,7 +144,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
 
   const notice = (text: string, testId: string): React.JSX.Element => (
     <p
-      className="mt-2 rounded border border-border-200 bg-bg-100 px-2 py-1 text-[11px] text-text-300"
+      className="mt-2 rounded border border-border-200 bg-bg-100 px-2 py-1 text-xs text-text-300"
       data-testid={testId}
     >
       {text}
@@ -160,7 +160,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
     <button
       type="button"
       className={cn(
-        'rounded px-2 py-0.5 text-[11px] font-medium transition-colors',
+        'rounded px-2 py-0.5 text-xs font-medium transition-colors',
         kindFilter === value ? 'bg-bg-200 text-text-000' : 'text-text-400 hover:text-text-300'
       )}
       onClick={() => setKindFilter(value)}
@@ -179,7 +179,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
           <FilePenLine className="h-3.5 w-3.5 text-text-400" aria-hidden />
           <h2 className="text-[13px] font-semibold text-text-000">{t('writeAudit.title')}</h2>
         </div>
-        <p className="mt-1 text-[11px] text-text-400">
+        <p className="mt-1 text-xs text-text-400">
           {t('writeAudit.summary')
             .replace('{n}', String(rows.length))
             .replace('{s}', rows.length === 1 ? '' : 's')
@@ -204,7 +204,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
             {t('writeAudit.emptyBody')}
           </p>
         ) : (
-          <table className="w-full text-left text-[11px]" data-testid="write-audit-table">
+          <table className="w-full text-left text-xs" data-testid="write-audit-table">
             <thead>
               <tr className="border-b border-border-200 text-text-400">
                 <th className="py-1 pr-2 font-medium">{t('writeAudit.columnPath')}</th>
@@ -228,7 +228,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
                         shows a dash — a NAMED state in the record, never an empty file (which still hashes). */}
                     {identityLine(t, row) ? (
                       <span
-                        className="mt-0.5 block text-[10px] text-text-400"
+                        className="mt-0.5 block text-xs text-text-400"
                         data-testid="write-audit-identity"
                       >
                         {identityLine(t, row)}
@@ -239,7 +239,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
                     {row.changeKind ? (
                       <span
                         className={cn(
-                          'rounded px-1 py-0.5 text-[10px] font-medium uppercase',
+                          'rounded px-1 py-0.5 text-xs font-medium uppercase',
                           KIND_STYLES[row.changeKind] ?? ''
                         )}
                         data-testid="write-audit-change-badge"
@@ -302,12 +302,12 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
         <div className="mt-4 border-t border-border-200 pt-3">
           <h3 className="text-[12px] font-semibold text-text-100">
             {t('writeAudit.readTitle')}
-            <span className="ml-2 text-[11px] font-normal text-text-400">
+            <span className="ml-2 text-xs font-normal text-text-400">
               {t('writeAudit.summaryReads').replace('{n}', String(summary.readRows.length))}
             </span>
           </h3>
           {readVerdict.kind === 'partial' && (
-            <p className="mt-1 text-[11px] text-text-400" data-testid="write-audit-read-truncated">
+            <p className="mt-1 text-xs text-text-400" data-testid="write-audit-read-truncated">
               {t('writeAudit.readTruncated').replace('{n}', String(readVerdict.dropped))}
             </p>
           )}
@@ -316,10 +316,7 @@ const WriteAuditPanel = ({ runs }: WriteAuditPanelProps): React.JSX.Element => {
               {readEmptyBody}
             </p>
           ) : (
-            <table
-              className="mt-2 w-full text-left text-[11px]"
-              data-testid="write-audit-read-table"
-            >
+            <table className="mt-2 w-full text-left text-xs" data-testid="write-audit-read-table">
               <thead>
                 <tr className="border-b border-border-200 text-text-400">
                   <th className="py-1 pr-2 font-medium">{t('writeAudit.columnPath')}</th>

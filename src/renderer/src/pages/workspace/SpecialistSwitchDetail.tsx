@@ -140,11 +140,11 @@ const SpecialistSwitchDetail = ({
             </p>
           ) : null}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
               {capabilityLabel}
             </span>
             {!profile.enabled ? (
-              <span className="inline-flex items-center rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-[11px] font-semibold text-destructive">
+              <span className="inline-flex items-center rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-xs font-semibold text-destructive">
                 {t('specialist.disabled')}
               </span>
             ) : null}
@@ -156,7 +156,7 @@ const SpecialistSwitchDetail = ({
         {/* Affordance that the block opens the specialist config; revealed on hover/focus. */}
         <span
           aria-hidden="true"
-          className="ml-auto inline-flex shrink-0 items-center gap-1 self-center whitespace-nowrap text-[11.5px] font-semibold text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="ml-auto inline-flex shrink-0 items-center gap-1 self-center whitespace-nowrap text-xs font-semibold text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           Configure
           <ArrowUpRight className="size-3" />

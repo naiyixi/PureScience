@@ -47,7 +47,7 @@ const SessionReviewerContent = ({
     <button
       type="button"
       className={cn(
-        'rounded px-2 py-1 text-[11px] font-medium transition-colors',
+        'rounded px-2 py-1 text-xs font-medium transition-colors',
         tab === value ? 'bg-bg-200 text-text-000' : 'text-text-400 hover:text-text-300'
       )}
       onClick={() => setTab(value)}
@@ -76,7 +76,7 @@ const SessionReviewerContent = ({
         </div>
         <p
           data-testid="reviewer-no-review"
-          className="shrink-0 border-b border-border-200 px-4 py-2 text-[11px] text-text-300"
+          className="shrink-0 border-b border-border-200 px-4 py-2 text-xs text-text-300"
         >
           {t('reviewer.noReviewsYet')}
         </p>

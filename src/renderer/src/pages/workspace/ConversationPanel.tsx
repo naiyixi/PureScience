@@ -754,8 +754,8 @@ const ConversationPanel = ({
                       className={cn(
                         'flex px-2',
                         notebookReference
-                          ? 'relative -mb-8 min-h-[68px] items-start rounded-2xl bg-bg-200 pt-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
-                          : 'mb-2 min-h-9 items-center rounded-2xl border border-border bg-card shadow-card'
+                          ? 'relative -mb-8 min-h-[68px] items-start rounded-xl bg-bg-200 pt-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
+                          : 'mb-2 min-h-9 items-center rounded-xl border border-border bg-card shadow-card'
                       )}
                     >
                       {activeSession &&
@@ -801,7 +801,7 @@ const ConversationPanel = ({
                   ) : null}
 
                   <div className="relative">
-                    <div aria-hidden="true" className="relative -mb-8 rounded-2xl bg-bg-200 pb-8" />
+                    <div aria-hidden="true" className="relative -mb-8 rounded-xl bg-bg-200 pb-8" />
 
                     {/* Reconfigure failure banner: shown directly above the composer when a pre-send
                       specialist reconfigure failed. Draft is preserved; three recovery actions. */}
@@ -822,7 +822,7 @@ const ConversationPanel = ({
                               name: reconfigureError.specialistName
                             })}
                           </div>
-                          <div className="text-[11px] leading-4 text-red-400/80">
+                          <div className="text-xs leading-4 text-red-400/80">
                             The agent session could not be reconfigured. Your draft has been
                             preserved.
                           </div>
@@ -830,21 +830,21 @@ const ConversationPanel = ({
                             <button
                               type="button"
                               onClick={onReconfigureRetry}
-                              className="flex h-6 items-center rounded px-2 text-[11px] font-medium text-red-300 hover:bg-red-500/15 border border-red-500/30"
+                              className="flex h-6 items-center rounded px-2 text-xs font-medium text-red-300 hover:bg-red-500/15 border border-red-500/30"
                             >
                               {t('common.retry')}
                             </button>
                             <button
                               type="button"
                               onClick={onReconfigureChooseOther}
-                              className="flex h-6 items-center rounded px-2 text-[11px] text-red-400/80 hover:bg-red-500/10 border border-red-500/20"
+                              className="flex h-6 items-center rounded px-2 text-xs text-red-400/80 hover:bg-red-500/10 border border-red-500/20"
                             >
                               {t('conversation.chooseSpecialist')}
                             </button>
                             <button
                               type="button"
                               onClick={onReconfigureUseNone}
-                              className="flex h-6 items-center rounded px-2 text-[11px] text-red-400/80 hover:bg-red-500/10 border border-red-500/20"
+                              className="flex h-6 items-center rounded px-2 text-xs text-red-400/80 hover:bg-red-500/10 border border-red-500/20"
                             >
                               Use None (Main Agent)
                             </button>
@@ -868,7 +868,7 @@ const ConversationPanel = ({
                       Enter-to-send is owned by ComposerEditor; the form only guards native submit. */}
                     <form
                       className={cn(
-                        'relative z-10 flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card',
+                        'relative z-10 flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-card',
                         pendingPlan && 'hidden'
                       )}
                       onSubmit={(event) => event.preventDefault()}
@@ -876,10 +876,7 @@ const ConversationPanel = ({
                     >
                       {/* File-drag overlay is scoped to the composer input card only. */}
                       {isDragging ? (
-                        <FileDropOverlay
-                          label={t('ws.dropFilesToAttach')}
-                          className="rounded-2xl"
-                        />
+                        <FileDropOverlay label={t('ws.dropFilesToAttach')} className="rounded-xl" />
                       ) : null}
                       <div className="flex flex-col gap-2">
                         {attachments.length > 0 || attachmentTransfers.length > 0 ? (
@@ -903,7 +900,7 @@ const ConversationPanel = ({
                                       name={attachmentName}
                                       className="text-[12px] leading-4"
                                     />
-                                    <div className="truncate text-[11px] leading-3 text-text-300">
+                                    <div className="truncate text-xs leading-3 text-text-300">
                                       {formatAttachmentSize(attachment.size)}
                                     </div>
                                   </div>
@@ -960,7 +957,7 @@ const ConversationPanel = ({
                                       className="text-[12px] leading-4"
                                     />
                                     <div
-                                      className={`truncate text-[11px] leading-3 ${
+                                      className={`truncate text-xs leading-3 ${
                                         transfer.status === 'error'
                                           ? 'text-red-600'
                                           : 'text-text-300'
@@ -1090,7 +1087,7 @@ const ConversationPanel = ({
                                 {t('ws.generateImage')}
                               </DropdownMenuItem>
                               <div
-                                className="px-2 py-1.5 text-[11px] leading-4 text-text-300"
+                                className="px-2 py-1.5 text-xs leading-4 text-text-300"
                                 data-testid="attachment-limits"
                               >
                                 {t('settings.anyFileType').replace(
@@ -1121,7 +1118,7 @@ const ConversationPanel = ({
                                       aria-hidden="true"
                                     />
                                     <span className="flex-1">{t('workspace.viewPlan')}</span>
-                                    <span className="text-[11px] text-text-300">
+                                    <span className="text-xs text-text-300">
                                       {activeBranchPlan.counts.completed}/
                                       {activeBranchPlan.counts.steps}
                                     </span>
@@ -1184,7 +1181,7 @@ const ConversationPanel = ({
                             row and never wait for another user message. */}
                           {specialistHasPendingSwitch ? (
                             <span
-                              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-[11px] italic text-blue-400"
+                              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-xs italic text-blue-400"
                               data-testid="specialist-pending-switch-chip"
                               aria-label={t('ws.specialistSwitchPending')}
                             >
@@ -1205,7 +1202,7 @@ const ConversationPanel = ({
                           />
                           <button
                             type="button"
-                            className="text-[11px] text-muted-foreground underline-offset-4 hover:underline @max-[34rem]/composer:hidden"
+                            className="text-xs text-muted-foreground underline-offset-4 hover:underline @max-[34rem]/composer:hidden"
                             onClick={() => setIsContextWindowOpen(true)}
                             aria-label={t('ws.contextWindow')}
                           >

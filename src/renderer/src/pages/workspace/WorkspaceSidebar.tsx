@@ -278,7 +278,7 @@ const WorkspaceSidebar = ({
                 type="button"
                 onClick={onGoHome}
                 className={cn(
-                  'flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-bg-300 hover:text-text-000',
+                  'flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-bg-300 hover:text-text-000',
                   sidebarInteractiveTransitionClassName
                 )}
               >
@@ -462,7 +462,7 @@ const WorkspaceSidebar = ({
             // figure is readable at the user's pace, and it sits above the list where the deleted
             // session used to be.
             <div
-              className="mx-2 mb-1 flex items-start justify-between gap-2 rounded-lg border border-border-200/70 bg-card px-2.5 py-2 text-[11px] leading-relaxed text-text-100"
+              className="mx-2 mb-1 flex items-start justify-between gap-2 rounded-lg border border-border-200/70 bg-card px-2.5 py-2 text-xs leading-relaxed text-text-100"
               role="status"
               data-slot="sidebar-session-deleted"
             >
@@ -481,7 +481,7 @@ const WorkspaceSidebar = ({
           <div className="min-h-0 flex-1 overflow-y-auto py-1" onScroll={handleSessionListScroll}>
             {sections.map((section) => (
               <div key={section.label}>
-                <div className="px-2 pb-[5px] pt-3.5 text-[11px] font-medium text-muted-foreground">
+                <div className="px-2 pb-[5px] pt-3.5 text-xs font-medium text-muted-foreground">
                   {section.label}
                 </div>
                 {section.items.length === 0 ? (
@@ -489,7 +489,7 @@ const WorkspaceSidebar = ({
                   // not tell whether the list was still loading, broken, or genuinely empty.
                   <div className="mx-2 rounded-lg border border-dashed border-border-300/40 p-3 text-center">
                     <p className="text-xs text-muted-foreground">{t('sidebar.emptyActive')}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {t('sidebar.emptyActiveHint')}
                     </p>
                     <button
@@ -546,7 +546,7 @@ const WorkspaceSidebar = ({
                           <span className="min-w-0 flex-1 truncate">{session.title}</span>
                           {!isActive && isUnread(session) ? (
                             <span
-                              className="shrink-0 rounded-full bg-accent px-1.5 py-px text-[10px] font-medium text-white"
+                              className="shrink-0 rounded-full bg-accent px-1.5 py-px text-xs font-medium text-white"
                               aria-label={t('sidebar.unreadContent')}
                             >
                               {t('sidebar.newContent')}
@@ -675,7 +675,7 @@ const WorkspaceSidebar = ({
                       </div>
                       {/* Self-describing sessions: a summary line under the title. */}
                       {session.description ? (
-                        <span className="line-clamp-2 mt-1 w-full whitespace-pre-wrap pl-5 pr-1.5 text-[11px] leading-snug text-muted-foreground">
+                        <span className="line-clamp-2 mt-1 w-full whitespace-pre-wrap pl-5 pr-1.5 text-xs leading-snug text-muted-foreground">
                           {session.description}
                         </span>
                       ) : null}

@@ -110,14 +110,14 @@ export function JournalMetricsImport({
     <div className="flex flex-col gap-2 rounded border border-[var(--border)] p-2">
       <div>
         <p className="text-xs font-medium">{t('references.journalMetrics.import.title')}</p>
-        <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
+        <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.import.hint')}
         </p>
       </div>
 
       <textarea
         aria-label={t('references.journalMetrics.import.title')}
-        className="h-20 w-full rounded border border-[var(--border)] bg-transparent px-2 py-1 font-mono text-[11px]"
+        className="h-20 w-full rounded border border-[var(--border)] bg-transparent px-2 py-1 font-mono text-xs"
         data-slot="journal-metrics-import-text"
         onChange={(event) => setText(event.target.value)}
         placeholder={t('references.journalMetrics.import.placeholder')}
@@ -131,12 +131,12 @@ export function JournalMetricsImport({
           an unknown kind is still allowed, because the table's own word is what the store keeps. */}
       <div className="flex flex-col gap-1">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] text-[var(--muted-foreground)]">
+          <span className="text-xs text-[var(--muted-foreground)]">
             {t('references.journalMetrics.import.defaultKind')}
           </span>
           <input
             aria-label={t('references.journalMetrics.import.defaultKind')}
-            className="w-56 rounded border border-[var(--border)] bg-transparent px-2 py-1 font-mono text-[11px]"
+            className="w-56 rounded border border-[var(--border)] bg-transparent px-2 py-1 font-mono text-xs"
             data-slot="journal-metrics-import-default-kind"
             list="journal-metric-kind-suggestions"
             onChange={(event) => setDefaultKind(event.target.value)}
@@ -150,7 +150,7 @@ export function JournalMetricsImport({
             </option>
           ))}
         </datalist>
-        <p className="text-[10px] text-[var(--muted-foreground)]">
+        <p className="text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.import.defaultKindHint')}
         </p>
       </div>
@@ -170,14 +170,14 @@ export function JournalMetricsImport({
       </div>
 
       {error === null ? null : (
-        <p className="text-[11px] text-[var(--accent)]" data-slot="journal-metrics-import-error">
+        <p className="text-xs text-[var(--accent)]" data-slot="journal-metrics-import-error">
           {error}
         </p>
       )}
 
       {result === null ? null : (
         <>
-          <p className="text-[11px]" data-slot="journal-metrics-import-summary">
+          <p className="text-xs" data-slot="journal-metrics-import-summary">
             {t('references.journalMetrics.import.summary', {
               imported: result.imported,
               skipped: result.skipped,
@@ -185,7 +185,7 @@ export function JournalMetricsImport({
             })}
           </p>
           {imported.length === 0 ? null : (
-            <ul className="flex flex-col gap-0.5 text-[11px] text-[var(--muted-foreground)]">
+            <ul className="flex flex-col gap-0.5 text-xs text-[var(--muted-foreground)]">
               {imported.map((outcome) => (
                 <li data-slot="journal-metrics-import-imported" key={`ok-${outcome.index}`}>
                   {t('references.journalMetrics.import.importedLine', {
@@ -194,10 +194,7 @@ export function JournalMetricsImport({
                     value: outcome.value,
                     year: outcome.year
                   })}
-                  <span
-                    className="block text-[10px]"
-                    data-slot="journal-metrics-import-attribution"
-                  >
+                  <span className="block text-xs" data-slot="journal-metrics-import-attribution">
                     {t('references.journalMetrics.import.attribution', {
                       journal: journalName(outcome.journalId),
                       match: t(MATCH_KEYS[outcome.journalMatch])
@@ -211,7 +208,7 @@ export function JournalMetricsImport({
             </ul>
           )}
           {skipped.length === 0 ? null : (
-            <ul className="flex flex-col gap-0.5 text-[11px] text-[var(--accent)]">
+            <ul className="flex flex-col gap-0.5 text-xs text-[var(--accent)]">
               {skipped.map((outcome) => (
                 <li data-slot="journal-metrics-import-skipped" key={`skip-${outcome.index}`}>
                   {t('references.journalMetrics.import.skippedLine', {

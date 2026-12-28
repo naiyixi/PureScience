@@ -82,11 +82,11 @@ const SpecialistDeleteDetail = ({
             </p>
           ) : null}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
               {capabilityLabel}
             </span>
             {!profile.enabled ? (
-              <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center rounded-md border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
                 {t('specialist.disabled')}
               </span>
             ) : null}

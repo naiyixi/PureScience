@@ -86,16 +86,13 @@ const SessionInterruptedBanner = ({
         </Button>
       </div>
       {/* The two actions differ, so the banner says how: the hints are the visible difference. */}
-      <p
-        className="mt-1 text-[11px] leading-4 text-text-200"
-        data-testid="session-interrupted-hints"
-      >
+      <p className="mt-1 text-xs leading-4 text-text-200" data-testid="session-interrupted-hints">
         {t('ws.continueTurnHint')} · {t('ws.resumeTurnHint')}
       </p>
       {continueError ? (
         <p
           role="alert"
-          className="mt-1 text-[11px] leading-4 text-red-700 dark:text-red-300"
+          className="mt-1 text-xs leading-4 text-red-700 dark:text-red-300"
           data-testid="session-interrupted-error"
         >
           {continueError}

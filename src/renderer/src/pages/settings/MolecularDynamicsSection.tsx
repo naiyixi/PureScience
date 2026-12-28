@@ -127,13 +127,13 @@ export function MolecularDynamicsSection(): React.JSX.Element {
                 {result.statistics.meanTemperature ?? '—'} K ·{' '}
                 {result.statistics.meanPotential ?? '—'} kJ/mol
               </p>
-              <p className="break-all font-mono text-[11px] text-muted-foreground">
+              <p className="break-all font-mono text-xs text-muted-foreground">
                 traj {result.trajectory.sha256.slice(0, 16)}… ({result.trajectory.bytes} B) · final{' '}
                 {result.finalStructure.sha256.slice(0, 16)}…
               </p>
               {/* Said on screen, next to the digests, because this is exactly where someone would
                   otherwise assume two identical digests mean two identical runs. */}
-              <p className="max-w-2xl text-[11px] leading-4 text-muted-foreground">
+              <p className="max-w-2xl text-xs leading-4 text-muted-foreground">
                 {t('settings.engines.md.repro')}
               </p>
             </div>

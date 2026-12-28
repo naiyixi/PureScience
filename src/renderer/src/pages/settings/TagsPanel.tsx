@@ -78,7 +78,7 @@ const TagsPanel = ({ onOpenResource }: TagsPanelProps): React.JSX.Element => {
   }
 
   return (
-    <div className="m-5 grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-card p-5 pl-0 shadow-card">
+    <div className="m-5 grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-card p-5 pl-0 shadow-card">
       {/* Left: tag list */}
       <div className="min-h-0 overflow-y-auto border-r border-border p-3 pl-5">
         <SettingsSection
@@ -127,7 +127,7 @@ const TagsPanel = ({ onOpenResource }: TagsPanelProps): React.JSX.Element => {
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1 truncate">{summary.name}</span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                       {summary.resourceCount}
                     </span>
                     <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
@@ -238,7 +238,7 @@ const TagsPanel = ({ onOpenResource }: TagsPanelProps): React.JSX.Element => {
                       <span className="min-w-0 flex-1 truncate">
                         {resolveCatalogResourceName(resource)}
                       </span>
-                      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                         {t(resourceKindLabel(resource.kind))}
                       </span>
                     </button>

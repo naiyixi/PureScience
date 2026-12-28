@@ -156,7 +156,7 @@ export function SessionBookmarksDialog({
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <p className="border-b border-[var(--border)] px-4 py-1.5 text-[10px] text-[var(--muted-foreground)]">
+          <p className="border-b border-[var(--border)] px-4 py-1.5 text-xs text-[var(--muted-foreground)]">
             {t('bookmarks.privacy')}
           </p>
           {error ? (
@@ -177,7 +177,7 @@ export function SessionBookmarksDialog({
                     className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] text-[var(--muted-foreground)]">
+                      <span className="text-xs text-[var(--muted-foreground)]">
                         {kindLabel(bookmark)}
                       </span>
                       <div className="flex items-center gap-1">
@@ -190,7 +190,7 @@ export function SessionBookmarksDialog({
                         ) ? (
                           <button
                             type="button"
-                            className="flex items-center gap-1 text-[10px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                            className="flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                             onClick={() => handleJump(bookmark)}
                           >
                             {t('bookmarks.jump')}
@@ -211,7 +211,7 @@ export function SessionBookmarksDialog({
                     </p>
                     <div className="mt-2 flex items-center gap-2">
                       <input
-                        className="min-w-0 flex-1 rounded border border-[var(--border)] bg-transparent px-2 py-1 text-[11px]"
+                        className="min-w-0 flex-1 rounded border border-[var(--border)] bg-transparent px-2 py-1 text-xs"
                         placeholder={t('bookmarks.notePlaceholder')}
                         aria-label={t('bookmarks.notePlaceholder')}
                         value={noteDrafts[bookmark.id] ?? ''}
@@ -224,7 +224,7 @@ export function SessionBookmarksDialog({
                       />
                       <button
                         type="button"
-                        className="rounded border border-[var(--border)] px-2 py-1 text-[10px]"
+                        className="rounded border border-[var(--border)] px-2 py-1 text-xs"
                         onClick={() => void handleSaveNote(bookmark)}
                       >
                         {t('bookmarks.saveNote')}

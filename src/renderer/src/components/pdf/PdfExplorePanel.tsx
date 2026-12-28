@@ -210,7 +210,7 @@ const PdfExplorePanel = ({
                   </li>
                 ))}
               </ul>
-              <p className="py-1 text-[11px] text-text-400">{t('pdf.explore.outlineHint')}</p>
+              <p className="py-1 text-xs text-text-400">{t('pdf.explore.outlineHint')}</p>
             </>
           )}
         </section>
@@ -228,10 +228,7 @@ const PdfExplorePanel = ({
             </p>
           ) : (
             <>
-              <p
-                className="py-1 text-[11px] text-text-400"
-                data-testid="pdf-explore-reading-summary"
-              >
+              <p className="py-1 text-xs text-text-400" data-testid="pdf-explore-reading-summary">
                 {t('pdf.explore.readingSummary', {
                   read: readingSummary.read,
                   skim: readingSummary.skim,
@@ -257,7 +254,7 @@ const PdfExplorePanel = ({
                     >
                       {item.entry.title}
                     </span>
-                    <span className="shrink-0 text-[10px] uppercase text-text-400">
+                    <span className="shrink-0 text-xs uppercase text-text-400">
                       {t(READING_ACTION_KEYS[item.action])}
                     </span>
                     <span className="shrink-0 text-text-400 tabular-nums">
@@ -266,7 +263,7 @@ const PdfExplorePanel = ({
                   </li>
                 ))}
               </ol>
-              <p className="py-1 text-[11px] text-text-400">{t('pdf.explore.readingHint')}</p>
+              <p className="py-1 text-xs text-text-400">{t('pdf.explore.readingHint')}</p>
             </>
           )}
         </section>
@@ -330,16 +327,13 @@ const PdfExplorePanel = ({
                 ))
               )}
               {figures.skippedSmall > 0 ? (
-                <p
-                  className="py-1 text-[11px] text-text-400"
-                  data-testid="pdf-explore-figures-skipped"
-                >
+                <p className="py-1 text-xs text-text-400" data-testid="pdf-explore-figures-skipped">
                   {t('pdf.explore.figuresSkipped', { count: figures.skippedSmall })}
                 </p>
               ) : null}
               {figures.withoutCaption > 0 ? (
                 <p
-                  className="py-1 text-[11px] text-text-400"
+                  className="py-1 text-xs text-text-400"
                   data-testid="pdf-explore-figures-uncaptioned"
                 >
                   {t('pdf.explore.figuresWithoutCaption', { count: figures.withoutCaption })}

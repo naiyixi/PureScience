@@ -216,7 +216,7 @@ describe('the usage panel tool section', () => {
 
     expect(container.querySelectorAll('[data-slot="tool-usage-row"]').length).toBe(20)
     const hint = container.querySelector('[data-slot="tool-usage-truncated"]')
-    expect(hint?.textContent).toBe('Showing the top 20 of 22 tools — Export CSV writes all 22.')
+    expect(hint?.textContent).toBe('Showing the top 20 of 22 tools, Export CSV writes all 22.')
 
     const exportButton = container.querySelector(
       '[data-slot="tool-usage-export"]'
@@ -341,7 +341,7 @@ describe('the usage panel tool section', () => {
                 ...activity('a2', 'list', 'completed', at(3_000), at(2_500)),
                 toolStepTokens: { inputTokens: 120, outputTokens: 30, stepCalls: 2 }
               },
-              // No step report — the row must print a dash, not a zero.
+              // No step report, the row must print a dash, not a zero.
               activity('a3', 'shell', 'completed', at(2_000), at(1_500))
             ])
           ]}

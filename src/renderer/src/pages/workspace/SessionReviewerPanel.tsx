@@ -90,7 +90,7 @@ const CheckRow = ({
         <StatusIcon status={check.status} />
         <span
           className={cn(
-            'mt-0.5 shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+            'mt-0.5 shrink-0 rounded px-1 py-0.5 text-xs font-semibold uppercase tracking-wide',
             statusStyles[check.status] ?? ''
           )}
         >
@@ -104,7 +104,7 @@ const CheckRow = ({
 
       {/* Locator reference — only shown for warn/fail checks that have a locator */}
       {isWarnOrFail && locatorRef && (
-        <div className="mt-2 text-[10px] text-text-400">
+        <div className="mt-2 text-xs text-text-400">
           <span className="font-medium">Ref:</span> {locatorRef}{' '}
           <span className="text-text-500/60">· hash {check.locator!.contentHash.slice(0, 8)}</span>
         </div>
@@ -126,7 +126,7 @@ const LogEntryIcon = ({ kind }: { kind: 'thought' | 'message' }): React.JSX.Elem
 const ReviewerLogRow = ({ entry }: { entry: ReviewerLogEntry }): React.JSX.Element => {
   const { t } = useLanguage()
   const [expanded, setExpanded] = useState(false)
-  const rowClassName = 'flex items-start gap-1.5 py-0.5 text-[11px] leading-[1.45]'
+  const rowClassName = 'flex items-start gap-1.5 py-0.5 text-xs leading-[1.45]'
 
   if (entry.kind === 'thought') {
     return (
@@ -153,11 +153,11 @@ const ReviewerLogRow = ({ entry }: { entry: ReviewerLogEntry }): React.JSX.Eleme
   // tool entry: collapsible row with real tool name + one-line summary + status dot
   const statusDot =
     entry.status === 'ok' ? (
-      <span className="shrink-0 text-[10px] text-green-600 dark:text-green-400">
+      <span className="shrink-0 text-xs text-green-600 dark:text-green-400">
         ● {t('ws.reviewerStatusOk')}
       </span>
     ) : entry.status === 'error' ? (
-      <span className="shrink-0 text-[10px] text-red-500">● {t('ws.reviewerStatusError')}</span>
+      <span className="shrink-0 text-xs text-red-500">● {t('ws.reviewerStatusError')}</span>
     ) : null
 
   // One-line summary: prefer title, fall back to rawInput (first line only)
@@ -169,7 +169,7 @@ const ReviewerLogRow = ({ entry }: { entry: ReviewerLogEntry }): React.JSX.Eleme
     <div className="py-0.5">
       <button
         type="button"
-        className="flex w-full items-center gap-1.5 text-left text-[11px] leading-[1.45] text-text-400 hover:text-text-300 transition-colors"
+        className="flex w-full items-center gap-1.5 text-left text-xs leading-[1.45] text-text-400 hover:text-text-300 transition-colors"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         data-testid="tool-log-row-toggle"
@@ -194,20 +194,20 @@ const ReviewerLogRow = ({ entry }: { entry: ReviewerLogEntry }): React.JSX.Eleme
         <div className="ml-5 mt-1 space-y-1" data-testid="tool-log-row-details">
           {entry.rawInput ? (
             <div>
-              <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-text-400">
+              <div className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-text-400">
                 {t('reviewer.inputLabel')}
               </div>
-              <pre className="overflow-auto rounded border border-border-200 bg-bg-100 p-1.5 text-[10px] leading-[1.5] text-text-300 whitespace-pre-wrap break-words max-h-36">
+              <pre className="overflow-auto rounded border border-border-200 bg-bg-100 p-1.5 text-xs leading-[1.5] text-text-300 whitespace-pre-wrap break-words max-h-36">
                 {entry.rawInput}
               </pre>
             </div>
           ) : null}
           {entry.rawOutput ? (
             <div>
-              <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-text-400">
+              <div className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-text-400">
                 {t('reviewer.outputLabel')}
               </div>
-              <pre className="overflow-auto rounded border border-border-200 bg-bg-100 p-1.5 text-[10px] leading-[1.5] text-text-300 whitespace-pre-wrap break-words max-h-36">
+              <pre className="overflow-auto rounded border border-border-200 bg-bg-100 p-1.5 text-xs leading-[1.5] text-text-300 whitespace-pre-wrap break-words max-h-36">
                 {entry.rawOutput}
                 {entry.exitCode !== undefined && entry.exitCode !== null ? (
                   <span
@@ -239,12 +239,12 @@ const ReviewerLogSection = ({ log }: { log: ReviewerLogEntry[] }): React.JSX.Ele
 
   return (
     <section>
-      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-text-300">
+      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-300">
         {t('reviewer.logTitle')}
       </h3>
       <button
         type="button"
-        className="flex items-center gap-1.5 text-[11px] font-medium text-text-400 hover:text-text-300 transition-colors"
+        className="flex items-center gap-1.5 text-xs font-medium text-text-400 hover:text-text-300 transition-colors"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         data-testid="reviewer-log-toggle"
@@ -285,13 +285,13 @@ const SessionReviewerPanel = ({
       {/* Header */}
       <div className="shrink-0 border-b border-border-200 px-4 py-3">
         <h2 className="text-[13px] font-semibold text-text-000">{t('ws.reviewerTitle')}</h2>
-        <p className="mt-0.5 text-[11px] text-text-300">
+        <p className="mt-0.5 text-xs text-text-300">
           {review.model} &middot; {new Date(review.createdAt).toLocaleString()}
         </p>
         {review.stale && (
           <p
             data-testid="reviewer-stale-notice"
-            className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/20 dark:text-amber-300"
+            className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/20 dark:text-amber-300"
           >
             This turn changed after the review ran (e.g. an artifact was edited). The result below
             may be out of date — re-run the review to refresh it.
@@ -303,7 +303,7 @@ const SessionReviewerPanel = ({
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-5">
         {/* Unified Checks list */}
         <section data-testid="reviewer-checks">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-300">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-300">
             Checks
             {sortedChecks.length > 0 && (
               <span className="font-normal text-text-400"> &middot; {sortedChecks.length}</span>

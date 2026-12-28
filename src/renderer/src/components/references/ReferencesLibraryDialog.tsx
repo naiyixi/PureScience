@@ -1041,7 +1041,7 @@ export function ReferencesLibraryDialog({
               {integrityBusy ? t('references.integrity.checking') : t('references.integrity.check')}
             </button>
             {integrity ? (
-              <span className="text-[11px] text-[var(--muted-foreground)]">
+              <span className="text-xs text-[var(--muted-foreground)]">
                 {t('references.integrity.summary', {
                   checked: integrity.checked,
                   total: integrity.total,
@@ -1050,14 +1050,14 @@ export function ReferencesLibraryDialog({
                 })}
               </span>
             ) : (
-              <span className="text-[11px] text-[var(--muted-foreground)]">
+              <span className="text-xs text-[var(--muted-foreground)]">
                 {t('references.integrity.unknown')}
               </span>
             )}
             {integrityResult ? (
-              <span className="text-[11px] text-[var(--foreground)]">{integrityResult}</span>
+              <span className="text-xs text-[var(--foreground)]">{integrityResult}</span>
             ) : null}
-            <span className="text-[10px] text-[var(--muted-foreground)]">
+            <span className="text-xs text-[var(--muted-foreground)]">
               {t('references.integrity.costNote')}
             </span>
             {/* B3: the reader's queue. The filter narrows the list in memory (the list already carries every
@@ -1069,7 +1069,7 @@ export function ReferencesLibraryDialog({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={t('references.search.placeholder')}
                 aria-label={t('references.search.label')}
-                className="w-56 rounded-md border border-[var(--border)] bg-transparent px-2 py-1 text-[11px]"
+                className="w-56 rounded-md border border-[var(--border)] bg-transparent px-2 py-1 text-xs"
               />
               {searching ? (
                 <button
@@ -1084,7 +1084,7 @@ export function ReferencesLibraryDialog({
             </div>
             {searching ? (
               <p
-                className="text-[11px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="reference-search-count"
               >
                 {shownReferences.length === 0
@@ -1099,7 +1099,7 @@ export function ReferencesLibraryDialog({
               value={readingFilter}
               onChange={(event) => setReadingFilter(event.target.value as ReferenceReadingFilter)}
               aria-label={t('references.reading.filterLabel')}
-              className="rounded-md border border-[var(--border)] bg-transparent px-2 py-1 text-[11px]"
+              className="rounded-md border border-[var(--border)] bg-transparent px-2 py-1 text-xs"
             >
               {(Object.keys(READING_FILTER_KEYS) as ReferenceReadingFilter[]).map((value) => (
                 <option key={value} value={value}>
@@ -1111,7 +1111,7 @@ export function ReferencesLibraryDialog({
               <button
                 type="button"
                 data-testid="cited-not-read-callout"
-                className="inline-flex items-center gap-1 rounded-full border border-danger-000/30 bg-danger-000/10 px-2 py-0.5 text-[10px] font-semibold text-danger-000"
+                className="inline-flex items-center gap-1 rounded-md border border-danger-000/30 bg-danger-000/10 px-2 py-0.5 text-xs font-semibold text-danger-000"
                 onClick={() => setReadingFilter('cited-not-read')}
               >
                 {t('references.reading.citedNotRead', { count: citedNotReadCount })}
@@ -1143,7 +1143,7 @@ export function ReferencesLibraryDialog({
               </div>
               {/* P12: where the picture currently is, and the way back. The breadcrumb is the trail, so a
                   reader who re-centred three times can see how far they walked. */}
-              <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-[var(--muted-foreground)]">
+              <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-[var(--muted-foreground)]">
                 <span data-testid="citation-graph-trail">
                   {citationTrail.map((entry) => entry.label).join(' › ')}
                 </span>
@@ -1172,12 +1172,12 @@ export function ReferencesLibraryDialog({
                       data-testid={`citation-discovery-${direction}`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-semibold text-[var(--foreground)]">
+                        <span className="text-xs font-semibold text-[var(--foreground)]">
                           {direction === 'references'
                             ? t('references.citation.referencesHeading')
                             : t('references.citation.citationsHeading')}
                         </span>
-                        <span className="text-[10px] text-[var(--muted-foreground)]">
+                        <span className="text-xs text-[var(--muted-foreground)]">
                           {result.status === 'unavailable'
                             ? t('references.citation.unavailable', { reason: result.error ?? '' })
                             : result.status === 'empty'
@@ -1190,7 +1190,7 @@ export function ReferencesLibraryDialog({
                         </span>
                         {result.incomplete ? (
                           <span
-                            className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--muted-foreground)]"
+                            className="rounded-md border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]"
                             data-testid={`citation-discovery-${direction}-partial`}
                           >
                             {t('references.citation.incomplete')}
@@ -1208,13 +1208,13 @@ export function ReferencesLibraryDialog({
                               <div className="flex items-start justify-between gap-2">
                                 <ExternalTextLink
                                   href={candidate.sourceUrl}
-                                  className="min-w-0 text-[11px]"
+                                  className="min-w-0 text-xs"
                                 >
                                   <span className="truncate">
                                     {candidate.title || candidate.doi || candidate.openAlexId}
                                   </span>
                                 </ExternalTextLink>
-                                <span className="shrink-0 text-[10px] text-[var(--muted-foreground)]">
+                                <span className="shrink-0 text-xs text-[var(--muted-foreground)]">
                                   {candidate.year ?? ''}
                                 </span>
                                 {/* P12: only a node with a handle can become the centre. Without a DOI there
@@ -1222,7 +1222,7 @@ export function ReferencesLibraryDialog({
                                 {candidate.doi ? (
                                   <button
                                     type="button"
-                                    className="shrink-0 rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-50"
+                                    className="shrink-0 rounded border border-[var(--border)] px-1.5 py-0.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-50"
                                     data-testid="citation-graph-recenter"
                                     disabled={discoveryBusyId !== null}
                                     onClick={() => void handleExpandCitationNode(candidate)}
@@ -1231,7 +1231,7 @@ export function ReferencesLibraryDialog({
                                   </button>
                                 ) : null}
                               </div>
-                              <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
+                              <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                                 {citationReasonCodes({
                                   direction: result.direction,
                                   candidate
@@ -1248,7 +1248,7 @@ export function ReferencesLibraryDialog({
                   ) : null
                 )}
               </div>
-              <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                 {t('references.citation.costNote')}
               </p>
             </div>
@@ -1263,7 +1263,7 @@ export function ReferencesLibraryDialog({
                     : t('references.pdfImport.titleBatch', { n: selectedPdfIds.length })}
                 </p>
                 {importProgress ? (
-                  <span className="flex items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
+                  <span className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
                     {importProgress.done}/{importProgress.total}
                     <button
                       type="button"
@@ -1298,7 +1298,7 @@ export function ReferencesLibraryDialog({
                 </button>
                 {selectedPdfIds.length > 0 ? (
                   <span
-                    className="text-[11px] text-[var(--muted-foreground)]"
+                    className="text-xs text-[var(--muted-foreground)]"
                     data-testid="pdf-page-summary"
                   >
                     {t('references.pdfImport.pageSummary', {
@@ -1310,16 +1310,16 @@ export function ReferencesLibraryDialog({
               </div>{' '}
               <div className="mt-2 max-h-40 overflow-y-auto rounded border border-[var(--border)] p-1">
                 {pdfLoading ? (
-                  <p className="px-2 py-3 text-[11px] text-[var(--muted-foreground)]">…</p>
+                  <p className="px-2 py-3 text-xs text-[var(--muted-foreground)]">…</p>
                 ) : pdfCandidates.length === 0 ? (
-                  <p className="px-2 py-3 text-[11px] text-[var(--muted-foreground)]">
+                  <p className="px-2 py-3 text-xs text-[var(--muted-foreground)]">
                     {t('references.pdfImport.empty')}
                   </p>
                 ) : (
                   pdfCandidates.map((candidate) => (
                     <label
                       key={candidate.id}
-                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[11px] text-[var(--foreground)] hover:bg-[var(--border)]"
+                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-[var(--foreground)] hover:bg-[var(--border)]"
                     >
                       <input
                         type="checkbox"
@@ -1382,7 +1382,7 @@ export function ReferencesLibraryDialog({
                 <p className="truncate text-xs font-medium text-[var(--foreground)]">
                   {fetched.title}
                 </p>
-                <p className="truncate text-[11px] text-[var(--muted-foreground)]">
+                <p className="truncate text-xs text-[var(--muted-foreground)]">
                   {(fetched.authors ?? []).map((author) => author.name).join(', ')}
                   {fetched.year ? ` · ${fetched.year}` : ''}
                   {fetched.venue ? ` · ${fetched.venue}` : ''}
@@ -1504,7 +1504,7 @@ export function ReferencesLibraryDialog({
                   })}
                   className="rounded-md border border-[var(--border)] bg-[var(--accent)]/5 p-2"
                 >
-                  <p className="text-[10px] leading-snug text-[var(--muted-foreground)]">
+                  <p className="text-xs leading-snug text-[var(--muted-foreground)]">
                     {t('references.collectionDeleteConfirm', {
                       name: pendingCollectionDelete.name
                     })}
@@ -1582,7 +1582,7 @@ export function ReferencesLibraryDialog({
                   <RefreshCw className="size-3" aria-hidden="true" /> {t('references.dedupe')}
                 </button>
                 <select
-                  className="ml-2 max-w-56 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+                  className="ml-2 max-w-56 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
                   aria-label={t('references.citationStyle')}
                   value={selectedStyleId}
                   onChange={(event) => setSelectedStyleId(event.target.value)}
@@ -1609,7 +1609,7 @@ export function ReferencesLibraryDialog({
                   ) : null}
                 </select>
                 <select
-                  className="ml-1 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+                  className="ml-1 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
                   aria-label={t('references.exportFormat')}
                   value={exportFormat}
                   onChange={(event) =>
@@ -1692,12 +1692,12 @@ export function ReferencesLibraryDialog({
               </div>
               {importedStyles.length > 0 ? (
                 <div className="border-b border-[var(--border)] px-3 py-1">
-                  <p className="text-[10px] text-[var(--muted-foreground)]">
+                  <p className="text-xs text-[var(--muted-foreground)]">
                     {t('references.importedStylesHint')}
                   </p>
                   <ul className="mt-1 flex flex-col gap-0.5">
                     {importedStyles.map((style) => (
-                      <li key={style.id} className="flex items-center gap-2 text-[10px]">
+                      <li key={style.id} className="flex items-center gap-2 text-xs">
                         <span className="font-medium text-[var(--foreground)]">{style.label}</span>
                         <span className="text-[var(--muted-foreground)]">
                           {t('references.styleLicense', { license: style.license })}
@@ -1745,7 +1745,7 @@ export function ReferencesLibraryDialog({
                       {t('references.close')}
                     </button>
                   </div>
-                  <p className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
+                  <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                     {t('references.compareStylesHint')}
                   </p>
                   <ul
@@ -1758,7 +1758,7 @@ export function ReferencesLibraryDialog({
                       { retrievedAt: todayIso() },
                       citationStyles
                     ).map((entry) => (
-                      <li key={entry.styleId} className="text-[11px]">
+                      <li key={entry.styleId} className="text-xs">
                         <span className="font-medium text-[var(--foreground)]">
                           {styleLabelById.get(entry.styleId) ?? entry.styleLabel}
                         </span>
@@ -1766,14 +1766,14 @@ export function ReferencesLibraryDialog({
                           {entry.text || t('references.compareEmpty')}
                         </p>
                         {entry.warnings.length > 0 ? (
-                          <p className="text-[10px] text-amber-400">
+                          <p className="text-xs text-amber-400">
                             {entry.warnings
                               .map((warning) => describeCitationWarning(warning, t))
                               .join('；')}
                           </p>
                         ) : null}
                         {missingFieldsFromWarnings(entry.warnings).length > 0 ? (
-                          <p className="text-[10px] text-[var(--muted-foreground)]">
+                          <p className="text-xs text-[var(--muted-foreground)]">
                             {t('references.compareMissingFields', {
                               fields: missingFieldsFromWarnings(entry.warnings).join(', ')
                             })}
@@ -1829,7 +1829,7 @@ export function ReferencesLibraryDialog({
                                   match. Absent when the box is empty: no query, no attribution to make. */}
                               {searchMatchesById.get(reference.id) ? (
                                 <p
-                                  className="mt-0.5 text-[10px] text-[var(--muted-foreground)]"
+                                  className="mt-0.5 text-xs text-[var(--muted-foreground)]"
                                   data-testid="reference-search-match"
                                 >
                                   {t('references.search.matchedIn', {
@@ -1843,7 +1843,7 @@ export function ReferencesLibraryDialog({
                               ) : null}
                               {/* B3: the reading mark, on the row it belongs to. A record with no stored
                                   value reads as unread, so the control shows the same state the filter counts. */}
-                              <label className="mt-1 flex items-center gap-1 text-[10px] text-[var(--muted-foreground)]">
+                              <label className="mt-1 flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                                 <select
                                   value={referenceReadingStatusOf(reference.readingStatus)}
                                   disabled={readingBusyId !== null}
@@ -1854,7 +1854,7 @@ export function ReferencesLibraryDialog({
                                       event.target.value as ReferenceReadingStatus
                                     )
                                   }
-                                  className="rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+                                  className="rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
                                 >
                                   {REFERENCE_READING_STATUSES.map((value) => (
                                     <option key={value} value={value}>
@@ -1871,7 +1871,7 @@ export function ReferencesLibraryDialog({
                                 data-testid="reference-discover-citations"
                                 disabled={!projectId || discoveryBusyId !== null}
                                 onClick={() => void handleDiscoverCitations(reference)}
-                                className="mt-1 inline-flex items-center gap-1 text-[10px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-50"
+                                className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-50"
                               >
                                 <Network
                                   className={`size-3 ${discoveryBusyId === reference.id ? 'animate-pulse' : ''}`}
@@ -1883,7 +1883,7 @@ export function ReferencesLibraryDialog({
                               </button>
                               {retractedByReferenceId.has(reference.id) ? (
                                 <p
-                                  className="mt-1 inline-flex items-center gap-1 rounded-full border border-danger-000/30 bg-danger-000/10 px-2 py-0.5 text-[10px] font-semibold text-danger-000"
+                                  className="mt-1 inline-flex items-center gap-1 rounded-md border border-danger-000/30 bg-danger-000/10 px-2 py-0.5 text-xs font-semibold text-danger-000"
                                   data-testid="reference-retracted-badge"
                                   title={t(
                                     EVIDENCE_LABEL_KEYS[
@@ -1894,7 +1894,7 @@ export function ReferencesLibraryDialog({
                                   {t('references.integrity.retractedBadge')}
                                 </p>
                               ) : null}
-                              <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                              <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                                 {reference.authors
                                   .slice(0, 3)
                                   .map((author) => author.name)
@@ -1950,7 +1950,7 @@ export function ReferencesLibraryDialog({
                                   a dead one. */}
                               {reference.pdfVersions && reference.pdfVersions.length > 0 ? (
                                 <ul
-                                  className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[var(--muted-foreground)]"
+                                  className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--muted-foreground)]"
                                   data-testid="reference-attachment-history"
                                 >
                                   {reference.pdfVersions.map((version) => (
@@ -2008,7 +2008,7 @@ export function ReferencesLibraryDialog({
                                 {t('references.notes')}
                               </button>
                               {reference.pdfManagedFileId ? (
-                                <span className="flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] text-[var(--muted-foreground)]">
+                                <span className="flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-xs text-[var(--muted-foreground)]">
                                   PDF · {t('references.attachmentCurrent')} ·{' '}
                                   {reference.pdfManagedFileId.slice(-8)}
                                   <button
@@ -2055,7 +2055,7 @@ export function ReferencesLibraryDialog({
                               </button>
                               {collections.length > 0 ? (
                                 <select
-                                  className="max-w-24 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+                                  className="max-w-24 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
                                   aria-label={t('references.manualAdd')}
                                   data-testid="reference-collection-select"
                                   defaultValue=""

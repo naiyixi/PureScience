@@ -75,7 +75,7 @@ vi.mock('./ComposerAgentControlsMenu', () => ({
 //
 // It is a real (tiny) store rather than a selector answered once per render, because the panel's
 // badge gate has to RE-RENDER when the job feed changes: a mock that is re-evaluated on every render
-// cannot tell a live subscription from a read of a stable query function — which is exactly the
+// cannot tell a live subscription from a read of a stable query function, which is exactly the
 // defect that kept the badge (and with it the window's only stop control) invisible for a job
 // submitted after the session had been hydrated. The query functions keep the same reference on
 // every state, as the real store's do.
@@ -97,7 +97,7 @@ vi.mock('@/stores/session-job-store', async () => {
   const mockAllJobsForSession = (): unknown[] => mockAllJobs
 
   // The query functions are handed to the selector at call time, with the same reference for every
-  // state, exactly as the real store's are — so a consumer that subscribes to `allJobsForSession`
+  // state, exactly as the real store's are, so a consumer that subscribes to `allJobsForSession`
   // itself (rather than to the feed) is not re-rendered by an update, which is what the panel test
   // must be able to tell apart.
   const withQueries = (s: Record<string, unknown>): Record<string, unknown> => ({
@@ -350,7 +350,7 @@ describe('ConversationPanel composer intake', () => {
     renderPanel()
 
     expect(container.querySelector('[data-testid="attachment-limits"]')?.textContent).toContain(
-      'Any file type · 10 GB per file. Large files are linked, not embedded.'
+      'Any file type, 10 GB per file. Large files are linked, not embedded.'
     )
   })
 
@@ -1066,7 +1066,7 @@ describe('ConversationPanel + menu', () => {
     const reviewItem = container.querySelector(
       '[data-testid="menu-request-review"]'
     ) as HTMLButtonElement
-    // Simulate the click directly on the element — disabled buttons suppress click events.
+    // Simulate the click directly on the element, disabled buttons suppress click events.
     act(() => {
       reviewItem.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
@@ -1145,7 +1145,7 @@ describe('ConversationPanel fix loop lock', () => {
       onDraftDocChange
     })
 
-    // Simulate typing — the doc change is fired but canSendMessage remains false (external prop)
+    // Simulate typing, the doc change is fired but canSendMessage remains false (external prop)
     const editor = container.querySelector('[role="textbox"]') as HTMLElement
     editor.textContent = 'some text'
     act(() => {
@@ -1235,7 +1235,7 @@ describe('ConversationPanel fix loop lock', () => {
 
     const cancelButton = container.querySelector('[aria-label="Cancel run"]') as HTMLButtonElement
     expect(cancelButton).not.toBeNull()
-    // The send button is replaced by cancel while the loop is active — not merely disabled.
+    // The send button is replaced by cancel while the loop is active, not merely disabled.
     expect(container.querySelector('[aria-label="Send message"]')).toBeNull()
 
     act(() => {
@@ -1466,7 +1466,7 @@ describe('ConversationPanel error box + report affordance', () => {
     // The shown fallback equals the text seeded into the report (single RUN_FAILED_FALLBACK_ERROR),
     // upholding the "shown == reported" invariant when a failed run carries no error message.
     expect(errorBoxText()).toContain('The run failed with no error message.')
-    // Still reportable — the affordance follows the failure status, not the presence of text.
+    // Still reportable, the affordance follows the failure status, not the presence of text.
     expect(reportButton()).not.toBeNull()
   })
 
@@ -1480,7 +1480,7 @@ describe('ConversationPanel error box + report affordance', () => {
   })
 
   it('shows both a transient actionError and the run failure, keeping the Report button', () => {
-    // Both present: each error gets its own row, and the run failure keeps its report entry — a
+    // Both present: each error gets its own row, and the run failure keeps its report entry, a
     // transient error must not suppress the ability to report the actual failure.
     renderPanel({ activeSession: errorSession, actionError: 'Could not send message' })
     const text = errorBoxText()
@@ -1556,7 +1556,7 @@ describe('ConversationPanel error box + report affordance', () => {
   })
 
   it('shows the Report button when a persisted error predates the reportable flag (undefined)', () => {
-    // Old sessions have no errorReportable; fall back to classifying the text — an opaque failure
+    // Old sessions have no errorReportable; fall back to classifying the text, an opaque failure
     // stays reportable, an app-crafted reminder does not.
     renderPanel({
       activeSession: {

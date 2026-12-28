@@ -94,7 +94,7 @@ const EndpointEditor = ({
   return (
     <div
       data-slot={`external-endpoint-form-${kind}`}
-      className="mt-3 rounded-2xl border border-border bg-card p-5 shadow-sm"
+      className="mt-3 rounded-xl border border-border bg-card p-5 shadow-sm"
     >
       <p className="text-xs leading-5 text-muted-foreground">{t(KIND_HINT_KEYS[kind])}</p>
       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -291,7 +291,7 @@ export const ExternalComputeSection = (): React.JSX.Element => {
 
   if (!loaded) {
     return (
-      <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs text-muted-foreground">{t('settings.loading')}</p>
       </div>
     )
@@ -299,7 +299,7 @@ export const ExternalComputeSection = (): React.JSX.Element => {
 
   return (
     <section
-      className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
+      className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm"
       data-slot="external-compute-section"
     >
       <div className="flex items-start justify-between gap-4">
@@ -355,7 +355,7 @@ export const ExternalComputeSection = (): React.JSX.Element => {
                 <div className="flex items-center gap-2 text-sm text-foreground">
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-[11px] font-medium',
+                      'rounded-full px-2 py-0.5 text-xs font-medium',
                       endpoint.kind === 'modal'
                         ? 'bg-muted text-foreground'
                         : 'bg-primary/10 text-primary'

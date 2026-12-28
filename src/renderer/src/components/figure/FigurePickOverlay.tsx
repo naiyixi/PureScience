@@ -266,7 +266,7 @@ export function FigurePickOverlay({
 
       <p
         id="figure-pick-keyboard-hint"
-        className="text-[11px] text-[var(--muted-foreground)]"
+        className="text-xs text-[var(--muted-foreground)]"
         data-testid="figure-pick-keyboard-hint"
       >
         {t('figure.keyboardHint')}
@@ -274,7 +274,7 @@ export function FigurePickOverlay({
       <p
         aria-live="polite"
         data-testid="figure-pick-caret-status"
-        className="text-[11px] text-[var(--muted-foreground)]"
+        className="text-xs text-[var(--muted-foreground)]"
       >
         {caret
           ? t('figure.caretPosition')

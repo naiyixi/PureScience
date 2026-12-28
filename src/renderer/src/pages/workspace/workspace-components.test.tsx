@@ -316,7 +316,7 @@ describe('conversation message scroller integration', () => {
     expect(workspaceMessageItemSource).toContain('data-slot="user-message-actions"')
     expect(workspaceMessageItemSource).toContain('data-slot="user-message-footer"')
     expect(workspaceMessageItemSource).toContain(
-      "'max-w-[90%] break-words rounded-2xl bg-bg-300 px-3.5 py-2 text-sm text-message-user-text md:max-w-[min(85%,56rem)] md:px-4 md:py-2.5 md:text-[15px]'"
+      "'max-w-[90%] break-words rounded-xl bg-bg-300 px-3.5 py-2 text-sm text-message-user-text md:max-w-[min(85%,56rem)] md:px-4 md:py-2.5 md:text-[15px]'"
     )
     expect(workspaceMessageItemSource).toContain(
       "'relative w-full max-w-[56rem] text-sm leading-relaxed text-text-000 md:text-[15px]'"
@@ -348,7 +348,7 @@ describe('conversation message scroller integration', () => {
     expect(workspaceAgentLoadingRowSource).toContain(
       "cn(assistantMessageSurfaceClassName, 'px-0 py-2')"
     )
-    expect(workspaceAgentLoadingRowSource).not.toContain('rounded-2xl bg-bg-200')
+    expect(workspaceAgentLoadingRowSource).not.toContain('rounded-xl bg-bg-200')
   })
 
   it('uses compact prose spacing for agent markdown', () => {
@@ -365,7 +365,7 @@ describe('conversation message scroller integration', () => {
 
     // Outer container maintains width constraints (overflow-visible so the scope dropdown is not clipped)
     expect(permissionApprovalControlsSource).toContain(
-      'className="mb-2 flex w-full max-w-full flex-col gap-3 rounded-2xl border border-border bg-card p-5'
+      'className="mb-2 flex w-full max-w-full flex-col gap-3 rounded-xl border border-border bg-card p-5'
     )
     // Header maintains min-w-0 for text truncation
     expect(permissionApprovalControlsSource).toContain(

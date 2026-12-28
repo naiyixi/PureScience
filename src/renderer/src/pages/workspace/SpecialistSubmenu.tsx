@@ -113,7 +113,7 @@ const SpecialistSubmenu = ({
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium leading-5">{t('ws.specialist')}</span>
           {!showValue ? (
-            <span className="block text-[11px] leading-4 text-text-300">
+            <span className="block text-xs leading-4 text-text-300">
               {t('ws.bindSpecialistHint')}
             </span>
           ) : null}
@@ -121,7 +121,7 @@ const SpecialistSubmenu = ({
         {/* Value capsule mirrors the permission-mode capsule: current selection on the right. */}
         <span
           className={cn(
-            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-4',
+            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium leading-4',
             unavailable
               ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
               : 'bg-bg-200 text-text-100'
@@ -147,7 +147,7 @@ const SpecialistSubmenu = ({
             data-testid="specialist-option-none"
           >
             <span
-              className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-[11px] text-text-300"
+              className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-xs text-text-300"
               aria-hidden="true"
             >
               —
@@ -172,7 +172,7 @@ const SpecialistSubmenu = ({
                   aria-disabled="true"
                 >
                   <span
-                    className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-[11px] font-medium"
+                    className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-xs font-medium"
                     aria-hidden="true"
                   >
                     {unavailableProfile.name.slice(0, 1).toUpperCase()}
@@ -180,7 +180,7 @@ const SpecialistSubmenu = ({
                   <span className="min-w-0 flex-1 truncate text-[13px] line-through">
                     {unavailableProfile.name}
                   </span>
-                  <span className="text-[10px] text-amber-500">{t('specialist.unavailable')}</span>
+                  <span className="text-xs text-amber-500">{t('specialist.unavailable')}</span>
                 </div>
               ) : null}
               {enabledSpecialists.map((specialist) => {
@@ -193,7 +193,7 @@ const SpecialistSubmenu = ({
                     data-testid={`specialist-option-${specialist.id}`}
                   >
                     <span
-                      className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-[11px] font-medium"
+                      className="flex size-5 shrink-0 items-center justify-center rounded bg-bg-300 text-xs font-medium"
                       aria-hidden="true"
                     >
                       {specialist.name.slice(0, 1).toUpperCase()}

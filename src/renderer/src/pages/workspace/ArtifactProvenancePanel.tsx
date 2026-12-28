@@ -1534,7 +1534,7 @@ const ArtifactProvenancePanel = ({
                                             {dependencyChanges.map((change, changeIndex) => (
                                               <span
                                                 key={`${key}-dependency-${changeIndex}`}
-                                                className="rounded bg-bg-200 px-1.5 py-0.5 font-mono text-[11px] text-text-200"
+                                                className="rounded bg-bg-200 px-1.5 py-0.5 font-mono text-xs text-text-200"
                                               >
                                                 {packageChangeLabel(change)}
                                               </span>
@@ -1552,7 +1552,7 @@ const ArtifactProvenancePanel = ({
                                             {unattributedChanges.map((change, changeIndex) => (
                                               <span
                                                 key={`${key}-unattributed-${changeIndex}`}
-                                                className="rounded bg-bg-200 px-1.5 py-0.5 font-mono text-[11px] text-text-200"
+                                                className="rounded bg-bg-200 px-1.5 py-0.5 font-mono text-xs text-text-200"
                                               >
                                                 {packageChangeLabel(change)}
                                               </span>

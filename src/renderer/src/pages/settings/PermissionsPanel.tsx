@@ -228,7 +228,7 @@ const PermissionsPanel = ({
   }
 
   return (
-    <div className="m-5 rounded-2xl border border-border bg-card p-5 shadow-card">
+    <div className="m-5 rounded-xl border border-border bg-card p-5 shadow-card">
       <SettingsSection
         title={t('settings.newConversations')}
         description={t('settings.permissionsModeDesc2')}

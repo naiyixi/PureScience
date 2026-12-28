@@ -152,7 +152,7 @@ export const SkillMentionPopup = ({
                     <HighlightedText text={skill.name} positions={positions} />
                   </span>
                   <div className="flex-1" />
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent text-accent-foreground">
+                  <span className="text-xs px-1.5 py-0.5 rounded bg-accent text-accent-foreground">
                     {SOURCE_LABELS[skill.source]}
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export const SkillMentionPopup = ({
           )
         })}
       </ul>
-      <div className="mt-1 -mx-1.5 -mb-1.5 px-3.5 pt-1.5 pb-2 border-t border-border-300 flex items-center gap-3 text-[11px] text-text-400 select-none">
+      <div className="mt-1 -mx-1.5 -mb-1.5 px-3.5 pt-1.5 pb-2 border-t border-border-300 flex items-center gap-3 text-xs text-text-400 select-none">
         <span>
           <span className="text-text-300">↑↓</span> navigate
         </span>

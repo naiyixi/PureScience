@@ -58,7 +58,7 @@ describe('ReferenceImportPanel', () => {
     await render()
 
     expect(container.querySelector('[data-testid="reference-import-summary"]')?.textContent).toBe(
-      'Added 1 · already present 0 · failed 1'
+      'Added 1, already present 0, failed 1'
     )
     expect(
       container.querySelector('[data-testid="reference-import-truncated"]')?.textContent

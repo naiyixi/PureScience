@@ -52,7 +52,7 @@ export function JournalAliasRelease({
     >
       <div>
         <h4 className="text-xs font-medium">{t('references.journalMetrics.aliasUnbind.title')}</h4>
-        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
           {t('references.journalMetrics.aliasUnbind.hint')}
         </p>
       </div>
@@ -66,7 +66,7 @@ export function JournalAliasRelease({
           >
             <div className="flex flex-wrap items-center gap-2">
               <span data-slot="journal-alias-release-name">{alias.normalizedName}</span>
-              <span className="text-[10px] text-[var(--muted-foreground)]">
+              <span className="text-xs text-[var(--muted-foreground)]">
                 {t('references.journalMetrics.aliasUnbind.resolvesTo', {
                   journal: nameOf(alias.journalId)
                 })}

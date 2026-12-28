@@ -64,7 +64,7 @@ const PlanDocumentBody = ({
         </p>
         {planDocument.phases.map((phase, phaseIndex) => (
           <section key={`${phaseIndex}:${phase.name}`} className="mt-7 border-t border-border pt-6">
-            <div className="text-[10px] font-semibold tracking-[0.1em] text-muted-foreground">
+            <div className="text-xs font-semibold tracking-[0.1em] text-muted-foreground">
               {t('settings.planPhaseLabel').replace('{number}', String(phaseIndex + 1))}
             </div>
             <h2 className="mt-1 text-lg font-medium">{phase.name}</h2>
@@ -79,7 +79,7 @@ const PlanDocumentBody = ({
                 />
                 <div className="flex items-baseline gap-2">
                   <span className="font-medium">{delegation.name}</span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {phase.delegations.length === 1
                       ? t('settings.planPrimaryAgent')
                       : t('settings.planRunsInParallel')}
@@ -103,7 +103,7 @@ const PlanDocumentBody = ({
                         aria-label={t('settings.planStepStatusAria')
                           .replace('{step}', step.title)
                           .replace('{status}', t(stepStatusLabel(state.status)))}
-                        className={`mt-0.5 grid size-4 place-items-center rounded border text-[10px] ${presentation.className}`}
+                        className={`mt-0.5 grid size-4 place-items-center rounded border text-xs ${presentation.className}`}
                       >
                         {presentation.mark}
                       </span>
@@ -112,7 +112,7 @@ const PlanDocumentBody = ({
                         <div className="text-xs text-muted-foreground">{step.description}</div>
                         {state.notes &&
                         (state.status === 'blocked' || state.status === 'skipped') ? (
-                          <div className="mt-1.5 rounded-md bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">
+                          <div className="mt-1.5 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">
                             {state.notes}
                           </div>
                         ) : null}
@@ -139,7 +139,7 @@ const PlanDocumentBody = ({
           )}
         </section>
         <div className="mt-7 rounded-lg bg-muted p-4">
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
             <Info className="size-3 shrink-0" aria-hidden="true" />
             {t('settings.planScopeFeasibility')} ·{' '}
             {t(planConfidenceLabelKey(planDocument.feasibility.confidence) as TranslationKey)}

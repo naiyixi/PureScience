@@ -474,8 +474,8 @@ describe('PreviewFileContent', () => {
 
     await renderFile(createFileItem({ format: 'csv', name: 'measurements.tsv' }))
 
-    expect(container.textContent).toContain('100+ rows · 26 columns')
-    expect(container.textContent).toContain('Showing 100 rows · 24 columns')
+    expect(container.textContent).toContain('100+ rows, 26 columns')
+    expect(container.textContent).toContain('Showing 100 rows, 24 columns')
     expect(container.textContent).toContain('2 more columns hidden in this preview')
     expect(container.textContent).toContain('r1c1')
     expect(container.textContent).not.toContain('r101c1')
@@ -773,7 +773,7 @@ describe('PreviewFileContent', () => {
       const strip = container.querySelector('[data-slot="structure-artifact-facts"]')
       expect(strip).not.toBeNull()
       // 输出性质**必须**写在屏上（预测 ≠ 实验结构），许可与权重也随产物带出来。
-      expect(strip?.textContent).toContain('predicted — not an experimental structure')
+      expect(strip?.textContent).toContain('predicted, not an experimental structure')
       expect(strip?.textContent).toContain('ESMFold')
       expect(strip?.textContent).toContain('MIT-weights-terms')
       expect(strip?.textContent).toContain('weights')
@@ -821,7 +821,7 @@ describe('PreviewFileContent', () => {
       expect(input.getAttribute('placeholder')).toContain('PDB ID')
 
       // **先填 id、再切来源**：这个顺序才钉得住「加载回调的依赖里有没有 remoteSource」
-      // （少了它，先填后切会带着上一个来源去取 —— 往错的主机要东西）。
+      // （少了它，先填后切会带着上一个来源去取：往错的主机要东西）。
       const setValue = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
         'value'
@@ -1179,7 +1179,7 @@ describe('PreviewFileContent', () => {
         endResidue: 'GLY',
         view: { style: 'cartoon', colorScheme: 'spectrum' }
       })
-      // The digest is either the real sha256 of the content or a recorded absence — never invented.
+      // The digest is either the real sha256 of the content or a recorded absence, never invented.
       expect(typeof selection?.contentDigest).toBe('string')
 
       // The selection is highlighted in the viewer with the pane's own colour.
@@ -1280,7 +1280,7 @@ describe('PreviewFileContent', () => {
       await vi.waitFor(
         () => {
           expect(container.querySelector('[data-slot="structure-selection"]')?.textContent).toBe(
-            // The reference is whatever was selected when the radius query ran — here the whole chain
+            // The reference is whatever was selected when the radius query ran, here the whole chain
             // (1-9), because that is the button the test pressed just before. The label says so.
             '3 residues within 5 Å of chain A residue 1-9 (chains A, B)'
           )
@@ -1333,7 +1333,7 @@ describe('PreviewFileContent', () => {
         container.querySelector('[data-slot="structure-measure-distance"]')?.textContent
       ).toContain('0/2')
 
-      // While armed, clicks pick atoms — they do not change the selection.
+      // While armed, clicks pick atoms, they do not change the selection.
       await act(async () => {
         click?.(
           { chain: 'A', resi: 1, resn: 'MET', atom: 'CA', serial: 1, x: 0, y: 0, z: 0 },
@@ -1438,7 +1438,7 @@ describe('PreviewFileContent', () => {
       )
 
       // A phrase naming a residue this structure does not have: nothing is applied, and the reason is
-      // on screen — no silent no-op and no "close enough" substitution.
+      // on screen, no silent no-op and no "close enough" substitution.
       await typeInstruction('A 链 145 号半胱氨酸')
       await vi.waitFor(
         () => {
@@ -1488,7 +1488,7 @@ describe('PreviewFileContent', () => {
       const click = setClickable.mock.calls.at(-1)?.[2] as
         ((atom: unknown, viewer: unknown, event?: unknown) => void) | undefined
       const residueOne = { chain: 'A', resi: 1, resn: 'MET', icode: '' }
-      // The viewer's own initial framing is not what this test is about — start from a clean counter so
+      // The viewer's own initial framing is not what this test is about, start from a clean counter so
       // "a single click does not move the camera" is a real assertion rather than a vacuous one.
       zoomTo.mockClear()
       await act(async () => {

@@ -576,10 +576,7 @@ export function ComputeHostDetail({
               {host.scratchRoot}
             </span>
             {host.scratchPinned ? (
-              <Badge
-                variant="secondary"
-                className="flex items-center gap-1 py-0 text-[10px] uppercase"
-              >
+              <Badge variant="secondary" className="flex items-center gap-1 py-0 text-xs uppercase">
                 <Pin className="size-3" aria-hidden="true" />
                 {t('common.pinned')}
               </Badge>
@@ -700,7 +697,7 @@ export function ComputeHostDetail({
             </option>
           </select>
           {probed?.detectedScheduler === 'slurm' ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t('settings.executionModeSchedulerDetected')}
             </p>
           ) : null}

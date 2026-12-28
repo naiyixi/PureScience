@@ -195,7 +195,7 @@ const ReportErrorDialog = ({
             </Dialog.Close>
           </div>
 
-          <label className="mt-4 text-[11px] font-medium uppercase tracking-wide text-text-300">
+          <label className="mt-4 text-xs font-medium uppercase tracking-wide text-text-300">
             {t('reportError.errorDetails')}
           </label>
           <textarea
@@ -208,11 +208,11 @@ const ReportErrorDialog = ({
             }}
           />
 
-          <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-text-300">
+          <p className="mt-3 text-xs font-medium uppercase tracking-wide text-text-300">
             {t('reportError.alsoIncluded')}
           </p>
           <pre
-            className="mt-1 max-h-28 shrink-0 overflow-auto whitespace-pre-wrap rounded-lg border border-border-200 bg-bg-100 px-3 py-2 font-mono text-[11px] leading-5 text-text-200"
+            className="mt-1 max-h-28 shrink-0 overflow-auto whitespace-pre-wrap rounded-lg border border-border-200 bg-bg-100 px-3 py-2 font-mono text-xs leading-5 text-text-200"
             aria-label={t('ui.reportenvironment')}
           >
             {environmentBlock}
@@ -220,11 +220,11 @@ const ReportErrorDialog = ({
 
           {issuePrefill.truncatedFields.length > 0 ? (
             <>
-              <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-text-300">
+              <p className="mt-3 text-xs font-medium uppercase tracking-wide text-text-300">
                 {t('reportError.githubIssuePrefill')}
               </p>
               <pre
-                className="mt-1 max-h-28 shrink-0 overflow-auto whitespace-pre-wrap rounded-lg border border-border-200 bg-bg-100 px-3 py-2 font-mono text-[11px] leading-5 text-text-200"
+                className="mt-1 max-h-28 shrink-0 overflow-auto whitespace-pre-wrap rounded-lg border border-border-200 bg-bg-100 px-3 py-2 font-mono text-xs leading-5 text-text-200"
                 aria-label={t('reportError.githubIssuePrefill')}
               >
                 {issuePrefillPreview}

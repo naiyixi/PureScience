@@ -32,7 +32,7 @@ type WorkspaceToolDetailsRowProps = {
 }
 
 // Section label styling shared by static headers and collapsible toggles.
-const sectionLabelClassName = 'text-[11px] font-medium uppercase tracking-wide text-text-300'
+const sectionLabelClassName = 'text-xs font-medium uppercase tracking-wide text-text-300'
 
 // Renders a code block plus its optional truncation note.
 const renderCodeBody = (
@@ -42,7 +42,7 @@ const renderCodeBody = (
   <>
     <WorkspaceToolCodeBlock code={section.text} language={section.language} />
     {section.truncated ? (
-      <div className="text-[11px] text-text-300">{t('ui.outputtruncated')}</div>
+      <div className="text-xs text-text-300">{t('ui.outputtruncated')}</div>
     ) : null}
   </>
 )
@@ -70,7 +70,7 @@ const WorkspaceToolImageOutput = ({
           draggable={false}
         />
         {section.name || section.sizeLabel ? (
-          <div className="flex min-w-0 items-center gap-1 text-[11px] text-text-300">
+          <div className="flex min-w-0 items-center gap-1 text-xs text-text-300">
             {section.name ? <ExtensionPreservingFileName name={section.name} /> : null}
             {section.name && section.sizeLabel ? <span className="shrink-0">·</span> : null}
             {section.sizeLabel ? <span className="shrink-0">{section.sizeLabel}</span> : null}

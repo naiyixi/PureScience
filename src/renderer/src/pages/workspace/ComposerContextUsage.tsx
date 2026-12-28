@@ -132,7 +132,7 @@ const ComposerContextUsage = ({
       aria-disabled={compactUnavailable ? true : undefined}
       disabled={compacting || (compactUnavailable && !compactHint)}
       onClick={compacting || compactUnavailable ? undefined : onCompact}
-      className={`inline-flex h-6 w-full items-center justify-center gap-1 rounded-lg bg-bg-200 px-2 text-[11px] text-text-000 outline-none transition-colors duration-150 motion-reduce:transition-none hover:bg-bg-300 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-bg-400 disabled:cursor-not-allowed disabled:opacity-50 ${compactHint ? 'cursor-not-allowed opacity-50 hover:bg-bg-200' : ''}`}
+      className={`inline-flex h-6 w-full items-center justify-center gap-1 rounded-lg bg-bg-200 px-2 text-xs text-text-000 outline-none transition-colors duration-150 motion-reduce:transition-none hover:bg-bg-300 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-bg-400 disabled:cursor-not-allowed disabled:opacity-50 ${compactHint ? 'cursor-not-allowed opacity-50 hover:bg-bg-200' : ''}`}
     >
       <Minimize2 className="size-3" aria-hidden="true" />
       {compacting ? t('common.compacting') : t('common.compact')}
@@ -256,7 +256,7 @@ const ComposerContextUsage = ({
               </div>
               <div
                 data-slot="context-usage-diagnostics"
-                className="space-y-0.5 border-t border-border pt-2 text-[11px] leading-4 text-muted-foreground"
+                className="space-y-0.5 border-t border-border pt-2 text-xs leading-4 text-muted-foreground"
                 title={
                   estimating
                     ? contextUsage.agentUsed === undefined

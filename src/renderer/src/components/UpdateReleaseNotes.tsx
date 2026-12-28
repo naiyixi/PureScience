@@ -32,7 +32,7 @@ const SpanList = ({ spans }: SpanListProps): React.JSX.Element => (
         return (
           <code
             key={index}
-            className="rounded bg-background/70 px-1 py-px font-mono text-[11px] [overflow-wrap:anywhere]"
+            className="rounded bg-background/70 px-1 py-px font-mono text-xs [overflow-wrap:anywhere]"
           >
             {span.text}
           </code>
@@ -40,7 +40,7 @@ const SpanList = ({ spans }: SpanListProps): React.JSX.Element => (
       // A commit short SHA: kept readable as the change reference, never dropped or relinked.
       if (span.kind === 'ref')
         return (
-          <span key={index} className="font-mono text-[11px] [overflow-wrap:anywhere]">
+          <span key={index} className="font-mono text-xs [overflow-wrap:anywhere]">
             {span.text}
           </span>
         )

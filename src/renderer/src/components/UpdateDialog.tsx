@@ -200,7 +200,7 @@ const UpdateDialog = (): React.JSX.Element | null => {
                     : (dialogStatus.error ?? t('update.failed'))}
                 </p>
                 {dialogStatus.errorReason === 'unknown' && dialogStatus.error ? (
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     <span className="font-medium">{t('update.failure.detailLabel')}</span>{' '}
                     <span className="break-words font-mono">{dialogStatus.error}</span>
                   </p>

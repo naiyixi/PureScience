@@ -60,7 +60,7 @@ const ThinkingLoadingContent = ({ sessionId }: { sessionId: string }): React.JSX
         {slow ? <span aria-hidden="true">{t('ws.agentSlowHint')}</span> : null}
       </div>
       {status ? (
-        <span className="truncate text-[11px] text-text-000/70" title={status}>
+        <span className="truncate text-xs text-text-000/70" title={status}>
           {status}
         </span>
       ) : null}

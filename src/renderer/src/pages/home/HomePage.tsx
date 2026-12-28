@@ -79,7 +79,7 @@ const sectionHeadingClassName =
   'mb-2.5 flex items-center gap-2 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-foreground'
 
 const listCardClassName =
-  'flex flex-col gap-1 rounded-2xl border border-border bg-card p-2 shadow-card'
+  'flex flex-col gap-1 rounded-xl border border-border bg-card p-2 shadow-card'
 
 // A tall project/session list scrolls inside its card instead of pushing content off an unscrollable
 // page: the app shell fixes the viewport, so overflow must live on the list itself.
@@ -103,7 +103,7 @@ const menuDangerItemClassName =
 // File-type chip (MD / DOCX / CSV …) rendered next to a project row, mirroring the reference
 // home surface. Decorative: the chip text is the uppercase extension itself (no dictionary key).
 const fileKindChipClassName =
-  'rounded-[5px] border border-border-200/70 bg-bg-200 px-1 py-px font-mono text-[9px] font-medium leading-3 text-text-200'
+  'rounded-[5px] border border-border-200/70 bg-bg-200 px-1 py-px font-mono text-xs font-medium leading-3 text-text-200'
 
 // Derives the up-to-N most recent distinct file types from a project file page (newest first).
 
@@ -418,7 +418,7 @@ const HomePage = ({
               <span className="min-w-0 flex-1 truncate text-left">
                 {t('home.searchSessionsAndArtifacts')}
               </span>
-              <kbd className="hidden shrink-0 items-center gap-0.5 rounded-md border border-border bg-bg-200 px-1.5 font-mono text-[10px] text-foreground sm:inline-flex">
+              <kbd className="hidden shrink-0 items-center gap-0.5 rounded-md border border-border bg-bg-200 px-1.5 font-mono text-xs text-foreground sm:inline-flex">
                 ⌘K
               </kbd>
             </button>
@@ -474,10 +474,7 @@ const HomePage = ({
         </header>
 
         <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section
-            className="relative z-10 min-w-0"
-            aria-label={t('home.projects')}
-          >
+          <section className="relative z-10 min-w-0" aria-label={t('home.projects')}>
             <h2 className={sectionHeadingClassName}>
               <Archive className="size-4 text-text-100" strokeWidth={2} aria-hidden="true" />
               {t('home.projects')}
@@ -486,7 +483,7 @@ const HomePage = ({
               // role=status, not alert: this reports a completed action rather than a failure, and it stays
               // until dismissed so the figure is readable at the user's pace.
               <div
-                className="mb-4 flex items-start justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 text-sm leading-relaxed text-text-100 shadow-sm"
+                className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 text-sm leading-relaxed text-text-100 shadow-sm"
                 role="status"
                 data-slot="home-project-deleted"
               >
@@ -526,7 +523,7 @@ const HomePage = ({
             ) : null}
             {archiveProjectError ? (
               <div
-                className="mb-3 rounded-2xl border border-danger-000/30 px-4 py-3 text-sm text-danger-000"
+                className="mb-3 rounded-xl border border-danger-000/30 px-4 py-3 text-sm text-danger-000"
                 role="alert"
               >
                 {archiveProjectError}
@@ -534,7 +531,7 @@ const HomePage = ({
             ) : null}
             {loadError ? (
               <div
-                className="rounded-2xl border border-danger-000/30 px-4 py-6 text-center text-sm text-danger-000"
+                className="rounded-xl border border-danger-000/30 px-4 py-6 text-center text-sm text-danger-000"
                 role="alert"
               >
                 {t('home.loadProjectsFailed').replace(
@@ -546,13 +543,13 @@ const HomePage = ({
               // The list arrives one IPC round-trip after the first paint. Without this branch the
               // first frame shows the empty state, so a user with projects is told they have none.
               <div
-                className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
+                className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center text-sm leading-relaxed text-muted-foreground"
                 data-testid="home-projects-loading"
               >
                 {t('home.loadingProjects')}
               </div>
             ) : projectSummaries.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground">
                 {t('home.noProjects')}
               </div>
             ) : (
@@ -570,7 +567,7 @@ const HomePage = ({
                     >
                       <span className="truncate font-semibold text-text-000">{project.name}</span>
                       {project.isExample ? (
-                        <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-[10px] font-medium text-text-100">
+                        <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-xs font-medium text-text-100">
                           {t('home.example')}
                         </span>
                       ) : null}
@@ -682,16 +679,13 @@ const HomePage = ({
             />
           ) : null}
 
-          <section
-            className="relative z-0 min-w-0"
-            aria-label={t('ui.recentsessions')}
-          >
+          <section className="relative z-0 min-w-0" aria-label={t('ui.recentsessions')}>
             <h2 className={sectionHeadingClassName}>
               <Clock className="size-4 text-text-100" strokeWidth={2} aria-hidden="true" />
               {t('home.recentSessions')}
             </h2>
             {recentSessions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground">
                 {t('home.sessionsPlaceholder')}
               </div>
             ) : (

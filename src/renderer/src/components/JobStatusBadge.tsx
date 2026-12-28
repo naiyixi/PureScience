@@ -15,8 +15,11 @@ const STATUS_CLASS_NAME: Record<ComputeJobStatus, string> = {
     'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-950/40 dark:text-slate-400 dark:border-slate-800/50',
   running:
     'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-300 dark:border-amber-800/50',
+  // A finished job is the normal outcome: neutral, like queued. Highlight is kept for what needs a look
+  // (running, failed, timeout, error). Measured 2026-12-28: this badge painted success green while a
+  // completed job is the page it sits in.
   success:
-    'bg-green-50 text-green-700 border-green-200 dark:bg-green-950/20 dark:text-green-300 dark:border-green-800/50',
+    'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-950/40 dark:text-slate-400 dark:border-slate-800/50',
   failed:
     'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/20 dark:text-red-300 dark:border-red-800/50',
   timeout:
@@ -39,7 +42,7 @@ export function JobStatusBadge({ status }: JobStatusBadgeProps): React.JSX.Eleme
   return (
     <span
       data-testid="job-status-badge"
-      className={`inline-flex items-center rounded border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ${className}`}
+      className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold ${className}`}
     >
       {jobStatusLabel(status, t)}
     </span>

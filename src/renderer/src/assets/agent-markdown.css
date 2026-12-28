@@ -603,7 +603,7 @@
   }
 
   [data-streamdown='code-block-header'] {
-    @apply flex min-h-8 items-center px-1 text-[11px] text-sd-muted;
+    @apply flex min-h-8 items-center px-1 text-xs text-sd-muted;
 
     & span {
       @apply font-mono lowercase;
@@ -674,7 +674,7 @@
     @apply relative my-[0.75em] min-w-0 max-w-full gap-2 overflow-visible rounded-xl p-2.5 first:mt-0 last:mb-0;
 
     & > div:first-child {
-      @apply min-h-8 px-1 text-[11px] text-sd-muted;
+      @apply min-h-8 px-1 text-xs text-sd-muted;
     }
   }
 
@@ -784,7 +784,7 @@
     @apply my-[0.65em] rounded-lg border px-3 py-2.5 text-[13px] leading-5;
 
     &::before {
-      @apply mb-[0.35rem] block text-[11px] font-semibold uppercase tracking-wide;
+      @apply mb-[0.35rem] block text-xs font-semibold uppercase tracking-wide;
     }
 
     &[data-agent-alert='note'] {
@@ -861,11 +861,11 @@
   }
 
   span.agent-badge {
-    @apply inline-flex rounded-full bg-sd-inline-code px-2 py-0.5 text-[11px] font-medium text-sd-prose-muted;
+    @apply inline-flex rounded-full bg-sd-inline-code px-2 py-0.5 text-xs font-medium text-sd-prose-muted;
   }
 
   kbd {
-    @apply rounded border border-sd-prose-th bg-sd-code-bg px-1.5 py-0.5 font-mono text-[11px] shadow-sm;
+    @apply rounded border border-sd-prose-th bg-sd-code-bg px-1.5 py-0.5 font-mono text-xs shadow-sm;
   }
 
   :where(:not([class~='not-prose'], [class~='not-prose'] *)) {

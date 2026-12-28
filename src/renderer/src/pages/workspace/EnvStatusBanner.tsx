@@ -45,7 +45,7 @@ const EnvStatusBanner = ({
       className={`fixed left-1/2 top-2 z-50 -translate-x-1/2 border border-border bg-card text-foreground shadow-dialog ${
         isError
           ? 'flex max-w-[min(90vw,560px)] items-start gap-3 rounded-xl px-4 py-3 text-left text-xs'
-          : 'flex max-w-[min(90vw,640px)] items-center justify-center gap-2 rounded-full px-3 py-1 text-center text-xs'
+          : 'flex max-w-[min(90vw,640px)] items-center justify-center gap-2 rounded-md px-3 py-1 text-center text-xs'
       }`}
     >
       {ui.kind === 'error' ? (

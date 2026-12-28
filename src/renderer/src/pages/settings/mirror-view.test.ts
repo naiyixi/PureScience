@@ -19,7 +19,7 @@ describe('isMirrorConfigured', () => {
 describe('mirrorStatusText', () => {
   it('shows the default public-hosts message when unconfigured', () => {
     expect(mirrorStatusText(undefined, enT)).toBe(
-      'Not configured — packages come from the public hosts (conda.anaconda.org, pypi.org)'
+      'Not configured, packages come from the public hosts (conda.anaconda.org, pypi.org)'
     )
   })
   it('summarizes the configured hosts when set', () => {

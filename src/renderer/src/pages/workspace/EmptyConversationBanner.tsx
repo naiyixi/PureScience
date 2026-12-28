@@ -13,7 +13,7 @@ const EmptyConversationBanner = (): React.JSX.Element => {
       data-testid="empty-conversation-banner"
       className="pointer-events-none absolute inset-x-0 top-[42%] flex -translate-y-1/2 flex-col items-center gap-4 px-6 text-center"
     >
-      <div className="flex size-28 items-center justify-center rounded-3xl bg-muted/60">
+      <div className="flex size-28 items-center justify-center rounded-xl bg-muted/60">
         <FlaskConical
           className="size-14 text-muted-foreground/60"
           strokeWidth={1.5}

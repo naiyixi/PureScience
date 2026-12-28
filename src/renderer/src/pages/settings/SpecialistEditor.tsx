@@ -507,7 +507,7 @@ const SpecialistEditor = ({
                 <span className="text-[15px] font-semibold text-foreground">
                   {editSpecialist.name}
                 </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {editSpecialist.setupPending ? t('settings.setupIncomplete') : 'Saved'}
                 </span>
               </div>
@@ -559,7 +559,7 @@ const SpecialistEditor = ({
                 {t('settings.identityPreviewHint')}
               </span>
             </div>
-            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary">
               {t('settings.liveBadge')}
             </span>
           </div>
@@ -647,7 +647,7 @@ const SpecialistEditor = ({
           <div className="mb-4">
             <label htmlFor="sp-name" className="mb-1.5 flex items-baseline justify-between text-xs">
               <span>{t('settings.specialistName')}</span>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {form.name.length} / {SPECIALIST_NAME_MAX_LENGTH}
               </span>
             </label>
@@ -675,7 +675,7 @@ const SpecialistEditor = ({
           <div className="mb-0">
             <label htmlFor="sp-id" className="mb-1.5 flex items-baseline justify-between text-xs">
               <span>{t('settings.specialistId')}</span>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {form.id.length} / {SPECIALIST_ID_MAX_LENGTH}
               </span>
             </label>
@@ -709,7 +709,7 @@ const SpecialistEditor = ({
                 {t('specialist.editorDescription')}{' '}
                 <span className="text-muted-foreground">{t('common.optional')}</span>
               </span>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {form.description.length} / {SPECIALIST_DESCRIPTION_MAX_LENGTH}
               </span>
             </label>
@@ -793,7 +793,7 @@ const SpecialistEditor = ({
               placeholder={t('settings.specialistPromptHint')}
               className="min-h-[120px] resize-y pb-7 text-[13px]"
             />
-            <span className="pointer-events-none absolute bottom-2 right-3 text-[11px] tabular-nums text-muted-foreground">
+            <span className="pointer-events-none absolute bottom-2 right-3 text-xs tabular-nums text-muted-foreground">
               {form.systemPrompt.length.toLocaleString()} /{' '}
               {SPECIALIST_SYSTEM_PROMPT_MAX_LENGTH.toLocaleString()}
             </span>
@@ -842,11 +842,11 @@ const SpecialistEditor = ({
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[13px] font-semibold">
                 {t('settings.fullAccess')}
-                <span className="rounded bg-primary px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-wide text-primary-foreground">
+                <span className="rounded bg-primary px-1.5 py-px text-xs font-semibold uppercase tracking-wide text-primary-foreground">
                   {t('common.default')}
                 </span>
               </span>
-              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
                 {t('settings.useAllMainAgentSkills')}
                 later. No need to configure each item.
               </span>
@@ -855,7 +855,7 @@ const SpecialistEditor = ({
 
           <div className="my-3 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-[11px] text-text-300">{t('settings.capabilitiesHint')}</span>
+            <span className="text-xs text-text-300">{t('settings.capabilitiesHint')}</span>
             <span className="h-px flex-1 bg-border" />
           </div>
 
@@ -887,7 +887,7 @@ const SpecialistEditor = ({
                     )}
                   >
                     Skills{' '}
-                    <span className="ml-0.5 text-[11px] opacity-75">
+                    <span className="ml-0.5 text-xs opacity-75">
                       {form.selectedSkillIds.length}
                     </span>
                   </button>
@@ -904,9 +904,7 @@ const SpecialistEditor = ({
                     )}
                   >
                     Connectors{' '}
-                    <span className="ml-0.5 text-[11px] opacity-75">
-                      {form.connectorIds.length}
-                    </span>
+                    <span className="ml-0.5 text-xs opacity-75">{form.connectorIds.length}</span>
                   </button>
                 </div>
 
@@ -1038,24 +1036,24 @@ const SpecialistEditor = ({
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-[12.5px]">{skill.name}</div>
                             {!skill.missing && skill.description ? (
-                              <div className="truncate text-[11px] text-muted-foreground">
+                              <div className="truncate text-xs text-muted-foreground">
                                 {skill.description}
                               </div>
                             ) : null}
                           </div>
                           {skill.missing ? (
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground">
                               Missing · unavailable
                             </span>
                           ) : (
                             <>
                               {skill.source ? (
-                                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] capitalize text-muted-foreground">
+                                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs capitalize text-muted-foreground">
                                   {skill.source}
                                 </span>
                               ) : null}
                               {!skill.mainEnabled ? (
-                                <span className="shrink-0 text-[11px] text-muted-foreground">
+                                <span className="shrink-0 text-xs text-muted-foreground">
                                   Main disabled · available here
                                 </span>
                               ) : null}
@@ -1071,7 +1069,7 @@ const SpecialistEditor = ({
                       ))
                     )}
                   </div>
-                  <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-[11.5px] leading-snug text-muted-foreground">
+                  <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-xs leading-snug text-muted-foreground">
                     <span aria-hidden="true">ⓘ</span>
                     <span>
                       Skills start empty and must be added. Skills not listed here are hidden from
@@ -1097,17 +1095,17 @@ const SpecialistEditor = ({
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-[12.5px]">{connector.name}</div>
                             {connector.available && connector.description ? (
-                              <div className="truncate text-[11px] text-muted-foreground">
+                              <div className="truncate text-xs text-muted-foreground">
                                 {connector.description}
                               </div>
                             ) : null}
                           </div>
                           {!connector.available ? (
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground">
                               Unavailable — {connector.availability ?? t('settings.notInstalled')}
                             </span>
                           ) : !connector.mainEnabled ? (
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground">
                               Main disabled · available here
                             </span>
                           ) : null}
@@ -1121,7 +1119,7 @@ const SpecialistEditor = ({
                       ))
                     )}
                   </div>
-                  <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-[11.5px] leading-snug text-muted-foreground">
+                  <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-xs leading-snug text-muted-foreground">
                     <span aria-hidden="true">ⓘ</span>
                     <span>
                       Connectors start empty and must be added. Connectors not listed here are

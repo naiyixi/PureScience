@@ -551,7 +551,7 @@ describe('ArtifactProvenancePanel', () => {
   })
 
   it('renders an illustration derivation as its own row, and offers no viewer jump for it', async () => {
-    // U4-d 的读侧：派生结果此前在这块面板上是**空白行**（只算选择与测量）。这条钉住它现在怎么呈现 ——
+    // U4-d 的读侧：派生结果此前在这块面板上是**空白行**（只算选择与测量）。这条钉住它现在怎么呈现 ：
     // 类别与页数在标题里、数值带它印在的那一行、拒答具名（含图上读到的库号）、指纹标明是**记下来的**；
     // 没有可回跳的视图状态时**不给**那个按钮（给了就是假交互）。
     act(() => root.unmount())
@@ -914,7 +914,7 @@ describe('ArtifactProvenancePanel', () => {
     expect(container.textContent).not.toContain('Captured producer block')
 
     const reconstructionCaption = [...container.querySelectorAll('span')].find(
-      (span) => span.textContent === 'LLM-generated reconstruction · see '
+      (span) => span.textContent === 'LLM-generated reconstruction, see '
     )?.parentElement
     expect(reconstructionCaption?.className).toContain('truncate')
     expect(reconstructionCaption?.parentElement?.className).not.toContain('flex-wrap')
@@ -949,7 +949,7 @@ describe('ArtifactProvenancePanel', () => {
 
     expect(container.textContent).toContain('Loading Review')
     expect(container.textContent).not.toContain('No review for this version')
-    expect(container.textContent).not.toContain('Model · not triggered')
+    expect(container.textContent).not.toContain('Model, not triggered')
 
     await act(async () => resolveReview({ review: provenance().review }))
 
@@ -1383,7 +1383,7 @@ describe('ArtifactProvenancePanel', () => {
       'No connector readings were recorded in this session.'
     )
     expect(container.querySelector('[data-testid="artifact-readings-gap"]')).toBeNull()
-    // No dropped line when nothing was dropped — a "0 dropped" line would read as a check that ran.
+    // No dropped line when nothing was dropped, a "0 dropped" line would read as a check that ran.
     expect(container.querySelector('[data-testid="artifact-readings-dropped"]')).toBeNull()
   })
 
@@ -1655,7 +1655,7 @@ describe('ArtifactProvenancePanel', () => {
 
   // B2-3: the Version's own alias-level lineage, on the Version's own provenance surface. The wording per
   // reason is the notebook pane's (one vocabulary per reason), and the row carries a hash a reader can
-  // recompute — an absent receipt is named, not blank.
+  // recompute, an absent receipt is named, not blank.
   it('lists the producing run alias lineage with the chain, the site and a recomputable hash', async () => {
     act(() => root.unmount())
     container.replaceChildren()

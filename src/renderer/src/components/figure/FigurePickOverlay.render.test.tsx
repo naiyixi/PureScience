@@ -77,7 +77,7 @@ const typeValue = (value: string): void => {
 const surface = (): HTMLDivElement =>
   container.querySelector('[data-testid="figure-pick-surface"]') as HTMLDivElement
 
-/** Moves the keyboard caret, and places a point there — the only two things a keyboard user does. */
+/** Moves the keyboard caret, and places a point there, the only two things a keyboard user does. */
 const press = (key: string, options: { shift?: boolean } = {}): void => {
   act(() => {
     surface().dispatchEvent(
@@ -177,7 +177,7 @@ describe('FigurePickOverlay', () => {
   })
 
   // The surface was a pointer-only action with a focus ring: the caret had to be a real one, and the user
-  // had to be able to place every point — anchors and data alike — without touching a mouse.
+  // had to be able to place every point, anchors and data alike, without touching a mouse.
   it('digitises a figure end to end with the keyboard alone', () => {
     const onExport = vi.fn()
     render(onExport)
@@ -221,10 +221,10 @@ describe('FigurePickOverlay', () => {
     expect(text('figure-pick-keyboard-hint')).toContain('arrow keys move the caret')
 
     press('ArrowRight')
-    expect(text('figure-pick-caret-status')).toContain('Caret x 201 · y 150')
+    expect(text('figure-pick-caret-status')).toContain('Caret x 201, y 150')
 
     moveBy('ArrowDown', 2)
-    expect(text('figure-pick-caret-status')).toContain('Caret x 201 · y 170')
+    expect(text('figure-pick-caret-status')).toContain('Caret x 201, y 170')
   })
 
   it('undoes the last point from the keyboard, and refuses when there is none', () => {
@@ -287,7 +287,7 @@ describe('FigurePickOverlay', () => {
       button('Export CSV (estimated)')?.click()
       await Promise.resolve()
     })
-    expect(text('figure-pick-export-status')).toContain('CSV copied · 2 data rows')
+    expect(text('figure-pick-export-status')).toContain('CSV copied, 2 data rows')
 
     // A refused clipboard must not look like a successful export.
     const refused = vi.fn().mockRejectedValue(new Error('Clipboard is not available'))

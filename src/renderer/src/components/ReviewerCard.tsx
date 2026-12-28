@@ -86,7 +86,7 @@ const ItemCard = ({
       <div className="flex items-start gap-2">
         <span
           className={cn(
-            'mt-0.5 shrink-0 rounded bg-bg-200 px-1 py-0.5 text-[11px] font-semibold uppercase',
+            'mt-0.5 shrink-0 rounded bg-bg-200 px-1 py-0.5 text-xs font-semibold uppercase',
             badgeClassName
           )}
           data-testid="reviewer-item-badge"
@@ -99,7 +99,7 @@ const ItemCard = ({
         {/* Re-flag marker: shown when this claim was re-flagged in the fix loop. */}
         {reflagCount != null && reflagCount > 0 && (
           <span
-            className="shrink-0 rounded bg-bg-200 px-1 py-0.5 text-[11px] text-yellow-600 dark:text-yellow-400"
+            className="shrink-0 rounded bg-bg-200 px-1 py-0.5 text-xs text-yellow-600 dark:text-yellow-400"
             data-testid="reviewer-reflag-marker"
           >
             {t('checklist.reflagged', { count: reflagCount })}
@@ -117,14 +117,14 @@ const ItemCard = ({
       {/* Footer row: model pill (left) + Go to transcript button (right) */}
       <div className="mt-3 flex items-center justify-between gap-2">
         <span
-          className="rounded bg-bg-200 px-1.5 py-0.5 text-[11px] text-text-400"
+          className="rounded bg-bg-200 px-1.5 py-0.5 text-xs text-text-400"
           data-testid="reviewer-model-pill"
         >
           {model}
         </span>
         <button
           type="button"
-          className="rounded bg-bg-200 px-2 py-0.5 text-[11px] text-text-300 transition-colors hover:bg-bg-300 hover:text-text-000"
+          className="rounded bg-bg-200 px-2 py-0.5 text-xs text-text-300 transition-colors hover:bg-bg-300 hover:text-text-000"
           onClick={onGoToTranscript}
         >
           {t('reviewer.goToTranscript')}
@@ -339,7 +339,7 @@ export const ReviewerCard = ({
           className="mt-2 flex items-center justify-between gap-2 rounded-md bg-bg-300 px-2 py-1"
           data-testid="reviewer-stale-notice"
         >
-          <span className="text-[11px] text-amber-800 dark:text-amber-300">
+          <span className="text-xs text-amber-800 dark:text-amber-300">
             {t('reviewer.turnChanged')}
           </span>
           {onRerun && (
@@ -348,7 +348,7 @@ export const ReviewerCard = ({
               // Disable immediately on click so a double-click (or an impatient second click before the
               // review flips to 'running') can't launch two reviews; main also dedups concurrent runs.
               disabled={rerunRequested}
-              className="shrink-0 rounded bg-bg-000 px-2 py-0.5 text-[11px] text-amber-800 transition-colors hover:bg-bg-300 disabled:cursor-default disabled:opacity-50 dark:text-amber-300"
+              className="shrink-0 rounded bg-bg-000 px-2 py-0.5 text-xs text-amber-800 transition-colors hover:bg-bg-300 disabled:cursor-default disabled:opacity-50 dark:text-amber-300"
               onClick={() => {
                 setRerunRequested(true)
                 // Release the latch if no review actually started (e.g. the session couldn't load), so
@@ -378,10 +378,10 @@ export const ReviewerCard = ({
             className="max-h-48 overflow-auto rounded-lg bg-bg-000 p-3"
             data-testid="reviewer-error-detail"
           >
-            <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-text-400">
+            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-text-400">
               {t('reviewer.errorTechnicalDetail')}
             </div>
-            <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-text-300">
+            <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-text-300">
               {review.errorMessage}
             </pre>
           </div>
@@ -406,7 +406,7 @@ export const ReviewerCard = ({
 
           {/* Self-correct footer note — shown only for warn/fail (flagged) expansions. */}
           {isFlagged && (
-            <p className="mt-1 text-[11px] italic text-text-400">
+            <p className="mt-1 text-xs italic text-text-400">
               {t('ui.theagentreadsthesefindingsan')}
             </p>
           )}

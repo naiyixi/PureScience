@@ -110,7 +110,7 @@ const TiffPageControls = ({
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
         ))}
-        <span className="px-1 text-[11px] tabular-nums text-text-100">
+        <span className="px-1 text-xs tabular-nums text-text-100">
           Page {pageIndex + 1} of {pageCount}
         </span>
       </div>

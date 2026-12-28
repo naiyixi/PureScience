@@ -69,7 +69,7 @@ const WorkspaceToolActivityRowButton = ({
         </span>
         {activity.status === 'failed' ? (
           <span
-            className="mt-0.5 shrink-0 whitespace-nowrap rounded bg-danger-000/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger-000 md:mt-0"
+            className="mt-0.5 shrink-0 whitespace-nowrap rounded bg-danger-000/10 px-1.5 py-0.5 text-xs font-semibold text-danger-000 md:mt-0"
             data-testid="tool-failure-badge"
           >
             {t('ws.messageFailed')}

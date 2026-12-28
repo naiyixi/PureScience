@@ -208,7 +208,7 @@ const MemoryCategoryList = ({
                     {displayCategoryName(category, t)}
                   </button>
                   <span
-                    className="ml-1 shrink-0 text-[11px] text-text-300"
+                    className="ml-1 shrink-0 text-xs text-text-300"
                     data-memory-category-count={category.id}
                   >
                     {noteCountFor(category.id)}
@@ -563,7 +563,7 @@ const MemoryNoteList = ({
                 onChange={(event) => onUpdateNote(note, event.target.value)}
               />
               {(note.evidence || note.supersededBy || note.lastSurfacedAt !== undefined) && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-text-400">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-400">
                   {note.supersededBy && (
                     <span
                       className="rounded bg-bg-200 px-1 py-0.5 font-medium text-text-300"
@@ -603,7 +603,7 @@ const MemoryNoteList = ({
               {/* Which note replaced this one, if any. Recall already skips superseded notes, so this is the
                   control that takes a note out of recall WITHOUT deleting what it said — and putting it back
                   is the same control, because the record is a statement rather than a deletion. */}
-              <label className="mt-1 flex items-center gap-1.5 text-[10px] text-text-400">
+              <label className="mt-1 flex items-center gap-1.5 text-xs text-text-400">
                 <span>{t('settings.memorySupersedeBy')}</span>
                 <select
                   data-slot="memory-note-supersede"
@@ -614,7 +614,7 @@ const MemoryNoteList = ({
                       event.target.value === '' ? undefined : event.target.value
                     )
                   }
-                  className="max-w-[14rem] rounded border border-border bg-transparent px-1 py-0.5 text-[10px] text-text-200 outline-none"
+                  className="max-w-[14rem] rounded border border-border bg-transparent px-1 py-0.5 text-xs text-text-200 outline-none"
                 >
                   <option value="">{t('settings.memorySupersedeNone')}</option>
                   {notes
@@ -772,7 +772,7 @@ export const MemoryPanel = (): React.JSX.Element => {
   return (
     <div
       data-slot="memory-panel"
-      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+      className="m-5 flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card"
       data-memory-enabled={normalized.enabled ? 'true' : 'false'}
     >
       <div className="flex items-start gap-2 px-5 pt-5">

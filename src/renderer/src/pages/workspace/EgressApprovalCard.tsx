@@ -44,7 +44,7 @@ const EgressApprovalCard = ({
       data-slot="egress-approval-card"
       data-expired={expired ? 'true' : 'false'}
       role="status"
-      className="mx-2 mb-2 rounded-2xl border border-border bg-card p-5 shadow-card"
+      className="mx-2 mb-2 rounded-xl border border-border bg-card p-5 shadow-card"
     >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -59,7 +59,7 @@ const EgressApprovalCard = ({
             })}
           </p>
           {request.path && request.path !== '/' ? (
-            <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+            <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
               {request.path}
             </p>
           ) : null}
@@ -67,7 +67,7 @@ const EgressApprovalCard = ({
       </div>
       {expired ? (
         <p
-          className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground"
+          className="mt-2 flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"
           data-slot="egress-approval-expired"
         >
           <ShieldAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
@@ -102,13 +102,13 @@ const EgressApprovalCard = ({
             </Button>
           </div>
           <p
-            className="mt-2 text-[11px] leading-4 text-muted-foreground"
+            className="mt-2 text-xs leading-4 text-muted-foreground"
             data-slot="egress-approval-countdown"
           >
             {t('ws.egressApprovalExpiresIn', { seconds: String(secondsLeft) })}
           </p>
           {isDeny ? (
-            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground">
+            <p className="mt-2 flex items-start gap-1.5 text-xs leading-4 text-muted-foreground">
               <ShieldAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
               {t('ws.egressConnectNote')}
             </p>

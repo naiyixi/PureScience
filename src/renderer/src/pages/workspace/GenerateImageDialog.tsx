@@ -201,9 +201,7 @@ const GenerateImageDialog = ({
                   />
                 </div>
               </div>
-              <p className="text-[11px] leading-4 text-text-300">
-                {t('ws.generateImageModelHint')}
-              </p>
+              <p className="text-xs leading-4 text-text-300">{t('ws.generateImageModelHint')}</p>
 
               {error ? (
                 <p

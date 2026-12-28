@@ -51,7 +51,7 @@ describe('artifact preview rendering', () => {
       />
     )
 
-    expect(html).toContain('1 rows · 6 columns')
+    expect(html).toContain('1 rows, 6 columns')
     expect(html).toContain('label')
     expect(html).toContain('accession')
     expect(html).toContain('entry_name')

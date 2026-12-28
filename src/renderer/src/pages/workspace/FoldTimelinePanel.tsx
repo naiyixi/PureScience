@@ -31,7 +31,7 @@ const ChunkRow = ({ chunk }: { chunk: ContextSummaryChunkView }): React.JSX.Elem
 
   return (
     <div
-      className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+      className="rounded-xl border border-border bg-card p-5 shadow-sm"
       data-testid="fold-chunk"
       data-chunk-id={chunk.id}
     >
@@ -47,12 +47,12 @@ const ChunkRow = ({ chunk }: { chunk: ContextSummaryChunkView }): React.JSX.Elem
           <p className="text-xs font-medium leading-snug text-text-000">
             {chunk.id}
             {chunk.level === 2 && (
-              <span className="ml-1.5 rounded bg-bg-200 px-1 py-0.5 text-[10px] font-semibold uppercase text-text-400">
+              <span className="ml-1.5 rounded bg-bg-200 px-1 py-0.5 text-xs font-semibold uppercase text-text-400">
                 level 2
               </span>
             )}
           </p>
-          <p className="mt-0.5 text-[11px] text-text-400">
+          <p className="mt-0.5 text-xs text-text-400">
             {reason} &middot; {when}
             {chunk.boundaryLabel ? ` · “${chunk.boundaryLabel}”` : ''}
             {chunk.foldedTokens !== undefined ? ` · ~${chunk.foldedTokens} tokens` : ''}
@@ -74,11 +74,11 @@ const ChunkRow = ({ chunk }: { chunk: ContextSummaryChunkView }): React.JSX.Elem
         >
           <p className="text-xs leading-relaxed text-text-300">{chunk.summaryText}</p>
           {chunk.transcriptPreview && (
-            <details className="text-[11px]">
+            <details className="text-xs">
               <summary className="cursor-pointer font-medium text-text-400 hover:text-text-300">
                 {t('foldTimeline.previewSummary')}
               </summary>
-              <pre className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-bg-200/50 p-2 text-[11px] leading-relaxed text-text-300">
+              <pre className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-bg-200/50 p-2 text-xs leading-relaxed text-text-300">
                 {chunk.transcriptPreview}
                 {chunk.transcriptPreview.length >= 500 ? '\n…' : ''}
               </pre>
@@ -118,7 +118,7 @@ const FoldTimelinePanel = ({ projectId, sessionId }: FoldTimelinePanelProps): Re
       {/* Header */}
       <div className="shrink-0 border-b border-border-200 px-4 py-3">
         <h2 className="text-[13px] font-semibold text-text-000">{t('foldTimeline.title')}</h2>
-        <p className="mt-0.5 text-[11px] text-text-300">
+        <p className="mt-0.5 text-xs text-text-300">
           {t('foldTimeline.foldCount')
             .replace('{n}', String(chunks.length))
             .replace('{s}', chunks.length === 1 ? '' : 's')

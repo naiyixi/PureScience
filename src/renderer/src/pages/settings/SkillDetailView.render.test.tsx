@@ -287,7 +287,7 @@ describe('SkillDetailView', () => {
         await Promise.resolve()
       })
 
-      const badge = localContainer.querySelector('span.rounded-full')
+      const badge = localContainer.querySelector('span.rounded-md')
       expect(badge?.textContent).toBe(label)
 
       act(() => localRoot.unmount())

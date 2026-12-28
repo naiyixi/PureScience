@@ -1101,7 +1101,7 @@ const PdbPreviewViewer = ({
           {artifactFacts ? (
             <span
               data-slot="structure-artifact-facts"
-              className="flex items-center gap-2 rounded-md bg-bg-200/70 px-2 py-0.5 text-[11px] text-text-300"
+              className="flex items-center gap-2 rounded-md bg-bg-200/70 px-2 py-0.5 text-xs text-text-300"
             >
               {artifactFacts.map((fact) => (
                 <span key={fact.kind} data-slot={`structure-artifact-fact-${fact.kind}`}>
@@ -1139,7 +1139,7 @@ const PdbPreviewViewer = ({
             }
             value={remotePdbId}
             onChange={(event) => setRemotePdbId(event.currentTarget.value)}
-            className="w-20 rounded-sm bg-bg-200 px-1 py-0.5 text-[11px]"
+            className="w-20 rounded-sm bg-bg-200 px-1 py-0.5 text-xs"
             onKeyDown={(event) => {
               if (event.key === 'Enter') void loadRemoteStructure()
             }}
@@ -1176,7 +1176,7 @@ const PdbPreviewViewer = ({
           ) : null}
           {/* D2：选中的区间**上屏**——用户必须能核对「我问 agent 的是哪一段」；指纹放 title 里备查。 */}
           {activeSelection ? (
-            <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] text-text-000">
+            <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-text-000">
               <span
                 data-slot="structure-selection"
                 title={structureSelectionFingerprint(activeSelection)}
@@ -1191,7 +1191,7 @@ const PdbPreviewViewer = ({
                 aria-label={t('preview.structureSelectionLabel')}
                 placeholder={t('preview.structureSelectionLabelPlaceholder')}
                 defaultValue={activeLabel?.name ?? ''}
-                className="w-28 rounded-sm bg-bg-200 px-1 py-0.5 text-[11px]"
+                className="w-28 rounded-sm bg-bg-200 px-1 py-0.5 text-xs"
                 onKeyDown={(event) => {
                   if (event.key === 'Enter')
                     applyLabel(event.currentTarget.value, activeLabel?.color)
@@ -1407,7 +1407,7 @@ const PdbPreviewViewer = ({
           })}
         </span>
         {activeMeasurement ? (
-          <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] text-text-000">
+          <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-text-000">
             <span
               data-slot="structure-measurement"
               title={structureMeasurementFingerprint(activeMeasurement)}
@@ -1473,7 +1473,7 @@ const PdbPreviewViewer = ({
           aria-label={t('preview.structureAriaLabel').replace('{name}', name)}
         />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 border-t border-border-300 bg-bg-000 px-3 py-1.5 text-[11px] leading-4 text-text-300">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 border-t border-border-300 bg-bg-000 px-3 py-1.5 text-xs leading-4 text-text-300">
         <span>{t('preview.structureHint')}</span>
         <span aria-hidden="true">·</span>
         <span>{t('preview.structureSelectHint')}</span>

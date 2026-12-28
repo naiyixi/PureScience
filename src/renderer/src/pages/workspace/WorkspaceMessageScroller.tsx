@@ -1194,11 +1194,11 @@ const WorkspaceMessageScrollerImpl = ({
                               <div className="px-4 pt-2 md:px-6">
                                 <div className="mx-auto flex w-full max-w-[56rem] items-center gap-3">
                                   <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                                  <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     {t('ws.configChanged')}
                                   </span>
                                   {item.agentModel ? (
-                                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                                       {item.agentModel}
                                     </span>
                                   ) : null}
@@ -1269,7 +1269,7 @@ const WorkspaceMessageScrollerImpl = ({
                 role="status"
                 className="pointer-events-none absolute inset-x-0 bottom-14 z-10 flex justify-center px-4"
               >
-                <span className="rounded-full border border-border-200 bg-bg-000 px-3 py-1 text-[13px] text-text-100 shadow-card">
+                <span className="rounded-md border border-border-200 bg-bg-000 px-3 py-1 text-[13px] text-text-100 shadow-card">
                   {mentionNotice}
                 </span>
               </div>

@@ -102,7 +102,7 @@ export const HumanEvidenceSection = ({
 
   if (loadFailed) {
     // Say the list could not be read rather than showing an empty section that reads as "none".
-    return <p className="mt-2 text-[11px] text-text-400">{t('reviewer.evidenceUnreadable')}</p>
+    return <p className="mt-2 text-xs text-text-400">{t('reviewer.evidenceUnreadable')}</p>
   }
 
   if (!attachments) return <></>
@@ -112,13 +112,13 @@ export const HumanEvidenceSection = ({
       className="mt-2 rounded-md border border-border-300/40 p-2"
       data-testid="review-human-evidence"
     >
-      <div className="flex items-center gap-1 text-[11px] font-medium text-text-300">
+      <div className="flex items-center gap-1 text-xs font-medium text-text-300">
         <Fingerprint className="size-3" />
         {t('reviewer.humanEvidence')}
       </div>
 
       {attachments.length === 0 ? (
-        <p className="mt-1 text-[11px] text-text-400">{t('reviewer.evidenceEmpty')}</p>
+        <p className="mt-1 text-xs text-text-400">{t('reviewer.evidenceEmpty')}</p>
       ) : (
         <ul className="mt-1 space-y-1">
           {attachments.map((attachment) => {
@@ -128,7 +128,7 @@ export const HumanEvidenceSection = ({
             return (
               <li
                 key={attachment.id}
-                className="text-[11px] text-text-300"
+                className="text-xs text-text-300"
                 data-testid="review-human-evidence-row"
               >
                 <span className="block truncate">{attachment.snippet}</span>
@@ -136,7 +136,7 @@ export const HumanEvidenceSection = ({
                   {t('reviewer.evidenceQuery')}: {attachment.query}
                   {attachment.terms.length > 0 ? ` (${attachment.terms.join(', ')})` : ''}
                 </span>
-                <span className="block truncate font-mono text-[10px] text-text-400">
+                <span className="block truncate font-mono text-xs text-text-400">
                   {attachment.fingerprint}
                 </span>
                 <span className="mt-0.5 flex items-center gap-2">
@@ -144,7 +144,7 @@ export const HumanEvidenceSection = ({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xs"
                     disabled={status.state === 'verifying'}
                     data-testid="review-human-evidence-verify"
                     onClick={() => void verify(attachment)}

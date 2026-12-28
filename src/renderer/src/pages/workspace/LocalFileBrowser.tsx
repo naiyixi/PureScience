@@ -99,10 +99,7 @@ const GoToRow = ({
       <span className="truncate">{label}</span>
       {/* title carries the untruncated path: CSS clips the tail, which is the part that identifies
           a deeply nested folder. */}
-      <span
-        title={path}
-        className="truncate font-mono text-[10px] leading-tight text-muted-foreground"
-      >
+      <span title={path} className="truncate font-mono text-xs leading-tight text-muted-foreground">
         {path}
       </span>
     </span>
@@ -168,7 +165,7 @@ const GoToMenu = ({
         ) : null}
         {bookmarks.length > 0 ? (
           <>
-            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide">
+            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide">
               {t('common.pinned')}
             </DropdownMenuLabel>
             {bookmarks.map((path) => (
@@ -232,7 +229,7 @@ const LocalListing = ({
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 text-center">
         <p className="text-xs text-text-100">{state.problem.summary}</p>
         {state.problem.path ? (
-          <p className="max-w-full break-all font-mono text-[11px] text-text-300">
+          <p className="max-w-full break-all font-mono text-xs text-text-300">
             {state.problem.path}
           </p>
         ) : null}
@@ -242,7 +239,7 @@ const LocalListing = ({
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       {state.truncated ? (
-        <div className="bg-amber-50 px-4 py-1.5 text-[11px] text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className="bg-amber-50 px-4 py-1.5 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
           {t('settings.largeDirectoryNote')}
         </div>
       ) : null}

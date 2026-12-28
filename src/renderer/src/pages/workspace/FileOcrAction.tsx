@@ -98,7 +98,7 @@ export const FileOcrAction = ({
                 <Dialog.Title className="text-sm font-medium text-text-000">
                   {t('files.ocr.title')}
                 </Dialog.Title>
-                <Dialog.Description className="truncate text-[11px] text-text-300">
+                <Dialog.Description className="truncate text-xs text-text-300">
                   {name}
                 </Dialog.Description>
               </div>
@@ -115,7 +115,7 @@ export const FileOcrAction = ({
               </p>
             ) : outcome?.status === 'recognised' ? (
               <>
-                <p className="text-[11px] text-text-400" data-testid="file-ocr-provenance">
+                <p className="text-xs text-text-400" data-testid="file-ocr-provenance">
                   {t('files.ocr.provenance', {
                     language: outcome.language,
                     pack: outcome.packFile,

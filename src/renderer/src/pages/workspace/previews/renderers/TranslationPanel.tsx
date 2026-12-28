@@ -92,7 +92,7 @@ export const TranslationPanel = ({
   }
 
   return (
-    <div data-slot="translation-panel" className="flex min-h-0 flex-col gap-2 text-[11px]">
+    <div data-slot="translation-panel" className="flex min-h-0 flex-col gap-2 text-xs">
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-1" data-slot="translation-modes">
           {TRANSLATION_READING_MODES.map((candidate) => (

@@ -108,7 +108,7 @@ const FolderGrantsPanel = ({
             pathInputRef.current?.focus()
           }}
           onCloseAutoFocus={focusRestore.onCloseAutoFocus}
-          className="fixed left-1/2 top-1/2 z-modal w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-200 bg-bg-000 p-4 shadow-menu outline-none"
+          className="fixed left-1/2 top-1/2 z-modal w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-200 bg-bg-000 p-4 shadow-menu outline-none"
         >
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-text-000">
@@ -218,9 +218,7 @@ const FolderGrantsPanel = ({
                   >
                     {grant.label}
                   </span>
-                  <span className="shrink-0 truncate text-[10px] text-text-300">
-                    {grant.rootPath}
-                  </span>
+                  <span className="shrink-0 truncate text-xs text-text-300">{grant.rootPath}</span>
                   <button
                     type="button"
                     aria-label={t('ws.folderGrantsRevoke')}

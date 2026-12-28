@@ -227,7 +227,7 @@ const ProviderList = ({
             <li
               key={provider.id}
               data-slot="settings-list-row"
-              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+              className="rounded-xl border border-border bg-card p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -235,7 +235,7 @@ const ProviderList = ({
                     <span className="truncate text-sm font-medium text-foreground">
                       {provider.name}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                       <ProviderKindIcon
                         kindKey={providerKindKey(provider.type, provider.vendorId)}
                         className="size-3"
@@ -246,7 +246,7 @@ const ProviderList = ({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
                             aria-label={t('aria.speaksEndpoint').replace('{name}', endpoint.full)}
                           >
                             <Route className="size-3" strokeWidth={2} aria-hidden="true" />
@@ -259,7 +259,7 @@ const ProviderList = ({
                       </Tooltip>
                     ) : null}
                     {isBusy ? (
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {t('settings.testing')}
                       </span>
                     ) : failure ? (

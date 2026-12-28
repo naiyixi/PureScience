@@ -183,7 +183,7 @@ const click = async (el: Element | null): Promise<void> => {
   })
 }
 
-// Same mount as `render()`, but through the real language provider with zh stored — the copy this
+// Same mount as `render()`, but through the real language provider with zh stored, the copy this
 // panel renders is only "translated" if the screen changes, and the dictionary file proves nothing
 // about that.
 const renderInChinese = async (): Promise<void> => {
@@ -296,7 +296,7 @@ describe('RuntimesPanel', () => {
     expect(overlay?.className).toContain('data-[state=open]:fade-in-0')
     expect(overlay?.className).toContain('data-[state=closed]:fill-mode-forwards')
     expect(overlay?.className).toContain('backdrop-blur-[2px]')
-    expect(dialog?.className).toContain('rounded-2xl')
+    expect(dialog?.className).toContain('rounded-xl')
     expect(dialog?.className).toContain('border-border')
     expect(dialog?.className).toContain('bg-card')
     expect(dialog?.className).toContain('shadow-dialog')
@@ -451,7 +451,7 @@ describe('RuntimesPanel', () => {
     expect(container.textContent).toContain(formatProgressLine(download))
     expect(container.textContent).toContain('~11s')
 
-    // A stalled transfer must read as resuming, not as a frozen 0 B/s — that is the resume half of IC17.
+    // A stalled transfer must read as resuming, not as a frozen 0 B/s, that is the resume half of IC17.
     const reconnecting = { ...download, phase: 'reconnecting' as const, attempt: 2 }
     act(() =>
       useNotebookEnvStore.setState({
@@ -473,7 +473,7 @@ describe('RuntimesPanel', () => {
     expect(container.textContent).toContain('attempt 2')
   })
 
-  it('says where the app-managed runtime comes from — official CDN vs an override, with its URL', async () => {
+  it('says where the app-managed runtime comes from, official CDN vs an override, with its URL', async () => {
     await render()
     // Nothing on the status yet: the line stays out of the way rather than guessing.
     expect(container.querySelector('[data-testid="runtimes-bundle-source"]')).toBeNull()
@@ -530,7 +530,7 @@ describe('RuntimesPanel', () => {
 
   it('surfaces Reset even when a runnable managed env is still present (interrupted upgrade/install)', async () => {
     await render()
-    // Python HAS a runnable app-managed env, so the normal card renders — but an interrupted
+    // Python HAS a runnable app-managed env, so the normal card renders, but an interrupted
     // upgrade/install may have quarantined its prefix. The recovery entry must still be reachable, or
     // the user could never clear the block while the interpreter exists.
     act(() =>
@@ -700,7 +700,7 @@ describe('RuntimesPanel packages dialog', () => {
     expect(cardWith('R 4.4.1')?.querySelector('[data-testid="runtime-packages-button"]')).toBeNull()
 
     // Counts land lazily after the panel loads: ONE bulk listPackageCounts call for python (the
-    // only language with runnable envs here) — no per-env listPackages calls for badges.
+    // only language with runnable envs here), no per-env listPackages calls for badges.
     await flush()
     expect(listPackageCounts).toHaveBeenCalledWith('python')
     expect(listPackageCounts).toHaveBeenCalledTimes(1)
@@ -843,7 +843,7 @@ describe('RuntimesPanel packages dialog', () => {
     expect(occurrences(dialog, 'Conda: default-python')).toBe(1)
 
     // Close, then the user-own conda env: providerType() already yields "Conda: bio" as the
-    // provenance badge — the name must appear exactly once (no duplicate second badge).
+    // provenance badge, the name must appear exactly once (no duplicate second badge).
     const closeBtn = Array.from(document.querySelectorAll('button')).find((b) =>
       /^close$/i.test((b.textContent ?? '').trim())
     )
@@ -870,7 +870,7 @@ describe('RuntimesPanel packages dialog', () => {
     await click(document.querySelector('[data-testid="runtime-package-install"]'))
     await flush()
 
-    // The request carries the environment the dialog belongs to — NOT the default one — because the
+    // The request carries the environment the dialog belongs to, NOT the default one, because the
     // main process resolves the target by discovery and must never install into a different
     // environment than the one whose packages the user is looking at.
     expect(managePackages).toHaveBeenCalledWith({
@@ -1044,7 +1044,7 @@ describe('RuntimesPanel network-protection status card', () => {
       (card) => card.textContent?.includes('/usr/bin/python3')
     )
     // A user's own interpreter defaults to disabled, and only an enabled runtime may be promoted —
-    // the agent never sees a disabled one — so the toggle comes first, as it does for a real user.
+    // the agent never sees a disabled one, so the toggle comes first, as it does for a real user.
     await click(userOwn?.querySelector('[aria-label="Enable System Python"]') ?? null)
     const enabled = Array.from(container.querySelectorAll('[data-testid="runtime-card"]')).find(
       (card) => card.textContent?.includes('/usr/bin/python3')
@@ -1103,7 +1103,7 @@ describe('RuntimesPanel network-protection status card', () => {
   })
 
   it('keeps the card hidden when window.api.settings is not exposed (guard)', async () => {
-    // beforeEach leaves window.api without `settings` — existing suites mount the panel that way
+    // beforeEach leaves window.api without `settings`, existing suites mount the panel that way
     // and must keep rendering unchanged (no card, no extra fetch).
     await render()
 
@@ -1199,7 +1199,7 @@ describe('RuntimesPanel lock import (A7)', () => {
         downloaded: 0,
         missing: [
           { file: 'pkg-b.tar.bz2', reason: 'Not in the local cache and downloads are disabled' },
-          { file: 'pkg-c.tar.bz2', reason: 'md5 mismatch (expected aaa, got bbb) — discarded' }
+          { file: 'pkg-c.tar.bz2', reason: 'md5 mismatch (expected aaa, got bbb), discarded' }
         ]
       }
     })
@@ -1268,7 +1268,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
     // P0-10(b): the list path sizes each prefix and the row shows the reading (1024 B → "1 KB").
     expect(row?.querySelector('[data-testid="named-env-size"]')?.textContent).toContain('1 KB')
 
-    // Removal is confirmed first — it deletes files and cannot be undone.
+    // Removal is confirmed first, it deletes files and cannot be undone.
     await click(row?.querySelector('[data-testid="named-env-remove"]') ?? null)
     expect(document.querySelector('[data-testid="named-env-remove-dialog"]')).not.toBeNull()
     await click(document.querySelector('[data-testid="named-env-remove-confirm"]'))
@@ -1280,7 +1280,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
     })
     const notice = container.querySelector('[data-testid="runtimes-notice"]')
     expect(notice?.textContent).toContain('lock-import-env')
-    // The removal measured the prefix before deleting it and the reading reaches the screen — the whole
+    // The removal measured the prefix before deleting it and the reading reaches the screen, the whole
     // point of the field: a user who frees space is told how much.
     expect(notice?.textContent).toContain('2 KB')
     // The list reflects the refreshed set the service returned (empty here).
@@ -1305,7 +1305,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
     expect(notice?.textContent).not.toMatch(/\d+\s?(B|KB|MB)\b/)
     // And it must not read as the plain removal either: the prefix is gone while nobody could look at it,
     // which is a different fact from a removal that measured what it released.
-    expect(notice?.textContent).toBe('Removed “lock-import-env” — its size could not be read.')
+    expect(notice?.textContent).toBe('Removed “lock-import-env”, its size could not be read.')
   })
 
   it('treats a zero reading as no reading rather than printing "freed 0 B"', async () => {
@@ -1322,7 +1322,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
 
     const notice = container.querySelector('[data-testid="runtimes-notice"]')
     expect(notice?.textContent).toContain('lock-import-env')
-    // 0 here is a READING (the prefix was not there), not a failed look, so it gets the plain notice — the
+    // 0 here is a READING (the prefix was not there), not a failed look, so it gets the plain notice, the
     // counterpart of the unreadable case above, and the reason the two must not share one sentence.
     expect(notice?.textContent).toBe('Removed “lock-import-env”.')
     expect(notice?.textContent).not.toContain('0 B')
@@ -1339,7 +1339,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
 
     const row = container.querySelector('[data-testid="named-env-row"]')
     expect(row).not.toBeNull()
-    // An unmeasurable prefix gets no line — never "0 B", which would be a claim nothing made.
+    // An unmeasurable prefix gets no line, never "0 B", which would be a claim nothing made.
     expect(row?.querySelector('[data-testid="named-env-size"]')).toBeNull()
     expect(row?.textContent).not.toContain('0 B')
   })
@@ -1348,7 +1348,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
     manageNamedEnvironments.mockImplementation(async (request: { action: string }) => {
       if (request.action === 'remove') {
         throw new Error(
-          'Environment "lock-import-env" is in use by a running kernel — restart the notebook or wait for the run to finish before removing it.'
+          'Environment "lock-import-env" is in use by a running kernel, restart the notebook or wait for the run to finish before removing it.'
         )
       }
       return { environments: [namedEnv] }
@@ -1364,7 +1364,7 @@ describe('RuntimesPanel named environments (audit P0-8)', () => {
     // Never reworded into something friendlier: the refusal itself is the reading.
     const error = container.querySelector('[data-testid="runtimes-error"]')
     expect(error?.textContent).toContain('is in use by a running kernel')
-    // The row survives — nothing was deleted.
+    // The row survives, nothing was deleted.
     expect(container.querySelector('[data-testid="named-env-row"]')).not.toBeNull()
   })
 

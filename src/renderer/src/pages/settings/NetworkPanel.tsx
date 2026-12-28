@@ -279,7 +279,7 @@ const NetworkPanel = ({ view, onNavigate }: NetworkPanelProps): React.JSX.Elemen
                     setDraft((current) => ({ ...current, caBundle: event.target.value }))
                   }
                 />
-                <p className="text-[11px] text-muted-foreground">{t('settings.pemBundleHint')}</p>
+                <p className="text-xs text-muted-foreground">{t('settings.pemBundleHint')}</p>
               </div>
 
               {message ? (
@@ -394,7 +394,7 @@ const EgressSection = ({
 
   if (loadState === 'loading') {
     return (
-      <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <section className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs text-muted-foreground">{t('settings.loading')}</p>
       </section>
     )
@@ -403,7 +403,7 @@ const EgressSection = ({
   if (loadState === 'error') {
     return (
       <section
-        className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
+        className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm"
         data-slot="egress-section"
       >
         <h3 className="text-sm font-medium text-foreground">{t('settings.egressTitle')}</h3>
@@ -452,7 +452,7 @@ const EgressSection = ({
 
   return (
     <section
-      className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
+      className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm"
       data-slot="egress-section"
     >
       <div className="flex items-start justify-between gap-4">
@@ -552,7 +552,7 @@ const EgressSection = ({
                 {current.customDomains.map((domain) => (
                   <li
                     key={domain}
-                    className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-foreground"
+                    className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-foreground"
                   >
                     <span>{domain}</span>
                     <button
@@ -670,7 +670,7 @@ const ProxySection = ({ egressEnabled }: { egressEnabled: boolean }): React.JSX.
 
   if (!loaded) {
     return (
-      <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <section className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs text-muted-foreground">{t('settings.loading')}</p>
       </section>
     )
@@ -683,7 +683,7 @@ const ProxySection = ({ egressEnabled }: { egressEnabled: boolean }): React.JSX.
 
   return (
     <section
-      className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm"
+      className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm"
       data-slot="proxy-section"
     >
       <div>
@@ -830,7 +830,7 @@ const ProxySection = ({ egressEnabled }: { egressEnabled: boolean }): React.JSX.
               placeholder="example.com, 10.0.0.0/8"
               onChange={(event) => patchManual({ noProxy: splitNoProxy(event.target.value) })}
             />
-            <p className="text-[11px] text-muted-foreground">{t('settings.proxyNoProxyHint')}</p>
+            <p className="text-xs text-muted-foreground">{t('settings.proxyNoProxyHint')}</p>
           </div>
         </fieldset>
       ) : null}

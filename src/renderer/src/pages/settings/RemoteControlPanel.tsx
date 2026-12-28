@@ -502,7 +502,7 @@ export const RemoteControlPanel = (): React.JSX.Element => {
                     fgColor="#111827"
                     title={t('settings.scanToOpenPureScience')}
                   />
-                  <div className="mt-1 text-center text-[11px] font-medium text-slate-700">
+                  <div className="mt-1 text-center text-xs font-medium text-slate-700">
                     {t('remoteControl.scanToOpen')}
                   </div>
                 </div>
@@ -536,7 +536,7 @@ export const RemoteControlPanel = (): React.JSX.Element => {
               <div className="break-all font-mono text-xs text-muted-foreground">
                 {snapshot.remoteItPublicUrl}
               </div>
-              <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
                 {t('remoteControl.savedAddressInactive')}
               </p>
             </div>

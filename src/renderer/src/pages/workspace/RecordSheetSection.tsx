@@ -115,7 +115,7 @@ const RecordSheetSection = ({
       {markdown !== undefined ? (
         <pre
           data-testid="record-sheet-preview"
-          className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-border/60 bg-muted/30 p-2 font-mono text-[11px] leading-relaxed text-foreground"
+          className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-border/60 bg-muted/30 p-2 font-mono text-xs leading-relaxed text-foreground"
         >
           {markdown}
         </pre>

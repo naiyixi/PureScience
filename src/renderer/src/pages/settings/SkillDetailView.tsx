@@ -122,7 +122,7 @@ const SkillDetailView = ({ skillId, onForked }: SkillDetailViewProps): React.JSX
           <ScrollText className="size-6 shrink-0 text-primary" aria-hidden="true" />
           <div className="flex min-w-0 items-center gap-2">
             <h1 className="truncate text-base font-semibold text-foreground">{name}</h1>
-            <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {sourceLabel}
             </span>
           </div>

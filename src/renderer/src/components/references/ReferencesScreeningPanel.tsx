@@ -898,7 +898,7 @@ export function ReferencesScreeningPanel({
     'inline-flex items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50'
   const ghostClass =
     'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] hover:bg-[var(--border)] disabled:opacity-50'
-  const chipClass = 'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium'
+  const chipClass = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium'
   const inputClass =
     'rounded-md border border-[var(--border)] bg-transparent px-2 py-1 text-xs outline-none focus:border-[var(--accent)]'
 
@@ -915,7 +915,7 @@ export function ReferencesScreeningPanel({
     )
     return (
       <div className="min-w-0 flex-1" role="group" aria-label={columnLabel}>
-        <p className="text-[11px] font-medium text-[var(--foreground)]">{columnLabel}</p>
+        <p className="text-xs font-medium text-[var(--foreground)]">{columnLabel}</p>
         <ul className="mt-1 flex flex-col gap-1">
           {rows.map((row, index) => (
             <li key={row.key} className="flex items-center gap-1">
@@ -987,7 +987,7 @@ export function ReferencesScreeningPanel({
             {t('references.screening.title')} · {collectionName}
           </span>
           {rule ? (
-            <span className="text-[10px] text-[var(--muted-foreground)]">
+            <span className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.ruleRevision', { revision: rule.revision })} ·{' '}
               {t('references.screening.ruleHash', { hash: rule.contentHash.slice(0, 12) })}
             </span>
@@ -1045,23 +1045,20 @@ export function ReferencesScreeningPanel({
           </div>
         </div>
         {rule === null ? (
-          <p className="mt-1 text-[11px] text-amber-400">{t('references.screening.noCriteria')}</p>
+          <p className="mt-1 text-xs text-amber-400">{t('references.screening.noCriteria')}</p>
         ) : null}
 
         {showHistory ? (
           <div className="mt-2 rounded-lg border border-[var(--border)] p-2">
-            <p className="text-[11px] font-medium text-[var(--foreground)]">
+            <p className="text-xs font-medium text-[var(--foreground)]">
               {t('references.screening.showHistory')}
             </p>
-            <p className="text-[10px] text-[var(--muted-foreground)]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.historyHint')}
             </p>
             <ul className="mt-1 flex flex-col gap-0.5">
               {(revisions ?? []).map((revision) => (
-                <li
-                  key={revision.revision}
-                  className="flex flex-wrap items-center gap-2 text-[10px]"
-                >
+                <li key={revision.revision} className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-medium text-[var(--foreground)]">
                     {t('references.screening.ruleRevision', { revision: revision.revision })}
                   </span>
@@ -1095,7 +1092,7 @@ export function ReferencesScreeningPanel({
             printed — never inferred from a missing row. */}
         {summaryText ? (
           <div className="mt-2 flex flex-col gap-0.5">
-            <p className="text-[11px] text-[var(--foreground)]">
+            <p className="text-xs text-[var(--foreground)]">
               {t('references.screening.summary', {
                 candidate: summaryText.candidate,
                 searched: summaryText.searched,
@@ -1104,13 +1101,13 @@ export function ReferencesScreeningPanel({
                 review: summaryText.review
               })}
             </p>
-            <p className="text-[10px] text-[var(--muted-foreground)]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.aiVsHuman', {
                 ai: summaryText.ai,
                 overrides: summaryText.overrides
               })}
             </p>
-            <p className="text-[10px] text-[var(--muted-foreground)]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.coverageCounts', {
                 fullText: summaryText.coverage['full-text'],
                 abstractOnly: summaryText.coverage['abstract-only'],
@@ -1118,7 +1115,7 @@ export function ReferencesScreeningPanel({
                 unavailable: summaryText.coverage.unavailable
               })}
             </p>
-            <p className="text-[10px] text-[var(--muted-foreground)]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {SCREENING_NAMED_REASONS.filter((reason) => summaryText.reasons[reason] > 0)
                 .map((reason) => `${t(REASON_LABEL[reason])}: ${summaryText.reasons[reason]}`)
                 .join(' · ')}
@@ -1138,14 +1135,14 @@ export function ReferencesScreeningPanel({
           >
             <div className="flex flex-wrap items-baseline gap-3">
               <span
-                className="text-[11px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-stat-ai"
               >
                 {t('references.screening.stats.ai')}{' '}
                 <span className="font-semibold text-[var(--foreground)]">{summaryText.ai}</span>
               </span>
               <span
-                className="text-[11px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-stat-overrides"
               >
                 {t('references.screening.stats.overrides')}{' '}
@@ -1154,18 +1151,18 @@ export function ReferencesScreeningPanel({
                 </span>
               </span>
               <span
-                className="text-[11px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-stat-unprocessed"
               >
                 {t('references.screening.stats.unprocessed')}{' '}
                 <span className="font-semibold text-amber-400">{summaryText.unprocessed}</span>
               </span>
             </div>
-            <p className="text-[10px] text-[var(--muted-foreground)]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.stats.unprocessedNote')}
             </p>
             <p
-              className="text-[10px] text-[var(--muted-foreground)]"
+              className="text-xs text-[var(--muted-foreground)]"
               data-testid="screening-stat-verdicts"
             >
               {t('references.screening.stats.verdicts')}:{' '}
@@ -1183,7 +1180,7 @@ export function ReferencesScreeningPanel({
               ))}
             </p>
             <p
-              className="text-[10px] text-[var(--muted-foreground)]"
+              className="text-xs text-[var(--muted-foreground)]"
               data-testid="screening-stat-coverage"
             >
               {t('references.screening.stats.coverage')}:{' '}
@@ -1219,12 +1216,12 @@ export function ReferencesScreeningPanel({
           data-testid="screening-export"
           data-scope={SCREENING_EXPORT_SCOPE}
         >
-          <p className="text-[11px] text-[var(--foreground)]" data-testid="screening-export-scope">
+          <p className="text-xs text-[var(--foreground)]" data-testid="screening-export-scope">
             {t('references.screening.export.title')} · {t('references.screening.export.scope')}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="max-w-56 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-[10px]"
+              className="max-w-56 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-xs"
               aria-label={t('references.citationStyle')}
               value={styleId}
               onChange={(event) => setStyleId(event.target.value)}
@@ -1260,7 +1257,7 @@ export function ReferencesScreeningPanel({
             </button>
             {exportScope ? (
               <span
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-export-preview"
               >
                 {t('references.screening.export.preview', {
@@ -1276,19 +1273,19 @@ export function ReferencesScreeningPanel({
           {receipt && receiptText ? (
             <div className="flex flex-col gap-0.5" data-testid="screening-export-receipt">
               <p
-                className="text-[10px] text-[var(--foreground)]"
+                className="text-xs text-[var(--foreground)]"
                 data-testid="screening-export-receipt-summary"
               >
                 {receiptText.exported}
               </p>
               <p
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-export-receipt-not-exported"
               >
                 {receiptText.notExported}
               </p>
               <p
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-export-receipt-reasons"
               >
                 {receiptText.reasons}
@@ -1296,14 +1293,14 @@ export function ReferencesScreeningPanel({
               {/* The evidence side of the same export: how many citations the file carries, and what
                   stayed out with its named reason. Rendered from the alignment the file was built from. */}
               <p
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-export-receipt-citations"
               >
                 {receiptText.citations}
               </p>
               {receiptText.citationReasons ? (
                 <p
-                  className="text-[10px] text-[var(--muted-foreground)]"
+                  className="text-xs text-[var(--muted-foreground)]"
                   data-testid="screening-export-receipt-citation-reasons"
                 >
                   {receiptText.citationReasons}
@@ -1311,21 +1308,21 @@ export function ReferencesScreeningPanel({
               ) : null}
               {receiptText.citationGaps ? (
                 <p
-                  className="text-[10px] text-rose-400"
+                  className="text-xs text-rose-400"
                   data-testid="screening-export-receipt-citation-gaps"
                 >
                   {receiptText.citationGaps}
                 </p>
               ) : null}
               <p
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-export-receipt-provenance"
               >
                 {receiptText.provenance}
               </p>
               {receiptText.savedTo ? (
                 <p
-                  className="text-[10px] text-[var(--muted-foreground)]"
+                  className="text-xs text-[var(--muted-foreground)]"
                   data-testid="screening-export-receipt-path"
                 >
                   {receiptText.savedTo}
@@ -1337,16 +1334,16 @@ export function ReferencesScreeningPanel({
 
         {run ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[var(--foreground)]">
+            <span className="text-xs font-medium text-[var(--foreground)]">
               {t(`references.screening.runStatus.${run.status}` as TranslationKey)}
             </span>
-            <span className="text-[10px] text-[var(--muted-foreground)]">
+            <span className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.progress', {
                 done: run.assessed + run.deferred + run.failed,
                 total: run.referenceCount
               })}
             </span>
-            <span className="text-[10px] text-[var(--muted-foreground)]">
+            <span className="text-xs text-[var(--muted-foreground)]">
               {t('references.screening.runCounts', {
                 assessed: run.assessed,
                 deferred: run.deferred,
@@ -1358,7 +1355,7 @@ export function ReferencesScreeningPanel({
                 left over, this says whether retrying is how to clear it. */}
             {run.failed > 0 ? (
               <span
-                className="text-[10px] text-[var(--muted-foreground)]"
+                className="text-xs text-[var(--muted-foreground)]"
                 data-testid="screening-run-failure-kinds"
               >
                 {SCREENING_FAILURE_KINDS.filter((kind) => run.failureKinds[kind] > 0)
@@ -1369,12 +1366,12 @@ export function ReferencesScreeningPanel({
           </div>
         ) : null}
         {lastError ? (
-          <p className="mt-1 text-[11px] text-amber-400" role="status">
+          <p className="mt-1 text-xs text-amber-400" role="status">
             {t('references.screening.runFailed', { message: lastError })}
           </p>
         ) : null}
         {!runnerAvailable ? (
-          <p className="mt-1 text-[11px] text-amber-400" role="status">
+          <p className="mt-1 text-xs text-amber-400" role="status">
             {t('references.screening.runnerUnavailable')}
           </p>
         ) : null}
@@ -1483,7 +1480,7 @@ export function ReferencesScreeningPanel({
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {/* The AI layer, always shown — an override never replaces it. */}
-                      <span className="text-[10px] text-[var(--muted-foreground)]">
+                      <span className="text-xs text-[var(--muted-foreground)]">
                         {t('references.screening.aiVerdict')}
                       </span>
                       <span className={`${chipClass} ${VERDICT_CLASS[verdict]}`}>
@@ -1515,7 +1512,7 @@ export function ReferencesScreeningPanel({
                         </span>
                       ))}
                       {item.decidedAt !== null && item.model ? (
-                        <span className="text-[10px] text-[var(--muted-foreground)]">
+                        <span className="text-xs text-[var(--muted-foreground)]">
                           {t('references.screening.decidedWith', {
                             model: item.model,
                             date: when(item.decidedAt)
@@ -1530,7 +1527,7 @@ export function ReferencesScreeningPanel({
                         className="mt-1 flex flex-wrap items-center gap-2 rounded border border-[var(--border)] bg-[var(--accent)]/5 px-2 py-1"
                         data-testid="screening-override"
                       >
-                        <span className="text-[10px] text-[var(--muted-foreground)]">
+                        <span className="text-xs text-[var(--muted-foreground)]">
                           {t('references.screening.humanOverride')}
                         </span>
                         <span
@@ -1546,10 +1543,10 @@ export function ReferencesScreeningPanel({
                               : 'references.screening.overrideExclude'
                           )}
                         </span>
-                        <span className="text-[10px] text-[var(--foreground)]">
+                        <span className="text-xs text-[var(--foreground)]">
                           {t('references.screening.overrideReason')}: {override.reason}
                         </span>
-                        <span className="text-[10px] text-[var(--muted-foreground)]">
+                        <span className="text-xs text-[var(--muted-foreground)]">
                           {t('references.screening.overrideBy', {
                             actor: override.actor,
                             date: when(override.createdAt)
@@ -1571,7 +1568,7 @@ export function ReferencesScreeningPanel({
                         {item.evidence.map((citation, index) => (
                           <li
                             key={`${citation.criterionId}-${index}`}
-                            className="text-[10px] text-[var(--muted-foreground)]"
+                            className="text-xs text-[var(--muted-foreground)]"
                           >
                             {t('references.screening.evidenceQuoted', {
                               criterion: citation.criterionId,
@@ -1581,7 +1578,7 @@ export function ReferencesScreeningPanel({
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+                      <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                         {t('references.screening.noEvidence')}
                       </p>
                     )}
@@ -1615,7 +1612,7 @@ export function ReferencesScreeningPanel({
                       >
                         {t('references.screening.overrideExclude')}
                       </button>
-                      <span className="text-[10px] text-[var(--muted-foreground)]">
+                      <span className="text-xs text-[var(--muted-foreground)]">
                         {t('references.screening.evidence')} ·{' '}
                         {t('references.screening.ruleRevision', {
                           revision: rule?.revision ?? 0

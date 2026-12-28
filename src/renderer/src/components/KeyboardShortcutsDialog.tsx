@@ -29,7 +29,7 @@ const SHORTCUT_ROWS: readonly ShortcutRow[] = [
 ]
 
 const keycapClassName =
-  'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-border bg-bg-000 px-1.5 font-mono text-[11px] leading-none text-foreground shadow-sm'
+  'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-border bg-bg-000 px-1.5 font-mono text-xs leading-none text-foreground shadow-sm'
 
 export const KeyboardShortcutsDialog = ({
   open,

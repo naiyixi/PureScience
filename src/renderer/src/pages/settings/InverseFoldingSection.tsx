@@ -103,7 +103,7 @@ export function InverseFoldingSection(): React.JSX.Element {
           </div>
           <ul className="mt-2 space-y-1">
             {status.missing.map((path) => (
-              <li key={path} className="break-all font-mono text-[11px] text-muted-foreground">
+              <li key={path} className="break-all font-mono text-xs text-muted-foreground">
                 {path}
               </li>
             ))}
@@ -146,24 +146,22 @@ export function InverseFoldingSection(): React.JSX.Element {
                 {result.model} · seed {result.seed} · T {result.temperature}
               </p>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">native</p>
-                <p className="break-all font-mono text-[11px] text-foreground">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">native</p>
+                <p className="break-all font-mono text-xs text-foreground">
                   {result.nativeSequence}
                 </p>
               </div>
               {result.samples.map((sample) => (
                 <div key={sample.index}>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
                     #{sample.index}
                     {sample.score ? ` · score ${sample.score}` : ''}
                     {sample.sequenceRecovery ? ` · recovery ${sample.sequenceRecovery}` : ''}
                   </p>
-                  <p className="break-all font-mono text-[11px] text-foreground">
-                    {sample.sequence}
-                  </p>
+                  <p className="break-all font-mono text-xs text-foreground">{sample.sequence}</p>
                 </div>
               ))}
-              <p className="break-all font-mono text-[11px] text-muted-foreground">
+              <p className="break-all font-mono text-xs text-muted-foreground">
                 pdb {result.pdbSha256.slice(0, 16)}… · weights {result.weightsSha256.slice(0, 16)}…
               </p>
             </div>

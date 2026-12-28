@@ -104,7 +104,7 @@ const ThirdPartyLicensesDialog = ({
                       {entry.name}{' '}
                       <span className="font-normal text-muted-foreground">v{entry.version}</span>
                     </span>
-                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-[11px] leading-4 text-muted-foreground">
+                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-xs leading-4 text-muted-foreground">
                       {entry.license}
                     </pre>
                   </li>

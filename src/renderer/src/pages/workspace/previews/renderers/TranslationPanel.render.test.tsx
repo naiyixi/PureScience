@@ -14,7 +14,7 @@ import { TranslationPanel } from './TranslationPanel'
 
 // The reading panel (A 线), rendered: three modes, the four cell states, the per-page statuses, a named
 // terminology deviation, and the A3 jump-back. Copy is asserted against the real dictionary (the provider
-// falls back to English in a bare jsdom), because what a reader learns here is the wording — a data
+// falls back to English in a bare jsdom), because what a reader learns here is the wording, a data
 // attribute alone would not prove the states are told apart.
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -210,8 +210,8 @@ describe('A 线阅读面板（受控：行/状态/偏离/模式都由父层给�
     )
     const noTextLayer = item('[data-slot="translation-page-status-2"]')
     const untranslated = item('[data-slot="translation-page-status-3"]')
-    expect(noTextLayer?.textContent).toContain('no text layer on this page — not translated')
-    // 「0/0」配上「没有文本层」—— 数字与话一起上屏，读者能复查。
+    expect(noTextLayer?.textContent).toContain('no text layer on this page, not translated')
+    // 「0/0」配上「没有文本层」： 数字与话一起上屏，读者能复查。
     expect(noTextLayer?.textContent).toContain('0/0')
     expect(noTextLayer?.getAttribute('data-kind')).toBe('no-text-layer')
     expect(untranslated?.textContent).toContain('not translated yet')

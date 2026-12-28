@@ -164,46 +164,38 @@ export const PdfTranslationPanel = ({
           {running ? t('pdfTranslation.running') : t('pdfTranslation.run')}
         </Button>
         {restoredNote ? (
-          <span data-testid="pdf-translation-stored" className="text-[11px] text-text-300">
+          <span data-testid="pdf-translation-stored" className="text-xs text-text-300">
             {restoredNote}
           </span>
         ) : null}
       </div>
 
       {unavailable ? (
-        <p
-          data-testid="pdf-translation-unavailable"
-          role="alert"
-          className="text-[11px] text-rose-500"
-        >
+        <p data-testid="pdf-translation-unavailable" role="alert" className="text-xs text-rose-500">
           {t('pdfTranslation.unavailable')}
         </p>
       ) : null}
 
       {!unavailable && state.status === 'loading' ? (
-        <p data-testid="pdf-translation-loading" className="text-[11px] text-text-300">
+        <p data-testid="pdf-translation-loading" className="text-xs text-text-300">
           {t('pdfTranslation.loading')}
         </p>
       ) : null}
 
       {!unavailable && state.status === 'failed' ? (
-        <p
-          data-testid="pdf-translation-unavailable"
-          role="alert"
-          className="text-[11px] text-rose-500"
-        >
+        <p data-testid="pdf-translation-unavailable" role="alert" className="text-xs text-rose-500">
           {state.message}
         </p>
       ) : null}
 
       {result?.refusal ? (
-        <p data-testid="pdf-translation-refusal" role="alert" className="text-[11px] text-rose-500">
+        <p data-testid="pdf-translation-refusal" role="alert" className="text-xs text-rose-500">
           {t(REFUSAL_KEYS[result.refusal.reason], { detail: result.refusal.detail })}
         </p>
       ) : null}
 
       {result?.run ? (
-        <p data-testid="pdf-translation-report" className="text-[11px] text-text-200">
+        <p data-testid="pdf-translation-report" className="text-xs text-text-200">
           {t('pdfTranslation.report', {
             translated: result.run.translated,
             reused: result.run.reused,

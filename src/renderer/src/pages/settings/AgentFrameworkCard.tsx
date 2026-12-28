@@ -254,7 +254,7 @@ const AgentFrameworkCard = ({
             {found ? (
               <div className="mt-1.5 space-y-1">
                 <code
-                  className="block w-fit max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80"
+                  className="block w-fit max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground/80"
                   title={path}
                 >
                   {path}
@@ -357,7 +357,7 @@ const AgentFrameworkCard = ({
                 ) : null}
                 {logVisible ? (
                   <pre
-                    className="mt-2 max-h-48 overflow-auto rounded-lg bg-foreground/5 px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground/80"
+                    className="mt-2 max-h-48 overflow-auto rounded-lg bg-foreground/5 px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground/80"
                     aria-label={t('settings.installLog')}
                   >
                     {installLogs.join('')}

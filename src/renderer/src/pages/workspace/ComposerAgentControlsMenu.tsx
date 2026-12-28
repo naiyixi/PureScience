@@ -243,7 +243,7 @@ const ComposerAgentControlsMenu = ({
               </span>
               <span
                 className={cn(
-                  'block text-[11px] leading-4',
+                  'block text-xs leading-4',
                   isFull ? 'text-amber-600/70 dark:text-amber-400/70' : 'text-text-300'
                 )}
               >
@@ -257,7 +257,7 @@ const ComposerAgentControlsMenu = ({
         )
       })}
       {profile === 'auto' && profileState?.autoReviewStrategy === 'conservative' ? (
-        <div className="mx-1 mt-1 rounded-md bg-bg-200 px-2 py-1.5 text-[11px] leading-4 text-text-200">
+        <div className="mx-1 mt-1 rounded-md bg-bg-200 px-2 py-1.5 text-xs leading-4 text-text-200">
           {t('settings.agentNoNativeAutoMode')}
           the workspace — commands, network, and MCP tools still ask.
         </div>
@@ -270,14 +270,14 @@ const ComposerAgentControlsMenu = ({
       <Shield className="size-4 shrink-0 text-text-200" strokeWidth={2} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium leading-5">{t('ws.permissionMode')}</span>
-        <span className="block text-[11px] leading-4 text-text-300">
+        <span className="block text-xs leading-4 text-text-300">
           {t('settings.appliesToFutureActions')}
         </span>
       </span>
       <span
         data-testid="profile-capsule"
         className={cn(
-          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-4',
+          'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium leading-4',
           profileCapsuleClassName[profile]
         )}
       >
@@ -313,7 +313,7 @@ const ComposerAgentControlsMenu = ({
             ) : null}
             {hasGrants ? (
               <span
-                className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-bg-300 px-1 text-[10px] font-medium leading-none text-text-100"
+                className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-bg-300 px-1 text-xs font-medium leading-none text-text-100"
                 aria-label={t('a11y.grantsThisSession', { count: grants!.length })}
               >
                 {grants!.length}
@@ -391,7 +391,7 @@ const ComposerAgentControlsMenu = ({
                   <span className="block text-[13px] font-medium leading-5">
                     {t('ws.autoReview')}
                   </span>
-                  <span className="block text-[11px] leading-4 text-text-300">
+                  <span className="block text-xs leading-4 text-text-300">
                     {t('ws.autoReviewDesc')}
                   </span>
                 </span>
@@ -421,7 +421,7 @@ const ComposerAgentControlsMenu = ({
                   <span className="block text-[13px] font-medium leading-5">
                     {t('ws.delegation')}
                   </span>
-                  <span className="block text-[11px] leading-4 text-text-300">
+                  <span className="block text-xs leading-4 text-text-300">
                     {t('ws.delegationDesc')}
                   </span>
                 </span>
@@ -437,12 +437,12 @@ const ComposerAgentControlsMenu = ({
               {hasGrants ? (
                 <div className="mt-1 border-t border-border-200 pt-1">
                   <div className="flex items-center justify-between px-2 pb-0.5">
-                    <span className="text-[11px] font-medium uppercase tracking-wide text-text-300">
+                    <span className="text-xs font-medium uppercase tracking-wide text-text-300">
                       {t('settings.allowedThisSession')}
                     </span>
                     <button
                       type="button"
-                      className="shrink-0 text-[11px] text-text-300 hover:text-text-000 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-text-300"
+                      className="shrink-0 text-xs text-text-300 hover:text-text-000 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-text-300"
                       aria-label={t('agentControls.clearGrants')}
                       disabled={grantActionsReadOnly}
                       onClick={(event) => {
@@ -458,7 +458,7 @@ const ComposerAgentControlsMenu = ({
                     {grants!.map((grant) => (
                       <div
                         key={grant.categoryKey}
-                        className="flex items-center gap-2 rounded-md px-2 py-1 text-[11px] text-text-200"
+                        className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-text-200"
                       >
                         <span
                           className="min-w-0 flex-1 truncate font-mono leading-4"
@@ -513,7 +513,7 @@ const ComposerAgentControlsMenu = ({
                     <span className="block text-[13px] font-medium leading-5">
                       {t('ws.compute')}
                     </span>
-                    <span className="block text-[11px] leading-4 text-text-300">
+                    <span className="block text-xs leading-4 text-text-300">
                       {t('ws.computeHint')}
                     </span>
                   </span>
@@ -535,7 +535,7 @@ const ComposerAgentControlsMenu = ({
                   {/* SSH hosts are single-select; Manage compute opens the settings panel. */}
                   {sshHosts.length > 0 ? (
                     <>
-                      <DropdownMenuLabel className="text-[10.5px] font-normal uppercase tracking-wide text-text-300">
+                      <DropdownMenuLabel className="text-xs font-normal uppercase tracking-wide text-text-300">
                         {t('ws.sshHostsSection')}
                       </DropdownMenuLabel>
                       <DropdownMenuGroup>

@@ -336,7 +336,7 @@ function TokenUsagePanel({
     <TooltipProvider delayDuration={200}>
       <div
         data-slot="token-usage-panel"
-        className="m-5 min-w-0 overflow-x-clip rounded-2xl border border-border bg-card shadow-card"
+        className="m-5 min-w-0 overflow-x-clip rounded-xl border border-border bg-card shadow-card"
       >
         <section className="flex flex-col gap-5 px-4 pb-5 pt-6 sm:px-5">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -543,7 +543,7 @@ function TokenUsagePanel({
                 )
               })}
             </div>
-            <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
               <span>{t('settings.less')}</span>
               {HEATMAP_INTENSITY_CLASSES.map((className, index) => (
                 <span
@@ -713,7 +713,7 @@ function TokenUsagePanel({
               <div
                 data-slot="token-usage-axis"
                 aria-hidden="true"
-                className="grid h-40 min-w-8 grid-rows-[auto_1fr_auto] text-right text-[10px] tabular-nums text-muted-foreground"
+                className="grid h-40 min-w-8 grid-rows-[auto_1fr_auto] text-right text-xs tabular-nums text-muted-foreground"
               >
                 <span className="-translate-y-1/2">{formatTokenAxisValue(chartScaleMaximum)}</span>
                 <span className="self-center">{formatTokenAxisValue(chartScaleMaximum / 2)}</span>
@@ -835,7 +835,7 @@ function TokenUsagePanel({
               <span aria-hidden="true" />
               <div
                 aria-hidden="true"
-                className="mt-2 grid grid-cols-5 text-[10px] tabular-nums text-muted-foreground"
+                className="mt-2 grid grid-cols-5 text-xs tabular-nums text-muted-foreground"
               >
                 {[0, 7, 14, 21, 29].map((index) => (
                   <span
@@ -1006,7 +1006,7 @@ function TokenUsagePanel({
                         <td className="py-2 pr-3 text-foreground">
                           <span className="break-all">{row.tool}</span>
                           {row.surface === 'mcp' && row.server ? (
-                            <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                            <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-xs text-muted-foreground">
                               {t('settings.toolUsageMcpBadge')}
                             </span>
                           ) : null}

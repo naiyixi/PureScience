@@ -128,9 +128,7 @@ export const SkillAvailabilityMatrix = (): React.JSX.Element => {
                         onChange={(event) => void toggle(target.id, skill.id, event.target.checked)}
                       />
                       <span className="truncate">{skill.name}</span>
-                      {note ? (
-                        <span className="text-[10px] text-muted-foreground">{note}</span>
-                      ) : null}
+                      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
                     </label>
                   )
                 })}

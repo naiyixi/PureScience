@@ -80,7 +80,7 @@ const render = (): void => {
   act(() => root.render(<ComposerModelPicker />))
 }
 
-// The repo carries no @testing-library/user-event (no @testing-library at all — every existing
+// The repo carries no @testing-library/user-event (no @testing-library at all, every existing
 // interaction test drives the DOM via raw createRoot + act). These helpers dispatch the same real
 // events user-event would, against the real Radix DropdownMenu: keyboard-open the menu, native-click
 // a (portaled) menu item.
@@ -91,7 +91,7 @@ const flush = async (): Promise<void> => {
 }
 
 // Radix's RovingFocusGroup defers the focus move to a macrotask (setTimeout), so a microtask
-// flush isn't enough — drain real timers after each arrow key.
+// flush isn't enough, drain real timers after each arrow key.
 const flushTimers = async (): Promise<void> => {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -158,7 +158,7 @@ describe('ComposerModelPicker', () => {
     render()
 
     expect(container.querySelector('[aria-label="Select model"]')).toBeNull()
-    expect(container.querySelector('[aria-label="No model available — open settings"]')).toBeNull()
+    expect(container.querySelector('[aria-label="No model available, open settings"]')).toBeNull()
   })
 
   it('warns (does not hide) when the only provider is incompatible with the framework', () => {
@@ -178,7 +178,7 @@ describe('ComposerModelPicker', () => {
 
   it('treats a Chat provider as bridge-compatible under Codex without a per-model probe', async () => {
     // Bridge support is static: a custom provider (no vendorId) is always supported, so its models are
-    // selectable under Codex — there is no runtime streaming-function-tool probe gating them.
+    // selectable under Codex, there is no runtime streaming-function-tool probe gating them.
     useSettingsStore.setState({
       agentFrameworkId: 'codex',
       agentFrameworks: [
@@ -276,11 +276,11 @@ describe('ComposerModelPicker', () => {
     expect(reasonItem?.textContent).toContain('Unavailable for Claude Code')
     expect(reasonItem?.getAttribute('aria-disabled')).toBe('true')
     // A Radix `disabled` item is skipped by roving focus; the reason item must NOT be disabled so a
-    // keyboard user can land on it — proven by the absence of the data-disabled marker.
+    // keyboard user can land on it, proven by the absence of the data-disabled marker.
     expect(reasonItem?.hasAttribute('data-disabled')).toBe(false)
 
     // 3b. Prove roving focus can actually land on the reason item: it is the submenu's only item,
-    // so an ArrowDown from wherever focus settled must move (or loop) onto it — a Radix-`disabled`
+    // so an ArrowDown from wherever focus settled must move (or loop) onto it, a Radix-`disabled`
     // item would be dropped from the roving-focus ring entirely and never reached.
     await arrowKey('ArrowDown')
     expect(
@@ -307,7 +307,7 @@ describe('ComposerModelPicker', () => {
     // No picker, but a warning affordance the user can click to fix the missing model.
     expect(container.querySelector('[aria-label="Select model"]')).toBeNull()
     const warning = container.querySelector<HTMLButtonElement>(
-      '[aria-label="No model available — open settings"]'
+      '[aria-label="No model available, open settings"]'
     )
     expect(warning).not.toBeNull()
     expect(warning?.textContent).toContain('No model available')
@@ -329,7 +329,7 @@ describe('ComposerModelPicker', () => {
     render()
 
     expect(
-      container.querySelector('[aria-label="No model available — open settings"]')
+      container.querySelector('[aria-label="No model available, open settings"]')
     ).not.toBeNull()
   })
 
@@ -386,7 +386,7 @@ describe('ComposerModelPicker', () => {
 
   it('suffixes the trigger with the effort label when a non-default effort is set and supported', () => {
     // gpt-5.2 is not in the bundled OpenAI catalog, so it resolves to the vendor-level profile
-    // (low-medium-high-xhigh) — supported, with the stored 'high' intent mapping to the High rung.
+    // (low-medium-high-xhigh), supported, with the stored 'high' intent mapping to the High rung.
     useSettingsStore.setState({
       providers: [
         provider({
@@ -407,7 +407,7 @@ describe('ComposerModelPicker', () => {
     expect(trigger).not.toBeNull()
     expect(trigger?.textContent).toContain('gpt-5.2')
     expect(trigger?.textContent).toContain('· High')
-    // The provider name no longer appears on the trigger — the effort suffix replaced it.
+    // The provider name no longer appears on the trigger, the effort suffix replaced it.
     expect(trigger?.textContent).not.toContain('OpenAI')
   })
 
@@ -574,7 +574,7 @@ describe('ComposerModelPicker', () => {
     await openMenu(trigger!)
 
     // Two-line summary: the small bold provider line (with the provider's icon) sits above the
-    // model name — no `model · provider` capsule anymore.
+    // model name, no `model, provider` capsule anymore.
     const modelRow = modelRowTrigger()
     expect(modelRow, 'expected the "Model" subtrigger').toBeDefined()
     expect(modelRow?.textContent).toContain('OpenAI')

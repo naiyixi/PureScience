@@ -125,7 +125,7 @@ const WorkspaceActivityGroup = ({
             <span className="min-w-0 truncate text-left font-medium text-text-000">
               {formatActivityGroupTitle(group.activities, group.title)}
             </span>
-            <span className="ml-auto shrink-0 whitespace-nowrap text-[11.5px] tabular-nums text-text-100">
+            <span className="ml-auto shrink-0 whitespace-nowrap text-xs tabular-nums text-text-100">
               {formatStepCount(visibleActivities)} ·{' '}
               <ActivityGroupElapsed activities={visibleActivities} />
               {turnUsage === undefined ? null : (

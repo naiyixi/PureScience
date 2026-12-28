@@ -70,7 +70,7 @@ const MenuRadioItem = ({
   >
     {leading}
     <span className="min-w-0 flex-1 truncate">{children}</span>
-    {hint ? <span className="text-[11px] text-text-300">{hint}</span> : null}
+    {hint ? <span className="text-xs text-text-300">{hint}</span> : null}
     {checked ? (
       <Check className="size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
     ) : null}
@@ -269,11 +269,11 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
                 <span className="block text-[13px] font-medium leading-5">
                   {t('modelPicker.reasoningEffort')}
                 </span>
-                <span className="block text-[11px] leading-4 text-text-300">
+                <span className="block text-xs leading-4 text-text-300">
                   {t('settings.howLongModelThinks')}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-bg-200 px-2 py-0.5 text-[11px] font-medium leading-4 text-text-100">
+              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-bg-200 px-2 py-0.5 text-xs font-medium leading-4 text-text-100">
                 {defaultEffortChecked ? t('modelPicker.defaultEffort') : selectedEffortLabel}
                 <ChevronRight
                   className="size-3 shrink-0 opacity-60"
@@ -324,7 +324,7 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
             <Cpu className="size-4 shrink-0 text-text-200" strokeWidth={2} aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-medium leading-5">Model</span>
-              <span className="block text-[11px] leading-4 text-text-300">
+              <span className="block text-xs leading-4 text-text-300">
                 {t('settings.providerAndModelForChat')}
               </span>
             </span>
@@ -335,7 +335,7 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
             {current ? (
               <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-bg-200 px-2 py-1">
                 <span className="flex max-w-[12rem] flex-col items-end text-right">
-                  <span className="flex max-w-full items-center gap-1 text-[11px] font-semibold leading-4 text-text-300">
+                  <span className="flex max-w-full items-center gap-1 text-xs font-semibold leading-4 text-text-300">
                     <ProviderKindIcon
                       kindKey={providerKindKey(current.providerType, current.vendorId)}
                       className="size-3 shrink-0"
@@ -354,9 +354,7 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
               </span>
             ) : (
               <>
-                <span className="shrink-0 text-[11px] text-text-300">
-                  {t('modelPicker.select')}
-                </span>
+                <span className="shrink-0 text-xs text-text-300">{t('modelPicker.select')}</span>
                 <ChevronRight
                   className="size-3.5 shrink-0 opacity-60"
                   strokeWidth={2}

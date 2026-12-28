@@ -616,7 +616,7 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                   <p className="mt-1 text-xs text-muted-foreground">
                     {sourceCandidate.repositoryUrl} · {sourceCandidate.ref}
                   </p>
-                  <p className="mt-2 break-all font-mono text-[11px] text-muted-foreground">
+                  <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
                     {t('ws.marketplaceKeyFingerprint').replace(
                       '{fingerprint}',
                       sourceCandidate.keyFingerprint
@@ -716,12 +716,12 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                     {release.displayName}
                   </h2>
                   {releaseStatus === 'installed' ? (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                       {t('ws.marketplaceInstalled')}
                     </span>
                   ) : null}
                   {releaseStatus === 'update-available' ? (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                       {t('ws.marketplaceUpdateAvailable')}
                     </span>
                   ) : null}
@@ -729,27 +729,27 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                 <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">
                   {release.summary}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
                   {view.sourceTrust === 'official' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">
                       <BadgeCheck className="size-3.5" aria-hidden="true" />
                       {t('ws.marketplaceOfficial')}
                     </span>
                   ) : null}
-                  <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                  <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                     {t('ws.marketplaceByPublisher').replace('{publisher}', release.publisher.name)}
                   </span>
-                  <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                  <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                     v{release.version}
                   </span>
-                  <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                  <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                     {release.license}
                   </span>
-                  <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                  <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                     {formatBytes(release.compressedBytes)}
                   </span>
                   {view.sourceName ? (
-                    <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                    <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                       {view.sourceName}
                     </span>
                   ) : null}
@@ -932,7 +932,7 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                           />
                           <span className="text-sm text-foreground">{connector.id}</span>
                           {connector.required ? (
-                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                               {t('ws.marketplaceRequired')}
                             </span>
                           ) : null}
@@ -1283,7 +1283,7 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                       </span>
                       {status !== 'available' ? (
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
                             status === 'update-available'
                               ? 'bg-primary/10 text-primary'
                               : 'bg-muted text-muted-foreground'
@@ -1300,21 +1300,21 @@ const SpecialistMarketplace = ({ view, onNavigate }: Props): React.JSX.Element =
                     <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
                       {item.summary}
                     </span>
-                    <span className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
                       {item.sourceTrust === 'official' ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary">
                           <BadgeCheck className="size-3.5" aria-hidden="true" />
                           {t('ws.marketplaceOfficial')}
                         </span>
                       ) : (
-                        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+                        <span className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground">
                           {t('ws.marketplaceCommunity')}
                         </span>
                       )}
-                      <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+                      <span className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground">
                         {item.publisher.name}
                       </span>
-                      <span className="rounded-full border border-border px-2 py-1 text-muted-foreground">
+                      <span className="rounded-md border border-border px-2 py-1 text-muted-foreground">
                         v{item.version}
                       </span>
                       <span className="min-w-0 truncate text-muted-foreground">

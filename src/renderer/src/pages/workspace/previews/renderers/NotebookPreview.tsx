@@ -112,9 +112,9 @@ export const NotebookPreviewRenderer = ({ item }: PreviewFileRendererProps): Rea
               return (
                 <div
                   key={key}
-                  className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm"
+                  className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm"
                 >
-                  <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-text-300">
+                  <div className="mb-1 text-xs font-medium uppercase tracking-wide text-text-300">
                     {t('settings.fileTypeMarkdown')}
                   </div>
                   <div className="whitespace-pre-wrap text-[13px] leading-relaxed text-text-100">
@@ -130,7 +130,7 @@ export const NotebookPreviewRenderer = ({ item }: PreviewFileRendererProps): Rea
                 key={key}
                 className="overflow-hidden rounded-lg border border-border-200 bg-bg-000"
               >
-                <div className="flex items-center gap-2 border-b bg-bg-100 px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-text-300">
+                <div className="flex items-center gap-2 border-b bg-bg-100 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-text-300">
                   <TerminalSquare className="size-3" />
                   Cell {index + 1}
                   {typeof cell.execution_count === 'number' ? ` · [${cell.execution_count}]` : ''}

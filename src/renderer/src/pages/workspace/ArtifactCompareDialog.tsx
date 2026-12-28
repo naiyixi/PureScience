@@ -360,7 +360,7 @@ const ArtifactCompareDialog = ({
                 <figure key={pane.id} className="flex min-w-0 flex-col gap-2">
                   <figcaption className="flex items-baseline justify-between gap-2 text-xs text-text-100">
                     <span className="truncate">{pane.label}</span>
-                    <span className="font-mono text-[10px] text-text-300">
+                    <span className="font-mono text-xs text-text-300">
                       {pane.side.bytes} B · {pane.side.checksum.slice(0, 12)}
                     </span>
                   </figcaption>
@@ -404,7 +404,7 @@ const ArtifactCompareDialog = ({
               // what moved, and folding would hide the movement they came for.
               folded={false}
               testId="compare-diff"
-              className="mt-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border-200 bg-bg-100 py-1 text-[11px] leading-[1.7]"
+              className="mt-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border-200 bg-bg-100 py-1 text-xs leading-[1.7]"
             />
           ) : null}
 

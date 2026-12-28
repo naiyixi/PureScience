@@ -42,10 +42,7 @@ import {
   Pencil
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FocusEvent } from 'react'
-import {
-  BUILTIN_AGENT_RUNTIME_ID,
-  isAgentFrameworkId
-} from '../../../../shared/settings'
+import { BUILTIN_AGENT_RUNTIME_ID, isAgentFrameworkId } from '../../../../shared/settings'
 import type { ArtifactPreviewResult } from '../../../../shared/artifacts'
 import type { ProvenanceMessagePart } from '../../../../shared/artifact-provenance'
 import type { AcpTurnTokenUsage } from '../../../../shared/acp'
@@ -351,7 +348,8 @@ const TurnTokenUsage = ({
                     title={t('aria.agentFramework').replace('{name}', frameworkName)}
                     className="inline-flex size-5 items-center justify-center rounded-full border border-border bg-background"
                   >
-                    {runtimeIdentity?.frameworkId && isAgentFrameworkId(runtimeIdentity.frameworkId) ? (
+                    {runtimeIdentity?.frameworkId &&
+                    isAgentFrameworkId(runtimeIdentity.frameworkId) ? (
                       <AgentFrameworkIcon frameworkId={runtimeIdentity.frameworkId} size={12} />
                     ) : null}
                   </span>
@@ -381,7 +379,7 @@ const TurnTokenUsage = ({
           {usage?.turnCount ? (
             <div
               data-slot="turn-token-usage-turn-count"
-              className="text-[10px] font-normal text-muted-foreground tabular-nums"
+              className="text-xs font-normal text-muted-foreground tabular-nums"
             >
               {usage.turnCount}{' '}
               {usage.turnCount === 1 ? t('ws.usageTurnOne') : t('ws.usageTurnMany')}
@@ -437,7 +435,7 @@ const TurnTokenUsage = ({
         {frameworkName || model ? (
           <div
             data-slot="turn-runtime-details"
-            className="mt-2 space-y-0.5 border-t border-border pt-2 text-[11px] leading-4 text-muted-foreground"
+            className="mt-2 space-y-0.5 border-t border-border pt-2 text-xs leading-4 text-muted-foreground"
           >
             {frameworkName ? (
               <div className="flex min-w-0 items-center gap-1.5">
@@ -482,7 +480,7 @@ const artifactPreviewClassName = 'h-[56px] w-full overflow-hidden bg-bg-200'
 const artifactGalleryClassName = 'grid max-w-full grid-cols-[repeat(auto-fill,128px)] gap-2 pb-1'
 
 const userMessageBubbleClassName =
-  'max-w-[90%] break-words rounded-2xl bg-bg-300 px-3.5 py-2 text-sm text-message-user-text md:max-w-[min(85%,56rem)] md:px-4 md:py-2.5 md:text-[15px]'
+  'max-w-[90%] break-words rounded-xl bg-bg-300 px-3.5 py-2 text-sm text-message-user-text md:max-w-[min(85%,56rem)] md:px-4 md:py-2.5 md:text-[15px]'
 // Hover actions sit left of the user bubble, revealed on row hover or keyboard focus.
 const userMessageActionsClassName =
   'flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100'
@@ -503,7 +501,7 @@ const UserMessageActionTooltip = ({
 )
 // Inline editing replaces the bubble with a bordered multi-line editor card aligned to the right.
 const editCardClassName =
-  'flex w-[85%] max-w-[56rem] flex-col gap-2 rounded-2xl border border-border-200 bg-bg-000 px-3 py-2 shadow-card'
+  'flex w-[85%] max-w-[56rem] flex-col gap-2 rounded-xl border border-border-200 bg-bg-000 px-3 py-2 shadow-card'
 const editCancelButtonClassName =
   'flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-text-300 transition-colors duration-200 ease-out hover:bg-bg-200 hover:text-text-100'
 const editSendButtonClassName =
@@ -660,7 +658,7 @@ const ArtifactCard = ({
           )}
         </span>
         {missing ? (
-          <span className="absolute left-1 top-1 rounded bg-text-000/75 px-1 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-bg-000 shadow-sm">
+          <span className="absolute left-1 top-1 rounded bg-text-000/75 px-1 py-0.5 text-xs font-semibold uppercase tracking-wide text-bg-000 shadow-sm">
             {t(FILE_MISSING_TAG_KEY)}
           </span>
         ) : null}
@@ -672,7 +670,7 @@ const ArtifactCard = ({
           compact
         />
         {sizeLabel ? (
-          <span className="ml-1 shrink-0 text-[11px] text-text-300">{sizeLabel}</span>
+          <span className="ml-1 shrink-0 text-xs text-text-300">{sizeLabel}</span>
         ) : null}
       </div>
     </button>
@@ -697,7 +695,7 @@ const MessageArtifactList = ({
 
   return (
     <div className="mt-3 border-t border-border-200 pt-3">
-      <div className="mb-2 text-[11px] font-medium uppercase text-text-300">
+      <div className="mb-2 text-xs font-medium uppercase text-text-300">
         GENERATED · {artifacts.length}
       </div>
       <Collapsible.Root open={expanded} onOpenChange={setExpanded}>
@@ -1183,14 +1181,14 @@ const WorkspaceMessageItemImpl = ({
                       {message.annotations.map((annotation) => (
                         <span
                           key={annotation.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-bg-200 px-2 py-1 text-[11px] text-text-100"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-bg-200 px-2 py-1 text-xs text-text-100"
                           title={
                             annotation.kind === 'text'
                               ? annotation.text
                               : t('ws.annotationImageRegionLabel')
                           }
                         >
-                          <span className="shrink-0 rounded bg-bg-300 px-1 py-0.5 text-[10px] text-text-100">
+                          <span className="shrink-0 rounded bg-bg-300 px-1 py-0.5 text-xs text-text-100">
                             {annotation.source}
                           </span>
                           <span className="line-clamp-1">
@@ -1228,7 +1226,7 @@ const WorkspaceMessageItemImpl = ({
               {sentDate || showRevisionNavigation ? (
                 <div
                   data-slot="user-message-footer"
-                  className="mt-1 flex min-h-6 w-full flex-wrap items-center justify-end gap-x-2 text-[11px] leading-4 text-text-000/70 tabular-nums"
+                  className="mt-1 flex min-h-6 w-full flex-wrap items-center justify-end gap-x-2 text-xs leading-4 text-text-000/70 tabular-nums"
                 >
                   {sentDate ? (
                     <MessageTimestamp label={t('ws.messageSent')} date={sentDate} />
@@ -1312,7 +1310,7 @@ const WorkspaceMessageItemImpl = ({
               (message.status === 'complete' && onBranchInNewSession)) ? (
               <div
                 data-slot="assistant-message-footer"
-                className="mt-3 flex items-center gap-x-3 whitespace-nowrap text-[11px] leading-4 text-text-000/70 tabular-nums"
+                className="mt-3 flex items-center gap-x-3 whitespace-nowrap text-xs leading-4 text-text-000/70 tabular-nums"
               >
                 {message.status === 'complete' && onBranchInNewSession ? (
                   <TooltipProvider delayDuration={200}>

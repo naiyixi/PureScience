@@ -198,15 +198,15 @@ export const SourceLink = ({
             onMouseEnter={scheduleOpen}
             onMouseLeave={scheduleClose}
           >
-            <span className="block text-[11px] font-medium uppercase tracking-wide text-text-300">
+            <span className="block text-xs font-medium uppercase tracking-wide text-text-300">
               {t('ws.sourceLinkHoverTitle')}
             </span>
             <span className="mt-1 block truncate text-[12px] font-medium text-text-100">
               {hostname}
             </span>
-            <span className="mt-0.5 block break-all text-[11px] text-text-300">{displayUrl}</span>
+            <span className="mt-0.5 block break-all text-xs text-text-300">{displayUrl}</span>
             <span className="mt-2 flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-1 text-[11px] text-text-300">
+              <span className="flex min-w-0 items-center gap-1 text-xs text-text-300">
                 <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
                 {t('ws.sourceLinkOpenInApp')}
               </span>

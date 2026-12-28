@@ -339,7 +339,7 @@ const NotificationBell = ({
                       <div className={cn('font-semibold', isMobile ? 'text-base' : 'text-sm')}>
                         {t('notifications.title')}
                       </div>
-                      <div className={cn('text-text-300', isMobile ? 'text-xs' : 'text-[11px]')}>
+                      <div className={cn('text-text-300', isMobile ? 'text-xs' : 'text-xs')}>
                         {unreadCount > 0
                           ? `${unreadCount} ${t('notifications.unreadCount')}`
                           : t('notifications.allCaughtUp')}
@@ -477,7 +477,7 @@ const NotificationBell = ({
                                 <span
                                   className={cn(
                                     'shrink-0 tabular-nums text-text-300',
-                                    isMobile ? 'text-xs' : 'text-[10px]'
+                                    isMobile ? 'text-xs' : 'text-xs'
                                   )}
                                 >
                                   {formatRelativeTime(item.createdAt)}
@@ -486,7 +486,7 @@ const NotificationBell = ({
                               <span
                                 className={cn(
                                   'mt-0.5 line-clamp-2 block text-text-100',
-                                  isMobile ? 'text-sm leading-5' : 'text-[11px] leading-4'
+                                  isMobile ? 'text-sm leading-5' : 'text-xs leading-4'
                                 )}
                               >
                                 {item.summary ===
@@ -500,7 +500,7 @@ const NotificationBell = ({
                                 <span
                                   className={cn(
                                     'mt-1 inline-flex rounded bg-bg-300 px-1.5 py-0.5 text-text-100',
-                                    isMobile ? 'text-xs' : 'text-[10px]'
+                                    isMobile ? 'text-xs' : 'text-xs'
                                   )}
                                 >
                                   {label}

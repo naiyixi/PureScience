@@ -124,14 +124,14 @@ export const DraftCitationCheck = ({
               data-testid="draft-citation-row"
               data-linked={row.reference === undefined ? 'false' : 'true'}
             >
-              <code className="shrink-0 rounded bg-bg-300 px-1 py-0.5 font-mono text-[11px] text-text-100">
+              <code className="shrink-0 rounded bg-bg-300 px-1 py-0.5 font-mono text-xs text-text-100">
                 {row.key}
               </code>
               <span
                 className={
                   row.reference === undefined
-                    ? 'shrink-0 rounded border border-warning-100/60 px-1 text-[11px] text-warning-900'
-                    : 'shrink-0 rounded border border-success-000/40 px-1 text-[11px] text-success-000'
+                    ? 'shrink-0 rounded border border-warning-100/60 px-1 text-xs text-warning-900'
+                    : 'shrink-0 rounded border border-success-000/40 px-1 text-xs text-success-000'
                 }
               >
                 {row.reference === undefined
@@ -162,7 +162,7 @@ export const DraftCitationCheck = ({
               data-testid="draft-citation-malformed"
             >
               {t('draftCitations.malformed').replace('{line}', String(row.line))}
-              <code className="ml-1 rounded bg-bg-300 px-1 py-0.5 font-mono text-[11px]">
+              <code className="ml-1 rounded bg-bg-300 px-1 py-0.5 font-mono text-xs">
                 {row.raw}
               </code>
             </li>

@@ -46,11 +46,11 @@ export function RemoteJobRow({ job, onOpen }: RemoteJobRowProps): React.JSX.Elem
         style={{ color: 'var(--session-waiting)', flexShrink: 0 }}
         aria-hidden="true"
       />
-      <span className="text-[11px] text-muted-foreground shrink-0">{job.display_name}</span>
+      <span className="text-xs text-muted-foreground shrink-0">{job.display_name}</span>
       <span className="flex-1 min-w-0 truncate text-[12px] text-secondary-foreground">
         {intentDisplay}
       </span>
-      <span className="text-[11px] shrink-0" style={{ color: 'var(--session-waiting)' }}>
+      <span className="text-xs shrink-0" style={{ color: 'var(--session-waiting)' }}>
         {/* The live row names its own state too: this used to be the literals 'queued' / 'running', which is
             why a Chinese interface showed English here while the elapsed time beside it was localized. */}
         {jobStatusLabel(job.status, t)} · {elapsedStr}

@@ -191,12 +191,13 @@ describe('JobStatusBadge', () => {
     expect(badge?.className).toContain('amber')
   })
 
-  it('applies green styling for success', () => {
+  it('keeps success neutral instead of highlighting the normal outcome', () => {
     act(() => {
       root.render(<JobStatusBadge status="success" />)
     })
     const badge = container.querySelector('[data-testid="job-status-badge"]')
-    expect(badge?.className).toContain('green')
+    expect(badge?.className).not.toContain('green')
+    expect(badge?.className).toContain('slate')
   })
 
   it('applies red styling for failed', () => {

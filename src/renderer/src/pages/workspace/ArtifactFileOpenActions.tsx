@@ -37,7 +37,7 @@ export const ArtifactFileOpenActions = ({
         <span
           data-testid="artifact-open-failure"
           role="status"
-          className="inline-flex max-w-[22rem] shrink-0 items-center gap-1 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] text-warning-900"
+          className="inline-flex max-w-[22rem] shrink-0 items-center gap-1 rounded bg-warning-100 px-1.5 py-0.5 text-xs text-warning-900"
         >
           <CircleAlert className="size-3" aria-hidden="true" />
           <span className="truncate">

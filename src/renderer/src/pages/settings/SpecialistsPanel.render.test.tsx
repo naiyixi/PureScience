@@ -238,7 +238,7 @@ describe('SpecialistsPanel', () => {
     })
     await openExportMenuItem()
 
-    // No chooser page — the default selection (builtin + owned) goes straight to the save dialog.
+    // No chooser page, the default selection (builtin + owned) goes straight to the save dialog.
     expect(previewExportMock).toHaveBeenCalledWith('rna-reviewer')
     expect(exportSpecialist).toHaveBeenCalledWith(preview, ['document-reader', 'analysis-tools'])
     expect(onNavigate).toHaveBeenCalledWith({ kind: 'export', id: 'rna-reviewer' })
@@ -662,7 +662,7 @@ describe('SpecialistsPanel', () => {
     expect(document.body.textContent).toContain('Report saved')
 
     // After the install, the Skill catalog must be refreshed so a Skill bundled by the package is
-    // recognized as available in the editor instead of showing "Missing · unavailable".
+    // recognized as available in the editor instead of showing "Missing, unavailable".
     window.api.settings.listSkills = vi.fn().mockResolvedValue([
       {
         id: 'analysis-tools',
@@ -924,7 +924,7 @@ describe('SpecialistsPanel', () => {
       root.render(<SpecialistsPanel view={{ kind: 'list' }} onNavigate={onNavigate} />)
     })
 
-    expect(document.body.textContent).toContain('Setup incomplete · Continue setup')
+    expect(document.body.textContent).toContain('Setup incomplete, Continue setup')
     const toggle = document.body.querySelector<HTMLButtonElement>(
       '[aria-label="Complete setup before enabling RNA Reviewer"]'
     )
@@ -961,7 +961,7 @@ describe('SpecialistsPanel', () => {
       )
     })
 
-    // No editor fields — the list view is rendered instead.
+    // No editor fields, the list view is rendered instead.
     expect(document.body.querySelector('#sp-name')).toBeNull()
     expect(
       document.body.querySelector('[aria-label="Filter specialists by category"]')
@@ -1010,7 +1010,7 @@ describe('SpecialistsPanel', () => {
       })
     }
 
-    // Click Save — payload must still carry revision 1 (the pinned base revision).
+    // Click Save, payload must still carry revision 1 (the pinned base revision).
     await act(async () => {
       Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
         .find((btn) => btn.textContent === 'Save changes')
@@ -1192,7 +1192,7 @@ describe('SpecialistsPanel', () => {
   })
 
   it('reads the export receipt in the user’s language', async () => {
-    // The receipt is the only place the app answers "where did my export go?" — it has to answer in
+    // The receipt is the only place the app answers "where did my export go?", it has to answer in
     // the user's language. `exportSaved` is component state, so the flow is driven for real: open the
     // action menu, take the (translated) export item, then the panel switches to the receipt view.
     const preview = exportPreviewFixture()
@@ -1239,7 +1239,7 @@ describe('SpecialistsPanel', () => {
   })
 
   it('says in the user’s language that no other Skill is deleted', async () => {
-    // The reassurance line is the whole answer to "what else am I about to lose?" — it only appears
+    // The reassurance line is the whole answer to "what else am I about to lose?", it only appears
     // when every related Skill is kept, and nothing else in the suite asserted it (not even in en).
     const previewDelete = vi.fn().mockResolvedValue({
       specialistId: 'rna-reviewer',
@@ -1286,14 +1286,14 @@ describe('SpecialistsPanel', () => {
     expect(dialog?.textContent).not.toContain('No additional Skills will be deleted.')
     // The dialog's own dismiss control belongs to the same read: a one-word label sitting alone on its
     // line was invisible to the copy audit for months, and a dictionary value proves nothing about what
-    // reaches the screen — only this assertion does.
+    // reaches the screen, only this assertion does.
     expect(dialog?.textContent).toContain('取消')
     expect(dialog?.textContent).not.toContain('Cancel')
   })
 })
 
 // ---------------------------------------------------------------------------
-// Add specialist › Chat with agent (issue 07 — Settings-to-composer journey)
+// Add specialist › Chat with agent (issue 07, Settings-to-composer journey)
 // ---------------------------------------------------------------------------
 describe('SpecialistsPanel Chat with agent', () => {
   const initialProjectStore = useProjectStore.getState()
@@ -1306,8 +1306,8 @@ describe('SpecialistsPanel Chat with agent', () => {
     id: string
     name: string
     description: string
-    caseTitle: '',
-    caseSummary: '',
+    caseTitle: ''
+    caseSummary: ''
     isExample: boolean
     createdAt: number
     updatedAt: number
@@ -1489,7 +1489,7 @@ describe('SpecialistsPanel Chat with agent', () => {
       clickRadixMenuItem(chatItem)
     })
 
-    // No create-form navigation, no specialist create — pure navigation/prefill intent.
+    // No create-form navigation, no specialist create, pure navigation/prefill intent.
     expect(onNavigate).not.toHaveBeenCalled()
   })
 })
@@ -1525,8 +1525,8 @@ describe('SpecialistsPanel deployed plugin catalogue', () => {
 
     expect(document.body.textContent).toContain('Deployed plugins')
     // The row's numbers are the record's, and the digest is short enough to compare by eye against shasum.
-    expect(document.body.textContent).toContain('demo-plugin — 1 file(s) · 900 bytes on disk')
-    expect(document.body.textContent).toContain('tools/demo.mjs · 552 bytes · sha256 d6186063abc1')
+    expect(document.body.textContent).toContain('demo-plugin, 1 file(s), 900 bytes on disk')
+    expect(document.body.textContent).toContain('tools/demo.mjs, 552 bytes, sha256 d6186063abc1')
     expect(document.body.textContent).toContain('Deployed 2026-10-15T03:00:00.000Z')
 
     const remove = (): HTMLButtonElement =>
@@ -1553,7 +1553,7 @@ describe('SpecialistsPanel deployed plugin catalogue', () => {
       confirmed: true
     })
     // The freed bytes are the reading, and the list is re-read afterwards: the row is gone from the screen.
-    expect(document.body.textContent).toContain('Removed demo-plugin — freed 900 bytes')
+    expect(document.body.textContent).toContain('Removed demo-plugin, freed 900 bytes')
     expect(document.body.textContent).toContain('Nothing is deployed yet.')
     expect(document.querySelector('[data-testid="specialist-plugin-remove"]')).toBeNull()
   })
@@ -1576,7 +1576,7 @@ describe('SpecialistsPanel deployed plugin catalogue', () => {
     })
 
     expect(document.body.textContent).toContain(
-      'not-ours — no deployment record; this app did not deploy it'
+      'not-ours, no deployment record; this app did not deploy it'
     )
     expect(document.querySelector('[data-testid="specialist-plugin-remove"]')).toBeNull()
     expect(document.querySelector('[data-testid="specialist-plugin-removal-confirm"]')).toBeNull()
@@ -1613,10 +1613,10 @@ describe('SpecialistsPanel deployed plugin catalogue', () => {
     })
 
     expect(document.body.textContent).toContain(
-      'Refused: confirmation-missing — demo-plugin was not removed: the confirmation was not given.'
+      'Refused: confirmation-missing, demo-plugin was not removed: the confirmation was not given.'
     )
     // A refusal freed nothing and changed nothing: the row is still there.
-    expect(document.body.textContent).toContain('demo-plugin — 1 file(s) · 900 bytes on disk')
+    expect(document.body.textContent).toContain('demo-plugin, 1 file(s), 900 bytes on disk')
   })
 
   it('does not claim a listing on a surface that cannot read the directory', async () => {

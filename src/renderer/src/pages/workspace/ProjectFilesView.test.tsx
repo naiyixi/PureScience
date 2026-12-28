@@ -2972,7 +2972,7 @@ describe('ProjectFilesView', () => {
       (call) =>
         (call[0] as { items: Array<{ path: string }> }).items.map((item) => item.path) as string[]
     )
-    // The set is asked for in batches (one per render tick), never once per row — that is the change.
+    // The set is asked for in batches (one per render tick), never once per row, that is the change.
     expect(probeAvailability.mock.calls.length).toBeLessThanOrEqual(2)
     expect(new Set(probedPaths)).toEqual(new Set(uploads.map((upload) => upload.path)))
     expect(container.querySelectorAll('img[alt^="Preview of upload-"]')).toHaveLength(
@@ -3125,7 +3125,7 @@ describe('ProjectFilesView', () => {
         ),
       { timeout: COORDINATION_WINDOW_MS }
     )
-    expect(container.textContent).toContain('1 rows · 2 columns')
+    expect(container.textContent).toContain('1 rows, 2 columns')
   })
 
   it('reads a project upload preview with the source Session encoded by its Version locator', async () => {
@@ -3696,7 +3696,7 @@ const createHost = (overrides: Partial<ComputeHost> = {}): ComputeHost => ({
   ...overrides
 })
 
-describe('ProjectFilesView — Remote section in source dropdown', () => {
+describe('ProjectFilesView, Remote section in source dropdown', () => {
   let container: HTMLDivElement
   let root: Root
 
