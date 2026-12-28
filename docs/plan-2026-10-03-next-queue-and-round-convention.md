@@ -1,3 +1,82 @@
+## 五百零七、本轮追加（执行器，2026-12-28 19:4x–）—— 同族下一格：管道段包一层（子 shell / 花括号组）与跨行续行，真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零六 §六① 自己写下的下一格（进程替换 `<(...)` 与跨行管道），同族顺手量了「管道段外面再包一层」
+  （`( … )` / `{ … ; }`）与「heredoc 自己的命令被包一层」。进轮 `HEAD` = `c2d83b6e1`（§五百零六 的 docs 笔），
+  `origin/main` 已到 **`de9db621d`**（PB-2/PB-3/PB-4 那串），merge-base 仍 `1ebc864a2`；隔离树 `/tmp/ps-exec-1225`
+  分支 `exec/1225-release-record` 工作树干净（66 笔未推）⇒ 本轮只接一笔 fix（`570ea4c6d`）+ 本笔 docs。
+- 先核 `git log --since="3 days ago"` 与 §五百零六：上一格落的是多段管道 / `env -S` / 重定向 / `nice`，本轮四条全是新的
+  （组包装、续行、组内深度、行首组取段），没重做。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一个字节没碰。只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-group-and-line-continuation.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 python 3.9.6 / node 22.22.3 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1234/real{,2,3}.log`）
+
+修前 **12 条**真机打印 `##` 而守卫裸 allow：`cat <<'EOF' | ( python3 )`、`| { python3; }`、`| (python3 -)`、
+`( tee out.txt | python3 )`、`| ( sh )`；`cat <<'EOF' | \` + 换行 + `python3`、`| \` + 换行 + `grep -v zzz | \` + 换行 + `python3`、
+`| \` + 换行 + `node`；`( python3 ) <<'EOF'`、`{ python3; } <<'EOF'`、`{ python3 -; } <<'EOF'`、`( python3 - ) <<'EOF'`；
+另 C1 `cat <<'EOF' | ( python3 - <<'INNER' )` 真机无输出、修后按 deny（保守）。
+
+定因四条：① 词表在 `(` / `{` 处断 ⇒ 段里没有命令词，`stdinTargets` 返回 null；② `\`+换行粘在第一个词上（转义）；
+③ `pipelineStagesAfter` 不看组的深度，组里的 `|` / `;` 照断（`{ python3; }` 被切掉 `}`）；④ `shellHeredocs` 的
+`segmentStart` 在 `)` / `}` 之后重置 ⇒ `( python3 ) <<'EOF'` 的「自己的段」只剩空白。
+
+**真机量了但不成立的形**（不算缺陷）：`cat <<'EOF' |` 后不带反斜杠直接换行是 bash 语法错（`unexpected end of file`，
+一个字都没执行）；进程替换（S2/S4/S5/S6 打印 `##`）与复合命令（K1/K2 `if true; then python3; fi` 打印 `##`）仍 allow ⇒
+**具名残留，下一格**。
+
+### 二 修法（`570ea4c6d`，只改 `path-guard-hook.ts` / `.test.ts`）
+
+- `joinLineContinuations(text)`（新）：引号外与双引号 / `$'…'` 内把 `\`+换行（含 `\r\n`）换成空白；单引号里原样留。
+- `wrappedGroup(text)`（新）：整段被一层 `( … )` / `{ … }` 包住才算包装（扫深度、跳引号，第 0 个字符那一层必须收在
+  最后一个字符），返回里面的文本；`stdinTargets` 先看它，再看原来的词表。
+- `stageReaderTargets(text, body, level)`（新）：先 `stdinTargets`，null 再看它自己的管道段（组里还是一条管道：
+  `( tee f | python3 )`）；`heredocTargets` 的管道段改走它。
+- `trailingGroup(text)`（新）+ `shellHeredocs` 新增 `lineStart`：`heredocTargets` 自己的段判不出读者时，取行首到标记
+  前那段里收在行尾的最后顶层组再判（`( python3 ) <<'EOF'`）。
+- `pipelineStagesAfter`：源文本过 `joinLineContinuations`；`(` `{` / `)` `}` 记深度，`|` `;` `&` 只在深度 0 断句。
+- 新用例 **14 deny + 14 allow**（该 test 块 69/45 → 83/59）。
+
+### 三 探针（`c2d83b6e1` vs `570ea4c6d`，39 条，`/tmp/ps-exec-1234/before2.log` vs `after2.log`；对照 14 条 `after3.log`）
+
+**12 allow→deny / 17 allow→allow / 10 deny→deny / 0 deny→allow**，14 条无害对照全部 allow。
+仍 allow 的 17 条 = 进程替换 S2/S4/S5/S6、复合命令 K1/K2、bash 语法错 6 条（L1/L2/L4/L5/L6/M1）、无害对照 5 条。
+
+**踩到的一次坑**：第一版补丁删掉了 `pipelineStagesAfter` 的 `const stages = []` ⇒ 守卫每次抛 `stages is not defined`，而
+生成脚本入口是 `try { main() } catch { record({ decision: 'error' }) }` ⇒ 异常照写 **allow**，探针看是一排 allow。
+判据只认决策日志里有没有 `decision":"error"`（修后 0 条）。坑二：本文件注释在模板字符串里，`\` 要写 `\\`（`no-useless-escape`）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`，`570ea4c6d`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **42 passed**（循环 69/45 → 83/59） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1590 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 5 次（行接续不接 / 不拆包装 / 组内照旧断句 / 不看行首那一组 / 段里管道不递归） | **5 killed**（每条 1 failed / 41 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（敏感词零命中、新增文件 lint 0 problems） |
+
+### 五 边界与具名未办
+
+- ① 进程替换 `<(...)` / `>(...)` 不读（S2 `python3 <(echo …)`、S4 `python3 <(cat <<'EOF' …)`、S5 `cat <<'EOF' > >(python3)`、
+  S6 `python3 < <(…)` 真机打印 `##`、守卫 allow）—— 下一格。
+- ② 复合命令 `if …; then …; fi` / `while …; do …; done` 不读（K1/K2 打印 `##`、allow）。
+- ③ 花括号组里 `;` 分隔的多条命令只判第一条：`cat <<'EOF' | { tee f; python3; }` 仍 allow（真机只有正文，python3 拿空输入）。
+- ④ 本分支 **68 笔未推**（`exec/1225-release-record`，fix 笔 `570ea4c6d`，本 docs 笔是第 69 笔；`origin/main` `de9db621d`，
+  merge-base `1ebc864a2`，cron 下 push 被拦）⇒ 用户 rebase 后按 40 位 SHA 复读 CI。
+- ⑤ 上一轮具名残留不变（赋值两次 / 右侧表达式 / 元组 / 名字绑名字 / 列表拼接 / 非字面量 shell 标志 / `**kwargs` /
+  f-string 插值 / here-string / 无终止符体 / heredoc `-` 分支 …）；待拍板四项不变。
+
+### 六 下一轮第一步
+
+- ① 下一格：进程替换 `<(...)` / `>(...)`（本机已量四形打印 `##` 而 allow）；先定「`python3 <(echo …)` 的程序文本
+  从哪里读」的判据再改，或改复合命令（K1/K2）。
+- ② 用户推了这串之后按 40 位 SHA 读 CI。
+
 ## 五百零六、本轮追加（执行器，2026-12-28 15:1x–17:4x）—— 同族下一格：多段管道接续 / `env -S` 分句 / 命令前重定向 / `nice` 前缀，真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
