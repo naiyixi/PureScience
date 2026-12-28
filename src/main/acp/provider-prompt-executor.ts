@@ -12,6 +12,7 @@ import { claudeCodeTurnAdapter } from './claude-turn-adapter'
 import { createCodexTurnAdapter } from './codex-turn-adapter'
 import { AcpOpenCodeTurnAdapter } from './opencode-turn-adapter'
 import { fetchOpenCodeUsageSnapshot } from './opencode-turn-usage'
+import { TurnSilenceAbortError } from './turn-silence-watchdog'
 import type {
   AcpProviderTurnAdapter,
   AcpProviderTurnProbe,
@@ -26,6 +27,16 @@ type ProviderPromptExecutionInput = Readonly<{
   cwd: string
   frameworkId: AgentFrameworkId
   isCurrent: () => boolean
+  /**
+   * Aborted when the turn must end from outside the provider. A bare abort (user cancel, supersede,
+   * teardown) keeps the wait below in flight — the cancellation path is pinned to waiting for the
+   * provider's stop response. The silence watchdog's `TurnSilenceAbortError` settles it: without that,
+   * a silent provider left `nextUpdate()` and `promptRequest` both pending forever (measured 2026-12-26:
+   * a prompt started 15:41:50Z, the watchdog said `prompt turn went silent; stopping it` at 15:53:37Z,
+   * and the turn did not finalize until the agent disconnected 34.9 h later — `ipc handler rejected
+   * acp:send-prompt durationMs 125675141`).
+   */
+  signal: AbortSignal
   beforeDispatch: () => Promise<'active' | 'cancelled'>
   captureStop: () => boolean
   onAccepted: () => void
@@ -130,12 +141,40 @@ class AcpProviderPromptExecutor {
       }
     }
 
+    // A provider that goes silent can leave `nextUpdate()` and `promptRequest` both pending forever, so
+    // the wait is raced with the turn's abort signal — but only the silence watchdog's named reason
+    // (`TurnSilenceAbortError`) settles it. A bare abort (user cancel, supersede, teardown) still means
+    // "keep waiting for the provider's stop response", which the cancellation path is pinned to.
+    const signal = input.signal
+    let detachAbort = (): void => undefined
+    const aborted = new Promise<never>((_, reject) => {
+      const settleIfSilentStop = (): boolean => {
+        if (signal.reason instanceof TurnSilenceAbortError) {
+          reject(signal.reason)
+          return true
+        }
+        return false
+      }
+      if (signal.aborted) {
+        settleIfSilentStop()
+        return
+      }
+      const onAbort = (): void => {
+        settleIfSilentStop()
+      }
+      signal.addEventListener('abort', onAbort, { once: true })
+      detachAbort = () => signal.removeEventListener('abort', onAbort)
+    })
+    // Nobody may be racing it any more when the abort fires after the turn already ended.
+    aborted.catch(() => undefined)
+
     try {
       const dispatch = await input.beforeDispatch()
       if (dispatch === 'cancelled' || !input.isCurrent()) {
         await cancelProbe()
         return Object.freeze({ kind: 'not-dispatched' })
       }
+      if (signal.aborted && signal.reason instanceof TurnSilenceAbortError) throw signal.reason
 
       let promptRequest: Promise<unknown>
       try {
@@ -151,7 +190,7 @@ class AcpProviderPromptExecutor {
       let accepted = false
 
       for (;;) {
-        const message = await Promise.race([input.session.nextUpdate(), promptFailure])
+        const message = await Promise.race([input.session.nextUpdate(), promptFailure, aborted])
         if (message.kind === 'provider-rejection') throw message.error
 
         if (!input.isCurrent()) {
@@ -192,6 +231,7 @@ class AcpProviderPromptExecutor {
         })
       }
     } finally {
+      detachAbort()
       await cancelProbe()
       releaseObservation()
     }

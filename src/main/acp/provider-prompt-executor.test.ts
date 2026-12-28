@@ -11,6 +11,7 @@ import {
   AcpProviderPromptExecutor,
   type ProviderPromptExecutionInput
 } from './provider-prompt-executor'
+import { TurnSilenceAbortError } from './turn-silence-watchdog'
 import type { AcpProviderTurnAdapter, AcpProviderTurnProbe } from './provider-turn-adapter'
 
 /**
@@ -125,6 +126,7 @@ const setup = (
       cwd: '/workspace',
       frameworkId: 'claude-code',
       isCurrent: () => true,
+      signal: new AbortController().signal,
       beforeDispatch: async () => 'active',
       captureStop,
       onAccepted: accepted,
@@ -172,6 +174,7 @@ describe('AcpProviderPromptExecutor', () => {
       cwd: '/workspace',
       frameworkId: 'opencode',
       isCurrent: () => true,
+      signal: new AbortController().signal,
       beforeDispatch: async () => 'active',
       captureStop: () => true,
       onAccepted: () => undefined,
@@ -366,5 +369,68 @@ describe('AcpProviderPromptExecutor', () => {
     await pending
     fixture.executor.observeProviderMessage(providerMessage)
     expect(fixture.probe.observe).toHaveBeenCalledOnce()
+  })
+
+  // 2026-12-26: a deepseek-harness prompt started at 15:41:50Z, the silence watchdog logged `prompt turn
+  // went silent; stopping it` at 15:53:37Z, and nothing else was logged for that session — the executor sat
+  // on `Promise.race([nextUpdate, promptRequest])` with neither settling, so the turn did not finalize until
+  // the ACP connection dropped 34.9 h later (`ipc handler rejected acp:send-prompt durationMs 125675141`).
+  // The watchdog's abort has to settle the wait.
+  it('settles the wait with the abort reason when the provider is silent', async () => {
+    const fixture = setup()
+    const controller = new AbortController()
+    ;(fixture.session.nextUpdate as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise<never>(() => undefined)
+    )
+    ;(fixture.session.prompt as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise<never>(() => undefined)
+    )
+    const reason = new TurnSilenceAbortError('The agent stopped responding; the turn was stopped.')
+    const pending = fixture.executor.execute({ ...fixture.input, signal: controller.signal })
+    await vi.waitFor(() => expect(fixture.session.prompt).toHaveBeenCalledOnce(), {
+      timeout: COORDINATION_WINDOW_MS
+    })
+
+    controller.abort(reason)
+
+    await expect(pending).rejects.toBe(reason)
+    expect(fixture.probe.cancel).toHaveBeenCalledOnce()
+    // The attempt is no longer owned by the probe, so late observations are not routed to it.
+    fixture.executor.observeProviderMessage({ sessionId: 'provider-1' })
+    expect(fixture.probe.observe).not.toHaveBeenCalled()
+  })
+
+  it('does not dispatch a provider prompt once the wait was aborted', async () => {
+    const fixture = setup()
+    const controller = new AbortController()
+    controller.abort(new TurnSilenceAbortError('stopped before dispatch'))
+
+    await expect(
+      fixture.executor.execute({ ...fixture.input, signal: controller.signal })
+    ).rejects.toThrow('stopped before dispatch')
+    expect(fixture.session.prompt).not.toHaveBeenCalled()
+    expect(fixture.probe.cancel).toHaveBeenCalledOnce()
+  })
+
+  // The cancellation path aborts the controller with no reason and must keep the turn in flight until the
+  // provider answers (`keeps a cancelling prompt in flight until the agent returns its stop response` in
+  // runtime.test.ts). Only the watchdog's named reason settles the wait.
+  it('keeps waiting when the interaction is aborted without the silence reason', async () => {
+    const response: PromptResponse = { stopReason: 'cancelled' }
+    const fixture = setup()
+    const controller = new AbortController()
+    const nextUpdate = deferred<NextUpdate>()
+    ;(fixture.session.nextUpdate as ReturnType<typeof vi.fn>).mockReturnValue(nextUpdate.promise)
+    const pending = fixture.executor.execute({ ...fixture.input, signal: controller.signal })
+    await vi.waitFor(() => expect(fixture.session.prompt).toHaveBeenCalledOnce(), {
+      timeout: COORDINATION_WINDOW_MS
+    })
+
+    controller.abort()
+    await Promise.resolve()
+    nextUpdate.resolve(stop(response))
+
+    await expect(pending).resolves.toMatchObject({ kind: 'stopped', response })
+    expect(fixture.probe.cancel).not.toHaveBeenCalled()
   })
 })

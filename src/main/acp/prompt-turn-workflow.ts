@@ -12,6 +12,7 @@ import {
   disarmTurnSilenceWatchdog,
   TURN_SILENCE_TIMEOUT_MS,
   TURN_SILENT_ABORT_MESSAGE,
+  TurnSilenceAbortError,
   type TurnSilenceWatchdogClock
 } from './turn-silence-watchdog'
 import { createLogger, errorLogFields } from '../logger'
@@ -353,6 +354,7 @@ class AcpPromptTurnWorkflow {
         cwd: promptSnapshot?.cwd ?? this.options.currentCwd(),
         frameworkId: promptSnapshot?.frameworkId ?? env.backend().framework.id,
         isCurrent: () => this.isCurrent(turn),
+        signal: interaction.signal,
         beforeDispatch: async () => {
           if ((await this.checkpoint(interaction)) === 'cancelled') return 'cancelled'
           if (request.historyPreamble) {
@@ -400,7 +402,10 @@ class AcpPromptTurnWorkflow {
         // The abort reason is what the finalizer surfaces as the turn's failure text, so it names the
         // measurement instead of leaving the reader with a bare "aborted". The owner aborts without marking
         // this a user cancellation — the turn failed, it was not cancelled.
-        interactions.abortActivePrompt(sessionId, new Error(TURN_SILENT_ABORT_MESSAGE))
+        interactions.abortActivePrompt(
+          sessionId,
+          new TurnSilenceAbortError(TURN_SILENT_ABORT_MESSAGE)
+        )
       },
       this.options.turnSilenceWatchdogClock ?? {}
     )

@@ -20,6 +20,18 @@ export const TURN_SILENT_ABORT_MESSAGE =
   'The runtime accepted this prompt and then produced no events for 10 minutes, so the turn was stopped. ' +
   'The backend is likely hung — switch backend or send the request again.'
 
+/**
+ * The reason the silence watchdog passes to `abortActivePrompt`. A bare `abortController.abort()` (user
+ * cancel, supersede, teardown) means "keep waiting for the provider's stop response" — the cancellation
+ * path is pinned to that. This one means the opposite: no stop response is coming, settle the wait.
+ */
+export class TurnSilenceAbortError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'TurnSilenceAbortError'
+  }
+}
+
 type TimerHandle = ReturnType<typeof setTimeout>
 
 export type TurnSilenceWatchdogClock = {
