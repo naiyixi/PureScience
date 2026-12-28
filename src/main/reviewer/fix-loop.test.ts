@@ -1009,6 +1009,7 @@ const runFixLoopCase = async (options: {
   state: FixLoopAgentState
   correctionPrompts: string[]
   repository: ReviewRepository
+  client: Awaited<ReturnType<typeof createProjectDbClient>>
 }> => {
   const process = new FakeAgentProcess()
   const shared = makeSharedSession(makeSession(options.sessionOverrides ?? {}))
@@ -1044,13 +1045,13 @@ const runFixLoopCase = async (options: {
     artifactStorageRoot: temporaryRoot!,
     ...(options.mainSessionId === undefined ? {} : { mainSessionId: options.mainSessionId })
   })
-  return { process, state, correctionPrompts, repository }
+  return { process, state, correctionPrompts, repository, client }
 }
 
 describe('fix loop: finding severity gating (PB-5)', () => {
   it('sends a substance fact warning into a correction round and demands fix or sourced rebuttal', async () => {
     const claim = '将 nanofluidics 误译为“微流控”'
-    const { correctionPrompts, repository } = await runFixLoopCase({
+    const { correctionPrompts, repository, client } = await runFixLoopCase({
       initialChecks: [
         {
           status: 'warn',
@@ -1074,10 +1075,11 @@ describe('fix loop: finding severity gating (PB-5)', () => {
       .flatMap((review) => review.checks)
       .filter((check) => check.claim === claim)
     expect(checks.some((check) => check.resolution === 'resolved')).toBe(true)
+    await client.$disconnect()
   })
 
   it('keeps a pure style warning out of the correction loop (no round consumed)', async () => {
-    const { correctionPrompts, state, repository } = await runFixLoopCase({
+    const { correctionPrompts, state, repository, client } = await runFixLoopCase({
       initialChecks: [
         {
           status: 'warn',
@@ -1101,6 +1103,7 @@ describe('fix loop: finding severity gating (PB-5)', () => {
       .flatMap((review) => review.checks)
       .filter((check) => check.claim.includes('Heading levels'))
     expect(checks.some((check) => check.resolution === 'unaddressed')).toBe(false)
+    await client.$disconnect()
   })
 
   it('names a substance finding explicitly when the loop caps without a fix or a rebuttal', async () => {
@@ -1111,7 +1114,7 @@ describe('fix loop: finding severity gating (PB-5)', () => {
       evidence: '译文仍写成 microfluidics',
       locator: { blockRef: { blockIndex: 1 }, contentHash: 'abc' }
     }
-    const { correctionPrompts, repository } = await runFixLoopCase({
+    const { correctionPrompts, repository, client } = await runFixLoopCase({
       initialChecks: [same],
       reReviewChecksByRound: [[same], [same], [same]],
       mainSessionId: 'main-session-1'
@@ -1128,10 +1131,11 @@ describe('fix loop: finding severity gating (PB-5)', () => {
     expect(unaddressed).toBeDefined()
     expect(unaddressed!.note).toContain('Substance finding (fact) not closed')
     expect(unaddressed!.note).toContain('sourced rebuttal')
+    await client.$disconnect()
   })
 
   it('puts unverified citations from the report into the reviewer prompt as deterministic pre-checks', async () => {
-    const { state } = await runFixLoopCase({
+    const { state, client } = await runFixLoopCase({
       initialChecks: [
         {
           status: 'warn',
@@ -1169,5 +1173,6 @@ describe('fix loop: finding severity gating (PB-5)', () => {
     expect(readerPrompt).toContain('DETERMINISTIC PRE-CHECKS')
     expect(readerPrompt).toContain('[unverified-citation]')
     expect(readerPrompt).toContain('PMID 98765432')
+    await client.$disconnect()
   })
 })
