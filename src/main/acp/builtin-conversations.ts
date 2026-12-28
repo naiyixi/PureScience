@@ -38,17 +38,28 @@ export const DEFAULT_BUILTIN_CONVERSATION_MESSAGES = 200
 /**
  * Cuts the conversation down to its last `limit` messages without leaving a hole.
  *
- * A history that starts on an assistant message carrying tool calls, or on a `tool` message, tells the
- * model about a call whose result (or whose request) is not there. Dropping forward to the first user
- * message keeps every kept message answerable.
+ * A history that starts on a `tool` message tells the model about a result whose call it cannot see, and
+ * the vendor refuses the whole request: `HTTP 400 — Messages with role 'tool' must be a response to a
+ * preceding message with 'tool_calls'` (measured 2026-12-28, session efe09996, where one prompt of 107
+ * tool rounds left 229 messages and the 200-message tail began on a tool result; the reviewer's correction
+ * turn then died before its first reply). So the cut walks forward to the next turn boundary: a `user`
+ * message, or the `assistant` message that opened a tool round (its results follow it, so that history is
+ * answerable — an assistant-first tail is accepted by the provider, as the compaction path already sends
+ * one). Walking only to the next `user` message was the bug: a single long prompt has no second user
+ * message at all, so the walk ran off the end and the fallback took the raw slice.
  */
 const trimToAnswerableTail = (messages: readonly AgentMessage[], limit: number): AgentMessage[] => {
   if (messages.length <= limit) return [...messages]
   let start = messages.length - limit
-  while (start < messages.length && messages[start]?.role !== 'user') start += 1
-  // No user message in the tail at all (a single very long turn): keep the tail as it is rather than
-  // returning an empty history — the run that produced it is the only context available.
-  return start >= messages.length ? messages.slice(messages.length - limit) : messages.slice(start)
+  while (
+    start < messages.length &&
+    messages[start]?.role !== 'user' &&
+    messages[start]?.role !== 'assistant'
+  ) {
+    start += 1
+  }
+  // Nothing answerable left (a tail of nothing but tool results): an empty history is shorter, not wrong.
+  return start >= messages.length ? [] : messages.slice(start)
 }
 
 export const createBuiltinConversations = (

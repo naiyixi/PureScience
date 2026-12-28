@@ -68,6 +68,51 @@ describe('built-in conversations', () => {
     }
   })
 
+  it('keeps the tail of one long prompt on a turn boundary, never on a tool result', () => {
+    // One user prompt that ran a long tool loop: no second `user` message exists, so the old walk to the
+    // next user message ran off the end and the raw slice started on a `tool` result — which the vendor
+    // rejects with 400 (session efe09996, 2026-12-28).
+    const conversations = createBuiltinConversations(4, 6)
+    const conversation = conversations.forSession('s1', '/work')
+    conversation.replace([
+      message('user', 'do the whole job'),
+      {
+        id: 'call-1',
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'call-1', name: 'read', arguments: {} }],
+        createdAt: 0
+      },
+      message('tool', 'first output', 'call-1'),
+      {
+        id: 'call-2',
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'call-2', name: 'read', arguments: {} }],
+        createdAt: 0
+      },
+      message('tool', 'second output', 'call-2'),
+      {
+        id: 'call-3',
+        role: 'assistant',
+        text: '',
+        toolCalls: [{ id: 'call-3', name: 'read', arguments: {} }],
+        createdAt: 0
+      },
+      message('tool', 'third output', 'call-3'),
+      message('assistant', 'all done')
+    ])
+
+    const kept = conversation.history()
+    // The naive slice at length-5 would start on `tool` 'second output': its call (call-2) would be gone.
+    expect(kept[0]?.role).toBe('assistant')
+    expect(kept[1]).toMatchObject({ role: 'tool', toolCallId: 'call-2' })
+    const callIds = new Set(kept.flatMap((entry) => (entry.toolCalls ?? []).map((call) => call.id)))
+    for (const entry of kept) {
+      if (entry.role === 'tool') expect(callIds.has(entry.toolCallId ?? '')).toBe(true)
+    }
+  })
+
   it('forgets the least recently used session, not the one that just asked', () => {
     const conversations = createBuiltinConversations(2, 10)
     conversations.forSession('a', '/work').replace([message('user', 'a')])

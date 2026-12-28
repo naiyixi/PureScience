@@ -18,7 +18,24 @@ import { JSDOM } from 'jsdom'
 import { AgentRuntimeError } from '../agent-runtime/errors'
 import type { FetchResult } from '../agent-runtime/tools'
 import { isEgressHostAllowed } from '../net/egress-runtime'
-import { netFetchStandard } from '../skills/net-fetch'
+import { netFetchManual } from '../skills/net-fetch'
+
+// Electron's `net.fetch` throws `Redirect was cancelled` on any 3xx when `redirect: 'manual'` is set
+// (electron/electron#43715), which is every redirecting URL — measured 2026-12-28 on 3.2.6: a DOI link
+// (`https://doi.org/…`) came back as `tool "fetch" failed: Error — Redirect was cancelled`. `netFetchManual`
+// drives `net.request` instead, so each hop is still inspected by the egress policy below.
+const headersToRecord = (headers: HeadersInit): Record<string, string> => {
+  if (headers instanceof Headers) return Object.fromEntries(headers.entries())
+  if (Array.isArray(headers)) return Object.fromEntries(headers)
+  return headers
+}
+
+const defaultFetch = ((url: string, init?: RequestInit) =>
+  netFetchManual(url, {
+    ...(init?.method === undefined ? {} : { method: init.method }),
+    ...(init?.signal === undefined || init.signal === null ? {} : { signal: init.signal }),
+    ...(init?.headers === undefined ? {} : { headers: headersToRecord(init.headers) })
+  })) as unknown as typeof fetch
 
 const DEFAULT_TIMEOUT_MS = 20_000
 const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000
@@ -122,7 +139,7 @@ const parsedUrl = (value: string): URL => {
 }
 
 export const createWebFetcher = (options: WebFetcherOptions = {}): WebFetcher => {
-  const fetchImpl = options.fetchImpl ?? netFetchStandard
+  const fetchImpl = options.fetchImpl ?? defaultFetch
   const hostAllowed = options.hostAllowed ?? isEgressHostAllowed
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES
