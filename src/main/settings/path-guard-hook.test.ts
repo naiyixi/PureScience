@@ -1787,6 +1787,67 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads the string a python program bound to a name, and the shell flag it bound', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (python 3.9.6): every line here printed the first line of
+    // /etc/passwd while the guard wrote a bare allow — the command was held in a name and the guard
+    // only judged a string written where the call stands. A name assigned once to a plain string
+    // (or to True) is read where a call is handed it.
+    for (const command of [
+      `python3 -c 'import os; cmd="head -1 /etc/passwd"; os.system(cmd)'`,
+      `python3 -c 'import subprocess; cmd="head -1 /etc/passwd"; subprocess.run(cmd, shell=True)'`,
+      `python3 -c 'import subprocess; cmd="head -1 /etc/passwd"; subprocess.run(["sh","-c",cmd])'`,
+      `python3 -c 'import subprocess; flag=True; subprocess.run("head -1 /etc/passwd", shell=flag)'`,
+      `python3 -c 'import os; cmd=("head -1 /etc/passwd"); os.system(cmd)'`,
+      `python3 -c 'import os; cmd="head -1 /etc/" "passwd"; os.system(cmd)'`,
+      `python3 -c 'from os import system; cmd="head -1 /etc/passwd"; system(cmd)'`,
+      `python3 -c 'import subprocess as sp; cmd="head -1 /etc/passwd"; sp.run(cmd, shell=True)'`,
+      `python3 -c 'import subprocess; shell = True; subprocess.run("head -1 /etc/passwd", shell=shell)'`,
+      `python3 -c 'import os\ncmd = "head -1 /etc/passwd"\nos.system(cmd)'`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a name assigned twice (the last assignment wins at run time), a command
+    // with no path in it, a flag bound to False (measured: raises FileNotFoundError and runs
+    // nothing), a name whose right-hand side is an expression, a tuple or an argv join, a name bound
+    // to another name, and a name handed to an operation (the named residuals).
+    for (const command of [
+      `python3 -c 'import os; cmd="head -1 /etc/passwd"; cmd="echo hi"; os.system(cmd)'`,
+      `python3 -c 'import os; c="echo hi"; os.system(c)'`,
+      `python3 -c 'import os; cmd = "ls"; os.system(cmd)'`,
+      `python3 -c 'import subprocess; flag=False; subprocess.run("head -1 /etc/passwd", shell=flag)'`,
+      `python3 -c 'import os; cmd = "head -1 /etc/passwd" if True else "echo hi"; os.system(cmd)'`,
+      `python3 -c 'import subprocess; flag = 1; subprocess.run("head -1 /etc/passwd", shell=flag)'`,
+      `python3 -c 'import subprocess; cmd="head -1 /etc/passwd"; subprocess.run(["sh","-c"] + [cmd])'`,
+      `python3 -c 'import os; cmd = "echo " + "hi"; os.system(cmd)'`,
+      `python3 -c 'import subprocess; args=("head -1 /etc/passwd",); subprocess.run(args, shell=True)'`,
+      `python3 -c 'import os; cmd="head -1 /etc/passwd"; cmd2=cmd; os.system(cmd2)'`,
+      `python3 -c 'import os; cmd="head -1 /etc/passwd"'`,
+      `python3 -c 'import os; name="x"; os.system("echo " + name)'`,
+      `python3 -c 'import os; cmd="head -1 /etc/passwd"; os.system(cmd.upper())'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('reads a bun program: same rules as node, including the glued flag', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

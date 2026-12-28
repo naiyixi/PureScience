@@ -188,9 +188,14 @@ import { join } from 'node:path'
 //    without `shell=True` runs nothing (measured: `subprocess.run("head -1 /etc/passwd")` raises
 //    FileNotFoundError), so it is left alone. Only `os` / `subprocess` / `asyncio` names are taken,
 //    bare only when the program imports them (`from os import system`, `import subprocess as sp`), so
-//    a `run(…)` of some other framework is not taken for the subprocess one. Named residuals: a
-//    command built at run time (a variable, an f-string with an interpolation, a `**kwargs` dict),
-//    and a `shell` flag that is not the literal `True`.
+//    a `run(…)` of some other framework is not taken for the subprocess one. A name the program
+//    binds once to a plain string (or to the literal `True`) is read where a call is handed it:
+//    measured, `python3 -c 'import os; cmd="head -1 /etc/passwd"; os.system(cmd)'` printed the file,
+//    as did `subprocess.run(cmd, shell=True)`, `subprocess.run(["sh","-c",cmd])` and
+//    `flag=True; subprocess.run("head -1 /etc/passwd", shell=flag)`. Named residuals: a command
+//    built at run time (a name assigned twice or from an expression, an f-string with an
+//    interpolation, a `**kwargs` dict, a name bound to another name), and a `shell` flag that is
+//    neither the literal `True` nor a name bound to it.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -1347,10 +1352,12 @@ const interpreterCommandCall = (text, i, language) => {
 // check_output with shell=True, getoutput, Popen and call each printed the first line of /etc/passwd
 // while the guard wrote a bare allow - the string was read as a location only, and a command line
 // with arguments in it does not spell one. python also joins literals written side by side ("head -1
-// /etc/" "passwd") before the call sees them; the join is read here. A command built at run time
-// (a variable, an f-string, a module alias that is not an import alias, a **kwargs dict, a shell
-// flag that is not the literal True) stays the named residual. A string without shell=True is not
-// a shell command: measured, subprocess.run("head -1 /etc/passwd") raises FileNotFoundError.
+// /etc/" "passwd") before the call sees them; the join is read here. A name the program binds once
+// to a plain string is read too (a command held in a variable, a shell flag held in one); a command
+// built at run time (a name assigned twice or from an expression, an f-string with an interpolation,
+// a module alias that is not an import alias, a **kwargs dict, a flag that is not a literal or a
+// bound True) stays the named residual. A string without shell=True is not a shell command:
+// measured, subprocess.run("head -1 /etc/passwd") raises FileNotFoundError.
 const PYTHON_COMMAND_CALLS = {
   asyncio: ['create_subprocess_shell'],
   os: ['popen', 'system'],
@@ -1363,6 +1370,68 @@ const pythonCommandModuleOf = (name) => {
   for (const module of PYTHON_COMMAND_MODULES) {
     if (PYTHON_COMMAND_CALLS[module].indexOf(name) >= 0) return module
   }
+  return null
+}
+// A name the program binds once to a plain string (or to the literal True / False): a call handed
+// that name is handed what it spells. Measured on a real machine (python 3.9.6) before this:
+// python3 -c 'import os; cmd="head -1 /etc/passwd"; os.system(cmd)' printed the first line of
+// /etc/passwd while the guard wrote a bare allow. A name assigned twice (the last assignment wins at
+// run time), one whose right-hand side is an expression (a join, a conditional, a call), or a name
+// bound to another name stays the named residual.
+const pythonStatementBindings = (text) => {
+  const bindings = {}
+  const seen = {}
+  const assignment = /(?:^|[\\n;])[ \\t]*([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=(?!=)/g
+  let match
+  while ((match = assignment.exec(text)) !== null) {
+    const name = match[1]
+    const at = match.index + match[0].length
+    const take = (entry) => {
+      if (seen[name]) {
+        delete bindings[name]
+        return
+      }
+      seen[name] = true
+      if (entry) bindings[name] = entry
+    }
+    const expression = pythonStringExpression(text, at)
+    if (expression) {
+      if (/^[ \\t]*(?:#.*)?(?:\\n|;|$)/.test(text.slice(expression.next))) {
+        take({ value: expression.value, at })
+      } else {
+        take(null)
+      }
+      continue
+    }
+    const flag = /^[ \\t]*(True|False)(?=[ \\t]*(?:[;#]|\\n|$))/.exec(text.slice(at))
+    take(flag ? { truth: flag[1], at } : null)
+  }
+  return bindings
+}
+// A bare name a call is handed is read as the string (or the flag) the program bound it to, when
+// that binding is written before the call.
+const pythonBoundName = (scope, spelling, at) => {
+  const t = String(spelling).trim()
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(t)) return null
+  const bound = scope && scope.bindings ? scope.bindings[t] : null
+  if (!bound || bound.at >= at) return null
+  return bound
+}
+// One string a call is handed: a string expression written there, or a name the program bound to
+// one.
+const pythonStringOrBound = (text, from, scope, at) => {
+  const expression = pythonStringExpression(text, from)
+  if (expression) return expression
+  let j = from
+  while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+  let k = j
+  while (k < text.length && isWordCharacter(text.charAt(k))) k += 1
+  if (k === j) return null
+  let t = k
+  while (t < text.length && isSpaceCharacter(text.charAt(t))) t += 1
+  if (t < text.length && ',)];#\\n'.indexOf(text.charAt(t)) < 0) return null
+  const bound = pythonBoundName(scope, text.slice(j, k), at)
+  if (bound && bound.value !== undefined) return { value: bound.value, next: k }
   return null
 }
 // The names the program makes available: "import subprocess as sp" makes sp mean subprocess, and
@@ -1400,7 +1469,8 @@ const pythonCommandScope = (program) => {
       bare[named[2] || named[1]] = module
     }
   }
-  return { aliases, bare }
+  const bindings = pythonStatementBindings(text)
+  return { aliases, bare, bindings }
 }
 // One python string literal, with an optional prefix (r/b/u/f), quoted or triple-quoted. An f-string
 // with an interpolation in it is built at run time and is not read; one without is just the text it
@@ -1523,16 +1593,16 @@ const pythonListItemValues = (text, from) => {
 }
 // A program-name list whose first item is a shell and which names -c next to a string: the string
 // behind -c is the command line the shell runs.
-const pythonShellArgvCommand = (text, items) => {
+const pythonShellArgvCommand = (text, items, scope, at) => {
   if (!items || items.length === 0) return null
-  const program = pythonStringExpression(text, items[0].start)
+  const program = pythonStringOrBound(text, items[0].start, scope, at)
   if (!program) return null
   const base = program.value.split(/[\\\\/]/).pop()
   if (SHELL_PROGRAM_NAMES.indexOf(base) < 0) return null
   for (let k = 0; k + 1 < items.length; k += 1) {
-    const flag = pythonStringExpression(text, items[k].start)
+    const flag = pythonStringOrBound(text, items[k].start, scope, at)
     if (!flag || flag.value !== '-c') continue
-    const command = pythonStringExpression(text, items[k + 1].start)
+    const command = pythonStringOrBound(text, items[k + 1].start, scope, at)
     if (command) return command.value
   }
   return null
@@ -1577,21 +1647,26 @@ const pythonCommandCall = (text, i, scope) => {
   }
   if (command === null) command = positional
   if (command === null || !command.text.trim()) return null
+  let shellFlag = shellValue
+  if (shellFlag !== null) {
+    const boundFlag = pythonBoundName(scope, shellFlag, i)
+    if (boundFlag && boundFlag.truth) shellFlag = boundFlag.truth
+  }
   const wantShell =
-    PYTHON_ALWAYS_SHELL_CALLS.indexOf(name) >= 0 || (shellValue !== null && shellValue === 'True')
+    PYTHON_ALWAYS_SHELL_CALLS.indexOf(name) >= 0 || (shellFlag !== null && shellFlag === 'True')
   const bodies = []
   const commandStart = command.start + (command.text.length - command.text.replace(/^[\\s]+/, '').length)
   if (command.text.trim().charAt(0) === '[') {
     const items = pythonListItemValues(text, commandStart)
     if (wantShell) {
-      const first = items && items.length > 0 ? pythonStringExpression(text, items[0].start) : null
+      const first = items && items.length > 0 ? pythonStringOrBound(text, items[0].start, scope, i) : null
       if (first) bodies.push(first.value)
     } else {
-      const wrapped = pythonShellArgvCommand(text, items)
+      const wrapped = pythonShellArgvCommand(text, items, scope, i)
       if (wrapped) bodies.push(wrapped)
     }
   } else if (wantShell) {
-    const expression = pythonStringExpression(text, commandStart)
+    const expression = pythonStringOrBound(text, commandStart, scope, i)
     if (expression) bodies.push(expression.value)
   }
   return bodies.length > 0 ? { bodies } : null
