@@ -1,3 +1,64 @@
+## 五百零三、本轮追加（执行器，2026-12-28 08:2x–08:4x）—— 同族下一格：python 把命令/标志攥在一个名字里时不读（cmd="…" 再用 os.system(cmd)），真机 python 3.9.6 打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零二 §五① 自己写下的下一格「python 变量绑的字符串」；先把 §五百零二 的 docs 补齐（`ccd1bbe98`），
+  再真机实测、改。进轮 `origin/main` = **`563c2c1b3`**，隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：
+  `ccd1bbe98`（§五百零二 docs）→ `e713e1ed4`（本单元 fix）→ 本笔 docs。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-python-bound-names.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 python 3.9.6 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1230-real.log`）
+
+修前九条 unique 探针 allow 且真机打印 `##`：`cmd="head -1 /etc/passwd"; os.system(cmd)`、
+`cmd="…"; subprocess.run(cmd, shell=True)`、`cmd="…"; subprocess.run(["sh","-c",cmd])`、
+`flag=True; subprocess.run("head -1 /etc/passwd", shell=flag)`、`cmd=("head -1 /etc/passwd"); os.system(cmd)`、
+`cmd="head -1 /etc/" "passwd"; os.system(cmd)`、`from os import system; system(cmd)`、
+`import subprocess as sp; sp.run(cmd, shell=True)`、`shell = True; … shell=shell`。
+
+定因：`pythonCommandCall` 只读**写在调用处**的字符串表达式；命令写进一个名字再用名字调时，参数是裸名 ⇒
+表达式读不到、又不是整份路径 ⇒ 裸 allow。`shell=flag` 只认字面量 `True`；argv 的 `-c` 后那项同理。
+
+### 二 修法（`e713e1ed4`）
+
+- 新增 `pythonStatementBindings`（在语句边界找 `NAME =`，右侧是纯字符串表达式且紧跟语句结束，或字面量 True/False；
+  同名第二次赋值即删绑定 —— 运行期最后一次赢；右侧是表达式/元组/另一个名字、或带逗号的关键字参数一律不记）、
+  `pythonBoundName`（单标识符且 `at <` 调用处）、`pythonStringOrBound`（先表达式，否则整词读名字，名字后须跟
+  `,` `)` `]` `#` `\n` `;` 或文末 ⇒ `cmd.upper()` 这类交给运算的不算）。
+- `pythonCommandScope` 返回 `{ aliases, bare, bindings }`；`pythonCommandCall` 的 `shell=flag`、命令字符串、
+  `pythonShellArgvCommand(text, items, scope, at)` 三项都改走绑定；两份 python 注释同步改写具名残留。
+- 新用例 `reads the string a python program bound to a name, and the shell flag it bound`：**10 deny + 13 allow**。
+
+### 三 探针（`ccd1bbe98` vs `e713e1ed4`，26 条，日志 `/tmp/ps-exec-1230-probe-{before,after}.log`）
+
+**9 allow→deny / 14 allow→allow / 3 deny→deny / 0 deny→allow**。第二组 8 条（`/tmp/ps-exec-1230-probe2b.log`）：
+`os.system( cmd )` 与带换行的 `-c` 程序 deny；`cmd = "ls"`、赋值在调用之后、`for cmd in [...]`（循环变量）、
+`cmd.upper()`、heredoc 两条 allow。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **41 passed**（原 40） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1589 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 5 次（不收集绑定 / 不读绑定标志 / argv `-c` 不读名字 / 去掉终止符检查 / 去掉同名第二次赋值清除） | 各 **1 failed**（还原后 41 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+### 五 新量到的一格（下一轮第一步）与其余
+
+- ① **shell heredoc 的 python 程序文本整体没读**：`python3 - <<'EOF'` 里 `os.system("head -1 /etc/passwd")` /
+  `cmd="…"; os.system(cmd)` / `subprocess.run("…", shell=True)` 三条真机打印 `##`（`/tmp/ps-exec-1230-real2.log` H1–H3），
+  探针 5 条全 allow（`/tmp/ps-exec-1230-probe3.log`）—— `interpreterPrograms` 只认 `-c`/`-e` 旗标，`<<` 后那一段不当程序文本。
+  ⇒ **下一轮先做这一格**。
+- ② 具名残留：赋值两次/右侧表达式/元组 `args=(…)`/名字绑名字/名字交给运算/列表拼接；非字面量 shell 标志（`flag=1`
+  真机打印 `##`）、`**kwargs`、带插值 f-string。
+- ③ 用户把 `/tmp/ps-exec-1225` 的这串（现 61 笔）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ④ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 五百零二、本轮追加（执行器，2026-12-28 06:1x–06:3x）—— 同族下一格：python 的命令位整体没读，os.system / os.popen / subprocess 带 shell=True 的字符串、argv 里 sh -c 的命令全是裸 allow（真机 python 3.9.6 打印 /etc/passwd 首行）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
