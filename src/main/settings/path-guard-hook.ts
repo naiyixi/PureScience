@@ -655,7 +655,7 @@ const commandWordIndex = (argv) => {
 // <<'EOF'、2>&1 python3 - <<'EOF'、cat <<'EOF' | 2>&1 python3、cat <<'EOF' | 3<&0 python3 都打印
 // /etc/passwd 首行，而守卫的 shell 词表在第一个标点处就断了（命令段那个数字词被当成命令名，管道段
 // 那个数字词被当成命令词）⇒ 裸 allow。这段文本专门用来找「吃标准输入的命令」，把非 heredoc 的
-// 重定向算子连同它的目标词删掉（<< 留给 shellHeredocs，<(…) 进程替换是有意留着的具名残留）；
+// 重定向算子连同它的目标词删掉（<< 留给 shellHeredocs，<(…) 进程替换由 processSubstitutionParts 单独看）；
 // 全命令那一股照旧逐词判路径，所以被删掉的目标文件名没有漏判。
 const withoutRedirections = (text) => {
   const source = String(text)
@@ -3151,9 +3151,9 @@ const stdinTargets = (segmentText, body, level) => {
 // shell 包装按 shell 命令读；有操作数 / -c 时返回空数组 ⇒ 正文只是数据）⇒ 到此为止。|| 与 && 、;
 // 是逻辑连接，右边那条命令的标准输入不是这个 heredoc（真机：cat <<'EOF' || true | python3 打印的是
 // cat 吐出来的正文，python3 什么也没拿到）。
-// 跨行的管道（| 后面换行）与进程替换仍是具名残留。
 // 一个段（或一段里面的又一条管道）里，谁把正文当程序读：先问这一整段（stdinTargets），
-// null 表示这一段不接正文（tee / grep / cat 只是把正文递给下一段），再看它自己的管道段。
+// null 表示这一段不接正文（tee / grep / cat 只是把正文递给下一段），再看它自己的管道段，
+// 最后看它是不是一段复合命令（if …; then …; fi 的块里也可能是读者，见 compoundTargets）。
 // 返回 null 与空数组的区别沿用 stdinTargets：null = 不是读者，空数组 = 是读者但正文是它的数据。
 const stageReaderTargets = (text, body, level) => {
   const own = stdinTargets(text, body, level)
@@ -3162,6 +3162,8 @@ const stageReaderTargets = (text, body, level) => {
     const nested = stageReaderTargets(stage, body, level)
     if (nested !== null) return nested
   }
+  const compound = compoundTargets(text, body, level)
+  if (compound !== null) return compound
   return null
 }
 const pipelineStagesAfter = (text) => {
@@ -3240,6 +3242,402 @@ const pipelineStagesAfter = (text) => {
   closeStage(source.length)
   return stages
 }
+// 复合命令（if / for / while / case 的一整块）把管道正文喂给块里那条解释器：真机（python 3.9.6 /
+// node 22.22.3 / macOS arm64）上 cat <<'EOF' | if true; then python3; fi、| if true; then python3 -; fi、
+// | for i in 1; do python3; done、| case x in x) python3;; esac 与 if true; then python3; fi <<'EOF'
+// 都打印 /etc/passwd 首行而守卫是裸 allow —— pipeline 的切法在第一个 ; 就收尾，块里剩下的字
+// 也没人当命令看。一段以复合关键字开头（前面可以带 | 与空白）时，按它自己的分隔符（; | &&
+// || & 换行，括号里的不算）切成小块，剥掉开头的关键字词，再看剩下那条命令是不是读者。
+const COMPOUND_HEAD = /^(?:if|then|elif|else|fi|for|while|until|do|done|case|esac|select)(?=[\\s;|&)]|$)/
+// case x in x) python3;; esac 里模式列表（x / x|y）到第一个 ) 才收尾：关键字 case 后面的
+// 那段不是命令，跳过它。
+const firstUnquoted = (text, target) => {
+  const source = String(text)
+  let quote = ''
+  for (let i = 0; i < source.length; i += 1) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 1
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      continue
+    }
+    if (code === 92) {
+      i += 1
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      continue
+    }
+    if (ch === target) return i
+  }
+  return -1
+}
+const compoundPieces = (text) => {
+  const source = joinLineContinuations(String(text))
+  const pieces = []
+  let i = 0
+  let quote = ''
+  let depth = 0
+  let start = 0
+  const closePiece = (end, next) => {
+    const piece = source.slice(start, end)
+    if (piece.trim()) pieces.push({ text: piece, start, end })
+    start = next === undefined ? end + 1 : next
+  }
+  while (i < source.length) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 2
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      i += 1
+      continue
+    }
+    if (code === 92) {
+      i += 2
+      continue
+    }
+    if (ch === '$' && source.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 2
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      i += 1
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      i += 1
+      continue
+    }
+    if (code === 40 || code === 123) {
+      depth += 1
+      i += 1
+      continue
+    }
+    if (code === 41 || code === 125) {
+      if (depth > 0) depth -= 1
+      i += 1
+      continue
+    }
+    if (depth > 0) {
+      i += 1
+      continue
+    }
+    if (code === 59 || code === 10) {
+      closePiece(i)
+      i += 1
+      continue
+    }
+    if (code === 38) {
+      if (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<') {
+        i += 1
+        continue
+      }
+      if (source.charAt(i + 1) === '&') {
+        closePiece(i, i + 2)
+        i += 2
+        continue
+      }
+      closePiece(i)
+      i += 1
+      continue
+    }
+    if (code === 124) {
+      if (source.charAt(i + 1) === '|') {
+        closePiece(i, i + 2)
+        i += 2
+        continue
+      }
+      closePiece(i)
+      i += 1
+      continue
+    }
+    i += 1
+  }
+  closePiece(source.length)
+  return pieces
+}
+const stripCompoundLead = (piece) => {
+  let text = String(piece).trim()
+  for (let guard = 0; guard < 64; guard += 1) {
+    const head = COMPOUND_HEAD.exec(text)
+    if (!head) break
+    const word = head[0]
+    text = text.slice(word.length).replace(/^[\\s;|&]+/, '')
+    if (word === 'case') {
+      const close = firstUnquoted(text, ')')
+      if (close < 0) return ''
+      text = text.slice(close + 1).trim()
+    }
+  }
+  return text.trim()
+}
+// 顶层竖线之后的位置：cat <<'EOF' | if true; then python3; fi 的复合命令从竖线后才开始。
+const pipeStarts = (text) => {
+  const source = String(text)
+  const out = [0]
+  let quote = ''
+  let depth = 0
+  for (let i = 0; i < source.length; i += 1) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 1
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      continue
+    }
+    if (code === 92) {
+      i += 1
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      continue
+    }
+    if (ch === '(' || ch === '{') depth += 1
+    else if (ch === ')' || ch === '}') depth = depth > 0 ? depth - 1 : 0
+    else if (ch === '|' && depth === 0) {
+      if (source.charAt(i + 1) === '|') i += 1
+      out.push(i + 1)
+    }
+  }
+  return out
+}
+const compoundTargets = (text, body, level) => {
+  const source = joinLineContinuations(String(text))
+  for (const at of pipeStarts(source)) {
+    let i = at
+    while (i < source.length && /[\\s|;&]/.test(source.charAt(i))) i += 1
+    const head = source.slice(i)
+    if (!COMPOUND_HEAD.test(head)) continue
+    for (const piece of compoundPieces(head)) {
+      const rest = stripCompoundLead(piece.text)
+      if (!rest) continue
+      const nested = stageReaderTargets(rest, body, level)
+      if (nested !== null) return nested
+    }
+  }
+  return null
+}
+// 进程替换：<(…) 把里面那条命令的输出接到一个文件（或标准输入），>(…) 把里面那条命令的标准输入
+// 接到一个文件。真机（python 3.9.6 / node 22.22.3 / macOS arm64）上 python3 <(echo '…')、
+// python3 < <(echo '…')、python3 <(cat <<'EOF' … EOF)、python3 < <(…)、node <(cat <<'EOF' …)、
+// python3 <(printf '…')、bash <(echo 'head -1 /etc/passwd') 与 python3 <(echo '…'; true) 都打印
+// /etc/passwd 首行而守卫是裸 allow —— 替换只被当成普通词，里面的程序文本没人读；写了正文的那
+// 一半（cat <<'EOF' > >(python3)）在 heredocTargets 里判。
+const processSubstitutionParts = (text) => {
+  const source = String(text)
+  const out = []
+  let quote = ''
+  let i = 0
+  while (i < source.length) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') {
+        i += 2
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      i += 1
+      continue
+    }
+    if (code === 92) {
+      i += 2
+      continue
+    }
+    if (ch === '$' && source.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 2
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      i += 1
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      i += 1
+      continue
+    }
+    if ((ch === '<' || ch === '>') && source.charAt(i + 1) === '(') {
+      // << 与 >> 不是进程替换。
+      if (source.charAt(i - 1) === ch) {
+        i += 1
+        continue
+      }
+      const scanned = scanSubstitution(source, i + 2, 41)
+      if (scanned.inner !== null) {
+        out.push({
+          direction: ch === '<' ? 'in' : 'out',
+          inner: scanned.inner,
+          start: i,
+          end: scanned.end
+        })
+      }
+      i = scanned.end
+      continue
+    }
+    i += 1
+  }
+  return out
+}
+// 第一条逻辑行的结束位置：第一个不是反斜杠续行的换行（heredoc 正文在那之后，别把程序文本里的
+// <( 当进程替换）。
+const logicalLineEnd = (text) => {
+  const source = String(text)
+  for (let i = 0; i < source.length; i += 1) {
+    if (source.charAt(i) === '\\n' && source.charAt(i - 1) !== '\\\\') return i
+  }
+  return source.length
+}
+// 这一段是不是「从标准输入读程序」的那条命令（解释器或 shell 包装，没有 -c 程序、没有脚本操作数）。
+// 与 stdinTargets 同一份判据，单独成函数是为了在拿不到进程替换的输出文本时也能分清「替换是程序」
+// 还是「替换只是参数」（diff <(…) <(…) 不该被拒）。
+const stdinProgramReader = (text) => {
+  const words = expandSplitStrings(shellWords(withoutRedirections(text)))
+  const argv = []
+  const wordAt = []
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
+    if (item.separator || item.unterminated) break
+    const word = decodedWord(item)
+    if (!word || !word.value) continue
+    argv.push(word.value)
+    wordAt.push(index)
+  }
+  const start = commandWordIndex(argv)
+  if (start >= argv.length) return null
+  const name = lastSegmentOf(argv[start])
+  const rest = argv.slice(start + 1)
+  if (rest.length > 0 && /^\\d+$/.test(rest[rest.length - 1])) rest.pop()
+  const operand = rest.some((value) => value.charAt(0) !== '-')
+  if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
+    if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return null
+    return { kind: 'shell', name, language: 'shell' }
+  }
+  if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
+  if (operand) return null
+  if (interpreterPrograms(name, words, wordAt[start] + 1).length > 0) return null
+  return { kind: 'interpreter', name, language: INTERPRETER_LANGUAGE_ALIASES[name] || name }
+}
+// 进程替换里那条命令写出去的字面量：echo '…'、printf '…'（格式里没有 % 才算字面量）与
+// cat <<'EOF' … EOF。别的写法（curl、cat 文件、管道……）读不出字面量，返回 null。
+const processSubstitutionLiteral = (inner) => {
+  const source = joinLineContinuations(String(inner))
+  const wordsOf = (text) => {
+    const words = expandSplitStrings(shellWords(withoutRedirections(text)))
+    const argv = []
+    for (const item of words) {
+      if (item.separator || item.unterminated) break
+      const word = decodedWord(item)
+      if (!word || !word.value) continue
+      argv.push(word.value)
+    }
+    return argv
+  }
+  const heredocs = shellHeredocs(source)
+  if (heredocs.length > 0) {
+    if (heredocs.length !== 1 || heredocs[0].lineEnd === undefined) return null
+    const heredoc = heredocs[0]
+    const argv = wordsOf(source.slice(heredoc.segmentStart, heredoc.at))
+    const start = commandWordIndex(argv)
+    if (start >= argv.length) return null
+    if (lastSegmentOf(argv[start]) !== 'cat') return null
+    if (argv.slice(start + 1).some((value) => value.charAt(0) !== '-')) return null
+    return heredoc.body
+  }
+  const argv = wordsOf(source)
+  const start = commandWordIndex(argv)
+  if (start >= argv.length) return null
+  const name = lastSegmentOf(argv[start])
+  const rest = argv.slice(start + 1)
+  if (name === 'echo') {
+    const values = rest.filter((value) => !/^-[neE]+$/.test(value))
+    if (values.length === 0) return null
+    return values.join(' ')
+  }
+  if (name === 'printf') {
+    if (rest.length !== 1 || rest[0].indexOf('%') >= 0) return null
+    return rest[0]
+  }
+  return null
+}
+const PROCESS_SUBSTITUTION_UNREAD =
+  'the program comes from the output of a process substitution this guard cannot read — write the program inline (python3 -c …, sh -c …) or keep it in a file inside the project roots'
+// 进程替换的 < 一半：命令是解释器 / shell 包装、替换正是它的程序来源时，把替换里能读出的字面量
+// 按该语言的程序文本判（与 -c / heredoc 体同一份判据）；读不出就保守拒答（正则替换的输出可能
+// 是任何程序）。命令不是读者（diff <(echo a) <(echo b)、cat <(echo hi)）时一个字不判。
+const processSubstitutionTargets = (command, level) => {
+  const source = String(command)
+  const limit = logicalLineEnd(source)
+  const parts = processSubstitutionParts(source).filter(
+    (part) => part.direction === 'in' && part.start < limit
+  )
+  if (parts.length === 0) return []
+  // 替换那一段用同样长的空白盖掉（下标不动），命令词才回到词表里：python3 <(echo x) 的命令词
+  // 是 python3，python3 < <(echo x) 的重定向也被 withoutRedirections 摘掉。
+  let masked = source.slice(0, limit)
+  for (const part of parts) {
+    const end = Math.min(part.end, limit)
+    masked = masked.slice(0, part.start) + ' '.repeat(end - part.start) + masked.slice(end)
+  }
+  const out = []
+  for (const piece of compoundPieces(masked)) {
+    const own = parts.filter((part) => part.start >= piece.start && part.start < piece.end)
+    // 替换还可能包在命令替换里（echo $(python3 <(echo '...'))）：命令替换的里面再判一遍。
+    if (level < MAX_WRAPPER_DEPTH) {
+      for (const inner of commandSubstitutions(source.slice(piece.start, piece.end))) {
+        for (const entry of processSubstitutionTargets(inner, level + 1)) out.push(entry)
+      }
+    }
+    if (own.length === 0) continue
+    const reader = stdinProgramReader(piece.text)
+    if (reader === null) continue
+    for (const part of own) {
+      const text = processSubstitutionLiteral(part.inner)
+      if (text === null) {
+        out.push({ target: '<(' + part.inner.trim() + ')', refusal: PROCESS_SUBSTITUTION_UNREAD })
+        continue
+      }
+      if (reader.kind === 'shell') {
+        if (level >= MAX_WRAPPER_DEPTH) continue
+        for (const entry of commandTargets(text, level + 1)) out.push(entry)
+        continue
+      }
+      const bodies = sourceCommandBodies(text, reader.language)
+      for (const entry of programTargets(text, reader.language, level, bodies)) out.push(entry)
+    }
+  }
+  return out
+}
 // heredoc 正文归谁吃：标记所在命令段（time python3 - <<EOF 的前缀词也跳开看），或者自己的命令不吃
 // 时，沿着管道一段段往下看（cat <<'EOF' | python3，以及 | tee f | python3 这种多段）。
 const heredocTargets = (command, heredoc, level) => {
@@ -3260,10 +3658,30 @@ const heredocTargets = (command, heredoc, level) => {
         return out
       }
     }
+    // 复合命令里的 heredoc（if true; then python3; fi <<'EOF'）：段边界在 ; 之后重置，段里只剩
+    // fi，于是从行首到标记前找那块复合命令。
+    const block = compoundTargets(command.slice(heredoc.lineStart, heredoc.at), heredoc.body, level)
+    if (block !== null) {
+      for (const entry of block) out.push(entry)
+      return out
+    }
   }
   if (heredoc.lineEnd === undefined) return out
-  for (const stage of pipelineStagesAfter(command.slice(heredoc.at, heredoc.lineEnd))) {
+  const rest = command.slice(heredoc.at, heredoc.lineEnd)
+  for (const stage of pipelineStagesAfter(rest)) {
     const piped = stageReaderTargets(stage, heredoc.body, level)
+    if (piped === null) continue
+    for (const entry of piped) out.push(entry)
+    break
+  }
+  // 管道后面接着一条复合命令（cat <<'EOF' | if true; then python3; fi）：pipeline 的切法在第一个
+  // ; 就收尾，把这一整段交给复合命令的切法。
+  const blockAfter = compoundTargets(rest, heredoc.body, level)
+  if (blockAfter !== null) for (const entry of blockAfter) out.push(entry)
+  // 正文写进进程替换（cat <<'EOF' > >(python3)）：>(…) 里那条命令的标准输入就是这份正文。
+  for (const part of processSubstitutionParts(rest)) {
+    if (part.direction !== 'out') continue
+    const piped = stageReaderTargets(part.inner, heredoc.body, level)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break
@@ -3368,6 +3786,8 @@ const commandTargets = (command, depth) => {
   for (const heredoc of shellHeredocs(command)) {
     for (const entry of heredocTargets(command, heredoc, level)) out.push(entry)
   }
+  // A program handed to an interpreter through a process substitution (python3 <(echo '...')).
+  for (const entry of processSubstitutionTargets(command, level)) out.push(entry)
   return out
 }
 
