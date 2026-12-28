@@ -1,3 +1,42 @@
+## 五百一十、本轮追加（执行器，2026-12-29 03:0x–04:xx）—— 同族下一格：shell 包装 `-c` 的 heredoc（`sh -c 'python3 -' <<'EOF' … EOF`）真机打印首行、守卫裸 allow
+
+### 〇 开工核对
+
+- 进轮 `HEAD` = `1f5891f2b`（§五百零九 docs 笔），树干净；`origin/main` 已到 **`cc89b2640`**（PB-9 那笔），
+  本分支 **73 笔未推**，merge-base 仍 `1ebc864a2`、非 fast-forward（cron 下 push 仍被拦）。
+- 取 §五百零九 §三③ 自己写下的候选（`$(cat <<'EOF' … EOF)` / `bash -c 'python3 - <<EOF'` / 跨行进程替换）先量真机
+  （`/tmp/ps-exec-1240/cases.py` 17 条、`cases2.py` 14 条）：两组里 **一条新形状** 整族裸 allow。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。
+  B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`stdinTargets` 的 shell 包装支原来 `if (operand || rest.some(… '-c' …)) return out`：`-c` 一看就判「正文是数据」，
+而 `operand` 又把 `-c` 后面那个**程序文本**算成操作数（它不是 `-` 开头）。可那条 `-c` 命令自己可以是读者：
+真机（macOS bash 3.2.57 / python 3.9.6 / node v22.22.3）上 `sh -c 'python3 -' <<'EOF' … EOF`、`bash -c 'python3'`、
+`sh -c 'node'`、`sh -c 'cat | python3'`、`sh -lc 'python3 -'` 全打印 `##`。改法：按 `commandTargets` 同一套扫
+`-c` 簇里的 `c`；程序词从 `operand` 判据里摘掉；有 `-c` 且程序词读得出 ⇒ `stageReaderTargets(programWord.value,
+body, level + 1)`（解释器按语言判、shell 再按命令判、管道逐段看）。新用例 **5 deny + 4 allow**。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1240/`）
+
+- cases 17 条：**1 allow→deny**（B5 `sh -c 'python3 -' <<'EOF'`）、16 deny→deny、0 deny→allow；
+  cases2 14 条：**8 allow→deny**（D1/D2/D3/D5/D6/D8/D13/D14）、5 deny→deny、1 allow→allow（D7 无害正文）；
+  cases3 7 条：6 allow→allow、1 deny→deny。决策日志 `decisions-d.jsonl` 14 条、`"error"` 0 条。
+- `vitest path-guard-hook.test.ts` **42 passed**；`vitest src/main/settings` 105 files/1590 passed（3 skipped）；
+  prettier/eslint 0/0；双 tsc **EXIT=0 / EXIT=0**；变异 2 次（去掉 -c 程序词的嵌套判读／把程序词放回 operand）
+  **2 killed**；`pre-push-checks.sh` **EXIT=0**。证据档 `docs/evidence/2026-12-29-path-guard-wrapper-minus-c-heredoc.md`。
+
+### 三 边界与下一轮第一步
+
+- ① **here-string `<<<` 整族没判**（本轮 cases3 顺手量到）：`python3 <<< 'import os; os.system("head -1 /etc/passwd")'`
+  与 `bash <<< 'head -1 /etc/passwd'` 真机打印 `##` 而 allow；`cat <<< '/etc/passwd'` 只是数据却被 path 判据 deny。
+  下一单元候选。
+- ② 本轮三组 17+7 条里的另外两形（命令替换里的 heredoc 体、`-c` 文本里再套 heredoc）修前已拒，真机与守卫一致。
+- ③ 本分支再增 2 笔（fix + docs），仍未推（`origin/main` `cc89b2640`，cron 下 push 被拦）⇒ 用户 rebase 后按
+  40 位 SHA 读 CI。
+- ④ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百零九、本轮追加（执行器，2026-12-29 00:5x–01:xx）—— 同族下一格：shell 内建 `.` / `source` 把进程替换的输出当脚本读（`. <(echo 'head -1 /etc/passwd')` 真机打印 `##`、守卫裸 allow）
 
 ### 〇 开工核对
