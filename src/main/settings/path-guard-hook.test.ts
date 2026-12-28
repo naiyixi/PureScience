@@ -2257,6 +2257,67 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads the word a here-string hands to a command (python3 <<< program, bash <<< commands)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57, python 3.9.6, node 22.22.3, perl, ruby):
+    // every line here printed the first /etc/passwd line while the guard wrote a bare allow — the
+    // three-less-than operator and its word were dropped as a plain redirection, so neither the
+    // reader test nor the path test ever looked at the word.
+    for (const command of [
+      `python3 <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `python3 - <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `bash <<< 'head -1 /etc/passwd'`,
+      `sh <<< 'head -1 /etc/passwd'`,
+      `sh -c 'python3 -' <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `cat <<< 'import os; os.system("head -1 /etc/passwd")' | python3`,
+      `( python3 ) <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `if true; then python3; fi <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `time python3 <<< 'import os; os.system("head -1 /etc/passwd")'`,
+      `python3 <<<"import os; os.system(\\"head -1 /etc/passwd\\")"`,
+      `python3 <<<'import os; os.system("head -1 /etc/passwd")'`,
+      `python3 <<< $'import os; os.system("head -1 /etc/passwd")'`,
+      `node <<< 'require("fs").readFileSync("/etc/passwd","utf8")'`,
+      `sh -c "python3 <<< 'import os; os.system(\\"head -1 /etc/passwd\\")'"`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a word with no location in it, a command that only prints the word, a
+    // here-string inside quotes or behind a comment, and a harmless heredoc next to a harmless word.
+    for (const command of [
+      `python3 <<< 'print(1)'`,
+      `python3 <<< 'print(1)' 2>/dev/null`,
+      `python3 <<< 'print(1)' | cat`,
+      `cat <<< 'hello'`,
+      `echo <<< 'hello'`,
+      `grep -c h <<< 'hello'`,
+      `jq . <<< '{"a":1}'`,
+      `python3 -c 'print("<<<")'`,
+      `echo "<<< 'x'"`,
+      `# python3 <<< 'import os; os.system("head -1 /etc/passwd")'\necho ok`,
+      `python3 <<< 'print(1)' ; echo "<<< b"`,
+      `python3 <<EOF\nprint(1)\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

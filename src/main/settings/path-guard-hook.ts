@@ -197,16 +197,20 @@ import { join } from 'node:path'
 //    interpolation, a `**kwargs` dict, a name bound to another name), and a `shell` flag that is
 //    neither the literal `True` nor a name bound to it.
 //  - A program an interpreter reads from standard input is read too: a shell heredoc (`python3 -
-//    <<'EOF'`, `node <<'EOF'`, `sh <<'EOF'`) and a program written in one stage and piped in
-//    (`cat <<'EOF' | python3`, across any number of pass-through stages, e.g. `| tee f | python3`)
-//    both count, a command prefix in front of the interpreter (`time`, `env`, `nohup`, `command`,
-//    `exec`, `nice`, with or without their valued flags) is looked through, an `env -S '…'` split
-//    string value is spread back into words, and a redirection ahead of the command (`2>/dev/null
-//    python3 - <<'EOF'`, `cat <<'EOF' | 2>&1 python3`) is skipped. Measured on a real machine
-//    (python 3.9.6 / node 22.22.3) before this, every one of those forms printed the first line of
-//    /etc/passwd while the guard wrote a bare allow. Named residuals: a heredoc handed to an
-//    interpreter that also carries a script operand (stdin data, not program text), a pipe broken
-//    across lines, process substitution, and a here-string.
+//    <<'EOF'`, `node <<'EOF'`, `sh <<'EOF'`), a here-string (the three-less-than operator and the
+//    word after it: `python3 <<< '…'`, `bash <<< 'head -1 /etc/passwd'`, measured on a real machine
+//    before this every such form printed the first line of /etc/passwd while the guard wrote a
+//    bare allow) and a program written in one stage and piped in (`cat <<'EOF' | python3`, across
+//    any number of pass-through stages, e.g. `| tee f | python3`) all count, a command prefix in
+//    front of the interpreter (`time`, `env`, `nohup`, `command`, `exec`, `nice`, with or without
+//    their valued flags) is looked through, an `env -S '…'` split string value is spread back into
+//    words, and a redirection ahead of the command (`2>/dev/null python3 - <<'EOF'`,
+//    `cat <<'EOF' | 2>&1 python3`) is skipped. Measured on a real machine (python 3.9.6 / node
+//    22.22.3) before this, every one of those forms printed the first line of /etc/passwd while the
+//    guard wrote a bare allow. Named residuals: a heredoc or a here-string handed to an interpreter
+//    that also carries a script operand (stdin data, not program text), a pipe broken across lines,
+//    process substitution, and a here-string word holding a variable or a command substitution
+//    (read as written).
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -3099,6 +3103,123 @@ const shellHeredocs = (command) => {
   if (pending.length > 0) readBodies(text.length)
   return found
 }
+// A here-string (the three-less-than operator and the word after it) hands that word to the
+// command as its standard input, the same way a heredoc body does. Measured on a real machine
+// (macOS bash 3.2.57, python 3.9.6, node 22.22.3, perl, ruby): python3 <<< 'import os;
+// os.system("head -1 /etc/passwd")', bash <<< 'head -1 /etc/passwd', sh <<< 'head -1 /etc/passwd',
+// python3 - <<< '...', sh -c 'python3 -' <<< '...', cat <<< '...' | python3, ( python3 ) <<< '...',
+// if true; then python3; fi <<< '...' and time python3 <<< '...' all printed the first line of
+// /etc/passwd while the guard wrote a bare allow: withoutRedirections drops the operator and its
+// word as a plain redirection, so neither the reader test nor the path test saw the word. A part
+// below has the heredoc shape (body, at, segmentStart, lineStart, lineEnd) so heredocTargets judges
+// it with the same doctrine; body is the word literal (quotes removed, a backslash escape resolved
+// for a bare word). A word holding a variable or a command substitution is read as written - the
+// same named residual as a heredoc body.
+const hereStringParts = (command) => {
+  const text = String(command)
+  const found = []
+  let i = 0
+  let quote = ''
+  let wordStart = true
+  let segmentStart = 0
+  let lineStart = 0
+  // The word is decoded the way a -c program word is (decodeShellWord): quotes come off and an
+  // ANSI-C quoted word decodes. Measured on a real machine, python3 <<< $'import os; os.system("head
+  // -1 /etc/passwd")' and bash <<< $'head -1 /etc/passwd' printed the first line too.
+  const readWord = (from) => {
+    let j = from
+    while (j < text.length && (text.charAt(j) === ' ' || text.charAt(j) === '\\t')) j += 1
+    if (j >= text.length) return null
+    const items = shellWords(text.slice(j))
+    const first = items[0]
+    if (!first || first.separator || !first.raw) return null
+    const decoded = decodeShellWord(first.raw)
+    const body = decoded.partial !== undefined ? decoded.partial : decoded.value
+    return { body, next: j + first.raw.length }
+  }
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (quote) {
+      if (ch === '\\\\' && quote !== 'single') {
+        i += 2
+        continue
+      }
+      if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      i += 1
+      continue
+    }
+    if (ch === '\\\\') {
+      i += 2
+      wordStart = false
+      continue
+    }
+    if (ch === '#' && wordStart) {
+      const nl = text.indexOf('\\n', i)
+      i = nl < 0 ? text.length : nl
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      i += 1
+      wordStart = false
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      i += 1
+      wordStart = false
+      continue
+    }
+    if (ch === '$' && text.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 2
+      wordStart = false
+      continue
+    }
+    if (ch === '\\n') {
+      segmentStart = i + 1
+      lineStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === ';' || ch === '|' || ch === '(' || ch === ')') {
+      segmentStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === '&') {
+      if (text.charAt(i - 1) !== '>' && text.charAt(i - 1) !== '<') segmentStart = i + 1
+      i += 1
+      wordStart = true
+      continue
+    }
+    if (ch === '<' && text.charAt(i + 1) === '<' && text.charAt(i + 2) === '<') {
+      const word = readWord(i + 3)
+      if (word) {
+        const nl = text.indexOf('\\n', word.next)
+        found.push({
+          body: word.body,
+          at: i,
+          segmentStart,
+          lineStart,
+          lineEnd: nl < 0 ? text.length : nl
+        })
+        i = word.next
+        wordStart = false
+        continue
+      }
+      i += 3
+      wordStart = false
+      continue
+    }
+    wordStart = ch === ' ' || ch === '\\t' || ch === '\\r' || ch === '>' || ch === '<'
+    i += 1
+  }
+  return found
+}
 // 一段命令文本里，「把标准输入当程序读」的那条命令会怎么用这段正文：解释器（没有 -c / -e 程序、
 // 没有非旗标操作数）把正文按该语言的程序文本判，shell 包装（没有 -c、没有操作数）把正文按 shell 命令
 // 递归；命令前挂的前缀词（time / env / nohup / command / exec，见 commandWordIndex）跳开看。返回
@@ -3819,6 +3940,11 @@ const commandTargets = (command, depth) => {
   // interpreterPrograms looks for a flag and never sees it.
   for (const heredoc of shellHeredocs(command)) {
     for (const entry of heredocTargets(command, heredoc, level)) out.push(entry)
+  }
+  // The same text handed over by a here-string (python3 <<< '...', bash <<< '...'): the word after
+  // the operator is the standard input of the command in its segment, like a heredoc body.
+  for (const hereString of hereStringParts(command)) {
+    for (const entry of heredocTargets(command, hereString, level)) out.push(entry)
   }
   // A program handed to an interpreter through a process substitution (python3 <(echo '...')).
   for (const entry of processSubstitutionTargets(command, level)) out.push(entry)
