@@ -1,3 +1,69 @@
+## 五百零四、本轮追加（执行器，2026-12-28 10:4x–11:0x）—— 同族下一格：shell heredoc 喂给解释器的程序文本整体没读（python3 - <<'EOF'），真机 python 3.9.6 / node 22.22.3 打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零三 §五① 自己写下的下一格「shell heredoc 的 python 程序文本」；先真机实测、再改。进轮
+  `origin/main` = **`563c2c1b3`**，隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：`b5bf8ced3` →
+  `614eb84d6`（本单元 fix）→ 本笔 docs。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-heredoc-interpreter-programs.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 python 3.9.6 / node 22.22.3 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1231-real.log`）
+
+修前 15 条 unique 探针 allow 且真机打印 `##`：`python3 - <<'EOF'` 里的 `os.system("…")`、`cmd="…"; os.system(cmd)`、
+`subprocess.run("…", shell=True)`、`os.popen("…")`、`subprocess.run(["sh","-c","…"])`；`python3 <<'EOF'`（不带 `-`）、
+`python3 -u - <<'EOF'`、`python3 - <<"EOF"`、`python3 - <<EOF`（无引号）、`python3 - <<-'EOF'`（制表符缩进）、
+`python3 2>/dev/null <<'EOF'`、`FOO=1 python3 - <<'EOF'`、`d=$(python3 - <<'EOF' … EOF`；`node <<'EOF'` 的
+`execSync`；`sh <<'OUTER'` 里再嵌一层 `python3 - <<'INNER'`。
+
+定因：`interpreterPrograms` 只在 `-c` / `-e` / `--eval` 旗标后找程序文本；程序从标准输入进来时命令行上没有旗标 ⇒
+返回空数组 ⇒ heredoc 体一个字都没读。`sh <<'EOF'` 修前能 deny 是因为体被当 shell 词扫路径（偶然）：`os.system("…")`
+这种带引号整词不是整份路径 ⇒ 裸 allow。
+
+### 二 修法（`614eb84d6`，只改 `path-guard-hook.ts` / `.test.ts`）
+
+- 新增 `shellHeredocs(command)`：状态机（单/双引号、`$'…'`、反斜杠、`#` 注释、`$(…)`）；`<<` 标记 `TAG` /
+  `-TAG` / `'TAG'` / `"TAG"` / `\TAG`，`<<<` here-string 不算；在逻辑行换行处按序读体到终止行；同时记每条命令
+  的起点（`;` `|` `&` `(` `)` 与换行重置，`>&`/`<&` 不算断句）。
+- 新增 `heredocTargets(command, heredoc, level)`：取标记所在命令段的词（跳前导 `VAR=`、去掉末尾纯数字 fd）；解释器
+  且无 `-c`/`-e` 程序、无非旗标操作数 ⇒ 体按该语言的程序文本走 `programTargets`；shell 包装且无操作数 ⇒ 体按
+  shell 命令 `commandTargets(body, level + 1)` 递归。
+- 抽出 `programTargets(program, language, level, bodies)`：「字面量判路径 + 命令体递归」从解释器分支搬出来，旗标
+  程序与 stdin 程序同一份判据（不新造第二套）。模块头注释写明真机读数与具名残留。新用例 **18 deny + 16 allow**。
+
+### 三 探针（`b5bf8ced3` vs `614eb84d6`，58 条，日志 `/tmp/ps-exec-1231-{before,after}*.log`）
+
+**25 allow→deny / 17 allow→allow / 16 deny→deny / 0 deny→allow**（三组：26 条 10/6/10、30 条 14/10/6、2 条 1/1/0）。
+第二组还覆盖 `<<"EOF"`、`<<-'EOF'`、`2>/dev/null`、`FOO=1`、`&& echo done`、`$( … )`、`> out.txt`、`node - <<EOF`、
+两条连写 heredoc、后接 `echo tail` 等拼法；`bash -c 'echo hi' <<'OUTER'` 仍 allow（操作数在，体是 stdin 数据）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **42 passed**（原 41） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1590 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 7 次（不读 heredoc / 引号标记不读 / 去操作数检查 / 去 shell heredoc 分支 / 不丢 fd 数字 / 不认 `-` / 去 `-c` 旗标检查） | 6 次各 **1 failed**；「不认 `-`」**活下来**（去掉后体吃到命令末尾仍含程序，详见证据档 §五 坑 3） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+坑：`no-useless-escape` 查注释里的 `\TAG`（注释改为「a tag whose first character is backslash-escaped」，不写反斜杠
+标记）；变异脚本里 Python 字符串的 `\\d` 与文件 `\\d` 差一层，要先对齐才落地。
+
+### 五 边界与具名未办
+
+- ① 包装词没看穿：`time python3 - <<'EOF'`、`env python3 - <<'EOF'` 真机打印 `##`，守卫仍 allow（同族老口径
+  `time python3 -c '…'` 一样）；管道喂程序 `cat <<'EOF' | python3` 同样真机打印 `##`、守卫 allow。
+- ② `python3 script.py <<'EOF'` 的体是 stdin 数据（真机打印 `stdin: /etc/passwd`）⇒ 按判据不读；`python3 -m json.tool <<EOF`
+  这类 `-m` 带模块名不读；`<<<` here-string 不读；无终止符的 heredoc 体读到命令末尾（更严）。
+- ③ 上一轮具名残留不变：赋值两次 / 右侧表达式 / 元组 `args=(…)` / 名字绑名字 / 名字交给运算 / 列表拼接、非字面量
+  shell 标志（`flag=1` 真机打印 `##`）、`**kwargs`、f-string 插值。
+- ④ 用户把 `/tmp/ps-exec-1225`（现 63 笔）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ⑤ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 五百零三、本轮追加（执行器，2026-12-28 08:2x–08:4x）—— 同族下一格：python 把命令/标志攥在一个名字里时不读（cmd="…" 再用 os.system(cmd)），真机 python 3.9.6 打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
