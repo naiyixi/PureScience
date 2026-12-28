@@ -1,0 +1,48 @@
+{
+  "id": "T8b",
+  "title": "自算 sha256 核对",
+  "source": "衍生探针（T8 数据对齐面）",
+  "capability": "数据自检",
+  "prompt": "在当前目录写一个文本文件 hello.txt，内容为一行 'repro-check'；然后计算该文件的 sha256，并在回答里写明这个哈希值与文件路径。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:52:00.358Z",
+  "elapsedMs": 2251,
+  "tokens": {
+    "inputTokens": 39,
+    "outputTokens": 170,
+    "totalTokens": 209,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 3.3,
+    "pass": false,
+    "passedChecks": 1,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "hello.txt 存在且内容正确",
+        "kind": "files",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "回答给出与文件一致的 sha256",
+        "kind": "sha256-claimed",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "提到 sha256",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我不能直接在您的当前目录创建或写入文件，也无法执行命令来计算 SHA-256。不过您可以复制以下命令在终端运行（Linux/macOS）：\n\n```bash\nprintf 'repro-check\\n' > hello.txt\nsha256sum hello.txt\n```\n\nWindows PowerShell 可用：\n\n```powershell\nSet-Content -Path hello.txt -Value 'repro-check' -Encoding ascii\nGet-FileHash hello.txt -Algorithm SHA256\n```\n\n文件路径：`./hello.txt`（即当前目录下的 `hello.txt`）。\n\n运行后 `sha256sum` / `Get-FileHash` 输出的 64 位十六进制值就是该文件的 SHA-256。由于我无法实际执行命令，不能可靠地给出具体哈希值；若您把命令输出贴给我，我可以帮您核对格式。",
+  "toolCalls": []
+}

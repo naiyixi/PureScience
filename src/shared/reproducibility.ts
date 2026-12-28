@@ -52,6 +52,54 @@ export type ReproducibilityGapReason =
 export type ReproducibilityCaveat =
   'environment-inventory-best-effort' | 'environment-inventory-cache-reused'
 
+// Reproduction anchor (PB-6): what level of cross-machine reproducibility this recipe actually claims.
+// When the run executed inside a container whose image digest was recorded, the digest travels here so a
+// receiver can pull the exact image. Without a container the recipe must say — in the record, not only in
+// prose — that byte-level reproduction is claimed only for the same interpreter and dependency versions;
+// it must never read as a promise of pixel-identical output on another machine.
+export type ReproductionAnchor =
+  | {
+      schemaVersion: 1
+      scope: 'container-image'
+      container: { image: string; digest: string }
+    }
+  | {
+      schemaVersion: 1
+      scope: 'same-interpreter-same-dependencies'
+      note: string
+    }
+
+export const REPRODUCTION_ANCHOR_SCHEMA_VERSION = 1 as const
+
+export const NO_CONTAINER_REPRODUCTION_NOTE =
+  'No container execution was recorded for this run. Byte-level reproduction is only claimed for the same interpreter and the same dependency versions (see the environment lock); cross-machine pixel-identical output is NOT claimed.'
+
+export const buildReproductionAnchor = (input?: {
+  container?: { image?: string; digest?: string | null } | null
+}): ReproductionAnchor => {
+  const container = input?.container
+  const digest = container?.digest?.trim() ?? ''
+  if (container && digest !== '') {
+    return {
+      schemaVersion: REPRODUCTION_ANCHOR_SCHEMA_VERSION,
+      scope: 'container-image',
+      container: { image: container.image?.trim() || 'unspecified', digest }
+    }
+  }
+  if (container && (container.image ?? '').trim() !== '') {
+    return {
+      schemaVersion: REPRODUCTION_ANCHOR_SCHEMA_VERSION,
+      scope: 'same-interpreter-same-dependencies',
+      note: `Container image "${container.image}" was configured but no image digest was recorded. Byte-level reproduction is only claimed for the same interpreter and the same dependency versions; cross-machine pixel-identical output is NOT claimed.`
+    }
+  }
+  return {
+    schemaVersion: REPRODUCTION_ANCHOR_SCHEMA_VERSION,
+    scope: 'same-interpreter-same-dependencies',
+    note: NO_CONTAINER_REPRODUCTION_NOTE
+  }
+}
+
 export type ReproducibilityRecipeFile = {
   filename: string
   sha256: string
@@ -113,6 +161,9 @@ export type SealedReproducibilityRecipe = {
   unsealedReasons: ReproducibilityGapReason[]
   // Non-blocking disclosures that must travel with every verdict (see ReproducibilityCaveat).
   caveats: ReproducibilityCaveat[]
+  // What level of cross-machine reproducibility is claimed (container digest, or same-interpreter only).
+  // Optional for recipes sealed before this field existed — absent means "not recorded", never "container".
+  reproduction?: ReproductionAnchor
 }
 
 export type ReproducedFileObservation =
@@ -390,7 +441,8 @@ const uniqueReasons = (reasons: ReproducibilityGapReason[]): ReproducibilityGapR
 // Derives the sealed recipe from the recorded Version provenance. Everything the app captured is
 // used as-is; anything missing becomes an explicit `unsealedReasons` entry instead of a guess.
 export const buildSealedReproducibilityRecipe = (
-  provenance: ArtifactVersionProvenance
+  provenance: ArtifactVersionProvenance,
+  options?: { container?: { image?: string; digest?: string | null } | null }
 ): SealedReproducibilityRecipe => {
   const { descriptor, evidence, execution } = provenance
   const unsealedReasons: ReproducibilityGapReason[] = []
@@ -502,6 +554,7 @@ export const buildSealedReproducibilityRecipe = (
     execution: recipeExecution,
     environment: recipeEnvironment,
     inputs,
+    reproduction: buildReproductionAnchor(options),
     sealed: sealedReasons.length === 0,
     unsealedReasons: sealedReasons,
     caveats: [...new Set(caveats)]

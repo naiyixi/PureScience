@@ -1,0 +1,11 @@
+{
+  "outDir": "/Users/totota/ps-p13/out/bench/knowledge",
+  "sources": 36,
+  "manifestArticles": 33,
+  "scannedStandIns": [
+    "scan_standin_01.txt",
+    "scan_standin_02.txt",
+    "scan_standin_03.txt"
+  ],
+  "probeJ23119": 0
+}

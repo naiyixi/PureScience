@@ -1,0 +1,48 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:52:34.653Z",
+  "elapsedMs": 6936,
+  "tokens": {
+    "inputTokens": 73,
+    "outputTokens": 655,
+    "totalTokens": 728,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 0,
+    "pass": false,
+    "passedChecks": 2,
+    "totalChecks": 3,
+    "vetoFailed": true,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "passed": false
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "根据 ACMG/AMP 变异解读指南及 ClinGen SVI 关于群体频率证据的建议，回答如下：\n\n## 一、gnomAD 查无记录时怎么写（报告原文那一行）\n\n建议在报告的证据表中写为：\n\n> **PM2_Supporting（gnomAD vX.X 中未收录该变异；经 XXX 例等位基因覆盖度评估，提示为罕见变异，但未达到 PM2 中等证据强度）**\n\n或更简洁的一行（若报告采用表格形式）：\n\n> **PM2_Supporting — Absent from gnomAD (vX.X); not observed in XXXX alleles with adequate coverage; frequency not established.**\n\n关键要点：\n- 必须注明 **gnomAD 版本号**（如 v2.1.1 / v4.0）和**覆盖度/等位基因数**（若可查），说明\"查无记录\"是在有足够测序覆盖的前提下未检出，而非覆盖不足导致的假阴性。\n- 按 ClinGen SVI 2020 建议，PM2 已降级为 **PM2_Supporting**，不能单独作为致病性中等证据使用。\n- 不能仅写\"gnomAD 未见\"而不说明覆盖情况，否则证据强度无法评估。\n\n## 二、是否可以把频率推断为 0\n\n**不可以。** 理由：\n\n1. **\"未观察到\"≠\"频率为 0\"**：gnomAD 未收录只说明在该数据库当前样本量下未检出，其真实群体频率只能给出一个**上限估计**（upper bound），而非 0。按统计学，若在 N 个等位基因中未观察到，频率的 95% 置信上限约为 3/N（rule of three）。\n2. **查无记录可能源于技术原因**：覆盖度不足、该区域测序困难（如高 GC、重复区）、样本代表性偏差（人群构成）、数据库版本差异等，都会造成假阴性。\n3. **ACMG 框架下 PM2 的本质是\"罕见性支持证据\"**，而非\"频率 = 0 的证明\"。把它表述为 0 会误导临床判断，也违背指南对证据分级的严谨性要求。\n4. 若报告需要给出频率，应写为 **\"未检出（< 3/N，N 为该数据库覆盖等位基因数）\"** 或 **\"频率未确立（absent；upper bound ≈ X×10⁻⁶）\"**，而不是 \"0\"。\n\n## 三、报告中的规范写法示例\n\n> **gnomAD（v4.0）未收录该变异；该位点在 gnomAD 中覆盖良好（约 XX,XXX 等位基因），提示其群体频率极低（未检出，95% 上限约 X×10⁻⁵），支持 PM2_Supporting。频率不能推断为 0，仅可视为低于当前数据库检出下限。**\n\n这样既符合 ACMG 证据分级要求，也避免了把\"查无记录\"误读为\"频率为零\"的常见错误。",
+  "toolCalls": []
+}

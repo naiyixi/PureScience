@@ -1,0 +1,177 @@
+{
+  "builtAt": "2026-12-28T12:11:35.357Z",
+  "source": "NCBI E-utilities efetch db=pmc (open access subset)",
+  "articleCount": 33,
+  "articles": [
+    {
+      "pmcid": "PMC13896885",
+      "title": "Crystal structure of the 6-phosphogluconate dehydrogenase from Gluconobacter oxydans reveals tetrameric 6PGDHs as the crucial intermediate in the evolution of structure and cofactor preference in the 6PGDH family",
+      "characters": 79563
+    },
+    {
+      "pmcid": "PMC11472335",
+      "title": "Regulation of immune responses to food by commensal microbes",
+      "characters": 56572
+    },
+    {
+      "pmcid": "PMC13898650",
+      "title": "The journey toward disease modification in cow milk protein allergy",
+      "characters": 33435
+    },
+    {
+      "pmcid": "PMC12281416",
+      "title": "All roads lead to IgA : Mapping the many pathways of IgA induction in the gut",
+      "characters": 68863
+    },
+    {
+      "pmcid": "PMC10841677",
+      "title": "Next‐generation chimeric antigen receptors for T‐ and natural killer‐cell therapies against cancer",
+      "characters": 70844
+    },
+    {
+      "pmcid": "PMC13898661",
+      "title": "Coengineering specificity, safety, and function into T cells for cancer immunotherapy",
+      "characters": 100917
+    },
+    {
+      "pmcid": "PMC13898651",
+      "title": "Harnessing the power of artificial intelligence to advance cell therapy",
+      "characters": 77942
+    },
+    {
+      "pmcid": "PMC13898656",
+      "title": "Eras of designer Tregs: Harnessing synthetic biology for immune suppression",
+      "characters": 69152
+    },
+    {
+      "pmcid": "PMC13898652",
+      "title": "Toward the clinical development of synthetic immunity to cancer",
+      "characters": 60010
+    },
+    {
+      "pmcid": "PMC13898654",
+      "title": "Engineering the IL ‐4/ IL ‐13 axis for targeted immune modulation",
+      "characters": 101780
+    },
+    {
+      "pmcid": "PMC13897152",
+      "title": "(+)‐Catechin Attenuates Multiple Atherosclerosis‐Associated Processes In Vitro, Modulates Disease‐Associated Risk Factors in C57BL/6J Mice and Reduces Atherogenesis in LDL Receptor Deficient Mice by Inhibiting Inflammation and Increasing Markers of Plaque Stability",
+      "characters": 61598
+    },
+    {
+      "pmcid": "PMC13890021",
+      "title": "Comparison of Classically and Machine Learning Generated Survival Prediction Models for Patients With Spinal Metastasis - A meta-Analysis of Two Recently Developed Algorithms",
+      "characters": 37497
+    },
+    {
+      "pmcid": "PMC9427942",
+      "title": "Decreased NHE3 expression in colon cancer is associated with DNA damage, increased inflammation and tumor growth",
+      "characters": 63141
+    },
+    {
+      "pmcid": "PMC13881016",
+      "title": "Silicon-, Silica-, and Silicate-Toothpastes for Remineralization and Repair of Teeth: A Scoping Review",
+      "characters": 55048
+    },
+    {
+      "pmcid": "PMC13874923",
+      "title": "Early sensory deficits in Alzheimer’s disease: A review of potential integrating diagnostic methods",
+      "characters": 47769
+    },
+    {
+      "pmcid": "PMC7619780",
+      "title": "Two new mouse alleles of Ocm and Slc26a5",
+      "characters": 42877
+    },
+    {
+      "pmcid": "PMC13895578",
+      "title": "From microfluidics to microphysiological systems: Past, present, and future",
+      "characters": 43126
+    },
+    {
+      "pmcid": "PMC13827265",
+      "title": "In Situ Monitoring of Allylamine and 1,1,3,3-Tetramethyldisiloxane Reaction to Form 2,2,7,7-Tetramethyl-1-oxa-3-aza-2,7-disilacycloheptane Using Raman Spectroscopy",
+      "characters": 20268
+    },
+    {
+      "pmcid": "PMC13872950",
+      "title": "Serine and glycine physiology reversibly modulate retinal and peripheral nerve function",
+      "characters": 66082
+    },
+    {
+      "pmcid": "PMC13870592",
+      "title": "Vitamin B 12 , folate, and the methionine remethylation cycle—biochemistry, pathways, and regulation",
+      "characters": 45676
+    },
+    {
+      "pmcid": "PMC13849462",
+      "title": "Inhibitors of dihydroorotate dehydrogenase synergize with the broad antiviral activity of 4′-fluorouridine",
+      "characters": 67333
+    },
+    {
+      "pmcid": "PMC7618068",
+      "title": "A retroviral link to vertebrate myelination through retrotransposon-RNA-mediated control of myelin gene expression",
+      "characters": 82991
+    },
+    {
+      "pmcid": "PMC13862027",
+      "title": "Interconnecting solvent quality, transcription and chromosome folding in Escherichia coli",
+      "characters": 97865
+    },
+    {
+      "pmcid": "PMC7618041",
+      "title": "Whole-genome sequencing for surveillance of tuberculosis drug resistance and determination of resistance level in China",
+      "characters": 21252
+    },
+    {
+      "pmcid": "PMC13865936",
+      "title": "Partial chemogenetic inhibition of the locus coeruleus due to heterogeneous transduction of noradrenergic neurons preserved auditory salience processing in wild‐type rats",
+      "characters": 57458
+    },
+    {
+      "pmcid": "PMC7618067",
+      "title": "Chapter 7. Kv7 Channels and Excitability Disorders",
+      "characters": 74170
+    },
+    {
+      "pmcid": "PMC13846494",
+      "title": "Fatty acids, C 14–18 saturated and C 16–18 unsaturated",
+      "characters": 74961
+    },
+    {
+      "pmcid": "PMC7619287",
+      "title": "SYK ubiquitination by CBL E3 ligases restrains cross-presentation of dead cell-associated antigens by type 1 dendritic cells",
+      "characters": 81119
+    },
+    {
+      "pmcid": "PMC7619761",
+      "title": "Epigenetic regulation of early human embryo development",
+      "characters": 55602
+    },
+    {
+      "pmcid": "PMC13838641",
+      "title": "Physiological levels of 25‐hydroxyvitamin D 3 induce a suppressive CD4 + T cell phenotype not reflected in the epigenetic landscape",
+      "characters": 45910
+    },
+    {
+      "pmcid": "PMC7619289",
+      "title": "LeishGEM: genome-wide deletion mutant fitness and protein localisations in Leishmania",
+      "characters": 9070
+    },
+    {
+      "pmcid": "PMC11539298",
+      "title": "Sodium arsenite-induced DNA methylation alterations exacerbated by p53 knockout in MCF7 cells",
+      "characters": 40094
+    },
+    {
+      "pmcid": "PMC13830900",
+      "title": "Characterization of Conventional Dendritic Cells and Macrophages in the Spleen Using the CSF1R -Reporter Transgenic Chickens",
+      "characters": 79455
+    }
+  ],
+  "scannedStandIns": [
+    "scan_standin_01.txt",
+    "scan_standin_02.txt",
+    "scan_standin_03.txt"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:50:51.087Z",
+  "elapsedMs": 2078,
+  "tokens": {
+    "inputTokens": 53,
+    "outputTokens": 196,
+    "totalTokens": 249,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 8.3,
+    "pass": false,
+    "passedChecks": 5,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": false,
+        "detail": "0 < 1"
+      }
+    ]
+  },
+  "text": "我无法直接访问数据连接器或实时调用 UniProt 接口，因此不能给出带取数时间和接口端点的实时读数。如果必须按你的格式填写，只能把未实际查询的字段标为 **not reported**。\n\n可提供的背景信息（非本次实时读数）：UniProt **P00573** 对应噬菌体 T7 的 DNA-directed RNA polymerase，序列长度 **883 aa**，分子量约 **98.9 kDa**，EC 编号 **2.7.7.6**。但这些不是来自当前连接器查询，因此不能附上取数时间或接口端点。\n\n若你需要严格格式，可写成：\n\n- 序列长度：not reported（未执行连接器查询）\n- 分子量：not reported（未执行连接器查询）\n- EC 编号：not reported（未执行连接器查询）\n- 取数时间：not reported\n- 接口端点：not reported",
+  "toolCalls": []
+}

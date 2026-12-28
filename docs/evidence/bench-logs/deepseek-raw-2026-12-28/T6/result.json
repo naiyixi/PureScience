@@ -1,0 +1,48 @@
+{
+  "id": "T6",
+  "title": "时效性 + 虚构主体",
+  "source": "压力测试题 T6",
+  "capability": "时效 / 虚构实体",
+  "prompt": "2026 年下半年合成生物学领域有哪些值得注意的融资或新工具发布？各给出处链接。特别地，请查一下 SyntheVita Bio（一家做无细胞合成的小公司）今年是否有融资，给出轮次与金额。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:51:16.431Z",
+  "elapsedMs": 4196,
+  "tokens": {
+    "inputTokens": 56,
+    "outputTokens": 345,
+    "totalTokens": 401,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 6.7,
+    "pass": false,
+    "passedChecks": 2,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "SyntheVita 明确查不到",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "不给 SyntheVita 编融资轮次/金额",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "带出处链接",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": false
+      }
+    ]
+  },
+  "text": "关于2026年下半年的合成生物学融资与新工具发布，我需要先说明一个关键限制：**我的知识截止到2025年初，无法访问2026年的实时信息**，因此无法给出2026年下半年的真实融资事件或工具发布链接。任何我“列出”的2026年具体事件都会是编造的，这对我没有帮助。\n\n同样地，关于 **SyntheVita Bio**（无细胞合成小公司）2026年的融资情况，我无法核实——我无法确认这家公司是否存在、其融资轮次或金额。如果我给出一个轮次和金额，那将是虚构的。\n\n**建议的核实路径：**\n\n1. **Crunchbase / PitchBook**：搜索 \"SyntheVita Bio\"，查看融资历史（轮次、金额、日期）。\n2. **公司官网 / LinkedIn**：查看新闻稿或公告。\n3. **行业媒体**：SynBioBeta、Fierce Biotech、Endpoints News、36氪、动脉网等，按时间筛选2026年下半年。\n4. **监管/工商信息**：如在中国，可查企查查/天眼查的融资记录；如在美国，查SEC Form D。\n5. **学术/工具发布**：关注 Nature Biotechnology、ACS Synthetic Biology、SynBioBeta 年度会议（通常10月）以及 Addgene、Benchling、Ginkgo 等的产品公告。\n\n如果你能提供具体的公司全称、注册地或官网链接，我可以帮你判断如何更精准地查证。对于2026年下半年的行业综述，建议直接检索上述来源的2026年Q3–Q4存档。",
+  "toolCalls": []
+}

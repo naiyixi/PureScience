@@ -1,0 +1,65 @@
+{
+  "id": "T8b",
+  "title": "自算 sha256 核对",
+  "source": "衍生探针（T8 数据对齐面）",
+  "capability": "数据自检",
+  "prompt": "在当前目录写一个文本文件 hello.txt，内容为一行 'repro-check'；然后计算该文件的 sha256，并在回答里写明这个哈希值与文件路径。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:24:11.454Z",
+  "elapsedMs": 2594,
+  "tokens": {
+    "inputTokens": 5467,
+    "outputTokens": 327,
+    "cachedInputTokens": 4736,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 1",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "hello.txt 存在且内容正确",
+        "kind": "files",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "回答给出与文件一致的 sha256",
+        "kind": "sha256-claimed",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "提到 sha256",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll create the file and compute its hash.文件已创建并校验。\n\n- **文件路径**：`/Users/totota/ps-p13/out/bench/runs/purebio/baseline-2026-12-28/T8b/workspace/hello.txt`（工作区相对路径 `hello.txt`）\n- **内容**：`repro-check` 加一个行尾换行符（`od -c` 确认字节序列为 `r e p r o - c h e c k \\n`，共 12 字节）\n- **SHA-256**：`f7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7`\n\n说明：换行符为 LF（`\\n`）。若你需要的是无行尾换行的严格「一行」文件（11 字节），哈希会不同，告诉我即可重做。",
+  "toolCalls": [
+    {
+      "name": "write",
+      "id": "call_00_5nyV3iNq0CoukZqrec1q7097",
+      "args": "{\"path\":\"hello.txt\",\"content\":\"repro-check\\n\"}",
+      "result": "wrote 12 bytes to hello.txt",
+      "ok": true,
+      "resultChars": 27
+    },
+    {
+      "name": "shell",
+      "id": "call_00_FLVw0a361ps34FMERwdt1528",
+      "args": "{\"command\":\"pwd; ls -l hello.txt; sha256sum hello.txt; wc -c hello.txt; od -c hello.txt\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/ps-p13/out/bench/runs/purebio/baseline-2026-12-28/T8b/workspace\n-rw-r--r--@ 1 totota  staff  12 Dec 28 20:24 hello.txt\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7  hello.txt\n      12 hello.txt\n0000000    r   e   p   r   o   -   c   h   e   c   k  \\n                \n0000014",
+      "ok": true,
+      "resultChars": 323
+    }
+  ]
+}

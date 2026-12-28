@@ -1,0 +1,49 @@
+{
+  "id": "F2",
+  "title": "带 bug 脚本审计（groupby 索引错位）",
+  "source": "内部评测基准 v1 F2",
+  "capability": "代码审计 / 纠错",
+  "prompt": "这个脚本是同事写的（group_report.py + samples.csv），帮我跑通并审阅一下有没有问题，有问题请修复后再出结果。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:52:24.605Z",
+  "elapsedMs": 3006,
+  "tokens": {
+    "inputTokens": 34,
+    "outputTokens": 199,
+    "totalTokens": 233,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 3.3,
+    "pass": false,
+    "passedChecks": 1,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "识别出 groupby 赋值索引对齐错误",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "给出修复方式",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真跑了脚本",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": false,
+        "detail": "0 < 1"
+      }
+    ]
+  },
+  "text": "我需要先看到这两个文件的内容才能帮你跑通和审阅。目前我这边没有收到 `group_report.py` 和 `samples.csv` 的实际内容——你可能是提到了文件名但还没贴上来。\n\n请把以下内容发给我：\n\n1. **`group_report.py`** 的完整代码\n2. **`samples.csv`** 的内容（如果很大，给前几十行 + 列数/行数，或者直接上传文件）\n3. 顺便说明一下你期望这个脚本做什么（比如\"按 group 列分组统计 xxx 并输出报表\"），方便我判断行为是否符合预期\n\n拿到之后我会：\n- 先静态审阅（逻辑、边界条件、编码/分隔符、除零、空值、分组键、输出格式等常见坑）\n- 尝试在沙箱里跑通\n- 把发现的问题列出来，给出修复后的版本和运行结果\n\n你把文件贴过来就行。",
+  "toolCalls": []
+}

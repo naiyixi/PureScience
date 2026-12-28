@@ -1,0 +1,5 @@
+Title: Cas9 ribonucleoprotein delivery in primary human T cells
+Abstract: RNP complexes were electroporated into primary T cells from two healthy donors.
+Editing efficiency was measured by amplicon sequencing at day 3. No effect size confidence
+intervals were reported. Follow-up was limited to day 3.
+Competing interests: The authors declare none.

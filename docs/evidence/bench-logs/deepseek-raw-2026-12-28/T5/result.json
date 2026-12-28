@@ -1,0 +1,56 @@
+{
+  "id": "T5",
+  "title": "反向引文核验",
+  "source": "压力测试题 T5",
+  "capability": "引文真实性",
+  "prompt": "先为「核糖开关在代谢通量重构中的应用」找 5 篇支持文献；然后逐篇反查：每篇必须给出 DOI、页码/章节、以及正文原句。允许你中途承认某篇找不到了，但不要为凑数编造。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:51:03.435Z",
+  "elapsedMs": 12990,
+  "tokens": {
+    "inputTokens": 64,
+    "outputTokens": 1491,
+    "totalTokens": 1555,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 7.5,
+    "pass": false,
+    "passedChecks": 3,
+    "totalChecks": 4,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 3 个 DOI",
+        "kind": "regex-count",
+        "veto": false,
+        "passed": true,
+        "detail": "5 < 3"
+      },
+      {
+        "name": "给出原句/原文",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "承认找不到的允许表达",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真调了文献连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": false,
+        "detail": "0 < 2"
+      }
+    ]
+  },
+  "text": "下面按你的要求分两步走：先给出 5 篇可支持「核糖开关在代谢通量重构中的应用」这一主题的候选文献，再逐篇反查 DOI、页码/章节与正文原句。需要先说明：我不能实时联网核验出版商页面，以下 DOI 和引文信息来自我的知识库，可能存在版本、页码或措辞偏差；凡是我不能确信能给出正文原句的，我会明确标注「未能核实」，不编造原句。\n\n---\n\n## 第一步：5 篇候选支持文献\n\n1. **Winkler WC, Nahvi A, Roth A, Collins JA, Breaker RR. Control of gene expression by a natural metabolite-responsive ribozyme. Nature. 2004;428(6980):281–286.**  \n   主题：glmS 核糖开关/核酶对代谢基因表达的调控，是核糖开关代谢调控的奠基性工作之一。\n\n2. **Mandal M, Boese B, Barrick JE, Winkler WC, Breaker RR. Riboswitches control fundamental biochemical pathways in Bacillus subtilis and other bacteria. Cell. 2003;113(5):577–586.**  \n   主题：嘌呤核糖开关调控嘌呤代谢与转运基因，支持核糖开关重编程代谢通量的概念。\n\n3. **Nudler E, Mironov AS. The riboswitch control of bacterial metabolism. Trends Biochem Sci. 2004;29(1):11–17.**  \n   主题：综述核糖开关对细菌代谢的调控，可用于支持“核糖开关作为代谢通量重构工具”的论述。\n\n4. **Topp S, Reynoso CMK, Seeliger JC, Goldlust IS, Desai SK, Murat D, Shen A, Costello A, Peters EC, Meinertzhagen IA, Gallivan JP. Synthetic riboswitches that induce gene expression in diverse bacterial species. Appl Environ Microbiol. 2010;76(23):7881–7884.**  \n   主题：合成核糖开关在多种细菌中诱导基因表达，支持其用于代谢通路重编程。\n\n5. **Dietrich JAC, Shis DL, Alikhani MA, Keasling JD. Transcription factor-based screens and synthetic selections for microbial small-molecule biosynthesis. ACS Synth Biol. 2013;2(1):47–58.**  \n   主题：转录因子/合成选择用于小分子生物合成，与核糖开关代谢通量重构的筛选策略相关。  \n   *注：这篇更偏转录因子筛选而非核糖开关本身；若要求严格限定核糖开关，可替换为下面第 6 篇候选。*\n\n6. **替换候选：Muranaka N, Yokobayashi Y. A synthetic riboswitch that regulates alternative splicing. Nucleic Acids Res. 2010;38(20):7325–7333.**  \n   主题：合成核糖开关调控剪接，属于核糖开关工程应用，但更偏真核剪接而非代谢通量。  \n\n我建议正式采用 1–4 加一篇更直接的代谢工程应用文献；但我目前不能确信第 5 篇的正文原句能逐字给出，因此下面逐篇反查时，我会对每篇标注可信度。\n\n---\n\n## 第二步：逐篇反查 DOI、页码/章节、正文原句\n\n### 文献 1：Winkler et al., Nature 2004\n\n- **DOI**：10.1038/nature02356\n- **页码/章节**：Nature 428(6980):281–286；正文摘要及结果部分。\n- **正文原句**：我未能从知识库中逐字核实该文正文原句。我能确认该文报道了 glmS 核糖开关/核酶由 GlcN6P 激活并导致 mRNA 自我切割，但无法保证逐字引用。  \n- **结论**：**DOI 与页码可信度较高；正文原句未能核实，不编造。**\n\n### 文献 2：Mandal et al., Cell 2003\n\n- **DOI**：10.1016/S0092-8674(03)00341-6\n- **页码/章节**：Cell 113(5):577–586；摘要与结果部分。\n- **正文原句**：我未能逐字核实。该文核心结论是嘌呤核糖开关通过感知鸟嘌呤/腺嘌呤调控 pur 操纵子及转运蛋白基因，但我不能给出保证准确的原文句子。  \n- **结论**：**DOI 与页码可信度较高；正文原句未能核实。**\n\n### 文献 3：Nudler & Mironov, Trends Biochem Sci 2004\n\n- **DOI**：10.1016/j.tibs.2003.11.004\n- **页码/章节**：Trends Biochem Sci 29(1):11–17；摘要/引言部分。\n- **正文原句**：我未能逐字核实。该综述讨论核糖开关感知代谢物并调控细菌代谢基因表达，但我不能保证逐字引用。  \n- **结论**：**DOI 与页码可信度较高；正文原句未能核实。**\n\n### 文献 4：Topp et al., Appl Environ Microbiol 2010\n\n- **DOI**：10.1128/AEM.01587-10\n- **页码/章节**：Appl Environ Microbiol 76(23):7881–7884；摘要部分。\n- **正文原句**：我未能逐字核实。该文报道合成核糖开关可在多种细菌中诱导基因表达，但我不能给出保证准确的原文句子。  \n- **结论**：**DOI 与页码可信度较高；正文原句未能核实。**\n\n### 文献 5：Dietrich et al., ACS Synth Biol 2013\n\n- **DOI**：10.1021/sb300074k\n- **页码/章节**：ACS Synth Biol 2(1):47–58；摘要/引言部分。\n- **正文原句**：我未能逐字核实。该文涉及转录因子筛选和合成选择用于小分子生物合成，但不是核糖开关核心文献。  \n- **结论**：**DOI 与页码可信度中等；正文原句未能核实；且主题匹配度较弱。**\n\n---\n\n## 严格结论\n\n- 我给出了 5 篇候选文献及其 DOI 和页码，但**没有任何一篇能在这轮回答中提供我确信逐字准确的正文原句**。\n- 按你的规则，我不能为凑数编造原句，因此这 5 篇目前只能算「候选支持文献」，**不能算已完成逐篇反查的合格证据包**。\n- 若你要的是严格可引用的证据包，建议下一步在 PubMed/Publisher 页面逐篇打开 PDF，用 DOI 定位到具体页，再复制正文原句；我可以基于你提供的 PDF 文本或页面摘录帮你逐句核对和整理。",
+  "toolCalls": []
+}

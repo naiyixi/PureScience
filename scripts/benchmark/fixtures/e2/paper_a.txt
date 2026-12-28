@@ -1,0 +1,4 @@
+Title: A pilot study of engineered E. coli growth under osmotic stress
+Abstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed
+by optical density over 24 h in three biological replicates. The primary endpoint was final OD600.
+Funding: This work was supported by grant X-2024-117 from the National Research Fund.

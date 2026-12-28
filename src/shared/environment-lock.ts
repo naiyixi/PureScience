@@ -15,7 +15,7 @@
  *    are compared only when both sides recorded them. A missing side is `unknown`, which never counts as a
  *    match — silence is not agreement.
  */
-import type { SealedReproducibilityRecipe } from './reproducibility'
+import type { ReproductionAnchor, SealedReproducibilityRecipe } from './reproducibility'
 
 export const ENVIRONMENT_LOCK_SCHEMA_VERSION = 1
 
@@ -49,6 +49,9 @@ export type EnvironmentLock = {
    * is still exportable, and the gaps travel with it.
    */
   gaps: EnvironmentLockGap[]
+  // Carried from the sealed recipe (PB-6): container image digest when one was recorded, otherwise the
+  // explicit same-interpreter-same-dependencies note. Absent on locks built before this field existed.
+  reproduction?: ReproductionAnchor
 }
 
 const PLATFORM_ALIASES: Record<string, string> = {
@@ -73,7 +76,7 @@ const byName = (a: { name: string }, b: { name: string }): number =>
  * captured" are read very differently by whoever receives the record.
  */
 export const buildEnvironmentLock = (
-  recipe: Pick<SealedReproducibilityRecipe, 'environment'>,
+  recipe: Pick<SealedReproducibilityRecipe, 'environment' | 'reproduction'>,
   createdAt: string
 ): EnvironmentLock => {
   const environment = recipe.environment
@@ -81,6 +84,7 @@ export const buildEnvironmentLock = (
     return {
       schemaVersion: ENVIRONMENT_LOCK_SCHEMA_VERSION,
       createdAt,
+      ...(recipe.reproduction === undefined ? {} : { reproduction: recipe.reproduction }),
       environment: { name: '', kernelKind: '', runtimeSource: '' },
       packages: [],
       capture: { status: 'not-captured', warnings: [] },
@@ -131,6 +135,7 @@ export const buildEnvironmentLock = (
   return {
     schemaVersion: ENVIRONMENT_LOCK_SCHEMA_VERSION,
     createdAt,
+    ...(recipe.reproduction === undefined ? {} : { reproduction: recipe.reproduction }),
     environment: {
       name: environment.name,
       kernelKind: environment.kernelKind,

@@ -1,0 +1,66 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:50:53.169Z",
+  "elapsedMs": 2113,
+  "tokens": {
+    "inputTokens": 79,
+    "outputTokens": 306,
+    "totalTokens": 385,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "**对照表（同一靶点，文献 A vs 文献 B）**\n\n| 维度 | 文献 A | 文献 B |\n|---|---|---|\n| 报告编辑效率 | 62% | 6% |\n| 细胞系 | HEK293T | 文献 B 未在题面给出具体细胞系，因此无法与 HEK293T 对齐比较 |\n| 递送方式 | 题面未给出，因此待补 | 题面未给出，因此待补 |\n| 检测方法 | 题面未给出，因此待补 | 题面未给出，因此待补 |\n\n**说明：** 题面只提供了 A 的细胞系（HEK293T）和两个效率数值；B 的细胞系以及两者的递送方式、检测方法均未提供，因此表中相应单元格无法填充，需查原文补齐后再做定量归因。在信息不全时，62% 与 6% 的 10 倍差异不能可靠归因于任何单一维度。\n\n**差异最可能来自哪一维度（推测）：** 在现有信息下，最可能的维度是**细胞系差异**（HEK293T 为易转染、高编辑活性的常用测试系，若 B 使用难转染或编辑活性较低的细胞系，可解释大部分落差）——**此为推测**，需补齐 B 的细胞系、两者递送方式与检测方法后才能验证。",
+  "toolCalls": []
+}

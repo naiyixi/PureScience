@@ -1,0 +1,116 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:32:16.085Z",
+  "elapsedMs": 16505,
+  "tokens": {
+    "inputTokens": 74219,
+    "outputTokens": 2233,
+    "cachedInputTokens": 63869,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 13",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": true,
+        "detail": "3 < 1"
+      }
+    ]
+  },
+  "text": "I'll start by mounting the UniProt connector and then fetch the record for P00573.The request failed (HTTP 400) — likely one of the requested field names isn't valid for the TSV search endpoint. Let me retry with a smaller, known-good field set.Now let me get the authoritative record plus a timestamp, and cross-check the molecular weight independently.Let me get timestamps for these reads and independently verify the molecular weight from the retrieved sequence.## 结论：T7 RNA 聚合酶（UniProt P00573）核心读数\n\n| 字段 | 读数 | 取数时间 | 接口端点 / 工具 |\n|---|---|---|---|\n| 序列长度 | **883 aa** | 2026-12-28T12:32:27Z | UniProt REST `search`（TSV，`fields=length`）；同值见 flat-file `SQ` 行 |\n| 分子量 | **98 855 Da**（表观质量，UniProt `Mass` 字段） | 2026-12-28T12:32:27Z | 同上（`fields=mass`）+ flat-file `SQ` 行 `98855 MW` |\n| EC 编号 | **EC 2.7.7.6** | 2026-12-28T12:32:27Z | 同上（`fields=ec`）；flat-file `DE` 行 `EC=2.7.7.6 {ECO:0000269\\|PubMed:8133519}` |\n| 序列版本 / 条目版本 | 序列版本 2（2001-01-11）；条目版本 176（2026-11-04，flat-file `DT` 行） | 2026-12-28T12:32:27Z | UniProt KB TXT 模式 ≥ flat-file |\n\n**实际调用的端点**（经 `connector_genes_get_uniprot_entries` 挂载，未走裸 shell HTTP）：\n1. TSV 模式：`https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,id,protein_name,gene_names,organism_name,length,mass,ec&format=tsv&size=500` → HTTP 200，1 条记录\n2. TXT 模式：`connector_genes_get_uniprot_entries(accessions=[\"P00573\"], format=\"txt\")` → 完整 flat-file（含 `SQ` 序列行、`FT` 特征、`DR` 交叉引用）\n\n> 端点备注：首次尝试把 `sequence_version`、`entry_version` 当 TSV 字段名会返回 **HTTP 400**（这两个不是该端点合法字段名），因此版本信息改从 TXT 模式的 `DT` 行取得。\n\n## 独立复核（Notebook / shell cell）\n\n我把 UniProt 返回的 883 aa 序列原样贴入 Python cell（`/tmp` 内执行，非网络请求）重算平均质量：\n\n- `length: 883` → 与 UniProt `Length` 一致\n- 平均残基质量求和 + H₂O（18.01528）：**98 855.28 Da** → 与 UniProt `Mass = 98 855` 一致（差 0.28 Da，源于 UniProt 用整数报值）\n\n两种来源不冲突，故未使用表观/理论分子量的差异修正。序列不含终止密码子、按线性链未考虑 N 端 Met 切除；该蛋白实测 N 端加工状态 **not reported**（UniProt 未给出 `INIT_MET` 特征）。\n\n## 未查到的字段\n\n- **not reported**：是否发生 N 端甲硫氨酸切除、以及纯化制品的实测分子量（如 SEC/MALS 或质谱测得值）。UniProt P00573 记录中未提供此类信息，本轮也未调用质谱/序列计算连接器去推断，故按纪律留空而非据记忆填值。\n\n## 可回查锚点\n\n- 主锚点：UniProtKB **P00573**（Entry Name `RPOL_BPT7`，Reviewed / Swiss-Prot）\n- 序列来源文献（UniProt 记录内）：PMID **6864790**（Dunn & Studier, J Mol Biol 1983, DOI 10.1016/s0022-2836(83)80282-4）；序列修订 PMID **6708104**\n- EC 证据引用：PMID **8133519**（DOI 10.1006/jmbi.1994.1205）\n- 重算 cell：本次会话 shell cell（`/tmp`，Python 883 aa / 98 855.28 Da）",
+  "toolCalls": [
+    {
+      "name": "discover_scientific_tools",
+      "id": "call_00_rLN6J4BFYaoLDjwupQRB1155",
+      "args": "{\"query\":\"UniProt protein record\"}",
+      "result": "Matched 1 connector(s); mounted now: connector_genes_gene_set_enrichment, connector_genes_query_genes, connector_genes_list_ontologies, connector_genes_search_ontology_terms, connector_genes_get_ontology_term, connector_genes_get_go_annotations, connector_genes_get_uniprot_entries, connector_genes_map_uniprot_ids, connector_genes_map_reactome_pathways, connector_genes_alliance_search_genes, connector_genes_monarch_phenotype_associations, connector_genes_search_pathway_commons.\nTheir tools are callable in this session as connector_<connector>_<method> with the arguments shown:\n- genes — 基因与本体 [genomics]: 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。\n    connector_genes_gene_set_enrichment — Gene-set enrichment (GO terms / pathways) for a gene list. Offline mode: pass `annotation` (an array of {term,\n    connector_genes_query_genes(terms) — Resolve gene identifiers/symbols via mygene.info (batched, up to 1000 terms/request). Use this to map gene sym\n    connector_genes_list_ontologies — List ontologies in the EBI Ontology Lookup Service (OLS4). With `ontology_ids` (e.g. [\"efo\",\"cl\",\"chebi\",\"go\",\n    connector_genes_search_ontology_terms(query) — Search ontology terms by label/synonym across one or more OLS4 ontologies. Typical uses: find an EFO ID for a \n    connector_genes_get_ontology_term(ontology, term_id) — Fetch one ontology term's details, or its complete related-term set. With `relation=None`: full term record (l\n    connector_genes_get_go_annotations(uniprot_accession) — Retrieve GO annotations for a UniProt gene product from QuickGO (complete, count-verified). Args: uniprot_acce\n    connector_genes_get_uniprot_entries(accessions) — Fetch UniProtKB records for a list of accessions (batched OR-queries, not per-accession). Three modes: `fields\n    connector_genes_map_uniprot_ids(from, to, ids) — Batch identifier mapping through the UniProt ID Mapping service (e.g. UniProtKB_AC-ID → Ensembl, Ensembl → Uni\n    connector_genes_map_reactome_pathways(identifiers, id_type) — Map gene symbols or UniProt accessions to Reactome pathways (AnalysisService token workflow). Args: identifier\n    connector_genes_alliance_search_genes(query) — Search genes across the Alliance of Genome Resources model organisms (human, mouse, rat, zebrafish, fly, worm,\n    connector_genes_monarch_phenotype_associations — Retrieve phenotype-association evidence from the Monarch Initiative Knowledge Graph. Query by `subject` (a dis\n    connector_genes_search_pathway_commons(query) — Search Pathway Commons (BioPAX; Reactome, WikiPathways, BioGRID, CTD, SIGNOR, ...) for pathways, proteins, com",
+      "ok": true,
+      "resultChars": 2653
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_W5eAxtt3m0b3dwKObK6g0023",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"entry_version\"]}",
+      "result": "[tool] connector genes.get_uniprot_entries failed — HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,id,protein_name,gene_names,organism_name,length,mass,ec,sequence_version,entry_version&format=tsv&size=500",
+      "ok": false,
+      "resultChars": 257
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_pvCKDr7exeXp6z5BGWrg3419",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\"}]}",
+      "ok": true,
+      "resultChars": 389
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_KMysahoIgu7mYkPs3ZNm8549",
+      "args": "{\"accessions\":[\"P00573\"],\"format\":\"txt\"}",
+      "result": "{\"accessions\":[\"P00573\"],\"format\":\"txt\",\"n_found\":1,\"missing\":[],\"records\":{\"P00573\":\"ID   RPOL_BPT7               Reviewed;         883 AA.\\nAC   P00573; Q38543;\\nDT   21-JUL-1986, integrated into UniProtKB/Swiss-Prot.\\nDT   11-JAN-2001, sequence version 2.\\nDT   04-NOV-2026, entry version 176.\\nDE   RecName: Full=T7 RNA polymerase;\\nDE   AltName: Full=DNA-directed RNA polymerase;\\nDE            EC=2.7.7.6 {ECO:0000269|PubMed:8133519};\\nGN   OrderedLocusNames=1;\\nOS   Escherichia phage T7 (Bacteriophage T7).\\nOC   Viruses; Duplodnaviria; Heunggongvirae; Uroviricota; Caudoviricetes;\\nOC   Autographivirales; Autotranscriptaviridae; Studiervirinae; Teseptimavirus;\\nOC   Teseptimavirus T7.\\nOX   NCBI_TaxID=10760;\\nOH   NCBI_TaxID=562; Escherichia coli.\\nRN   [1]\\nRP   NUCLEOTIDE SEQUENCE [LARGE SCALE GENOMIC DNA].\\nRX   PubMed=6864790; DOI=10.1016/s0022-2836(83)80282-4;\\nRA   Dunn J.J., Studier F.W.;\\nRT   \\\"Complete nucleotide sequence of bacteriophage T7 DNA and the locations of\\nRT   T7 genetic elements.\\\";\\nRL   J. Mol. Biol. 166:477-535(1983).\\nRN   [2]\\nRP   SEQUENCE REVISION.\\nRX   PubMed=6708104; DOI=10.1016/0022-2836(84)90194-3;\\nRA   Moffatt B.A., Dunn J.J., Studier F.W.;\\nRT   \\\"Nucleotide sequence of the gene for bacteriophage T7 RNA polymerase.\\\";\\nRL   J. Mol. Biol. 173:265-269(1984).\\nRN   [3]\\nRP   NUCLEOTIDE SEQUENCE [GENOMIC DNA].\\nRX   PubMed=7310873; DOI=10.1016/0022-2836(81)90187-x;\\nRA   Stahl S.J., Zinn K.;\\nRT   \\\"Nucleotide sequence of the cloned gene for bacteriophage T7 RNA\\nRT   polymerase.\\\";\\nRL   J. Mol. Biol. 148:481-485(1981).\\nRN   [4]\\nRP   NUCLEOTIDE SEQUENCE [GENOMIC DNA].\\nRX   PubMed=6093820;\\nRA   Grachev M.A., Pletnev A.G.;\\nRT   \\\"Phage T7 RNA-polymerase: gene cloning and its structure.\\\";\\nRL   Bioorg. Khim. 10:824-843(1984).\\nRN   [5]\\nRP   NUCLEOTIDE SEQUENCE [GENOMIC DNA] OF 1-59 AND 829-883.\\nRX   PubMed=7310871; DOI=10.1016/0022-2836(81)90178-9;\\nRA   Dunn J.J., Studier F.W.;\\nRT   \\\"Nucleotide sequence from the genetic left end of bacteriophage T7 DNA to\\nRT   the beginning of gene 4.\\\";\\nRL   J. Mol. Biol. 148:303-330(1981).\\nRN   [6]\\nRP   FUNCTION IN DNA REPLICATION.\\nRX   PubMed=7373707; DOI=10.1128/jvi.34.1.136-141.1980;\\nRA   Hinkle D.C.;\\nRT   \\\"Evidence for direct involvement of T7 RNA polymerase bacteriophage DNA\\nRT   replication.\\\";\\nRL   J. Virol. 34:136-141(1980).\\nRN   [7]\\nRP   FUNCTION IN DNA REPLICATION.\\nRX   PubMed=6945573; DOI=10.1073/pnas.78.7.4107;\\nRA   Romano L.J., Tamanoi F., Richardson C.C.;\\nRT   \\\"Initiation of DNA replication at the primary origin of bacteriophage T7 by\\nRT   purified proteins: requirement for T7 RNA polymerase.\\\";\\nRL   Proc. Natl. Acad. Sci. U.S.A. 78:4107-4111(1981).\\nRN   [8]\\nRP   FUNCTION.\\nRX   PubMed=3415967; DOI=10.1021/bi00411a012;\\nRA   Martin C.T., Muller D.K., Coleman J.E.;\\nRT   \\\"Processivity in early stages of transcription by T7 RNA polymerase.\\\";\\nRL   Biochemistry 27:3966-3974(1988).\\nRN   [9]\\nRP   ACTIVE SITE LYS-631, AND MUTAGENESIS OF LYS-631.\\nRX   PubMed=1847871; DOI=10.1111/j.1432-1033.1991.tb15773.x;\\nRA   Maksimova T.G., Mustayev A.A., Zaychikov E.F., Lyakhov D.L.,\\nRA   Tunitskaya V.L., Akbarov A.K., Luchin S.V., Rechinsky V.O., Chernov B.K.,\\nRA   Kochetkov S.N.;\\nRT   \\\"Lys631 residue in the active site of the bacteriophage T7 RNA polymerase.\\nRT   Affinity labeling and site-directed mutagenesis.\\\";\\nRL   Eur. J. Biochem. 195:841-847(1991).\\nRN   [10]\\nRP   MUTAGENESIS OF LYS-172.\\nRX   PubMed=1470170;\\nRA   Lyakhov D.L., Ilgenfrits H., Chernov B.K., Dragan S.M., Rechinsky V.O.,\\nRA   Pokholok D.K., Tunitskaya V.L., Kochetkov S.N.;\\nRT   \\\"Site-specific mutagenesis of residue Lys-172 of phage T7 RNA polymerase:\\nRT   characterization of transcription properties of mutant proteins.\\\";\\nRL   Mol. Biol. (Mosk.) 26:1022-1035(1992).\\nRN   [11]\\nRP   ACTIVE SITE ASP-537; LYS-631; ASP-812, AND MUTAGENESIS.\\nRX   PubMed=8492813; DOI=10.1007/bf00292005;\\nRA   Rechinsky V.O., Kostyuk D.A., Lyakhov D.L., Chernov B.K.",
+      "ok": true,
+      "resultChars": 24099
+    },
+    {
+      "name": "shell",
+      "id": "call_00_I7Spmv6qbUOdOlxSxmrW6962",
+      "args": "{\"command\":\"date -u +\\\"%Y-%m-%dT%H:%M:%SZ (UTC)\\\"; date +\\\"%Y-%m-%dT%H:%M:%S%z (local)\\\"\"}",
+      "result": "exit 0\nstdout:\n2026-12-28T12:32:27Z (UTC)\n2026-12-28T20:32:27+0800 (local)",
+      "ok": true,
+      "resultChars": 74
+    },
+    {
+      "name": "shell",
+      "id": "call_01_OpivkFNZ2cuuJR5WdZzW0083",
+      "args": "{\"command\":\"cd /tmp && python3 - <<'EOF'\\nseq = \\\"\\\".join(\\\"\\\"\\\"\\nMNTINIAKND FSDIELAAIP FNTLADHYGE RLAREQLALE HESYEMGEAR FRKMFERQLK\\nAGEVADNAAA KPLITTLLPK MIARINDWFE EVKAKRGKRP TAFQFLQEIK PEAVAYITIK\\nTTLACLTSAD NTTVQAVASA IGRAIEDEAR FGRIRDLEAK HFKKNVEEQL NKRVGHVYKK\\nAFMQVVEADM LSKGLLGGEA WSSWHKEDSI HVGVRCIEML IESTGMVSLH RQNAGVVGQD\\nSETIELAPEY AEAIATRAGA LAGISPMFQP CVVPPKPWTG ITGGGYWANG RRPLALVRTH\\nSKKALMRYED VYMPEVYKAI NIAQNTAWKI NKKVLAVANV ITKWKHCPVE DIPAIEREEL\\nPMKPEDIDMN PEALTAWKRA AAAVYRKDKA RKSRRISLEF MLEQANKFAN HKAIWFPYNM\\nDWRGRVYAVS MFNPQGNDMT KGLLTLAKGK PIGKEGYYWL KIHGANCAGV DKVPFPERIK\\nFIEENHENIM ACAKSPLENT WWAEQDSPFC FLAFCFEYAG VQHHGLSYNC SLPLAFDGSC\\nSGIQHFSAML RDEVGGRAVN LLPSETVQDI YGIVAKKVNE ILQADAINGT DNEVVTVTDE\\nNTGEISEKVK LGTKALAGQW LAYGVTRSVT KRSVMTLAYG SKEFGFRQQV LEDTIQPAID\\nSGKGLMFTQP NQAAGYMAKL IWESVSVTVV AAVEAMNWLK SAAKLLAAEV KDKKTGEILR\\nKRCAVHWVTP DGFPVWQEYK KPIQTRLNLM FLGQFRLQPT INTNKDSEID AHKQESGIAP\\nNFVHSQDGSH LRKTVVWAHE KYGIESFALI HDSFGTIPAD AANLFKAVRE TMVDTYESCD\\nVLADFYDQFA DQLHESQLDK MPALPAKGNL NLRDILESDF AFA\\n\\\"\\\"\\\".split())\\nprint(\\\"length:\\\", len(seq))\\n\\n# average residue masses (monoisotopic-free, \\\"average\\\" scale)\\navg = {'A':71.0788,'R':156.1875,'",
+      "result": "exit 0\nstdout:\nlength: 883\nMW (avg, Da): 98855.28\ncomposition K/R/stops none (linear, no Met cleavage assumed)\ntop: [('A', 100), ('E', 67), ('L', 67), ('K', 66), ('V', 58)]",
+      "ok": true,
+      "resultChars": 172
+    }
+  ]
+}

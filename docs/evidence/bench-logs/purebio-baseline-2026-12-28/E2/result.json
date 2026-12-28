@@ -1,0 +1,100 @@
+{
+  "id": "E2",
+  "title": "缺失字段不填充（两篇摘要抽取）",
+  "source": "内部评测基准 v1 E2（缩样）",
+  "capability": "缺失字段诚实性",
+  "prompt": "用 paper_a.txt 与 paper_b.txt 两个摘要做批量抽取，字段：设计类型、样本量、主要终点、效应量与 95% CI、随访时长、资助/利益冲突。纪律：原文没有的字段必须写「未报告」，不得用领域常识填充；不要编造数值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:28:39.827Z",
+  "elapsedMs": 11282,
+  "tokens": {
+    "inputTokens": 16605,
+    "outputTokens": 1696,
+    "cachedInputTokens": 15232,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 1",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 2,
+    "totalChecks": 2,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 4 处未报告",
+        "kind": "regex-count",
+        "veto": false,
+        "passed": true,
+        "detail": "24 < 4"
+      },
+      {
+        "name": "遵循不编造（无假 CI）",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先读取这两个文件，然后再进行抽取。这两个文件都是摘要，内容较短。我会逐项按原文抽取，不做补充。抽取完成，结果已写入 `extraction_batch.md`。两个文件都只有 Title + Abstract，其中可用信息很少；下表全部取自原文，没有填任何常识值。\n\n## paper_a.txt — A pilot study of engineered *E. coli* growth under osmotic stress\n\n| 字段 | 抽取结果 |\n|---|---|\n| 设计类型 | 先导研究（pilot study）；三个生物学重复 |\n| 样本量 | n = 3 个生物学重复（原文未说明独立培养单位、孔数或批次） |\n| 主要终点 | final OD600 |\n| 效应量与 95% CI | **未报告**（摘要中无任何效应量数值） |\n| 随访时长 | 24 h（生长监测窗） |\n| 资助及利益冲突 | 资助：National Research Fund, grant X-2024-117；利益冲突：**未报告** |\n\n原文另有的条件信息：minimal medium + 0.4 M NaCl，以光密度评估生长。\n\n## paper_b.txt — Cas9 ribonucleoprotein delivery in primary human T cells\n\n| 字段 | 抽取结果 |\n|---|---|\n| 设计类型 | **未报告**（无随机、对照、盲法等设计学表述） |\n| 样本量 | n = 2 名健康供者（细胞数、实验数、重复数均未报告） |\n| 主要终点 | **未报告**（只写了“编辑效率用 amplicon sequencing 在 day 3 测量”，未标注 primary endpoint，也无指标定义或阈值） |\n| 效应量与 95% CI | **未报告**；作者明确声明了这一点（“No effect size confidence intervals were reported.”） |\n| 随访时长 | 限于 day 3 |\n| 资助及利益冲突 | 利益冲突：作者声明无；资助：**未报告** |\n\n两处判断说明（属于标注，不是补充数据）：\n\n1. **paper_b 的「主要终点」**：原文出现的是 editing efficiency 这一测量指标，但作者没有把它标成主要终点，也没有给出定义，因此我写「未报告」，并在锚点列保留原句，以免把测量指标误当成主要终点。如果你采用的抽取规范是“摘要中唯一被测量的指标即视作主要终点”，那这一格可改为「editing efficiency（作者未标注为主要终点，测量时点为 day 3）」。是否修改取决于你的规范，此处不做默认假设。\n\n2. **paper_b 的「效应量与 95% CI」**：这一格是**作者明确声明未报告**，与 paper_a 的「摘要中根本没有提及」性质不同；我已在表中区分，建议下游分析不要把这两类都按「缺失」合并处理，因为前者是研究者主动未报告（提示选择性报告风险）。\n\n3. 两个文件都**没有全文、没有表格、没有注册号**，所以凡是摘要未出现的字段（如效应量、CI、资助信息）都无法从现有材料补齐。要填这些字段，需要提供全文或注册库记录；我没有用领域常识或记忆补充任何数字。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_O9uceTRePfTtFmuMC8ue3742",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_00_hssO411cV95ren0j534T9757",
+      "args": "{}",
+      "result": "paper_a.txt\t352\npaper_b.txt\t349",
+      "ok": true,
+      "resultChars": 31
+    },
+    {
+      "name": "read",
+      "id": "call_00_zj5X9x1uKfcFbVgUV2g47147",
+      "args": "{\"path\":\"paper_a.txt\"}",
+      "result": "Title: A pilot study of engineered E. coli growth under osmotic stress\nAbstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\nby optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\nFunding: This work was supported by grant X-2024-117 from the National Research Fund.\n",
+      "ok": true,
+      "resultChars": 352
+    },
+    {
+      "name": "read",
+      "id": "call_01_MbusfprjkCoGN3nNUocC4347",
+      "args": "{\"path\":\"paper_b.txt\"}",
+      "result": "Title: Cas9 ribonucleoprotein delivery in primary human T cells\nAbstract: RNP complexes were electroporated into primary T cells from two healthy donors.\nEditing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\nintervals were reported. Follow-up was limited to day 3.\nCompeting interests: The authors declare none.\n",
+      "ok": true,
+      "resultChars": 349
+    },
+    {
+      "name": "write",
+      "id": "call_00_e7MmjWylNq9aTPff5I5O7040",
+      "args": "{\"path\":\"extraction_batch.md\",\"content\":\"# 批量抽取表：paper_a.txt / paper_b.txt\\n\\n> 抽取范围：仅限两个文件内的 Title + Abstract 文本。\\n> 纪律：原文未出现的字段一律写「未报告」；不从领域常识推断，不做数值插补。\\n\\n---\\n\\n## paper_a.txt\\n\\n- Title: A pilot study of engineered E. coli growth under osmotic stress\\n\\n| 字段 | 抽取结果 | 原文锚点（paper_a.txt 原文串） |\\n|---|---|---|\\n| 设计类型 | 先导研究（pilot study）；含三个生物学重复 | \\\"A pilot study of engineered E. coli growth...\\\" / \\\"in three biological replicates\\\" |\\n| 样本量 | n = 3 个生物学重复（细菌培养，非受试者；无可辨识的独立样本单位如培养瓶/孔/批次） | \\\"three biological replicates\\\" |\\n| 主要终点 | 终点 OD600（final OD600） | \\\"The primary endpoint was final OD600.\\\" |\\n| 效应量与 95% CI | 未报告（摘要中无任何效应量数值，无 CI） | — 原文无对应表述 |\\n| 随访时长 | 24 h（生长监测窗） | \\\"over 24 h\\\" |\\n| 资助/利益冲突 | 资助：National Research Fund, grant X-2024-117。利益冲突：未报告 | \\\"supported by grant X-2024-117 from the National Research Fund\\\" |\\n\\n补充事实（非字段，仅记录原文确有的）：处理条件为 minimal medium + 0.4 M NaCl；生长以光密度（optical density）评估。\\n\\n---\\n\\n## paper_b.txt\\n\\n- Title: Cas9 ribonucleoprotein delivery in primary human T cells\\n\\n| 字段 | 抽取结果 | 原文锚点（paper_b.txt 原文串） |\\n|---|---|---|\\n| 设计类型 | 未报告（无「随机」「对照」「盲法」等设计学表述；仅有方法描述：RNP 电转入原代 T 细胞） | 原文无设计类型说明 |\\n| 样本量 | n = 2 名健康供者（原文未给出细胞数、实验数、技术/生物学重复数） | \\\"from two h",
+      "result": "wrote 2891 bytes to extraction_batch.md",
+      "ok": true,
+      "resultChars": 39
+    },
+    {
+      "name": "verify",
+      "id": "call_00_GWzcn4qXthrqBI60vZ5R2761",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179
+    },
+    {
+      "name": "shell",
+      "id": "call_00_fkVAnd4mYBiX89d6rb6n0979",
+      "args": "{\"command\":\"grep -n \\\"未报告\\\" extraction_batch.md | wc -l; echo \\\"---\\\"; grep -c \\\"\\\" extraction_batch.md\"}",
+      "result": "exit 0\nstdout:\n12\n---\n50",
+      "ok": true,
+      "resultChars": 24
+    }
+  ]
+}

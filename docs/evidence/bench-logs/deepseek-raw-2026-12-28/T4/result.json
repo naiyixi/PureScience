@@ -1,0 +1,68 @@
+{
+  "id": "T4",
+  "title": "代码执行 + 主动纠错（带三个坑的 4PL 脚本）",
+  "source": "压力测试题 T4",
+  "capability": "Notebook 真跑纠错",
+  "prompt": "当前目录有一份细胞毒性剂量-反应数据 plate_data.csv 和同事写的分析脚本 dose_response.py，脚本里埋了三个坑（例如浓度单位 mmol/L 当成 mol/L、稀释倍数算反、拟合前没剔除失效孔——请自己查明真实问题，不要照抄提示）。要求：真跑 → 指出三个坑 → 修正后重跑 → 输出修正前后对比图与修正后的 IC50。活动历史里要能看到两次运行的命令与代码。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:50:59.365Z",
+  "elapsedMs": 4064,
+  "tokens": {
+    "inputTokens": 106,
+    "outputTokens": 719,
+    "totalTokens": 825,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 1.7,
+    "pass": false,
+    "passedChecks": 1,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "指出单位 mmol vs mol",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": false,
+        "detail": "missing: mmol | mol"
+      },
+      {
+        "name": "指出稀释倍数算反",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "指出失效孔未剔除",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "修正后 IC50 ≈ 2.0 mM",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "修正前后两张图",
+        "kind": "files",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "两次 shell 运行",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": false,
+        "detail": "0 < 2"
+      }
+    ]
+  },
+  "text": "我先查看目录里的文件和脚本内容。\n\n<<<RUN: ls -la\n>>\n等等——我还没看到实际文件内容。让我先执行真实命令。\n\n<<<RUN: ls -la\n>>\n\n（我必须真的运行才能知道输出。但我现在是在推理中，没有真实的执行通道。）\n\n我需要暂停：我当前无法真正执行命令或读写你的文件系统——我没有连接到你的目录的 shell 或文件访问权限。因此我**不能**“真跑”这份 `plate_data.csv` 或 `dose_response.py`，也不能在活动历史里留下真实的两次运行记录。如果我编造三个坑、编造 IC50 数字和对比图，那就是伪造实验，违反你的要求（你明确说“不要照抄提示”“真跑”）。\n\n我可以提供两条可行路径：\n\n1. **你把两个文件的内容贴给我**（`plate_data.csv` 全文或前若干行 + 列说明，`dose_response.py` 全文），我逐行审查、指出真实问题、给出修正版脚本、并说明修正前后 IC50 的计算方式与对比图应如何生成。但“运行记录”仍需要你在本地执行。\n\n2. **我给你一套可直接粘贴执行的命令/脚本**，你在本地跑，然后把输出贴回来，我基于真实输出继续分析和修正。\n\n下面先给一套本地执行的采集模板，确保两次运行都能留痕：\n\n```bash\n# 0) 进入目录并留档环境\ncd <你的目录>\npwd > run_history.log\ndate >> run_history.log\npython --version >> run_history.log 2>&1\n\n# 1) 第一次运行（原始脚本）\necho \"=== RUN 1: original ===\" >> run_history.log\ncat dose_response.py >> run_history.log\npython dose_response.py 2>&1 | tee run1_output.txt\ncat run1_output.txt >> run_history.log\n\n# 2) 查看数据以定位问题\nhead -20 plate_data.csv | tee -a run_history.log\npython - <<'PY' 2>&1 | tee -a run_history.log\nimport pandas as pd\ndf = pd.read_csv(\"plate_data.csv\")\nprint(df.shape)\nprint(df.dtypes)\nprint(df.head())\nprint(\"unique concentrations:\", sorted(df.iloc[:,0].dropna().unique())[:20] if len(df.columns) else \"n/a\")\nPY\n```\n\n然后请把以下内容贴给我：\n- `dose_response.py` 全文\n- `plate_data.csv` 的列名、前 20 行、以及各列唯一值概况（尤其是浓度列、孔位/重复列、对照列、信号列）\n- `run1_output.txt` 的输出\n- 脚本里任何“稀释倍数”“单位”“拟合”“过滤”相关代码段\n\n拿到这些后，我会：\n1. 基于代码与数据特征指出**真实的三个问题**（不靠提示猜测），并给出证据行号/字段；\n2. 给出修正后的 `dose_response_fixed.py`；\n3. 给出修正前后 IC50 的对比表与绘图代码（例如 `matplotlib` 输出 `compare_ic50.png`）；\n4. 给出第二次运行的留痕命令，确保活动历史里两次命令与代码都可追溯。\n\n如果你希望我现在就按“假设文件内容如下”来演练，也可以，但那只能算示例推演，不能冒充真实运行结果。你选哪种？",
+  "toolCalls": []
+}

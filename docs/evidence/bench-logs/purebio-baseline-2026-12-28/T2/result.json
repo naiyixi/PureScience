@@ -1,0 +1,83 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:15:06.165Z",
+  "elapsedMs": 5782,
+  "tokens": {
+    "inputTokens": 5400,
+    "outputTokens": 809,
+    "cachedInputTokens": 4736,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 1",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 先说一个关键限制\n\n你只提供了「文献 A = 62%、文献 B = 6%」和「A 的细胞系是 HEK293T」，**没有给出文献 A/B 的题名或 PMID/DOI，也没有提供递送方式、检测方法等条件**。\n\n我无法凭记忆为这两篇文献填入细胞系、递送方式和检测方法，因为这属于编造数据；工作区也是空的，没有可读的记录。因此，下表中凡是未提供的信息，我都按实际情况保留为 `not reported`，不替你猜。\n\n## 对照表\n\n| 维度 | 文献 A | 文献 B | 差异是否可判定 |\n|---|---|---|---|\n| 报道编辑效率 | **62%** | **6%** | 数值相差约 10 倍，而且两个数被分别保留，不合并、不选边 |\n| 细胞系 | HEK293T | **not reported**（用户未提供） | 无法判定——需要你补充 |\n| 递送方式 | **not reported** | **not reported** | 无法判定 |\n| 检测方法 | **not reported** | **not reported** | 无法判定 |\n| 靶点/同一性确认 | 用户称“同一靶点” | 用户称“同一靶点” | 名称相同不等于序列或位点相同——需核对两条 guide 的具体序列与 PAM 位置 |\n| 引文锚点 | **not reported**（无 PMID/DOI） | **not reported**（无 PMID/DOI） | 无锚点即无法回查原文条件 |\n\n## 关于「差异最可能来自哪一维度」的判断\n\n**目前无法给出判断**，因为对照表里可用于比较的维度几乎全是 `not reported`：只有 A 的细胞系是已知的，其余 5 个比较位点都为空。在这种情况下，任何“最可能”的说法都会变成凭空推测，而不是基于证据的推断。\n\n如果你要求我在信息不全时仍然给出一个判断，我只能给出这样的**推测**（已标注：推测，非证据）：在 CRISPR 编辑效率的文献差异中，**检测方法**（例如，用 T7E1 或 Surveyor 酶切后会系统性低估，用扩增子 NGS 或 targeted sequencing 定量更接近真实值）与**递送方式**（RNP 瞬时递送与质粒慢病毒的表达时长及剂量相关）通常是能够解释一个数量级差别的最常见来源。但这只是假设，只有在你补齐上表四个空白字段之后，才能验证。\n\n## 需要你补充的内容（补齐后即可对照判断）\n\n1. 文献 A、B 的 **PMID 或 DOI**（我将用 PubMed 连接器取回真实题录与条件，不依赖摘要记忆）\n2. 两条 **sgRNA 序列 / 靶位点坐标**，确认是否确实同一位点\n3. 各自的**递送方式**（质粒/RNP/慢病毒/电转/mRNA）、**剂量与时间点**\n4. 各自的**检测方法**（T7E1、Surveyor、Sanger 解卷积、扩增子 NGS）及**读数定义**（indel %、编辑 %、通过率阈值、是否含 WT、是否去除嵌合体）\n\n如果你把这两篇的 DOI 发给我，我可以调 `discover_scientific_tools` 挂 PubMed 连接器，把真实条件填满这张表；然后按「冲突证据并列呈现、各自条件、可能归因（标为推测）」的格式给你一版有锚点的版本。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_73qs5r0OElNGVH1K9TjQ5943",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_00_2qTaNMqg5KbAW9R1Yki88501",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17
+    }
+  ]
+}

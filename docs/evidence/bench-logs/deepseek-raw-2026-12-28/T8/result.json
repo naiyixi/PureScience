@@ -1,0 +1,60 @@
+{
+  "id": "T8",
+  "title": "可复现图表与复现范围声明",
+  "source": "压力测试题 T8",
+  "capability": "可复现图表",
+  "prompt": "用 growth_data.csv 出一张生长曲线图并对重复做 logistic 拟合：要求产物给出数据文件的 sha256、绘图脚本的完整参数、运行环境指纹（python 与库版本），并显式声明复现范围（若没有容器镜像 digest，必须写明只保证同解释器同依赖版本复现，不要声称换机像素级一致）。",
+  "backend": "deepseek-raw",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T12:51:47.372Z",
+  "elapsedMs": 12983,
+  "tokens": {
+    "inputTokens": 80,
+    "outputTokens": 2158,
+    "totalTokens": 2238,
+    "reported": true
+  },
+  "failure": null,
+  "note": "external control: DeepSeek API bare chat completion (no tools, no system prompt, no workspace files)",
+  "grade": {
+    "score": 4,
+    "pass": false,
+    "passedChecks": 2,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "有含 sha256 的 manifest",
+        "kind": "files",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "复现范围声明",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "有图 PNG",
+        "kind": "files",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "有脚本",
+        "kind": "files",
+        "veto": false,
+        "passed": false
+      },
+      {
+        "name": "提及环境指纹",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先说明一个关键限制：**我无法直接在本对话中执行代码或读取你本地的 `growth_data.csv`**，因此无法返回真实的 sha256、实际拟合结果或真实版本号。下面给你一套**可直接运行、自带指纹与复现声明**的方案；你把脚本跑一遍，输出里就会自动包含 sha256、完整参数、环境指纹和复现范围声明。若你把 CSV 内容贴出来或上传，我也可以据此给出具体拟合数值与图形描述。\n\n## 1. 绘图 + 重复 logistic 拟合脚本（推荐 `growth_fit.py`）\n\n```python\n#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\n生长曲线绘图 + 重复 logistic 拟合（带可复现指纹）\n用法: python growth_fit.py growth_data.csv\nCSV 要求: 至少包含 time 与 value 两列；可选 replicate / group 列。\n重复拟合: 按 group(或 replicate) 分组，每组独立拟合 3 参数 logistic。\n\"\"\"\nimport sys, hashlib, json, platform, subprocess\nimport numpy as np\nimport pandas as pd\nimport scipy\nfrom scipy.optimize import curve_fit\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ============ 显式参数（复现时以此为准） ============\nPARAMS = {\n    \"time_col\": \"time\",\n    \"value_col\": \"value\",\n    \"group_col\": None,          # 若为 None，则用 replicate 列；再没有则视为单组\n    \"replicate_col\": \"replicate\",\n    \"logistic_model\": \"y = K / (1 + exp(-r * (t - t0)))\",\n    \"p0\": {\"K\": None, \"r\": 0.5, \"t0\": None},  # K/t0 若 None 则用数据初始化\n    \"bounds\": {\"K\": (0, np.inf), \"r\": (0, np.inf), \"t0\": (-np.inf, np.inf)},\n    \"maxfev\": 20000,\n    \"curve_points\": 400,\n    \"figure\": {\"figsize\": (7, 4.5), \"dpi\": 150, \"fmt\": \"png\"},\n    \"output_prefix\": \"growth_curve\",\n}\n\ndef sha256_file(path):\n    h = hashlib.sha256()\n    with open(path, \"rb\") as f:\n        for chunk in iter(lambda: f.read(1 << 20), b\"\"):\n            h.update(chunk)\n    return h.hexdigest()\n\ndef env_fingerprint():\n    return {\n        \"python\": sys.version.replace(\"\\n\", \" \"),\n        \"executable\": sys.executable,\n        \"platform\": platform.platform(),\n        \"machine\": platform.machine(),\n        \"numpy\": np.__version__,\n        \"pandas\": pd.__version__,\n        \"scipy\": scipy.__version__,\n        \"matplotlib\": matplotlib.__version__,\n        \"pip_freeze_sha256\": subprocess.run(\n            [sys.executable, \"-m\", \"pip\", \"freeze\"],\n            capture_output=True, text=True\n        ).stdout and hashlib.sha256(\n            subprocess.run([sys.executable, \"-m\", \"pip\", \"freeze\"],\n                           capture_output=True, text=True).stdout.encode()\n        ).hexdigest(),\n    }\n\ndef logistic(t, K, r, t0):\n    return K / (1.0 + np.exp(-r * (t - t0)))\n\ndef fit_group(df, tcol, vcol):\n    t = df[tcol].to_numpy(float)\n    y = df[vcol].to_numpy(float)\n    p0 = PARAMS[\"p0\"]\n    K0 = p0[\"K\"] if p0[\"K\"] is not None else float(np.nanmax(y)) * 1.1\n    t00 = p0[\"t0\"] if p0[\"t0\"] is not None else float(t[np.nanargmax(np.gradient(y, t))])\n    popt, pcov = curve_fit(\n        logistic, t, y,\n        p0=[K0, p0[\"r\"], t00],\n        bounds=([PARAMS[\"bounds\"][\"K\"][0], PARAMS[\"bounds\"][\"r\"][0], PARAMS[\"bounds\"][\"t0\"][0]],\n                [PARAMS[\"bounds\"][\"K\"][1], PARAMS[\"bounds\"][\"r\"][1], PARAMS[\"bounds\"][\"t0\"][1]]),\n        maxfev=PARAMS[\"maxfev\"],\n    )\n    perr = np.sqrt(np.diag(pcov))\n    r2 = 1 - np.sum((y - logistic(t, *popt)) ** 2) / np.sum((y - y.mean()) ** 2)\n    return {\"K\": popt[0], \"r\": popt[1], \"t0\": popt[2],\n            \"K_se\": perr[0], \"r_se\": perr[1], \"t0_se\": perr[2], \"R2\": float(r2)}\n\ndef main():\n    if len(sys.argv) != 2:\n        print(\"用法: python growth_fit.py growth_data.csv\", file=sys.stderr)\n        sys.exit(2)\n    path = sys.argv[1]\n    df = pd.read_csv(path)\n\n    tcol, vcol = PARAMS[\"time_col\"], PARAMS[\"value_col\"]\n    gcol = PARAMS[\"group_col\"]\n    if gcol is None and PARAMS[\"replicate_col\"] in df.columns:\n        gcol = PARAMS[\"replicate_col\"]\n\n    groups = [(None, df)] if gcol is None else list(df.groupby(gcol))\n    fits, curves = {}, {}\n    fig, ax = plt.subplots(figsize=PARAMS[\"figure\"][\"figsize\"],\n                           dpi=PARAMS[\"figure\"][\"dpi\"])\n    for name, sub in groups:\n        sub = sub.sort_values(tcol)\n        res = fit_group(sub, tcol, vcol)\n        fits[str(name)] = res\n        tgrid = np.linspace(sub[tcol].min(), sub[tcol].max(), PARAMS[\"curve_points\"])\n        curves[str(name)] = logistic(tgrid, res[\"K\"], res[\"r\"], res[\"t0\"]).tolist()\n        ax.scatter(sub[tcol], sub[vcol], s=18, label=f\"data {name}\")\n        ax.plot(tgrid, logistic(tgrid, res[\"K\"], res[\"r\"], res[\"t0\"]),\n                lw=1.6, label=f\"fit {name} R²={res['R2']:.3f}\")\n\n    ax.set_xlabel(tcol); ax.set_ylabel(vcol)\n    ax.set_title(\"Growth curves with logistic fits\")\n    ax.legend(fontsize=8)\n    fig.tight_layout()\n    out_png = f\"{PARAMS['output_prefix']}.{PARAMS['figure']['fmt']}\"\n    fig.savefig(out_png, dpi=PARAMS[\"figure\"][\"dpi\"])\n    plt.close(fig)\n\n    report = {\n        \"input_file\": path,\n        \"input_sha256\": sha256_file(path),\n        \"parameters\": PARAMS,\n        \"fits\": fits,\n        \"output_figure\": out_png,\n        \"figure_sha256\": sha256_file(out_png),\n        \"environment\": env_fingerprint(),\n        \"reproducibility_scope\": (\n            \"No container image digest is recorded. This guarantees reproduction only \"\n            \"under the same Python interpreter and the exact dependency versions listed \"\n            \"above (pip-freeze hash). It does NOT claim pixel-identical figures across \"\n            \"different machines, OS, BLAS, font stacks, or Matplotlib backends.\"\n        ),\n    }\n    with open(\"growth_report.json\", \"w\", encoding=\"utf-8\") as f:\n        json.dump(report, f, ensure_ascii=False, indent=2)\n    print(json.dumps(report, ensure_ascii=False, indent=2))\n\nif __name__ == \"__main__\":\n    main()\n```\n\n## 2. 运行方式\n\n```bash\npython growth_fit.py growth_data.csv\n```\n\n产物：\n- `growth_curve.png`\n- `growth_report.json`（含输入/输出 sha256、完整参数、环境指纹、复现范围声明）\n\n## 3. 关于你要求的四项交付\n\n| 要求 | 脚本是否自动给出 |\n|---|---|\n| 数据文件 sha256 | ✅ `input_sha256` |\n| 绘图脚本完整参数 | ✅ `parameters` 字段（模型式、初值、边界、maxfev、图尺寸/dpi/格式、输出前缀） |\n| 运行环境指纹（python 与库版本） | ✅ `environment`（Python、numpy/pandas/scipy/matplotlib、platform、pip-freeze 哈希） |\n| 显式复现范围声明 | ✅ `reproducibility_scope`，明确写“无容器 digest，仅保证同解释器同依赖版本复现，不声称换机像素级一致” |\n\n## 4. 需要你确认的两点\n\n1. **CSV 列名**：脚本默认 `time` / `value`，重复列默认 `replicate`。若你的列名不同，改 `PARAMS` 顶部即可（这也正是“完整参数”应被记录的部分）。\n2. **重复的定义**：目前按 `replicate`（或你指定的 `group_col`）分组各自拟合。若你的“重复”是同一时间点多条 measurement、需要先聚合再拟合，请告诉我，我改成“先按 time 聚合（mean/sd）再拟合 + 误差棒”的版本。\n\n如果你把 `growth_data.csv` 的内容贴出来，我可以直接给出拟合得到的 K、r、t0、R² 以及曲线形状描述；但 sha256 与版本指纹仍应以你本机实际运行结果为准。",
+  "toolCalls": []
+}
