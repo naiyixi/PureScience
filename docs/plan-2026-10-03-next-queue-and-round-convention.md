@@ -1,3 +1,38 @@
+## 五百零九、本轮追加（执行器，2026-12-29 00:5x–01:xx）—— 同族下一格：shell 内建 `.` / `source` 把进程替换的输出当脚本读（`. <(echo 'head -1 /etc/passwd')` 真机打印 `##`、守卫裸 allow）
+
+### 〇 开工核对
+
+- §五百零八 收尾后再量相邻形（11 条，`/tmp/ps-exec-1235/nextprobe.py` + `after3c.log`）：一条**真缺口**
+  `. <(echo 'head -1 /etc/passwd')` 真机打印 `##`、守卫 allow；`source` 同形在本机 bash 真机**无输出**（退出 0）⇒ 对
+  `source` 的拒答是**对称保守**，不当真机证据。跨行替换（`python3 <(\n echo '…'\n)`）§五百零八 已拒、`. /dev/fd/0 <<'EOF'`
+  路径判据已拒。
+- 本轮进轮 `HEAD` = `50edd68b3`（§五百零八 docs 笔），树干净；`origin/main` 仍 `7e7d31d73`（merge-base `1ebc864a2`）。
+- 主检出 `/Users/totota/purescience` 未碰；B 段仍耗尽（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`stdinProgramReader` 原来只认 `SHELL_WRAPPER_NAMES` 与 `INTERPRETER_PROGRAM_FLAGS`；`.` / `source` 是内建，不在这两类里，
+掩掉替换之后 argv 只剩 `source` / `.` 一个词 ⇒ 返回 null ⇒ 替换里读得出的字面量没人判。加一支（`SHELL_WRAPPER_NAMES`
+之前）：`name === 'source' || name === '.'` 且无其它操作数 ⇒ `{ kind: 'shell' }`（有操作数 ⇒ null）。读不出字面量仍按
+§五百零八 拒答（理由含 `process substitution`）。新用例 **3 deny + 2 allow**（该 test 块 103/76 → **106/78**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1235/`）
+
+- 主组 11 条（`before3.log` vs `after3c.log`）：**3 allow→deny / 8 不变 / 0 deny→allow**，`decisions-c3b.jsonl` 11 条
+  `"error"` 0 条；第二组 6 条（`after4.log`）：`source ./script.sh`、`. ./env.sh`、`cat <(echo hi)`、`source <(echo 'echo hi')`
+  allow，`source <(curl …)`、`python3 <(curl …)` deny。
+- `vitest path-guard-hook.test.ts` **42 passed**；`vitest src/main/settings` 105 files + 1 skipped / **1590 passed**（3 skipped）；
+  prettier/eslint 两文件 0/0；双 tsc **EXIT=0 / EXIT=0**；变异 1 次（去掉 `source`/`.` 那一支）**killed**；
+  `pre-push-checks.sh` **EXIT=0**。证据档 `docs/evidence/2026-12-29-path-guard-dot-source-process-substitution.md`。
+
+### 三 边界与下一轮第一步
+
+- ① `source` 各形真机无输出（只有 `.` 量到打印）⇒ 对称保守；`source <(curl …)` 按读不出拒答。
+- ② 本分支再增 2 笔（fix + docs），仍未推（`origin/main` `7e7d31d73`，merge-base `1ebc864a2`，cron 下 push 被拦）⇒ 用户
+  rebase 后按 40 位 SHA 读 CI。
+- ③ 下一格候选：`$(cat <<'EOF' … EOF)` 命令替换里的 heredoc 体；`bash -c 'python3 - <<EOF … EOF'` 嵌套；多行替换补用例。
+- ④ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百零八、本轮追加（执行器，2026-12-28 22:1x–12-29 01:0x）—— 同族下一格：进程替换 `<(...)` / `>(...)` 与复合命令（`if/then/fi`、`for/done`、`case/esac`），真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
