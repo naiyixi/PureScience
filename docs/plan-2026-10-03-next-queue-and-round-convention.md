@@ -1,3 +1,74 @@
+## 五百零八、本轮追加（执行器，2026-12-28 22:1x–12-29 01:0x）—— 同族下一格：进程替换 `<(...)` / `>(...)` 与复合命令（`if/then/fi`、`for/done`、`case/esac`），真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零七 §六① 自己写下的下一格（进程替换与复合命令）。进轮 `HEAD` = `e48be599d`（§五百零七 的 docs 笔），
+  `origin/main` 已到 **`7e7d31d73`**（PB-8 那笔），merge-base 仍 `1ebc864a2`、非 fast-forward；隔离树 `/tmp/ps-exec-1225`
+  分支 `exec/1225-release-record` **69 笔未推**（cron 下 push 被拦）。
+- 先核 `git log --since="3 days ago"` 与 §五百零七：上一格落的是管道段组包装 / 续行，本轮两条（进程替换、复合命令）正是
+  §五百零七 §五①② 具名的残留，没重做。
+- 本轮前半程（12-28 22:1x）改完代码与用例后被打断（web tsc 还在跑）⇒ 今趟（12-29 00:4x）只做后半程：补收 web tsc 退出码、
+  跑变异、写证据档、跑 pre-push、提交。**代码一个字节没改**（树与前一趟收尾时逐字节相同）。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一个字节没碰。只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-process-substitution-and-compound.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。
+
+### 一 缺陷（真机 25 条打印 `##`，日志 `/tmp/ps-exec-1235/real.log` 29 条 + `real2.log` 28 条）
+
+- **进程替换**：`python3 <(echo '…')`、`python3 < <(echo '…')`、`python3 <(cat <<'EOF' … EOF)`、`node <(cat <<'EOF' …)`、
+  `python3 <(printf '…')`、`bash <(echo 'head -1 /etc/passwd')`、`python3 <(echo '…'; true)`、`cd . && python3 <(…)`、
+  `time`/`env` 前缀形、`echo $(python3 <(…))` 全打印 `##` 而守卫裸 allow（`sh <(…)` 修前已 deny）。
+- **正文写进替换**：`cat <<'EOF' > >(python3)`、`> >(node)`、`> >(python3 -)`、`| tee f > >(python3)`、`> >(python3 -) 2>/dev/null`
+  打印 `##` 而 allow（`> >(sh)` 修前已 deny）。
+- **复合命令**：`cat <<'EOF' | if true; then python3; fi`、`| for i in 1; do python3; done`、
+  `| case x in x) python3;; esac`、`if true; then python3; fi <<'EOF'`、`| ( if true; then python3; fi )` 打印 `##` 而 allow。
+
+### 二 修法（只改 `path-guard-hook.ts` / `.test.ts`）
+
+- `processSubstitutionParts`（新，引号/转义感知，`<<`/`>>` 不算）、`logicalLineEnd`（第一条逻辑行，正文里的 `<(` 不算）、
+  `processSubstitutionLiteral`（`echo` / `printf` 无 `%` / `cat <<'EOF'` 三种能读出字面量）、`stdinProgramReader`（与
+  `stdinTargets` 同判据，只为分辨「替换是程序」还是「替换只是参数」）、`processSubstitutionTargets`（等长空白遮住替换再取
+  命令词；读不出字面量 ⇒ 拒答，理由含 `process substitution`；非读者命令一个字不判；命令替换里嵌套再递归）。
+- `compoundPieces` / `stripCompoundLead` / `pipeStarts` / `firstUnquoted` / `compoundTargets`（新）：`;`、换行、`&&`、`||`、
+  单个 `&`、单个 `|`（深度 0）切段，剥掉 `if`/`then`/`elif`/`else`/`do`/`while`/`until`/`select`/`{`/`(` 与 `case <词>` 模式
+  列表；每段交 `stageReaderTargets`。
+- `stageReaderTargets` 加复合命令一支；`heredocTargets` 加三处（行首复合块、管道后的复合块、`>(…)` 读者）；
+  `commandTargets` 末尾挂 `processSubstitutionTargets`；更正两处过期注释。
+- 新用例 **20 deny + 17 allow**（该 test 块 83/59 → **103/76**）+ 一条 `python3 <(curl …)` 的诚实拒答断言。
+
+### 三 探针（`e48be599d` vs 本笔，`/tmp/ps-exec-1235/before.log` vs `after3.log`）
+
+**19 allow→deny / 8 allow→allow / 2 deny→deny / 0 deny→allow**（29 条）；第二组 28 条（`after-c2b.log` +
+`decisions-c2b.jsonl`）：**7 deny / 21 allow**，决策日志 28 条、`"error"` 0 条（C1/C12/C13/C14 真机打印 `##` 已 deny，
+C2 按替换读不出拒答，C15/C27 保守 deny，其余无害形 allow）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **42 passed**（循环 83/59 → 103/76） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1590 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` | EXIT=0 / 0 problem |
+| 双 `tsc --noEmit -p tsconfig.{node,web}.json --composite false`（8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 6 次 + 补 1 次（M5 `&&` 只吃一个字 ⇒ 等价；补 M5b 把 `&&` 整支替掉 ⇒ killed） | **5 killed + 1 等价 / M5b killed** |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0**（敏感词零命中、新增文件 lint 0） |
+
+### 五 边界与具名未办
+
+- ① `python3 <(curl …)` 这类读不出字面量的程序来源**保守拒答**（理由含 `process substitution`）；`diff <(…) <(…)`、
+  `sort <(…)`、`grep -f <(…)` 等非读者不受影响。
+- ② `python3 <(echo 'a') <(echo 'b')` 两条替换各判各的 ⇒ 拆开写半截程序仍 deny（真机无输出，保守）。
+- ③ 复合块里 `;` 分隔的多条命令、嵌套 `if` 重叠只走首条读者；`$(cat <<'EOF' … EOF)` 里的 heredoc 仍不读；多行进程替换不读。
+- ④ 本分支 **70 笔未推**（fix 笔 + docs 笔；`origin/main` `7e7d31d73`，merge-base `1ebc864a2`，cron 下 push 被拦）⇒ 用户
+  rebase 后按 40 位 SHA 复读 CI。
+- ⑤ 上一轮具名残留不变；待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
+### 六 下一轮第一步
+
+- ① 下一格候选：进程替换跨行（`<(… \n …)`）；或 `env -S 'sh -c "python3 - <<EOF"'` 这类嵌套；或 `<<< <(…)` 反向形。
+- ② 用户把 `/tmp/ps-exec-1225`（70 笔）rebase 推到 main 后按 40 位 SHA 读 CI。
+
 ## 五百零七、本轮追加（执行器，2026-12-28 19:4x–）—— 同族下一格：管道段包一层（子 shell / 花括号组）与跨行续行，真机 python 3.9.6 / node 22.22.3 都打印 /etc/passwd 首行
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
