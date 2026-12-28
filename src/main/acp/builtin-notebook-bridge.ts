@@ -69,6 +69,8 @@ export type BuiltinStdioBridgeOptions = {
   // Allowlisted tools that are safe to overlap (read-only: the two knowledge queries). Everything else
   // stays sequential in the turn loop.
   concurrencySafeNames?: readonly string[]
+  // Allowlisted tools whose output can be re-obtained by calling them again (compaction may elide it).
+  reobtainableNames?: readonly string[]
 }
 
 export type BuiltinNotebookBridgeOptions = {
@@ -180,6 +182,7 @@ export const openBuiltinStdioBridge = async (
         parameters: schema,
         defaultTimeoutMs: timeoutMs,
         ...(options.concurrencySafeNames?.includes(tool.name) ? { concurrencySafe: true } : {}),
+        ...(options.reobtainableNames?.includes(tool.name) ? { reobtainable: true } : {}),
         run: async (arguments_) => {
           const result = await client.callTool({ name: tool.name, arguments: arguments_ })
           const text = flattenToolResult(result)

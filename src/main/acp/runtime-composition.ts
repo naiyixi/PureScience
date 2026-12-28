@@ -37,6 +37,10 @@ import { chemistryToolsEnabled } from '../chemistry/tools-switch'
 import { broadcastToRenderers } from '../renderer-broadcast'
 import type { AcpSettingsCapabilities } from '../settings/service-capabilities'
 import { createBuiltinPlanSeam } from './builtin-plan-seam'
+import {
+  createEvidenceLedgerSummarizer,
+  EVIDENCE_LEDGER_SUMMARIZE_TIMEOUT_MS
+} from './builtin-evidence-ledger'
 import { resolvePureBioRuntime } from '../agent-runtime/installed-runtime'
 import { refreshOutdatedPureBioRuntime } from '../agent-runtime/purebio-runtime-refresh'
 import { getRuntimeRoot } from '../notebook/repository'
@@ -682,7 +686,14 @@ const createAcpRuntime = ({
               ...(generateImage ? { generateImage } : {}),
               ...(plan === undefined ? {} : { plan }),
               ...(extraTools.length === 0 ? {} : { extraTools }),
-              ...(specialistInstructions === undefined ? {} : { specialistInstructions })
+              ...(specialistInstructions === undefined ? {} : { specialistInstructions }),
+              // PB-4: fold-time Evidence Ledger summarizer over the same provider target the turn uses. The
+              // compactor validates the four fixed sections and owns the 20 s deadline; any failure, timeout
+              // or missing section keeps the deterministic fold receipt instead of failing the turn.
+              policy: {
+                summarizeFolded: createEvidenceLedgerSummarizer(target),
+                summarizeTimeoutMs: EVIDENCE_LEDGER_SUMMARIZE_TIMEOUT_MS
+              }
             })
           } catch (error) {
             await closeNotebookBridge()

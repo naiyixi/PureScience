@@ -1,3 +1,4 @@
+import { isCancellation, type CancellationToken } from './cancellation'
 import { AgentRuntimeError } from './errors'
 import type { AgentMessage, CompactionResult, ContextCompactor } from './types'
 
@@ -16,6 +17,13 @@ export type TranscriptEntry = {
   // An entry the user pinned — an instruction, a constraint — is never folded away, whatever the budget.
   pinned?: boolean
   toolName?: string
+  // The arguments of the call that produced a tool entry, when the adapter could pair it by call id. Used
+  // only for the elide marker's "key query arguments" line — never sent to the model as arguments again.
+  toolArguments?: Record<string, unknown>
+  // True on the synthetic Evidence Ledger entry kept at the head of a compacted transcript (PB-4). The
+  // next fold finds it, hands it to the summarizer as `existingLedger` for an incremental merge, and
+  // replaces it instead of stacking a second ledger.
+  ledger?: boolean
   // Which `AgentMessage` this entry came from. The adapter rebuilds by this id rather than by position:
   // positional rebuilding handed the wrong ids back once anything before them was folded, and rebuilding
   // from the *un-compacted* messages threw elided markers away while the receipt still claimed them.
@@ -31,6 +39,22 @@ export type CompactionPolicy = {
   // Tool results that can be obtained again by calling the tool again are elided before any turn is folded:
   // losing the file listing is cheap, losing the reason the model chose a design is not. 0 disables eliding.
   elideToolOutputCharacters: number
+  // Which tools answer "can this output be obtained again by calling the tool". Default: the four
+  // filesystem readers (READ_ONLY_REOBTAINABLE_TOOLS). The runtime overlays ToolSpec.reobtainable, so
+  // fetch / read-only knowledge queries / mounted connector reads declare it themselves instead of this
+  // file keeping a list that drifts from the registry.
+  reobtainable?: (toolName: string) => boolean
+  // PB-4: optional async summarizer for turns about to be folded. Present ⇒ folded turns become an
+  // Evidence Ledger (four fixed sections, pinned at the transcript head); absent ⇒ the deterministic
+  // receipt stays, which is what offline runs and unit tests rely on. It must never be required: an error,
+  // a timeout or a reply missing a section degrades to the receipt instead of failing the turn.
+  summarizeFolded?: (input: {
+    foldedEntries: readonly TranscriptEntry[]
+    existingLedger?: string
+    token?: CancellationToken
+  }) => Promise<string>
+  // Hard deadline for summarizeFolded. Default 20 s; the turn continues with the receipt when it passes.
+  summarizeTimeoutMs?: number
 }
 
 export type FoldedTurn = {
@@ -76,7 +100,91 @@ export const DEFAULT_COMPACTION_POLICY: CompactionPolicy = {
 // Tools whose output a model can ask for again. Deliberately not "everything": a shell run may have written
 // files or hit a flaky network, and `verify` output is evidence of a check that already happened — replaying
 // either of those is not the same as replaying a `read`.
-const RE_OBTAINABLE_TOOLS = new Set(['read', 'repo_map', 'search', 'list'])
+// This is the fallback for direct `compactTranscript` callers. The runtime passes `reobtainable` built from
+// ToolSpec.reobtainable (which also marks fetch, knowledge reads and mounted connector reads).
+export const READ_ONLY_REOBTAINABLE_TOOLS: ReadonlySet<string> = new Set([
+  'read',
+  'repo_map',
+  'search',
+  'list'
+])
+
+// Evidence Ledger contract (PB-4). The title and the four section headings are fixed because the compactor
+// validates them: a summary that lost a section (or never had one) is not merged, it is discarded in favour
+// of the deterministic receipt — a partial ledger would claim to be complete.
+export const EVIDENCE_LEDGER_TITLE = '# Evidence Ledger · 科研证据账本'
+export const EVIDENCE_LEDGER_MAX_CHARS = 8_000
+export const EVIDENCE_LEDGER_SECTIONS = [
+  '1. 已验证事实与来源锚点（PMID/DOI/端点/数值）',
+  '2. 已生成文件与关键分析结果',
+  '3. 已排除路径与阴性结论',
+  '4. 未完成事项与约束'
+] as const
+const EVIDENCE_LEDGER_SECTION_KEYWORDS = [
+  '已验证事实',
+  '已生成文件',
+  '已排除',
+  '未完成事项'
+] as const
+
+// Elide marker keeps enough to decide whether a re-call is needed: which tool, its key query arguments and
+// the first 200 characters of the original output.
+const ELIDE_PREVIEW_CHARS = 200
+const DEFAULT_SUMMARIZE_TIMEOUT_MS = 20_000
+
+const PREFERRED_ARGUMENT_KEYS = [
+  'query',
+  'q',
+  'pattern',
+  'path',
+  'url',
+  'accessions',
+  'ids',
+  'id',
+  'connector',
+  'method',
+  'journal',
+  'year'
+]
+
+const summarizeToolArguments = (args: Record<string, unknown> | undefined): string => {
+  if (!args) return ''
+  const keys = Object.keys(args)
+  const ordered = [
+    ...PREFERRED_ARGUMENT_KEYS.filter((key) => keys.includes(key)),
+    ...keys.filter((key) => !PREFERRED_ARGUMENT_KEYS.includes(key))
+  ]
+  const parts: string[] = []
+  for (const key of ordered) {
+    const value = args[key]
+    if (value === undefined || value === null) continue
+    const text = typeof value === 'string' ? value : JSON.stringify(value)
+    if (text === undefined) continue
+    parts.push(`${key}=${text.length > 80 ? `${text.slice(0, 80)}…` : text}`)
+    if (parts.length >= 4) break
+  }
+  return parts.join(' ')
+}
+
+const describeElidedMarker = (entry: TranscriptEntry): string => {
+  const raw = entry.text
+  const args = summarizeToolArguments(entry.toolArguments)
+  const head =
+    `[elided ${entry.toolName} output${args ? ` (${args})` : ''}: ${raw.length} characters removed to stay within budget; ` +
+    `call ${entry.toolName} again to see it. Preview: `
+  // Preview stays at most 200 characters, and always leaves the marker shorter than what it replaces —
+  // an "elision" that is bigger than the original is not a saving.
+  const budget = raw.length - head.length - 8
+  const previewLength = Math.min(ELIDE_PREVIEW_CHARS, budget)
+  if (previewLength < 0) return `${head}…]`
+  const preview = raw.replace(/\s+/g, ' ').trim().slice(0, previewLength)
+  return `${head}${preview}${raw.length > previewLength ? '…' : ''}]`
+}
+
+const isReobtainableTool = (policy: CompactionPolicy, toolName: string): boolean =>
+  policy.reobtainable !== undefined
+    ? policy.reobtainable(toolName)
+    : READ_ONLY_REOBTAINABLE_TOOLS.has(toolName)
 
 const charactersOf = (entries: TranscriptEntry[]): number =>
   entries.reduce((total, entry) => total + entry.text.length, 0)
@@ -147,15 +255,13 @@ export const compactTranscript = (
           !tail.has(entry.turn) &&
           entry.role === 'tool' &&
           entry.toolName !== undefined &&
-          RE_OBTAINABLE_TOOLS.has(entry.toolName) &&
+          isReobtainableTool(resolved, entry.toolName) &&
           entry.text.length > resolved.elideToolOutputCharacters
       )
     for (const { index } of candidates) {
       if (charactersOf(working) <= resolved.maxCharacters) break
       const entry = working[index]
-      const marker =
-        `[elided ${entry.toolName} output: ${entry.text.length} characters removed to stay within budget; ` +
-        `call ${entry.toolName} again to see it]`
+      const marker = describeElidedMarker(entry)
       if (marker.length >= entry.text.length) continue
       elided.push({
         turn: entry.turn,
@@ -273,6 +379,136 @@ export const compactTranscript = (
 // Same heuristic the usage ledger uses, exported once so the two cannot drift apart.
 export const estimateCharacters = (text: string): number => text.length
 
+// Raised internally when summarizeFolded exceeds its deadline; converted to a receipt fallback, never
+// propagated as a turn failure.
+class LedgerSummarizeTimeoutError extends Error {}
+
+const withSummarizeDeadline = <T>(
+  work: Promise<T>,
+  timeoutMs: number,
+  token?: CancellationToken
+): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    let settled = false
+    const finish = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      token?.signal.removeEventListener('abort', onAbort)
+      fn()
+    }
+    const onAbort = (): void =>
+      finish(() =>
+        reject(new AgentRuntimeError('cancel', 'cancelled while summarizing folded turns'))
+      )
+    const timer = setTimeout(
+      () =>
+        finish(() =>
+          reject(new LedgerSummarizeTimeoutError(`summarizeFolded exceeded ${timeoutMs} ms`))
+        ),
+      timeoutMs
+    )
+    token?.signal.addEventListener('abort', onAbort, { once: true })
+    if (token?.cancelled) {
+      onAbort()
+      return
+    }
+    work.then(
+      (value) => finish(() => resolve(value)),
+      (error: unknown) => finish(() => reject(error))
+    )
+  })
+
+const hasAllLedgerSections = (text: string): boolean =>
+  EVIDENCE_LEDGER_SECTION_KEYWORDS.every((keyword) => text.includes(keyword))
+
+const capLedger = (text: string): string => {
+  const trimmed = text.trim()
+  if (trimmed.length <= EVIDENCE_LEDGER_MAX_CHARS) return trimmed
+  return `${trimmed.slice(0, EVIDENCE_LEDGER_MAX_CHARS - 24)}\n…[ledger truncated]`
+}
+
+export type TranscriptCompactionAsyncResult = TranscriptCompactionResult & {
+  // Set only when a summarizer was configured and did not produce a usable ledger; the entries are then
+  // exactly what compactTranscript returned (the deterministic receipt).
+  ledgerFallback?: 'summarizer-failed' | 'summarizer-timeout' | 'sections-missing'
+}
+
+// The async fork of compactTranscript (PB-4). Deterministic first: exactly the sync result is computed, so
+// elision and which turns fold are unchanged. Only when turns actually fold and the host configured
+// summarizeFolded does it call out for an Evidence Ledger; that ledger becomes the pinned summary entry at
+// the head (replacing any earlier ledger after merging), and any failure/timeout/missing-section reply
+// returns the sync result unchanged plus a ledgerFallback reason.
+export const compactTranscriptAsync = async (
+  entries: TranscriptEntry[],
+  policy: Partial<CompactionPolicy> = {},
+  options: { token?: CancellationToken } = {}
+): Promise<TranscriptCompactionAsyncResult> => {
+  const synchronously = compactTranscript(entries, policy)
+  if (synchronously.status !== 'compacted' || synchronously.folded.length === 0)
+    return synchronously
+  const summarize = policy.summarizeFolded
+  if (summarize === undefined) return synchronously
+
+  const resolved: CompactionPolicy = { ...DEFAULT_COMPACTION_POLICY, ...policy }
+  const foldedTurns = new Set(synchronously.folded.map((folded) => folded.turn))
+  const foldedEntries = entries.filter((entry) => foldedTurns.has(entry.turn))
+  const existingLedger = entries.find(
+    (entry) => entry.ledger === true || entry.text.startsWith(EVIDENCE_LEDGER_TITLE)
+  )?.text
+  const timeoutMs = policy.summarizeTimeoutMs ?? DEFAULT_SUMMARIZE_TIMEOUT_MS
+
+  let ledgerText: string
+  try {
+    ledgerText = await withSummarizeDeadline(
+      summarize({
+        foldedEntries,
+        ...(existingLedger === undefined ? {} : { existingLedger }),
+        ...(options.token === undefined ? {} : { token: options.token })
+      }),
+      timeoutMs,
+      options.token
+    )
+  } catch (error) {
+    if (isCancellation(error)) throw error
+    return {
+      ...synchronously,
+      ledgerFallback:
+        error instanceof LedgerSummarizeTimeoutError ? 'summarizer-timeout' : 'summarizer-failed'
+    }
+  }
+  if (ledgerText.trim() === '' || !hasAllLedgerSections(ledgerText)) {
+    return { ...synchronously, ledgerFallback: 'sections-missing' }
+  }
+
+  const titled = ledgerText.trim().startsWith(EVIDENCE_LEDGER_TITLE)
+    ? ledgerText
+    : `${EVIDENCE_LEDGER_TITLE}\n${ledgerText}`
+  const capped = capLedger(titled)
+  const ledgerEntry: TranscriptEntry = {
+    role: 'user',
+    turn: Math.min(...synchronously.folded.map((folded) => folded.turn)),
+    text: capped,
+    pinned: true,
+    ledger: true
+  }
+  // The previous ledger was handed to the summarizer for merging; keeping it beside the new one would
+  // duplicate every fact it still holds.
+  const others = synchronously.entries
+    .slice(1)
+    .filter((entry) => entry.ledger !== true && !entry.text.startsWith(EVIDENCE_LEDGER_TITLE))
+  const compacted = [ledgerEntry, ...others]
+  const charactersAfter = charactersOf(compacted)
+  const { overBudgetAfterCompaction: _stale, ...rest } = synchronously
+  return {
+    ...rest,
+    entries: compacted,
+    summary: capped,
+    charactersAfter,
+    ...(charactersAfter > resolved.maxCharacters ? { overBudgetAfterCompaction: true } : {})
+  }
+}
+
 // Adapter that lets the turn loop use this module through the interface it already speaks.
 //
 // Turn numbers are derived by counting assistant messages, which is what a turn is in a transcript: one model
@@ -283,6 +519,13 @@ export const createTranscriptCompactor = (
 ): ContextCompactor => ({
   async compact(messages: AgentMessage[]): Promise<CompactionResult> {
     let turn = 0
+    // Tool results answer a call by id; the assistant message that proposed the call is where the
+    // arguments still live (the tool message only carries the output). Paired once so an elide marker
+    // can name the query that produced the elided text.
+    const callArguments = new Map<string, Record<string, unknown>>()
+    for (const message of messages) {
+      for (const call of message.toolCalls ?? []) callArguments.set(call.id, call.arguments)
+    }
     // Each entry keeps the message it came from: rebuilding by position was how the first version of this
     // adapter handed back the wrong ids and timestamps once something before them was folded.
     const pairs = messages.map((message) => {
@@ -296,12 +539,19 @@ export const createTranscriptCompactor = (
         text: message.text,
         messageId: message.id,
         ...(message.role === 'system' ? { pinned: true } : {}),
-        ...(message.role === 'tool' ? { toolName: message.toolName ?? 'tool' } : {})
+        ...(message.role === 'tool'
+          ? {
+              toolName: message.toolName ?? 'tool',
+              ...(callArguments.get(message.toolCallId ?? '') === undefined
+                ? {}
+                : { toolArguments: callArguments.get(message.toolCallId ?? '') })
+            }
+          : {})
       }
       return { entry, message }
     })
 
-    const result = compactTranscript(
+    const result = await compactTranscriptAsync(
       pairs.map((pair) => pair.entry),
       policy
     )

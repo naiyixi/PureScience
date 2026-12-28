@@ -39,6 +39,10 @@ export type ToolSpec = {
   // turn loop batches consecutive concurrencySafe calls (MAX_TOOL_CONCURRENCY) and still writes every
   // tool message back in the model's original call order.
   concurrencySafe?: boolean
+  // Whether a result can be obtained again by calling the tool with the same arguments (PB-4). Declared by
+  // the tool, not hard-coded in compaction.ts: `fetch`, the read-only knowledge queries and mounted
+  // connector reads qualify; `shell`, `verify` and every write do not. Default false.
+  reobtainable?: boolean
   run(arguments_: Record<string, unknown>, context: ToolContext): Promise<ToolOutput | string>
 }
 
@@ -97,6 +101,11 @@ export class ToolRegistry {
   // Unknown tools answer false: a tool that is not registered cannot be asserted safe to overlap.
   concurrencySafe(name: string): boolean {
     return this.specs.get(name)?.concurrencySafe === true
+  }
+
+  // Unknown tools answer false: compaction must not assume it can drop an output it cannot name.
+  reobtainable(name: string): boolean {
+    return this.specs.get(name)?.reobtainable === true
   }
 
   list(): ReadonlyArray<{

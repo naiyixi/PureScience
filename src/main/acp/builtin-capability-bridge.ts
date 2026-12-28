@@ -57,6 +57,7 @@ export const openBuiltinKnowledgeBridge = async (
     argSuffix: KNOWLEDGE_MCP_SERVER_ARG,
     allowlist: BUILTIN_KNOWLEDGE_TOOL_ALLOWLIST,
     concurrencySafeNames: Object.keys(BUILTIN_KNOWLEDGE_TOOL_ALLOWLIST),
+    reobtainableNames: Object.keys(BUILTIN_KNOWLEDGE_TOOL_ALLOWLIST),
     environment: {
       PURESCIENCE_KNOWLEDGE_RPC_ENDPOINT: options.endpoint,
       ...(options.socketPath ? { PURESCIENCE_KNOWLEDGE_RPC_SOCKET_PATH: options.socketPath } : {}),
@@ -153,6 +154,7 @@ export const createScientificConnectorHub = (
       // Mounted tools are read-only by construction: state-creating descriptors (persistsOnService) are
       // never mounted (see mount()). Two queries against UniProt/PubMed in one step may overlap.
       concurrencySafe: true,
+      reobtainable: true,
       ...(required.length > 0 ? { requiredArguments: [...required] } : {}),
       parameters: schema,
       defaultTimeoutMs: 90_000,
@@ -230,6 +232,7 @@ export const createScientificConnectorHub = (
     defaultTimeoutMs: 30_000,
     // Discovery only reads the connector catalog and registers tools; safe to overlap with other reads.
     concurrencySafe: true,
+    reobtainable: true,
     run: async (arguments_) => {
       const connectorId =
         typeof arguments_.connector === 'string' ? arguments_.connector.trim() : ''

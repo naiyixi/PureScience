@@ -23,18 +23,21 @@ describe('value-aware compaction', () => {
     const result = compactTranscript(
       [
         entry('user', 1, 'please summarise the module'),
-        entry('tool', 1, big(400), { toolName: 'read' }),
+        entry('tool', 1, big(1200), { toolName: 'read' }),
         entry('assistant', 2, 'done')
       ],
-      { maxCharacters: 300, keepTailTurns: 1, elideToolOutputCharacters: 50 }
+      // With the 200-char preview the marker is ~320 chars, so the fixture needs an output whose removal
+      // really is the cheap saving (the previous 400-char fixture no longer fits a 300-char budget).
+      { maxCharacters: 700, keepTailTurns: 1, elideToolOutputCharacters: 50 }
     )
 
     expect(result.status).toBe('compacted')
     expect(result.folded).toEqual([])
-    expect(result.elided).toEqual([{ turn: 1, toolName: 'read', characters: 400 }])
+    expect(result.elided).toEqual([{ turn: 1, toolName: 'read', characters: 1200 }])
 
     const toolText = result.entries.find((candidate) => candidate.role === 'tool')?.text ?? ''
-    expect(toolText).toContain('[elided read output: 400 characters')
+    expect(toolText).toContain('[elided read output: 1200 characters')
+    expect(toolText).toContain('Preview: xxx')
     expect(toolText).toContain('call read again')
     expect(result.summary).toContain('can be fetched again by calling the tool')
   })

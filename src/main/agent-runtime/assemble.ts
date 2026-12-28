@@ -331,7 +331,12 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
       options.contextLimitCharacters ??
       options.policy?.maxCharacters ??
       DEFAULT_COMPACTION_POLICY.maxCharacters,
-    compactor: createTranscriptCompactor(options.policy ?? {}),
+    compactor: createTranscriptCompactor({
+      ...options.policy,
+      // The registry knows which tools declared `reobtainable`; compaction.ts no longer keeps its own list
+      // of read-only tools beyond the fallback for direct callers.
+      reobtainable: (toolName: string) => registry.reobtainable(toolName)
+    }),
     ...(options.now === undefined ? {} : { now: options.now })
   })
 
