@@ -810,6 +810,25 @@ class NotebookLocalRpcServer {
     }
   }
 
+  // One ConnectorService.call with the same origin/session context the REPL's host.mcp path passes
+  // (see the `mcpCall` branch above), so the built-in PureBio-agent's connector tools go through the
+  // same approval cards, licence gate, credentials, rate limits and policy rows as every other
+  // framework. Used by builtin-capability-bridge.ts; never called with model-supplied context.
+  async callConnectorTool(
+    connector: string,
+    method: string,
+    args: Record<string, unknown>,
+    context: { sessionId: string; projectId?: string; specialistId?: string }
+  ): Promise<unknown> {
+    if (!this.connectorService) throw new Error('Connector service is not configured.')
+    return this.connectorService.call(connector, method, args, {
+      origin: 'agent',
+      sessionId: context.sessionId,
+      ...(context.projectId ? { projectId: context.projectId } : {}),
+      ...(context.specialistId ? { specialistId: context.specialistId } : {})
+    })
+  }
+
   async issueSkillImportConnection(sessionId: string): Promise<NotebookRpcConnection> {
     const connection = await this.ensureStarted()
     this.revokeSkillImportSessionCapabilities(sessionId)

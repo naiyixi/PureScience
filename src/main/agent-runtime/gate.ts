@@ -56,8 +56,23 @@ export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   // which is execution, not a read of anything the folder grant covers.
   chem_descriptors: 'execute',
   chem_substructure: 'execute',
-  chem_similarity: 'execute'
+  chem_similarity: 'execute',
+  // The bridged knowledge store's two read-only tools: both read the project's own indexed corpus.
+  knowledge_search: 'read',
+  knowledge_list_sources: 'read',
+  // Discovery only reads the app's connector catalog; what it mounts is mapped by prefix below.
+  discover_scientific_tools: 'read'
 }
+
+// Tools mounted at runtime by `discover_scientific_tools` (`connector_<connector>_<method>`, see
+// builtin-capability-bridge.ts) cannot be enumerated in the static table. They call read-only connector
+// endpoints through ConnectorService, which keeps its own approval cards, licence gate and rate limits;
+// state-creating connector tools (`persistsOnService`) are never mounted. So the whole prefix is `read`
+// here — anything outside that namespace still has to be named in TOOL_CAPABILITIES above or is refused.
+export const CONNECTOR_TOOL_PREFIX = 'connector_'
+
+export const capabilityForTool = (name: string): ToolCapability | undefined =>
+  TOOL_CAPABILITIES[name] ?? (name.startsWith(CONNECTOR_TOOL_PREFIX) ? 'read' : undefined)
 
 // Mirrors the three tiers the app already exposes to users.
 export type PermissionTier = 'ask' | 'auto-edit' | 'full-access'
@@ -119,7 +134,7 @@ export const createWorkspaceGate = (options: WorkspaceGateOptions): ToolGate => 
 
   return {
     async authorize(call: ToolCall, _spec: ToolSpec): Promise<GateDecision> {
-      const capability = TOOL_CAPABILITIES[call.name]
+      const capability = capabilityForTool(call.name)
       if (!capability) {
         return {
           decision: 'deny',

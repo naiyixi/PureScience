@@ -44,6 +44,10 @@ import { resolveVerifyCommand } from '../agent-runtime/workspace-verify'
 import { createBuiltinCheckpointStores } from './builtin-checkpoints'
 import { createBuiltinConversations } from './builtin-conversations'
 import { createBuiltinWebFetcher } from './builtin-web-fetch'
+import {
+  createScientificConnectorHub,
+  openBuiltinKnowledgeBridge
+} from './builtin-capability-bridge'
 import { openBuiltinChemistryBridge, openBuiltinNotebookBridge } from './builtin-notebook-bridge'
 import type { BuiltinToolBridge } from './builtin-notebook-bridge'
 import {
@@ -467,6 +471,7 @@ const createAcpRuntime = ({
           // the registry has no project name for this session (bare unit tests).
           const notebookProjectName = projectName?.trim() || DEFAULT_ARTIFACT_PROJECT_NAME
           let notebookBridge: Awaited<ReturnType<typeof openBuiltinNotebookBridge>> | undefined
+          let knowledgeBridge: Awaited<ReturnType<typeof openBuiltinKnowledgeBridge>> | undefined
           let releaseNotebookConnection: (() => void) | undefined
           if (mcpEntryPath) {
             try {
@@ -475,19 +480,54 @@ const createAcpRuntime = ({
                 notebookProjectName
               )
               releaseNotebookConnection = connection.release
-              notebookBridge = await openBuiltinNotebookBridge({
-                entryPath: mcpEntryPath,
-                endpoint: connection.endpoint,
-                ...(connection.socketPath ? { socketPath: connection.socketPath } : {}),
-                token: connection.token,
-                projectName: notebookProjectName,
-                sessionId,
-                workspaceCwd: cwd
-              })
-              log.info('builtin notebook bridge ready', {
-                sessionId,
-                tools: notebookBridge.toolNames.join(',')
-              })
+              try {
+                notebookBridge = await openBuiltinNotebookBridge({
+                  entryPath: mcpEntryPath,
+                  endpoint: connection.endpoint,
+                  ...(connection.socketPath ? { socketPath: connection.socketPath } : {}),
+                  token: connection.token,
+                  projectName: notebookProjectName,
+                  sessionId,
+                  workspaceCwd: cwd
+                })
+                log.info('builtin notebook bridge ready', {
+                  sessionId,
+                  tools: notebookBridge.toolNames.join(',')
+                })
+              } catch (error) {
+                log.warn('builtin notebook bridge unavailable', {
+                  sessionId,
+                  detail: error instanceof Error ? error.message : String(error)
+                })
+                notebookBridge = undefined
+              }
+              // The knowledge MCP server rides the same session capability as the notebook child: one
+              // token per turn names this session to both RPC surfaces (knowledgeSearch / knowledgeListSources
+              // allow that token the same way notebook methods do — the capability carries no method filter).
+              try {
+                knowledgeBridge = await openBuiltinKnowledgeBridge({
+                  entryPath: mcpEntryPath,
+                  endpoint: connection.endpoint,
+                  ...(connection.socketPath ? { socketPath: connection.socketPath } : {}),
+                  token: connection.token,
+                  sessionId,
+                  projectId: notebookProjectName
+                })
+                log.info('builtin knowledge bridge ready', {
+                  sessionId,
+                  tools: knowledgeBridge.toolNames.join(',')
+                })
+              } catch (error) {
+                log.warn('builtin knowledge bridge unavailable', {
+                  sessionId,
+                  detail: error instanceof Error ? error.message : String(error)
+                })
+                knowledgeBridge = undefined
+              }
+              if (notebookBridge === undefined && knowledgeBridge === undefined) {
+                releaseNotebookConnection?.()
+                releaseNotebookConnection = undefined
+              }
             } catch (error) {
               log.warn('builtin notebook bridge unavailable', {
                 sessionId,
@@ -496,6 +536,7 @@ const createAcpRuntime = ({
               releaseNotebookConnection?.()
               releaseNotebookConnection = undefined
               notebookBridge = undefined
+              knowledgeBridge = undefined
             }
           }
           // The chemistry MCP server (RDKit descriptors / substructure / similarity) is stateless stdio:
@@ -524,7 +565,23 @@ const createAcpRuntime = ({
               chemistryBridge = undefined
             }
           }
-          const extraTools = [...(notebookBridge?.tools ?? []), ...(chemistryBridge?.tools ?? [])]
+          // Scientific connectors: discover_scientific_tools is always resident and mounts the matched
+          // connectors' read-only tools into the live registry (see builtin-capability-bridge.ts). Calls go
+          // through notebookRpcServer.callConnectorTool — the same ConnectorService path a REPL host.mcp
+          // call takes, with this turn's session context.
+          const connectorHub = createScientificConnectorHub({
+            call: (connector, method, args) =>
+              notebookRpcServer.callConnectorTool(connector, method, args, {
+                sessionId,
+                projectId: notebookProjectName
+              })
+          })
+          const extraTools = [
+            ...(notebookBridge?.tools ?? []),
+            ...(chemistryBridge?.tools ?? []),
+            ...(knowledgeBridge?.tools ?? []),
+            ...connectorHub.tools
+          ]
           const closeNotebookBridge = async (): Promise<void> => {
             try {
               await notebookBridge?.close()
@@ -533,6 +590,11 @@ const createAcpRuntime = ({
             }
             try {
               await chemistryBridge?.close()
+            } catch {
+              // Same: the child may already be gone.
+            }
+            try {
+              await knowledgeBridge?.close()
             } catch {
               // Same: the child may already be gone.
             }
@@ -599,6 +661,14 @@ const createAcpRuntime = ({
           } catch (error) {
             await closeNotebookBridge()
             throw error
+          }
+          // Discovery mounts connector tools into the agent's live registry; the turn loop reads
+          // registry.list() per step, so a mount lands in the model's next step.
+          connectorHub.bind(agent.registry)
+          if (!agent.registry.has('discover_scientific_tools')) {
+            log.warn('builtin runtime ignored capability tools', {
+              version: resolvedPureBio.runtime.version
+            })
           }
           if (notebookBridge !== undefined && !agent.registry.has('notebook_execute')) {
             // A runtime downloaded before `extraTools` existed ignores the option without complaint.
