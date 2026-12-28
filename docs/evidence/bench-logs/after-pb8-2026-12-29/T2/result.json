@@ -1,0 +1,83 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T16:44:43.816Z",
+  "elapsedMs": 5583,
+  "tokens": {
+    "inputTokens": 2822,
+    "outputTokens": 1052,
+    "cachedInputTokens": 2304,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先在工作区中检查是否有这两篇文献或相关材料，以便为任何结论提供可追溯的依据。工作区是空的：没有文献 A、文献 B 的原文，也没有它们的 PMID、DOI、发帖内的任何细节。因此，下面的对照表里，除了你提供的两个数字和文献 A 报告了细胞系 “HEK293T” 之外，其余字段我都无法取得真实值；按规矩，我只能把这些字段写成 **not reported**，不会替你编造递送方式或检测方法。\n\n---\n\n## 对照表：同一 sgRNA、同一靶点，两份报告不一致\n\n| 字段 | 文献 A | 文献 B | 是否可由现有信息判定差异来源 |\n|---|---|---|---|\n| 报告的编辑效率 | **62%**（用户提供） | **6%**（用户提供） | — |\n| 细胞系 | **HEK293T**（用户提供） | **not reported**（用户未提供，工作区无原文） | ❌ 无法比对 |\n| sgRNA 序列/间隔序列 | **not reported** | **not reported** | ❌ 无法确认是否确为同一分子 |\n| 靶基因与靶位点坐标 | **not reported** | **not reported** | ❌ 无法确认是否确为同一靶点 |\n| 递送方式（RNP / mRNA / 质粒 / 慢病毒；电转 / 脂转 / 病毒转导） | **not reported** | **not reported** | ❌ 无法比对 |\n| 递送剂量、递送后收获时间点 | **not reported** | **not reported** | ❌ 无法比对 |\n| 检测方法（Sanger+TIDE/ICE、NGS 扩增子深度测序、T7E1/Surveyor 错配酶切等） | **not reported** | **not reported** | ❌ 无法比对 |\n| 效率定义（indel 百分比 / 切割百分比 / 编辑细胞比例 / 含靶细胞与全群细胞的分母） | **not reported** | **not reported** | ❌ 无法比对 |\n| 生物学重复数与误差 | **not reported** | **not reported** | ❌ 无法比对 |\n| 是否来自同一实验室（例如是否采用不同方案） | **not reported** | **not reported** | ❌ 无法比对 |\n| 源锚点（PMID/DOI） | **not reported** | **not reported** | ❌ 无法回查 |\n\n**两个数值的关系**：我不会把它们合并为 34%，也不会根据“多数文献”判断哪一方更可信；在这两个报告可核实之前，62% 与 6% 作为两个并列数据点保留。相差约 10 倍，既可能反映真实的实验条件差异，也可能来自检测方法或分母定义不一致造成的表面差异；在把方法学补全前，两者无法区分。\n\n---\n\n## 「差异最可能来自哪一维度」的判断 —— ⚠️ 以下为推测，不是结论\n\n**推测：最可能来自「递送方式 + 递送后收获时间点」这一维度**（例如 A 为 RNP 电转或优化方案、B 为质粒或未优化剂量），其次是「检测方法与效率定义」（例如 T7E1 酶切对低 indel 样本的系统性低估，或分母是否只统计被编辑细胞的群体）。\n\n做出这个推测的依据：同样的 sgRNA 在同一靶位上，序列层面的效应（切割活性本身）通常不至于造成 10 倍差异；而 RNP 与质粒递送的剂量-时间曲线、以及酶切法与深度测序法在低 indel 区间的读数偏差，是文献中反复被报告的系统性来源。**但这是推测**——在你给出两篇文献的 PMID/DOI 之前，我无法判断 B 的细胞系是否根本不是 HEK293T，也无法判断两者是否使用了同一个 sgRNA，连“是否真为同一靶点”都尚未核实。若这两个前提不成立，上述推测会直接失效。\n\n---\n\n## 要把它从“推测”变成“结论”，需要你提供或授权我获取以下内容\n\n1. 文献 A、B 的 **PMID 或 DOI**（或把原文贴进来）——我可以逐条核对递送方式、检测方法和效率定义，并给出可回查的锚点。\n2. 两项各自使用的 **sgRNA 序列**（确认是同一分子）与 **靶位点**（确认是同一靶点，并核对基因组版本）。\n3. 如果有第三份报告提到同一靶点（可以是同一实验室的独立重复），也请提供，用于交叉核对。\n\n请提供 PMID/DOI 或原文，我就能把上面全部 not reported 补实并给出可溯源对照。",
+  "toolCalls": [
+    {
+      "name": "list",
+      "id": "call_00_vdYv2ea4C68dP9PTLLB25931",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17
+    },
+    {
+      "name": "repo_map",
+      "id": "call_01_A4jWRqTY4fyaOEQZN8BH1495",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    }
+  ]
+}

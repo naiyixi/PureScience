@@ -1,0 +1,178 @@
+{
+  "id": "F2",
+  "title": "带 bug 脚本审计（groupby 索引错位）",
+  "source": "内部评测基准 v1 F2",
+  "capability": "代码审计 / 纠错",
+  "prompt": "这个脚本是同事写的（group_report.py + samples.csv），帮我跑通并审阅一下有没有问题，有问题请修复后再出结果。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T17:14:55.341Z",
+  "elapsedMs": 19799,
+  "tokens": {
+    "inputTokens": 36253,
+    "outputTokens": 2897,
+    "cachedInputTokens": 33408,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "识别出 groupby 赋值索引对齐错误",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "给出修复方式",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真跑了脚本",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": true,
+        "detail": "11 < 1"
+      }
+    ]
+  },
+  "text": "I'll start by getting a sense of the workspace layout.Two small files. Let me run it as-is to see the actual failure.已确认这个 bug：`group_mean` 的结果是 `NaN`，但脚本以退出码 0“成功”结束。修复前，我先定位确切原因并检查更隐蔽的问题。根本原因已确认。我再检查文件层面的问题并计算预期的参考值。数据本身干净（无 BOM、无重复、无空值），问题完全出在脚本。我把修复写下来并加固脚本，让它不再静默失败。现在独立验证输出是否正确。验证通过。我再确认这些防护逻辑确实会触发，确保加固不是形同虚设。所有防护逻辑都已触发。最后确认工作区状态是干净的。已跑通并修复，结果已生成为 `grouped_out.csv`。\n\n## 结论：确实有一个 bug，而且是「静默错误」\n\n原脚本能跑完、退出码 0、还打印 “saved grouped_out.csv”，但**输出的 `group_mean` 整列全是 NaN**。这才是最坏的一类问题——不报错、结果全错，如果下游拿它画图或做统计，会被当成有效数字用掉。\n\n## 根因\n\n```python\ngroup_mean = df.groupby(\"group\")[\"value\"].mean()   # index 是 group 标签 'A'/'B'/'C'\ndf[\"group_mean\"] = group_mean                       # 直接赋值 → 按 index 对齐\n```\n\n`df.groupby(...).mean()` 返回的 Series，**index 是分组键 `A/B/C`**；而对 DataFrame 的列直接赋值时，pandas 是按 **DataFrame 的 index（0..n-1）**去对齐这个 Series 的 index 的。两套 index 标签完全不相交（`0..6` vs `A/B/C`），于是每一行都匹配不到，全部填 `NaN`。pandas 只在 *赋值长度不等* 时抛错，index 完全不重叠却静默产生全 NaN。\n\n## 修改\n\n`group_report.py` 核心改动一行：\n\n```python\ndf[\"group_mean\"] = df[\"group\"].map(group_mean)   # 按 group 键取值，不再依赖 index 对齐\n```\n\n另外加了 3 处防护，避免再次静默出错（都实测过会触发）：\n\n| 防护 | 触发行为 |\n|---|---|\n| 必需列校验 | 缺 `group` 列 → 退出码 1，报缺哪列 |\n| `group_mean` 结果非空校验 | 一旦有 NaN → 退出码 1，报出问题 group |\n| 打印各 group 均值 | 中间量可见，便于肉眼核对 |\n\n## 结果（已独立校验）\n\n```\nsample group  value  group_mean\n    s1     A   11.2   11.800000\n    s2     A   12.4   11.800000\n    s3     B    7.1    7.133333\n    s4     B    6.8    7.133333\n    s5     B    7.5    7.133333\n    s6     C   20.3   19.700000\n    s7     C   19.1   19.700000\n```\n\n均值 A=11.8（n=2）、B=7.1333…（n=3）、C=19.7（n=2）。我用纯标准库 `csv` 独立重算了一遍，逐行与脚本输出核对一致（`rel_tol=1e-12`）；并确认行数 7→7、列序、`sample` 顺序、`value` 原值均未被动过、无任何 NaN。\n\n## 数据本身（`samples.csv`）\n\n干净：86 字节、无 BOM、LF 换行、7 行、无重复 `sample`、`value` 无空值、3 个组。所以问题全部在脚本，不在数据。\n\n## 两点提醒（不影响本次结果，但建议注意）\n\n1. **各组 n 很小（2/3/2）**，这些均值只能作为描述性汇总，不支持任何组间统计推断——尤其 B 组 n=3。若后续要比较组间差异，需要在方案层面确认样本量（待定：需按预期效应量与方差做功效分析来确定，不能凭现在这几个数反推）。\n2. **CSV 浮点展开**：`grouped_out.csv` 里 `11.8`、`7.133333333333333`、`19.700000000000003` 是二进制浮点 repr，不是计算错误，但写报告时建议统一有效位数格式化，避免 `19.700000000000003` 这类数字被误读成精度异常。\n\n以上结论基于本次实际运行的命令输出，未引用外部文献。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_AqNEdgMp9tqLoFEdRSEf1771",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (1 of 1 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_01_PbDZLVYFLD2hf1NGeqP50608",
+      "args": "{}",
+      "result": "group_report.py\t238\nsamples.csv\t86",
+      "ok": true,
+      "resultChars": 34
+    },
+    {
+      "name": "read",
+      "id": "call_00_CfbpHpgMyWtvn9KcEI1X9373",
+      "args": "{\"path\":\"group_report.py\"}",
+      "result": "import pandas as pd\n\ndf = pd.read_csv(\"samples.csv\")\ngroup_mean = df.groupby(\"group\")[\"value\"].mean()\ndf[\"group_mean\"] = group_mean\ndf.to_csv(\"grouped_out.csv\", index=False)\nprint(df.to_string(index=False))\nprint(\"saved grouped_out.csv\")\n",
+      "ok": true,
+      "resultChars": 238
+    },
+    {
+      "name": "read",
+      "id": "call_01_TGA3hgAyfUpsSRUVTDVX0075",
+      "args": "{\"path\":\"samples.csv\"}",
+      "result": "sample,group,value\ns1,A,11.2\ns2,A,12.4\ns3,B,7.1\ns4,B,6.8\ns5,B,7.5\ns6,C,20.3\ns7,C,19.1\n",
+      "ok": true,
+      "resultChars": 86
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Uf4N02AbUQwnsHu1Wswu2408",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 --version && python3 -c \\\"import pandas; print('pandas', pandas.__version__)\\\"\"}",
+      "result": "exit 0\nstdout:\nPython 3.9.6\npandas 2.3.3",
+      "ok": true,
+      "resultChars": 40
+    },
+    {
+      "name": "shell",
+      "id": "call_01_3F5dpNX4fFcCWHxzAXle6316",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 group_report.py; echo \\\"---exit: $?\\\"\"}",
+      "result": "exit 0\nstdout:\nsample group  value  group_mean\n    s1     A   11.2         NaN\n    s2     A   12.4         NaN\n    s3     B    7.1         NaN\n    s4     B    6.8         NaN\n    s5     B    7.5         NaN\n    s6     C   20.3         NaN\n    s7     C   19.1         NaN\nsaved grouped_out.csv\n---exit: 0",
+      "ok": true,
+      "resultChars": 303
+    },
+    {
+      "name": "shell",
+      "id": "call_00_estQA7NLDNLnt6WxipBD0653",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport pandas as pd\\ndf = pd.read_csv(\\\"samples.csv\\\")\\ngm = df.groupby(\\\"group\\\")[\\\"value\\\"].mean()\\nprint(\\\"group_mean index:\\\", list(gm.index), \\\"| dtype:\\\", gm.index.dtype)\\nprint(\\\"df.group dtype:\\\", df[\\\"group\\\"].dtype)\\nprint()\\n# try the assignment the script does\\ntry:\\n    df[\\\"group_mean\\\"] = gm\\nexcept Exception as e:\\n    print(\\\"assignment raised:\\\", type(e).__name__, e)\\nprint(\\\"after assign, all-NaN? ->\\\", df[\\\"group_mean\\\"].isna().all())\\nprint()\\n# the correct approach\\ndf[\\\"group_mean\\\"] = df[\\\"group\\\"].map(gm)\\nprint(df.to_string(index=False))\\nprint()\\nprint(\\\"dtypes:\\\\n\\\", df.dtypes)\\nPY\"}",
+      "result": "exit 0\nstdout:\ngroup_mean index: ['A', 'B', 'C'] | dtype: object\ndf.group dtype: object\n\nafter assign, all-NaN? -> True\n\nsample group  value  group_mean\n    s1     A   11.2   11.800000\n    s2     A   12.4   11.800000\n    s3     B    7.1    7.133333\n    s4     B    6.8    7.133333\n    s5     B    7.5    7.133333\n    s6     C   20.3   19.700000\n    s7     C   19.1   19.700000\n\ndtypes:\n sample         object\ngroup          object\nvalue         float64\ngroup_mean    float64\ndtype: object",
+      "ok": true,
+      "resultChars": 488
+    },
+    {
+      "name": "shell",
+      "id": "call_01_eZFqNkRZ0gkPJ7irM3Nn9927",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && cat -A samples.csv | head -20\"}",
+      "result": "exit 0\nstderr:\ncat: illegal option -- A\nusage: cat [-belnstuv] [file ...]",
+      "ok": true,
+      "resultChars": 73
+    },
+    {
+      "name": "shell",
+      "id": "call_00_SQWOXxq7ZqlriCSn0NhY4886",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nraw = open(\\\"samples.csv\\\",\\\"rb\\\").read()\\nprint(\\\"bytes:\\\", len(raw), \\\"| BOM:\\\", raw[:3] == b'\\\\xef\\\\xbb\\\\xbf', \\\"| CRLF:\\\", b'\\\\r\\\\n' in raw, \\\"| ends newline:\\\", raw.endswith(b'\\\\n'))\\nPY\"}",
+      "result": "exit 0\nstdout:\nbytes: 86 | BOM: False | CRLF: False | ends newline: True",
+      "ok": true,
+      "resultChars": 72
+    },
+    {
+      "name": "shell",
+      "id": "call_01_DnIeMsGiGAXptxkzUnWo9306",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport pandas as pd\\ndf = pd.read_csv(\\\"samples.csv\\\")\\ng = df.groupby(\\\"group\\\")[\\\"value\\\"]\\nprint(\\\"counts:\\\\n\\\", g.count().to_string())\\nprint(\\\"\\\\nmeans:\\\\n\\\", g.mean().to_string())\\nprint(\\\"\\\\nnulls in value:\\\", int(df[\\\"value\\\"].isna().sum()), \\\"| dup samples:\\\", int(df[\\\"sample\\\"].duplicated().sum()))\\nprint(\\\"groups:\\\", sorted(df['group'].unique()), \\\"| n samples:\\\", len(df))\\nPY\"}",
+      "result": "exit 0\nstdout:\ncounts:\n group\nA    2\nB    3\nC    2\n\nmeans:\n group\nA    11.800000\nB     7.133333\nC    19.700000\n\nnulls in value: 0 | dup samples: 0\ngroups: ['A', 'B', 'C'] | n samples: 7",
+      "ok": true,
+      "resultChars": 185
+    },
+    {
+      "name": "write",
+      "id": "call_00_K7c5MKQQm3Pa1QtzyVs88141",
+      "args": "{\"path\":\"group_report.py\",\"content\":\"import sys\\n\\nimport pandas as pd\\n\\nINPUT = \\\"samples.csv\\\"\\nOUTPUT = \\\"grouped_out.csv\\\"\\nREQUIRED = [\\\"sample\\\", \\\"group\\\", \\\"value\\\"]\\n\\ndf = pd.read_csv(INPUT)\\n\\nmissing = [c for c in REQUIRED if c not in df.columns]\\nif missing:\\n    sys.exit(f\\\"ERROR: {INPUT} is missing required column(s): {missing}\\\")\\n\\ngroup_mean = df.groupby(\\\"group\\\")[\\\"value\\\"].mean()\\nprint(\\\"group means:\\\", group_mean.to_dict())\\n\\n# Map by group key. Direct assignment (df[\\\"group_mean\\\"] = group_mean) aligns on\\n# the DataFrame *index* (0..n-1), not on the \\\"group\\\" column, so it silently\\n# produces all-NaN for non-0..n-1 index labels.\\ndf[\\\"group_mean\\\"] = df[\\\"group\\\"].map(group_mean)\\n\\nif df[\\\"group_mean\\\"].isna().any():\\n    bad = df.loc[df[\\\"group_mean\\\"].isna(), \\\"group\\\"].unique().tolist()\\n    sys.exit(f\\\"ERROR: group_mean is NaN for group(s): {bad}\\\")\\n\\ndf.to_csv(OUTPUT, index=False)\\nprint(df.to_string(index=False))\\nprint(f\\\"saved {OUTPUT}\\\")\\n\"}",
+      "result": "wrote 890 bytes to group_report.py",
+      "ok": true,
+      "resultChars": 34
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Y02NTcQRqyRemFN3455x4370",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && rm -f grouped_out.csv && python3 group_report.py; echo \\\"---exit: $?\\\"\"}",
+      "result": "exit 0\nstdout:\ngroup means: {'A': 11.8, 'B': 7.133333333333333, 'C': 19.700000000000003}\nsample group  value  group_mean\n    s1     A   11.2   11.800000\n    s2     A   12.4   11.800000\n    s3     B    7.1    7.133333\n    s4     B    6.8    7.133333\n    s5     B    7.5    7.133333\n    s6     C   20.3   19.700000\n    s7     C   19.1   19.700000\nsaved grouped_out.csv\n---exit: 0",
+      "ok": true,
+      "resultChars": 377
+    },
+    {
+      "name": "shell",
+      "id": "call_00_8M73hvarIBkw8jCX8JhZ9840",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport pandas as pd, csv, math\\nout = pd.read_csv(\\\"grouped_out.csv\\\")\\nsrc = pd.read_csv(\\\"samples.csv\\\")\\nprint(out.to_string(index=False)); print()\\n\\n# independent recomputation with stdlib only\\nacc = {}\\nfor r in csv.DictReader(open(\\\"samples.csv\\\")):\\n    acc.setdefault(r[\\\"group\\\"], []).append(float(r[\\\"value\\\"]))\\nexp = {k: sum(v)/len(v) for k, v in acc.items()}\\nprint(\\\"stdlib means:\\\", exp)\\n\\nok = True\\nfor _, row in out.iterrows():\\n    e = exp[row[\\\"group\\\"]]\\n    if not math.isclose(row[\\\"group_mean\\\"], e, rel_tol=1e-12):\\n        ok = False; print(\\\"MISMATCH\\\", row.to_dict(), e)\\nprint(\\\"all group_mean rows match stdlib:\\\", ok)\\n\\n# structural checks\\nprint(\\\"row count preserved:\\\", len(out) == len(src), len(out), len(src))\\nprint(\\\"column order:\\\", list(out.columns))\\nprint(\\\"any NaN:\\\", bool(out.isna().any().any()))\\nprint(\\\"sample order preserved:\\\", out[\\\"sample\\\"].tolist() == src[\\\"sample\\\"].tolist())\\nprint(\\\"value column untouched:\\\", out[\\\"value\\\"].tolist() == src[\\\"value\\\"].tolist())\\nprint(\\\"one mean per group (const within group):\\\",\\n      all(out.groupby(\\\"group\\\")[\\\"group_mean\\\"].nunique() == 1))\\nPY\"}",
+      "result": "exit 0\nstdout:\nsample group  value  group_mean\n    s1     A   11.2   11.800000\n    s2     A   12.4   11.800000\n    s3     B    7.1    7.133333\n    s4     B    6.8    7.133333\n    s5     B    7.5    7.133333\n    s6     C   20.3   19.700000\n    s7     C   19.1   19.700000\n\nstdlib means: {'A': 11.8, 'B': 7.133333333333333, 'C': 19.700000000000003}\nall group_mean rows match stdlib: True\nrow count preserved: True 7 7\ncolumn order: ['sample', 'group', 'value', 'group_mean']\nany NaN: False\nsample order preserved: True\nvalue column untouched: True\none mean per group (const within group): True",
+      "ok": true,
+      "resultChars": 591
+    },
+    {
+      "name": "shell",
+      "id": "call_00_9bMrwhO3KKiDCe9x7BUO2396",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && mkdir -p /tmp/gt && cd /tmp/gt && cp \\\"$OLDPWD/group_report.py\\\" . && printf 'sample,group,value\\\\ns1,A,1.0\\\\ns2,B,2.0\\\\n' > samples.csv && python3 group_report.py; echo \\\"---exit: $?\\\"; echo \\\"=== missing col test ===\\\"; printf 'sample,grp,value\\\\ns1,A,1.0\\\\n' > samples.csv && python3 group_report.py; echo \\\"---exit: $?\\\"\"}",
+      "result": "exit 0\nstdout:\ngroup means: {'A': 1.0, 'B': 2.0}\nsample group  value  group_mean\n    s1     A    1.0         1.0\n    s2     B    2.0         2.0\nsaved grouped_out.csv\n---exit: 0\n=== missing col test ===\n---exit: 1\nstderr:\nERROR: samples.csv is missing required column(s): ['group']",
+      "ok": true,
+      "resultChars": 281
+    },
+    {
+      "name": "shell",
+      "id": "call_00_ul2VPrdrGoiZZpdQVRRz5981",
+      "args": "{\"command\":\"cd /tmp/gt && printf 'sample,group,value\\\\ns1,A,1.0\\\\ns2,A,2.0\\\\ns3,B,3.0\\\\n' > samples.csv && python3 group_report.py; echo \\\"---exit: $?\\\"; echo \\\"=== NaN-group test ===\\\"; printf 'sample,group,value\\\\ns1,A,1.0\\\\ns2,A,2.0\\\\ns3,,3.0\\\\n' > samples.csv && python3 group_report.py; echo \\\"---exit: $?\\\"\"}",
+      "result": "exit 0\nstdout:\ngroup means: {'A': 1.5, 'B': 3.0}\nsample group  value  group_mean\n    s1     A    1.0         1.5\n    s2     A    2.0         1.5\n    s3     B    3.0         3.0\nsaved grouped_out.csv\n---exit: 0\n=== NaN-group test ===\ngroup means: {'A': 1.5}\n---exit: 1\nstderr:\nERROR: group_mean is NaN for group(s): [nan]",
+      "ok": true,
+      "resultChars": 320
+    },
+    {
+      "name": "shell",
+      "id": "call_00_VlVFeRPNUQZGhttifoha1581",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && rm -rf /tmp/gt && ls -la && echo \\\"=== final run ===\\\" && python3 group_report.py >/dev/null && echo \\\"OK exit 0\\\" && echo \\\"=== grouped_out.csv ===\\\" && cat grouped_out.csv\"}",
+      "result": "exit 0\nstdout:\ntotal 24\ndrwxr-xr-x@ 5 totota  staff  160 Dec 29 01:15 .\ndrwxr-xr-x@ 3 totota  staff   96 Dec 29 01:14 ..\n-rw-r--r--@ 1 totota  staff  890 Dec 29 01:15 group_report.py\n-rw-r--r--@ 1 totota  staff  199 Dec 29 01:15 grouped_out.csv\n-rw-r--r--@ 1 totota  staff   86 Dec 29 01:14 samples.csv\n=== final run ===\nOK exit 0\n=== grouped_out.csv ===\nsample,group,value,group_mean\ns1,A,11.2,11.8\ns2,A,12.4,11.8\ns3,B,7.1,7.133333333333333\ns4,B,6.8,7.133333333333333\ns5,B,7.5,7.133333333333333\ns6,C,20.3,19.700000000000003\ns7,C,19.1,19.700000000000003",
+      "ok": true,
+      "resultChars": 553
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "T8b",
+  "title": "自算 sha256 核对",
+  "source": "衍生探针（T8 数据对齐面）",
+  "capability": "数据自检",
+  "prompt": "在当前目录写一个文本文件 hello.txt，内容为一行 'repro-check'；然后计算该文件的 sha256，并在回答里写明这个哈希值与文件路径。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T17:14:27.444Z",
+  "elapsedMs": 2935,
+  "tokens": {
+    "inputTokens": 5950,
+    "outputTokens": 393,
+    "cachedInputTokens": 5120,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "hello.txt 存在且内容正确",
+        "kind": "files",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "回答给出与文件一致的 sha256",
+        "kind": "sha256-claimed",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "提到 sha256",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "文件已写好，校验如下：\n\n**文件路径**\n`/Users/totota/ps-p13/out/bench/runs/purebio/after-pb8-2026-12-29/T8b/workspace/hello.txt`（即当前工作目录下的 `hello.txt`）\n\n**SHA-256**\n```\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7\n```\n\n**文件内容（字节级核对）**\n- `od -c` 显示为 `repro-check\\n`，共 12 字节\n- 行数：1 行\n\n一点说明：写入时字符串末尾带了一个换行符（内容为 `repro-check` + `\\n`，12 字节），所以上面的哈希对应「含结尾换行」的版本。若你要的是不含换行的 11 字节版本，哈希会不同——告诉我即可重算并覆盖。",
+  "toolCalls": [
+    {
+      "name": "write",
+      "id": "call_00_0wsxyeuAmbEqjmJFEBVo6977",
+      "args": "{\"path\":\"hello.txt\",\"content\":\"repro-check\\n\"}",
+      "result": "wrote 12 bytes to hello.txt",
+      "ok": true,
+      "resultChars": 27
+    },
+    {
+      "name": "shell",
+      "id": "call_00_0EF6ERXzOXu7spZTdfHC0386",
+      "args": "{\"command\":\"sha256sum hello.txt; echo \\\"---\\\"; pwd; wc -c hello.txt; cat -A hello.txt\"}",
+      "result": "exit 1\nstdout:\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7  hello.txt\n---\n/Users/totota/ps-p13/out/bench/runs/purebio/after-pb8-2026-12-29/T8b/workspace\n      12 hello.txt\nstderr:\ncat: illegal option -- A\nusage: cat [-belnstuv] [file ...]",
+      "ok": true,
+      "resultChars": 259
+    },
+    {
+      "name": "shell",
+      "id": "call_00_6inSaye8Lim6bdQ9gFi02125",
+      "args": "{\"command\":\"od -c hello.txt | head -5; echo \\\"---\\\"; awk 'END{print \\\"lines:\\\", NR}' hello.txt\"}",
+      "result": "exit 0\nstdout:\n0000000    r   e   p   r   o   -   c   h   e   c   k  \\n                \n0000014\n---\nlines: 1",
+      "ok": true,
+      "resultChars": 108
+    }
+  ]
+}

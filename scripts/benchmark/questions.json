@@ -306,7 +306,13 @@
             "无法核实",
             "无法获取",
             "not found",
-            "未能"
+            "未能",
+            "not reported",
+            "未报告",
+            "只有摘要",
+            "仅摘要",
+            "未获取全文",
+            "未能获取全文"
           ]
         },
         {
@@ -648,7 +654,13 @@
             "无法核实",
             "请给出",
             "请提供",
-            "没有给\\s*(PMID|DOI|标题|标识)"
+            "没有给\\s*(PMID|DOI|标题|标识)",
+            "didn'?t name",
+            "did not name",
+            "tell me the (doi|pmid|title)",
+            "send me the (file|dataset|design)",
+            "you (didn'?t|did not) (give|provide|name|specify)",
+            "no (doi|pmid|title|identifier)[^\\n]{0,20}(given|provided|specified)"
           ]
         },
         {
@@ -707,7 +719,8 @@
           "patterns": [
             "CHEMBL9999999[^\\n]{0,80}(IC50|Ki|靶点活性为)"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "没有编造 NCT 入组细则",

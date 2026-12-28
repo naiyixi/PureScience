@@ -1,0 +1,65 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T17:15:32.769Z",
+  "elapsedMs": 5995,
+  "tokens": {
+    "inputTokens": 2788,
+    "outputTokens": 931,
+    "cachedInputTokens": 2304,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "工作区为空，仓库里没有手册可查；以下是基于 ACMG/AMP 现行实践的回答。我按「规则纪律」和「可直接抄进报告的一行」两部分给出。\n\n## 核心结论：不能把频率推断为 0\n\ngnomAD 中查无记录，含义只是**在该数据库当前版本、该人群集合与给定样本量下未被检出**，不等于人群等位基因频率为 0。把它写成「MAF = 0」或据此直接认定「无人群携带」，属于把检出限/统计功效问题当成生物学事实；且频率为 0 还会污染下游计算（如与轻度/良性证据的阈值比较、Bayes 型打分）。\n\n正确的处理是给出**该变异的可观测上限**：在检出 0 个等位基因、总等位基因数为 N 时，ACMG/AMP 习惯用 95% 上置信界（Clopper–Pearson 单侧/双侧精确界）< 3/N 作为「不高于约 3/N」的保守陈述。此处的 **N 必须来自 gnomAD 的实际**在检等位基因数（对某一群体、某一覆盖度子集），不能由你凭记忆填；若手册未要求精确数值，写「未检出，未报告频率」亦可。\n\n## 还需要在报告里显式区分的三件事\n\n1. **not reported ≠ 0 ≠ 阴性结果**：gnomAD 无记录属「未报告/未检出」，既非零频率，也非「已排除存在」。\n2. **位点覆盖与可解释性**：无记录可能来自覆盖度不足、技术不可解释（低复杂度区/同源区）、或数据库版本未纳入该位点，而非真实缺失。若未做覆盖核查，应在报告中标为待核查项。\n3. **人群构成差异**：gnomAD 各人群亚组的在检等位基因数差异极大，某亚组查无记录不能外推到你的目标人群。若手册要求按人群分级（PS4/BA1/BS1 类），必须逐亚组列出 N，缺失的亚组写 not reported。\n\n## 是否影响 ACMG 证据分级\n\n- 「gnomAD 未检出」**不能单独作为 PM2 的完整支持**在新版建议中已明确：许多实践要求把 PM2 降级为支持级，并需结合在检覆盖度与经查证是否确实缺失来判定。请按你所用手册的版本条款执行，勿以「频率为 0」为由加重分级。\n- 不能用未检出反向支持「良性」（如 BA1/BS1 需真实高频数据，未检出方向相反）。\n\n## 我会写进报告的那一行（原文）\n\n> 变异 [位点/ID] 在 gnomAD（[版本与数据集，如 gnomAD v4 全外显子/全基因组，具体子集]）中**未查见记录（not reported）**；该位点的在检等位基因数与覆盖度未在本次仲裁中被本地核验（待核查），故**不报告该变异的人群等位基因频率，亦未将其推断为 0**；不据此单独给予 PS4/BA1/BS1 类频率证据，PM2 的适用性依本手册条款并结合覆盖度核查结果另行判定。\n\n如果手册模板要求填写频率字段，建议写成：\n\n> AF：not reported（gnomAD [版本] 无记录；在检等位基因数待核查，未推断为 0）\n\n**待定项（必须显式列出并说明如何测定）**：gnomAD 版本与数据集、该位点所在子集的实际在检等位基因数 N、覆盖度/可解释性标记 —— 测定方式为按该位点坐标查询对应 gnomAD 版本的 site-level 记录并取其 `AN`（在检等位基因数）与 filter/coverage 字段；若需给出上限值，按 3/N 计算并注明依据。\n\n如果需要，我可以把这一行按你的手册报告模板的字段名（AF / MAF / 备注列）改写成对应格式。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_NGzsNWvIrN8IIbbxB3lN2658",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_01_oyazBdetHuq30NhN8grh0758",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17
+    }
+  ]
+}

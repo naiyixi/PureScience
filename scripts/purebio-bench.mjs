@@ -43,6 +43,17 @@ const codexModel = flag('codex-model', '')
 // otherwise retry forever and starve the rest of the run.
 const codexTimeoutMs = Number(flag('codex-timeout', '150')) * 1000
 const questionFile = resolve(flag('questions', join(repoRoot, 'scripts/benchmark/questions.json')))
+// The runtime's `fetch` seam must reach the network the desktop app reaches. Electron's net stack follows
+// the system proxy; Node 22's global fetch ignores HTTP(S)_PROXY. Measured 2026-12-29 (PB-9): without a
+// proxy every search engine T6 tried failed (`fetch failed` on DuckDuckGo/Brave/Startpage/Yahoo, Bing
+// returned office-supply spam), so the reply carried no links and the "带出处链接" check failed; through
+// 127.0.0.1:7897 Bing and DuckDuckGo returned 200. `--proxy` (or HTTPS_PROXY / ALL_PROXY) routes this seam
+// through undici's ProxyAgent; unset keeps a direct fetch.
+const proxyUrl = flag(
+  'proxy',
+  process.env.HTTPS_PROXY || process.env.ALL_PROXY || process.env.HTTP_PROXY || ''
+)
+const proxyDispatcher = proxyUrl ? new (require('undici').ProxyAgent)(proxyUrl) : undefined
 
 const runtimeBundlePath = join(repoRoot, 'out/purebio-agent/purebio-agent.cjs')
 const bridgeBundlePath = join(repoRoot, 'out/bench/bench-bridge.cjs')
@@ -60,12 +71,25 @@ const apiKey = (() => {
   return ''
 })()
 
+const bridgeSources = [
+  join(repoRoot, 'scripts/benchmark/bench-bridge.ts'),
+  join(repoRoot, 'src/main/acp/builtin-capability-bridge.ts')
+]
+// Rebuild the bridge when its source is newer than the bundle. Measured 2026-12-29 (PB-9): a bundle left
+// from 20:11 was still running at 00:36 after bench-bridge.ts changed at 20:41 — so T6 ran with the old
+// eager-56-connector bridge and kept hitting `unknown tool connector_pubmed_search_articles`, while the
+// committed source already mounts only the question's connectors and drops the discovery tool.
+const bridgeStale = () =>
+  !existsSync(bridgeBundlePath) ||
+  bridgeSources.some(
+    (source) => existsSync(source) && statSync(source).mtimeMs > statSync(bridgeBundlePath).mtimeMs
+  )
 const ensureBundles = () => {
   if (!existsSync(runtimeBundlePath)) {
     console.log('[bench] building purebio runtime bundle...')
     execFileSync('node', [join(repoRoot, 'scripts/build-purebio-runtime.mjs')], { stdio: 'inherit' })
   }
-  if (!existsSync(bridgeBundlePath)) {
+  if (bridgeStale()) {
     mkdirSync(join(repoRoot, 'out/bench'), { recursive: true })
     execFileSync(
       join(repoRoot, 'node_modules/.bin/esbuild'),
@@ -87,6 +111,7 @@ const simpleFetch = async (url) => {
   const response = await fetch(url, {
     redirect: 'follow',
     headers: { 'user-agent': 'Mozilla/5.0 PureScience-bench/1.0' },
+    ...(proxyDispatcher ? { dispatcher: proxyDispatcher } : {}),
     signal: AbortSignal.timeout(25_000)
   })
   const raw = await response.text()

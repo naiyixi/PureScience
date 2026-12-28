@@ -1,0 +1,84 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-28T16:44:35.903Z",
+  "elapsedMs": 7779,
+  "tokens": {
+    "inputTokens": 25583,
+    "outputTokens": 857,
+    "cachedInputTokens": 17792,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "passed": true,
+        "detail": "1 < 1"
+      }
+    ]
+  },
+  "text": "I'll query UniProt for P00573 using the connector.**T7 RNA 聚合酶（UniProt P00573 / RPOL_BPT7）— 数据连接器读数**\n\n| 字段 | 值 | 取数时间 (UTC) | 端点 |\n|---|---|---|---|\n| 序列长度 | 883 aa | 2026-12-28T16:44:39Z | UniProt REST `rest.uniprot.org/uniprotkb/P00573`（字段 `length`），经 `connector_genes_get_uniprot_entries` |\n| 分子量 | 98,855 Da（98.855 kDa，未修饰前体序列质量） | 同上 | 同上（字段 `mass`） |\n| EC 编号 | EC 2.7.7.6（DNA-directed RNA polymerase） | 同上 | 同上；该编号出现在 `Protein names` 字段的注释文本中 |\n| 蛋白名 | T7 RNA polymerase | 同上 | 同上 |\n| 基因/条目名 | 条目名 RPOL_BPT7；`Gene Names` 字段返回值仅为 `1`（T7 基因 1），非规范基因符号 | 同上 | 同上 |\n| 物种 | Escherichia phage T7（Bacteriophage T7） | 同上 | 同上 |\n| 检索支持度 | 返回 1 条记录，`not_found` 为空 | 同上 | 同上 |\n\n**几点需要说明的边界：**\n\n- **EC 编号不是独立字段**：UniProt 此记录把 \"EC 2.7.7.6\" 内嵌在 `Protein names` 字符串里，本次查询没有单独请求 `ec` ／ `protein_existence` 等字段，因此这里给的是注释文本中的读数，而不是结构化 EC 字段的取值。\n- **分子量是计算值**：98,855 Da 为 UniProt 依据序列计算的理论质量，不含任何翻译后修饰、N 端甲硫氨酸切除或标签；实验实测分子量（如 SDS-PAGE / MS）本记录未提供 → **not reported**。\n- **`Gene Names` 返回 `1`**：这是 T7 噬菌体的基因编号（gene 1），与常见文献写法 \"gene 1\" 一致，但不能当作 HGNC 式规范符号使用。\n- **未查询的字段**：亚基组成、金属离子/辅因子、动力学参数、结构域边界等本次未取数 → **not reported**，需要的话我可以再挂对应字段（如 `cc_function`、`ft_domain`、`xref_pdb`）或走 PDB/ChEMBL 连接器单独取。\n- 时间戳取自工作区 `date -u`（本地容器时钟），只反映本次会话环境时间，不是 UniProt 服务端返回的版本/发布日期；如需可核验的版本锚点，我可以再取 `entry_version` 与 `date_sequence_modified`。\n\n**可回查锚点**：UniProt accession P00573（Entry Name RPOL_BPT7），HTTP 端点 `rest.uniprot.org/uniprotkb/P00573`，本次调用记录为 `connector_genes_get_uniprot_entries(accessions=[\"P00573\"])`。",
+  "toolCalls": [
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_9fUXSTQP7a6AVVErgQ230567",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"sequence\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"sequence\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Length\":\"883\",\"Mass\":\"98855\",\"Sequence\":\"MNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLKAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIKTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKKAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQDSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTHSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREELPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNMDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIKFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSCSGIQHFSAMLRDEVGGRAVNLLPSETVQDIYGIVAKKVNEILQADAINGTDNEVVTVTDENTGEISEKVKLGTKALAGQWLAYGVTRSVTKRSVMTLAYGSKEFGFRQQVLEDTIQPAIDSGKGLMFTQPNQAAGYMAKLIWESVSVTVVAAVEAMNWLKSAAKLLAAEVKDKKTGEILRKRCAVHWVTPDGFPVWQEYKKPIQTRLNLMFLGQFRLQPTINTNKDSEIDAHKQESGIAPNFVHSQDGSHLRKTVVWAHEKYGIESFALIHDSFGTIPADAANLFKAVRETMVDTYESCDVLADFYDQFADQLHESQLDKMPALPAKGNLNLRDILESDFAFA\"}]}",
+      "ok": true,
+      "resultChars": 1270
+    },
+    {
+      "name": "shell",
+      "id": "call_00_BKc0jHaIkE24EGD40V9E0245",
+      "args": "{\"command\":\"date -u +\\\"%Y-%m-%dT%H:%M:%SZ\\\"\"}",
+      "result": "exit 0\nstdout:\n2026-12-28T16:44:39Z",
+      "ok": true,
+      "resultChars": 35
+    }
+  ]
+}
