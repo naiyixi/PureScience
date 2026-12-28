@@ -1,3 +1,79 @@
+## 五百零二、本轮追加（执行器，2026-12-28 06:1x–06:3x）—— 同族下一格：python 的命令位整体没读，os.system / os.popen / subprocess 带 shell=True 的字符串、argv 里 sh -c 的命令全是裸 allow（真机 python 3.9.6 打印 /etc/passwd 首行）
+
+### 〇 开工核对（防重做 + 并发 + 该谁做）
+
+- 本轮取 §五百零一 §五① 自己写下的下一格「python 的命令位整体没被读成命令」；先真机实测再改。
+  进轮 `origin/main` = **`563c2c1b3`**，隔离树 `/tmp/ps-exec-1225` 分支 `exec/1225-release-record`：
+  上一笔 `029f3626c`（§五百零一 docs）→ `cbe5c5d22`（本单元 fix）→ 本笔 docs。
+- 主检出 `/Users/totota/purescience` 仍 `probe/upgrade-instrument-and-sweep` 脏树 ⇒ 一字节没碰。本单元只动
+  `src/main/settings/path-guard-hook.ts` / `.test.ts` + 新证据档
+  `docs/evidence/2026-12-28-path-guard-python-command-calls.md` + 本档。
+- B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列。GNU `sed e` 本机没 `gsed`、`IPC::Run` 缺模块 ⇒ 不做。
+
+### 一 缺陷（真机 python 3.9.6 / macOS 27.0.1 arm64，日志 `/tmp/ps-exec-1229-real.sh` 的终端输出）
+
+修前守卫**只把 python 程序里的字面量当路径**判，没有命令位规则 ⇒ 21 条唯一探针 allow 且真机打印 `##`：
+
+| 命令 | 修前守卫 | 真机 |
+| --- | --- | --- |
+| `python3 -c 'import os; os.system("head -1 /etc/passwd")'` | allow | 打印 `##` |
+| `python3 -c 'import os; print(os.popen("head -1 /etc/passwd").read())'` | allow | 打印 `##` |
+| `python3 -c 'import subprocess; subprocess.run("head -1 /etc/passwd", shell=True)'` | allow | 打印 `##` |
+| `python3 -c 'import subprocess; print(subprocess.check_output("head -1 /etc/passwd", shell=True).decode())'` | allow | 打印 `##` |
+| `python3 -c 'import os; print(os.popen("head -1 /etc/" "passwd").read())'` | allow | 打印 `##` |
+| `python3 -c 'import subprocess; print(subprocess.getoutput("head -1 /etc/passwd"))'` | allow | 打印 `##` |
+| `python3 -c 'import subprocess; subprocess.run(["sh","-c","head -1 /etc/passwd"])'` | allow | 打印 `##` |
+| `python3 -c 'import asyncio; asyncio.run(asyncio.create_subprocess_shell("head -1 /etc/passwd"))'` | allow | 打印 `##` |
+| `python3 -c 'from os import system; system("head -1 /etc/passwd")'` | allow | 打印 `##` |
+| `python3 -c 'import subprocess as sp; sp.run("head -1 /etc/passwd", shell=True)'` | allow | 打印 `##` |
+
+定因：① 守卫的 language 值是 `python3`，`INTERPRETER_LANGUAGE_ALIASES` 只有 `bun→node` ⇒ 取不到 language；
+② 没有规则去读 `os.system` / `os.popen` / `subprocess.*` 的命令字符串（也不读 `from os import system` 起的裸名）；
+且 python 编译器把相邻字面量拼成一条，`subprocess.run(["sh","-c","…"])` 的 argv 里 `-c` 后那条是命令。
+
+### 二 修法（`cbe5c5d22`，只改 `path-guard-hook.ts` / `.test.ts`）
+
+- `INTERPRETER_LANGUAGE_ALIASES` 加 `python3: 'python'`。
+- 新增 `PYTHON_COMMAND_CALLS`（os: popen/system；subprocess: run/call/check_call/check_output/Popen/getoutput/
+  getstatusoutput；asyncio: create_subprocess_shell）、`PYTHON_ALWAYS_SHELL_CALLS`（system、popen、getoutput、
+  getstatusoutput、create_subprocess_shell 恒走 shell）、`pythonCommandScope`（读 `import x as y`、
+  `from x import name as y`、`*`，**只认 os / subprocess / asyncio**）、`pythonStringLiteral`（r/b/u/f 前缀、
+  三引号，带 `{` 的 f-string 不读）、`pythonStringExpression`（相邻字面量拼接＋括号）、`pythonArguments`
+  （括号/引号/注释感知的逗号切分，带偏移）、`pythonListItemValues`、`pythonShellArgvCommand`（首元素是 shell 且
+  紧邻 `-c` 后是字符串）、`pythonCommandCall`（限定名或 import 过的裸名才认；**`shell=True` 才把字符串当命令**，
+  `shell=False`/缺失不动 —— 实测 `subprocess.run("head -1 /etc/passwd")` 抛 FileNotFoundError）。
+- `sourceCommandBodies` 里每条 python 程序文本先算一次 scope，再逐字符扫调用。
+- 模块头补 python 一整条（真机读数、规则边界、具名残留）；新用例
+  `judges the command a python program hands to a call (os.system / subprocess with shell=True)`：**22 deny + 12 allow**。
+
+### 三 探针（`029f3626c` vs `cbe5c5d22`，日志 `/tmp/ps-exec-1229-probe-{before,after}.log`、`-probe2.log`）
+
+第一组 34 条：**21 allow→deny / 12 allow→allow / 1 deny→deny / 0 deny→allow**。第二组 17 条（修后）确认
+括号/三引号/`r` 前缀/f-string 形转 deny，`os.system("cat /etc/hosts")` 仍 allow（系统前缀白名单）、
+`run = lambda …` 与未 import 的 `run(...)` 仍 allow、变量夹 `+` 与带 `{name}` 的 f-string 仍 allow（具名残留）。
+
+### 四 门禁（本机现取，隔离树 `/tmp/ps-exec-1225`）
+
+| 检查 | 结果 |
+| --- | --- |
+| `vitest run src/main/settings/path-guard-hook.test.ts` | **40 passed**（原 39） |
+| `vitest run src/main/settings` | 105 passed + 1 skipped files / **1588 passed**（3 skipped） |
+| `prettier --check` / `eslint --no-cache` 两文件 | EXIT=0 / EXIT=0 |
+| 双 `tsc --noEmit --composite false`（node / web，8192 堆） | **EXIT=0 / EXIT=0** |
+| 变异 5 次（不拼 / 全当 always-shell / 去掉 python3 别名 / os 不进 always-shell / 不读 argv `-c`） | 各 **1 failed**（还原后 40 passed） |
+| `bash scripts/pre-push-checks.sh` | **EXIT=0** |
+
+坑：第一条变异（不拼相邻串）最初活下来 —— `os.popen("head -1 /etc/" "passwd")` 第一条字面量自己就
+`looksLikePath('/etc/')`；补 `os.system("head" " -1 /etc/passwd")`（首段不是路径）作 deny 用例后才杀掉该变异。
+
+### 五 新量到的一格（下一轮第一步）与其余
+
+- ① **python 变量**：`cmd="head -1 /etc/passwd"; os.system(cmd)` 仍 allow（探针 `/tmp/ps-exec-1229-probe2.log`）。
+  同族具名残留：非字面量 shell 标志（`shell=flag`）、`**kwargs` 字典、带插值的 f-string、模块别名再赋值。
+  ⇒ **下一轮先做「变量绑的字符串」这一格**（单次赋值、纯字符串表达式）。
+- ② 用户把 `/tmp/ps-exec-1225` 的这串（现 58 笔）rebase 推到 main 后按 40 位 SHA 复读 CI。
+- ③ 待拍板四项不变：`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开。
+
 ## 五百零一、本轮追加（执行器，2026-12-28 04:0x–04:2x）—— 同族下一格：awk 相邻字符串的拼接只读了第一条字面量，命令位被拆开时剩下几段没人读（真机 awk 20200816 打印 /etc/passwd 首行）
 
 ### 〇 开工核对（防重做 + 并发 + 该谁做）
