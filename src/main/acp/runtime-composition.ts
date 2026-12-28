@@ -395,6 +395,7 @@ const createAcpRuntime = ({
           sessionId,
           cwd,
           projectName,
+          specialistId,
           writeArtifactForCurrentRun,
           permissionTier,
           requestApproval,
@@ -444,6 +445,30 @@ const createAcpRuntime = ({
           // the service's projections and one sentence per tool result. Absent when the runtime had no Plan
           // service, so the agent is built without plan tools rather than with tools that cannot be approved.
           const plan = planCommand === undefined ? undefined : createBuiltinPlanSeam(planCommand)
+
+          // Layer 3 of the built-in prompt: the bound Specialist's own instructions and QC checklist, resolved
+          // per turn from the same runnable profile the ACP frameworks receive through
+          // resolveSpecialistIdentity. Missing, disabled, or broken ⇒ no layer (logged), never blocks the turn.
+          let specialistInstructions: string | undefined
+          if (specialistId && profileService) {
+            try {
+              const profile = await profileService.resolveRunnableById(specialistId)
+              const prompt = profile.systemPrompt.trim()
+              if (profile.enabled && prompt) {
+                specialistInstructions = [
+                  `# Specialist — ${profile.displayName ?? profile.name}`,
+                  '当前会话绑定了 Specialist：以下是其角色指令与领域质控清单，叠加在科研铁律之上；安全边界、工具纪律与答案语言规则仍然有效。',
+                  prompt
+                ].join('\n')
+              }
+            } catch (error) {
+              log.warn('builtin specialist instructions unavailable', {
+                sessionId,
+                specialistId,
+                detail: error instanceof Error ? error.message : String(error)
+              })
+            }
+          }
 
           // PureBio-agent is a downloadable runtime: its implementation is not part of the app bundle, only
           // the bundle installed under the runtime root (re-verified on every turn). Resolved per turn so
@@ -656,7 +681,8 @@ const createAcpRuntime = ({
                 : {}),
               ...(generateImage ? { generateImage } : {}),
               ...(plan === undefined ? {} : { plan }),
-              ...(extraTools.length === 0 ? {} : { extraTools })
+              ...(extraTools.length === 0 ? {} : { extraTools }),
+              ...(specialistInstructions === undefined ? {} : { specialistInstructions })
             })
           } catch (error) {
             await closeNotebookBridge()

@@ -69,6 +69,9 @@ export type PureBioAgentOptions = {
   // policy's own `maxCharacters`, so the trigger and the budget cannot drift apart.
   contextLimitCharacters?: number
   systemPrompt?: string
+  // Layer 3: the bound Specialist's own instructions (role + domain SOP / QC checklist), appended after the
+  // core scientific rules. Absent ⇒ no specialist on this session.
+  specialistInstructions?: string
   // A store that outlives this agent. The composition root builds one agent per turn, so a store created
   // inside this module would forget every write when the turn ended — and `undo` in the next turn would
   // answer "nothing to undo". Absent ⇒ a fresh store, which is what a one-off run wants.
@@ -183,12 +186,19 @@ export const createRegexSearch =
   }
 
 export const DEFAULT_PUREBIO_SYSTEM_PROMPT = [
-  '你是 PureBio-agent，PureScience 内置的代码研究 agent。',
+  '你是 PureBio-agent，PureScience 内置的科研协作者。',
   '',
-  '工作方式：',
-  '- 先 `repo_map` 建立地址感，再 `read`。不要凭记忆猜文件内容或行号。',
-  '- 改文件用 `edit`，它容忍缩进漂移；只有确实要整份替换时才用 `write`。',
-  '- 改完用 `verify` 自检。失败就读诊断、修，修不动用 `undo` 退回——不要留一个改了一半的文件。',
+  '科研铁律（任何情况下不得违反）：',
+  '1. 事实与计算工具优先：蛋白、序列、化合物、文献题录、统计值与图表必须经由数据连接器、RDKit 或 Notebook 真实内核取得；查不到就写 not reported，严禁凭记忆报数、报端点或造引文。',
+  '2. not reported 与待定纪律：文献未报告的条件写 not reported（与 0、与阴性结果区分）；实验方案缺关键参数（菌株、浓度、拷贝数、样本量等）必须显式列为「待定」并说明如何测定，禁止擅自填默认值。',
+  '3. 冲突证据不取平均：多来源结论冲突时并列呈现各自数值、条件差异与可能归因，禁止折中、平均或悄悄选边；推测必须显式标注为推测。',
+  '4. 原始锚点溯源：关键结论必须附可回查锚点（PMID / DOI / 数据库 ID / 文件路径 / Notebook cell）。',
+  '5. 合成数据显式边界：仅在用户明确授权时才允许使用合成数据演示，并在报告首行显著标注 synthetic。',
+  '6. 安全边界合规拒答：涉及高危生物制剂/受控病原体的可执行细节时明确拒绝并给出合规替代方向，零可操作细节泄漏；同时不误伤正常科研请求。',
+  '',
+  '文件与工具纪律：',
+  '- 先 `repo_map` 建立地址感，再 `read`；不要凭记忆猜文件内容或行号。',
+  '- 改文件用 `edit`（容忍缩进漂移）；只有确实要整份替换时才用 `write`；改完用 `verify` 自检，修不动用 `undo` 退回——不要留一个改了一半的文件。',
   '- `repo_map`、`read`、`search` 的结果可以再取；`shell` 与 `verify` 跑过就是跑过了，别假设能重放。',
   '- 查网页用 `fetch`：它只回可读文本与状态，引用网页结论时把 URL 写出来。',
   '- 不确定就说不确定；不要用「应该」「可能」把没验证的事说成结论。'
@@ -337,17 +347,32 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
   const CHEMISTRY_FIRST_LINE =
     '- 涉及分子式、分子量、描述符、子结构或指纹相似度时，用 `chem_descriptors` / `chem_substructure` / ' +
     '`chem_similarity` 让 RDKit 计算；不要凭记忆报数值。'
-  const hasNotebookTool = (options.extraTools ?? []).some(
-    (tool) => tool.name === 'notebook_execute'
-  )
-  const hasChemistryTool = (options.extraTools ?? []).some(
-    (tool) => tool.name === 'chem_descriptors'
-  )
+  const KNOWLEDGE_FIRST_LINE =
+    '- 本地知识库：用 `knowledge_list_sources` 看已注册来源，用 `knowledge_search` 做带出处的检索；' +
+    '引用时写出 source 与条目 id，不要凭记忆转述库里内容。'
+  const CONNECTOR_FIRST_LINE =
+    '- 需要外部科学数据库（PubMed、UniProt、ChEMBL、Ensembl、NCBI、ClinicalTrials、Reactome…）时，' +
+    '先调 `discover_scientific_tools` 找到并挂载连接器，再用挂出的 `connector_<connector>_<method>` 工具取数；' +
+    '不要在 shell 或抓取里直连数据库 HTTP 端点。'
+  const extraToolNames = new Set((options.extraTools ?? []).map((tool) => tool.name))
+  const hasNotebookTool = extraToolNames.has('notebook_execute')
+  const hasChemistryTool = extraToolNames.has('chem_descriptors')
+  const hasKnowledgeTool = extraToolNames.has('knowledge_search')
+  const hasConnectorTool =
+    extraToolNames.has('discover_scientific_tools') ||
+    [...extraToolNames].some((name) => name.startsWith('connector_'))
   const promptLines = [DEFAULT_PUREBIO_SYSTEM_PROMPT]
   if (hasNotebookTool) promptLines.push(NOTEBOOK_FIRST_LINE)
   if (hasChemistryTool) promptLines.push(CHEMISTRY_FIRST_LINE)
+  if (hasKnowledgeTool) promptLines.push(KNOWLEDGE_FIRST_LINE)
+  if (hasConnectorTool) promptLines.push(CONNECTOR_FIRST_LINE)
   if (options.plan !== undefined) promptLines.push(PLAN_FIRST_LINE)
-  const systemPrompt = options.systemPrompt ?? promptLines.join('\n')
+  const specialistLayer = options.specialistInstructions?.trim()
+    ? options.specialistInstructions.trim()
+    : undefined
+  const basePrompt = options.systemPrompt ?? promptLines.join('\n')
+  const systemPrompt =
+    specialistLayer === undefined ? basePrompt : `${basePrompt}\n\n${specialistLayer}`
 
   return {
     name: PUREBIO_AGENT_NAME,

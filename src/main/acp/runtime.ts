@@ -175,6 +175,10 @@ type AcpRuntimeOptions = {
     // (`notebooks/<projectName>/<sessionId>`). Passed so the built-in runtime's notebook bridge files
     // its cells where the window's notebook panel reads them, exactly like an ACP session.
     projectName?: string
+    // The bound Specialist (from the session record). The built-in runtime has no ACP prompt workflow, so the
+    // specialist's instructions reach the agent through the factory instead (see
+    // createPureBioAgent({ specialistInstructions })).
+    specialistId?: string
     // The token the runtime will cancel when the stop control is used for this turn. Passed in (rather
     // than created inside) so the same object reaches both the factory and `runBuiltinTurn`.
     token: CancellationToken
@@ -1203,6 +1207,12 @@ class AcpRuntime {
             ? {
                 projectName: this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot()
                   .projectName as string
+              }
+            : {}),
+          ...(this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().specialistId
+            ? {
+                specialistId: this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot()
+                  .specialistId as string
               }
             : {}),
           token: builtinToken,
