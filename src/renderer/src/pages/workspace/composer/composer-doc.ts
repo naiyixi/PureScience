@@ -190,20 +190,32 @@ const artifactNodeFromEl = (el: HTMLElement): ComposerArtifactNode | null => {
   return { type: 'artifact', id, name, path, source, mimeType, versionId }
 }
 
+// Block-level elements a contenteditable uses to hold lines the browser created itself (Shift+Enter,
+// multiline paste/typing not routed through insertPlainTextAtCaret, Playwright fill).
+const BLOCK_ELEMENT_TAGS = new Set(['DIV', 'P', 'LI', 'BLOCKQUOTE', 'PRE'])
+
 // Read a contenteditable root into a doc, mapping chip spans to skill/artifact nodes and collapsing
 // runs of adjacent text into a single text node.
+//
+// Lines matter: a browser-managed newline puts the following lines inside <div>/<p> blocks or behind
+// <br>, not in the root's direct text nodes. Measured 2026-12-28 in the real window: a three-line prompt
+// reached the agent as its first line only, because block children (no data-mention-type) were skipped.
 export const domToDoc = (root: HTMLElement): ComposerDoc => {
   const nodes: ComposerNode[] = []
-  for (const child of Array.from(root.childNodes)) {
-    if (child.nodeType === Node.TEXT_NODE) {
-      const text = child.textContent ?? ''
-      const last = nodes[nodes.length - 1]
-      // Merge into a preceding text node so adjacent text collapses.
-      if (last && last.type === 'text') last.text += text
-      else nodes.push({ type: 'text', text })
-      continue
-    }
-    if (child.nodeType === Node.ELEMENT_NODE) {
+  const pushText = (text: string): void => {
+    if (text === '') return
+    const last = nodes[nodes.length - 1]
+    // Merge into a preceding text node so adjacent text collapses.
+    if (last && last.type === 'text') last.text += text
+    else nodes.push({ type: 'text', text })
+  }
+  const visit = (parent: Node): void => {
+    for (const child of Array.from(parent.childNodes)) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        pushText(child.textContent ?? '')
+        continue
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue
       const el = child as HTMLElement
       const mentionType = el.getAttribute('data-mention-type')
       if (mentionType === SKILL_MENTION_TYPE) {
@@ -218,14 +230,34 @@ export const domToDoc = (root: HTMLElement): ComposerDoc => {
       if (mentionType === ARTIFACT_MENTION_TYPE) {
         const node = artifactNodeFromEl(el)
         if (node) nodes.push(node)
+        continue
       }
       if (mentionType === SESSION_MENTION_TYPE) {
         const id = el.getAttribute('data-session-id')
         const title = el.getAttribute('data-session-title') ?? ''
         if (id !== null) nodes.push({ type: 'session', id, title })
+        continue
       }
+      const tag = el.tagName
+      if (tag === 'BR') {
+        pushText('\n')
+        continue
+      }
+      if (BLOCK_ELEMENT_TAGS.has(tag)) {
+        const emptyLineBlock =
+          el.childNodes.length === 0 ||
+          (el.childNodes.length === 1 && el.firstChild?.nodeName === 'BR')
+        // One newline separates the block's line from whatever came before it; an empty line block
+        // (Chrome's <div><br></div>) is that line and contributes nothing more.
+        if (nodes.length > 0) pushText('\n')
+        if (!emptyLineBlock) visit(el)
+        continue
+      }
+      // Inline wrappers the browser may add around typed text (e.g. <span>) still carry the text.
+      visit(el)
     }
   }
+  visit(root)
   return nodes.length === 0 ? emptyDoc : { nodes }
 }
 

@@ -1,0 +1,12 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/composer-multiline-prompt.spec.ts:105:5 › a three-line prompt and a Shift+Enter prompt both reach the provider whole
+e2e/certification/composer-multiline-prompt.spec.ts:105:5 › a three-line prompt and a Shift+Enter prompt both reach the provider whole
+[multiline] turn 1 user message: "line-1 第一行\nline-2 第二行\nline-3 第三行"
+
+[multiline] turn 2 user message: "typed-1\ntyped-2"
+
+[e2e] app process output (27921 bytes): /Users/totota/ps-p13/test-results/app-process/003-certification-composer-multiline-prompt-spec-ts-a-three-line.log
+
+  1 passed (18.1s)

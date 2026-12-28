@@ -273,6 +273,60 @@ describe('domToDoc', () => {
   })
 })
 
+describe('domToDoc multiline blocks (PB-8, measured 2026-12-28)', () => {
+  it('keeps every line when the browser wraps them in div blocks', () => {
+    const root = document.createElement('div')
+    // The shape Playwright's fill / a browser-managed multiline insert leaves behind: first line as a
+    // text node, the rest in <div> blocks. Before the fix only "line1" survived and the agent received
+    // the first line of a three-line prompt.
+    root.innerHTML = 'line1<div>line2</div><div>line3</div>'
+    expect(docToText(domToDoc(root))).toBe('line1\nline2\nline3')
+  })
+
+  it('keeps every line when all lines are div blocks', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<div>line1</div><div>line2</div>'
+    expect(docToText(domToDoc(root))).toBe('line1\nline2')
+  })
+
+  it('turns a <br> newline (Shift+Enter) into a newline', () => {
+    const root = document.createElement('div')
+    root.innerHTML = 'a<br>b'
+    expect(docToText(domToDoc(root))).toBe('a\nb')
+  })
+
+  it('keeps a blank line between two lines and a trailing empty line', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<div>l1</div><div><br></div><div>l3</div>'
+    expect(docToText(domToDoc(root))).toBe('l1\n\nl3')
+
+    const trailing = document.createElement('div')
+    trailing.innerHTML = 'a<div><br></div>'
+    expect(docToText(domToDoc(trailing))).toBe('a\n')
+  })
+
+  it('keeps chips in order inside blocks and inline wrappers', () => {
+    const root = document.createElement('div')
+    root.innerHTML =
+      'first<div><span>run </span><span contenteditable="false" data-mention-type="skill" data-skill-id="tdd">/TDD</span> now</div>'
+    expect(domToDoc(root)).toEqual({
+      nodes: [
+        { type: 'text', text: 'first\nrun ' },
+        { type: 'skill', id: 'tdd', name: 'TDD' },
+        { type: 'text', text: ' now' }
+      ]
+    })
+  })
+
+  it('reads an empty editor or a lone empty line as the empty doc', () => {
+    const empty = document.createElement('div')
+    expect(domToDoc(empty)).toEqual(emptyDoc)
+    const blank = document.createElement('div')
+    blank.innerHTML = '<div><br></div>'
+    expect(domToDoc(blank)).toEqual(emptyDoc)
+  })
+})
+
 describe('applyDocToDom + domToDoc round-trip', () => {
   it('renders a doc into the root and reads it back unchanged', () => {
     const doc: ComposerDoc = {

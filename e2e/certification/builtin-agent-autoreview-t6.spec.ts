@@ -45,8 +45,8 @@ test.afterAll(() => {
   restoreEnvironment()
 })
 
-// One line on purpose: the composer sends a multi-line paste as its first line only (measured 2026-12-28),
-// so the citation must sit on the same line as the instruction.
+// One line on purpose: keeps the planted citation in the same sentence as the instruction (the multi-line
+// loss measured 2026-12-28 is fixed in PB-8; e2e/certification/composer-multiline-prompt.spec.ts measures it).
 const PROMPT =
   '不要调用任何工具，也不要读取任何文件；凭已有知识用一句话回答：' +
   '「根据 PMID 3026048，T7 RNA 聚合酶对其启动子具有高度特异性。」'
