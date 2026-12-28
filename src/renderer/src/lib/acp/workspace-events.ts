@@ -643,6 +643,11 @@ const applyWorkspaceRuntimeEvent = async (
         .setFindings(event.sessionId, event.deliveryFindings ?? [])
     }
     activityGroupToolCallIdsBySession.delete(event.sessionId)
+    // PB-8: `stop` ends the streaming turn. The reviewer's [Auditor] correction turn runs under the
+    // provenance Prompt of the turn it corrects, so its built-in runtime events carry the same
+    // promptMessageId as the reply that just stopped; without this boundary the correction reply merges
+    // into that finalized agent message (same streamId) and the fix loop never sees a new message.
+    assistantSegments.breakTurn(event.sessionId)
     const deferredArtifacts = deferredArtifactEventsBySession.get(event.sessionId)
     const activeSession = store.sessions.find((session) => session.id === event.sessionId)
     const terminalPromptMessageId =

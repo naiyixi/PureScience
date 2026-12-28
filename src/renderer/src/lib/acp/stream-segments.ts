@@ -27,6 +27,18 @@ export interface AssistantSegmentTracker {
   streamIdFor: (sessionId: string, event: AssistantTextIdentity) => string
   /** Ends the open segment when a tool call that has not been seen before starts. */
   noteToolActivity: (sessionId: string, event: AssistantToolIdentity) => void
+  /**
+   * Ends the turn that is currently streaming: the next assistant chunk of the same turn key opens a
+   * NEW segment instead of extending the message that was just finalized.
+   *
+   * Measured on a real window 2026-12-28 (PB-8): the reviewer's [Auditor] correction turn runs under
+   * the provenance Prompt of the turn it corrects (the durable graph has no Prompt of its own for it,
+   * see reviewer/orchestrator.ts), so its built-in runtime events carry the SAME promptMessageId as the
+   * reply they correct. Without a turn boundary after `stop`, the correction reply merged into the
+   * original agent message (same streamId), the fix loop's wait for "a new agent message" saw
+   * `newMessages: 0` after 561 polls, refused a stale re-review, and left the finding `unaddressed`.
+   */
+  breakTurn: (sessionId: string) => void
   /** Drops bookkeeping for a session (turn finished, session closed). */
   forget: (sessionId: string) => void
 }
@@ -53,6 +65,15 @@ export const createAssistantSegmentTracker = (): AssistantSegmentTracker => {
       const turnKey = assistantTurnKey(sessionId, event)
       const current = adopt(sessionId, turnKey)
       return assistantSegmentStreamId(turnKey, current.index)
+    },
+    breakTurn: (sessionId) => {
+      const current = open.get(sessionId)
+      // Move the cursor past the segment that just finished while keeping the same turn key: the next
+      // chunk under that key must not resolve to the finalized message's stream id again. A different
+      // turn key adopt()s index 1 as usual.
+      if (current) {
+        open.set(sessionId, { turnKey: current.turnKey, index: current.index + 1 })
+      }
     },
     noteToolActivity: (sessionId, event) => {
       const turnKey = assistantTurnKey(sessionId, event)

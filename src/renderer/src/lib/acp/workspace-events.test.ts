@@ -128,6 +128,43 @@ describe('workspace runtime events', () => {
     })
   })
 
+  it('opens a new agent message for assistant text that arrives after stop under the same prompt id (PB-8)', async () => {
+    // A reviewer correction turn is injected under the provenance Prompt of the turn it corrects, so the
+    // built-in runtime stamps its events with the same promptMessageId. Merged into the finalized message
+    // (measured 2026-12-28 before this fix), the fix loop saw `newMessages: 0` and refused the re-review.
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'turn-1',
+        role: 'assistant',
+        promptMessageId: 'prompt-corr',
+        text: 'first answer'
+      })
+    )
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'turn-1-stop',
+        kind: 'stop',
+        promptMessageId: 'prompt-corr',
+        text: 'end_turn'
+      })
+    )
+    await applyWorkspaceRuntimeEvent(
+      createEvent({
+        id: 'turn-2',
+        role: 'assistant',
+        promptMessageId: 'prompt-corr',
+        text: 'correction reply'
+      })
+    )
+
+    const agentMessages = useSessionStore
+      .getState()
+      .sessions[0].messages.filter((message) => message.role === 'agent')
+    expect(agentMessages).toHaveLength(2)
+    expect(agentMessages[0]).toMatchObject({ content: 'first answer', status: 'complete' })
+    expect(agentMessages[1]).toMatchObject({ content: 'correction reply', status: 'streaming' })
+  })
+
   it('splits an assistant reply at a new tool call so the card keeps its place', async () => {
     const chunks: Array<[string, string]> = [
       ['a-1', '先看文件'],

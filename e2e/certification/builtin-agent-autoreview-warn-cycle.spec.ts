@@ -10,8 +10,9 @@
  *   1. the deterministic delivery self-check flags the claimed file in the reply (notice above the composer);
  *   2. the post-turn AUTO review (no manual reviewer.run here) returns at least one fail check (the action
  *      claim has no tool activity behind it);
- *   3. every warn/fail check ends with a terminal resolution (resolved by a correction round, or named
- *      when the loop cap is reached) — none left `open`.
+ *   3. the fix loop injects the [Auditor] correction turn, waits for its NEW durable agent message, runs a
+ *      scoped re-review, and the fail check ends `resolved` — none left `open`. (Before the renderer
+ *      stream-segment turn boundary this ended `unaddressed` with `newMessages: 0`.)
  *
  * Real model + real reviewer, no stub: skips loudly without DEEPSEEK_API_KEY.
  *
@@ -322,9 +323,18 @@ test('PB-8: a planted action claim + missing artifact fail is corrected and reso
   const warnChecks = reviews
     .flatMap((review) => review.checks ?? [])
     .filter((check) => check.status !== 'pass')
-  console.log(`[pb8-warn] warn checks: ${warnChecks.length}`)
-  // PB-8 requires the substantive path to be exercised: at least one warn/fail, and every one of them
-  // closed (resolved after a correction round, or named when the loop cap was reached).
+  const resolvedWarn = warnChecks.filter((check) => check.resolution === 'resolved')
+  console.log(
+    `[pb8-warn] warn checks: ${warnChecks.length} resolved: ${resolvedWarn.length} resolutions: ${warnChecks
+      .map((check) => check.resolution)
+      .join(',')}`
+  )
+  // PB-8 requires the substantive path to be exercised and CLOSED BY A RE-REVIEW: at least one warn/fail,
+  // at least one of them `resolved` (a second, scoped review ran on the correction turn — measured
+  // 2026-12-28: correctionTurnMessageId message-…-3, `fix loop: all checks resolved { rounds: 1 }`), and
+  // none left `open`. Before the renderer turn-boundary fix the correction reply merged into the first
+  // reply, the loop refused a stale re-review and the check ended `unaddressed`.
   expect(warnChecks.length).toBeGreaterThan(0)
+  expect(resolvedWarn.length).toBeGreaterThan(0)
   expect(warnChecks.every((check) => check.resolution !== 'open')).toBe(true)
 })

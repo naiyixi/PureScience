@@ -63,4 +63,21 @@ describe('assistant segment tracker', () => {
       'prompt-1#assistant-1'
     )
   })
+
+  it('opens a new segment after breakTurn even for the same promptMessageId (PB-8 correction turn)', () => {
+    const tracker = createAssistantSegmentTracker()
+    const turn = { promptMessageId: 'prompt-1' }
+    expect(tracker.streamIdFor('session-1', turn)).toBe('prompt-1#assistant-1')
+    expect(tracker.streamIdFor('session-1', turn)).toBe('prompt-1#assistant-1')
+
+    // `stop` ends the turn; the reviewer's [Auditor] correction carries the same provenance prompt id.
+    tracker.breakTurn('session-1')
+    expect(tracker.streamIdFor('session-1', turn)).toBe('prompt-1#assistant-2')
+    expect(tracker.streamIdFor('session-1', turn)).toBe('prompt-1#assistant-2')
+
+    // A different turn key still starts at its own index 1.
+    expect(tracker.streamIdFor('session-1', { promptMessageId: 'prompt-2' })).toBe(
+      'prompt-2#assistant-1'
+    )
+  })
 })
