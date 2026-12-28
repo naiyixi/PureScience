@@ -78,6 +78,21 @@ export type CheckStatus = 'pass' | 'warn' | 'fail'
 // How far a warn/fail check has been addressed (meaningful only for warn/fail checks).
 export type FindingResolution = 'open' | 'resolved' | 'unaddressed'
 
+// Semantic category of a finding (PB-5). Substance categories (fact / numeric / unit / citation /
+// statistical-definition) must close in the fix loop; 'style' is advisory and never consumes a correction
+// round. Computed deterministically from claim + evidence (finding-severity.ts) — not persisted, so legacy
+// rows (no category) classify the same way.
+export type FindingCategory =
+  'fact' | 'numeric' | 'unit' | 'citation' | 'statistical-definition' | 'style'
+
+export const SUBSTANCE_FINDING_CATEGORIES: ReadonlySet<FindingCategory> = new Set([
+  'fact',
+  'numeric',
+  'unit',
+  'citation',
+  'statistical-definition'
+])
+
 // Whether an Artifact Version reference was verified against the immutable Review scope when the
 // finding was accepted. Rows predating provenance support remain distinguishable from validated
 // references instead of being silently upgraded during reads.
@@ -120,6 +135,8 @@ export type ReviewCheck = {
   id: string
   reviewId: string
   status: CheckStatus
+  // Present when a caller computed it (classifier); absent on raw persisted rows.
+  category?: FindingCategory
   claim: string
   evidence: string
   locator?: FindingLocator // required in practice for warn/fail; optional for pass

@@ -989,3 +989,185 @@ describe('fix loop: distinct Review rows per iteration', () => {
     await client.$disconnect()
   })
 })
+
+// ---------------------------------------------------------------------------
+// PB-5: finding severity gating + deterministic pre-checks
+// ---------------------------------------------------------------------------
+
+const runFixLoopCase = async (options: {
+  initialChecks: Array<{
+    status: 'warn' | 'fail'
+    claim: string
+    evidence: string
+    locator: { blockRef: { blockIndex: number }; contentHash: string }
+  }>
+  reReviewChecksByRound?: ReReviewChecks[]
+  mainSessionId?: string
+  sessionOverrides?: Partial<PersistedChatSession>
+}): Promise<{
+  process: FakeAgentProcess
+  state: FixLoopAgentState
+  correctionPrompts: string[]
+  repository: ReviewRepository
+}> => {
+  const process = new FakeAgentProcess()
+  const shared = makeSharedSession(makeSession(options.sessionOverrides ?? {}))
+  const correctionPrompts: string[] = []
+  const state = startFixLoopFakeAgent(
+    process,
+    {
+      mainSessionId: 'main-session-1',
+      initialChecks: options.initialChecks,
+      ...(options.reReviewChecksByRound
+        ? { reReviewChecksByRound: options.reReviewChecksByRound }
+        : {}),
+      onCorrectionPrompt: (text) => correctionPrompts.push(text)
+    },
+    shared
+  )
+  const runtime = new AcpRuntime({
+    appVersion: '0.1.0',
+    defaultCwd: '/workspace',
+    spawnAgent: () => asAgentProcess(process)
+  })
+  await runtime.createSession({ cwd: '/workspace' })
+  const client = createProjectDbClient(temporaryRoot!)
+  await ensureProjectSchema(client)
+  const repository = new ReviewRepository(() => Promise.resolve(client))
+  await runReview({
+    sessionId: 'session-1',
+    turnMessageId: 'msg-2',
+    projectId: 'project-1',
+    getSession: () => shared.getSession(),
+    reviewRepository: repository,
+    acpRuntime: runtime,
+    artifactStorageRoot: temporaryRoot!,
+    ...(options.mainSessionId === undefined ? {} : { mainSessionId: options.mainSessionId })
+  })
+  return { process, state, correctionPrompts, repository }
+}
+
+describe('fix loop: finding severity gating (PB-5)', () => {
+  it('sends a substance fact warning into a correction round and demands fix or sourced rebuttal', async () => {
+    const claim = '将 nanofluidics 误译为“微流控”'
+    const { correctionPrompts, repository } = await runFixLoopCase({
+      initialChecks: [
+        {
+          status: 'warn',
+          claim,
+          evidence: '原文使用 nanofluidics（纳米流体学），译文写成 microfluidics，属于错译',
+          locator: { blockRef: { blockIndex: 1 }, contentHash: 'abc' }
+        }
+      ],
+      reReviewChecksByRound: [[{ status: 'pass', claim, evidence: '已改为纳米流体学并复核' }]],
+      mainSessionId: 'main-session-1'
+    })
+
+    expect(correctionPrompts).toHaveLength(1)
+    expect(correctionPrompts[0]).toContain('[Auditor]')
+    expect(correctionPrompts[0]).toContain('substance finding')
+    expect(correctionPrompts[0]).toContain('PMID / DOI / URL / file:line')
+    expect(correctionPrompts[0]).toContain('Do not leave a substance finding unanswered')
+
+    const reviews = await repository.getReviewsForSession('session-1')
+    const checks = reviews
+      .flatMap((review) => review.checks)
+      .filter((check) => check.claim === claim)
+    expect(checks.some((check) => check.resolution === 'resolved')).toBe(true)
+  })
+
+  it('keeps a pure style warning out of the correction loop (no round consumed)', async () => {
+    const { correctionPrompts, state, repository } = await runFixLoopCase({
+      initialChecks: [
+        {
+          status: 'warn',
+          claim: 'Heading levels are inconsistent',
+          evidence: 'Formatting: two H1 headings in block [2]',
+          locator: { blockRef: { blockIndex: 1 }, contentHash: 'abc' }
+        }
+      ],
+      mainSessionId: 'main-session-1'
+    })
+
+    expect(correctionPrompts).toHaveLength(0)
+    // Only the initial review ran — no correction, no re-review session.
+    const reviewerSessions = state.sessions.filter((session) =>
+      session.sessionId.startsWith('reviewer-session')
+    )
+    expect(reviewerSessions).toHaveLength(1)
+    const reviews = await repository.getReviewsForSession('session-1')
+    expect(reviews).toHaveLength(1)
+    const checks = reviews
+      .flatMap((review) => review.checks)
+      .filter((check) => check.claim.includes('Heading levels'))
+    expect(checks.some((check) => check.resolution === 'unaddressed')).toBe(false)
+  })
+
+  it('names a substance finding explicitly when the loop caps without a fix or a rebuttal', async () => {
+    const claim = '将 nanofluidics 误译为“微流控”'
+    const same = {
+      status: 'warn' as const,
+      claim,
+      evidence: '译文仍写成 microfluidics',
+      locator: { blockRef: { blockIndex: 1 }, contentHash: 'abc' }
+    }
+    const { correctionPrompts, repository } = await runFixLoopCase({
+      initialChecks: [same],
+      reReviewChecksByRound: [[same], [same], [same]],
+      mainSessionId: 'main-session-1'
+    })
+
+    expect(correctionPrompts).toHaveLength(3)
+    const reviews = await repository.getReviewsForSession('session-1')
+    const target = reviews
+      .flatMap((review) => review.checks)
+      .filter((candidate) => candidate.claim === claim)
+    expect(target.length).toBeGreaterThan(0)
+    const dispositions = await repository.getFindingDispositions(target[0]!.id)
+    const unaddressed = dispositions.find((disposition) => disposition.outcome === 'unaddressed')
+    expect(unaddressed).toBeDefined()
+    expect(unaddressed!.note).toContain('Substance finding (fact) not closed')
+    expect(unaddressed!.note).toContain('sourced rebuttal')
+  })
+
+  it('puts unverified citations from the report into the reviewer prompt as deterministic pre-checks', async () => {
+    const { state } = await runFixLoopCase({
+      initialChecks: [
+        {
+          status: 'warn',
+          claim: 'Heading levels are inconsistent',
+          evidence: 'Formatting issue',
+          locator: { blockRef: { blockIndex: 1 }, contentHash: 'abc' }
+        }
+      ],
+      sessionOverrides: {
+        messages: [
+          {
+            id: 'msg-1',
+            role: 'user',
+            content: 'Run the analysis',
+            status: 'complete',
+            eventIds: [],
+            createdAt: 1000,
+            updatedAt: 1000
+          },
+          {
+            id: 'msg-2',
+            role: 'agent',
+            content: '已确认 PMID: 98765432 的结论，并写入 notes/report.md。',
+            status: 'complete',
+            eventIds: [],
+            createdAt: 2000,
+            updatedAt: 2000
+          }
+        ],
+        activities: []
+      }
+    })
+
+    const readerPrompt = state.promptsReceived.get('reviewer-session-1')?.[0] ?? ''
+    expect(readerPrompt).toContain('DETERMINISTIC PRE-CHECKS')
+    expect(readerPrompt).toContain('[unverified-citation]')
+    expect(readerPrompt).toContain('PMID 98765432')
+  })
+})

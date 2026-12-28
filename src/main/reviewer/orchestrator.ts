@@ -38,6 +38,9 @@ import { buildReviewScopeSnapshot } from './scope-snapshot'
 import { REVIEWER_RUBRIC_SYSTEM_PROMPT_APPEND } from './rubric'
 import { buildSupervisorNotice, type SupervisorPlan } from '../../shared/supervisor-signals'
 import { injectAuditorMessage, type CorrectionFailureReason } from './correction'
+import { classifyFindingCategory, isMustCloseCheck, partitionOpenChecks } from './finding-severity'
+import { computeDeliveryPreChecks, formatDeliveryPreChecksPrompt } from './delivery-precheck'
+import type { DeliverySelfCheckFinding } from '../../shared/delivery-self-check'
 import { buildHistoryPreamble } from '../../shared/history-preamble'
 import { resolveInheritablePromptContext } from '../../shared/conversation-graph'
 
@@ -806,15 +809,31 @@ const runFixLoop = async (options: FixLoopOptions): Promise<void> => {
     trigger: 'loop_terminated' | 'correction_failed' | 'aborted',
     note: string
   ): Promise<void> => {
-    await commitDispositionBatch(
-      openChecks.map((openCheck) => ({
-        reviewId: openCheck.reviewId,
-        sourceFindingId: openCheck.id,
+    // PB-5: a substance finding is never just "unaddressed" — the disposition note names the category and
+    // what was missing (a fix that passed re-review, or an explicit rebuttal with the original source).
+    const substance = openChecks.filter((openCheck) => isMustCloseCheck(openCheck))
+    if (substance.length > 0) {
+      log.warn('fix loop: substance findings left unaddressed', {
+        sessionId,
         trigger,
-        outcome: 'unaddressed',
-        note,
-        assessedArtifactVersionId: openCheck.artifactVersionId
-      }))
+        count: substance.length,
+        categories: substance.map((check) => classifyFindingCategory(check)).join(',')
+      })
+    }
+    await commitDispositionBatch(
+      openChecks.map((openCheck) => {
+        const explicitNote = isMustCloseCheck(openCheck)
+          ? `${note} Substance finding (${classifyFindingCategory(openCheck)}) not closed: the correction turn neither fixed it (re-review pass) nor gave a sourced rebuttal.`
+          : note
+        return {
+          reviewId: openCheck.reviewId,
+          sourceFindingId: openCheck.id,
+          trigger,
+          outcome: 'unaddressed',
+          note: explicitNote,
+          assessedArtifactVersionId: openCheck.artifactVersionId
+        }
+      })
     )
   }
 
@@ -1078,7 +1097,8 @@ const runFixLoop = async (options: FixLoopOptions): Promise<void> => {
     const newlyOpenChecks = reReviewResult.checks.filter(
       (check) =>
         newIssueSortIndexes.has(check.sortIndex) &&
-        (check.status === 'warn' || check.status === 'fail')
+        (check.status === 'warn' || check.status === 'fail') &&
+        isMustCloseCheck(check)
     )
     if (newlyOpenChecks.length > 0) {
       log.info('fix loop: carrying newly discovered findings into the next round', {
@@ -1529,7 +1549,31 @@ const runReviewWithSession = async (
       reviewerStartupTimeoutMs
     )
 
-    const reviewerPrompt = buildReviewerPrompt(scope)
+    // PB-5 deterministic pre-checks: unverified citations (PMID/DOI not in any tool record) and claimed
+    // files that do not exist. Zero LLM cost; reviewers are told to verify these first.
+    let deliveryPreChecks: DeliverySelfCheckFinding[] = []
+    try {
+      deliveryPreChecks = await computeDeliveryPreChecks({
+        session,
+        scopeSnapshot,
+        projectId,
+        sessionId,
+        artifactStorageRoot
+      })
+    } catch (error) {
+      log.warn('delivery pre-checks failed', {
+        sessionId,
+        detail: error instanceof Error ? error.message : String(error)
+      })
+    }
+    if (deliveryPreChecks.length > 0) {
+      log.info('delivery pre-checks flagged', {
+        sessionId,
+        count: deliveryPreChecks.length,
+        kinds: deliveryPreChecks.map((finding) => finding.kind).join(',')
+      })
+    }
+    const reviewerPrompt = buildReviewerPrompt(scope, [], deliveryPreChecks)
 
     // Audit trail for the FIRST review of a turn, which is the common case. The same call exists on the
     // scoped re-review path; without this one the ledger reached the reviewer's instructions but left no
@@ -1701,18 +1745,26 @@ const runReviewWithSession = async (
     return errorWithFindings
   }
 
-  // Step 5: Phase 3 fix loop. If there are warn/fail checks and a main session is provided,
-  // drive the bounded re-review loop: inject → correction → re-review → resolution → repeat.
-  const hasWarnOrFail = finalReview.checks.some((c) => c.status === 'warn' || c.status === 'fail')
+  // Step 5: Phase 3 fix loop. Only must-close checks (fail, or substance warns: fact/numeric/unit/
+  // citation/statistical-definition) consume correction rounds; advisory style warnings do not — PB-5.
+  const { mustClose: mustCloseChecks, advisory: advisoryChecks } = partitionOpenChecks(
+    finalReview.checks.filter((c) => c.status === 'warn' || c.status === 'fail')
+  )
+  if (advisoryChecks.length > 0) {
+    log.info('fix loop: advisory style warnings not sent to correction', {
+      sessionId,
+      count: advisoryChecks.length
+    })
+  }
 
-  if (mainSessionId && hasWarnOrFail) {
+  if (mainSessionId && mustCloseChecks.length > 0) {
     onFixLoopStart?.()
     try {
       await runFixLoop({
         sessionId,
         originalTurnMessageId: turnMessageId,
         supervisor: options.supervisor,
-        openChecks: finalReview.checks.filter((c) => c.status === 'warn' || c.status === 'fail'),
+        openChecks: mustCloseChecks,
         projectId,
         mainSessionId,
         getSession,
@@ -1831,7 +1883,8 @@ const logSupervisorLedger = (sessionId: string, supervisor?: SupervisorPlan): vo
 // scope-bounded reviewer MCP; no executable bootstrap, filesystem path, or bearer token enters the prompt.
 export const buildReviewerPrompt = (
   scope: TurnScope,
-  trackedChecks: readonly ReviewCheck[] = []
+  trackedChecks: readonly ReviewCheck[] = [],
+  preChecks: readonly DeliverySelfCheckFinding[] = []
 ): string => {
   const blockSummary =
     scope.blocks.length === 0
@@ -1873,6 +1926,7 @@ export const buildReviewerPrompt = (
     blockSummary,
     artifactSummary,
     ...trackedSummary,
+    ...formatDeliveryPreChecksPrompt(preChecks),
     '',
     'Use only the reviewer MCP tools: read_turn, query_execution_log, and read_artifact.',
     'They expose only this audited scope. Do not use Bash, filesystem, network, or other tools.',

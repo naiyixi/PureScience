@@ -8,6 +8,7 @@ import type { ReviewerAcpRuntime } from './acp-runtime'
 import { createLogger } from '../logger'
 import type { AcpPromptRequest } from '../../shared/acp'
 import type { ReviewCheck } from '../../shared/reviewer'
+import { classifyFindingCategory, isMustCloseCheck } from './finding-severity'
 
 const log = createLogger('reviewer:correction')
 
@@ -30,7 +31,24 @@ export const buildAuditorMessage = (checks: ReviewCheck[]): string => {
   const footer =
     "Acknowledge in one line and make the fix (or rebut in one line if a finding is wrong). Don't restate or narrate your evaluation."
 
-  return [header, ...lines, footer].join('\n')
+  // PB-5: substance findings (fact / numeric / unit / citation / statistical definition) must not be left
+  // unanswered. The reply has to either fix them (and the re-review has to pass) or rebut them with the
+  // original source — the fix loop's disposition notes say when neither happened.
+  const substance = checks.filter((check) => isMustCloseCheck(check))
+  const substanceLines =
+    substance.length === 0
+      ? []
+      : [
+          '',
+          `For the ${substance.length} substance finding(s) above (${substance
+            .map((check) => classifyFindingCategory(check))
+            .join(', ')}), you must do ONE of the following in this reply:`,
+          '  a) fix the artifact or report and state what changed, or',
+          '  b) rebut it explicitly with the original source (PMID / DOI / URL / file:line) and the quoted sentence.',
+          'Do not leave a substance finding unanswered.'
+        ]
+
+  return [header, ...lines, footer, ...substanceLines].join('\n')
 }
 
 // Why a correction prompt never reached the main session. Named rather than collapsed into one message:

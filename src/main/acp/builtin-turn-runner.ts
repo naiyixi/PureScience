@@ -3,6 +3,10 @@ import { isCancellation, type CancellationToken } from '../agent-runtime/cancell
 import type { AgentFailureShape } from '../agent-runtime/errors'
 import { describeFailure } from '../agent-runtime/errors'
 import type { TurnEvent } from '../agent-runtime/types'
+import {
+  formatDeliverySelfCheckLine,
+  type DeliverySelfCheckFinding
+} from '../../shared/delivery-self-check'
 import { createLogger } from '../logger'
 
 const log = createLogger('builtin-turn-runner')
@@ -37,6 +41,12 @@ export type BuiltinTurnInput = {
   publish: BuiltinTurnPublish
   // Optional so a caller that has not got a stop control wired (tests, one-shot runs) keeps the old shape.
   token?: CancellationToken
+  // Deterministic delivery self-check (PB-5): given the final report text and this turn's tool records,
+  // report unverified citations and missing artifacts. Absent ⇒ the check is skipped.
+  deliveryCheck?: (input: {
+    reportText: string
+    toolText: string
+  }) => Promise<DeliverySelfCheckFinding[]>
 }
 
 export type BuiltinTurnResult = {
@@ -44,6 +54,8 @@ export type BuiltinTurnResult = {
   text: string
   toolCalls: number
   failure?: string
+  // Deterministic pre-delivery findings (unverified citations / missing artifacts), when any.
+  deliveryFindings?: DeliverySelfCheckFinding[]
   // Whole-turn token totals, when the provider actually reported them. Absent is "unknown", never zero:
   // the reader's usage line prints "unavailable" for an absent report, and a zero would read as free.
   turnUsage?: AcpTurnTokenUsage
@@ -72,10 +84,13 @@ export const runBuiltinTurn = async ({
   promptText,
   agent,
   publish,
-  token
+  token,
+  deliveryCheck
 }: BuiltinTurnInput): Promise<BuiltinTurnResult> => {
   let text = ''
   let toolCalls = 0
+  // Tool arguments + outputs of this turn, kept only for the delivery self-check's citation corpus.
+  const toolRecords: string[] = []
   let failure: string | undefined
   let stopReason: BuiltinTurnResult['stopReason'] = 'end_turn'
   const started = new Map<string, string>()
@@ -160,6 +175,7 @@ export const runBuiltinTurn = async ({
         break
       case 'tool-started': {
         toolCalls += 1
+        toolRecords.push(`[call ${event.call.name}] ${JSON.stringify(event.call.arguments)}`)
         started.set(event.call.id, event.call.name)
         const attributed = stepTokens(event.stepCalls)
         publish({
@@ -183,6 +199,7 @@ export const runBuiltinTurn = async ({
         break
       }
       case 'tool-finished': {
+        toolRecords.push(`[result ${event.result.name}] ${event.result.text}`)
         const name = started.get(event.result.callId) ?? event.result.name
         publish({
           kind: 'tool',
@@ -272,12 +289,36 @@ export const runBuiltinTurn = async ({
     }
   }
 
+  // PB-5 deterministic delivery self-check. Logged here and returned on the result; the reviewer
+  // recomputes the same findings from the persisted turn when it builds its prompt (delivery-precheck.ts).
+  let deliveryFindings: DeliverySelfCheckFinding[] = []
+  if (deliveryCheck !== undefined && failure === undefined) {
+    try {
+      deliveryFindings = await deliveryCheck({
+        reportText: text,
+        toolText: toolRecords.join('\n')
+      })
+    } catch (error) {
+      log.warn('delivery self-check failed', {
+        sessionId,
+        detail: error instanceof Error ? error.message : String(error)
+      })
+    }
+    if (deliveryFindings.length > 0) {
+      log.warn('delivery self-check findings', {
+        sessionId,
+        findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
+      })
+    }
+  }
+
   const totals = turnUsage()
   return {
     stopReason,
     text,
     toolCalls,
     ...(failure === undefined ? {} : { failure }),
+    ...(deliveryFindings.length > 0 ? { deliveryFindings } : {}),
     ...(totals === undefined ? {} : { turnUsage: totals })
   }
 }

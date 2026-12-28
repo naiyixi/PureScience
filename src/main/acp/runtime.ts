@@ -8,7 +8,8 @@ import type {
   PromptResponse
 } from '@agentclientprotocol/sdk'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { basename, isAbsolute, join, resolve } from 'node:path'
 
 import type {
   AcpCancelPromptRequest,
@@ -153,6 +154,7 @@ export type AcpRuntimeCallbacks = {
 import type { StructureMeasurement } from '../../shared/structure-measurement'
 import { CancellationToken } from '../agent-runtime/cancellation'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
+import { runDeliverySelfCheck } from '../../shared/delivery-self-check'
 import { adoptWorkspaceOutputsForTurn } from './workspace-adoption'
 import type { StructureSelection } from '../../shared/structure-selection'
 import type { NotebookRunRiskReceipt } from '../../shared/notebook'
@@ -1278,6 +1280,20 @@ class AcpRuntime {
               ...(request.provenanceContext ? { provenanceContext: request.provenanceContext } : {})
             })
           : undefined
+        // Deterministic delivery self-check (PB-5): claimed files resolve against the workspace cwd and the
+        // session's notebook data dir — the same two roots adoptWorkspaceOutputsForTurn scans below.
+        const deliveryCwd =
+          this.sessionRegistry.lookup(request.sessionId)?.aggregate.snapshot().cwd ??
+          this.options.defaultCwd
+        const deliveryDataDir = this.artifactOptions?.dataRoot
+          ? join(
+              this.artifactOptions.dataRoot,
+              'notebooks',
+              this.resolveSessionProjectName(request.sessionId),
+              request.sessionId,
+              'data'
+            )
+          : undefined
         const result = await runBuiltinTurn({
           sessionId: request.sessionId,
           promptText: this.options.builtinPromptText
@@ -1285,7 +1301,21 @@ class AcpRuntime {
             : request.text,
           agent: builtin,
           publish: publishBuiltin,
-          token: builtinToken
+          token: builtinToken,
+          deliveryCheck: ({ reportText, toolText }) =>
+            runDeliverySelfCheck({
+              reportText,
+              toolText,
+              pathExists: (candidate) => {
+                const absolute = isAbsolute(candidate) ? candidate : resolve(deliveryCwd, candidate)
+                if (existsSync(absolute)) return true
+                if (deliveryDataDir === undefined) return false
+                return (
+                  existsSync(join(deliveryDataDir, candidate)) ||
+                  existsSync(join(deliveryDataDir, basename(candidate)))
+                )
+              }
+            })
         })
         if (builtinArtifact && this.artifactTurns) {
           // 先对账再封账：封账之后这一轮不再接受写入。框架自己写在 cwd 里的文件在这里被捡回来，
