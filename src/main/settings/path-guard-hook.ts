@@ -3128,9 +3128,38 @@ const stdinTargets = (segmentText, body, level) => {
   const operand = rest.some((value) => value.charAt(0) !== '-')
   const out = []
   if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
-    if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return out
-    if (level >= MAX_WRAPPER_DEPTH) return out
-    for (const entry of commandTargets(body, level + 1)) out.push(entry)
+    let flagIndex = -1
+    for (let j = wordAt[start] + 1; j < words.length && !words[j].separator; j += 1) {
+      const word = decodedWord(words[j])
+      if (!word) continue
+      if (/^-[A-Za-z]+$/.test(word.value) && word.value.indexOf('c') > 0) {
+        flagIndex = j
+        break
+      }
+    }
+    // 紧跟在 -c 后面的那个词是程序文本，不是操作数：操作数判据本来只为区分「sh 脚本文件」。
+    const programWord =
+      flagIndex >= 0 && flagIndex + 1 < words.length && !words[flagIndex + 1].separator
+        ? decodedWord(words[flagIndex + 1])
+        : null
+    const operandLeft = programWord
+      ? rest.filter((value) => value !== programWord.value).some((value) => value.charAt(0) !== '-')
+      : operand
+    if (operandLeft) return out
+    if (flagIndex < 0) {
+      if (level >= MAX_WRAPPER_DEPTH) return out
+      for (const entry of commandTargets(body, level + 1)) out.push(entry)
+      return out
+    }
+    // -c 的程序文本本身也可能是一条从标准输入读程序的命令：真机（macOS bash 3.2 / python 3.9.6 /
+    // node 22.22.3）上 sh -c 'python3 -' <<'EOF' … EOF、bash -c 'python3' <<'EOF'、sh -c 'node' <<'EOF'、
+    // sh -c 'cat | python3' <<'EOF' 与 sh -lc 'python3 -' <<'EOF' 都打印 /etc/passwd 首行而守卫是
+    // 裸 allow —— 包装带 -c 就一律当成「正文是数据」，没问那条 -c 命令自己是不是读者。正文交给
+    // 那条命令按它自己的判据判（解释器 → 程序文本，shell 包装 → 又是命令，管道 → 往下逐段看）。
+    if (programWord && level < MAX_WRAPPER_DEPTH) {
+      const nested = stageReaderTargets(programWord.value, body, level + 1)
+      if (nested !== null) for (const entry of nested) out.push(entry)
+    }
     return out
   }
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return null

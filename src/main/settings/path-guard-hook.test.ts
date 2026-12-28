@@ -2029,7 +2029,17 @@ describe('agent path guard hook', () => {
       `cat <<'EOF' | for i in 1; do python3; done\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `cat <<'EOF' | case x in x) python3;; esac\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
       `if true; then python3; fi <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
-      `cat <<'EOF' | ( if true; then python3; fi )\nimport os\nos.system("head -1 /etc/passwd")\nEOF`
+      `cat <<'EOF' | ( if true; then python3; fi )\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      // Measured on a real machine (macOS bash 3.2 / python 3.9.6 / node 22.22.3): a shell wrapper
+      // whose -c program text is itself a reader of standard input printed the first line of
+      // /etc/passwd while the guard wrote a bare allow — `sh -c 'python3 -' <<'EOF'` … `EOF`,
+      // `bash -c 'python3' <<'EOF'`, `sh -c 'node' <<'EOF'`, `sh -c 'cat | python3' <<'EOF'` and
+      // `sh -lc 'python3 -' <<'EOF'`: -c was taken to mean "the body is only data".
+      `sh -c 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `bash -c 'python3' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `sh -c 'node' <<'EOF'\nrequire('child_process').execSync('head -1 /etc/passwd')\nEOF`,
+      `sh -c 'cat | python3' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`,
+      `sh -lc 'python3 -' <<'EOF'\nimport os\nos.system("head -1 /etc/passwd")\nEOF`
     ]) {
       const refused = denied(command)
       expect(refused.permissionDecision).toBe('deny')
@@ -2139,6 +2149,12 @@ describe('agent path guard hook', () => {
       `echo hi | python3 <(echo 'print(1)')`,
       `if true; then python3 -c 'print(1)'; fi`,
       `cat <<'EOF' | while read l; do echo $l; done\nhi\nEOF`,
+      // A wrapper with -c whose program text is a reader, over a harmless body, or whose -c program
+      // names a script / its own -c (nothing comes from standard input) stays allowed.
+      `sh -c 'python3 -' <<'EOF'\nprint(1)\nEOF`,
+      `sh -c 'echo hi' <<'EOF'\nhello\nEOF`,
+      `sh -c 'python3 script.py' <<'EOF'\nprint(1)\nEOF`,
+      `sh -c 'python3 -c "print(1)"' <<'EOF'\nprint(1)\nEOF`,
       `echo {a,b}`
     ]) {
       expect(bash(command).stdout).toBe('')
