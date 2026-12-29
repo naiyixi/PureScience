@@ -248,10 +248,17 @@ import { join } from 'node:path'
 //    /etc/passwd while the guard wrote a bare allow. A pipe is read as the whole group (split off
 //    at `;`, newline, `&&`, `||`, `&`), a reader is the same test as everywhere else (a shell by
 //    its command name, an interpreter by its program text), and the printed text is the literal a
-//    printing stage writes (echo / printf, decoded by the format; see printfPrintedText). Named
-//    residuals: a print this guard cannot decode (a format with `%d` or `%5s`, an escape it does
-//    not know, an argument that is an unresolved reference), and a body that comes from a file or
-//    a command (curl, `cat f | bash`) rather than being written in the command line.
+//    printing stage writes (echo / printf, decoded by the format; see printfPrintedText) or a
+//    one-shot interpreter program prints itself (`python3 -c 'print("head -1 /etc/passwd")' | bash`,
+//    `node -e 'console.log(…)' | bash`, `ruby -e 'puts …' | bash`, `perl -e 'print …' | bash`,
+//    `python3 -c 'import sys; sys.stdout.write(…)' | bash`; measured, each printed the first line
+//    while the guard wrote a bare allow; see interpreterPrintedText). Named residuals: a print this
+//    guard cannot decode (a format with `%d` or `%5s`, an escape it does not know, an argument that
+//    is an unresolved reference, a language print whose argument is a variable or a call, a node
+//    template literal, a print to stderr), a stage in another language that only relays its stdin
+//    (`… | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash`), and a body that
+//    comes from a file or a command (curl, `cat f | bash`) rather than being written in the
+//    command line.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -4055,6 +4062,172 @@ const printfPrintedText = (argv) => {
   }
   return out
 }
+// 一次性解释器程序把字面量打印到 stdout（python3 -c 'print("…")'、node -e 'console.log("…")'、
+// ruby -e 'puts "…"'、perl -e 'print "…"'、python3 -c 'import sys; sys.stdout.write("…")'）：这段文本只
+// 活在程序里、命令行上一个字也没有，管道喂给读者时没人判。真机（bash 3.2.57 / python 3.9.6 / node 22.22.3 /
+// ruby / perl，macOS arm64）：python3 -c 'print("head -1 /etc/passwd")' | bash、node -e 'console.log(…)'
+// | bash、ruby -e 'puts …' | bash、perl -e 'print …' | bash、python3 -c 'import sys; sys.stdout.write(…)' | bash
+// 都打印 /etc/passwd 首行，守卫修前是裸 allow。判的是打印出来的那份字面量：参数要拼得起来（字面量、字面量
+// 之间用 + 或 , 连），拼不起来（变量、方法调用、f-string、未闭合引号）就返回 null 留给具名残留。换行：
+// python print / node console.log / ruby puts / perl say 各补一个换行，sys.stdout.write /
+// process.stdout.write / ruby print / perl print 不补；多参数 python / node 用空格接、ruby 各占一行、
+// perl 直接接（真机量过）。只认 stdout（stderr 不进管道，2>&1 那形未做）；node 的模板字面量不读。
+const PRINTED_TEXT_CALLS = {
+  python: ['print', 'sys.stdout.write'],
+  node: ['console.log', 'process.stdout.write'],
+  ruby: ['puts', 'print', '$stdout.write'],
+  perl: ['print', 'say']
+}
+const PRINTED_TEXT_NEWLINE_CALLS = {
+  python: ['print'],
+  node: ['console.log'],
+  ruby: ['puts'],
+  perl: ['say']
+}
+// 一串引号里的字面量（单引号或双引号，反斜杠转义只认 n / t / r / 反斜杠 / 引号）；别的转义返回 null。
+const printedLiteralAt = (text, from) => {
+  const quote = text.charAt(from)
+  if (quote !== "'" && quote !== '"') return null
+  let out = ''
+  let j = from + 1
+  while (j < text.length) {
+    const code = text.charCodeAt(j)
+    const ch = text.charAt(j)
+    if (code === BACKSLASH_CODE) {
+      const next = text.charAt(j + 1)
+      if (next === '') return null
+      const nextCode = next.charCodeAt(0)
+      if (nextCode === 110) out += LINE_BREAK
+      else if (nextCode === 116) out += String.fromCharCode(9)
+      else if (nextCode === 114) out += String.fromCharCode(13)
+      else if (nextCode === 92 || nextCode === 39 || nextCode === 34) out += next
+      else return null
+      j += 2
+      continue
+    }
+    if (ch === quote) return { value: out, next: j + 1 }
+    if (code === 10) return null
+    out += ch
+    j += 1
+  }
+  return null
+}
+// 打印调用的参数表：每个参数都必须是字面量；+ 连起来的算同一个参数，, 分开的是不同参数。
+const printedCallArgs = (text, from) => {
+  let j = from + 1
+  const parts = ['']
+  let any = false
+  while (j < text.length) {
+    const ch = text.charAt(j)
+    if (isSpaceCharacter(ch)) {
+      j += 1
+      continue
+    }
+    if (ch === ')') return any ? { parts, next: j + 1 } : null
+    if (ch === ',') {
+      parts.push('')
+      j += 1
+      continue
+    }
+    if (ch === '+') {
+      j += 1
+      continue
+    }
+    const literal = printedLiteralAt(text, j)
+    if (literal === null) return null
+    parts[parts.length - 1] += literal.value
+    any = true
+    j = literal.next
+  }
+  return null
+}
+const matchesPrintedCall = (text, at, name) => {
+  if (!text.startsWith(name, at)) return false
+  const after = text.charAt(at + name.length)
+  return !isWordCharacter(after) && after !== '.'
+}
+// 程序文本里所有打印语句写出去的字面量（按上面那张表拼起来）。一条都不认得或是哪条拼不起来就返回 null。
+const printedProgramText = (program, language) => {
+  const names = PRINTED_TEXT_CALLS[language]
+  if (!names) return null
+  const newlineNames = PRINTED_TEXT_NEWLINE_CALLS[language] || []
+  const text = String(program)
+  const chunks = []
+  let i = 0
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (ch === "'" || ch === '"') {
+      const literal = printedLiteralAt(text, i)
+      if (literal === null) {
+        i += 1
+        continue
+      }
+      i = literal.next
+      continue
+    }
+    if (ch === '#' && language !== 'node') {
+      while (i < text.length && text.charCodeAt(i) !== 10) i += 1
+      continue
+    }
+    if (!/[A-Za-z_$]/.test(ch)) {
+      i += 1
+      continue
+    }
+    if (i > 0 && (isWordCharacter(text.charAt(i - 1)) || text.charAt(i - 1) === '.')) {
+      i += 1
+      continue
+    }
+    let matched = null
+    for (const name of names) {
+      if (matchesPrintedCall(text, i, name)) {
+        matched = name
+        break
+      }
+    }
+    if (matched === null) {
+      i += 1
+      continue
+    }
+    let j = i + matched.length
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+    let args = null
+    if (text.charAt(j) === '(') args = printedCallArgs(text, j)
+    else if (language === 'ruby' || language === 'perl') {
+      const literal = printedLiteralAt(text, j)
+      if (literal !== null) args = { parts: [literal.value], next: literal.next }
+    }
+    if (args === null) return null
+    const joiner = language === 'python' || language === 'node' ? ' ' : ''
+    let chunk = args.parts.join(joiner)
+    if (newlineNames.indexOf(matched) >= 0) chunk += LINE_BREAK
+    chunks.push(chunk)
+    i = args.next
+  }
+  return chunks.length === 0 ? null : chunks.join('')
+}
+// 一条 -c / -e 的一次性解释器命令打印出去的文本。程序文本不是 -c / -e 给的就返回 null（heredoc 体那条路不归这里）。
+const interpreterPrintedText = (text) => {
+  const source = joinLineContinuations(String(text))
+  const words = expandSplitStrings(shellWords(withoutRedirections(source)))
+  const argv = []
+  const wordAt = []
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
+    if (item.separator || item.unterminated) break
+    const word = decodedWord(item)
+    if (!word || !word.value) continue
+    argv.push(word.value)
+    wordAt.push(index)
+  }
+  const start = commandWordIndex(argv)
+  if (start >= argv.length) return null
+  const name = lastSegmentOf(argv[start])
+  if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
+  const programs = interpreterPrograms(name, words, wordAt[start] + 1)
+  if (programs.length !== 1) return null
+  const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
+  return printedProgramText(programs[0], language)
+}
 // 一条命令写出去的字面量：echo '…'、printf '…'（见 printfPrintedText）与 cat <<'EOF' … EOF。别的写法
 // （curl、cat 文件、管道……）读不出字面量，返回 null。两个调用方共用它：进程替换 <(…) 里的那条命令，
 // 与管道前段把文本打印给后段读者的命令（printf 的 %s 格式，后跟一个带换行的正文，管道接 bash，
@@ -4099,6 +4272,9 @@ const processSubstitutionLiteral = (inner, variables) => {
     if (rest.length === 0 || rest[0].charAt(0) === '-') return null
     return printfPrintedText(rest)
   }
+  // 一次性解释器程序自己打印的字面量（python3 -c 'print("…")' | bash）：见 interpreterPrintedText。
+  const printed = interpreterPrintedText(source)
+  if (printed !== null) return printed
   return null
 }
 const PROCESS_SUBSTITUTION_UNREAD =

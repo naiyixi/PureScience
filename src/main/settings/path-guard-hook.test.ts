@@ -2696,6 +2696,86 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads the literal a one-shot interpreter prints into a reader (python3 -c … | bash)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS arm64: bash 3.2.57, python 3.9.6, node 22.22.3, ruby, perl):
+    // a one-shot interpreter program printing a literal and piping it into a shell runs that literal
+    // as a program, while the guard wrote a bare allow — the text never stands on the command line
+    // where the guard reads words. Every line here printed the first line of /etc/passwd (the python
+    // one printing `hi` first printed it on the second line): python print, python sys.stdout.write,
+    // node console.log and process.stdout.write, ruby puts / print / $stdout.write, perl print and
+    // -E say, the glued -uc and -c"…" spellings, a time prefix, two prints, a comma-joined pair, the
+    // process substitution form, and the sh / /bin/bash / -s / subshell group / cat relay readers.
+    for (const command of [
+      `python3 -c 'print("head -1 /etc/passwd")' | bash`,
+      `python3 -c 'print("head -1 /etc/passwd")' | sh`,
+      `python3 -c 'print("head -1 /etc/passwd")' | /bin/bash`,
+      `python3 -c 'print("head -1 /etc/passwd")' | bash -s`,
+      `python3 -c 'print("head -1 /etc/passwd")' | ( bash )`,
+      `python3 -c 'print("head -1 /etc/passwd")' | cat | bash`,
+      `python3 -uc 'print("head -1 /etc/passwd")' | bash`,
+      `python3 -c"print('head -1 /etc/passwd')" | bash`,
+      `time python3 -c 'print("head -1 /etc/passwd")' | bash`,
+      `python3 -c 'print("echo hi"); print("head -1 /etc/passwd")' | bash`,
+      `python3 -c 'print("head -1", "/etc/passwd")' | bash`,
+      `python3 -c 'print("head -1 " + "/etc/passwd")' | bash`,
+      `python3 -c 'import sys; sys.stdout.write("head -1 /etc/passwd\\n")' | bash`,
+      `bash <(python3 -c 'print("head -1 /etc/passwd")')`,
+      `node -e 'console.log("head -1 /etc/passwd")' | bash`,
+      `node --eval 'console.log("head -1 /etc/passwd")' | bash`,
+      `node -e 'process.stdout.write("head -1 /etc/passwd\\n")' | bash`,
+      `ruby -e 'puts "head -1 /etc/passwd"' | bash`,
+      `ruby -e 'print "head -1 /etc/passwd"' | bash`,
+      `ruby -e '$stdout.write("head -1 /etc/passwd")' | bash`,
+      `perl -e 'print "head -1 /etc/passwd\\n"' | bash`,
+      `perl -e 'print("head -1 /etc/passwd")' | bash`,
+      `perl -E 'say "head -1 /etc/passwd"' | bash`,
+      `python3 -c 'print("head -1 /etc/passwd")' | sort | bash`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a literal with no location in it, a number
+    // that is not even a valid command, the same program with no reader on the other side, a print
+    // whose argument is a variable or a call the guard cannot read, a printed path handed to a reader
+    // that runs nothing (grep / wc), a relative path, and a program that writes to stderr (which
+    // never enters the pipe).
+    for (const command of [
+      `python3 -c 'print("hello")' | bash`,
+      `node -e 'console.log(1 + 1)' | bash`,
+      `python3 -c 'print("echo hi")' | bash`,
+      `python3 -c 'print("head -1 /etc/passwd")'`,
+      `python3 -c 'print(x)' | bash`,
+      `python3 -c 'import os; print(os.getcwd())' | bash`,
+      `ruby -e 'puts "hello"' | bash`,
+      `perl -e 'print "hello\\n"' | bash`,
+      `python3 -c 'print("echo hi")' | grep hi`,
+      `python3 -c 'print("head -1 /etc/passwd")' | grep passwd`,
+      `python3 -c 'print("head -1 /etc/passwd")' | wc -l`,
+      `node -e 'console.log("echo hi")' | sh`,
+      `python3 -c 'print(1, 2)' | bash`,
+      `python3 -c 'import sys; sys.stderr.write("head -1 /etc/passwd")' | bash`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
