@@ -3,7 +3,7 @@ import type { ZhKey } from './zh'
 
 export const es: Partial<Record<ZhKey, string>> = {
   'common.cancel': 'Cancelar',
-  'gs.showMore': '+{n} coincidencias más — mostrar más',
+  'gs.showMore': '+{n} coincidencias más, mostrar más',
   'gs.filterSender': 'Remitente',
   'gs.filterFormat': 'Formato de archivo',
   'gs.filterReferenceType': 'Tipo de referencia',
@@ -36,8 +36,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'gs.noHits': 'Ninguna sesión o artefacto coincide con «{query}».',
   'gs.noHitsHint': 'Prueba con menos palabras o amplía el alcance al texto completo de una fuente.',
   'gs.noHitsFilterHint': 'Los filtros están estrechando esta búsqueda: quítalos para ampliarla.',
-  'gs.artifactsLoadMoreRetry': 'No se pudo cargar más — reintentar',
-  'gs.artifactsLoadRetry': 'No se pudieron cargar los artefactos — reintentar',
+  'gs.artifactsLoadMoreRetry': 'No se pudo cargar más, reintentar',
+  'gs.artifactsLoadRetry': 'No se pudieron cargar los artefactos, reintentar',
   'gs.pinsCount': '{n} de {max} guardados',
   'gs.pinNamePlaceholder': 'Pon un nombre a este conjunto',
   'gs.pinSave': 'Guardar filtros',
@@ -258,17 +258,17 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Este archivo no está en su ubicación de almacenamiento actual: puede pertenecer a una carpeta de datos de la que se mudó.',
   'preview.loadingCode': 'Preparando el archivo de código…',
   'preview.loadingCsv': 'Preparando los datos…',
-  'preview.csvRowSummary': '{rows} filas · {columns} columnas',
-  'preview.csvShowingVisible': 'Mostrando {shown} filas · {columns} columnas',
+  'preview.csvRowSummary': '{rows} filas, {columns} columnas',
+  'preview.csvShowingVisible': 'Mostrando {shown} filas, {columns} columnas',
   'preview.csvHiddenColumns': '{count} columnas más ocultas en esta vista previa',
   'preview.csvColumnLabel': 'Columna {index}',
   'preview.csvMoreColumnsShort': '+{count} más',
-  'draftCitations.summary': '{count} marcadores de cita · {keys} claves',
+  'draftCitations.summary': '{count} marcadores de cita, {keys} claves',
   'draftCitations.check': 'Comparar con la biblioteca',
   'draftCitations.recheck': 'Volver a comparar',
   'draftCitations.linked': 'Vinculado',
   'draftCitations.unlinked': 'Sin vincular',
-  'draftCitations.linkedSummary': '{linked} vinculados · {unlinked} sin vincular',
+  'draftCitations.linkedSummary': '{linked} vinculados, {unlinked} sin vincular',
   'draftCitations.occurrences': '{count} veces',
   'draftCitations.error': 'No se pudo leer la biblioteca: {message}',
   'draftCitations.noProject':
@@ -329,10 +329,10 @@ export const es: Partial<Record<ZhKey, string>> = {
   'specialist.pluginSourcePreview': 'Leer',
   'specialist.pluginSourceCancel': 'Descartar',
   'specialist.pluginSourceResult':
-    'Declara {runtime}, {tools} herramienta(s) · {bytes} bytes · sha256 {sha256}',
-  'specialist.pluginSourceRefused': 'Rechazado: {reason} — {detail}',
+    'Declara {runtime}, {tools} herramienta(s), {bytes} bytes, sha256 {sha256}',
+  'specialist.pluginSourceRefused': 'Rechazado: {reason}, {detail}',
   'settings.zipLimits':
-    'Límites: 50 MB comprimido · 200 MB sin comprimir · 2.000 archivos · 25 MB por archivo',
+    'Límites: 50 MB comprimido, 200 MB sin comprimir, 2.000 archivos, 25 MB por archivo',
   'specialist.editorDescription': 'Descripción',
   'specialist.editorInstructions': 'Instrucciones',
   'specialist.builtin': 'Integrado',
@@ -390,15 +390,15 @@ export const es: Partial<Record<ZhKey, string>> = {
   'storage.changeDataLocationDesc':
     'Puede mover los datos de PureScience a otra carpeta de este dispositivo.',
   'storage.useThisFolderQuestion': '¿Usar esta carpeta?',
-  'storage.restartAsIsStart': 'PureScience se reiniciará y usará esta carpeta tal cual —',
+  'storage.restartAsIsStart': 'PureScience se reiniciará y usará esta carpeta tal cual:',
   'storage.missingShownUnavailable': ', y todo lo que falte se mostrará como no disponible.',
   'reviewer.logTitle': 'Registro de revisión',
   'reviewer.logExpand': 'Ampliar el registro de revisión',
   'reviewer.logCollapse': 'Contraer el registro de revisión',
   'writeAudit.title': 'Auditoría de escritura',
   'writeAudit.summary':
-    '{n} cambio{s} de archivo — creado {created} · modificado {modified} · eliminado {removed}',
-  'modelPicker.noModelAria': 'No hay ningún modelo disponible — abrir ajustes',
+    '{n} cambio{s} de archivo, creado {created}, modificado {modified}, eliminado {removed}',
+  'modelPicker.noModelAria': 'No hay ningún modelo disponible, abrir ajustes',
   'modelPicker.openSettings': 'Abrir ajustes',
   'reviewer.viewsTablist': 'Vistas de revisión',
   'reviewer.noReviewsYet':
@@ -422,7 +422,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'checklist.openOfClaims': '{open} abiertas de {total} reclamaciones',
   'foldTimeline.title': 'Contexto plegado',
   'foldTimeline.previewSummary': 'Vista previa del registro plegado',
-  'foldTimeline.foldCount': '{n} pliegue{s} — el texto original se conserva para {tool}',
+  'foldTimeline.foldCount': '{n} pliegue{s}, el texto original se conserva para {tool}',
   'ws.continueTurn': 'Continuar el turno',
   'ws.continuing': 'Continuando…',
   'ws.continueTurnHint':
@@ -476,10 +476,10 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.grade.comparison.directoryPicked':
     'Comparando con los archivos de {name} en lugar de una nueva ejecución.',
   'ws.grade.comparison.directoryFailed': 'No se pudo abrir esa carpeta',
-  'ws.grade.level.R0': 'R0 — el registro se puede leer',
-  'ws.grade.level.R1': 'R1 — el entorno se puede reconstruir',
-  'ws.grade.level.R2': 'R2 — se reejecutó aquí y la salida coincidió',
-  'ws.grade.level.R3': 'R3 — se reejecutó en otro equipo y la salida coincidió',
+  'ws.grade.level.R0': 'R0, el registro se puede leer',
+  'ws.grade.level.R1': 'R1, el entorno se puede reconstruir',
+  'ws.grade.level.R2': 'R2, se reejecutó aquí y la salida coincidió',
+  'ws.grade.level.R3': 'R3, se reejecutó en otro equipo y la salida coincidió',
   'ws.grade.gap.record-not-readable': 'el registro de esta versión no se puede leer',
   'ws.grade.gap.recipe-not-sealed': 'a la receta le faltan piezas: no hay copia sellada',
   'ws.grade.gap.environment-capture-incomplete': 'el inventario del entorno está incompleto',
@@ -507,7 +507,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'La reejecución no informó de ninguna huella de entorno, así que no se pudo comparar el entorno.',
   'ws.replay.manifestChecksum': 'manifiesto {checksum}',
   'ws.replay.execution.skipped': 'No ejecutado: la receta se reconstruyó.',
-  'ws.replay.execution.summary': 'vía {via} · salida {exitCode} · {durationMs} ms',
+  'ws.replay.execution.summary': 'vía {via}, salida {exitCode}, {durationMs} ms',
   'ws.replay.execution.timedOut': 'agotó el tiempo',
   'ws.replay.reasons': 'Por qué el informe dice esto',
   'ws.replay.files': 'Archivos comparados',
@@ -528,9 +528,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'runtimes.appManagedEnv': 'Entorno gestionado por la app',
   'runtimes.disableTitle': '¿Desactivar {env}?',
   'runtimes.disableDescOne':
-    'Está en uso por 1 sesión activa — {running} en ejecución, {idle} inactivas. Al desactivarlo, la celda en ejecución termina y luego se cierra su núcleo; esa sesión debe cambiar a otro entorno para seguir trabajando.',
+    'Está en uso por 1 sesión activa, {running} en ejecución, {idle} inactivas. Al desactivarlo, la celda en ejecución termina y luego se cierra su núcleo; esa sesión debe cambiar a otro entorno para seguir trabajando.',
   'runtimes.disableDescMany':
-    'Está en uso por {active} sesiones activas — {running} en ejecución, {idle} inactivas. Al desactivarlo, las celdas en ejecución terminan y luego se cierran sus núcleos; esas sesiones deben cambiar a otro entorno para seguir trabajando.',
+    'Está en uso por {active} sesiones activas, {running} en ejecución, {idle} inactivas. Al desactivarlo, las celdas en ejecución terminan y luego se cierran sus núcleos; esas sesiones deben cambiar a otro entorno para seguir trabajando.',
   'runtimes.stopRunningWork': 'Detener el trabajo en ejecución',
   'runtimes.disableAfterCurrentWork': 'Desactivar tras el trabajo actual',
   'runtimes.importLock': 'Importar desde archivo de bloqueo…',
@@ -601,8 +601,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.skillAvailabilityUnavailable':
     'La disponibilidad de habilidades no está disponible en esta ventana.',
 
-  'settings.skillTriggerQualityScore':
-    '{score} / 10 — {passed} de {total} comprobaciones superadas',
+  'settings.skillTriggerQualityScore': '{score} / 10, {passed} de {total} comprobaciones superadas',
   'settings.skillTriggerQualityHint':
     'Se puntúa con reglas locales fijas al abrir esta página, así que puedes recalcularlo sin conexión: no es la valoración del editor.',
   'settings.skillTriggerCheckPassed': 'superada',
@@ -734,7 +733,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'gs.scopeCoverage': '{considered} revisados, {contentRead} con contenido leído',
   'gs.scopeCoverageNameOnly': 'solo nombre y ruta',
   'gs.scopeCoverageBounded': 'Se alcanzó el límite: no se cubrió todo aquí',
-  'gs.indexSummary': 'Indexado: {indexed} · {pending} pendientes',
+  'gs.indexSummary': 'Indexado: {indexed}, {pending} pendientes',
   'gs.indexUpdatedAt': 'índice actualizado hace {minutes} min',
   'gs.indexNow': 'Indexar ahora',
   'gs.indexing': 'Indexando…',
@@ -798,7 +797,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.search': 'Buscar',
   'settings.knowledge.query': 'Consulta',
   'settings.knowledge.searchAction': 'Buscar',
-  'settings.knowledge.status': 'estado {status} · indexado {indexed} · pendiente {pending}',
+  'settings.knowledge.status': 'estado {status}, indexado {indexed}, pendiente {pending}',
   'settings.knowledge.noResults': 'Sin coincidencias en las fuentes registradas.',
   'settings.knowledge.stale': 'desactualizado',
   'settings.knowledge.unreadableRow': 'no se pudo releer',
@@ -808,7 +807,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.removed': 'Fuente eliminada; se depuraron {count} copia(s) guardada(s).',
   'settings.knowledge.removeFailed': 'No se pudo eliminar esa fuente.',
   'settings.knowledge.lastSweep':
-    'Última limpieza: {at} · revisadas {scanned} · conservadas {kept} · eliminadas {removed} · fallidas {failed}',
+    'Última limpieza: {at}, revisadas {scanned}, conservadas {kept}, eliminadas {removed}, fallidas {failed}',
   'settings.knowledge.page': 'Página {page} / {pages}',
   'settings.knowledge.previous': 'Anterior',
   'settings.knowledge.next': 'Página siguiente',
@@ -988,7 +987,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdf.table.capped': 'Se detuvo en los primeros {n} candidatos del lector.',
   'pdf.table.rejectedTitle': 'Por qué no se informó de ninguna tabla:',
   'pdf.table.rejectedLine':
-    'Página {page}: {reason} — {rows} filas, {columns} columnas, {spanning} filas que abarcan ' +
+    'Página {page}: {reason}, {rows} filas, {columns} columnas, {spanning} filas que abarcan ' +
     'las columnas; el umbral exige al menos {minRows} filas y {minColumns} columnas.',
   'pdf.table.rotatedLine':
     'Página {page}: el flujo de contenido está girado {rotation}°; las coordenadas de abajo se normalizaron a la vertical y no coincidirán con la página tal como se muestra.',
@@ -1001,7 +1000,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdf.table.copied': 'Copiado',
   'pdf.table.unavailable': 'El lector de PDF no está disponible en esta interfaz.',
   'pdf.explore.readingHeading': 'Orden de lectura',
-  'pdf.explore.readingSummary': 'Leer {read} · Hojear {skim} · Omitir {skip}',
+  'pdf.explore.readingSummary': 'Leer {read}, Hojear {skim}, Omitir {skip}',
   'pdf.explore.readingEmpty':
     'Este documento no declara marcadores, así que no hay estructura que reordenar.',
   'pdf.explore.readingHint':
@@ -1205,7 +1204,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.panel.close': 'Cerrar el panel de anotaciones',
   'pdfAnnotation.panel.empty': 'Todavía no hay anotaciones en este archivo',
   'pdfAnnotation.panel.counts':
-    'En esta versión {current} · en otra versión {versionChanged} · bytes cambiados {checksumMismatch}',
+    'En esta versión {current}, en otra versión {versionChanged}, bytes cambiados {checksumMismatch}',
   'pdfAnnotation.item.page': 'página {page}',
   'pdfAnnotation.kind.highlight': 'Resaltado',
   'pdfAnnotation.kind.underline': 'Subrayado',
@@ -1225,7 +1224,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.anchor.checksumMismatchDetail':
     'La versión {versionId} ya no tiene los bytes sobre los que se dibujó.',
   'pdfAnnotation.anchor.keepHint':
-    'Una anotación permanece en la versión en la que se dibujó hasta que tú la vuelvas a anclar — nada se mueve por su cuenta.',
+    'Una anotación permanece en la versión en la que se dibujó hasta que tú la vuelvas a anclar, nada se mueve por su cuenta.',
   'pdfAnnotation.citation.header': 'Cita',
   'pdfAnnotation.citation.file': 'Archivo',
   'pdfAnnotation.citation.version': 'Versión',
@@ -1237,7 +1236,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.citation.anchorState': 'Anclaje',
   'pdfAnnotation.citation.refused': 'No se pudo generar la cita: {reason}',
   'pdfAnnotation.policy.modelContext':
-    'Las anotaciones solo se usan para búsqueda y cita — nunca se incorporan al contexto de un modelo.',
+    'Las anotaciones solo se usan para búsqueda y cita, nunca se incorporan al contexto de un modelo.',
   'pdfAnnotation.note.page': 'Nota en la página {page}',
   'pdfAnnotation.note.placeholder': 'Lo que esta página dice y merece recordarse',
   'pdfAnnotation.note.save': 'Guardar nota',
@@ -1262,9 +1261,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.import.noSupported':
     'Este PDF trae anotaciones, pero ninguna que esta compilación pueda importar',
   'pdfAnnotation.import.skippedTotal': 'Descartadas {count}',
-  'pdfAnnotation.import.skippedLine': '{reason} · {subtype} ×{count}',
+  'pdfAnnotation.import.skippedLine': '{reason}, {subtype} ×{count}',
   'pdfAnnotation.import.failed': 'La importación no se pudo ejecutar: {message}',
-  'pdfAnnotation.import.failure': 'No se importó nada — {reason}',
+  'pdfAnnotation.import.failure': 'No se importó nada, {reason}',
   'pdfAnnotation.import.failureReason.missing-anchor':
     'la importación no indicó ninguna versión del archivo',
   'pdfAnnotation.import.failureReason.checksum-mismatch':
@@ -1286,7 +1285,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.notesHint':
     'Escribe las anotaciones como una lista de texto plano. Esta vía no produce ningún PDF.',
   'pdfAnnotation.export.running': 'Exportando…',
-  'pdfAnnotation.export.cancelled': 'Exportación cancelada — no se escribió ningún archivo',
+  'pdfAnnotation.export.cancelled': 'Exportación cancelada, no se escribió ningún archivo',
   'pdfAnnotation.export.exported':
     'Se exportaron {exported} de {inStore} anotaciones (versión {versionId})',
   'pdfAnnotation.export.copyLine': 'Copia anotada: {path}',
@@ -1294,11 +1293,11 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.noPdf': 'Esta vía no produce ningún PDF',
   'pdfAnnotation.export.sourceUnchanged':
     'La versión no se modificó: sha256 {checksumBefore} antes de la copia y {checksumAfter} después.',
-  'pdfAnnotation.export.versionLine': 'Versión {versionId} · sha256 {checksum}',
+  'pdfAnnotation.export.versionLine': 'Versión {versionId}, sha256 {checksum}',
   'pdfAnnotation.export.skippedTotal': 'No llevadas a la copia: {count}',
   'pdfAnnotation.export.skippedLine': '{reason}: {count}',
   'pdfAnnotation.export.failed': 'La exportación no pudo ejecutarse: {message}',
-  'pdfAnnotation.export.failure': 'No se escribió nada — {reason}',
+  'pdfAnnotation.export.failure': 'No se escribió nada, {reason}',
   'pdfAnnotation.export.failureReason.missing-anchor':
     'la exportación no nombró ninguna versión del archivo',
   'pdfAnnotation.export.failureReason.checksum-mismatch': 'este archivo ya no es esa versión',
@@ -1434,7 +1433,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     '{file}: archivo no compatible: sube un archivo .md o un paquete .zip / .skill.',
   'skillUpload.selectionTooLarge':
     'La selección es demasiado grande ({size}); sube como máximo {limit} a la vez.',
-  'skillUpload.summary': 'Importadas {imported} · omitidas {skipped} · fallidas {failed}',
+  'skillUpload.summary': 'Importadas {imported}, omitidas {skipped}, fallidas {failed}',
   'fileBrowser.savedToDownloads': 'Guardado en Descargas: {name}',
   'agentHome.importedSummary': 'Se importaron {n} habilidad(es).',
   'agentHome.importedWithFailures': 'Se importaron {n}; fallaron {failed}.',
@@ -1638,8 +1637,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.agentHomeCopyHint':
     'en esta computadora. Marca las habilidades que quieras copiar a PureScience; los originales permanecen en su lugar.',
   'settings.agentInstallationBlockers': 'Bloqueos de instalación del agente',
-  'settings.agentFrameworksInstalled': 'Instalados · {n}',
-  'settings.agentFrameworksAvailable': 'Disponibles · {n}',
+  'settings.agentFrameworksInstalled': 'Instalados, {n}',
+  'settings.agentFrameworksAvailable': 'Disponibles, {n}',
   'settings.agentFrameworksNoneInstalled': 'Todavía no hay ningún framework listo',
   'settings.agentFrameworksNoneInstalledHint':
     'Instala uno de la lista de abajo para empezar una conversación.',
@@ -1666,7 +1665,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.alsoOwnedByAnotherSpecialist': 'También pertenece a otro especialista y se conservará.',
   'settings.alwaysAllow': 'Permitir siempre',
   'settings.andRedetect': ') y vuelve a detectar.',
-  'settings.anyFileType': 'Cualquier tipo de archivo · {size} por archivo.',
+  'settings.anyFileType': 'Cualquier tipo de archivo, {size} por archivo.',
   'settings.anythingToKnow': '¿Algo que PureScience debería saber? (opcional)',
   'settings.apiFormat': 'Formato de API',
   'settings.apiFormatHint': 'La API de chat que habla esta gateway. Claude Code usa ',
@@ -1689,7 +1688,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'sessions.packageExport.title': 'Exportar paquete de sesión',
   'sessions.recordSheet.sectionLabel': 'Hoja de registro',
   'sessions.recordSheet.hint':
-    'Seis preguntas: quién / cuándo / qué modelo / qué se ejecutó / hashes de artefactos / aprobaciones — y qué no afirma esta hoja.',
+    'Seis preguntas: quién / cuándo / qué modelo / qué se ejecutó / hashes de artefactos / aprobaciones, y qué no afirma esta hoja.',
   'sessions.recordSheet.save': 'Guardar como Markdown',
   'sessions.recordSheet.copy': 'Copiar',
   'sessions.recordSheet.copied': 'Copiado',
@@ -1777,26 +1776,26 @@ export const es: Partial<Record<ZhKey, string>> = {
     'El paquete no coincide con su registro de exportación: {reasons}',
   'sessions.packageImport.integrityUnchecked':
     'Parte de este paquete no se pudo comprobar: {reasons}',
-  'sessions.packageImport.signatureValid': 'Firmado por {signer} · {signedAt}',
+  'sessions.packageImport.signatureValid': 'Firmado por {signer}, {signedAt}',
   'sessions.packageImport.signatureUnsigned':
     'Sin firma: la autoría no está verificada, no desmentida',
   'sessions.packageImport.signatureInvalid':
     'La firma no se sostiene ({reason}): este registro se modificó después de firmarse',
   'sessions.packageImport.contains':
-    'Mensajes {messages} · citas {citations} · hallazgos de revisión {findings} · registros de verificación {verifications} · archivos {files}',
+    'Mensajes {messages}, citas {citations}, hallazgos de revisión {findings}, registros de verificación {verifications}, archivos {files}',
   'sessions.packageImport.sourceParty':
     'Todas las conclusiones del paquete son afirmaciones del remitente; esta máquina no las ha verificado.',
   'sessions.packageImport.readOnly':
     'Las sesiones importadas son de solo lectura: se pueden leer y citar, nunca ejecutar ni continuar.',
-  'sessions.importPosture.title': 'Sesión importada — solo lectura',
+  'sessions.importPosture.title': 'Sesión importada, solo lectura',
   'sessions.importPosture.importedFrom': 'Importada desde {project} / {session} (app {appVersion})',
   'sessions.importPosture.exportedAt': 'Exportada el {when}',
   'sessions.importPosture.notVerified':
     'Sin verificar en este equipo: cada conclusión es la afirmación del remitente.',
   'sessions.importPosture.usageVerified':
-    'Lecturas recalculadas a partir de este paquete: {turns} turnos · {input} de entrada / {output} de salida tokens · {unrecorded} turnos sin registro de coste',
+    'Lecturas recalculadas a partir de este paquete: {turns} turnos, {input} de entrada / {output} de salida tokens, {unrecorded} turnos sin registro de coste',
   'sessions.importPosture.toolCallsVerified':
-    'Lecturas de llamadas a herramientas verificadas contra los bytes del paquete: {rows} filas · {unnamed} actividades sin nombre',
+    'Lecturas de llamadas a herramientas verificadas contra los bytes del paquete: {rows} filas, {unnamed} actividades sin nombre',
   'sessions.importPosture.readingsNotRecorded':
     'Este paquete no traía lecturas, así que no se recalculó nada.',
   'sessions.packageImport.confirm': 'Importar',
@@ -1825,7 +1824,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.refusal.evidence-unreadable':
     'Las pruebas de este paquete no se pueden leer, así que no se puede importar.',
   'sessions.packageImport.landed':
-    'Guardado aquí: {citations} referencias · {reviews} revisiones · {findings} hallazgos · {verifications} verificaciones',
+    'Guardado aquí: {citations} referencias, {reviews} revisiones, {findings} hallazgos, {verifications} verificaciones',
   'sessions.packageImport.landedSkipped': 'No se guardaron {count} líneas de evidencia:',
   'settings.appearanceDesc':
     'Elige el aspecto de la aplicación. La opción Sistema sigue a tu dispositivo; claro y oscuro permanecen fijos. Tu elección se recuerda en este dispositivo.',
@@ -1917,8 +1916,8 @@ export const es: Partial<Record<ZhKey, string>> = {
     ' en una terminal y pega el token a continuación. Se almacena cifrado en el directorio de configuración de Claude propiedad de la aplicación; no se lee ni se escribe nada en ',
   'settings.claudeIsolatedSuffix': '.',
   'settings.claudeSetupToken': 'Token de configuración de Claude',
-  'settings.step1Run': 'Paso 1 · Ejecutar',
-  'settings.step2Paste': 'Paso 2 · Pega el token que imprime setup-token',
+  'settings.step1Run': 'Paso 1, Ejecutar',
+  'settings.step2Paste': 'Paso 2, Pega el token que imprime setup-token',
   'settings.hostNameExample': 'p. ej. biowulf, lab-gpu, coder.myworkspace',
   'settings.claudeSharedHint':
     'Inicia sesión mediante OAuth en el navegador. La tarjeta de configuración abrirá tu navegador para iniciar sesión con tu cuenta de Claude. Tus credenciales se almacenan en ',
@@ -1960,14 +1959,14 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.comingSoonArtifactImport':
     'Próximamente: la importación remota a artefactos de proyecto aún no está disponible',
   'settings.command': 'Comando',
-  'settings.commandDocker': 'docker — contenedor',
+  'settings.commandDocker': 'docker, contenedor',
   'settings.commandLineTool': 'Herramienta de línea de comandos',
   'settings.commandLineToolPath': 'Ruta de la herramienta de línea de comandos',
-  'settings.commandNode': 'node — archivo de script',
-  'settings.commandNpx': 'npx — paquete de Node',
+  'settings.commandNode': 'node, archivo de script',
+  'settings.commandNpx': 'npx, paquete de Node',
   'settings.commandOther': 'Otro…',
-  'settings.commandPython3': 'python3 — archivo de script',
-  'settings.commandUvx': 'uvx — Python (uv)',
+  'settings.commandPython3': 'python3, archivo de script',
+  'settings.commandUvx': 'uvx, Python (uv)',
   'settings.community': 'Comunidad',
   'settings.compactingConversation':
     'Compactando la conversación para ajustarla al límite de contexto…',
@@ -2192,7 +2191,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.egressEnabled': 'Restringir el acceso de red de los procesos',
   'settings.egressStatusActive': 'La protección de red de los notebooks está activada',
   'settings.egressStatusOff':
-    'La protección de red está desactivada — los procesos de los notebooks pueden acceder a cualquier sitio web',
+    'La protección de red está desactivada, los procesos de los notebooks pueden acceder a cualquier sitio web',
   'settings.egressStatusOpen': 'Abrir configuración de red',
   'settings.egressEnabledHint':
     'Activado: los procesos secundarios se enrutan por un proxy local que solo permite los grupos de dominios activados y tus dominios personalizados.',
@@ -2233,7 +2232,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.functionModelProbeNote': 'Ejecuta la misma llamada estrecha que un turno.',
   'settings.functionModelProbeUsedModel':
     '{model} respondió en {ms} ms y eligió {n} habilidad(es).',
-  'settings.functionModelProbeBuiltIn': 'Se ejecutó la ruta integrada en {ms} ms —',
+  'settings.functionModelProbeBuiltIn': 'Se ejecutó la ruta integrada en {ms} ms:',
   'settings.functionModelDetectNote':
     'La comprobación envía una petición real y puede consumir algo de cuota.',
   'settings.functionModelDetectNeedsModel': 'Elige primero un modelo.',
@@ -2299,7 +2298,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelSubagent': 'Subagentes',
   'settings.scenarioModelReview': 'Revisión',
   'settings.scenarioModelsScopeNote':
-    'Nota: cuando el framework de agente se ejecuta a través de ACP, la anulación de modelo para subagentes y revisión puede no aplicarse — en ese caso se usa el modelo activo.',
+    'Nota: cuando el framework de agente se ejecuta a través de ACP, la anulación de modelo para subagentes y revisión puede no aplicarse, en ese caso se usa el modelo activo.',
   'settings.proxyTitle': 'Proxy',
   'settings.proxyDescription':
     'Controla cómo se conectan a internet los procesos de notebook, REPL y shell. Por defecto sigue el sistema; un proxy manual resulta útil detrás de una VPN o de una pasarela corporativa.',
@@ -2357,7 +2356,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'bash que solo devuelve 0 cuando está completamente detenido, p. ej. docker stop <name>',
   'settings.endpointsStopped': 'detenido',
   'settings.endpointsUrl': 'URL de loopback',
-  'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — dirección IPv4 de loopback literal.',
+  'settings.endpointsUrlHint': 'http://127.0.0.1:<port>, dirección IPv4 de loopback literal.',
   'settings.environmentVariables': 'Variables de entorno',
   'settings.ethernet': 'Ethernet',
   'settings.exportComplete': 'Exportación completada',
@@ -2424,7 +2423,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.favoriteSpecialist': 'Marcar el especialista {name} como favorito',
   'settings.favorites': 'Favoritos',
   'settings.featured': 'Destacados',
-  'settings.connectors.counts': '{connectors} conectores · {tools} herramientas',
+  'settings.connectors.counts': '{connectors} conectores, {tools} herramientas',
   'settings.featuredFilter': 'Destacados',
   'settings.fetchingPackages': 'Obteniendo paquetes de {hosts}',
   'settings.fileModified': 'Modificado',
@@ -2535,7 +2534,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.importSpecialist': 'Importar un paquete de especialista',
   'settings.importSpecialistPackage': 'Importar un paquete de especialista',
   'settings.importZip': 'Importar ZIP',
-  'settings.importZipPreview': 'Importar ZIP · Vista previa',
+  'settings.importZipPreview': 'Importar ZIP, Vista previa',
   'settings.imported': 'Importado',
   'settings.importedConfigPrefilled':
     'La configuración importada aparece prellenada a continuación. Introduce las credenciales necesarias localmente, revisa cada campo y confirma que confías en el conector.',
@@ -2563,7 +2562,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.interruptAndMove': 'Interrumpir y mover',
   'settings.its': 'su',
   'settings.jobPromptPlaceholder':
-    '¿Cómo se ejecutan aquí los trabajos — sbatch, qsub o simplemente bash? ¿Se puede instalar con pip/conda y dónde deben ir los entornos nuevos? ¿Hay que usar alguna partición, cuenta o módulo?',
+    '¿Cómo se ejecutan aquí los trabajos, sbatch, qsub o simplemente bash? ¿Se puede instalar con pip/conda y dónde deben ir los entornos nuevos? ¿Hay que usar alguna partición, cuenta o módulo?',
   'settings.unfinishedMoveTitle': 'Esta carpeta contiene un traslado de datos sin terminar',
   'settings.unfinishedMoveVerified':
     'Aquí espera una copia terminada. Completa el traslado para cambiar a ella ahora, o descártala y quédate donde estás.',
@@ -2576,7 +2575,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Solo se muestran las primeras entradas: este directorio es muy grande.',
   'settings.largeFilesLinkedNotEmbedded': 'Los archivos grandes se enlazan, no se incrustan.',
   'settings.leaveBlankKeepCurrent': ' Déjalo en blanco para conservar los valores actuales.',
-  'settings.leaveBlankToKeep': '{key} — déjalo en blanco para conservarlo',
+  'settings.leaveBlankToKeep': '{key}, déjalo en blanco para conservarlo',
   'settings.leaveEmptyForDefault': 'Déjalo vacío para usar el valor predeterminado',
   'settings.less': 'Menos',
   'settings.licenseConfirmBody':
@@ -2619,7 +2618,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.memoryBack': 'Atrás',
   'settings.memoryCancel': 'Cancelar',
   'settings.memoryCategoryFormDescription':
-    'Las categorías agrupan las notas según el tipo de hecho que contienen —como «errores frecuentes» o «resultados de experimentos»— en todos tus proyectos.',
+    'Las categorías agrupan las notas según el tipo de hecho que contienen:como «errores frecuentes» o «resultados de experimentos», en todos tus proyectos.',
   'settings.memoryCategoryFormTitle': 'Nueva categoría',
   'settings.memoryCategoryName': 'Nombre',
   'settings.memoryCategoryNamePlaceholder': 'p. ej. errores frecuentes',
@@ -2766,7 +2765,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.noNativeBypassMode': 'El agente actual no admite el modo de omisión nativo.',
   'settings.noNotesYet':
     'Aún no hay notas. Haz clic en Editar para añadir detalles sobre este proveedor.',
-  'settings.noPreview': 'Sin vista previa · {size}',
+  'settings.noPreview': 'Sin vista previa, {size}',
   'settings.noProvidersYet': 'Aún no hay proveedores. Añade uno para elegir tu fuente de modelos.',
   'settings.noRepositoriesFound': 'No se encontraron repositorios.',
   'settings.noSavedSessionsInProject': 'Este proyecto no tiene sesiones guardadas.',
@@ -2801,7 +2800,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.off': 'desactivado',
   'settings.official': 'Oficial',
   'settings.on': 'activado',
-  'settings.onDiskDefaultLocation': '{size} en disco · ubicación predeterminada',
+  'settings.onDiskDefaultLocation': '{size} en disco, ubicación predeterminada',
   'settings.onLatestVersion': 'Tienes la versión más reciente',
   'settings.oneArgPerLine': 'Un argumento por línea.',
   'settings.oneKeyValuePerLine': 'Un par CLAVE=VALOR por línea.',
@@ -2848,11 +2847,11 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.personalFilter': 'Personales',
   'settings.pickHost': 'Elegir un host…',
   'settings.pickPythonExecutable':
-    'Elige el ejecutable de tu intérprete de Python — p. ej. python.exe (Windows) o bin/python (macOS/Linux). Elige el archivo, no una carpeta.',
+    'Elige el ejecutable de tu intérprete de Python, p. ej. python.exe (Windows) o bin/python (macOS/Linux). Elige el archivo, no una carpeta.',
   'settings.pickRscriptExecutable':
-    'Elige el ejecutable de tu Rscript — p. ej. Rscript.exe (Windows) o bin/Rscript (macOS/Linux). Elige el archivo, no una carpeta.',
+    'Elige el ejecutable de tu Rscript, p. ej. Rscript.exe (Windows) o bin/Rscript (macOS/Linux). Elige el archivo, no una carpeta.',
   'settings.pickRscriptHint':
-    'Elige el ejecutable de tu Rscript — p. ej. Rscript.exe (Windows) o bin/Rscript (macOS/Linux). Elige el archivo, no una carpeta.',
+    'Elige el ejecutable de tu Rscript, p. ej. Rscript.exe (Windows) o bin/Rscript (macOS/Linux). Elige el archivo, no una carpeta.',
   'settings.pickSkillMd': 'Elegir archivos SKILL.md',
   'settings.pinCurrentFolder': 'Fijar la carpeta actual',
   'settings.planConfidenceHigh': 'confianza alta',
@@ -3038,7 +3037,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.connectorsBulkEnable': 'Activar los {count}',
   'settings.connectorsBulkDisable': 'Desactivar los {count}',
   'settings.connectorsBulkSummary':
-    '{changed} cambiados · {unchanged} ya estaban así · {failed} sin aplicar',
+    '{changed} cambiados, {unchanged} ya estaban así, {failed} sin aplicar',
   'settings.connectorsBulkChanged': 'cambiado',
   'settings.connectorsBulkUnchanged': 'ya estaba así',
   'settings.searchConnectorsPlaceholder': 'Buscar conectores…',
@@ -3061,7 +3060,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.setupIncomplete': 'Configuración incompleta',
   'settings.setupPendingHint':
     'Este especialista está instalado pero aún no está activado: guarda los cambios de abajo para completar la configuración.',
-  'settings.setupIncompleteContinueSetup': 'Configuración incompleta · Continuar la configuración',
+  'settings.setupIncompleteContinueSetup': 'Configuración incompleta, Continuar la configuración',
   'settings.setupTokenSuffix': '',
   'settings.shareLogHint':
     'y adjunta el registro de arriba. Permanece en este dispositivo y nunca se envía automáticamente; puede contener rutas de archivos locales, así que revísalo antes de compartirlo.',
@@ -3235,7 +3234,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.skillTrustVerified': 'Verificado',
   'settings.skillTrustRejected': 'Rechazado',
   'settings.skillTrustFailureMode': 'Modo de fallo',
-  'settings.skillReuseBadge': 'Usado {uses}× · {failures} fallidos',
+  'settings.skillReuseBadge': 'Usado {uses}×, {failures} fallidos',
   'settings.skillReuseNone': 'Aún no hay reutilización de skills registrada',
   'settings.skillsOfficialCatalog': 'Catálogo oficial de habilidades',
   'settings.skillsOfficialCatalogCheck': 'Comprobar',
@@ -3285,7 +3284,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnLastUsed': 'Último uso',
   'settings.toolUsageColumnTrend': 'Tendencia de {days} días',
   'settings.toolUsageTrendSummary':
-    '{total} llamadas en este periodo de {days} días · pico {peak} el {date}',
+    '{total} llamadas en este periodo de {days} días, pico {peak} el {date}',
   'settings.toolUsageNoCalls': 'Aún no hay llamadas registradas.',
   'settings.toolUsageNoneInPeriod': 'No hay llamadas en este periodo.',
   'settings.toolUsageMcpBadge': 'MCP',
@@ -3307,7 +3306,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Los navegadores de confianza permanente pueden reconectarse mientras la misma dirección remota siga disponible. Revocar uno surte efecto en su próxima solicitud o reconexión WebSocket.',
   'settings.twoStepVerificationHint':
     'La verificación en dos pasos usa un código de seis dígitos. Aprueba una sesión remota nueva solo cuando su código coincida con la solicitud que se muestra aquí.',
-  'settings.unavailablePrefix': 'No disponible — ',
+  'settings.unavailablePrefix': 'No disponible, ',
   'settings.unchangedSinceImport': 'Sin cambios desde la importación',
   'settings.uninstall': 'Desinstalar',
   'settings.uninstallCommand': 'Comando de desinstalación',
@@ -3473,8 +3472,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.contextCurrentComposition': 'Composición actual',
   'ws.contextDetails': 'Detalles',
   'ws.contextDiagnosticsGenerating': 'La estimación local se actualiza mientras el agente genera.',
-  'ws.contextDiagnosticsPending': 'Local {local} · Última del agente {agent}',
-  'ws.contextDiagnosticsReconciled': 'Local {local} · Agente {agent} · Δ {difference}',
+  'ws.contextDiagnosticsPending': 'Local {local}, Última del agente {agent}',
+  'ws.contextDiagnosticsReconciled': 'Local {local}, Agente {agent}, Δ {difference}',
   'ws.contextEmptyPrompt': 'Prompt vacío',
   'ws.contextHistory': 'Historial',
   'ws.contextHistoryHint':
@@ -3488,7 +3487,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Cada llamada al modelo registra su reparto de tokens al terminar; las sesiones antiguas pueden no tenerlo.',
   'ws.contextOfSize': '/ {size} tokens',
   'ws.contextPointAria': 'Ejecución {run}, {state}, {usage} tokens de la ventana de contexto',
-  'ws.contextRunTitle': 'Ejecución {runNumber} · Mensaje {messageNumber}',
+  'ws.contextRunTitle': 'Ejecución {runNumber}, Mensaje {messageNumber}',
   'ws.contextSourceEstimate': 'Estimación local',
   'ws.contextSourceResponse': 'Respuesta del proveedor',
   'ws.contextSourceUpdate': 'Actualización del proveedor',
@@ -3636,8 +3635,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceBatchInstall': 'Instalar selección',
   'ws.marketplaceBatchClear': 'Borrar selección',
   'ws.marketplaceBatchRunning': 'Instalando…',
-  'ws.marketplaceBatchSummary': '{installed} instalados · {skipped} omitidos · {failed} fallidos',
-  'ws.marketplaceBatchSkipped': 'requiere revisión — instálalo por separado',
+  'ws.marketplaceBatchSummary': '{installed} instalados, {skipped} omitidos, {failed} fallidos',
+  'ws.marketplaceBatchSkipped': 'requiere revisión, instálalo por separado',
   'ws.marketplaceBatchFailed': 'falló',
   'ws.marketplaceLoading': 'Cargando…',
   'ws.marketplaceLoadingMarketplace': 'Cargando el Marketplace…',
@@ -3739,17 +3738,17 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.notebookStale': 'desactualizado',
   'ws.aliasLineage': 'Linaje de alias',
   'ws.aliasLineageIntro':
-    'Valores que escribió la ejecución que produjo esta versión y que una ejecución posterior de esta sesión cambió — reescribiendo el nombre, modificando el objeto en el sitio o mediante una cadena de alias. Cada fila se puede recalcular desde el registro de ejecución.',
+    'Valores que escribió la ejecución que produjo esta versión y que una ejecución posterior de esta sesión cambió, reescribiendo el nombre, modificando el objeto en el sitio o mediante una cadena de alias. Cada fila se puede recalcular desde el registro de ejecución.',
   'ws.aliasLineageEmpty':
-    'Ninguna ejecución posterior de esta sesión cambió un valor escrito por la ejecución productora. Es lo que dicen estos registros — no una afirmación sobre todo el proyecto.',
+    'Ninguna ejecución posterior de esta sesión cambió un valor escrito por la ejecución productora. Es lo que dicen estos registros, no una afirmación sobre todo el proyecto.',
   'ws.aliasLineageHash': 'hash del contenido de la ejecución productora {hash}',
   'ws.aliasLineageRecipe': 'receta {recipe}',
   'ws.aliasLineageUnavailable':
-    'El linaje de alias no está disponible ({reason}) — el registro no pudo responder, lo que no es lo mismo que «sin cambios».',
+    'El linaje de alias no está disponible ({reason}), el registro no pudo responder, lo que no es lo mismo que «sin cambios».',
   'ws.notebookRunError': 'falló',
   'ws.notebookKernelIdle': 'inactivo',
   'ws.notebookKernelRunning': 'en ejecución',
-  'ws.notebookKernelSharedWithAgent': 'Núcleo de Python · compartido con el agente',
+  'ws.notebookKernelSharedWithAgent': 'Núcleo de Python, compartido con el agente',
   'ws.notebookRunErrorAtLine': 'falló (línea {line})',
   'ws.notebookRunTimeout': 'tiempo agotado',
   'ws.notebookRunInterrupted': 'interrumpido',
@@ -3770,7 +3769,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.notebookKernelClosed': 'Kernel cerrado',
   'ws.notebookRuntimeEmpty':
     'No hay ningún entorno habilitado para este lenguaje: habilita uno en Ajustes → Entornos',
-  'ws.notebookRerunDone': 'Celda reejecutada · {status}',
+  'ws.notebookRerunDone': 'Celda reejecutada, {status}',
   'ws.notebookMemoryPressureTitle': 'Este equipo informa presión de memoria',
   'ws.notebookMemoryPressureBody':
     'Presión de memoria: {level} ({signal}); una ejecución del cuaderno puede ralentizarse o terminarse mientras ocupa memoria.',
@@ -3803,7 +3802,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.reviewerStatusError': 'fallo',
   'ws.reviewerTitle': 'Revisión de la sesión',
   'ws.agentThinking': 'Pensando',
-  'ws.agentSlowHint': '· tarda más de lo habitual',
+  'ws.agentSlowHint': 'tarda más de lo habitual',
   'ws.previewUnavailable': 'Vista previa no disponible',
   'ws.fileUnavailable': 'Archivo no disponible',
   'ws.previewUnsupported': 'Este tipo de archivo no admite vista previa',
@@ -3878,11 +3877,11 @@ export const es: Partial<Record<ZhKey, string>> = {
   'omics.loadManifest': 'Cargar manifiesto de vista previa (*.preview.json)',
   'home.loadingProjects': 'Cargando proyectos…',
   'home.loadProjectsFailedUnknown': 'error desconocido',
-  'jobs.running': '{count} en ejecución · {elapsed}',
+  'jobs.running': '{count} en ejecución, {elapsed}',
   'jobs.all': '{count} trabajos',
   'jobs.runningAria': '{count} trabajos remotos en ejecución',
   'jobs.allAria': '{count} trabajos remotos',
-  'jobs.tooltipHeader': 'REMOTO · {count}',
+  'jobs.tooltipHeader': 'REMOTO, {count}',
   'figure.phaseAnchorsX': 'Calibrar el eje x: haz clic en dos marcas conocidas, en orden',
   'figure.phaseAnchorsY': 'Calibrar el eje y: ahora haz clic en dos marcas conocidas',
   'figure.phasePicking': 'Empieza a hacer clic en los puntos de datos',
@@ -3895,8 +3894,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'figure.tickValuePlaceholder': 'p. ej. 0,5',
   'figure.keyboardHint':
     'Teclado: las flechas mueven el cursor (con Mayús, 10 píxeles), Intro marca un punto y Retroceso elimina el último.',
-  'figure.caretPosition': 'Cursor x {x} · y {y}',
-  'figure.exported': 'CSV copiado · {count} filas de datos',
+  'figure.caretPosition': 'Cursor x {x}, y {y}',
+  'figure.exported': 'CSV copiado, {count} filas de datos',
   'figure.exportFailed': 'No se pudo copiar el CSV: {reason}',
   'figure.pickSurface': 'Zona de captura de la figura',
   'figure.xAnchorTitle': 'ancla x {value}',
@@ -3932,7 +3931,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.zotero.nothingToImport':
     'Nada que importar: se rechazaron los {skipped} registros (duplicado, sin título o no es un registro).',
   'references.zotero.imported':
-    'Importados {imported} registros · {skipped} rechazados (duplicado, sin título o no es un registro).',
+    'Importados {imported} registros, {skipped} rechazados (duplicado, sin título o no es un registro).',
   'references.search.label': 'Buscar en la biblioteca',
   'references.search.placeholder': 'Título, autor, revista, DOI, año, resumen',
   'references.search.clear': 'Borrar búsqueda',
@@ -3966,19 +3965,19 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.pdfImport.empty': 'No hay archivos PDF en este proyecto.',
   'references.pdfImport.selectPage': 'Seleccionar toda esta página',
   'references.pdfImport.deselectPage': 'Deseleccionar toda esta página',
-  'references.pdfImport.pageSummary': 'Esta página: {page} archivo(s) · {selected} seleccionados',
+  'references.pdfImport.pageSummary': 'Esta página: {page} archivo(s), {selected} seleccionados',
   'references.pdfImport.attachSelected': 'Vincular a este registro ({n})',
   'references.pdfImport.asNewRecords': 'Importar como registros nuevos ({n})',
   'references.pdfImport.summary': 'Se importaron {imported} archivos PDF.',
   'references.pdfImport.summaryWithFailures':
     'Se importaron {imported} archivos PDF y {failed} fallaron.',
-  'references.pdfImport.summaryStopped': 'Detenido · se importaron {imported} archivos PDF.',
+  'references.pdfImport.summaryStopped': 'Detenido, se importaron {imported} archivos PDF.',
   'references.pdfImport.summaryStoppedWithFailures':
-    'Detenido · se importaron {imported} archivos PDF y {failed} fallaron.',
+    'Detenido, se importaron {imported} archivos PDF y {failed} fallaron.',
   'preview.zoomLevel': 'Nivel de zoom',
   'preview.openProvenanceFor': 'Abrir la procedencia de {name}',
   'artifact.loadingProvenance': 'Cargando la procedencia',
-  'artifact.reconstructionPrefix': 'Reconstrucción generada por LLM · ver ',
+  'artifact.reconstructionPrefix': 'Reconstrucción generada por LLM, ver ',
   'artifact.reconstructionSuffix': ' para el registro sin procesar',
   'artifact.generatingScript': 'Generando el script…',
   'artifact.capture': 'Entorno capturado',
@@ -3988,7 +3987,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'artifact.operation': 'Operación',
   'artifact.packages': 'Paquetes',
   'artifact.result': 'Resultado',
-  'artifact.modelNotTriggered': 'Modelo · no activado',
+  'artifact.modelNotTriggered': 'Modelo, no activado',
   'permissionScope.settingsPath': 'Ajustes → Permisos',
   'permissionScope.thisPermission': 'este permiso',
   'permissionScope.scopeProject': 'en este proyecto',
@@ -4053,7 +4052,7 @@ export const es: Partial<Record<ZhKey, string>> = {
     'Envía el contenido del chat lateral a la sesión principal como recomendación (interrumpe un turno en curso)',
   'ws.sideChatIdle': 'Sesión principal inactiva',
   'ws.sideChatPlaceholder': 'Escribe el contenido del chat lateral… (Intro para enviar)',
-  'ws.sideChatRunning': 'Sesión principal en ejecución · reenviar interrumpe el turno actual',
+  'ws.sideChatRunning': 'Sesión principal en ejecución, reenviar interrumpe el turno actual',
   'ws.sideChatSend': 'Enviar',
   'ws.sideChatTitle': 'Chat lateral',
   'ws.someFilesNotIndexed': 'Algunos archivos aún no se pudieron indexar.',
@@ -4099,9 +4098,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'onboarding.signInBrowserClaude':
     'Inicia sesión con tu navegador para conectar tu suscripción de Claude. Abriremos Claude en tu navegador para autorizar la conexión y luego te devolveremos aquí.',
   'settings.activeRuntimeCannotUninstall':
-    'El runtime activo no se puede desinstalar — cambia primero al otro.',
+    'El runtime activo no se puede desinstalar, cambia primero al otro.',
   'settings.agentFrameworkDesc':
-    'Elige qué backend de agente de codificación impulsa tus sesiones. Selecciona una tarjeta para cambiar; el cambio inicia una sesión de agente nueva y la transcripción de las conversaciones abiertas se reproduce en el nuevo backend. El runtime activo no se puede desinstalar — cambia primero al otro.',
+    'Elige qué backend de agente de codificación impulsa tus sesiones. Selecciona una tarjeta para cambiar; el cambio inicia una sesión de agente nueva y la transcripción de las conversaciones abiertas se reproduce en el nuevo backend. El runtime activo no se puede desinstalar, cambia primero al otro.',
   'settings.browserOauthDidntOpen':
     'Abriendo tu navegador para iniciar sesión… ¿No se abrió? Cancela y usa un token de configuración.',
   'settings.codexAuthImportHint':
@@ -4109,12 +4108,12 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.couldNotFetchModels':
     'No se pudieron obtener los modelos: {message}. Se usará la lista incluida.',
   'settings.diagnosticsDesc':
-    'Consulta el registro de ejecución de este dispositivo — registra lo que hace la aplicación para que los problemas puedan diagnosticarse.',
+    'Consulta el registro de ejecución de este dispositivo, registra lo que hace la aplicación para que los problemas puedan diagnosticarse.',
   'settings.didntOpenPrefToken': '¿No se abrió o prefieres un token? Pega uno abajo.',
   'settings.endpointsDesc':
-    'Servidores de modelos locales gestionados por un daemon. Registra una vez un par de scripts de inicio/detención además de una ruta de disponibilidad; la aplicación inicia el servicio, comprueba su disponibilidad y solo entonces deja pasar las llamadas. Los conjuntos de scripts que se registran por primera vez requieren tu aprobación — el inicio permanece bloqueado hasta que la des.',
+    'Servidores de modelos locales gestionados por un daemon. Registra una vez un par de scripts de inicio/detención además de una ruta de disponibilidad; la aplicación inicia el servicio, comprueba su disponibilidad y solo entonces deja pasar las llamadas. Los conjuntos de scripts que se registran por primera vez requieren tu aprobación, el inicio permanece bloqueado hasta que la des.',
   'settings.finishingRestart':
-    'Finalizando y reiniciando. Puede tardar un momento — no cierres la aplicación.',
+    'Finalizando y reiniciando. Puede tardar un momento, no cierres la aplicación.',
   'settings.leaveBlankForDefault': 'Déjalo en blanco para usar el valor predeterminado de Claude',
   'settings.memoryAutoRecallHint':
     'Desactivado = guardado y buscable, pero nunca se inyecta automáticamente en el contexto de la aplicación',
@@ -4129,7 +4128,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'specialist.editorInstructionsHint':
     'Se añade al prompt base de la aplicación: no sustituye a las reglas de seguridad ni a las instrucciones de las herramientas. Opcional.',
   'settings.promptAppendedHint':
-    'Se añade al prompt base de la aplicación — no sustituye a las reglas de seguridad ni a las instrucciones de las herramientas.',
+    'Se añade al prompt base de la aplicación, no sustituye a las reglas de seguridad ni a las instrucciones de las herramientas.',
   'settings.remoteWhoCanReach':
     'Elige quién puede acceder al espacio de trabajo de PureScience de este equipo. Todos los proyectos, agentes, archivos y runtimes de notebooks siguen ejecutándose en este equipo. Instala la aplicación de escritorio de Remote.It e inicia sesión antes de habilitar el acceso.',
   'settings.setupTokenGuide': 'Guía de tokens de configuración de Anthropic',
@@ -4275,7 +4274,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.importFromPdf.title': 'Referencias encontradas en este PDF',
   'references.importFromPdf.running': 'Leyendo el documento…',
   'references.importFromPdf.summary':
-    '{created} añadidas · {duplicates} ya presentes · {failed} con error',
+    '{created} añadidas, {duplicates} ya presentes, {failed} con error',
   'references.importFromPdf.truncated':
     '{count} identificadores más quedan para una importación posterior',
   'references.importFromPdf.failedItem': 'no se pudo importar {doi}: {reason}',
@@ -4295,7 +4294,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.empty':
     'Importa mediante un identificador o añade manualmente la primera referencia.',
   'references.duplicateNotice':
-    'Duplicado detectado（{n}）— no añadido. Combínalos en «Deduplicar».',
+    'Duplicado detectado（{n}）, no añadido. Combínalos en «Deduplicar».',
   'references.merged': '{n} grupos de duplicados combinados.',
   'references.noDuplicates': 'No se encontraron duplicados.',
   'references.dedupe': 'Deduplicar',
@@ -4364,7 +4363,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.submit': 'Importar',
   'references.journalMetrics.import.busy': 'Importando…',
   'references.journalMetrics.import.summary':
-    '{imported} importadas · {skipped} omitidas · {journals} revistas creadas',
+    '{imported} importadas, {skipped} omitidas, {journals} revistas creadas',
   'references.journalMetrics.import.importedLine': 'línea {line}: {kind} {value} ({year})',
   'references.journalMetrics.import.skippedLine': 'línea {line}: {reason}',
   'references.journalMetrics.import.reason.malformedRow': 'fila mal formada',
@@ -4388,7 +4387,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.empty': 'Ninguna revista cumple este filtro.',
   'references.journalMetrics.loading': 'Leyendo la biblioteca de revistas…',
   'references.journalMetrics.counts':
-    '{matched} de {total} revistas cumplen · {missing} sin esa métrica · {notNumeric} con un valor que no es un número · {notMatching} fuera de los límites',
+    '{matched} de {total} revistas cumplen, {missing} sin esa métrica, {notNumeric} con un valor que no es un número, {notMatching} fuera de los límites',
   'references.journalMetrics.kind.impactFactor': 'Factor de impacto',
   'references.journalMetrics.kind.jcrQuartile': 'Cuartil JCR',
   'references.journalMetrics.kind.casPartition': 'Categoría CAS',
@@ -4451,7 +4450,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.runStatus.completed': 'Completada',
   'references.screening.runStatus.failed': 'Terminó con fallos',
   'references.screening.runCounts':
-    '{assessed} evaluadas · {deferred} aplazadas · {failed} fallidas · {pending} sin procesar',
+    '{assessed} evaluadas, {deferred} aplazadas, {failed} fallidas, {pending} sin procesar',
   'references.screening.verdict.included': 'Incluida',
   'references.screening.verdict.needs-review': 'Revisar',
   'references.screening.verdict.excluded': 'Excluida',
@@ -4472,13 +4471,13 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.coverage.unavailable': 'Sin evidencia',
   'references.screening.filter.all': 'Todo',
   'references.screening.summary':
-    '{searched} buscadas · {candidate} candidatas · {assessed} evaluadas · {unprocessed} sin procesar · {review} por revisar',
-  'references.screening.aiVsHuman': '{ai} decisiones de IA · {overrides} anulaciones humanas',
+    '{searched} buscadas, {candidate} candidatas, {assessed} evaluadas, {unprocessed} sin procesar, {review} por revisar',
+  'references.screening.aiVsHuman': '{ai} decisiones de IA, {overrides} anulaciones humanas',
   'references.screening.coverageCounts':
-    'Texto completo {fullText} · Resumen {abstractOnly} · Metadatos {metadataOnly} · Nada {unavailable}',
+    'Texto completo {fullText}, Resumen {abstractOnly}, Metadatos {metadataOnly}, Nada {unavailable}',
   'references.screening.aiVerdict': 'Decisión de la IA',
   'references.screening.humanOverride': 'Anulación humana',
-  'references.screening.overrideBy': 'por {actor} · {date}',
+  'references.screening.overrideBy': 'por {actor}, {date}',
   'references.screening.overrideReason': 'Motivo',
   'references.screening.overrideReasonPlaceholder': 'Por qué la decisión de la IA es incorrecta',
   'references.screening.overrideReasonRequired': 'Una anulación necesita un motivo.',
@@ -4498,12 +4497,12 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.noEvidence': 'No se registró ningún pasaje para esta decisión.',
   'references.screening.freshnessCurrent': 'Vigente',
   'references.screening.freshnessStale': 'No vigente',
-  'references.screening.decidedWith': 'Decidido por {model} · {date}',
+  'references.screening.decidedWith': 'Decidido por {model}, {date}',
   'references.screening.runnerUnavailable':
     'En esta ventana no hay ejecutor de modelo, así que no se puede iniciar la evaluación.',
   'references.screening.runFailed': 'La ejecución informa: {message}',
   'references.screening.probabilities':
-    'p(incluir) {include} · p(excluir) {exclude} · p(incierto) {uncertain}',
+    'p(incluir) {include}, p(excluir) {exclude}, p(incierto) {uncertain}',
   'references.screening.stats.title': 'Estadísticas',
   'references.screening.stats.ai': 'Decisiones de la IA',
   'references.screening.stats.overrides': 'Anulaciones humanas',
@@ -4514,12 +4513,12 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.stats.coverage': 'Distribución de cobertura de evidencia',
   'references.screening.coverageList.title': 'Lista de cobertura',
   'references.screening.coverageList.reconcile':
-    'Buscados {searched} ({scope}) · candidatos {candidate} · total de las cuatro clases {classified}',
+    'Buscados {searched} ({scope}), candidatos {candidate}, total de las cuatro clases {classified}',
   'references.screening.coverageList.scope.collectionMembers': 'los miembros de la colección',
   'references.screening.coverageList.scopeNote':
     'Esta versión no registra un recuento aparte de resultados de búsqueda: el cribado se hace sobre una colección, cuyos miembros son a la vez el corpus buscado y los candidatos; ambas cifras salen del mismo conjunto.',
   'references.screening.coverageList.tierRule':
-    'Cada referencia pertenece exactamente a una de las cuatro clases — texto completo / solo resumen / solo metadatos / sin evidencia — y las cuatro cifras deben sumar el número de candidatos.',
+    'Cada referencia pertenece exactamente a una de las cuatro clases, texto completo / solo resumen / solo metadatos / sin evidencia, y las cuatro cifras deben sumar el número de candidatos.',
   'references.screening.coverageList.reconciled':
     'Las cuatro clases suman el número de candidatos: {classified}.',
   'references.screening.coverageList.notReconciled':
@@ -4527,21 +4526,21 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.coverageList.groupEmpty': 'Ninguno',
   'references.screening.coverageList.counted': '{label}: {count}',
   'references.screening.coverageList.unprocessed':
-    'Sin procesar {unprocessed} — enumeradas una a una, nunca omitidas:',
+    'Sin procesar {unprocessed}, enumeradas una a una, nunca omitidas:',
   'references.screening.coverageList.violations': 'Problemas de la lista: {issues}',
   'references.screening.export.title': 'Exportar',
   'references.screening.export.scope':
     'Alcance de la exportación: solo incluidos, según el veredicto efectivo, donde una anulación humana prevalece sobre el veredicto de la IA.',
   'references.screening.export.scopeIncludedOnly': 'solo incluidos',
   'references.screening.export.preview':
-    'Se exportarán {included} · sin exportar {notExported} (por revisar {review} · excluidos {excluded} · sin evaluar {notEvaluated})',
+    'Se exportarán {included}, sin exportar {notExported} (por revisar {review}, excluidos {excluded}, sin evaluar {notEvaluated})',
   'references.screening.export.action': 'Exportar incluidos',
   'references.screening.export.nothingIncluded':
     'Todavía no hay nada incluido, así que no hay nada que exportar.',
   'references.screening.export.receiptExported':
-    'Se exportaron {exported} citas incluidas en {style} · alcance {scope}.',
+    'Se exportaron {exported} citas incluidas en {style}, alcance {scope}.',
   'references.screening.export.receiptNotExported':
-    'Sin exportar {notExported}: por revisar {review} · excluidos {excluded} · sin evaluar {notEvaluated} · por anulación humana {byOverride}',
+    'Sin exportar {notExported}: por revisar {review}, excluidos {excluded}, sin evaluar {notEvaluated}, por anulación humana {byOverride}',
   'references.screening.export.receiptReasons': 'Motivos con nombre: {reasons}',
   'references.screening.export.receiptNoReasons': 'Sin motivos con nombre.',
   // La evidencia de anotaciones de la exportación (文档标注层 A5 接线): el bloque que lleva el archivo y
@@ -4549,7 +4548,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.header': 'Citas de anotaciones',
   'references.screening.export.citation.scope': 'alcance',
   'references.screening.export.citation.counts':
-    'Anotaciones citadas {cited} · registros con evidencia {withEvidence} de {exportable}',
+    'Anotaciones citadas {cited}, registros con evidencia {withEvidence} de {exportable}',
   'references.screening.export.citation.annotation': 'Anotación probatoria',
   'references.screening.export.citation.notAligned': 'Anotaciones excluidas',
   'references.screening.export.citation.reason.reference-not-in-export-range':
@@ -4561,13 +4560,13 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.reason.annotation-refused':
     'la anotación guardada no coincide con su propio tipo',
   'references.screening.export.receiptCitations':
-    'Anotaciones citadas {cited} · registros con evidencia {withEvidence} de {exportable} · excluidas {notAligned}',
+    'Anotaciones citadas {cited}, registros con evidencia {withEvidence} de {exportable}, excluidas {notAligned}',
   'references.screening.export.receiptCitationReasons':
     'Anotaciones excluidas, por motivo: {reasons}',
   'references.screening.export.citationGap':
     'No se pudieron leer anotaciones de {count} registro(s): {detail}',
   'references.screening.export.receiptProvenance':
-    'colección {collection} · revisión {revision} ({hash}) · {time}',
+    'colección {collection}, revisión {revision} ({hash}), {time}',
   'references.screening.export.receiptSavedTo': 'Guardado en {path}.',
   'references.screening.export.listChanged':
     '{n} registros incluidos ya no están en esta lista; vuelva a abrir la colección y exporte de nuevo.',
@@ -4644,7 +4643,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.conflictBadge': 'también {count}',
   'references.journalMetrics.conflictBadgeTitle':
     'El mismo año tiene varios valores de fuentes distintas; todos se listan abajo.',
-  'references.journalMetrics.conflictLine': 'también {value} ({year} · {source})',
+  'references.journalMetrics.conflictLine': 'también {value} ({year}, {source})',
   'settings.signOutOf': 'Cerrar sesión de {name}',
   'settings.oauthSignOutFailed': 'No se pudo cerrar la sesión. Inténtalo de nuevo.',
   'settings.connectorUnavailable': 'No disponible',
@@ -4657,7 +4656,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.defaultKind': 'Tipo de métrica si la tabla no la trae',
   'references.journalMetrics.import.defaultKindHint':
     'Se usa cuando la tabla no trae columna de tipo; un tipo presente en la tabla tiene prioridad.',
-  'references.journalMetrics.import.attribution': 'asignado a {journal} · {match}',
+  'references.journalMetrics.import.attribution': 'asignado a {journal}, {match}',
   'references.journalMetrics.import.created': 'revista nueva',
   'references.journalMetrics.import.match.byIssn': 'coincide por ISSN',
   'references.journalMetrics.import.match.byNormalizedName': 'coincide por nombre',
@@ -4682,17 +4681,17 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.correct.historyEmpty': 'Aún no hay afirmaciones.',
   'settings.egressLoadFailed': 'No se pudo leer la configuración de red del notebook.',
   'settings.egressSaveFailed':
-    'No se pudo guardar la configuración de red del notebook — el cambio se ha revertido.',
+    'No se pudo guardar la configuración de red del notebook, el cambio se ha revertido.',
   'settings.storageInfoFailed': 'No se pudo leer la información de la ubicación de los datos.',
   'settings.supportBundleDetail': '{size}, {redactions} campos ocultados',
   'settings.staleEvidenceKindNameMismatch': 'nombre de manifiesto distinto',
   'settings.staleEvidenceKindChecksumMismatch': 'suma de comprobación del manifiesto distinta',
-  'settings.staleEvidenceDigests': 'registrado {recorded} · esperado {expected}',
+  'settings.staleEvidenceDigests': 'registrado {recorded}, esperado {expected}',
   'settings.staleEvidenceRun': 'ejecución {runId}',
-  'settings.staleEvidenceOwner': 'proyecto {project} · sesión {session}',
+  'settings.staleEvidenceOwner': 'proyecto {project}, sesión {session}',
   'ws.egressApprovalExpiresIn': 'caduca en {seconds} s',
   'ws.egressApprovalExpired':
-    'Esta solicitud caducó antes de ser atendida — el proxy la rechazó y la salida del cuaderno indica el motivo.',
+    'Esta solicitud caducó antes de ser atendida, el proxy la rechazó y la salida del cuaderno indica el motivo.',
   'settings.proxyManualInactive':
     'Inactivo mientras la lista de permitidos de red del cuaderno esté activa: esa lista controla la ruta, así que desactívala para enrutar los procesos hijos por este proxy.',
   'remoteControl.savedAddressTitle': 'dirección de navegador guardada',
@@ -4704,7 +4703,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'roCrate.export.refusal.evidence-invalid': 'La evidencia registrada no es válida.',
   'roCrate.export.refusal.content-missing': 'Sus archivos ya no están en el disco.',
   'roCrate.export.refusal.checksum-mismatch': 'Sus bytes ya no coinciden con el hash registrado.',
-  'roCrate.export.refusedEntry': '{version} — rechazada: {reason}',
+  'roCrate.export.refusedEntry': '{version}, rechazada: {reason}',
   'settings.memoryNoteFilterPlaceholder': 'Filtrar notas…',
   'settings.memoryNoteFilterEmpty': 'Ninguna nota coincide con ese filtro.',
   'roCrate.export.exportOnly':
@@ -4847,9 +4846,8 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.skillForkFailed': 'No se pudo duplicar este skill: {reason}',
   'roCrate.inspect.heading': 'Comprobar un crate de otro sitio',
   'roCrate.profiles.heading': 'Perfiles declarados',
-  'roCrate.profiles.checked': '— comprobado según RO-Crate 1.1',
-  'roCrate.profiles.unchecked':
-    '— no se comprueba aquí; esta aplicación solo comprueba RO-Crate 1.1',
+  'roCrate.profiles.checked': 'comprobado según RO-Crate 1.1',
+  'roCrate.profiles.unchecked': 'no se comprueba aquí; esta aplicación solo comprueba RO-Crate 1.1',
   'roCrate.profiles.none': 'Este paquete no declara ningún perfil.',
   'roCrate.inspect.scopeNote':
     'Solo lectura: la carpeta no se modifica y nada se importa a un proyecto. «Correcto» significa que se cumple cada regla que esta aplicación puede aplicar, no que el crate sea científicamente correcto. Una fila marcada como export-contract es una expectativa de esta aplicación sobre los crates que escribe.',
@@ -4857,7 +4855,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'roCrate.inspect.chooseFolder': 'Elegir carpeta…',
   'roCrate.inspect.run': 'Comprobar',
   'roCrate.inspect.running': 'Comprobando…',
-  'roCrate.inspect.summary': '{passed} de {total} comprobaciones correctas — {failed} sin cumplir.',
+  'roCrate.inspect.summary': '{passed} de {total} comprobaciones correctas, {failed} sin cumplir.',
   'roCrate.inspect.allPassed':
     'Se cumplen todas las comprobaciones que esta aplicación puede aplicar.',
   'roCrate.inspect.failedHeading': 'Comprobaciones sin cumplir',
@@ -4893,7 +4891,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.readingsVerifyMatched':
     'Coincide: la misma petición devolvió los mismos bytes (HTTP {status}).',
   'ws.readingsVerifyMismatch':
-    'Difiere: la misma petición devolvió otros bytes (HTTP {status}) — registrado {recorded}, ahora {recomputed}.',
+    'Difiere: la misma petición devolvió otros bytes (HTTP {status}), registrado {recorded}, ahora {recomputed}.',
   'ws.readingsVerifyRefused': 'Sin comprobar, el motivo está nombrado:',
   'settings.storageSweepAction': 'Recuperar copias duplicadas',
   'settings.storageSweepHint':
@@ -4923,7 +4921,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'common.deleting': 'Eliminando…',
   'home.projectDeletedNotMeasured': 'Se eliminó «{name}».',
   'runtimes.namedEnvSizeLabel': '{size} en disco',
-  'runtimes.namedEnvRemovedWithSize': 'Se eliminó «{name}» — se liberaron {size}.',
+  'runtimes.namedEnvRemovedWithSize': 'Se eliminó «{name}», se liberaron {size}.',
   'settings.listingPackages': 'Listando los paquetes…',
   'settings.exportSavedNoLocation': 'Se guardó {name}. La ubicación no se muestra aquí.',
   'settings.noAdditionalSkillsDeleted': 'No se eliminarán más habilidades.',
@@ -5023,11 +5021,11 @@ export const es: Partial<Record<ZhKey, string>> = {
     'La caricatura requiere una cadena proteica o de ácido nucleico',
   'preview.structureViewerError': 'El visor 3D no pudo iniciarse: {error}',
   'preview.structureHint':
-    'Arrastrar para girar · rueda para ampliar · Mayús + arrastrar para desplazar',
+    'Arrastrar para girar, rueda para ampliar, Mayús + arrastrar para desplazar',
   'preview.structureAriaLabel': 'Vista previa 3D de {name}',
   'preview.structureClearSelection': 'Borrar la selección',
   'preview.structureSelectHint':
-    'Haz clic en un residuo para seleccionarlo en la conversación · Mayús+clic en otro residuo de la misma cadena amplía el rango',
+    'Haz clic en un residuo para seleccionarlo en la conversación, Mayús+clic en otro residuo de la misma cadena amplía el rango',
   'preview.structureFocusSelection': 'Centrar en la selección',
   'preview.structureSelectChain': 'Cadena completa',
   'preview.structureNeighborhoodRadius': 'Radio (Å)',
@@ -5054,7 +5052,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.structureObservationsDropped':
     '{count} entradas más antiguas se descartaron al alcanzar el límite',
   'ws.structureObservationsUndated': '{count} entradas no tienen marca temporal legible',
-  'ws.figureObservationsTitle': 'Derivación de la ilustración · página {page}',
+  'ws.figureObservationsTitle': 'Derivación de la ilustración, página {page}',
   'ws.figureClassChemical': 'estructura química',
   'ws.figureClassProtein': 'estructura proteica',
   'ws.figureClassChart': 'gráfico',
@@ -5076,7 +5074,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'ws.figureObservationsRecords':
     '{count} registro(s) obtenidos de la biblioteca (no escritos por un modelo):',
   'ws.figureObservationsExperimental': 'determinada experimentalmente',
-  'ws.figureObservationsPredicted': 'predicha — no es una estructura experimental',
+  'ws.figureObservationsPredicted': 'predicha, no es una estructura experimental',
   'preview.structureSelectionLabel': 'Nombre de la región',
   'preview.structureSelectionLabelPlaceholder': 'Nombrar esta región',
   'preview.structureSelectionColor': 'Color de marca {color}',
@@ -5096,17 +5094,17 @@ export const es: Partial<Record<ZhKey, string>> = {
   'preview.structureRemoteLoaded': '{name} cargado ({bytes} bytes)',
   'preview.structureRemoteNoSession': 'esta pestaña no tiene sesión, no se puede cargar nada aquí',
   'preview.structureFactEngine': 'motor {engine}',
-  'preview.structureFactOutputPredicted': 'predicho — no es una estructura experimental',
+  'preview.structureFactOutputPredicted': 'predicho, no es una estructura experimental',
   'preview.structureFactOutputLookup':
-    'predicción de base de datos (consulta) — no es una estructura experimental',
+    'predicción de base de datos (consulta), no es una estructura experimental',
   'preview.structureFactOutputMeasured': 'estructura experimental (medida)',
   'preview.structureFactLicense': 'licencia {license}',
-  'preview.structureFactLicenseRestricted': 'licencia {license} — uso comercial restringido',
+  'preview.structureFactLicenseRestricted': 'licencia {license}, uso comercial restringido',
   'preview.structureFactWeights': 'pesos {size}',
   'preview.structureExportDoneWithoutFacts':
-    '{name} exportado — la región marcada no se pudo escribir en el archivo',
+    '{name} exportado, la región marcada no se pudo escribir en el archivo',
   'preview.structureRemoteUniProtPlaceholder': 'identificador UniProt (p. ej. P00533)',
-  'translation.page.noTextLayer': 'esta página no tiene capa de texto — sin traducir',
+  'translation.page.noTextLayer': 'esta página no tiene capa de texto, sin traducir',
   'translation.page.untranslated': 'sin traducir todavía',
   'translation.page.partial': 'traducida en parte',
   'translation.page.translated': 'traducida',
@@ -5127,14 +5125,14 @@ export const es: Partial<Record<ZhKey, string>> = {
   'pdfTranslation.run': 'Traducir',
   'pdfTranslation.running': 'Traduciendo…',
   'pdfTranslation.report':
-    'Traducido nuevo {translated} · reutilizado {reused} · fallido {failed} — modelo {model}',
+    'Traducido nuevo {translated}, reutilizado {reused}, fallido {failed}, modelo {model}',
   'pdfTranslation.stored.partial': '{records} párrafos ya guardados; no se retradujo nada',
   'pdfTranslation.stored.none': 'todavía no hay nada guardado ({reason})',
   'pdfTranslation.exported': '{name} exportado',
-  'pdfTranslation.exportDenied': 'exportación rechazada — no se escribió ningún archivo',
+  'pdfTranslation.exportDenied': 'exportación rechazada, no se escribió ningún archivo',
   'pdfTranslation.exportFailed': 'la exportación falló',
   'pdfTranslation.refusal.notConfigured':
-    'no hay un endpoint de modelo configurado — no se tradujo nada ({detail})',
+    'no hay un endpoint de modelo configurado, no se tradujo nada ({detail})',
   'pdfTranslation.refusal.emptySource':
     'este documento no tiene párrafos traducibles (puede que no haya capa de texto) ({detail})',
   'pdfTranslation.refusal.other': 'la solicitud no indica qué documento traducir ({detail})',
@@ -5263,7 +5261,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'notebookRisk.titleOne': 'Revisa esta ejecución del notebook: {rule} en {where}',
   'notebookRisk.titleMany':
     'Revisa esta ejecución del notebook: {count} reglas activadas ({rules})',
-  'notebookRisk.line': 'Regla {rule} ({ruleId}) — {where}: {excerpts}',
+  'notebookRisk.line': 'Regla {rule} ({ruleId}), {where}: {excerpts}',
   'notebookRisk.oneLine': 'línea {numbers}',
   'notebookRisk.manyLines': 'líneas {numbers}',
   'notebookStale.rewrite': 'Un run posterior volvió a escribir «{variable}»',
@@ -5276,33 +5274,33 @@ export const es: Partial<Record<ZhKey, string>> = {
   'writeAudit.contentMissing.too-large': 'demasiado grande para la huella',
   'writeAudit.contentMissing.unreadable': 'ilegible',
   'notebookRisk.declined':
-    'Ejecución del cuaderno rechazada: {rules} — no se ejecutó ningún código.',
+    'Ejecución del cuaderno rechazada: {rules}, no se ejecutó ningún código.',
   'specialist.pluginOperationConfirm':
     'Entiendo: desplegar escribe los archivos de este repositorio en el directorio de datos de la aplicación, y ejecutar una vez ejecuta su código.',
   'specialist.pluginDeploy': 'Desplegar',
   'specialist.pluginRunOnce': 'Ejecutar una vez',
-  'specialist.pluginDeployed': '{plugin} desplegado · {count} archivo(s) · {directory}',
-  'specialist.pluginRan': '{command} ejecutado · salida {exitCode} · {duration} ms',
+  'specialist.pluginDeployed': '{plugin} desplegado, {count} archivo(s), {directory}',
+  'specialist.pluginRan': '{command} ejecutado, salida {exitCode}, {duration} ms',
   'specialist.pluginRanTimedOut':
-    '{command} ejecutado · terminado a los {duration} ms (tiempo agotado)',
+    '{command} ejecutado, terminado a los {duration} ms (tiempo agotado)',
   'specialist.pluginRunOutput': 'Salida',
   'protection.surfacePlugin': 'Plugin desplegado',
   'specialist.pluginCatalogTitle': 'Plugins desplegados',
   'specialist.pluginCatalogEmpty': 'Todavía no hay nada desplegado.',
-  'specialist.pluginCatalogRow': '{plugin} — {count} archivo(s) · {bytes} bytes en disco',
-  'specialist.pluginCatalogEntry': '{entry} · {bytes} bytes · resumen sha256 {sha256}',
+  'specialist.pluginCatalogRow': '{plugin}, {count} archivo(s), {bytes} bytes en disco',
+  'specialist.pluginCatalogEntry': '{entry}, {bytes} bytes, resumen sha256 {sha256}',
   'specialist.pluginCatalogDeployedAt': 'Desplegado el {at}',
   'specialist.pluginCatalogNoDate': 'No se registró la fecha de despliegue.',
   'specialist.pluginCatalogRecordMissing':
-    '{plugin} — sin registro de despliegue; esta aplicación no lo desplegó',
+    '{plugin}, sin registro de despliegue; esta aplicación no lo desplegó',
   'specialist.pluginCatalogRecordUnreadable':
-    '{plugin} — no se pudo leer el registro de despliegue: {detail}',
+    '{plugin}, no se pudo leer el registro de despliegue: {detail}',
   'specialist.pluginCatalogRemove': 'Quitar {plugin}',
   'specialist.pluginCatalogRemoveConfirm':
     'Entiendo que quitar un plugin elimina su carpeta del almacenamiento de esta aplicación.',
-  'specialist.pluginCatalogRemoved': '{plugin} quitado — {bytes} bytes liberados',
+  'specialist.pluginCatalogRemoved': '{plugin} quitado, {bytes} bytes liberados',
   'specialist.pluginCatalogNotRemoved': '{plugin} no está desplegado, así que no se quitó nada',
-  'specialist.pluginCatalogRefused': 'Rechazado: {reason} — {detail}',
+  'specialist.pluginCatalogRefused': 'Rechazado: {reason}, {detail}',
   'settings.goalsTitle': 'Objetivos y lecturas',
   'settings.goalsDesc':
     'Qué persigue cada sesión y qué han demostrado las lecturas de la aplicación.',
@@ -5312,7 +5310,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'settings.goalsSession': 'Sesión',
   'settings.goalsAcceptance': 'Criterios de aceptación',
   'settings.goalsMetBy': 'Satisfecho por',
-  'settings.goalsUnmet': 'No satisfecho — aún sin lectura',
+  'settings.goalsUnmet': 'No satisfecho, aún sin lectura',
   'settings.goalsMilestones': 'Hitos',
   'settings.goalsUnreadable': 'No se pudieron leer los registros de objetivos de estas sesiones:',
   'settings.goalsLoadFailed': 'No se pudieron cargar los objetivos:',
@@ -5322,12 +5320,12 @@ export const es: Partial<Record<ZhKey, string>> = {
     '{plugin} se desplegó sin registrar su origen, así que aquí no puede actualizarse.',
   'specialist.pluginReplace': 'Reemplazar {plugin}',
   'specialist.pluginReplaced':
-    'Se reemplazó {plugin} — el despliegue reemplazado declaraba {previous} entradas',
+    'Se reemplazó {plugin}, el despliegue reemplazado declaraba {previous} entradas',
   'ws.sessionDeletedReleasedUnmeasured':
     'Se eliminó {title}. Se liberaron sus datos de ejecución, pero no se pudo leer su tamaño.',
   'home.projectDeletedReleasedUnmeasured':
     'Se eliminó {name}. Se liberaron sus datos de ejecución, pero no se pudo leer su tamaño.',
-  'runtimes.namedEnvRemovedUnmeasured': 'Se eliminó «{name}» — no se pudo leer su tamaño.',
+  'runtimes.namedEnvRemovedUnmeasured': 'Se eliminó «{name}», no se pudo leer su tamaño.',
   'ws.figureObservationsSupersededInput':
     'Reemplazado: la misma ilustración se derivó después con una entrada distinta ({at}). Vuelve a derivarla antes de reutilizar estos valores.',
   'ws.figureObservationsSupersededRevision':
@@ -5402,7 +5400,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.integrity.check': 'Comprobar retractaciones/correcciones',
   'references.integrity.checking': 'Comprobando, un DOI a la vez…',
   'references.integrity.summary':
-    '{checked}/{total} registros comprobados · {gaps} dictámenes sin determinar · {retracted} retractados',
+    '{checked}/{total} registros comprobados, {gaps} dictámenes sin determinar, {retracted} retractados',
   'references.integrity.unknown':
     'Los dictámenes de integridad no se pueden leer (eso no significa «todo correcto»)',
   'references.integrity.costNote':
@@ -5422,18 +5420,18 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.screening.export.integrity.scope':
     'solo los veredictos guardados; no se volvió a comprobar nada al exportar',
   'references.screening.export.integrity.counts':
-    '{checked} de {total} registros con DOI tienen veredicto guardado · pendientes {gaps}',
+    '{checked} de {total} registros con DOI tienen veredicto guardado, pendientes {gaps}',
   'references.screening.export.integrity.none':
     'Sin pendientes: cada registro con DOI de este rango tiene un veredicto guardado.',
   'references.screening.export.integrity.gapHeader': 'Veredictos aún desconocidos',
-  'references.screening.export.integrity.gapLine': '{key} · DOI {doi} — {reason}',
+  'references.screening.export.integrity.gapLine': '{key}, DOI {doi}, {reason}',
   'references.screening.export.integrity.reason.neverChecked': 'nunca se comprobó',
   'references.screening.export.integrity.reason.unavailable':
     'la comprobación no llegó al registro',
   'references.screening.export.integrity.reason.stale':
     'la comprobación es demasiado antigua y debe repetirse',
   'references.screening.export.integrity.held':
-    'Exportación detenida: {count} registro(s) retractado(s) en este rango — {detail}',
+    'Exportación detenida: {count} registro(s) retractado(s) en este rango, {detail}',
   'references.screening.export.integrity.unreadable':
     'No se pudo leer el registro de integridad de las referencias ({message}), así que no se exportó nada.',
   'references.citation.discover': 'Buscar citas',
@@ -5444,7 +5442,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.citation.empty': 'Sin resultados (el índice respondió)',
   'references.citation.unavailable': 'No disponible: {reason}',
   'references.citation.examined':
-    'Leídos {examined} de {total} · {chinese} con señal de fuente china',
+    'Leídos {examined} de {total}, {chinese} con señal de fuente china',
   'references.citation.incomplete': 'Lectura parcial',
   'references.citation.close': 'Cerrar el panel de citas',
   'references.citation.recenter': 'Centrar en este trabajo',
@@ -5458,7 +5456,7 @@ export const es: Partial<Record<ZhKey, string>> = {
   'references.citation.reason.chineseJournal': 'Idioma de la revista: chino',
   'references.citation.reason.noChineseSignal': 'Sin señal de fuente china',
   'sessions.packageImport.toolReadings':
-    'Llamadas a herramientas: {rows} (actividades sin nombre: {unnamed}) — comprobadas con los bytes del paquete',
+    'Llamadas a herramientas: {rows} (actividades sin nombre: {unnamed}), comprobadas con los bytes del paquete',
   'sessions.packageImport.toolReadingsNone': 'Esta sesión no ejecutó ninguna herramienta.',
   'sessions.packageImport.toolReadingsNotCarried':
     'Este paquete lo escribió una versión anterior y no incluye lecturas de llamadas.',

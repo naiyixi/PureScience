@@ -3015,7 +3015,7 @@ export const zh = {
   'storage.changeDataLocationTitle': '更改数据位置？',
   'storage.changeDataLocationDesc': '可以将 PureScience 的数据移动到本设备上的另一个文件夹。',
   'storage.useThisFolderQuestion': '使用此文件夹？',
-  'storage.restartAsIsStart': 'PureScience 将重启并按现状使用此文件夹 —',
+  'storage.restartAsIsStart': 'PureScience 将重启并按现状使用此文件夹：',
   'storage.missingShownUnavailable': '，缺失的内容将显示为不可用。',
   'reviewer.logTitle': '审查日志',
   'reviewer.logExpand': '展开审查日志',
@@ -4170,7 +4170,7 @@ export const zh = {
   'references.screening.stats.coverage': '证据覆盖度分布',
   'references.screening.coverageList.title': '覆盖率清单',
   'references.screening.coverageList.reconcile':
-    '检索 {searched} 条（口径：{scope}）· 进入分诊候选 {candidate} 条，四类合计 {classified} 条',
+    '检索 {searched} 条（口径：{scope}），进入分诊候选 {candidate} 条，四类合计 {classified} 条',
   'references.screening.coverageList.scope.collectionMembers': '集合成员',
   'references.screening.coverageList.scopeNote':
     '本版本不单独统计「检索命中数」：分诊按集合进行，集合成员既是检索范围、也是进入分诊的候选，两个数出自同一个集合，而不是应用另行记录的命中总量。',
@@ -4192,7 +4192,7 @@ export const zh = {
   'references.screening.export.action': '导出纳入结果',
   'references.screening.export.nothingIncluded': '当前没有「纳入」的文献，无从导出。',
   'references.screening.export.receiptExported':
-    '已导出 {exported} 条「纳入」引文（{style}）· 范围 {scope}。',
+    '已导出 {exported} 条「纳入」引文（{style}），范围 {scope}。',
   'references.screening.export.receiptNotExported':
     '未导出 {notExported} 条：待复核 {review}，排除 {excluded}，未判定 {notEvaluated}，其中人工覆盖 {byOverride}',
   'references.screening.export.receiptReasons': '具名原因：{reasons}',
@@ -4214,7 +4214,7 @@ export const zh = {
   'references.screening.export.receiptCitationReasons': '留在外面的标注，按原因：{reasons}',
   'references.screening.export.citationGap': '有 {count} 条记录的标注无法读取：{detail}',
   'references.screening.export.receiptProvenance':
-    '合集 {collection}，规则修订 {revision}（{hash}）· {time}',
+    '合集 {collection}，规则修订 {revision}（{hash}），{time}',
   'references.screening.export.receiptSavedTo': '已保存到 {path}。',
   'references.screening.export.listChanged':
     '有 {n} 条「纳入」文献已不在当前列表，请重新打开合集后再导出。',
@@ -4468,8 +4468,8 @@ export const zh = {
   'settings.skillForkFailed': '无法复制这份技能：{reason}',
   'roCrate.inspect.heading': '检查外来的 crate',
   'roCrate.profiles.heading': '声明的 profile',
-  'roCrate.profiles.checked': '— 已按 RO-Crate 1.1 核对',
-  'roCrate.profiles.unchecked': '— 本应用不核对（只核对 RO-Crate 1.1）',
+  'roCrate.profiles.checked': '已按 RO-Crate 1.1 核对',
+  'roCrate.profiles.unchecked': '本应用不核对（只核对 RO-Crate 1.1）',
   'roCrate.profiles.none': '这份包没有声明任何 profile。',
   'roCrate.inspect.scopeNote':
     '只读：不会改动来源目录，也不会把 crate 导入任何项目。「通过」只表示本应用能套用的每条规则都成立，不代表它在科学上正确；标为 export-contract 的规则，是本应用对自己写出的 crate 的要求。',
@@ -4634,7 +4634,7 @@ export const zh = {
   'preview.structureAriaLabel': '{name} 的 3D 预览',
   'preview.structureClearSelection': '清除选择',
   'preview.structureSelectHint':
-    '点击残基即选中它（作为对话上下文）· 按住 Shift 再点同链残基可扩成连续区间',
+    '点击残基即选中它（作为对话上下文），按住 Shift 再点同链残基可扩成连续区间',
   'preview.structureFocusSelection': '聚焦到选区',
   'preview.structureSelectChain': '整条链',
   'preview.structureNeighborhoodRadius': '半径（Å）',
@@ -4826,7 +4826,7 @@ export const zh = {
   'notebookRisk.ruleDynamicEval': '执行字符串里的代码',
   'notebookRisk.titleOne': '审阅这次笔记本运行：{rule}，位置 {where}',
   'notebookRisk.titleMany': '审阅这次笔记本运行：命中 {count} 条规则（{rules}）',
-  'notebookRisk.line': '{rule}（{ruleId}）— {where}：{excerpts}',
+  'notebookRisk.line': '{rule}（{ruleId}），{where}：{excerpts}',
   'notebookRisk.oneLine': '第 {numbers} 行',
   'notebookRisk.manyLines': '第 {numbers} 行',
   'notebookStale.rewrite': '「{variable}」已被后续运行重写',
@@ -4966,7 +4966,7 @@ export const zh = {
     '{total} 条带 DOI 的记录中 {checked} 条有已存判定，缺口 {gaps}',
   'references.screening.export.integrity.none': '无缺口：本范围内每一条带 DOI 的记录都有已存判定。',
   'references.screening.export.integrity.gapHeader': '仍未确定的判定',
-  'references.screening.export.integrity.gapLine': '{key}（{doi}）— {reason}',
+  'references.screening.export.integrity.gapLine': '{key}（{doi}），{reason}',
   'references.screening.export.integrity.reason.neverChecked': '从未检查',
   'references.screening.export.integrity.reason.unavailable': '检查未能连上登记库',
   'references.screening.export.integrity.reason.stale': '检查结果已过时，需要复查',

@@ -3,7 +3,7 @@ import type { ZhKey } from './zh'
 
 export const ko: Partial<Record<ZhKey, string>> = {
   'common.cancel': '취소',
-  'gs.showMore': '{n}건 더 일치 — 더 보기',
+  'gs.showMore': '{n}건 더 일치, 더 보기',
   'gs.filterSender': '보낸 사람',
   'gs.filterFormat': '파일 형식',
   'gs.filterReferenceType': '문헌 유형',
@@ -29,15 +29,15 @@ export const ko: Partial<Record<ZhKey, string>> = {
 
   'gs.pinsTitle': '저장한 필터',
   'gs.pinsEmpty':
-    '저장된 필터 세트가 아직 없습니다 — 결과에서 "리뷰에 고정"을 선택하면 현재 필터가 저장됩니다.',
+    '저장된 필터 세트가 아직 없습니다, 결과에서 "리뷰에 고정"을 선택하면 현재 필터가 저장됩니다.',
   'gs.browseEmptyTitle': '아직 둘러볼 항목이 없습니다',
   'gs.browseEmptyHint':
     '위에 검색어를 입력해 세션과 산출물을 찾거나, 워크스페이스에서 대화를 시작하세요.',
   'gs.noHits': '{query}에 일치하는 세션 또는 산출물이 없습니다.',
   'gs.noHitsHint': '단어를 줄이거나 범위를 넓혀 자료 전문을 검색하세요.',
   'gs.noHitsFilterHint': '필터가 이 검색을 좁히고 있습니다. 필터를 지우면 넓어집니다.',
-  'gs.artifactsLoadMoreRetry': '더 불러오지 못했습니다 — 다시 시도',
-  'gs.artifactsLoadRetry': '산출물을 불러오지 못했습니다 — 다시 시도',
+  'gs.artifactsLoadMoreRetry': '더 불러오지 못했습니다, 다시 시도',
+  'gs.artifactsLoadRetry': '산출물을 불러오지 못했습니다, 다시 시도',
   'gs.pinsCount': '저장 {n} / {max}',
   'gs.pinNamePlaceholder': '이 필터 이름 지정',
   'gs.pinSave': '필터 저장',
@@ -254,17 +254,17 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '이 파일은 현재 저장 위치에 없습니다. 이전 데이터 폴더에 속한 것일 수 있습니다.',
   'preview.loadingCode': '코드 파일 준비 중…',
   'preview.loadingCsv': '데이터 준비 중…',
-  'preview.csvRowSummary': '{rows}행 · {columns}열',
-  'preview.csvShowingVisible': '{shown}행 · {columns}열 표시 중',
+  'preview.csvRowSummary': '{rows}행, {columns}열',
+  'preview.csvShowingVisible': '{shown}행, {columns}열 표시 중',
   'preview.csvHiddenColumns': '이 미리보기에서 {count}개 열을 더 숨겼습니다',
   'preview.csvColumnLabel': '{index}열',
   'preview.csvMoreColumnsShort': '+{count}열',
-  'draftCitations.summary': '인용 자리표시자 {count}개 · 키 {keys}개',
+  'draftCitations.summary': '인용 자리표시자 {count}개, 키 {keys}개',
   'draftCitations.check': '문헌 라이브러리와 대조',
   'draftCitations.recheck': '다시 대조',
   'draftCitations.linked': '연결됨',
   'draftCitations.unlinked': '연결 안 됨',
-  'draftCitations.linkedSummary': '연결됨 {linked} · 연결 안 됨 {unlinked}',
+  'draftCitations.linkedSummary': '연결됨 {linked}, 연결 안 됨 {unlinked}',
   'draftCitations.occurrences': '{count}회',
   'draftCitations.error': '문헌 라이브러리를 읽지 못했습니다: {message}',
   'draftCitations.noProject': '이 파일은 프로젝트 밖에 있어 대조할 문헌 라이브러리가 없습니다.',
@@ -324,9 +324,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'specialist.pluginSourcePreview': '읽기',
   'specialist.pluginSourceCancel': '버리기',
   'specialist.pluginSourceResult':
-    '선언: {runtime}, 도구 {tools}개 · {bytes} 바이트 · sha256 {sha256}',
-  'specialist.pluginSourceRefused': '거부됨: {reason} — {detail}',
-  'settings.zipLimits': '제한: 압축 50 MB · 해제 200 MB · 2,000개 파일 · 파일당 25 MB',
+    '선언: {runtime}, 도구 {tools}개, {bytes} 바이트, sha256 {sha256}',
+  'specialist.pluginSourceRefused': '거부됨: {reason}, {detail}',
+  'settings.zipLimits': '제한: 압축 50 MB, 해제 200 MB, 2,000개 파일, 파일당 25 MB',
   'specialist.editorDescription': '설명',
   'specialist.editorInstructions': '지침',
   'specialist.builtin': '내장',
@@ -381,14 +381,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'storage.changeDataLocationDesc':
     'PureScience 데이터를 이 기기의 다른 폴더로 이동할 수 있습니다.',
   'storage.useThisFolderQuestion': '이 폴더를 사용할까요?',
-  'storage.restartAsIsStart': 'PureScience가 다시 시작되며 이 폴더를 있는 그대로 사용합니다 —',
+  'storage.restartAsIsStart': 'PureScience가 다시 시작되며 이 폴더를 있는 그대로 사용합니다:',
   'storage.missingShownUnavailable': ', 누락된 항목은 사용할 수 없음으로 표시됩니다.',
   'reviewer.logTitle': '검토 로그',
   'reviewer.logExpand': '검토 로그 펼치기',
   'reviewer.logCollapse': '검토 로그 접기',
   'writeAudit.title': '쓰기 감사',
-  'writeAudit.summary': '파일 {n}개 변경 — 생성 {created} · 수정 {modified} · 삭제 {removed}',
-  'modelPicker.noModelAria': '사용 가능한 모델 없음 — 설정 열기',
+  'writeAudit.summary': '파일 {n}개 변경, 생성 {created}, 수정 {modified}, 삭제 {removed}',
+  'modelPicker.noModelAria': '사용 가능한 모델 없음, 설정 열기',
   'modelPicker.openSettings': '설정 열기',
   'reviewer.viewsTablist': '검토 보기',
   'reviewer.noReviewsYet':
@@ -412,7 +412,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'checklist.openOfClaims': '전체 {total}건 중 {open}건 미처리',
   'foldTimeline.title': '접힌 컨텍스트',
   'foldTimeline.previewSummary': '접힌 대화 기록 미리보기',
-  'foldTimeline.foldCount': '{n}개 접힘 — 원문은 {tool}을(를) 위해 유지됨',
+  'foldTimeline.foldCount': '{n}개 접힘, 원문은 {tool}을(를) 위해 유지됨',
   'ws.continueTurn': '이 턴 계속',
   'ws.continuing': '계속하는 중…',
   'ws.continueTurnHint':
@@ -461,10 +461,10 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.grade.comparison.directory': '재실행 출력 폴더 선택…',
   'ws.grade.comparison.directoryPicked': '재실행 대신 {name} 안의 파일과 비교합니다.',
   'ws.grade.comparison.directoryFailed': '그 폴더를 열 수 없습니다',
-  'ws.grade.level.R0': 'R0 — 기록을 읽을 수 있음',
-  'ws.grade.level.R1': 'R1 — 환경을 재구성할 수 있음',
-  'ws.grade.level.R2': 'R2 — 이 기기에서 다시 실행해 출력 일치',
-  'ws.grade.level.R3': 'R3 — 다른 기기에서 다시 실행해 출력 일치',
+  'ws.grade.level.R0': 'R0, 기록을 읽을 수 있음',
+  'ws.grade.level.R1': 'R1, 환경을 재구성할 수 있음',
+  'ws.grade.level.R2': 'R2, 이 기기에서 다시 실행해 출력 일치',
+  'ws.grade.level.R3': 'R3, 다른 기기에서 다시 실행해 출력 일치',
   'ws.grade.gap.record-not-readable': '이 버전의 기록을 읽을 수 없습니다',
   'ws.grade.gap.recipe-not-sealed': '레시피가 일부 빠져 봉인된 사본이 없습니다',
   'ws.grade.gap.environment-capture-incomplete': '환경 목록이 불완전합니다',
@@ -491,7 +491,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '재실행이 환경 다이제스트를 보고하지 않아 환경을 대조할 수 없습니다.',
   'ws.replay.manifestChecksum': '매니페스트 {checksum}',
   'ws.replay.execution.skipped': '실행하지 않음: 레시피를 재구성했습니다.',
-  'ws.replay.execution.summary': '{via} 경유 · 종료 {exitCode} · {durationMs} ms',
+  'ws.replay.execution.summary': '{via} 경유, 종료 {exitCode}, {durationMs} ms',
   'ws.replay.execution.timedOut': '시간 초과',
   'ws.replay.reasons': '그렇게 판단한 근거',
   'ws.replay.files': '비교한 파일',
@@ -542,7 +542,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'runtimes.lockRefused': '이 lock을 읽을 수 없습니다: {detail}',
   'runtimes.importLockBusy': '가져오는 중…',
   'runtimes.importLockImported':
-    '“{name}”을(를) 가져왔습니다 — 패키지 {total}개(캐시 {fromCache}개, 내려받기 {downloaded}개).',
+    '“{name}”을(를) 가져왔습니다, 패키지 {total}개(캐시 {fromCache}개, 내려받기 {downloaded}개).',
   'runtimes.importLockIncomplete':
     '아무것도 생성되지 않았습니다: 잠금 항목 {total}개 중 {missing}개를 검증하지 못했습니다.',
   'runtimes.importLockEmpty': '먼저 잠금 파일 내용을 붙여넣으세요.',
@@ -583,7 +583,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skillAvailabilityGloballyOff': '전체 끔',
   'settings.skillAvailabilityUnavailable': '이 창에서는 스킬 가용성을 사용할 수 없습니다.',
 
-  'settings.skillTriggerQualityScore': '{score} / 10 —— {total}개 검사 중 {passed}개 통과',
+  'settings.skillTriggerQualityScore': '{score} / 10: {total}개 검사 중 {passed}개 통과',
   'settings.skillTriggerQualityHint':
     '이 페이지를 열 때 로컬 고정 규칙으로 채점하므로 오프라인에서 다시 계산할 수 있습니다. 발행자의 자체 평가가 아닙니다.',
   'settings.skillTriggerCheckPassed': '통과',
@@ -593,7 +593,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skillTriggerCheckNameSelfContained': '첫 문장의 독립성',
   'settings.skillTriggerCheckMissingSelfContained':
     '첫 문장이 스스로 트리거가 되지 못합니다. 너무 짧거나 모호하거나, 스킬 이름에 기대는 표현으로 시작합니다.',
-  'settings.skillTriggerCheckNameActionVocabulary': '동작·상황 어휘',
+  'settings.skillTriggerCheckNameActionVocabulary': '동작, 상황 어휘',
   'settings.skillTriggerCheckMissingActionVocabulary':
     '동작이나 상황을 나타내는 표현이 없습니다. 이 스킬이 무엇을 하고 언제 쓰는지 드러나지 않습니다.',
   'settings.skillTriggerCheckNameConcreteSubject': '구체적 대상',
@@ -714,7 +714,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'gs.scopeCoverage': '{considered}개 확인, {contentRead}개 본문 읽음',
   'gs.scopeCoverageNameOnly': '이름과 경로만',
   'gs.scopeCoverageBounded': '상한 도달 - 이 범위를 모두 확인하지 않았습니다',
-  'gs.indexSummary': '색인됨 {indexed} · 대기 {pending}',
+  'gs.indexSummary': '색인됨 {indexed}, 대기 {pending}',
   'gs.indexUpdatedAt': '색인이 {minutes}분 전에 갱신됨',
   'gs.indexNow': '지금 색인',
   'gs.indexing': '색인 중…',
@@ -772,7 +772,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.search': '검색',
   'settings.knowledge.query': '검색어',
   'settings.knowledge.searchAction': '검색',
-  'settings.knowledge.status': '상태 {status} · 색인 {indexed} · 대기 {pending}',
+  'settings.knowledge.status': '상태 {status}, 색인 {indexed}, 대기 {pending}',
   'settings.knowledge.noResults': '등록된 출처에서 일치가 없습니다.',
   'settings.knowledge.stale': '바이트 변경',
   'settings.knowledge.unreadableRow': '다시 읽을 수 없음',
@@ -782,7 +782,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.removed': '출처를 제거했습니다. 저장된 사본 {count}개를 정리했습니다.',
   'settings.knowledge.removeFailed': '이 출처를 제거하지 못했습니다.',
   'settings.knowledge.lastSweep':
-    '마지막 정리: {at} · 검사 {scanned} · 유지 {kept} · 삭제 {removed} · 실패 {failed}',
+    '마지막 정리: {at}, 검사 {scanned}, 유지 {kept}, 삭제 {removed}, 실패 {failed}',
   'settings.knowledge.page': '페이지 {page} / {pages}',
   'settings.knowledge.previous': '이전',
   'settings.knowledge.next': '다음 페이지',
@@ -853,7 +853,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'artifact.noDependencyChanges': '추가 패키지 버전 변경 없음',
   'artifact.noProducerExecution': '이 버전의 프로듀서 실행을 확인할 수 없습니다.',
   'artifact.noProducerExecutionHint':
-    '노트북이나 에이전트에서 이 버전을 만든 셀을 실행하면 실행·입력·출력이 이 버전에 기록됩니다.',
+    '노트북이나 에이전트에서 이 버전을 만든 셀을 실행하면 실행, 입력, 출력이 이 버전에 기록됩니다.',
   'artifact.partialCaptureDetails': '부분 캡처 세부 정보',
   'closeConfirm.minimizeToTray': '트레이로 최소화',
   'closeConfirm.quitTitle': 'PureScience를 종료할까요?',
@@ -947,7 +947,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdf.table.menu': '표 후보(원문과 대조 필요)',
   'pdf.table.title': '표 후보 추출',
   'pdf.table.exportHint':
-    '내보내기에는 페이지, 방법, 행·열 수와 확인이 필요한 이유가 항상 포함됩니다.',
+    '내보내기에는 페이지, 방법, 행, 열 수와 확인이 필요한 이유가 항상 포함됩니다.',
   'pdf.table.scanning': 'PDF 자체의 레이아웃에서 표를 읽는 중…',
   'pdf.table.noneFound': '스캔한 {n}페이지에서 표 후보를 찾지 못했습니다.',
   'pdf.emptyPages':
@@ -955,7 +955,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdf.table.capped': '리더가 반환하는 상위 {n}개 후보에서 멈췄습니다.',
   'pdf.table.rejectedTitle': '표로 보고되지 않은 이유:',
   'pdf.table.rejectedLine':
-    '{page}페이지: {reason} — 행 {rows}, 열 {columns}, 열을 채우는 행 {spanning}; ' +
+    '{page}페이지: {reason}, 행 {rows}, 열 {columns}, 열을 채우는 행 {spanning}; ' +
     '판정 기준은 {minRows}행 이상, {minColumns}열 이상입니다.',
   'pdf.table.rotatedLine':
     '{page}페이지: 콘텐츠 스트림이 {rotation}° 회전되어 있어 아래 좌표를 정립으로 정규화했습니다(화면에 표시된 페이지와 위치가 일치하지 않습니다).',
@@ -968,7 +968,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdf.table.copied': '복사했습니다',
   'pdf.table.unavailable': '이 화면에서는 PDF 리더를 사용할 수 없습니다.',
   'pdf.explore.readingHeading': '읽기 순서',
-  'pdf.explore.readingSummary': '정독 {read} · 훑어보기 {skim} · 건너뛰기 {skip}',
+  'pdf.explore.readingSummary': '정독 {read}, 훑어보기 {skim}, 건너뛰기 {skip}',
   'pdf.explore.readingEmpty': '이 문서는 책갈피가 없어 재배열할 구조가 없습니다.',
   'pdf.explore.readingHint':
     '책갈피만으로 재배열했습니다. 참고문헌과 감사의 글은 표시일 뿐 삭제가 아닙니다.',
@@ -987,7 +987,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'figureReview.fontPt': '최소 글꼴(pt)',
   'figureReview.logAxis': '로그 축',
   'figureReview.logTicks': '로그 축 눈금 레이블',
-  'figureReview.logTicksPlaceholder': '0.01 · 0.1 · 1 · 10',
+  'figureReview.logTicksPlaceholder': '0.01, 0.1, 1, 10',
   'figureReview.shape': '데이터 형태',
   'figureReview.shapeTimeSeries': '시계열',
   'figureReview.shapeCategorical': '범주 비교',
@@ -1014,7 +1014,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdf.explore.figureCaptionNone': '문서에 캡션이 없습니다.',
   'pdf.explore.warningsHeading': '먼저 확인',
   'streamdown.loadRemoteImage': '원격 이미지 불러오기',
-  'streamdown.remoteImageHeld': '{host}의 원격 이미지 — 클릭하기 전에는 불러오지 않습니다.',
+  'streamdown.remoteImageHeld': '{host}의 원격 이미지, 클릭하기 전에는 불러오지 않습니다.',
   'home.modelSettings': '모델 설정',
   'home.newProject': '새 프로젝트',
   'home.newSession': '새 세션',
@@ -1164,7 +1164,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.panel.close': '주석 패널 닫기',
   'pdfAnnotation.panel.empty': '이 파일에는 아직 주석이 없습니다',
   'pdfAnnotation.panel.counts':
-    '현재 버전 {current}개 · 다른 버전 {versionChanged}개 · 바이트 변경 {checksumMismatch}개',
+    '현재 버전 {current}개, 다른 버전 {versionChanged}개, 바이트 변경 {checksumMismatch}개',
   'pdfAnnotation.item.page': '{page}쪽',
   'pdfAnnotation.kind.highlight': '강조',
   'pdfAnnotation.kind.underline': '밑줄',
@@ -1183,7 +1183,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.anchor.checksumMismatchDetail':
     '버전 {versionId}에 그릴 당시의 바이트가 더 이상 없습니다.',
   'pdfAnnotation.anchor.keepHint':
-    '주석은 직접 다시 고정하기 전까지 그려진 버전에 그대로 남습니다——자동으로 옮겨지지 않습니다.',
+    '주석은 직접 다시 고정하기 전까지 그려진 버전에 그대로 남습니다: 자동으로 옮겨지지 않습니다.',
   'pdfAnnotation.citation.header': '인용',
   'pdfAnnotation.citation.file': '파일',
   'pdfAnnotation.citation.version': '버전',
@@ -1207,7 +1207,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.status.loadFailed': '주석을 읽지 못했습니다: {message}',
   'pdfAnnotation.status.outsidePage': '그 지점은 페이지 위가 아니어서 아무것도 시작되지 않았습니다',
   'pdfAnnotation.status.nothingDrawn': '끌어낸 영역이 없어 아무것도 그려지지 않았습니다',
-  'pdfAnnotation.status.interrupted': '동작이 중단되어 저장되지 않았습니다 — 다시 그려 주세요',
+  'pdfAnnotation.status.interrupted': '동작이 중단되어 저장되지 않았습니다, 다시 그려 주세요',
   'pdfAnnotation.import.action': '이 PDF에서 주석 가져오기',
   'pdfAnnotation.import.idleHint':
     'PDF 자체에 주석이 있을 수 있습니다. 가져오기는 자리를 잡을 수 있는 것만 남기고 건너뛴 것을 밝힙니다.',
@@ -1218,9 +1218,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.import.noSupported':
     '이 PDF에 주석이 있지만 이 빌드가 가져올 수 있는 종류가 없습니다',
   'pdfAnnotation.import.skippedTotal': '{count}개 건너뜀',
-  'pdfAnnotation.import.skippedLine': '{reason} · {subtype} ×{count}',
+  'pdfAnnotation.import.skippedLine': '{reason}, {subtype} ×{count}',
   'pdfAnnotation.import.failed': '가져오기를 실행하지 못했습니다: {message}',
-  'pdfAnnotation.import.failure': '아무것도 가져오지 않았습니다 — {reason}',
+  'pdfAnnotation.import.failure': '아무것도 가져오지 않았습니다, {reason}',
   'pdfAnnotation.import.failureReason.missing-anchor': '파일 버전이 지정되지 않았습니다',
   'pdfAnnotation.import.failureReason.checksum-mismatch': '이 바이트는 그 버전이 아닙니다',
   'pdfAnnotation.import.failureReason.unreadable-pdf': 'PDF를 읽을 수 없습니다',
@@ -1240,7 +1240,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.notesHint':
     '주석을 일반 텍스트 목록으로 기록합니다. 이 경로는 PDF를 만들지 않습니다.',
   'pdfAnnotation.export.running': '내보내는 중…',
-  'pdfAnnotation.export.cancelled': '내보내기를 취소했습니다 — 아무 파일도 쓰지 않았습니다',
+  'pdfAnnotation.export.cancelled': '내보내기를 취소했습니다, 아무 파일도 쓰지 않았습니다',
   'pdfAnnotation.export.exported':
     '{inStore}개 주석 중 {exported}개를 내보냈습니다 (버전 {versionId})',
   'pdfAnnotation.export.copyLine': '주석이 있는 사본: {path}',
@@ -1248,11 +1248,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.noPdf': '이 경로는 PDF를 만들지 않습니다',
   'pdfAnnotation.export.sourceUnchanged':
     '원본 버전은 변경되지 않았습니다: 사본 기록 전 sha256 {checksumBefore}, 기록 후 {checksumAfter}.',
-  'pdfAnnotation.export.versionLine': '버전 {versionId} · sha256 {checksum}',
+  'pdfAnnotation.export.versionLine': '버전 {versionId}, sha256 {checksum}',
   'pdfAnnotation.export.skippedTotal': '사본에 담지 못한 항목: {count}',
   'pdfAnnotation.export.skippedLine': '{reason}: {count}개',
   'pdfAnnotation.export.failed': '내보내기를 실행할 수 없습니다: {message}',
-  'pdfAnnotation.export.failure': '아무것도 쓰지 않았습니다 — {reason}',
+  'pdfAnnotation.export.failure': '아무것도 쓰지 않았습니다, {reason}',
   'pdfAnnotation.export.failureReason.missing-anchor': '내보내기가 파일 버전을 지정하지 않았습니다',
   'pdfAnnotation.export.failureReason.checksum-mismatch': '이 파일은 더 이상 그 버전이 아닙니다',
   'pdfAnnotation.export.failureReason.unreadable-source': '해당 버전의 파일을 읽을 수 없습니다',
@@ -1382,7 +1382,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '{file}: 지원되지 않는 파일입니다. .md 파일 또는 .zip / .skill 번들을 업로드하세요.',
   'skillUpload.selectionTooLarge':
     '선택 항목이 너무 큽니다({size}). 한 번에 최대 {limit}까지 업로드하세요.',
-  'skillUpload.summary': '가져옴 {imported} · 건너뜀 {skipped} · 실패 {failed}',
+  'skillUpload.summary': '가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed}',
   'fileBrowser.savedToDownloads': '다운로드 폴더에 저장됨: {name}',
   'agentHome.importedSummary': '스킬 {n}개를 가져왔습니다.',
   'agentHome.importedWithFailures': '{n}개 가져옴, {failed}개 실패.',
@@ -1483,9 +1483,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'update.applyNote':
     'PureScience가 백그라운드 작업을 중지하고 설치를 마치기 위해 종료됩니다. 잠시 걸릴 수 있습니다. 이 단계에서 앱을 다시 열지 마세요. 완료되면 자동으로 다시 시작됩니다.',
   'update.readyRestartHint':
-    '다운로드 완료 — “업데이트하려면 다시 시작”을 누르면 PureScience가 종료되고 설치가 완료됩니다.',
+    '다운로드 완료, “업데이트하려면 다시 시작”을 누르면 PureScience가 종료되고 설치가 완료됩니다.',
   'update.readyInstallerHint':
-    '다운로드 완료 — “설치 프로그램 열기”를 누르면 업데이트가 완료됩니다.',
+    '다운로드 완료, “설치 프로그램 열기”를 누르면 업데이트가 완료됩니다.',
   'update.macManualInstallNote':
     'macOS 판은 현재 ad-hoc 서명이라 실행 중인 앱을 제자리에서 교체할 수 없습니다. 설치 파일을 내려받아 직접 교체해 주세요.',
   'update.quitBeforeInstall':
@@ -1583,14 +1583,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentHomeCopyHint':
     '이 컴퓨터에 있습니다. PureScience로 복사할 스킬을 선택하세요. 원본은 제자리에 그대로 유지됩니다.',
   'settings.agentInstallationBlockers': '에이전트 설치 차단 항목',
-  'settings.agentFrameworksInstalled': '설치됨 · {n}',
-  'settings.agentFrameworksAvailable': '설치 가능 · {n}',
+  'settings.agentFrameworksInstalled': '설치됨, {n}',
+  'settings.agentFrameworksAvailable': '설치 가능, {n}',
   'settings.agentFrameworksNoneInstalled': '아직 사용할 수 있는 프레임워크가 없습니다',
   'settings.agentFrameworksNoneInstalledHint':
     '아래 목록에서 하나를 설치하면 대화를 시작할 수 있습니다.',
   'settings.agentFrameworksNoneAvailable': '이 빌드의 프레임워크가 모두 준비되었습니다',
   'settings.agentFrameworksNoneAvailableHint':
-    '더 설치할 것이 없습니다 — 위의 것들을 바로 쓸 수 있습니다.',
+    '더 설치할 것이 없습니다, 위의 것들을 바로 쓸 수 있습니다.',
   'settings.agentNoNativeAutoMode':
     '이 에이전트에는 기본 자동 모드가 없습니다. PureScience는 작업 영역 내 파일 편집만 자동 승인합니다.',
   'settings.agentOpencodeNotReady':
@@ -1611,7 +1611,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.alsoOwnedByAnotherSpecialist': '다른 전문가도 소유하고 있으므로 유지됩니다.',
   'settings.alwaysAllow': '항상 허용',
   'settings.andRedetect': ')한 다음 다시 감지하세요.',
-  'settings.anyFileType': '모든 파일 형식 · 파일당 {size}.',
+  'settings.anyFileType': '모든 파일 형식, 파일당 {size}.',
   'settings.anythingToKnow': 'PureScience가 알아두면 좋을 정보가 있나요?(선택 사항)',
   'settings.apiFormat': 'API 형식',
   'settings.apiFormatHint': '이 게이트웨이가 사용하는 채팅 API입니다. Claude Code는 ',
@@ -1715,26 +1715,26 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.integrityChanged':
     '패키지가 내보내기 기록과 일치하지 않습니다: {reasons}',
   'sessions.packageImport.integrityUnchecked': '이 패키지의 일부는 확인할 수 없습니다: {reasons}',
-  'sessions.packageImport.signatureValid': '{signer} 서명 · {signedAt}',
+  'sessions.packageImport.signatureValid': '{signer} 서명, {signedAt}',
   'sessions.packageImport.signatureUnsigned':
-    '서명 없음 — 작성자는 확인되지 않았으며, 서명이 틀렸다는 뜻은 아닙니다',
+    '서명 없음, 작성자는 확인되지 않았으며, 서명이 틀렸다는 뜻은 아닙니다',
   'sessions.packageImport.signatureInvalid':
     '서명이 성립하지 않습니다({reason}): 서명된 후 이 기록이 변경되었습니다',
   'sessions.packageImport.contains':
-    '메시지 {messages}개 · 인용 {citations} · 검토 지적 {findings} · 검증 기록 {verifications} · 파일 {files}',
+    '메시지 {messages}개, 인용 {citations}, 검토 지적 {findings}, 검증 기록 {verifications}, 파일 {files}',
   'sessions.packageImport.sourceParty':
     '패키지 안의 결론은 모두 보낸 쪽의 주장이며, 이 기기에서는 검증하지 않았습니다.',
   'sessions.packageImport.readOnly':
     '가져온 세션은 읽기 전용입니다. 열람과 인용은 되지만 실행이나 이어가기는 안 됩니다.',
-  'sessions.importPosture.title': '가져온 세션 — 읽기 전용',
+  'sessions.importPosture.title': '가져온 세션, 읽기 전용',
   'sessions.importPosture.importedFrom': '{project} / {session}에서 가져옴 (앱 {appVersion})',
   'sessions.importPosture.exportedAt': '내보낸 시각 {when}',
   'sessions.importPosture.notVerified':
-    '이 컴퓨터에서 검증되지 않음 — 모든 결론은 보낸 사람의 주장입니다.',
+    '이 컴퓨터에서 검증되지 않음, 모든 결론은 보낸 사람의 주장입니다.',
   'sessions.importPosture.usageVerified':
-    '이 패키지의 바이트에서 다시 계산한 측정값: {turns}턴 · 입력 {input} / 출력 {output} 토큰 · 비용 기록이 없는 턴 {unrecorded}',
+    '이 패키지의 바이트에서 다시 계산한 측정값: {turns}턴, 입력 {input} / 출력 {output} 토큰, 비용 기록이 없는 턴 {unrecorded}',
   'sessions.importPosture.toolCallsVerified':
-    '도구 호출 측정값을 패키지 바이트와 대조함: {rows}행 · 이름 없는 활동 {unnamed}',
+    '도구 호출 측정값을 패키지 바이트와 대조함: {rows}행, 이름 없는 활동 {unnamed}',
   'sessions.importPosture.readingsNotRecorded':
     '이 패키지에는 측정값이 없어 다시 계산하지 않았습니다.',
   'sessions.packageImport.confirm': '가져오기',
@@ -1763,7 +1763,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.refusal.evidence-unreadable':
     '이 패키지의 증거를 읽을 수 없어 가져올 수 없습니다.',
   'sessions.packageImport.landed':
-    '이 컴퓨터에 반영했습니다: 인용 {citations}건 · 검토 {reviews}건 · 지적 {findings}건 · 검증 {verifications}건',
+    '이 컴퓨터에 반영했습니다: 인용 {citations}건, 검토 {reviews}건, 지적 {findings}건, 검증 {verifications}건',
   'sessions.packageImport.landedSkipped': '증거 {count}건은 반영되지 않았습니다:',
   'settings.appearanceDesc':
     '앱의 모양을 선택합니다. 시스템은 기기 설정을 따르고, 라이트/다크는 고정됩니다. 선택한 값은 이 기기에 저장됩니다.',
@@ -1783,7 +1783,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.askEveryTime': '매번 묻기',
   'settings.askForApproval': '승인 요청',
   'settings.askForApprovalHint': '파일 편집, 명령, 네트워크 및 MCP 도구 사용 전에 묻습니다.',
-  'settings.askWhenNoPermission': '적용되는 세션·프로젝트·글로벌 권한이 없을 때 묻습니다.',
+  'settings.askWhenNoPermission': '적용되는 세션, 프로젝트, 글로벌 권한이 없을 때 묻습니다.',
   'settings.authImportedIntoApp': '인증 정보를 PureScience로 가져왔습니다',
   'settings.authentication': '인증',
   'settings.authorizationServerUrl': '인증 서버 URL',
@@ -1850,8 +1850,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '를 실행한 뒤 아래에 토큰을 붙여넣으세요. 토큰은 앱이 소유한 Claude 구성 디렉터리에 암호화된 상태로 저장되며, ',
   'settings.claudeIsolatedSuffix': '에서 아무것도 읽거나 쓰지 않습니다.',
   'settings.claudeSetupToken': 'Claude 설정 토큰',
-  'settings.step1Run': '1단계 · 실행',
-  'settings.step2Paste': '2단계 · setup-token이 출력한 토큰을 붙여넣기',
+  'settings.step1Run': '1단계, 실행',
+  'settings.step2Paste': '2단계, setup-token이 출력한 토큰을 붙여넣기',
   'settings.hostNameExample': '예: biowulf, lab-gpu, coder.myworkspace',
   'settings.claudeSharedHint':
     '브라우저 OAuth로 로그인합니다. 설정 카드에서 브라우저를 열어 Claude 계정으로 로그인하게 됩니다. 자격 증명은 ',
@@ -1864,8 +1864,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.clearSkillMetadata': '스킬 메타데이터 지우기',
   'settings.cliAlsoAvailable': ' 도 사용할 수 있습니다.',
   'settings.cliInstallHint':
-    '<code>purescience</code> 명령을 설치하면 터미널에서 백엔드를 시작·중지·확인할 수 있고, 이후에는 전적으로 브라우저에서 사용할 수 있습니다.',
-  'settings.cliOpenUrlHint': ' — 백엔드를 시작하고 인증된 URL을 연 다음, ',
+    '<code>purescience</code> 명령을 설치하면 터미널에서 백엔드를 시작, 중지, 확인할 수 있고, 이후에는 전적으로 브라우저에서 사용할 수 있습니다.',
+  'settings.cliOpenUrlHint': '백엔드를 시작하고 인증된 URL을 연 다음, ',
   'settings.cliRunHint': '설치 후 다음 명령을 실행하세요: ',
   'settings.cliShutDownHint': ' 명령으로 종료할 수 있습니다.',
   'settings.clientMetadataUrl': '클라이언트 메타데이터 URL',
@@ -1887,20 +1887,20 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.colorSlate': '슬레이트',
   'settings.colorTeal': '틸',
   'settings.comingSoonArtifactImport':
-    '곧 제공 — 프로젝트 산출물로의 원격 가져오기는 아직 지원되지 않습니다',
+    '곧 제공, 프로젝트 산출물로의 원격 가져오기는 아직 지원되지 않습니다',
   'settings.command': '명령',
-  'settings.commandDocker': 'docker — 컨테이너',
+  'settings.commandDocker': 'docker, 컨테이너',
   'settings.commandLineTool': '명령줄 도구',
   'settings.commandLineToolPath': '명령줄 도구 경로',
-  'settings.commandNode': 'node — 스크립트 파일',
-  'settings.commandNpx': 'npx — Node 패키지',
+  'settings.commandNode': 'node, 스크립트 파일',
+  'settings.commandNpx': 'npx, Node 패키지',
   'settings.commandOther': '기타…',
-  'settings.commandPython3': 'python3 — 스크립트 파일',
-  'settings.commandUvx': 'uvx — Python(uv)',
+  'settings.commandPython3': 'python3, 스크립트 파일',
+  'settings.commandUvx': 'uvx, Python(uv)',
   'settings.community': '커뮤니티',
   'settings.compactingConversation': '컨텍스트 한도에 맞게 대화를 압축하는 중…',
   'settings.computeConnectHint':
-    '대규모 계산이 실행되는 곳에 연결하세요 — SSH로 자체 서버에 연결합니다.',
+    '대규모 계산이 실행되는 곳에 연결하세요, SSH로 자체 서버에 연결합니다.',
   'settings.concurrencyMustBeInteger': '1~500 사이의 정수여야 합니다.',
   'settings.concurrentJobLimit': '동시 작업 수 제한',
   'settings.concurrentJobLimitHint':
@@ -1909,7 +1909,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.executionModeHint':
     '이 호스트에서 작업이 실행되는 방식입니다. 스케줄러가 감지된 후에만 Slurm 디스패치를 사용할 수 있습니다.',
   'settings.executionModeSchedulerDetected':
-    'Slurm 스케줄러가 감지되었습니다 — 디스패치를 사용할 수 있습니다.',
+    'Slurm 스케줄러가 감지되었습니다, 디스패치를 사용할 수 있습니다.',
   'settings.conda': 'Conda',
   'settings.condaChannelMirror': 'Conda 채널 미러',
   'settings.configure': '구성',
@@ -2012,13 +2012,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.credentialsEmpty': '이 서비스에 대해 저장된 자격 증명이 아직 없습니다.',
   'settings.credentialsNotConfigured': '구성되지 않음',
   'settings.credentialsRecoveryAuth':
-    '비밀 키가 잘못되었거나 만료되었습니다 — 올바른 API 키를 다시 입력하세요.',
+    '비밀 키가 잘못되었거나 만료되었습니다, 올바른 API 키를 다시 입력하세요.',
   'settings.credentialsRecoveryFormat':
-    '비밀 키 형식이 올바르지 않은 것 같습니다 — 공백 없이 전체 키를 붙여넣으세요.',
+    '비밀 키 형식이 올바르지 않은 것 같습니다, 공백 없이 전체 키를 붙여넣으세요.',
   'settings.credentialsRecoveryNetwork':
-    '이 서비스에 연결할 수 없습니다 — 네트워크 연결을 확인하거나 나중에 다시 시도하세요.',
+    '이 서비스에 연결할 수 없습니다, 네트워크 연결을 확인하거나 나중에 다시 시도하세요.',
   'settings.credentialsRecoveryUnknown':
-    '검증에 실패했습니다 — 비밀 키를 확인하거나 나중에 다시 시도하세요.',
+    '검증에 실패했습니다, 비밀 키를 확인하거나 나중에 다시 시도하세요.',
   'settings.credentialsSave': '저장',
   'settings.credentialsSaved': '저장됨',
   'settings.credentialsSecretLabel': 'API 키 / 토큰',
@@ -2057,7 +2057,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '최근 30일의 각 날짜를 비교합니다. 셀 색이 진할수록 사용량이 많음을 나타냅니다.',
   'settings.dailyActivityMetric': '일별 활동 지표',
   'settings.dailyTokenUsage': '일별 토큰 사용량',
-  'settings.dailyTokenUsageDesc': '최근 30일간의 일별 입력·캐시·출력 토큰입니다.',
+  'settings.dailyTokenUsageDesc': '최근 30일간의 일별 입력, 캐시, 출력 토큰입니다.',
   'settings.dataFolderUntouched':
     '현재 데이터 폴더는 그대로 유지되므로 언제든 다시 전환할 수 있습니다.',
   'settings.dataLocation': '데이터 위치',
@@ -2105,11 +2105,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.egressCustomDomains': '사용자 지정 도메인',
   'settings.egressCustomPlaceholder': 'example.com',
   'settings.egressDescription':
-    'Notebook의 Python·R·REPL·Bash 프로세스가 접근할 수 있는 인터넷 도메인을 제어합니다. 그 외 대상은 로컬 필터링 프록시로 차단됩니다.',
+    'Notebook의 Python, R, REPL, Bash 프로세스가 접근할 수 있는 인터넷 도메인을 제어합니다. 그 외 대상은 로컬 필터링 프록시로 차단됩니다.',
   'settings.egressEnabled': '프로세스 네트워크 액세스 제한',
   'settings.egressStatusActive': '노트북 네트워크 보호가 켜져 있습니다',
   'settings.egressStatusOff':
-    '네트워크 보호가 꺼져 있습니다 — 노트북 프로세스는 모든 웹사이트에 접근할 수 있습니다',
+    '네트워크 보호가 꺼져 있습니다, 노트북 프로세스는 모든 웹사이트에 접근할 수 있습니다',
   'settings.egressStatusOpen': '네트워크 설정 열기',
   'settings.egressEnabledHint':
     '켬 = 자식 프로세스가 로컬 프록시를 거치며, 활성화된 도메인 그룹과 사용자 지정 도메인만 허용됩니다.',
@@ -2128,7 +2128,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.egressCustomCount': '사용자 지정 도메인 {n}개 허용됨',
   'settings.scenarioModels': '시나리오 모델',
   'settings.scenarioModelsHint':
-    '대화 상세·서브에이전트·리뷰에 사용하는 기본 모델입니다. 여기서 지정하지 않으면 각 시나리오는 활성 모델을 따릅니다.',
+    '대화 상세, 서브에이전트, 리뷰에 사용하는 기본 모델입니다. 여기서 지정하지 않으면 각 시나리오는 활성 모델을 따릅니다.',
   'settings.functionModels': '기능 모델',
   'settings.functionModelsHint':
     '앱이 스스로 수행하는 좁은 용도의 호출입니다(대화 모델은 사용하지 않음).',
@@ -2150,7 +2150,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.functionModelProbeNote': '턴과 같은 좁은 호출을 실행합니다.',
   'settings.functionModelProbeUsedModel':
     '{model}이(가) {ms}ms에 응답해 스킬 {n}개를 선택했습니다.',
-  'settings.functionModelProbeBuiltIn': '내장 경로를 실행했습니다({ms}ms) —',
+  'settings.functionModelProbeBuiltIn': '내장 경로를 실행했습니다({ms}ms):',
   'settings.functionModelDetectNote':
     '검사는 실제로 요청을 한 번 보내므로 소량의 할당량을 사용할 수 있습니다.',
   'settings.functionModelDetectNeedsModel': '먼저 모델을 선택하세요.',
@@ -2215,7 +2215,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '참고: 에이전트 프레임워크가 ACP를 통해 실행될 때 서브에이전트와 리뷰의 모델 지정은 프레임워크에 따라 적용되지 않을 수 있으며, 그 경우 활성 모델로 대체됩니다.',
   'settings.proxyTitle': '프록시',
   'settings.proxyDescription':
-    'Notebook·REPL·Shell 프로세스가 인터넷에 연결하는 방식을 제어합니다. 기본적으로 시스템을 따르며, VPN이나 회사 게이트웨이 뒤에서는 수동 프록시를 설정할 수 있습니다.',
+    'Notebook, REPL, Shell 프로세스가 인터넷에 연결하는 방식을 제어합니다. 기본적으로 시스템을 따르며, VPN이나 회사 게이트웨이 뒤에서는 수동 프록시를 설정할 수 있습니다.',
   'settings.proxyModeSystem': '시스템 따르기',
   'settings.proxyModeSystemHint': '자식 프로세스가 운영체제의 현재 프록시 설정을 사용합니다(권장).',
   'settings.proxyModeManual': '수동 구성',
@@ -2229,7 +2229,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.proxyPortLabel': '포트',
   'settings.proxyNoProxyLabel': '바이패스 목록',
   'settings.proxyNoProxyHint':
-    '직접 연결할 호스트·IP를 쉼표로 구분해 입력하세요. localhost와 127.0.0.1은 항상 프록시를 우회합니다.',
+    '직접 연결할 호스트, IP를 쉼표로 구분해 입력하세요. localhost와 127.0.0.1은 항상 프록시를 우회합니다.',
   'settings.proxyStatusSystem': '시스템 따름: 자식 프로세스가 OS 네트워크 설정을 사용합니다.',
   'settings.proxyStatusManual': '수동 프록시: {url}',
   'settings.egressTitle': '노트북 네트워크 액세스',
@@ -2261,7 +2261,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStart': '서비스 시작',
   'settings.endpointsStartScript': '시작 스크립트',
   'settings.endpointsStartScriptPlaceholder':
-    '멱등성 bash — HOST_PORT, SERVICE_DIR 및 자격 증명 값을 환경 변수로 받습니다. 예: docker inspect … && docker start … || docker run -d …',
+    '멱등성 bash, HOST_PORT, SERVICE_DIR 및 자격 증명 값을 환경 변수로 받습니다. 예: docker inspect … && docker start … || docker run -d …',
   'settings.endpointsStarting': '시작 중',
   'settings.endpointsStop': '중지',
   'settings.endpointsStopScript': '중지 스크립트',
@@ -2269,7 +2269,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '완전히 중지된 경우에만 0으로 종료하는 bash, 예: docker stop <이름>',
   'settings.endpointsStopped': '중지됨',
   'settings.endpointsUrl': '루프백 URL',
-  'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — 리터럴 IPv4 루프백이어야 합니다.',
+  'settings.endpointsUrlHint': 'http://127.0.0.1:<port>, 리터럴 IPv4 루프백이어야 합니다.',
   'settings.environmentVariables': '환경 변수',
   'settings.ethernet': '이더넷',
   'settings.exportComplete': '내보내기 완료',
@@ -2305,7 +2305,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     'NIM은 OpenAI 호환 모델 엔드포인트를 제공합니다. NVIDIA API 키가 저장된 자격 증명을 선택하세요.',
   'settings.externalComputeAddRay': 'Ray 클러스터 추가',
   'settings.externalComputeRayHint':
-    'Ray 클러스터는 작업 제출 서버에서 `ray job submit`으로 작업을 실행합니다. 여기에는 자격 증명이 필요하지 않습니다 — ray CLI가 자체 토큰 파일로 인증합니다.',
+    'Ray 클러스터는 작업 제출 서버에서 `ray job submit`으로 작업을 실행합니다. 여기에는 자격 증명이 필요하지 않습니다, ray CLI가 자체 토큰 파일로 인증합니다.',
   'settings.externalComputeRayAddress': '작업 제출 서버',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeAddK8s': 'Kubernetes 클러스터 추가',
@@ -2316,7 +2316,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeImage': '컨테이너 이미지',
   'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
-    '일치하는 자격 증명이 없습니다 — 먼저 자격 증명 패널에서 추가하세요.',
+    '일치하는 자격 증명이 없습니다, 먼저 자격 증명 패널에서 추가하세요.',
   'settings.externalComputeNone': '아직 구성된 외부 엔드포인트가 없습니다.',
   'settings.externalComputeSave': '엔드포인트 저장',
   'settings.failedToLoadAppIconPreviews': '앱 아이콘 미리보기를 불러오지 못했습니다',
@@ -2326,8 +2326,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.failedToSetScratchRoot': '스크래치 루트를 설정하지 못했습니다.',
   'settings.favoriteConnector': '커넥터 {name} 즐겨찾기',
   'settings.connectors.domain.genomics': '유전체',
-  'settings.connectors.domain.structures': '구조·화학',
-  'settings.connectors.domain.omics': '오믹스·단백질체',
+  'settings.connectors.domain.structures': '구조, 화학',
+  'settings.connectors.domain.omics': '오믹스, 단백질체',
   'settings.connectors.domain.clinical': '임상',
   'settings.connectors.domain.literature': '문헌',
   'settings.connectors.domain.tools': '도구',
@@ -2335,13 +2335,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.favoriteSpecialist': '전문가 {name} 즐겨찾기',
   'settings.favorites': '즐겨찾기',
   'settings.featured': '추천',
-  'settings.connectors.counts': '커넥터 {connectors}개 · 도구 {tools}개',
+  'settings.connectors.counts': '커넥터 {connectors}개, 도구 {tools}개',
   'settings.featuredFilter': '추천',
   'settings.fetchingPackages': '{hosts}에서 패키지를 가져오는 중',
   'settings.fileModified': '수정 날짜',
   'settings.fileName': '이름',
   'settings.fileOperations': '파일 작업',
-  'settings.fileOperationsHint': '승인된 읽기·쓰기·이동·삭제',
+  'settings.fileOperationsHint': '승인된 읽기, 쓰기, 이동, 삭제',
   'settings.fileSize': '크기',
   'settings.fileTypeArchive': '아카이브',
   'settings.fileTypeBinary': '바이너리',
@@ -2414,7 +2414,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.identity': '식별 정보',
   'settings.identityFile': 'ID 파일',
   'settings.identityHint': '이 전문가가 레지스트리와 세션 선택기에 표시되는 방식입니다.',
-  'settings.identityPreviewHint': '미리보기 — 목록 및 선택기와 동일합니다.',
+  'settings.identityPreviewHint': '미리보기, 목록 및 선택기와 동일합니다.',
   'settings.immutableId': '변경 불가 ID',
   'settings.importConfig': '구성 가져오기',
   'settings.importConfiguration': '구성 가져오기',
@@ -2443,7 +2443,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.importSpecialist': '전문가 패키지 가져오기',
   'settings.importSpecialistPackage': '전문가 패키지 가져오기',
   'settings.importZip': 'ZIP 가져오기',
-  'settings.importZipPreview': 'ZIP 가져오기 · 미리보기',
+  'settings.importZipPreview': 'ZIP 가져오기, 미리보기',
   'settings.imported': '가져옴',
   'settings.importedConfigPrefilled':
     '가져온 구성이 아래에 미리 채워져 있습니다. 필요한 자격 증명을 로컬에서 입력하고 모든 필드를 검토한 다음, 이 커넥터를 신뢰한다는 것을 확인하세요.',
@@ -2471,7 +2471,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.interruptAndMove': '중단하고 이동',
   'settings.its': '해당 전문가의',
   'settings.jobPromptPlaceholder':
-    '여기서 작업은 어떻게 실행되나요 — sbatch, qsub 아니면 그냥 bash인가요? pip/conda 설치는 괜찮은가요, 새 환경은 어디에 만들어야 하나요? 사용할 파티션, 계정 또는 모듈이 있나요?',
+    '여기서 작업은 어떻게 실행되나요, sbatch, qsub 아니면 그냥 bash인가요? pip/conda 설치는 괜찮은가요, 새 환경은 어디에 만들어야 하나요? 사용할 파티션, 계정 또는 모듈이 있나요?',
   'settings.unfinishedMoveTitle': '이 폴더에 완료되지 않은 데이터 이동이 있습니다',
   'settings.unfinishedMoveVerified':
     '복사는 끝났습니다. 지금 이동을 완료해 전환하거나, 버리고 현재 위치에 머물 수 있습니다.',
@@ -2480,10 +2480,10 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.finishMove': '이동 완료',
   'settings.keepCurrentLocation': '현재 위치 유지',
   'settings.language': '언어',
-  'settings.largeDirectoryNote': '처음 항목만 표시됩니다 — 이 디렉터리는 매우 큽니다.',
+  'settings.largeDirectoryNote': '처음 항목만 표시됩니다, 이 디렉터리는 매우 큽니다.',
   'settings.largeFilesLinkedNotEmbedded': '큰 파일은 포함되지 않고 링크로 연결됩니다.',
   'settings.leaveBlankKeepCurrent': ' 현재 값을 유지하려면 비워 두세요.',
-  'settings.leaveBlankToKeep': '{key} — 비워 두면 유지',
+  'settings.leaveBlankToKeep': '{key}, 비워 두면 유지',
   'settings.leaveEmptyForDefault': '비워 두면 기본값 사용',
   'settings.less': '간단히',
   'settings.licenseConfirmBody':
@@ -2526,7 +2526,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.memoryBack': '뒤로',
   'settings.memoryCancel': '취소',
   'settings.memoryCategoryFormDescription':
-    '카테고리는 사실의 유형에 따라 메모를 그룹화합니다. 예: “함정” 또는 “실험 결과” — 모든 프로젝트에 걸쳐 적용됩니다.',
+    '카테고리는 사실의 유형에 따라 메모를 그룹화합니다. 예: “함정” 또는 “실험 결과”, 모든 프로젝트에 걸쳐 적용됩니다.',
   'settings.memoryCategoryFormTitle': '새 카테고리',
   'settings.memoryCategoryName': '이름',
   'settings.memoryCategoryNamePlaceholder': '예: 함정',
@@ -2576,7 +2576,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.memoryTitle': '메모리',
   'settings.minimizeToTray': '트레이로 최소화',
   'settings.mirrorNotConfigured':
-    '구성되지 않음 — 패키지는 공개 호스트(conda.anaconda.org, pypi.org)에서 가져옵니다',
+    '구성되지 않음, 패키지는 공개 호스트(conda.anaconda.org, pypi.org)에서 가져옵니다',
   'settings.modelNotSupportedOverCodexBridge':
     '이 모델은 Codex Chat Completions 브리지에서 지원되지 않습니다. Codex 세션에는 다른 모델을 선택하세요.',
   'settings.modelNotSupportedOverCodexBridgeTitle': 'Codex 브리지에서 지원되지 않는 모델',
@@ -2636,7 +2636,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.exportAuthorLabel': '저자',
   'settings.exportAuthorPlaceholder': '이름',
   'settings.exportAffiliationLabel': '소속 기관',
-  'settings.exportAffiliationParentHint': '상위 기관 — 선택 사항. 상위 기관이 없으면 비워 두세요',
+  'settings.exportAffiliationParentHint': '상위 기관, 선택 사항. 상위 기관이 없으면 비워 두세요',
   'settings.exportAffiliationPlaceholder': '저자가 소속된 기관(병원, 연구소, 회사 등)',
   'settings.exportLicenseLabel': '기본 내보내기 라이선스',
   'settings.exportLicensePlaceholder':
@@ -2662,7 +2662,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.noNativeBypassMode': '현재 에이전트는 기본 바이패스 모드를 지원하지 않습니다.',
   'settings.noNotesYet':
     '아직 메모가 없습니다. 편집을 클릭하여 이 공급자에 대한 세부 정보를 추가하세요.',
-  'settings.noPreview': '미리보기 없음 · {size}',
+  'settings.noPreview': '미리보기 없음, {size}',
   'settings.noProvidersYet': '아직 공급자가 없습니다. 공급자를 추가하여 모델 소스를 선택하세요.',
   'settings.noRepositoriesFound': '저장소를 찾지 못했습니다.',
   'settings.noSavedSessionsInProject': '이 프로젝트에는 저장된 세션이 없습니다.',
@@ -2697,7 +2697,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.off': '끔',
   'settings.official': '공식',
   'settings.on': '켬',
-  'settings.onDiskDefaultLocation': '디스크 {size} · 기본 위치',
+  'settings.onDiskDefaultLocation': '디스크 {size}, 기본 위치',
   'settings.onLatestVersion': '최신 버전을 사용 중입니다',
   'settings.oneArgPerLine': '한 줄에 인수 하나.',
   'settings.oneKeyValuePerLine': '한 줄에 KEY=VALUE 하나.',
@@ -2743,11 +2743,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.personalFilter': '개인',
   'settings.pickHost': '호스트 선택…',
   'settings.pickPythonExecutable':
-    'Python 인터프리터 실행 파일을 선택하세요 — 예: python.exe(Windows) 또는 bin/python(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
+    'Python 인터프리터 실행 파일을 선택하세요, 예: python.exe(Windows) 또는 bin/python(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
   'settings.pickRscriptExecutable':
-    'Rscript 실행 파일을 선택하세요 — 예: Rscript.exe(Windows) 또는 bin/Rscript(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
+    'Rscript 실행 파일을 선택하세요, 예: Rscript.exe(Windows) 또는 bin/Rscript(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
   'settings.pickRscriptHint':
-    'Rscript 실행 파일을 선택하세요 — 예: Rscript.exe(Windows) 또는 bin/Rscript(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
+    'Rscript 실행 파일을 선택하세요, 예: Rscript.exe(Windows) 또는 bin/Rscript(macOS/Linux). 폴더가 아닌 파일을 선택하세요.',
   'settings.pickSkillMd': 'SKILL.md 파일 선택',
   'settings.pinCurrentFolder': '현재 폴더 고정',
   'settings.planConfidenceHigh': '신뢰도 높음',
@@ -2761,7 +2761,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.planPrimaryAgent': '기본 에이전트',
   'settings.planRunsInParallel': '병렬로 실행',
   'settings.planScopeFeasibility': '범위 및 실현 가능성',
-  'settings.planSnapshotBanner': '이 파일은 계획 스냅샷입니다 — 단계 상태는 읽기 전용입니다.',
+  'settings.planSnapshotBanner': '이 파일은 계획 스냅샷입니다, 단계 상태는 읽기 전용입니다.',
   'settings.planStaleBanner':
     '이 파일은 이전 버전의 계획입니다. 현재 세션은 더 새로운 계획을 실행 중입니다.',
   'settings.planStepBlocked': '차단됨',
@@ -2857,7 +2857,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.resources': '리소스',
   'settings.restartNow': '지금 다시 시작',
   'settings.restartToSwitch':
-    '새 위치로 전환하려면 다시 시작하세요. 직접 다시 시작하기 전에는 아무것도 변경되지 않습니다 — 현재 위치 유지를 선택하면 지금 위치에 머물고 복사본이 삭제됩니다.',
+    '새 위치로 전환하려면 다시 시작하세요. 직접 다시 시작하기 전에는 아무것도 변경되지 않습니다, 현재 위치 유지를 선택하면 지금 위치에 머물고 복사본이 삭제됩니다.',
   'settings.restore': '복원',
   'settings.restoreProject': '프로젝트 복원',
   'settings.restoreProjectFirst': '먼저 프로젝트를 복원하세요.',
@@ -2885,7 +2885,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.routineHours': '시간',
   'settings.routineInstruction': '지침',
   'settings.routineInstructionPlaceholder':
-    '각 실행은 무엇을 해야 하나요? 독립 실행형으로 작성하세요 — 새 실행은 이전 실행을 기억하지 못합니다.',
+    '각 실행은 무엇을 해야 하나요? 독립 실행형으로 작성하세요, 새 실행은 이전 실행을 기억하지 못합니다.',
   'settings.routineInterval': '간격(분)',
   'settings.routineIntervalHint': '5분에서 1440분 사이.',
   'settings.routineLabel': '라벨(선택 사항)',
@@ -2926,7 +2926,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.connectorsBulkEnable': '{count}개 모두 활성화',
   'settings.connectorsBulkDisable': '{count}개 모두 비활성화',
   'settings.connectorsBulkSummary':
-    '{changed}개 변경 · {unchanged}개는 이미 이 상태 · {failed}개 미반영',
+    '{changed}개 변경, {unchanged}개는 이미 이 상태, {failed}개 미반영',
   'settings.connectorsBulkChanged': '변경함',
   'settings.connectorsBulkUnchanged': '이미 이 상태',
   'settings.searchConnectorsPlaceholder': '커넥터 검색…',
@@ -2949,7 +2949,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.setupIncomplete': '설정 불완전',
   'settings.setupPendingHint':
     '이 전문가는 설치되었지만 아직 활성화되지 않았습니다. 아래에서 변경 사항을 저장하면 설정이 완료되고 활성화됩니다.',
-  'settings.setupIncompleteContinueSetup': '설정 불완전 · 설정 계속하기',
+  'settings.setupIncompleteContinueSetup': '설정 불완전, 설정 계속하기',
   'settings.setupTokenSuffix': '',
   'settings.shareLogHint':
     '위의 로그를 첨부하세요. 이 로그는 이 기기에만 남으며 자동으로 전송되지 않습니다. 로컬 파일 경로가 포함될 수 있으므로 공유 전에 검토하세요.',
@@ -2976,7 +2976,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skillIdExists': '이 ID를 사용하는 스킬이 이미 있습니다.',
   'settings.skillIdFixedAfterCreation': '스킬 ID는 만든 후 고정됩니다.',
   'settings.skillIdFolderHint':
-    '폴더 이름으로 사용됩니다 — 소문자 a–z, 0–9, 하이픈. 만든 후 잠깁니다.',
+    '폴더 이름으로 사용됩니다, 소문자 a–z, 0–9, 하이픈. 만든 후 잠깁니다.',
   'settings.skillIdRequired': '스킬 ID는 필수입니다.',
   'settings.skillInvocation': '스킬 호출 및 패키지 작업',
   'settings.skillMetadata': '스킬 메타데이터',
@@ -3039,7 +3039,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.specialistOverwriteContinue': '덮어쓰고 계속',
   'settings.specialistPerFile': '파일별',
   'settings.specialistPlural': '전문가',
-  'settings.specialistPromptHint': '선택 사항 — 비워 두면 기본 프롬프트를 그대로 사용합니다.',
+  'settings.specialistPromptHint': '선택 사항, 비워 두면 기본 프롬프트를 그대로 사용합니다.',
   'settings.specialistReferencesUnchecked':
     '전문가 참조를 확인할 수 없습니다. 이 커넥터는 계속 제거할 수 있습니다.',
   'settings.specialistSingular': '전문가',
@@ -3082,12 +3082,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.terms': '약관',
   'settings.testConnection': '연결 테스트',
   'settings.testFailed': '테스트 실패: {message}',
-  'settings.testFailedAuth': '테스트 실패: 인증이 거부되었습니다 — API 키를 확인하세요.',
+  'settings.testFailedAuth': '테스트 실패: 인증이 거부되었습니다, API 키를 확인하세요.',
   'settings.testFailedBadUrl': '테스트 실패: Base URL이 올바르지 않은 것 같습니다.',
   'settings.testFailedHttpStatus': '테스트 실패: {message}(HTTP {status})',
   'settings.testFailedModelNotFound': '테스트 실패: 구성된 모델을 찾을 수 없습니다.',
   'settings.testFailedNetwork':
-    '테스트 실패: 엔드포인트에 연결할 수 없습니다 — Base URL/연결을 확인하세요.',
+    '테스트 실패: 엔드포인트에 연결할 수 없습니다, Base URL/연결을 확인하세요.',
   'settings.testFailedServerError':
     '테스트 실패: 게이트웨이 또는 소스 서비스를 일시적으로 사용할 수 없습니다.',
   'settings.testFailedTimeout': '테스트 실패: 연결 시간이 초과되었습니다.',
@@ -3114,7 +3114,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skillTrustVerified': '검증됨',
   'settings.skillTrustRejected': '거부됨',
   'settings.skillTrustFailureMode': '실패 모드',
-  'settings.skillReuseBadge': '{uses}회 사용 · 실패 {failures}',
+  'settings.skillReuseBadge': '{uses}회 사용, 실패 {failures}',
   'settings.skillReuseNone': '아직 기록된 스킬 재사용이 없습니다',
   'settings.skillsOfficialCatalog': '공식 스킬 카탈로그',
   'settings.skillsOfficialCatalogCheck': '확인',
@@ -3162,17 +3162,17 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnSessions': '세션 수',
   'settings.toolUsageColumnLastUsed': '마지막 사용',
   'settings.toolUsageColumnTrend': '{days}일 추이',
-  'settings.toolUsageTrendSummary': '최근 {days}일 {total}회 · 최대 {peak} ({date})',
+  'settings.toolUsageTrendSummary': '최근 {days}일 {total}회, 최대 {peak} ({date})',
   'settings.toolUsageNoCalls': '아직 도구 호출이 기록되지 않았습니다.',
   'settings.toolUsageNoneInPeriod': '이 기간에는 도구 호출이 없습니다.',
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
-    '도구 {total}개 중 상위 {shown}개만 표시 — CSV 내보내기는 {total}개 모두를 씁니다.',
+    '도구 {total}개 중 상위 {shown}개만 표시, CSV 내보내기는 {total}개 모두를 씁니다.',
   'settings.toolUsageTokenNote':
     '토큰 열은 해당 호출을 제안한 모델 단계의 제공자 보고 합계를 그 단계가 제안한 호출 수로 나눈 값입니다. 대시(−)는 보고된 사용량이 없음을 뜻합니다.',
   'settings.usageExportCsv': 'CSV 내보내기',
   'settings.usageExportSaved': '{rows}행을 {file}에 저장했습니다',
-  'settings.usageExportCancelled': '내보내기를 취소했습니다 — 파일이 작성되지 않았습니다.',
+  'settings.usageExportCancelled': '내보내기를 취소했습니다, 파일이 작성되지 않았습니다.',
   'settings.usageExportUnavailable': '이 창에서는 저장 대화상자를 열 수 없습니다.',
   'settings.totalTokens': '토큰 합계',
   'settings.transport': '전송',
@@ -3183,7 +3183,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '항상 신뢰하는 브라우저는 동일한 원격 주소를 사용할 수 있는 동안 다시 연결할 수 있습니다. 하나를 취소하면 다음 요청 또는 WebSocket 재연결 시 적용됩니다.',
   'settings.twoStepVerificationHint':
     '2단계 인증은 6자리 코드를 사용합니다. 새 원격 세션의 코드가 여기에 표시된 요청과 일치할 때만 승인하세요.',
-  'settings.unavailablePrefix': '사용할 수 없음 — ',
+  'settings.unavailablePrefix': '사용할 수 없음, ',
   'settings.unchangedSinceImport': '가져온 후 변경 없음',
   'settings.uninstall': '제거',
   'settings.uninstallCommand': '제거 명령',
@@ -3200,7 +3200,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.updateCheckFailed': '업데이트 확인 실패',
   'settings.autoApplyUpdate': '다운로드 완료 후 자동으로 다시 시작하여 업데이트',
   'settings.autoApplyUpdateHint': '다운로드가 끝나면 자동으로 다시 시작하여 업데이트를 설치합니다.',
-  'settings.updateDownloaded': '업데이트가 다운로드되었습니다 — 설치 프로그램을 열어 마무리하세요',
+  'settings.updateDownloaded': '업데이트가 다운로드되었습니다, 설치 프로그램을 열어 마무리하세요',
   'settings.updateReady': '업데이트 준비됨',
   'settings.updatedToday': '오늘 업데이트됨',
   'settings.uploadSkillFiles': '스킬 파일 업로드',
@@ -3341,8 +3341,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.contextCurrentComposition': '현재 구성',
   'ws.contextDetails': '세부 정보',
   'ws.contextDiagnosticsGenerating': '에이전트가 생성하는 동안 로컬 추정치가 업데이트됩니다.',
-  'ws.contextDiagnosticsPending': '로컬 {local} · 최신 에이전트 {agent}',
-  'ws.contextDiagnosticsReconciled': '로컬 {local} · 에이전트 {agent} · Δ {difference}',
+  'ws.contextDiagnosticsPending': '로컬 {local}, 최신 에이전트 {agent}',
+  'ws.contextDiagnosticsReconciled': '로컬 {local}, 에이전트 {agent}, Δ {difference}',
   'ws.contextEmptyPrompt': '빈 프롬프트',
   'ws.contextHistory': '기록',
   'ws.contextHistoryHint':
@@ -3356,7 +3356,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '각 모델 호출은 끝날 때 토큰 구성을 기록합니다. 오래된 세션에는 없을 수 있습니다.',
   'ws.contextOfSize': '/ {size} 토큰',
   'ws.contextPointAria': '{run} 실행, {state}, 컨텍스트 창 {usage} 토큰',
-  'ws.contextRunTitle': '{runNumber} 실행 · 메시지 {messageNumber}',
+  'ws.contextRunTitle': '{runNumber} 실행, 메시지 {messageNumber}',
   'ws.contextSourceEstimate': '로컬 추정',
   'ws.contextSourceResponse': '공급자 응답',
   'ws.contextSourceUpdate': '공급자 업데이트',
@@ -3501,8 +3501,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceBatchInstall': '선택 항목 설치',
   'ws.marketplaceBatchClear': '선택 해제',
   'ws.marketplaceBatchRunning': '설치 중…',
-  'ws.marketplaceBatchSummary': '설치 {installed} · 건너뜀 {skipped} · 실패 {failed}',
-  'ws.marketplaceBatchSkipped': '개별 확인이 필요합니다 — 상세 화면에서 설치하세요',
+  'ws.marketplaceBatchSummary': '설치 {installed}, 건너뜀 {skipped}, 실패 {failed}',
+  'ws.marketplaceBatchSkipped': '개별 확인이 필요합니다, 상세 화면에서 설치하세요',
   'ws.marketplaceBatchFailed': '실패했습니다',
   'ws.marketplaceLoading': '로드 중…',
   'ws.marketplaceLoadingMarketplace': '마켓플레이스 불러오는 중…',
@@ -3601,17 +3601,17 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.notebookStale': '오래됨',
   'ws.aliasLineage': '별칭 수준 계보',
   'ws.aliasLineageIntro':
-    '이 버전을 만든 실행이 기록한 값 중 이 세션의 이후 실행이 바꾼 것 — 이름 재작성, 제자리 변경, 또는 별칭 사슬을 통한 변경. 각 행은 실행 기록에서 재계산할 수 있습니다.',
+    '이 버전을 만든 실행이 기록한 값 중 이 세션의 이후 실행이 바꾼 것, 이름 재작성, 제자리 변경, 또는 별칭 사슬을 통한 변경. 각 행은 실행 기록에서 재계산할 수 있습니다.',
   'ws.aliasLineageEmpty':
     '이 세션의 이후 실행은 생성 실행이 기록한 값을 바꾸지 않았습니다. 이것은 이 기록들이 말하는 바이며, 프로젝트 전체에 대한 주장이 아닙니다.',
   'ws.aliasLineageHash': '생성 실행의 내용 해시 {hash}',
   'ws.aliasLineageRecipe': '레시피 {recipe}',
   'ws.aliasLineageUnavailable':
-    '별칭 수준 계보를 사용할 수 없습니다({reason}) — 기록이 이 질문에 답하지 못한 것이며, 변경이 없었다는 뜻이 아닙니다.',
+    '별칭 수준 계보를 사용할 수 없습니다({reason}), 기록이 이 질문에 답하지 못한 것이며, 변경이 없었다는 뜻이 아닙니다.',
   'ws.notebookRunError': '오류',
   'ws.notebookKernelIdle': '대기 중',
   'ws.notebookKernelRunning': '실행 중',
-  'ws.notebookKernelSharedWithAgent': 'Python 커널 · 에이전트와 공유',
+  'ws.notebookKernelSharedWithAgent': 'Python 커널, 에이전트와 공유',
   'ws.notebookRunErrorAtLine': '오류 ({line}번째 줄)',
   'ws.notebookRunTimeout': '시간 초과',
   'ws.notebookRunInterrupted': '중단됨',
@@ -3630,12 +3630,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.notebookClosingKernel': '닫는 중…',
   'ws.notebookKernelRestarted': '커널을 다시 시작했습니다',
   'ws.notebookKernelClosed': '커널을 닫았습니다',
-  'ws.notebookRuntimeEmpty':
-    '이 언어에 활성화된 런타임이 없습니다 — 설정 → 런타임에서 활성화하세요',
-  'ws.notebookRerunDone': '이 셀을 다시 실행했습니다 · {status}',
+  'ws.notebookRuntimeEmpty': '이 언어에 활성화된 런타임이 없습니다, 설정 → 런타임에서 활성화하세요',
+  'ws.notebookRerunDone': '이 셀을 다시 실행했습니다, {status}',
   'ws.notebookMemoryPressureTitle': '이 컴퓨터가 메모리 압박을 보고합니다',
   'ws.notebookMemoryPressureBody':
-    '{level} 메모리 압박({signal}) — 노트북 실행이 메모리를 점유하는 동안 멈추거나 종료될 수 있습니다.',
+    '{level} 메모리 압박({signal}), 노트북 실행이 메모리를 점유하는 동안 멈추거나 종료될 수 있습니다.',
   'ws.notebookMemoryPressureWarn': '경고 수준',
   'ws.notebookMemoryPressureCritical': '심각',
   'ws.notebookMemoryPressureRunAnyway': '그래도 실행',
@@ -3646,7 +3645,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.notebookVariablesRefresh': '새로 고침',
   'ws.notebookVariablesRefreshing': '새로 고치는 중…',
   'ws.notebookVariablesUnavailable':
-    '커널이 실행 중이 아닙니다 — 커널을 시작하고 코드를 실행하면 변수를 탐색할 수 있습니다',
+    '커널이 실행 중이 아닙니다, 커널을 시작하고 코드를 실행하면 변수를 탐색할 수 있습니다',
   'ws.notebookWriteAudit': '쓰기 감사',
   'ws.once': '한 번',
   'ws.openNavigation': '탐색 열기',
@@ -3665,7 +3664,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.reviewerStatusError': '오류',
   'ws.reviewerTitle': '세션 리뷰어',
   'ws.agentThinking': '생각 중',
-  'ws.agentSlowHint': '· 평소보다 오래 걸립니다',
+  'ws.agentSlowHint': '평소보다 오래 걸립니다',
   'ws.previewUnavailable': '미리보기를 사용할 수 없습니다',
   'ws.fileUnavailable': '파일을 사용할 수 없음',
   'ws.previewUnsupported': '이 파일 형식은 미리보기를 지원하지 않습니다',
@@ -3731,15 +3730,15 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'omics.largeFilePreview': '대용량 파일 미리보기(먼저 살피고 그다음 계산)',
   'omics.noManifestPrefix': '{name}에는 아직 미리보기 매니페스트가 없습니다. 먼저 어시스턴트가 ',
   'omics.noManifestSuffix':
-    ' 스킬로 이 파일을 읽게 하세요(구조만, 예산 내 다운샘플링). 그다음 생성된 매니페스트 JSON을 여기에 로드하세요——이 화면은 세포 수나 다운샘플링 결론을 임의로 제시하지 않습니다.',
+    ' 스킬로 이 파일을 읽게 하세요(구조만, 예산 내 다운샘플링). 그다음 생성된 매니페스트 JSON을 여기에 로드하세요: 이 화면은 세포 수나 다운샘플링 결론을 임의로 제시하지 않습니다.',
   'omics.loadManifest': '미리보기 매니페스트 로드(*.preview.json)',
   'home.loadingProjects': '프로젝트 불러오는 중…',
   'home.loadProjectsFailedUnknown': '알 수 없는 오류',
-  'jobs.running': '실행 중 {count} · {elapsed}',
+  'jobs.running': '실행 중 {count}, {elapsed}',
   'jobs.all': '작업 {count}개',
   'jobs.runningAria': '실행 중인 원격 작업 {count}개',
   'jobs.allAria': '원격 작업 {count}개',
-  'jobs.tooltipHeader': '원격 · {count}',
+  'jobs.tooltipHeader': '원격, {count}',
   'figure.phaseAnchorsX': 'x축 보정: 알려진 눈금 두 곳의 픽셀 위치를 차례로 클릭하세요',
   'figure.phaseAnchorsY': 'y축 보정: 이어서 알려진 눈금 두 곳을 클릭하세요',
   'figure.phasePicking': '데이터 포인트 클릭을 시작하세요',
@@ -3752,8 +3751,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'figure.tickValuePlaceholder': '예 0.5',
   'figure.keyboardHint':
     '키보드: 방향키로 커서 이동(Shift 를 누르면 10 픽셀), Enter 로 점을 찍고 Backspace 로 마지막 점을 지웁니다.',
-  'figure.caretPosition': '커서 x {x} · y {y}',
-  'figure.exported': 'CSV 복사됨 · 데이터 {count} 행',
+  'figure.caretPosition': '커서 x {x}, y {y}',
+  'figure.exported': 'CSV 복사됨, 데이터 {count} 행',
   'figure.exportFailed': 'CSV 를 복사하지 못했습니다: {reason}',
   'figure.pickSurface': '그림 추출 영역',
   'figure.xAnchorTitle': 'x 기준점 {value}',
@@ -3782,14 +3781,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'reviewer.fixLimitReached': '수정 한도에 도달했습니다',
   'references.import.button': '문헌 가져오기 (Zotero JSON / RIS / EndNote / MEDLINE / CNKI)',
   'references.import.notAnExport':
-    '이 파일은 Zotero JSON도 RIS도 아닙니다. CNKI·완팡·VIP·NoteExpress·EndNote의 RIS는 바로 가져올 수 있으며, EndNote(.enw)·MEDLINE(.nbib)·CNKI 형식 텍스트(.txt) 내보내기도 지원합니다.',
+    '이 파일은 Zotero JSON도 RIS도 아닙니다. CNKI, 완팡, VIP, NoteExpress, EndNote의 RIS는 바로 가져올 수 있으며, EndNote(.enw), MEDLINE(.nbib), CNKI 형식 텍스트(.txt) 내보내기도 지원합니다.',
   'references.zotero.import': 'Zotero에서 가져오기',
   'references.zotero.notAnExport':
     '이 파일은 Zotero JSON 내보내기가 아닙니다. 라이브러리를 JSON으로 내보낸 뒤 다시 시도하세요.',
   'references.zotero.nothingToImport':
     '가져올 항목이 없습니다: {skipped}건 모두 거부되었습니다(중복, 제목 없음 또는 항목 아님).',
   'references.zotero.imported':
-    '{imported}건을 가져왔습니다 · {skipped}건 거부(중복, 제목 없음 또는 항목 아님).',
+    '{imported}건을 가져왔습니다, {skipped}건 거부(중복, 제목 없음 또는 항목 아님).',
   'references.search.label': '라이브러리 검색',
   'references.search.placeholder': '제목, 저자, 저널, DOI, 연도, 초록',
   'references.search.clear': '검색 지우기',
@@ -3821,19 +3820,19 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.pdfImport.empty': '프로젝트에 PDF 파일이 없습니다.',
   'references.pdfImport.selectPage': '이 페이지 모두 선택',
   'references.pdfImport.deselectPage': '이 페이지 선택 해제',
-  'references.pdfImport.pageSummary': '이 페이지: {page}개 · {selected}개 선택',
+  'references.pdfImport.pageSummary': '이 페이지: {page}개, {selected}개 선택',
   'references.pdfImport.attachSelected': '이 항목에 연결({n})',
   'references.pdfImport.asNewRecords': '새 항목으로 가져오기({n})',
   'references.pdfImport.summary': 'PDF {imported}개를 가져왔습니다.',
   'references.pdfImport.summaryWithFailures':
     'PDF {imported}개를 가져왔고 {failed}개가 실패했습니다.',
-  'references.pdfImport.summaryStopped': '중지됨 · PDF {imported}개를 가져왔습니다.',
+  'references.pdfImport.summaryStopped': '중지됨, PDF {imported}개를 가져왔습니다.',
   'references.pdfImport.summaryStoppedWithFailures':
-    '중지됨 · PDF {imported}개를 가져왔고 {failed}개가 실패했습니다.',
+    '중지됨, PDF {imported}개를 가져왔고 {failed}개가 실패했습니다.',
   'preview.zoomLevel': '확대/축소 수준',
   'preview.openProvenanceFor': '{name}의 출처 열기',
   'artifact.loadingProvenance': '출처 불러오는 중',
-  'artifact.reconstructionPrefix': 'LLM이 생성한 재구성 · ',
+  'artifact.reconstructionPrefix': 'LLM이 생성한 재구성, ',
   'artifact.reconstructionSuffix': ' 에서 원본 기록 보기',
   'artifact.generatingScript': '스크립트 생성 중…',
   'artifact.capture': '수집 환경',
@@ -3843,7 +3842,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'artifact.operation': '작업',
   'artifact.packages': '패키지',
   'artifact.result': '결과',
-  'artifact.modelNotTriggered': '모델 · 미실행',
+  'artifact.modelNotTriggered': '모델, 미실행',
   'permissionScope.settingsPath': '설정 → 권한',
   'permissionScope.thisPermission': '이 권한',
   'permissionScope.scopeProject': '이 프로젝트에서',
@@ -3902,7 +3901,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '사이드 채팅 내용을 조언으로 메인 세션에 전달합니다(실행 중인 턴을 중단함)',
   'ws.sideChatIdle': '메인 세션 유휴 상태',
   'ws.sideChatPlaceholder': '사이드 채팅 내용 입력…(Enter로 전송)',
-  'ws.sideChatRunning': '메인 세션 실행 중 · 전달 시 현재 턴이 중단됩니다',
+  'ws.sideChatRunning': '메인 세션 실행 중, 전달 시 현재 턴이 중단됩니다',
   'ws.sideChatSend': '보내기',
   'ws.sideChatTitle': '사이드 채팅',
   'ws.someFilesNotIndexed': '일부 파일은 아직 인덱싱할 수 없습니다.',
@@ -3946,22 +3945,22 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'onboarding.signInBrowserClaude':
     '브라우저로 로그인하여 Claude 구독을 연결하세요. Claude를 엽니다.',
   'settings.activeRuntimeCannotUninstall':
-    '활성 런타임은 제거할 수 없습니다 — 먼저 다른 런타임으로 전환하세요.',
+    '활성 런타임은 제거할 수 없습니다, 먼저 다른 런타임으로 전환하세요.',
   'settings.agentFrameworkDesc':
-    '세션을 구동할 코딩 에이전트 백엔드를 선택하세요. 카드를 선택하면 전환됩니다. 전환 시 새 에이전트 세션이 시작되고, 열려 있는 대화는 대화 내용이 새 백엔드로 재생됩니다. 활성 런타임은 제거할 수 없습니다 — 먼저 다른 런타임으로 전환하세요.',
+    '세션을 구동할 코딩 에이전트 백엔드를 선택하세요. 카드를 선택하면 전환됩니다. 전환 시 새 에이전트 세션이 시작되고, 열려 있는 대화는 대화 내용이 새 백엔드로 재생됩니다. 활성 런타임은 제거할 수 없습니다, 먼저 다른 런타임으로 전환하세요.',
   'settings.browserOauthDidntOpen':
     '로그인을 위해 브라우저를 여는 중… 브라우저가 열리지 않았나요? 취소하고 설정 토큰을 사용하세요.',
   'settings.codexAuthImportHint':
     'Codex 인증과, 호환되는 경우 활성 공급자의 비밀이 아닌 루프백 라우트를 PureScience 앱 데이터로 복사합니다. 다른 전역 구성, 스킬, 세션은 가져오지 않습니다.',
   'settings.couldNotFetchModels': '모델을 가져올 수 없습니다: {message}. 번들 목록을 사용합니다.',
   'settings.diagnosticsDesc':
-    '이 기기의 런타임 로그를 봅니다 — 앱이 무엇을 하고 있는지 기록해 문제를 진단할 수 있게 합니다.',
+    '이 기기의 런타임 로그를 봅니다, 앱이 무엇을 하고 있는지 기록해 문제를 진단할 수 있게 합니다.',
   'settings.didntOpenPrefToken':
     '브라우저가 열리지 않았거나 토큰을 선호하시나요? 아래에 붙여넣으세요.',
   'settings.endpointsDesc':
-    '데몬이 관리하는 로컬 모델 서버입니다. 시작/중지 스크립트 쌍과 준비 상태 라우트를 한 번 등록하면, 앱이 서비스를 시작하고 준비 상태를 프로브한 다음에야 호출을 통과시킵니다. 최초 스크립트 세트는 승인이 필요합니다 — 승인 전까지 시작은 차단된 상태로 유지됩니다.',
+    '데몬이 관리하는 로컬 모델 서버입니다. 시작/중지 스크립트 쌍과 준비 상태 라우트를 한 번 등록하면, 앱이 서비스를 시작하고 준비 상태를 프로브한 다음에야 호출을 통과시킵니다. 최초 스크립트 세트는 승인이 필요합니다, 승인 전까지 시작은 차단된 상태로 유지됩니다.',
   'settings.finishingRestart':
-    '마무리하고 다시 시작하는 중입니다. 잠시 걸릴 수 있습니다 — 종료하지 마세요.',
+    '마무리하고 다시 시작하는 중입니다. 잠시 걸릴 수 있습니다, 종료하지 마세요.',
   'settings.leaveBlankForDefault': '비워 두면 Claude의 기본값 사용',
   'settings.memoryAutoRecallHint':
     '끔 = 저장되고 검색은 가능하지만 앱 컨텍스트에 자동으로 주입되지는 않음',
@@ -3971,11 +3970,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.notificationsDesc':
     '작업이 완료, 실패하거나 앱을 떠나 있는 동안 승인을 기다릴 때 데스크톱 알림을 받습니다.',
   'settings.pasteTokenAfterSave':
-    '저장 후 설정 카드에 토큰을 붙여넣으세요 — 마법사의 테스트 및 계속 흐름이 로그인을 진행합니다.',
+    '저장 후 설정 카드에 토큰을 붙여넣으세요, 마법사의 테스트 및 계속 흐름이 로그인을 진행합니다.',
   'specialist.editorInstructionsHint':
     '앱 기본 프롬프트에 추가됩니다. 안전 규칙이나 도구 지침을 대체하지 않습니다. 선택 항목입니다.',
   'settings.promptAppendedHint':
-    '앱의 기본 프롬프트에 추가됩니다 — 안전 규칙이나 도구를 대체하지 않습니다',
+    '앱의 기본 프롬프트에 추가됩니다, 안전 규칙이나 도구를 대체하지 않습니다',
   'settings.remoteWhoCanReach':
     '이 컴퓨터의 PureScience 작업 영역에 누가 액세스할 수 있는지 선택하세요. 모든 프로젝트, 에이전트, 파일, 노트북 런타임은 계속 이 컴퓨터에서 실행됩니다. 액세스를 사용하기 전에 Remote.It 데스크톱 앱을 설치하고 로그인하세요.',
   'settings.setupTokenGuide': 'Anthropic의 setup-token 가이드',
@@ -4116,7 +4115,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.importFromPdf.menu': '이 PDF의 참고문헌 가져오기',
   'references.importFromPdf.title': '이 PDF에서 가져온 참고문헌',
   'references.importFromPdf.running': '문서를 읽는 중…',
-  'references.importFromPdf.summary': '추가 {created}건 · 기존 {duplicates}건 · 실패 {failed}건',
+  'references.importFromPdf.summary': '추가 {created}건, 기존 {duplicates}건, 실패 {failed}건',
   'references.importFromPdf.truncated':
     '한도 초과 식별자 {count}건은 다음 가져오기로 남겨 두었습니다',
   'references.importFromPdf.failedItem': '{doi}을(를) 가져오지 못했습니다: {reason}',
@@ -4134,7 +4133,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.allItems': '전체 항목（{n}）',
   'references.empty': '위의 식별자로 가져오거나 수동으로 첫 번째 문헌을 추가하세요.',
   'references.duplicateNotice':
-    '중복 감지（{n}건）——추가하지 않았습니다. 「중복 병합」에서 병합하세요.',
+    '중복 감지（{n}건）: 추가하지 않았습니다. 「중복 병합」에서 병합하세요.',
   'references.merged': '중복 {n}그룹을 병합했습니다.',
   'references.noDuplicates': '중복 항목이 없습니다.',
   'references.dedupe': '중복 병합',
@@ -4196,12 +4195,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.title': '저널 지표',
   'references.journalMetrics.import.title': '지표 가져오기',
   'references.journalMetrics.import.hint':
-    '출판사 표(CSV/TSV)를 붙여넣으세요. 각 행에 값·연도·출처가 필요하며 추측하지 않습니다.',
+    '출판사 표(CSV/TSV)를 붙여넣으세요. 각 행에 값, 연도, 출처가 필요하며 추측하지 않습니다.',
   'references.journalMetrics.import.placeholder': '저널,issn,종류,값,연도,출처',
   'references.journalMetrics.import.submit': '가져오기',
   'references.journalMetrics.import.busy': '가져오는 중…',
   'references.journalMetrics.import.summary':
-    '{imported}건 반영 · {skipped}건 건너뜀 · 저널 {journals}건 생성',
+    '{imported}건 반영, {skipped}건 건너뜀, 저널 {journals}건 생성',
   'references.journalMetrics.import.importedLine': '{line}행: {kind} {value} ({year})',
   'references.journalMetrics.import.skippedLine': '{line}행: {reason}',
   'references.journalMetrics.import.reason.malformedRow': '행 형식 오류',
@@ -4225,7 +4224,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.empty': '이 조건에 맞는 저널이 없습니다.',
   'references.journalMetrics.loading': '저널 라이브러리를 읽는 중…',
   'references.journalMetrics.counts':
-    '{total}개 중 {matched}개 일치 · {missing}개는 해당 지표 없음 · {notNumeric}개는 값이 숫자가 아님 · {notMatching}개는 범위 밖',
+    '{total}개 중 {matched}개 일치, {missing}개는 해당 지표 없음, {notNumeric}개는 값이 숫자가 아님, {notMatching}개는 범위 밖',
   'references.journalMetrics.kind.impactFactor': '임팩트 팩터',
   'references.journalMetrics.kind.jcrQuartile': 'JCR 분위',
   'references.journalMetrics.kind.casPartition': 'CAS 구분',
@@ -4250,7 +4249,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.title': '스크리닝',
   'references.screening.scopeHint':
     '스크리닝은 컬렉션 단위입니다. 컬렉션을 연 뒤 문헌을 판정하세요.',
-  'references.screening.criteria': '포함·제외 기준',
+  'references.screening.criteria': '포함, 제외 기준',
   'references.screening.inclusion': '포함 기준',
   'references.screening.exclusion': '제외 기준',
   'references.screening.criterionId': '기준 ID',
@@ -4261,7 +4260,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.removeCriterion': '기준 {id} 삭제',
   'references.screening.saveCriteria': '새 개정으로 저장',
   'references.screening.savedCriteria': '개정 {revision}으로 저장했습니다.',
-  'references.screening.unchangedCriteria': '기준이 그대로입니다 — 여전히 개정 {revision}입니다.',
+  'references.screening.unchangedCriteria': '기준이 그대로입니다, 여전히 개정 {revision}입니다.',
   'references.screening.criteriaStale':
     '저장된 판정 {n}건이 「규칙 변경」이 되어 다시 판정해야 합니다.',
   'references.screening.noCriteria':
@@ -4278,14 +4277,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.resume': '미완료 항목 이어서',
   'references.screening.cancel': '중지',
   'references.screening.cancelled':
-    '중지했습니다: 처리 {processed}건, 대기 {remaining}건 — 이어서 하면 여기서부터 계속됩니다.',
+    '중지했습니다: 처리 {processed}건, 대기 {remaining}건, 이어서 하면 여기서부터 계속됩니다.',
   'references.screening.cancelIdle': '실행 중인 스크리닝이 없습니다.',
   'references.screening.progress': '처리 {done} / {total}',
   'references.screening.runStatus.running': '실행 중',
   'references.screening.runStatus.completed': '완료',
   'references.screening.runStatus.failed': '실패를 포함해 종료',
   'references.screening.runCounts':
-    '판정 {assessed} · 보류 {deferred} · 실패 {failed} · 미처리 {pending}',
+    '판정 {assessed}, 보류 {deferred}, 실패 {failed}, 미처리 {pending}',
   'references.screening.verdict.included': '포함',
   'references.screening.verdict.needs-review': '검토 필요',
   'references.screening.verdict.excluded': '제외',
@@ -4305,20 +4304,20 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.coverage.unavailable': '근거 없음',
   'references.screening.filter.all': '전체',
   'references.screening.summary':
-    '검색 {searched}건 · 후보 {candidate}건 · 판정 {assessed} · 미처리 {unprocessed} · 검토 필요 {review}',
-  'references.screening.aiVsHuman': 'AI 판정 {ai}건 · 사람 덮어쓰기 {overrides}건',
+    '검색 {searched}건, 후보 {candidate}건, 판정 {assessed}, 미처리 {unprocessed}, 검토 필요 {review}',
+  'references.screening.aiVsHuman': 'AI 판정 {ai}건, 사람 덮어쓰기 {overrides}건',
   'references.screening.coverageCounts':
-    '전문 {fullText} · 초록 {abstractOnly} · 서지 {metadataOnly} · 없음 {unavailable}',
+    '전문 {fullText}, 초록 {abstractOnly}, 서지 {metadataOnly}, 없음 {unavailable}',
   'references.screening.aiVerdict': 'AI 판정',
   'references.screening.humanOverride': '사람 덮어쓰기',
-  'references.screening.overrideBy': '{actor} 작성 · {date}',
+  'references.screening.overrideBy': '{actor} 작성, {date}',
   'references.screening.overrideReason': '이유',
   'references.screening.overrideReasonPlaceholder': 'AI 판정이 왜 틀렸는지',
   'references.screening.overrideReasonRequired': '덮어쓰기에는 이유가 필요합니다.',
   'references.screening.overrideInclude': '포함',
   'references.screening.overrideExclude': '제외',
   'references.screening.clearOverride': 'AI 판정으로 되돌리기',
-  'references.screening.overrideCleared': '덮어쓰기를 지웠습니다 — AI 판정이 다시 유효합니다.',
+  'references.screening.overrideCleared': '덮어쓰기를 지웠습니다, AI 판정이 다시 유효합니다.',
   'references.screening.overridden': '덮어씀: {decision}',
   'references.screening.selectAll': '전체 선택',
   'references.screening.selectRow': '{title} 선택',
@@ -4331,12 +4330,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.noEvidence': '이 판정에는 인용문이 기록되지 않았습니다.',
   'references.screening.freshnessCurrent': '최신',
   'references.screening.freshnessStale': '만료됨',
-  'references.screening.decidedWith': '판정: {model} · {date}',
+  'references.screening.decidedWith': '판정: {model}, {date}',
   'references.screening.runnerUnavailable':
     '이 창에서는 모델 실행기를 쓸 수 없어 스크리닝을 시작할 수 없습니다.',
   'references.screening.runFailed': '실행 보고: {message}',
   'references.screening.probabilities':
-    'p(포함) {include} · p(제외) {exclude} · p(불확실) {uncertain}',
+    'p(포함) {include}, p(제외) {exclude}, p(불확실) {uncertain}',
   'references.screening.stats.title': '통계',
   'references.screening.stats.ai': 'AI 판정 수',
   'references.screening.stats.overrides': '사람이 덮어쓴 수',
@@ -4347,7 +4346,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.stats.coverage': '근거 범위 분포',
   'references.screening.coverageList.title': '커버리지 목록',
   'references.screening.coverageList.reconcile':
-    '검색 {searched}건(기준: {scope}) · 심사 후보 {candidate}건 · 네 분류 합계 {classified}건',
+    '검색 {searched}건(기준: {scope}), 심사 후보 {candidate}건, 네 분류 합계 {classified}건',
   'references.screening.coverageList.scope.collectionMembers': '컬렉션 구성원',
   'references.screening.coverageList.scopeNote':
     '이 버전은 "검색 적중 수"를 따로 기록하지 않습니다. 심사는 컬렉션 단위로 이루어지므로 구성원이 검색 범위이자 후보이며, 두 수는 같은 집합에서 나옵니다.',
@@ -4360,28 +4359,28 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.coverageList.groupEmpty': '없음',
   'references.screening.coverageList.counted': '{label} {count}건',
   'references.screening.coverageList.unprocessed':
-    '미처리 {unprocessed}건 — 하나씩 나열하며 조용히 생략하지 않습니다:',
+    '미처리 {unprocessed}건, 하나씩 나열하며 조용히 생략하지 않습니다:',
   'references.screening.coverageList.violations': '목록 이상: {issues}',
   'references.screening.export.title': '내보내기',
   'references.screening.export.scope':
     '이번 내보내기 범위: 포함만(유효 판정 기준이며 사람의 덮어쓰기가 AI 판정보다 우선합니다).',
   'references.screening.export.scopeIncludedOnly': '포함만',
   'references.screening.export.preview':
-    '{included}건 내보내기 · 내보내지 않음 {notExported}건(검토 필요 {review} · 제외 {excluded} · 미판정 {notEvaluated})',
+    '{included}건 내보내기, 내보내지 않음 {notExported}건(검토 필요 {review}, 제외 {excluded}, 미판정 {notEvaluated})',
   'references.screening.export.action': '포함 항목 내보내기',
   'references.screening.export.nothingIncluded':
     '아직 “포함”된 문헌이 없어 내보낼 내용이 없습니다.',
   'references.screening.export.receiptExported':
-    '{style} 형식으로 포함 {exported}건의 인용을 내보냈습니다 · 범위 {scope}.',
+    '{style} 형식으로 포함 {exported}건의 인용을 내보냈습니다, 범위 {scope}.',
   'references.screening.export.receiptNotExported':
-    '내보내지 않음 {notExported}건: 검토 필요 {review} · 제외 {excluded} · 미판정 {notEvaluated} · 사람이 덮어쓴 항목 {byOverride}',
+    '내보내지 않음 {notExported}건: 검토 필요 {review}, 제외 {excluded}, 미판정 {notEvaluated}, 사람이 덮어쓴 항목 {byOverride}',
   'references.screening.export.receiptReasons': '이유: {reasons}',
   'references.screening.export.receiptNoReasons': '해당하는 이유가 없습니다.',
   // 내보내기의 주석 근거(문서 주석 계층 A5 연결): 파일에 실리는 인용 블록과, 몇 건인지·무엇이 빠졌는지 말하는 영수증 줄.
   'references.screening.export.citation.header': '주석 인용',
   'references.screening.export.citation.scope': '범위',
   'references.screening.export.citation.counts':
-    '인용한 주석 {cited}건 · 근거가 있는 레코드 {withEvidence} / {exportable}',
+    '인용한 주석 {cited}건, 근거가 있는 레코드 {withEvidence} / {exportable}',
   'references.screening.export.citation.annotation': '근거 주석',
   'references.screening.export.citation.notAligned': '제외된 주석',
   'references.screening.export.citation.reason.reference-not-in-export-range':
@@ -4393,11 +4392,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.reason.annotation-refused':
     '저장된 주석이 자체 종류 규칙과 맞지 않습니다',
   'references.screening.export.receiptCitations':
-    '주석 인용: 인용 {cited}건 · 근거가 있는 레코드 {withEvidence} / {exportable} · 제외 {notAligned}',
+    '주석 인용: 인용 {cited}건, 근거가 있는 레코드 {withEvidence} / {exportable}, 제외 {notAligned}',
   'references.screening.export.receiptCitationReasons': '제외된 주석(이유별): {reasons}',
   'references.screening.export.citationGap': '레코드 {count}건의 주석을 읽을 수 없습니다: {detail}',
   'references.screening.export.receiptProvenance':
-    '컬렉션 {collection} · 규칙 개정 {revision}({hash}) · {time}',
+    '컬렉션 {collection}, 규칙 개정 {revision}({hash}), {time}',
   'references.screening.export.receiptSavedTo': '{path}에 저장했습니다.',
   'references.screening.export.listChanged':
     '포함된 문헌 {n}건이 현재 목록에 없습니다. 컬렉션을 다시 연 뒤 내보내세요.',
@@ -4456,7 +4455,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'reviewer.summaryPending': '검토 대기 중',
   'artifact.reconstructionBounded':
     '변경할 수 없는 실행 로그가 잘렸습니다. 재구성 결과에 출처 공백 주석이 포함될 수 있습니다.',
-  'artifact.scriptTruncated': '이 스크립트는 저장 전에 잘렸습니다 — 전체 스크립트가 아닙니다.',
+  'artifact.scriptTruncated': '이 스크립트는 저장 전에 잘렸습니다, 전체 스크립트가 아닙니다.',
   'artifact.checkingPreviousScript': '이전에 생성된 스크립트를 확인하는 중…',
   'artifact.provenanceSourceLabel': '출처',
   'common.upTo': '최대 {value}',
@@ -4464,7 +4463,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.elapsedValue': '경과 {time}',
   'settings.doNotQuitDuringMove':
     '완료될 때까지 PureScience를 종료하거나 컴퓨터 전원을 끄지 마세요.',
-  'settings.dataMovedRestart': '데이터를 옮겼습니다 — 다시 시작하세요',
+  'settings.dataMovedRestart': '데이터를 옮겼습니다, 다시 시작하세요',
   'specialist.deleteProtectedSkill': '선택한 스킬은 보호되어 삭제할 수 없습니다.',
   'specialist.deleteProtectedTarget': '이 전문가는 읽기 전용이라 삭제할 수 없습니다.',
   'specialist.deleteCommitFailed': '삭제에 실패하여 롤백했습니다.',
@@ -4473,7 +4472,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.conflictBadge': '외 {count}건',
   'references.journalMetrics.conflictBadgeTitle':
     '같은 연도에 서로 다른 출처의 값이 여러 개 있습니다. 아래에 모두 표시합니다.',
-  'references.journalMetrics.conflictLine': '함께: {value}({year} · {source})',
+  'references.journalMetrics.conflictLine': '함께: {value}({year}, {source})',
   'settings.signOutOf': '{name}에서 로그아웃',
   'settings.oauthSignOutFailed': '로그아웃하지 못했습니다. 다시 시도하세요.',
   'settings.connectorUnavailable': '사용 불가',
@@ -4486,7 +4485,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.defaultKind': '지표 열이 없는 표에 쓸 종류',
   'references.journalMetrics.import.defaultKindHint':
     '표에 지표 열이 없으면 모든 행을 이 종류로 기록합니다. 표에 종류가 있으면 표의 값을 우선합니다.',
-  'references.journalMetrics.import.attribution': '{journal}에 반영됨 · {match}',
+  'references.journalMetrics.import.attribution': '{journal}에 반영됨, {match}',
   'references.journalMetrics.import.created': '새 저널',
   'references.journalMetrics.import.match.byIssn': 'ISSN으로 일치',
   'references.journalMetrics.import.match.byNormalizedName': '저널 이름으로 일치',
@@ -4511,14 +4510,14 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.correct.historyEmpty': '아직 claim이 없습니다.',
   'settings.egressLoadFailed': '노트북 네트워크 설정을 읽지 못했습니다.',
   'settings.egressSaveFailed':
-    '노트북 네트워크 설정을 저장하지 못했습니다 — 변경 사항을 되돌렸습니다.',
+    '노트북 네트워크 설정을 저장하지 못했습니다, 변경 사항을 되돌렸습니다.',
   'settings.storageInfoFailed': '데이터 위치 정보를 읽을 수 없습니다.',
   'settings.supportBundleDetail': '{size}, {redactions}개 항목 마스킹됨',
   'settings.staleEvidenceKindNameMismatch': '매니페스트 이름 불일치',
   'settings.staleEvidenceKindChecksumMismatch': '매니페스트 체크섬 불일치',
-  'settings.staleEvidenceDigests': '기록 {recorded} · 기대 {expected}',
+  'settings.staleEvidenceDigests': '기록 {recorded}, 기대 {expected}',
   'settings.staleEvidenceRun': '실행 {runId}',
-  'settings.staleEvidenceOwner': '프로젝트 {project} · 세션 {session}',
+  'settings.staleEvidenceOwner': '프로젝트 {project}, 세션 {session}',
   'ws.egressApprovalExpiresIn': '{seconds}초 후 만료',
   'ws.egressApprovalExpired':
     '이 요청은 응답되기 전에 만료되었습니다. 프록시가 거부했으며 실패 이유는 노트북 자체 출력에 기록됩니다.',
@@ -4533,7 +4532,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'roCrate.export.refusal.evidence-invalid': '기록된 증거가 올바르지 않습니다.',
   'roCrate.export.refusal.content-missing': '파일이 더 이상 디스크에 없습니다.',
   'roCrate.export.refusal.checksum-mismatch': '바이트가 기록된 해시와 일치하지 않습니다.',
-  'roCrate.export.refusedEntry': '{version} — 제외됨: {reason}',
+  'roCrate.export.refusedEntry': '{version}, 제외됨: {reason}',
   'settings.memoryNoteFilterPlaceholder': '메모 필터…',
   'settings.memoryNoteFilterEmpty': '이 필터와 일치하는 메모가 없습니다.',
   'roCrate.export.exportOnly':
@@ -4544,7 +4543,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.memoryLastSurfaced': '마지막으로 불러온 시각 {when}',
   'jobDetail.cancelJob': '작업 중지',
   'jobDetail.cancelling': '중지하는 중…',
-  'jobDetail.cancelDone': '중지를 요청했습니다 — 이 작업은 취소되었습니다.',
+  'jobDetail.cancelDone': '중지를 요청했습니다, 이 작업은 취소되었습니다.',
   'jobDetail.cancelRefusedAlreadyTerminal': '이 작업은 이미 끝났으므로 중지할 대상이 없습니다.',
   'jobDetail.cancelRefusedHostUnreachable':
     '호스트에 연결할 수 없어 작업이 중지되지 않았고 계속 실행 중입니다.',
@@ -4602,7 +4601,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '출력은 바이트 단위로 재현되지 않습니다(4스레드, -nt 1, 완전 직렬 모두 실측). 비교할 것은 프레임 수와 통계량이며 요약값이 아닙니다.',
   'engines.proteinmpnn.label': 'ProteinMPNN(역폴딩)',
   'engines.proteinmpnn.summary':
-    '골격 하나에 대해 CPU에서 1초 이내로 접힐 수 있는 서열을 설계합니다. 설계는 가설이며, 발현·측정을 거쳐야 성립합니다.',
+    '골격 하나에 대해 CPU에서 1초 이내로 접힐 수 있는 서열을 설계합니다. 설계는 가설이며, 발현, 측정을 거쳐야 성립합니다.',
   'settings.engines.inverseFold.title': '역폴딩(골격 → 서열)',
   'settings.engines.inverseFold.intro':
     '구조를 주면 그렇게 접힐 수 있는 서열을 설계합니다. 예측이지 측정이 아닙니다. 설계는 발현하고 측정해야 합니다.',
@@ -4658,7 +4657,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.aliasUnbind.resolvesTo': '{journal}(으)로 해석',
   'references.journalMetrics.aliasUnbind.release': '이 이름 해제',
   'references.journalMetrics.aliasUnbind.confirmDetail':
-    '이후 “{name}”은(는) {journal}(으)로 해석되지 않습니다. 병합으로 소속이 바뀐 지표와 문헌은 그대로 남고(되돌리지 않습니다), 어떤 저널·수치·문헌도 삭제되지 않습니다.',
+    '이후 “{name}”은(는) {journal}(으)로 해석되지 않습니다. 병합으로 소속이 바뀐 지표와 문헌은 그대로 남고(되돌리지 않습니다), 어떤 저널, 수치, 문헌도 삭제되지 않습니다.',
   'references.journalMetrics.aliasUnbind.confirm': '해제',
   'references.journalMetrics.aliasUnbind.cancel': '그대로 두기',
   'references.journalMetrics.aliasUnbind.releasing': '해제 중…',
@@ -4675,8 +4674,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.skillForkFailed': '이 스킬을 복제하지 못했습니다: {reason}',
   'roCrate.inspect.heading': '다른 곳의 crate 검사',
   'roCrate.profiles.heading': '선언된 profile',
-  'roCrate.profiles.checked': '— RO-Crate 1.1 기준으로 확인함',
-  'roCrate.profiles.unchecked': '— 이 앱은 확인하지 않습니다(RO-Crate 1.1만 확인)',
+  'roCrate.profiles.checked': 'RO-Crate 1.1 기준으로 확인함',
+  'roCrate.profiles.unchecked': '이 앱은 확인하지 않습니다(RO-Crate 1.1만 확인)',
   'roCrate.profiles.none': '이 패키지는 어떤 profile도 선언하지 않았습니다.',
   'roCrate.inspect.scopeNote':
     '읽기 전용입니다. 폴더는 수정되지 않고 프로젝트로 가져오지도 않습니다. "통과"는 이 앱이 적용할 수 있는 모든 규칙이 성립했다는 뜻이며, crate가 과학적으로 옳다는 뜻은 아닙니다. export-contract로 표시된 행은 이 앱이 자신이 내보내는 crate에 요구하는 조건입니다.',
@@ -4716,7 +4715,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.readingsVerifyPending': '요청을 다시 보내는 중…',
   'ws.readingsVerifyMatched': '일치: 같은 요청이 같은 바이트를 반환했습니다(HTTP {status}).',
   'ws.readingsVerifyMismatch':
-    '불일치: 같은 요청이 다른 바이트를 반환했습니다(HTTP {status}) — 기록 {recorded}, 현재 {recomputed}.',
+    '불일치: 같은 요청이 다른 바이트를 반환했습니다(HTTP {status}), 기록 {recorded}, 현재 {recomputed}.',
   'ws.readingsVerifyRefused': '대조하지 않음, 이유는 명시:',
   'settings.storageSweepAction': '중복 사본 회수',
   'settings.storageSweepHint':
@@ -4744,7 +4743,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'common.deleting': '삭제 중…',
   'home.projectDeletedNotMeasured': '"{name}"을(를) 삭제했습니다.',
   'runtimes.namedEnvSizeLabel': '디스크 사용량 {size}',
-  'runtimes.namedEnvRemovedWithSize': '“{name}”을(를) 제거했습니다 — {size}을(를) 확보했습니다.',
+  'runtimes.namedEnvRemovedWithSize': '“{name}”을(를) 제거했습니다, {size}을(를) 확보했습니다.',
   'settings.listingPackages': '패키지를 나열하는 중…',
   'settings.exportSavedNoLocation':
     '{name}을(를) 저장했습니다. 저장 위치는 여기에 표시되지 않습니다.',
@@ -4842,11 +4841,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'preview.structureStyleLine': '선',
   'preview.structureCartoonUnavailable': '카툰은 단백질 또는 핵산 골격이 필요합니다',
   'preview.structureViewerError': '3D 뷰어를 시작할 수 없습니다: {error}',
-  'preview.structureHint': '드래그로 회전 · 스크롤로 확대 · Shift+드래그로 이동',
+  'preview.structureHint': '드래그로 회전, 스크롤로 확대, Shift+드래그로 이동',
   'preview.structureAriaLabel': '{name}의 3D 미리보기',
   'preview.structureClearSelection': '선택 해제',
   'preview.structureSelectHint':
-    '잔기를 클릭하면 대화 맥락으로 선택됩니다 · 같은 체인의 다른 잔기를 Shift+클릭하면 범위가 확장됩니다',
+    '잔기를 클릭하면 대화 맥락으로 선택됩니다, 같은 체인의 다른 잔기를 Shift+클릭하면 범위가 확장됩니다',
   'preview.structureFocusSelection': '선택 영역에 초점',
   'preview.structureSelectChain': '전체 체인',
   'preview.structureNeighborhoodRadius': '반경 (Å)',
@@ -4870,7 +4869,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.structureObservationsAfterWindow': '{count}건은 이 버전 작성 이후에 기록됨',
   'ws.structureObservationsDropped': '{count}건의 오래된 기록은 상한을 넘어 버려졌습니다',
   'ws.structureObservationsUndated': '{count}건은 타임스탬프를 읽을 수 없습니다',
-  'ws.figureObservationsTitle': '그림 파생 · {page}쪽',
+  'ws.figureObservationsTitle': '그림 파생, {page}쪽',
   'ws.figureClassChemical': '화학 구조식',
   'ws.figureClassProtein': '단백질 구조',
   'ws.figureClassChart': '차트',
@@ -4880,11 +4879,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.figureObservationsValue': '이 줄에 인쇄됨: {line}',
   'ws.figureObservationsRefused': '이 분류는 파생하지 않았습니다. 기록된 이유:',
   'ws.figureObservationsAccessions': '그림에서 읽은 접근 번호(조회에 쓸 값):',
-  'ws.figureObservationsFingerprint': '입력 지문(페이지·상자·캡션·그림 내 텍스트가 바뀌면 변함):',
-  'ws.figureObservationsPredicted': '예측 구조 — 실험 구조가 아닙니다',
+  'ws.figureObservationsFingerprint':
+    '입력 지문(페이지, 상자, 캡션, 그림 내 텍스트가 바뀌면 변함):',
+  'ws.figureObservationsPredicted': '예측 구조, 실험 구조가 아닙니다',
   'ws.figureObservationsStructure': '이 구조에 동의한 엔진(각 버전 포함):',
   'ws.figureObservationsStructureCanonical': '정규화(두 엔진 비교 기준):',
-  'ws.figureObservationsStructureFingerprint': '입력 지문(페이지·상자·렌더 DPI·엔진):',
+  'ws.figureObservationsStructureFingerprint': '입력 지문(페이지, 상자, 렌더 DPI, 엔진):',
   'ws.figureObservationsReadings': '각 엔진의 판독:',
   'ws.figureObservationsRecords':
     '라이브러리에서 실제로 가져온 기록 {count}건(모델이 쓴 것이 아님):',
@@ -4901,23 +4901,23 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.appActionCarriesMarked': '표시한 영역',
   'preview.structureExportImage': '보기를 PNG로 내보내기',
   'preview.structureExportDone': '{name} 내보냄',
-  'preview.structureExportRefused': '내보내기가 거부되었습니다 — 아무것도 기록되지 않았습니다',
+  'preview.structureExportRefused': '내보내기가 거부되었습니다, 아무것도 기록되지 않았습니다',
   'preview.structureExportFailed': '내보내기 실패',
   'preview.structureLoadRemote': 'PDB ID로 불러오기',
   'preview.structureRemoteIdPlaceholder': 'PDB ID(예: 1CRN)',
   'preview.structureRemoteLoaded': '{name} 불러옴({bytes} 바이트)',
   'preview.structureRemoteNoSession': '이 탭에는 세션이 없어 불러올 수 없습니다',
   'preview.structureFactEngine': '엔진 {engine}',
-  'preview.structureFactOutputPredicted': '예측 — 실험 구조가 아닙니다',
-  'preview.structureFactOutputLookup': '데이터베이스 예측(조회) — 실험 구조가 아닙니다',
+  'preview.structureFactOutputPredicted': '예측, 실험 구조가 아닙니다',
+  'preview.structureFactOutputLookup': '데이터베이스 예측(조회), 실험 구조가 아닙니다',
   'preview.structureFactOutputMeasured': '실험(실측) 구조',
   'preview.structureFactLicense': '라이선스 {license}',
-  'preview.structureFactLicenseRestricted': '라이선스 {license} — 상업적 사용 제한',
+  'preview.structureFactLicenseRestricted': '라이선스 {license}, 상업적 사용 제한',
   'preview.structureFactWeights': '가중치 {size}',
   'preview.structureExportDoneWithoutFacts':
-    '{name} 내보냄 — 선택 영역 정보를 파일에 쓰지 못했습니다',
+    '{name} 내보냄, 선택 영역 정보를 파일에 쓰지 못했습니다',
   'preview.structureRemoteUniProtPlaceholder': 'UniProt 번호(예: P00533)',
-  'translation.page.noTextLayer': '이 페이지에는 텍스트 레이어가 없습니다 — 번역하지 않음',
+  'translation.page.noTextLayer': '이 페이지에는 텍스트 레이어가 없습니다, 번역하지 않음',
   'translation.page.untranslated': '아직 번역되지 않음',
   'translation.page.partial': '일부 번역됨',
   'translation.page.translated': '번역됨',
@@ -4937,11 +4937,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'pdfTranslation.loading': '저장된 번역을 불러오는 중…',
   'pdfTranslation.run': '번역',
   'pdfTranslation.running': '번역 중…',
-  'pdfTranslation.report': '새 번역 {translated} · 재사용 {reused} · 실패 {failed} — 모델 {model}',
+  'pdfTranslation.report': '새 번역 {translated}, 재사용 {reused}, 실패 {failed}, 모델 {model}',
   'pdfTranslation.stored.partial': '이미 저장된 단락 {records}개(다시 번역하지 않음)',
   'pdfTranslation.stored.none': '아직 저장된 것이 없습니다({reason})',
   'pdfTranslation.exported': '{name} 내보냄',
-  'pdfTranslation.exportDenied': '내보내기를 거부했습니다 — 파일을 만들지 않았습니다',
+  'pdfTranslation.exportDenied': '내보내기를 거부했습니다, 파일을 만들지 않았습니다',
   'pdfTranslation.exportFailed': '내보내기 실패',
   'pdfTranslation.refusal.notConfigured':
     '사용할 수 있는 모델 엔드포인트가 없어 번역하지 않았습니다({detail})',
@@ -4961,7 +4961,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.tokenPrefix': '토큰:',
   'settings.expiresPrefix': '만료',
   'ws.composerHistoryDescription':
-    '입력 시작 부분에서 위·아래 화살표 키로 입력 기록을 찾아볼 수 있습니다.',
+    '입력 시작 부분에서 위, 아래 화살표 키로 입력 기록을 찾아볼 수 있습니다.',
   'previewFallback.codeReadFailed': '코드를 읽지 못해 미리 볼 수 없습니다',
   'previewFallback.markdownReadFailed': 'Markdown을 읽지 못해 미리 볼 수 없습니다',
   'previewFallback.csvReadFailed': 'CSV를 읽지 못해 미리 볼 수 없습니다',
@@ -5058,7 +5058,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleDynamicEval': '문자열로 만든 코드를 실행한다',
   'notebookRisk.titleOne': '이 노트북 실행을 검토하세요: {where}에서 {rule}',
   'notebookRisk.titleMany': '이 노트북 실행을 검토하세요: 규칙 {count}개 해당({rules})',
-  'notebookRisk.line': '{rule}({ruleId}) — {where}: {excerpts}',
+  'notebookRisk.line': '{rule}({ruleId}), {where}: {excerpts}',
   'notebookRisk.oneLine': '{numbers}행',
   'notebookRisk.manyLines': '{numbers}행',
   'notebookStale.rewrite': '{variable}은(는) 이후 실행에서 다시 작성되었습니다',
@@ -5070,31 +5070,31 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'writeAudit.contentMissing.not-recorded': '기록되지 않음',
   'writeAudit.contentMissing.too-large': '너무 커서 계산 안 함',
   'writeAudit.contentMissing.unreadable': '읽을 수 없음',
-  'notebookRisk.declined': '노트북 실행을 거부했습니다: {rules} — 코드가 실행되지 않았습니다.',
+  'notebookRisk.declined': '노트북 실행을 거부했습니다: {rules}, 코드가 실행되지 않았습니다.',
   'specialist.pluginOperationConfirm':
     '이해했습니다: 배포는 이 저장소의 파일을 앱 데이터 디렉터리에 쓰고, 한 번 실행은 그 코드를 실행합니다.',
   'specialist.pluginDeploy': '배포',
   'specialist.pluginRunOnce': '한 번 실행',
-  'specialist.pluginDeployed': '{plugin} 배포됨 · 파일 {count}개 · {directory}',
-  'specialist.pluginRan': '{command} 실행됨 · 종료 코드 {exitCode} · {duration} ms',
-  'specialist.pluginRanTimedOut': '{command} 실행됨 · {duration} ms에서 종료됨(시간 초과)',
+  'specialist.pluginDeployed': '{plugin} 배포됨, 파일 {count}개, {directory}',
+  'specialist.pluginRan': '{command} 실행됨, 종료 코드 {exitCode}, {duration} ms',
+  'specialist.pluginRanTimedOut': '{command} 실행됨, {duration} ms에서 종료됨(시간 초과)',
   'specialist.pluginRunOutput': '출력',
   'protection.surfacePlugin': '배포된 플러그인',
   'specialist.pluginCatalogTitle': '배포된 플러그인',
   'specialist.pluginCatalogEmpty': '아직 배포된 플러그인이 없습니다.',
-  'specialist.pluginCatalogRow': '{plugin} — 파일 {count}개 · 디스크 사용량 {bytes} 바이트',
-  'specialist.pluginCatalogEntry': '{entry} · {bytes} 바이트 · sha256 {sha256}',
+  'specialist.pluginCatalogRow': '{plugin}, 파일 {count}개, 디스크 사용량 {bytes} 바이트',
+  'specialist.pluginCatalogEntry': '{entry}, {bytes} 바이트, sha256 {sha256}',
   'specialist.pluginCatalogDeployedAt': '배포 시각 {at}',
   'specialist.pluginCatalogNoDate': '배포 시각이 기록되지 않았습니다.',
   'specialist.pluginCatalogRecordMissing':
-    '{plugin} — 배포 기록이 없어 이 앱이 배포한 것이 아닙니다',
-  'specialist.pluginCatalogRecordUnreadable': '{plugin} — 배포 기록을 읽을 수 없습니다: {detail}',
+    '{plugin}, 배포 기록이 없어 이 앱이 배포한 것이 아닙니다',
+  'specialist.pluginCatalogRecordUnreadable': '{plugin}, 배포 기록을 읽을 수 없습니다: {detail}',
   'specialist.pluginCatalogRemove': '{plugin} 제거',
   'specialist.pluginCatalogRemoveConfirm':
     '플러그인을 제거하면 이 앱의 저장소에서 해당 디렉터리가 삭제된다는 점을 이해했습니다.',
-  'specialist.pluginCatalogRemoved': '{plugin} 제거됨 — {bytes} 바이트 확보',
+  'specialist.pluginCatalogRemoved': '{plugin} 제거됨, {bytes} 바이트 확보',
   'specialist.pluginCatalogNotRemoved': '{plugin}은(는) 배포되지 않아 아무것도 제거되지 않았습니다',
-  'specialist.pluginCatalogRefused': '거부됨: {reason} — {detail}',
+  'specialist.pluginCatalogRefused': '거부됨: {reason}, {detail}',
   'settings.goalsTitle': '목표와 판독',
   'settings.goalsDesc': '각 세션이 추구하는 것과 앱 자체가 얻은 판독이 무엇을 증명했는지.',
   'settings.goalsRefresh': '목표 새로 고침',
@@ -5103,7 +5103,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.goalsSession': '세션',
   'settings.goalsAcceptance': '수용 기준',
   'settings.goalsMetBy': '충족한 판독:',
-  'settings.goalsUnmet': '미충족 — 아직 판독 없음',
+  'settings.goalsUnmet': '미충족, 아직 판독 없음',
   'settings.goalsMilestones': '마일스톤',
   'settings.goalsUnreadable': '다음 세션의 목표 기록을 읽을 수 없습니다:',
   'settings.goalsLoadFailed': '목표를 불러오지 못했습니다:',
@@ -5113,16 +5113,16 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '{plugin}은(는) 소스를 기록하지 않고 배포되어 여기서 업데이트할 수 없습니다.',
   'specialist.pluginReplace': '{plugin} 교체',
   'specialist.pluginReplaced':
-    '{plugin}을(를) 교체했습니다 — 이전 배포는 {previous}개 항목을 선언했습니다',
+    '{plugin}을(를) 교체했습니다, 이전 배포는 {previous}개 항목을 선언했습니다',
   'ws.sessionDeletedReleasedUnmeasured':
     '{title}을(를) 삭제했습니다. 실행 데이터는 확보했지만 크기를 읽을 수 없습니다.',
   'home.projectDeletedReleasedUnmeasured':
     '{name}을(를) 삭제했습니다. 실행 데이터는 확보했지만 크기를 읽을 수 없습니다.',
-  'runtimes.namedEnvRemovedUnmeasured': '“{name}”을(를) 제거했습니다 — 크기를 읽을 수 없습니다.',
+  'runtimes.namedEnvRemovedUnmeasured': '“{name}”을(를) 제거했습니다, 크기를 읽을 수 없습니다.',
   'ws.figureObservationsSupersededInput':
-    '대체됨 — 같은 그림이 나중에 다른 입력으로 다시 파생되었습니다({at}). 이 값을 재사용하기 전에 다시 파생하세요.',
+    '대체됨, 같은 그림이 나중에 다른 입력으로 다시 파생되었습니다({at}). 이 값을 재사용하기 전에 다시 파생하세요.',
   'ws.figureObservationsSupersededRevision':
-    '대체됨 — 같은 그림이 나중에 다른 모델 버전으로 다시 파생되었습니다({at}). 이 값을 재사용하기 전에 다시 파생하세요.',
+    '대체됨, 같은 그림이 나중에 다른 모델 버전으로 다시 파생되었습니다({at}). 이 값을 재사용하기 전에 다시 파생하세요.',
   'settings.knowledge.selectSource': '{label} 선택',
   'settings.knowledge.selectPageAll': '이 페이지 모두 선택',
   'settings.knowledge.selectedCount': '{count}개 선택됨',
@@ -5188,13 +5188,13 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.reading.unread': '안 읽음',
   'references.reading.reading': '읽는 중',
   'references.reading.read': '다 읽음',
-  'references.reading.citedNotReadFilter': '인용됨 · 읽지 않음',
+  'references.reading.citedNotReadFilter': '인용됨, 읽지 않음',
   'references.reading.citedNotRead': '본문에서 인용되었지만 읽지 않음 {count}건',
   'references.reading.statusSaved': '「{status}」(으)로 표시했습니다',
-  'references.integrity.check': '철회·정정 확인',
+  'references.integrity.check': '철회, 정정 확인',
   'references.integrity.checking': '한 건씩 확인하는 중…',
   'references.integrity.summary':
-    '{checked}/{total}건 검증됨 · 판정 미정 {gaps}건 · 철회 {retracted}건',
+    '{checked}/{total}건 검증됨, 판정 미정 {gaps}건, 철회 {retracted}건',
   'references.integrity.unknown': '무결성 판정을 읽을 수 없습니다(“이상 없음”과 다릅니다)',
   'references.integrity.costNote':
     'API 키 없이 Crossref에 한 건씩 순차 조회하므로 항목이 많으면 몇 분 걸립니다. 내보내기는 저장된 판정만 읽고 네트워크를 쓰지 않습니다.',
@@ -5210,16 +5210,16 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.screening.export.integrity.scope':
     '저장된 판정만 읽습니다. 내보내는 동안 다시 확인하지 않습니다',
   'references.screening.export.integrity.counts':
-    'DOI가 있는 {total}건 중 {checked}건에 저장된 판정이 있습니다 · 미확정 {gaps}',
+    'DOI가 있는 {total}건 중 {checked}건에 저장된 판정이 있습니다, 미확정 {gaps}',
   'references.screening.export.integrity.none':
     '미확정 항목이 없습니다. 이 범위의 DOI 보유 문헌은 모두 판정이 저장되어 있습니다.',
   'references.screening.export.integrity.gapHeader': '아직 확정되지 않은 판정',
-  'references.screening.export.integrity.gapLine': '{key} · DOI {doi} — {reason}',
+  'references.screening.export.integrity.gapLine': '{key}, DOI {doi}, {reason}',
   'references.screening.export.integrity.reason.neverChecked': '확인한 적 없음',
   'references.screening.export.integrity.reason.unavailable': '확인이 등록 기관에 닿지 못했습니다',
   'references.screening.export.integrity.reason.stale': '판정이 오래되어 다시 확인해야 합니다',
   'references.screening.export.integrity.held':
-    '내보내기를 중단했습니다. 이 범위에 철회된 문헌이 {count}건 있습니다 — {detail}',
+    '내보내기를 중단했습니다. 이 범위에 철회된 문헌이 {count}건 있습니다, {detail}',
   'references.screening.export.integrity.unreadable':
     '인용 무결성 기록을 읽을 수 없어({message}) 아무것도 내보내지 않았습니다.',
   'references.citation.discover': '인용 관계 찾기',
@@ -5229,7 +5229,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.citation.citationsHeading': '이 문헌을 인용한 문헌',
   'references.citation.empty': '결과 없음(색인이 응답함)',
   'references.citation.unavailable': '가져올 수 없음: {reason}',
-  'references.citation.examined': '{total}건 중 {examined}건 확인 · 중국어 출처 판정 {chinese}건',
+  'references.citation.examined': '{total}건 중 {examined}건 확인, 중국어 출처 판정 {chinese}건',
   'references.citation.incomplete': '일부만 확인',
   'references.citation.close': '인용 패널 닫기',
   'references.citation.recenter': '이 문헌을 중심으로',
@@ -5243,7 +5243,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'references.citation.reason.chineseJournal': '저널 언어가 중국어',
   'references.citation.reason.noChineseSignal': '중국어 출처 판정 없음',
   'sessions.packageImport.toolReadings':
-    '도구 호출 기록 {rows}건(이름 없는 활동 {unnamed}건) — 패키지 내부 바이트와 대조 완료',
+    '도구 호출 기록 {rows}건(이름 없는 활동 {unnamed}건), 패키지 내부 바이트와 대조 완료',
   'sessions.packageImport.toolReadingsNone': '이 세션은 도구를 호출하지 않았습니다.',
   'sessions.packageImport.toolReadingsNotCarried':
     '이 패키지는 이전 버전에서 내보내져 도구 호출 기록을 포함하지 않습니다.',

@@ -3,7 +3,7 @@ import type { ZhKey } from './zh'
 
 export const ja: Partial<Record<ZhKey, string>> = {
   'common.cancel': 'キャンセル',
-  'gs.showMore': 'さらに {n} 件の一致 — さらに表示',
+  'gs.showMore': 'さらに {n} 件の一致、さらに表示',
   'gs.filterSender': '送信者',
   'gs.filterFormat': 'ファイル形式',
   'gs.filterReferenceType': '文献タイプ',
@@ -29,15 +29,15 @@ export const ja: Partial<Record<ZhKey, string>> = {
 
   'gs.pinsTitle': '保存したフィルター',
   'gs.pinsEmpty':
-    '保存した絞り込みセットはまだありません — 結果の「レビューに固定」で現在の絞り込みを保存できます。',
+    '保存した絞り込みセットはまだありません、結果の「レビューに固定」で現在の絞り込みを保存できます。',
   'gs.browseEmptyTitle': 'まだ閲覧できるものがありません',
   'gs.browseEmptyHint':
     '上でキーワードを入力してセッションと成果物を検索するか、ワークスペースで会話を始めてください。',
   'gs.noHits': '「{query}」に一致するセッションや成果物はありません。',
   'gs.noHitsHint': '語を短くするか、範囲を広げて資料の全文を検索してください。',
   'gs.noHitsFilterHint': '絞り込みがこの検索を狭めています。解除すると広がります。',
-  'gs.artifactsLoadMoreRetry': '追加の読み込みに失敗 — 再試行',
-  'gs.artifactsLoadRetry': '成果物の読み込みに失敗 — 再試行',
+  'gs.artifactsLoadMoreRetry': '追加の読み込みに失敗、再試行',
+  'gs.artifactsLoadRetry': '成果物の読み込みに失敗、再試行',
   'gs.pinsCount': '保存済み {n} / {max}',
   'gs.pinNamePlaceholder': 'このフィルターに名前を付ける',
   'gs.pinSave': 'フィルターを保存',
@@ -257,17 +257,17 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'このファイルは現在の保存場所にありません。移動元のデータフォルダーに属している可能性があります。',
   'preview.loadingCode': 'コードファイルを準備中…',
   'preview.loadingCsv': 'データを準備中…',
-  'preview.csvRowSummary': '{rows} 行 · {columns} 列',
-  'preview.csvShowingVisible': '{shown} 行 · {columns} 列を表示中',
+  'preview.csvRowSummary': '{rows} 行、{columns} 列',
+  'preview.csvShowingVisible': '{shown} 行、{columns} 列を表示中',
   'preview.csvHiddenColumns': 'このプレビューでは残り {count} 列を非表示',
   'preview.csvColumnLabel': '{index} 列目',
   'preview.csvMoreColumnsShort': '+{count} 列',
-  'draftCitations.summary': '引用プレースホルダー {count} 件 · キー {keys} 個',
+  'draftCitations.summary': '引用プレースホルダー {count} 件、キー {keys} 個',
   'draftCitations.check': '文献ライブラリと照合',
   'draftCitations.recheck': '再照合',
   'draftCitations.linked': '紐付け済み',
   'draftCitations.unlinked': '未紐付け',
-  'draftCitations.linkedSummary': '紐付け済み {linked} · 未紐付け {unlinked}',
+  'draftCitations.linkedSummary': '紐付け済み {linked}、未紐付け {unlinked}',
   'draftCitations.occurrences': '{count} 回',
   'draftCitations.error': '文献ライブラリを読み取れませんでした：{message}',
   'draftCitations.noProject':
@@ -328,9 +328,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'specialist.pluginSourcePreview': '読み取る',
   'specialist.pluginSourceCancel': '破棄',
   'specialist.pluginSourceResult':
-    '宣言: {runtime}、ツール {tools} 個 · {bytes} バイト · sha256 {sha256}',
-  'specialist.pluginSourceRefused': '拒否: {reason} — {detail}',
-  'settings.zipLimits': '制限：圧縮時 50 MB · 解凍時 200 MB · 2,000 ファイル · 1 ファイル 25 MB',
+    '宣言: {runtime}、ツール {tools} 個、{bytes} バイト、sha256 {sha256}',
+  'specialist.pluginSourceRefused': '拒否: {reason}、{detail}',
+  'settings.zipLimits': '制限：圧縮時 50 MB、解凍時 200 MB、2,000 ファイル、1 ファイル 25 MB',
   'specialist.editorDescription': '説明',
   'specialist.editorInstructions': '手順書',
   'specialist.builtin': '内蔵',
@@ -386,14 +386,14 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'storage.changeDataLocationDesc':
     'PureScience のデータをこのデバイス上の別のフォルダーに移動できます。',
   'storage.useThisFolderQuestion': 'このフォルダーを使用しますか？',
-  'storage.restartAsIsStart': 'PureScience は再起動し、このフォルダーをそのまま使用します —',
+  'storage.restartAsIsStart': 'PureScience は再起動し、このフォルダーをそのまま使用します：',
   'storage.missingShownUnavailable': '、欠けているものは「利用不可」と表示されます。',
   'reviewer.logTitle': 'レビューログ',
   'reviewer.logExpand': 'レビューログを展開',
   'reviewer.logCollapse': 'レビューログを折りたたむ',
   'writeAudit.title': '書き込み監査',
-  'writeAudit.summary': '{n} 件のファイル変更 — 作成 {created} · 変更 {modified} · 削除 {removed}',
-  'modelPicker.noModelAria': '利用可能なモデルがありません — 設定を開く',
+  'writeAudit.summary': '{n} 件のファイル変更、作成 {created}、変更 {modified}、削除 {removed}',
+  'modelPicker.noModelAria': '利用可能なモデルがありません、設定を開く',
   'modelPicker.openSettings': '設定を開く',
   'reviewer.viewsTablist': 'レビュー表示',
   'reviewer.noReviewsYet':
@@ -417,7 +417,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'checklist.openOfClaims': '{open} 件未処理 / 全 {total} 件',
   'foldTimeline.title': '折りたたまれたコンテキスト',
   'foldTimeline.previewSummary': '折りたたまれたトランスクリプトのプレビュー',
-  'foldTimeline.foldCount': '{n} 個の折りたたみ — 元のテキストは {tool} 用に保持',
+  'foldTimeline.foldCount': '{n} 個の折りたたみ、元のテキストは {tool} 用に保持',
   'ws.continueTurn': 'このターンを続行',
   'ws.continuing': '続行中…',
   'ws.continueTurnHint':
@@ -466,10 +466,10 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.grade.comparison.directory': '再実行の出力フォルダーを選択…',
   'ws.grade.comparison.directoryPicked': '再実行の代わりに {name} 内のファイルと比較しています。',
   'ws.grade.comparison.directoryFailed': 'そのフォルダーを開けませんでした',
-  'ws.grade.level.R0': 'R0 — 記録が読める',
-  'ws.grade.level.R1': 'R1 — 環境を再構築できる',
-  'ws.grade.level.R2': 'R2 — この端末で再実行し、出力が一致',
-  'ws.grade.level.R3': 'R3 — 別の端末で再実行し、出力が一致',
+  'ws.grade.level.R0': 'R0、記録が読める',
+  'ws.grade.level.R1': 'R1、環境を再構築できる',
+  'ws.grade.level.R2': 'R2、この端末で再実行し、出力が一致',
+  'ws.grade.level.R3': 'R3、別の端末で再実行し、出力が一致',
   'ws.grade.gap.record-not-readable': 'このバージョンの記録が読めません',
   'ws.grade.gap.recipe-not-sealed': 'レシピに欠けがあり、封をした写しがありません',
   'ws.grade.gap.environment-capture-incomplete': '環境の棚卸しが不完全です',
@@ -497,7 +497,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '再実行が環境ダイジェストを返さなかったため、環境を照合できません。',
   'ws.replay.manifestChecksum': 'マニフェスト {checksum}',
   'ws.replay.execution.skipped': '未実行：レシピは再構成されたものです。',
-  'ws.replay.execution.summary': '{via} 経由 · 終了 {exitCode} · {durationMs} ms',
+  'ws.replay.execution.summary': '{via} 経由、終了 {exitCode}、{durationMs} ms',
   'ws.replay.execution.timedOut': 'タイムアウト',
   'ws.replay.reasons': 'そう判断した理由',
   'ws.replay.files': '比較したファイル',
@@ -548,7 +548,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'runtimes.lockRefused': 'この lock は読めません：{detail}',
   'runtimes.importLockBusy': 'インポート中…',
   'runtimes.importLockImported':
-    '「{name}」をインポートしました — {total} 個のパッケージ（キャッシュ {fromCache} 個、ダウンロード {downloaded} 個）。',
+    '「{name}」をインポートしました、{total} 個のパッケージ（キャッシュ {fromCache} 個、ダウンロード {downloaded} 個）。',
   'runtimes.importLockIncomplete':
     '何も作成されませんでした：{total} 件のロック項目のうち {missing} 件を検証できませんでした。',
   'runtimes.importLockEmpty': '先にロックファイルの内容を貼り付けてください。',
@@ -589,7 +589,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.skillAvailabilityGloballyOff': '全体でオフ',
   'settings.skillAvailabilityUnavailable': 'このウィンドウではスキル可用性を利用できません。',
 
-  'settings.skillTriggerQualityScore': '{score} / 10 —— {total} 項目中 {passed} 項目が合格',
+  'settings.skillTriggerQualityScore': '{score} / 10：{total} 項目中 {passed} 項目が合格',
   'settings.skillTriggerQualityHint':
     'このページを開いたときにローカルの固定規則で採点するため、オフラインで再計算できます。発行元の自己評価ではありません。',
   'settings.skillTriggerCheckPassed': '合格',
@@ -720,7 +720,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'gs.scopeCoverage': '{considered} 件を確認、うち {contentRead} 件の本文を読取',
   'gs.scopeCoverageNameOnly': '名前とパスのみ',
   'gs.scopeCoverageBounded': '上限に達しました - この範囲はすべてを確認していません',
-  'gs.indexSummary': 'インデックス済み {indexed} · 未更新 {pending}',
+  'gs.indexSummary': 'インデックス済み {indexed}、未更新 {pending}',
   'gs.indexUpdatedAt': 'インデックスは {minutes} 分前に更新',
   'gs.indexNow': '今すぐ索引',
   'gs.indexing': '索引中…',
@@ -781,7 +781,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.search': '検索',
   'settings.knowledge.query': '検索語',
   'settings.knowledge.searchAction': '検索',
-  'settings.knowledge.status': '状態 {status} · 索引済み {indexed} · 保留 {pending}',
+  'settings.knowledge.status': '状態 {status}、索引済み {indexed}、保留 {pending}',
   'settings.knowledge.noResults': '登録済みソースに一致はありません。',
   'settings.knowledge.stale': '内容が変更',
   'settings.knowledge.unreadableRow': '再読取不可',
@@ -791,7 +791,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.removed': 'ソースを削除しました。保存済みコピー {count} 件を破棄しました。',
   'settings.knowledge.removeFailed': 'このソースを削除できませんでした。',
   'settings.knowledge.lastSweep':
-    '前回の整理: {at} · 走査 {scanned} · 保持 {kept} · 削除 {removed} · 失敗 {failed}',
+    '前回の整理: {at}、走査 {scanned}、保持 {kept}、削除 {removed}、失敗 {failed}',
   'settings.knowledge.page': 'ページ {page} / {pages}',
   'settings.knowledge.previous': '前へ',
   'settings.knowledge.next': '次のページ',
@@ -966,7 +966,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdf.table.capped': 'リーダーが返す先頭 {n} 件の候補で打ち切りました。',
   'pdf.table.rejectedTitle': '表として報告されなかった理由：',
   'pdf.table.rejectedLine':
-    '{page} ページ：{reason} — 行 {rows}、列 {columns}、列にまたがる行 {spanning}。' +
+    '{page} ページ：{reason}、行 {rows}、列 {columns}、列にまたがる行 {spanning}。' +
     '判定には {minRows} 行以上と {minColumns} 列以上が必要です。',
   'pdf.table.rotatedLine':
     'ページ {page}: コンテンツストリームが {rotation}° 回転しているため、以下の座標は正立に正規化されています（表示中のページとは位置が一致しません）。',
@@ -979,7 +979,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdf.table.copied': 'コピーしました',
   'pdf.table.unavailable': 'この画面では PDF リーダーを利用できません。',
   'pdf.explore.readingHeading': '読む順序',
-  'pdf.explore.readingSummary': '精読 {read} · 斜め読み {skim} · 省く {skip}',
+  'pdf.explore.readingSummary': '精読 {read}、斜め読み {skim}、省く {skip}',
   'pdf.explore.readingEmpty':
     'この文書はブックマークを持たないため、並べ替えられる構造がありません。',
   'pdf.explore.readingHint':
@@ -1027,7 +1027,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdf.explore.figureCaptionNone': '文書にキャプションがありません。',
   'pdf.explore.warningsHeading': '先に確認',
   'streamdown.loadRemoteImage': 'リモート画像を読み込む',
-  'streamdown.remoteImageHeld': '{host} のリモート画像 — クリックするまで読み込まれません。',
+  'streamdown.remoteImageHeld': '{host} のリモート画像、クリックするまで読み込まれません。',
   'home.modelSettings': 'モデル設定',
   'home.newProject': '新しいプロジェクト',
   'home.newSession': '新しいセッション',
@@ -1177,7 +1177,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.panel.close': '注釈パネルを閉じる',
   'pdfAnnotation.panel.empty': 'このファイルにはまだ注釈がありません',
   'pdfAnnotation.panel.counts':
-    '表示中の版 {current} 件 · 別の版 {versionChanged} 件 · バイト変更 {checksumMismatch} 件',
+    '表示中の版 {current} 件、別の版 {versionChanged} 件、バイト変更 {checksumMismatch} 件',
   'pdfAnnotation.item.page': '{page} ページ',
   'pdfAnnotation.kind.highlight': 'ハイライト',
   'pdfAnnotation.kind.underline': '下線',
@@ -1196,7 +1196,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.anchor.checksumMismatchDetail':
     '版 {versionId} は描いたときのバイトを保持していません。',
   'pdfAnnotation.anchor.keepHint':
-    '注釈は自分でアンカーし直すまで、描いた版に留まります——自動で移ることはありません。',
+    '注釈は自分でアンカーし直すまで、描いた版に留まります：自動で移ることはありません。',
   'pdfAnnotation.citation.header': '引用',
   'pdfAnnotation.citation.file': 'ファイル',
   'pdfAnnotation.citation.version': 'バージョン',
@@ -1220,7 +1220,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.status.loadFailed': '注釈を読み込めませんでした：{message}',
   'pdfAnnotation.status.outsidePage': 'ページ上ではないため、描き始めていません',
   'pdfAnnotation.status.nothingDrawn': 'ドラッグした領域がないため、何も描かれていません',
-  'pdfAnnotation.status.interrupted': '操作が中断され、保存されていません——もう一度描いてください',
+  'pdfAnnotation.status.interrupted': '操作が中断され、保存されていません：もう一度描いてください',
   'pdfAnnotation.import.action': 'この PDF から注釈を取り込む',
   'pdfAnnotation.import.idleHint':
     'PDF 自体が注釈を持つことがあります。取り込みは配置できる分を残し、除外した分を明示します。',
@@ -1234,7 +1234,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.import.skippedTotal': '{count} 件を除外',
   'pdfAnnotation.import.skippedLine': '{reason}：{subtype} ×{count}',
   'pdfAnnotation.import.failed': '取り込みを実行できませんでした：{message}',
-  'pdfAnnotation.import.failure': '何も取り込みませんでした——{reason}',
+  'pdfAnnotation.import.failure': '何も取り込みませんでした：{reason}',
   'pdfAnnotation.import.failureReason.missing-anchor': 'ファイルの版が指定されていません',
   'pdfAnnotation.import.failureReason.checksum-mismatch':
     'これらのバイトはその版のものではありません',
@@ -1255,7 +1255,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.notesHint':
     '注釈をプレーンテキストの一覧として書き出します。この経路は PDF を作りません。',
   'pdfAnnotation.export.running': '書き出しています…',
-  'pdfAnnotation.export.cancelled': '書き出しを中止しました——ファイルは作られていません',
+  'pdfAnnotation.export.cancelled': '書き出しを中止しました：ファイルは作られていません',
   'pdfAnnotation.export.exported':
     '{inStore} 件の注釈のうち {exported} 件を書き出しました（版 {versionId}）',
   'pdfAnnotation.export.copyLine': '注釈付き副本：{path}',
@@ -1263,11 +1263,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.noPdf': 'この経路は PDF を作りません',
   'pdfAnnotation.export.sourceUnchanged':
     '元の版は変更されていません：副本の書き出し前 sha256 {checksumBefore}、書き出し後 {checksumAfter}。',
-  'pdfAnnotation.export.versionLine': '版 {versionId} · sha256 {checksum}',
+  'pdfAnnotation.export.versionLine': '版 {versionId}、sha256 {checksum}',
   'pdfAnnotation.export.skippedTotal': '副本に含めなかったもの：{count}',
   'pdfAnnotation.export.skippedLine': '{reason}：{count} 件',
   'pdfAnnotation.export.failed': '書き出しを実行できません：{message}',
-  'pdfAnnotation.export.failure': '何も書き出していません——{reason}',
+  'pdfAnnotation.export.failure': '何も書き出していません：{reason}',
   'pdfAnnotation.export.failureReason.missing-anchor': '書き出しがファイルの版を指定していません',
   'pdfAnnotation.export.failureReason.checksum-mismatch': 'このファイルはもうその版ではありません',
   'pdfAnnotation.export.failureReason.unreadable-source': 'その版のファイルを読めません',
@@ -1398,7 +1398,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '{file}: サポートされていないファイルです。.md ファイルまたは .zip / .skill バンドルをアップロードしてください。',
   'skillUpload.selectionTooLarge':
     '選択が大きすぎます（{size}）。一度にアップロードできるのは最大 {limit} です。',
-  'skillUpload.summary': 'インポート {imported} · スキップ {skipped} · 失敗 {failed}',
+  'skillUpload.summary': 'インポート {imported}、スキップ {skipped}、失敗 {failed}',
   'fileBrowser.savedToDownloads': 'ダウンロードに保存しました：{name}',
   'agentHome.importedSummary': '{n} 個のスキルをインポートしました。',
   'agentHome.importedWithFailures': '{n} 件インポート、{failed} 件失敗。',
@@ -1499,13 +1499,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'update.applyNote':
     'PureScience はバックグラウンドタスクを停止し、インストールを完了するために閉じます。しばらくかかる場合があります。この間アプリを開き直さないでください。完了すると自動的に再起動します。',
   'update.readyRestartHint':
-    'ダウンロード完了 — 「再起動して更新」を押すと、PureScience を終了してインストールが完了します。',
+    'ダウンロード完了、「再起動して更新」を押すと、PureScience を終了してインストールが完了します。',
   'update.readyInstallerHint':
-    'ダウンロード完了 — 「インストーラーを開く」を押すと更新が完了します。',
+    'ダウンロード完了、「インストーラーを開く」を押すと更新が完了します。',
   'update.macManualInstallNote':
     'macOS 版は現状 ad-hoc 署名のため、実行中のアプリをその場で置き換えられません。インストーラを取得して手動で入れ替えてください。',
   'update.quitBeforeInstall':
-    'インストール前に PureScience を終了してください——実行中のアプリは置き換えられません。',
+    'インストール前に PureScience を終了してください：実行中のアプリは置き換えられません。',
   'update.downloadManually': '手動でダウンロード',
   'update.openInstaller': 'インストーラーを開く',
   'update.restartToUpdate': '再起動して更新',
@@ -1601,13 +1601,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.agentHomeCopyHint':
     'このコンピュータ上にあります。PureScience にコピーするスキルにチェックを付けてください。元のファイルは元の場所に残ります。',
   'settings.agentInstallationBlockers': 'エージェントのインストールを妨げる項目',
-  'settings.agentFrameworksInstalled': 'インストール済み · {n}',
-  'settings.agentFrameworksAvailable': '導入可能 · {n}',
+  'settings.agentFrameworksInstalled': 'インストール済み、{n}',
+  'settings.agentFrameworksAvailable': '導入可能、{n}',
   'settings.agentFrameworksNoneInstalled': '利用できるフレームワークがまだありません',
   'settings.agentFrameworksNoneInstalledHint': '下の一覧からインストールすると会話を始められます。',
   'settings.agentFrameworksNoneAvailable': 'このビルドのフレームワークはすべて利用可能です',
   'settings.agentFrameworksNoneAvailableHint':
-    '追加で入れるものはありません — 上のものがそのまま使えます。',
+    '追加で入れるものはありません、上のものがそのまま使えます。',
   'settings.agentNoNativeAutoMode':
     'このエージェントにはネイティブの自動モードがありません。PureScience が自動承認するのは、ワークスペース内のファイルへの編集のみです。コマンド・ネットワーク・MCP ツールは引き続き確認を求めます。',
   'settings.agentOpencodeNotReady':
@@ -1629,7 +1629,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '別のスペシャリストにも所有されているため、そのまま保持されます。',
   'settings.alwaysAllow': '常に許可',
   'settings.andRedetect': '）して再検出してください。',
-  'settings.anyFileType': 'すべてのファイルタイプ · 1 ファイルあたり {size}',
+  'settings.anyFileType': 'すべてのファイルタイプ、1 ファイルあたり {size}',
   'settings.anythingToKnow': 'PureScience に伝えておきたいことはありますか？（任意）',
   'settings.apiFormat': 'API 形式',
   'settings.apiFormatHint': 'このゲートウェイが対応するチャット API の種類です。Claude Code は ',
@@ -1737,26 +1737,26 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'パッケージが書き出し時の記録と一致しません：{reasons}',
   'sessions.packageImport.integrityUnchecked':
     'このパッケージの一部は確認できませんでした：{reasons}',
-  'sessions.packageImport.signatureValid': '{signer} による署名 · {signedAt}',
+  'sessions.packageImport.signatureValid': '{signer} による署名、{signedAt}',
   'sessions.packageImport.signatureUnsigned':
-    '署名なし — 作成者は未確認です（署名が無効という意味ではありません）',
+    '署名なし、作成者は未確認です（署名が無効という意味ではありません）',
   'sessions.packageImport.signatureInvalid':
     '署名が成立しません（{reason}）：署名後にこの記録は変更されています',
   'sessions.packageImport.contains':
-    'メッセージ {messages} 件 · 引用 {citations} · レビュー指摘 {findings} · 検証記録 {verifications} · ファイル {files}',
+    'メッセージ {messages} 件、引用 {citations}、レビュー指摘 {findings}、検証記録 {verifications}、ファイル {files}',
   'sessions.packageImport.sourceParty':
     'パッケージ内の結論はすべて送信側の主張で、この端末では検証していません。',
   'sessions.packageImport.readOnly':
     '読み込んだセッションは読み取り専用です。閲覧と引用はできますが、実行や続行はできません。',
-  'sessions.importPosture.title': 'インポートされたセッション — 読み取り専用',
+  'sessions.importPosture.title': 'インポートされたセッション、読み取り専用',
   'sessions.importPosture.importedFrom':
     '{project} / {session} からインポート（アプリ {appVersion}）',
   'sessions.importPosture.exportedAt': 'エクスポート日時 {when}',
-  'sessions.importPosture.notVerified': 'このマシンでは未検証 — すべての結論は送信者の主張です。',
+  'sessions.importPosture.notVerified': 'このマシンでは未検証、すべての結論は送信者の主張です。',
   'sessions.importPosture.usageVerified':
-    'このパッケージのバイト列から再計算した測定値：{turns} ターン · 入力 {input} / 出力 {output} トークン · コスト記録のないターン {unrecorded}',
+    'このパッケージのバイト列から再計算した測定値：{turns} ターン、入力 {input} / 出力 {output} トークン、コスト記録のないターン {unrecorded}',
   'sessions.importPosture.toolCallsVerified':
-    'ツール呼び出しの測定値をパッケージのバイト列と照合済み：{rows} 行 · 名前のないアクティビティ {unnamed}',
+    'ツール呼び出しの測定値をパッケージのバイト列と照合済み：{rows} 行、名前のないアクティビティ {unnamed}',
   'sessions.importPosture.readingsNotRecorded':
     'このパッケージには測定値が含まれていないため、再計算は行っていません。',
   'sessions.packageImport.confirm': '読み込む',
@@ -1788,7 +1788,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.refusal.evidence-unreadable':
     'このパッケージの証拠を読み取れないため、インポートできません。',
   'sessions.packageImport.landed':
-    'この端末に取り込みました：引用 {citations} 件 · レビュー {reviews} 件 · 指摘 {findings} 件 · 検証 {verifications} 件',
+    'この端末に取り込みました：引用 {citations} 件、レビュー {reviews} 件、指摘 {findings} 件、検証 {verifications} 件',
   'sessions.packageImport.landedSkipped': '{count} 件の証拠は取り込めませんでした：',
   'settings.appearanceDesc':
     'アプリの外観を選択します。「システム」はデバイスの設定に従い、「ライト」「ダーク」は固定されます。選択内容はこのデバイスに記憶されます。',
@@ -1877,8 +1877,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
     ' を実行し、表示されたトークンを下のフィールドに貼り付けます。このトークンは、アプリ管理の Claude 設定ディレクトリに暗号化して保存され、',
   'settings.claudeIsolatedSuffix': ' との間での読み書きは行われません。',
   'settings.claudeSetupToken': 'Claude セットアップトークン',
-  'settings.step1Run': 'ステップ 1 · 実行',
-  'settings.step2Paste': 'ステップ 2 · setup-token が出力したトークンを貼り付け',
+  'settings.step1Run': 'ステップ 1、実行',
+  'settings.step2Paste': 'ステップ 2、setup-token が出力したトークンを貼り付け',
   'settings.hostNameExample': '例：biowulf、lab-gpu、coder.myworkspace',
   'settings.claudeSharedHint':
     'ブラウザの OAuth でサインインします。設定カードがブラウザを開き、Claude アカウントでサインインします。認証情報は ',
@@ -1917,20 +1917,20 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.colorSlate': 'スレート',
   'settings.colorTeal': 'ティール',
   'settings.comingSoonArtifactImport':
-    '近日公開 — プロジェクト成果物へのリモートインポートはまだ利用できません',
+    '近日公開、プロジェクト成果物へのリモートインポートはまだ利用できません',
   'settings.command': 'コマンド',
-  'settings.commandDocker': 'docker — コンテナ',
+  'settings.commandDocker': 'docker、コンテナ',
   'settings.commandLineTool': 'コマンドラインツール',
   'settings.commandLineToolPath': 'コマンドラインツールのパス',
-  'settings.commandNode': 'node — スクリプトファイル',
-  'settings.commandNpx': 'npx — Node パッケージ',
+  'settings.commandNode': 'node、スクリプトファイル',
+  'settings.commandNpx': 'npx、Node パッケージ',
   'settings.commandOther': 'その他…',
-  'settings.commandPython3': 'python3 — スクリプトファイル',
-  'settings.commandUvx': 'uvx — Python (uv)',
+  'settings.commandPython3': 'python3、スクリプトファイル',
+  'settings.commandUvx': 'uvx、Python (uv)',
   'settings.community': 'コミュニティ',
   'settings.compactingConversation': 'コンテキスト上限に収まるよう会話を圧縮中…',
   'settings.computeConnectHint':
-    '高負荷な計算が動く場所に接続します — SSH で自分のサーバーに接続できます。',
+    '高負荷な計算が動く場所に接続します、SSH で自分のサーバーに接続できます。',
   'settings.concurrencyMustBeInteger': '1〜500 の整数である必要があります。',
   'settings.concurrentJobLimit': '同時ジョブ数上限',
   'settings.concurrentJobLimitHint':
@@ -1939,7 +1939,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.executionModeHint':
     'このホストでジョブを実行する方式。スケジューラーを検出した後にのみ Slurm ディスパッチを利用できます。',
   'settings.executionModeSchedulerDetected':
-    'Slurm スケジューラーを検出しました — ディスパッチを利用できます。',
+    'Slurm スケジューラーを検出しました、ディスパッチを利用できます。',
   'settings.conda': 'Conda',
   'settings.condaChannelMirror': 'Conda チャネルミラー',
   'settings.configure': '設定',
@@ -2045,13 +2045,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.credentialsEmpty': 'このサービスにはまだ認証情報が保存されていません。',
   'settings.credentialsNotConfigured': '未設定',
   'settings.credentialsRecoveryAuth':
-    'シークレットが無効または期限切れです — 正しい API キーを再入力してください。',
+    'シークレットが無効または期限切れです、正しい API キーを再入力してください。',
   'settings.credentialsRecoveryFormat':
-    'シークレットの形式が正しくありません — 余分なスペースを含めず、完全なキーを貼り付けてください。',
+    'シークレットの形式が正しくありません、余分なスペースを含めず、完全なキーを貼り付けてください。',
   'settings.credentialsRecoveryNetwork':
-    'このサービスに接続できませんでした — ネットワーク接続を確認するか、後でもう一度お試しください。',
+    'このサービスに接続できませんでした、ネットワーク接続を確認するか、後でもう一度お試しください。',
   'settings.credentialsRecoveryUnknown':
-    '検証に失敗しました — シークレットを確認するか、後でもう一度お試しください。',
+    '検証に失敗しました、シークレットを確認するか、後でもう一度お試しください。',
   'settings.credentialsSave': '保存',
   'settings.credentialsSaved': '保存済み',
   'settings.credentialsSecretLabel': 'API キー / トークン',
@@ -2144,7 +2144,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.egressEnabled': 'プロセスのネットワークアクセスを制限',
   'settings.egressStatusActive': 'ノートブックのネットワーク保護は有効です',
   'settings.egressStatusOff':
-    'ネットワーク保護は無効です — ノートブックのプロセスはどのウェブサイトにもアクセスできます',
+    'ネットワーク保護は無効です、ノートブックのプロセスはどのウェブサイトにもアクセスできます',
   'settings.egressStatusOpen': 'ネットワーク設定を開く',
   'settings.egressEnabledHint':
     'オン = 子プロセスはローカルプロキシ経由で転送され、有効なドメイングループとカスタムドメインのみが許可されます。',
@@ -2185,7 +2185,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.functionModelProbeNote': 'ターンと同じ狭い呼び出しを実行します。',
   'settings.functionModelProbeUsedModel':
     '{model} が {ms} ms で応答し、{n} 件のスキルを選択しました。',
-  'settings.functionModelProbeBuiltIn': 'ビルトイン経路を実行しました（{ms} ms）—',
+  'settings.functionModelProbeBuiltIn': 'ビルトイン経路を実行しました（{ms} ms）：',
   'settings.functionModelDetectNote':
     '検出は実際に一度リクエストを送るため、わずかな利用枠を消費します。',
   'settings.functionModelDetectNeedsModel': '先にモデルを選んでください。',
@@ -2293,7 +2293,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStart': 'サービスを起動',
   'settings.endpointsStartScript': '起動スクリプト',
   'settings.endpointsStartScriptPlaceholder':
-    '冪等な bash — 環境変数に HOST_PORT、SERVICE_DIR、認証情報の値を受け取ります。例: docker inspect … && docker start … || docker run -d …',
+    '冪等な bash、環境変数に HOST_PORT、SERVICE_DIR、認証情報の値を受け取ります。例: docker inspect … && docker start … || docker run -d …',
   'settings.endpointsStarting': '起動中',
   'settings.endpointsStop': '停止',
   'settings.endpointsStopScript': '停止スクリプト',
@@ -2302,7 +2302,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStopped': '停止済み',
   'settings.endpointsUrl': 'ループバック URL',
   'settings.endpointsUrlHint':
-    'http://127.0.0.1:<port> — リテラルな IPv4 ループバックである必要があります。',
+    'http://127.0.0.1:<port>、リテラルな IPv4 ループバックである必要があります。',
   'settings.environmentVariables': '環境変数',
   'settings.ethernet': 'イーサネット',
   'settings.exportComplete': 'エクスポート完了',
@@ -2338,7 +2338,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'NIM は OpenAI 互換のモデルエンドポイントを提供します。NVIDIA API キーを保持する認証情報を選択してください。',
   'settings.externalComputeAddRay': 'Ray クラスタを追加',
   'settings.externalComputeRayHint':
-    'Ray クラスタはジョブ投入サーバー上で `ray job submit` によりジョブを実行します。ここに認証情報は不要です — ray CLI が自身のトークンファイルで認証します。',
+    'Ray クラスタはジョブ投入サーバー上で `ray job submit` によりジョブを実行します。ここに認証情報は不要です、ray CLI が自身のトークンファイルで認証します。',
   'settings.externalComputeRayAddress': 'ジョブ投入サーバー',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeAddK8s': 'Kubernetes クラスタを追加',
@@ -2349,7 +2349,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeImage': 'コンテナイメージ',
   'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
-    '一致する認証情報がありません — 先に「認証情報」で追加してください。',
+    '一致する認証情報がありません、先に「認証情報」で追加してください。',
   'settings.externalComputeNone': '外部エンドポイントはまだ設定されていません。',
   'settings.externalComputeSave': 'エンドポイントを保存',
   'settings.failedToLoadAppIconPreviews': 'アプリアイコンのプレビューを読み込めませんでした',
@@ -2368,7 +2368,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.favoriteSpecialist': 'スペシャリスト {name} をお気に入りに追加',
   'settings.favorites': 'お気に入り',
   'settings.featured': '注目',
-  'settings.connectors.counts': '{connectors} 個のコネクタ · {tools} 個のツール',
+  'settings.connectors.counts': '{connectors} 個のコネクタ、{tools} 個のツール',
   'settings.featuredFilter': '注目',
   'settings.fetchingPackages': '{hosts} からパッケージを取得中',
   'settings.fileModified': '更新日時',
@@ -2448,7 +2448,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.identityFile': '認証鍵ファイル',
   'settings.identityHint':
     'このスペシャリストがレジストリとセッションピッカーにどのように表示されるかです。',
-  'settings.identityPreviewHint': 'プレビュー — リストとピッカーでの表示に一致します。',
+  'settings.identityPreviewHint': 'プレビュー、リストとピッカーでの表示に一致します。',
   'settings.immutableId': '不変 ID',
   'settings.importConfig': '設定をインポート',
   'settings.importConfiguration': '設定をインポート',
@@ -2477,7 +2477,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.importSpecialist': 'スペシャリストパッケージをインポート',
   'settings.importSpecialistPackage': 'スペシャリストパッケージをインポート',
   'settings.importZip': 'ZIP をインポート',
-  'settings.importZipPreview': 'ZIP をインポート · プレビュー',
+  'settings.importZipPreview': 'ZIP をインポート、プレビュー',
   'settings.imported': 'インポート済み',
   'settings.importedConfigPrefilled':
     'インポートした設定が下に事前入力されています。必要な認証情報をローカルで入力し、すべてのフィールドを確認したうえで、このコネクタを信頼できることを確認してください。',
@@ -2505,7 +2505,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.interruptAndMove': '中断して移動',
   'settings.its': '',
   'settings.jobPromptPlaceholder':
-    'このホストのジョブはどのように実行されますか — sbatch、qsub、それとも単純な bash？pip/conda でのインストールは可能ですか？新しい環境はどこに作成しますか？使用すべきパーティション・アカウント・モジュールはありますか？',
+    'このホストのジョブはどのように実行されますか、sbatch、qsub、それとも単純な bash？pip/conda でのインストールは可能ですか？新しい環境はどこに作成しますか？使用すべきパーティション・アカウント・モジュールはありますか？',
   'settings.unfinishedMoveTitle': 'このフォルダには未完了のデータ移動があります',
   'settings.unfinishedMoveVerified':
     'コピーは完了しています。今すぐ移動を完了して切り替えるか、破棄して現在の場所にとどまれます。',
@@ -2515,11 +2515,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.keepCurrentLocation': '現在の場所を維持',
   'settings.language': '言語',
   'settings.largeDirectoryNote':
-    '最初のエントリのみ表示しています — このディレクトリは非常に大きいです。',
+    '最初のエントリのみ表示しています、このディレクトリは非常に大きいです。',
   'settings.largeFilesLinkedNotEmbedded':
     '大きなファイルはリンクとして参照され、埋め込まれません。',
   'settings.leaveBlankKeepCurrent': '現在の値を維持するには空のままにしてください。',
-  'settings.leaveBlankToKeep': '{key} — 空のままにすると維持されます',
+  'settings.leaveBlankToKeep': '{key}、空のままにすると維持されます',
   'settings.leaveEmptyForDefault': '空のままにするとデフォルトが使われます',
   'settings.less': '減らす',
   'settings.licenseConfirmBody':
@@ -2613,7 +2613,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.memoryTitle': 'メモリ',
   'settings.minimizeToTray': 'トレイに最小化',
   'settings.mirrorNotConfigured':
-    '未設定 — パッケージは公開ホスト（conda.anaconda.org、pypi.org）から取得されます',
+    '未設定、パッケージは公開ホスト（conda.anaconda.org、pypi.org）から取得されます',
   'settings.modelNotSupportedOverCodexBridge':
     'このモデルは Codex Chat Completions ブリッジではサポートされていません。Codex セッションでは別のモデルを選択してください。',
   'settings.modelNotSupportedOverCodexBridgeTitle': 'Codex ブリッジでサポートされていないモデル',
@@ -2677,7 +2677,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.exportAuthorPlaceholder': 'あなたの名前',
   'settings.exportAffiliationLabel': '所属機関',
   'settings.exportAffiliationParentHint':
-    '上位組織 —— 任意。上位組織がなければ空欄のままで構いません',
+    '上位組織：任意。上位組織がなければ空欄のままで構いません',
   'settings.exportAffiliationPlaceholder': '著者の所属機関（病院・研究室・企業など）',
   'settings.exportLicenseLabel': '既定のエクスポートライセンス',
   'settings.exportLicensePlaceholder':
@@ -2705,7 +2705,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '現在のエージェントはネイティブのバイパスモードをサポートしていません。',
   'settings.noNotesYet':
     'メモはまだありません。「編集」をクリックして、このプロバイダーの詳細を追加してください。',
-  'settings.noPreview': 'プレビューなし · {size}',
+  'settings.noPreview': 'プレビューなし、{size}',
   'settings.noProvidersYet':
     'プロバイダーはまだありません。追加してモデルソースを選択してください。',
   'settings.noRepositoriesFound': 'リポジトリが見つかりませんでした。',
@@ -2741,7 +2741,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.off': 'オフ',
   'settings.official': '公式',
   'settings.on': 'オン',
-  'settings.onDiskDefaultLocation': 'ディスク使用 {size} · デフォルトの場所',
+  'settings.onDiskDefaultLocation': 'ディスク使用 {size}、デフォルトの場所',
   'settings.onLatestVersion': '最新バージョンを使用しています',
   'settings.oneArgPerLine': '1 行に 1 つの引数。',
   'settings.oneKeyValuePerLine': '1 行に 1 つの KEY=VALUE。',
@@ -2787,11 +2787,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.personalFilter': '個人',
   'settings.pickHost': 'ホストを選択…',
   'settings.pickPythonExecutable':
-    'Python インタープリターの実行ファイルを選択してください — 例: python.exe（Windows）または bin/python（macOS/Linux）。フォルダではなくファイルを選択してください。',
+    'Python インタープリターの実行ファイルを選択してください、例: python.exe（Windows）または bin/python（macOS/Linux）。フォルダではなくファイルを選択してください。',
   'settings.pickRscriptExecutable':
-    'Rscript の実行ファイルを選択してください — 例: Rscript.exe（Windows）または bin/Rscript（macOS/Linux）。フォルダではなくファイルを選択してください。',
+    'Rscript の実行ファイルを選択してください、例: Rscript.exe（Windows）または bin/Rscript（macOS/Linux）。フォルダではなくファイルを選択してください。',
   'settings.pickRscriptHint':
-    'Rscript の実行ファイルを選択してください — 例: Rscript.exe（Windows）または bin/Rscript（macOS/Linux）。フォルダではなくファイルを選択してください。',
+    'Rscript の実行ファイルを選択してください、例: Rscript.exe（Windows）または bin/Rscript（macOS/Linux）。フォルダではなくファイルを選択してください。',
   'settings.pickSkillMd': 'SKILL.md ファイルを選択',
   'settings.pinCurrentFolder': '現在のフォルダを固定',
   'settings.planConfidenceHigh': '高信頼度',
@@ -2806,7 +2806,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.planRunsInParallel': '並行して実行',
   'settings.planScopeFeasibility': 'スコープと実現可能性',
   'settings.planSnapshotBanner':
-    'このファイルはプランのスナップショットです — ステップの状態は読み取り専用です。',
+    'このファイルはプランのスナップショットです、ステップの状態は読み取り専用です。',
   'settings.planStaleBanner':
     'このファイルは古いバージョンのプランです。現在のセッションは新しいプランを実行しています。',
   'settings.planStepBlocked': 'ブロック済み',
@@ -2904,7 +2904,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.resources': 'リソース',
   'settings.restartNow': '今すぐ再起動',
   'settings.restartToSwitch':
-    '新しい場所に切り替えるには再起動してください。それまで何も変更されません — 「現在の場所を維持」を選ぶと元の場所に留まり、コピーは破棄されます。',
+    '新しい場所に切り替えるには再起動してください。それまで何も変更されません、「現在の場所を維持」を選ぶと元の場所に留まり、コピーは破棄されます。',
   'settings.restore': '復元',
   'settings.restoreProject': 'プロジェクトを復元',
   'settings.restoreProjectFirst': '先にプロジェクトを復元してください。',
@@ -2933,7 +2933,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.routineHours': '時間',
   'settings.routineInstruction': '指示',
   'settings.routineInstructionPlaceholder':
-    '各実行で何をしますか？自己完結型で記述してください — 新しい実行は以前の実行の内容を覚えていません。',
+    '各実行で何をしますか？自己完結型で記述してください、新しい実行は以前の実行の内容を覚えていません。',
   'settings.routineInterval': '間隔（分）',
   'settings.routineIntervalHint': '5〜1440 分の間。',
   'settings.routineLabel': 'ラベル（任意）',
@@ -2974,7 +2974,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.connectorsBulkEnable': '{count}件をすべて有効化',
   'settings.connectorsBulkDisable': '{count}件をすべて無効化',
   'settings.connectorsBulkSummary':
-    '{changed}件を変更 · {unchanged}件は元からこの状態 · {failed}件は未反映',
+    '{changed}件を変更、{unchanged}件は元からこの状態、{failed}件は未反映',
   'settings.connectorsBulkChanged': '変更しました',
   'settings.connectorsBulkUnchanged': '元からこの状態です',
   'settings.searchConnectorsPlaceholder': 'コネクタを検索…',
@@ -2997,7 +2997,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.setupIncomplete': 'セットアップ未完了',
   'settings.setupPendingHint':
     'このスペシャリストはインストール済みですが無効です。下の「変更を保存」で設定を完了すると有効になります。',
-  'settings.setupIncompleteContinueSetup': 'セットアップ未完了 · セットアップを続行',
+  'settings.setupIncompleteContinueSetup': 'セットアップ未完了、セットアップを続行',
   'settings.setupTokenSuffix': '',
   'settings.shareLogHint':
     'を添付して、上のログを共有します。ログはこのデバイスにのみ残り、自動送信されることはありません。ローカルファイルパスが含まれる可能性があるため、共有前に確認してください。',
@@ -3024,7 +3024,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.skillIdExists': 'この ID のスキルはすでに存在します。',
   'settings.skillIdFixedAfterCreation': 'スキル ID は作成後に固定されます。',
   'settings.skillIdFolderHint':
-    'フォルダ名として使用されます — 小文字の a–z、0–9、ハイフン。作成後にロックされます。',
+    'フォルダ名として使用されます、小文字の a–z、0–9、ハイフン。作成後にロックされます。',
   'settings.skillIdRequired': 'スキル ID は必須です。',
   'settings.skillInvocation': 'スキルの呼び出しとパッケージ操作',
   'settings.skillMetadata': 'スキルのメタデータ',
@@ -3089,8 +3089,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.specialistOverwriteContinue': '上書きして続行',
   'settings.specialistPerFile': 'ファイルごと',
   'settings.specialistPlural': 'スペシャリスト',
-  'settings.specialistPromptHint':
-    '任意 — 空のままにすると、基本プロンプトがそのまま使用されます。',
+  'settings.specialistPromptHint': '任意、空のままにすると、基本プロンプトがそのまま使用されます。',
   'settings.specialistReferencesUnchecked':
     'スペシャリストの参照を確認できませんでした。それでもこのコネクタは削除できます。',
   'settings.specialistSingular': 'スペシャリスト',
@@ -3137,13 +3136,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.testConnection': '接続をテスト',
   'settings.testFailed': 'テストに失敗しました：{message}',
   'settings.testFailedAuth':
-    'テストに失敗しました：認証が拒否されました — API キーを確認してください。',
+    'テストに失敗しました：認証が拒否されました、API キーを確認してください。',
   'settings.testFailedBadUrl': 'テストに失敗しました：Base URL が無効のようです。',
   'settings.testFailedHttpStatus': 'テストに失敗しました：{message}（HTTP {status}）',
   'settings.testFailedModelNotFound':
     'テストに失敗しました：設定されたモデルが見つかりませんでした。',
   'settings.testFailedNetwork':
-    'テストに失敗しました：エンドポイントに到達できません — Base URL と接続を確認してください。',
+    'テストに失敗しました：エンドポイントに到達できません、Base URL と接続を確認してください。',
   'settings.testFailedServerError':
     'テストに失敗しました：ゲートウェイまたはリモートサービスが一時的に利用できません。',
   'settings.testFailedTimeout': 'テストに失敗しました：接続がタイムアウトしました。',
@@ -3170,7 +3169,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.skillTrustVerified': '検証済み',
   'settings.skillTrustRejected': '却下済み',
   'settings.skillTrustFailureMode': '失敗モード',
-  'settings.skillReuseBadge': '{uses} 回使用 · 失敗 {failures}',
+  'settings.skillReuseBadge': '{uses} 回使用、失敗 {failures}',
   'settings.skillReuseNone': 'スキルの再利用記録はまだありません',
   'settings.skillsOfficialCatalog': '公式スキルカタログ',
   'settings.skillsOfficialCatalogCheck': '確認',
@@ -3219,17 +3218,17 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnSessions': 'セッション数',
   'settings.toolUsageColumnLastUsed': '最終使用',
   'settings.toolUsageColumnTrend': '{days} 日間の推移',
-  'settings.toolUsageTrendSummary': '直近 {days} 日間で {total} 回 · ピーク {peak}（{date}）',
+  'settings.toolUsageTrendSummary': '直近 {days} 日間で {total} 回、ピーク {peak}（{date}）',
   'settings.toolUsageNoCalls': 'ツール呼び出しはまだ記録されていません。',
   'settings.toolUsageNoneInPeriod': 'この期間のツール呼び出しはありません。',
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
-    '{total} 個中上位 {shown} 個のツールを表示 — CSV 書き出しは {total} 個すべてを含みます。',
+    '{total} 個中上位 {shown} 個のツールを表示、CSV 書き出しは {total} 個すべてを含みます。',
   'settings.toolUsageTokenNote':
     'トークン列は、その呼び出しを提案したモデルステップのプロバイダー報告値を使用ステップ内の呼び出し数で割ったものです。ダッシュは報告がないことを示します。',
   'settings.usageExportCsv': 'CSV をエクスポート',
   'settings.usageExportSaved': '{rows} 行を {file} に保存しました',
-  'settings.usageExportCancelled': 'エクスポートを中止しました — ファイルは書き出されていません。',
+  'settings.usageExportCancelled': 'エクスポートを中止しました、ファイルは書き出されていません。',
   'settings.usageExportUnavailable': 'このウィンドウでは保存ダイアログを開けません。',
   'settings.totalTokens': 'トークン合計',
   'settings.transport': 'トランスポート',
@@ -3241,7 +3240,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '常に信頼するブラウザは、同じリモートアドレスが利用可能な間は自動的に再接続できます。取り消したブラウザは、次のリクエストまたは WebSocket 再接続の際に反映されます。',
   'settings.twoStepVerificationHint':
     '2 段階認証では 6 桁のコードを使用します。ここに表示されているリクエストとコードが一致する場合にのみ、新しいリモートセッションを承認してください。',
-  'settings.unavailablePrefix': '利用不可 — ',
+  'settings.unavailablePrefix': '利用不可、',
   'settings.unchangedSinceImport': 'インポート以降変更なし',
   'settings.uninstall': 'アンインストール',
   'settings.uninstallCommand': 'アンインストールコマンド',
@@ -3261,7 +3260,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.autoApplyUpdate': 'ダウンロード完了後に自動で再起動して更新',
   'settings.autoApplyUpdateHint': 'ダウンロード後に自動で再起動し、更新をインストールします。',
   'settings.updateDownloaded':
-    'アップデートをダウンロードしました — インストーラーを開いて完了してください',
+    'アップデートをダウンロードしました、インストーラーを開いて完了してください',
   'settings.updateReady': 'アップデートの準備ができました',
   'settings.updatedToday': '本日更新',
   'settings.uploadSkillFiles': 'スキルファイルをアップロード',
@@ -3403,8 +3402,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.contextCurrentComposition': '現在の構成',
   'ws.contextDetails': '詳細',
   'ws.contextDiagnosticsGenerating': 'エージェントの生成中はローカル推定が更新されます。',
-  'ws.contextDiagnosticsPending': 'ローカル {local} · 最新エージェント {agent}',
-  'ws.contextDiagnosticsReconciled': 'ローカル {local} · エージェント {agent} · Δ {difference}',
+  'ws.contextDiagnosticsPending': 'ローカル {local}、最新エージェント {agent}',
+  'ws.contextDiagnosticsReconciled': 'ローカル {local}、エージェント {agent}、Δ {difference}',
   'ws.contextEmptyPrompt': '空のプロンプト',
   'ws.contextHistory': '履歴',
   'ws.contextHistoryHint':
@@ -3418,7 +3417,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '各モデル呼び出しは終了時にトークン内訳を記録します。古いセッションには残っていない場合があります。',
   'ws.contextOfSize': '/ {size} トークン',
   'ws.contextPointAria': '実行 {run}、{state}、コンテキストウィンドウ {usage} トークン',
-  'ws.contextRunTitle': '実行 {runNumber} · メッセージ {messageNumber}',
+  'ws.contextRunTitle': '実行 {runNumber}、メッセージ {messageNumber}',
   'ws.contextSourceEstimate': 'ローカル推定',
   'ws.contextSourceResponse': 'プロバイダー応答',
   'ws.contextSourceUpdate': 'プロバイダー更新',
@@ -3564,8 +3563,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceBatchInstall': '選択項目をインストール',
   'ws.marketplaceBatchClear': '選択を解除',
   'ws.marketplaceBatchRunning': 'インストール中…',
-  'ws.marketplaceBatchSummary': '成功 {installed} · スキップ {skipped} · 失敗 {failed}',
-  'ws.marketplaceBatchSkipped': '個別の対応が必要です — 詳細画面から実行してください',
+  'ws.marketplaceBatchSummary': '成功 {installed}、スキップ {skipped}、失敗 {failed}',
+  'ws.marketplaceBatchSkipped': '個別の対応が必要です、詳細画面から実行してください',
   'ws.marketplaceBatchFailed': '失敗しました',
   'ws.marketplaceLoading': '読み込み中…',
   'ws.marketplaceLoadingMarketplace': 'マーケットプレイスを読み込み中…',
@@ -3666,17 +3665,17 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.notebookStale': '古い',
   'ws.aliasLineage': '別名レベルの系譜',
   'ws.aliasLineageIntro':
-    'このバージョンを生んだ実行が書き、このセッションの後続の実行が変更した値 — 名前の再書き込み、その場での変更、または別名チェーン経由。各行は実行記録から再計算できます。',
+    'このバージョンを生んだ実行が書き、このセッションの後続の実行が変更した値、名前の再書き込み、その場での変更、または別名チェーン経由。各行は実行記録から再計算できます。',
   'ws.aliasLineageEmpty':
     'このセッションの後続の実行は、生成側の実行が書き込んだ値を変更していません。これはこれらの記録が示すことであり、プロジェクト全体についての主張ではありません。',
   'ws.aliasLineageHash': '生成側の内容ハッシュ {hash}',
   'ws.aliasLineageRecipe': 'レシピ {recipe}',
   'ws.aliasLineageUnavailable':
-    '別名レベルの系譜は利用できません（{reason}）— 記録がこの問いに答えられなかったのであり、変更が無かったこととは違います。',
+    '別名レベルの系譜は利用できません（{reason}）、記録がこの問いに答えられなかったのであり、変更が無かったこととは違います。',
   'ws.notebookRunError': 'エラー',
   'ws.notebookKernelIdle': '待機中',
   'ws.notebookKernelRunning': '実行中',
-  'ws.notebookKernelSharedWithAgent': 'Python カーネル · エージェントと共有',
+  'ws.notebookKernelSharedWithAgent': 'Python カーネル、エージェントと共有',
   'ws.notebookRunErrorAtLine': 'エラー（{line} 行目）',
   'ws.notebookRunTimeout': 'タイムアウト',
   'ws.notebookRunInterrupted': '中断',
@@ -3696,11 +3695,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.notebookKernelRestarted': 'カーネルを再起動しました',
   'ws.notebookKernelClosed': 'カーネルを閉じました',
   'ws.notebookRuntimeEmpty':
-    'この言語で有効なランタイムがありません — 設定 → ランタイム で有効にしてください',
-  'ws.notebookRerunDone': 'このセルを再実行しました · {status}',
+    'この言語で有効なランタイムがありません、設定 → ランタイム で有効にしてください',
+  'ws.notebookRerunDone': 'このセルを再実行しました、{status}',
   'ws.notebookMemoryPressureTitle': 'このマシンはメモリ圧迫を報告しています',
   'ws.notebookMemoryPressureBody':
-    '{level}のメモリ圧迫（{signal}）— ノートブックの実行は、メモリを保持している間に停止したり強制終了されたりする可能性があります。',
+    '{level}のメモリ圧迫（{signal}）、ノートブックの実行は、メモリを保持している間に停止したり強制終了されたりする可能性があります。',
   'ws.notebookMemoryPressureWarn': '警告レベル',
   'ws.notebookMemoryPressureCritical': '重大',
   'ws.notebookMemoryPressureRunAnyway': 'それでも実行',
@@ -3711,7 +3710,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.notebookVariablesRefresh': '更新',
   'ws.notebookVariablesRefreshing': '更新中…',
   'ws.notebookVariablesUnavailable':
-    'カーネルが実行されていません — 起動してコードを実行すると変数を参照できます',
+    'カーネルが実行されていません、起動してコードを実行すると変数を参照できます',
   'ws.notebookWriteAudit': '書き込み監査',
   'ws.once': '1 回',
   'ws.openNavigation': 'ナビゲーションを開く',
@@ -3730,7 +3729,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.reviewerStatusError': 'エラー',
   'ws.reviewerTitle': 'セッション・レビュー',
   'ws.agentThinking': '思考中',
-  'ws.agentSlowHint': '· 通常より時間がかかっています',
+  'ws.agentSlowHint': '通常より時間がかかっています',
   'ws.previewUnavailable': 'プレビューを表示できません',
   'ws.fileUnavailable': 'ファイルを利用できません',
   'ws.previewUnsupported': 'このファイル形式はプレビューに対応していません',
@@ -3799,15 +3798,15 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'omics.noManifestPrefix':
     '{name} にはまだプレビュー マニフェストがありません。まずアシスタントに ',
   'omics.noManifestSuffix':
-    ' スキルでこのファイルを読ませてください（構造のみ・予算内でダウンサンプリング）。生成されたマニフェスト JSON をここに読み込んでください——この画面が細胞数やダウンサンプリングの結論を勝手に出すことはありません。',
+    ' スキルでこのファイルを読ませてください（構造のみ・予算内でダウンサンプリング）。生成されたマニフェスト JSON をここに読み込んでください：この画面が細胞数やダウンサンプリングの結論を勝手に出すことはありません。',
   'omics.loadManifest': 'プレビュー マニフェストを読み込む（*.preview.json）',
   'home.loadingProjects': 'プロジェクトを読み込み中…',
   'home.loadProjectsFailedUnknown': '不明なエラー',
-  'jobs.running': '実行中 {count} · {elapsed}',
+  'jobs.running': '実行中 {count}、{elapsed}',
   'jobs.all': 'ジョブ {count} 件',
   'jobs.runningAria': '実行中の遠隔ジョブ {count} 件',
   'jobs.allAria': '遠隔ジョブ {count} 件',
-  'jobs.tooltipHeader': 'リモート · {count}',
+  'jobs.tooltipHeader': 'リモート、{count}',
   'figure.phaseAnchorsX': 'x 軸を校正：既知の目盛り 2 点のピクセル位置を順にクリック',
   'figure.phaseAnchorsY': 'y 軸を校正：続けて既知の目盛り 2 点をクリック',
   'figure.phasePicking': 'データ点のクリックを開始',
@@ -3821,8 +3820,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'figure.tickValuePlaceholder': '例 0.5',
   'figure.keyboardHint':
     'キーボード：矢印キーでカーソル移動（Shift 併用で 10 ピクセル）、Enter で点を打ち、Backspace で最後の点を削除します。',
-  'figure.caretPosition': 'カーソル x {x} · y {y}',
-  'figure.exported': 'CSV をコピーしました · データ {count} 行',
+  'figure.caretPosition': 'カーソル x {x}、y {y}',
+  'figure.exported': 'CSV をコピーしました、データ {count} 行',
   'figure.exportFailed': 'CSV をコピーできませんでした：{reason}',
   'figure.pickSurface': 'グラフ抽出エリア',
   'figure.xAnchorTitle': 'x 基準点 {value}',
@@ -3857,7 +3856,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.zotero.nothingToImport':
     '取り込める項目がありません: {skipped} 件すべてが拒否されました（重複・タイトルなし・項目でない）。',
   'references.zotero.imported':
-    '{imported} 件を取り込みました · {skipped} 件を拒否（重複・タイトルなし・項目でない）。',
+    '{imported} 件を取り込みました、{skipped} 件を拒否（重複・タイトルなし・項目でない）。',
   'references.search.label': 'ライブラリを検索',
   'references.search.placeholder': 'タイトル・著者・雑誌・DOI・年・要旨',
   'references.search.clear': '検索を消去',
@@ -3890,19 +3889,19 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.pdfImport.empty': 'プロジェクトに PDF ファイルがありません。',
   'references.pdfImport.selectPage': 'このページをすべて選択',
   'references.pdfImport.deselectPage': 'このページの選択を解除',
-  'references.pdfImport.pageSummary': 'このページ: {page} 件 · {selected} 件選択',
+  'references.pdfImport.pageSummary': 'このページ: {page} 件、{selected} 件選択',
   'references.pdfImport.attachSelected': 'この文献に添付（{n}）',
   'references.pdfImport.asNewRecords': '新しい文献として取り込む（{n}）',
   'references.pdfImport.summary': 'PDF を {imported} 件取り込みました。',
   'references.pdfImport.summaryWithFailures':
     'PDF を {imported} 件取り込み、{failed} 件失敗しました。',
-  'references.pdfImport.summaryStopped': '停止しました · PDF を {imported} 件取り込みました。',
+  'references.pdfImport.summaryStopped': '停止しました、PDF を {imported} 件取り込みました。',
   'references.pdfImport.summaryStoppedWithFailures':
-    '停止しました · PDF を {imported} 件取り込み、{failed} 件失敗しました。',
+    '停止しました、PDF を {imported} 件取り込み、{failed} 件失敗しました。',
   'preview.zoomLevel': 'ズーム倍率',
   'preview.openProvenanceFor': '{name} の来歴を開く',
   'artifact.loadingProvenance': '来歴を読み込み中',
-  'artifact.reconstructionPrefix': 'LLM が生成した再構築 · ',
+  'artifact.reconstructionPrefix': 'LLM が生成した再構築、',
   'artifact.reconstructionSuffix': ' で生の記録を参照',
   'artifact.generatingScript': 'スクリプトを生成中…',
   'artifact.capture': '取得環境',
@@ -3912,7 +3911,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'artifact.operation': '操作',
   'artifact.packages': 'パッケージ',
   'artifact.result': '結果',
-  'artifact.modelNotTriggered': 'モデル · 未実行',
+  'artifact.modelNotTriggered': 'モデル、未実行',
   'permissionScope.settingsPath': '設定 → 権限',
   'permissionScope.thisPermission': 'この権限',
   'permissionScope.scopeProject': 'このプロジェクトで',
@@ -3973,7 +3972,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'サイドチャットの内容をアドバイスとしてメインセッションに送信します（実行中のターンを中断します）',
   'ws.sideChatIdle': 'メインセッションはアイドル状態',
   'ws.sideChatPlaceholder': 'サイドチャットの内容を入力…（Enter で送信）',
-  'ws.sideChatRunning': 'メインセッション実行中 · 転送すると現在のターンが中断されます',
+  'ws.sideChatRunning': 'メインセッション実行中、転送すると現在のターンが中断されます',
   'ws.sideChatSend': '送信',
   'ws.sideChatTitle': 'サイドチャット',
   'ws.someFilesNotIndexed': '一部のファイルをまだインデックス化できませんでした。',
@@ -4019,9 +4018,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'onboarding.signInBrowserClaude':
     'ブラウザでサインインして Claude サブスクリプションに接続します。Claude を開きます',
   'settings.activeRuntimeCannotUninstall':
-    'アクティブなランタイムはアンインストールできません — 先にもう一方に切り替えてください。',
+    'アクティブなランタイムはアンインストールできません、先にもう一方に切り替えてください。',
   'settings.agentFrameworkDesc':
-    'セッションを駆動するコーディングエージェントのバックエンドを選択します。カードをクリックして切り替えます。切り替えると新しいエージェントセッションが開始され、開いている会話のトランスクリプトが新しいバックエンドにリプレイされます。アクティブなランタイムはアンインストールできません — 先にもう一方に切り替えてください。',
+    'セッションを駆動するコーディングエージェントのバックエンドを選択します。カードをクリックして切り替えます。切り替えると新しいエージェントセッションが開始され、開いている会話のトランスクリプトが新しいバックエンドにリプレイされます。アクティブなランタイムはアンインストールできません、先にもう一方に切り替えてください。',
   'settings.browserOauthDidntOpen':
     'サインインするためにブラウザを開いています…開きませんか？キャンセルしてセットアップトークンを使用してください。',
   'settings.codexAuthImportHint':
@@ -4029,13 +4028,13 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.couldNotFetchModels':
     'モデルを取得できませんでした：{message}。バンドルされたリストを使用します。',
   'settings.diagnosticsDesc':
-    'このデバイスのランタイムログを表示します — アプリが現在何をしているかが記録されるため、問題の診断に役立ちます。',
+    'このデバイスのランタイムログを表示します、アプリが現在何をしているかが記録されるため、問題の診断に役立ちます。',
   'settings.didntOpenPrefToken':
     '開きませんでしたか？それともトークンをご希望ですか？下に貼り付けてください。',
   'settings.endpointsDesc':
-    'デーモン管理のローカルモデルサーバーです。「起動/停止スクリプトのペア + レディネスルート」を一度登録するだけです。アプリがサービスを起動してレディネスを確認し、その後にのみ呼び出しを許可します。初回のスクリプトセットには承認が必要です — 承認するまで start はロックされたままです。',
+    'デーモン管理のローカルモデルサーバーです。「起動/停止スクリプトのペア + レディネスルート」を一度登録するだけです。アプリがサービスを起動してレディネスを確認し、その後にのみ呼び出しを許可します。初回のスクリプトセットには承認が必要です、承認するまで start はロックされたままです。',
   'settings.finishingRestart':
-    '完了処理を行い再起動しています。少し時間がかかる場合があります — 終了しないでください。',
+    '完了処理を行い再起動しています。少し時間がかかる場合があります、終了しないでください。',
   'settings.leaveBlankForDefault': '空欄のままにすると Claude のデフォルトが使用されます',
   'settings.memoryAutoRecallHint':
     'オフ = 保存され検索可能ですが、アプリのコンテキストには自動注入されません',
@@ -4046,11 +4045,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.notificationsDesc':
     'タスクが完了したとき、失敗したとき、またはアプリから離れている間に承認を待つとき、デスクトップ通知を送信します。',
   'settings.pasteTokenAfterSave':
-    '保存後、設定カードにトークンを貼り付けてください — ウィザードの「テストして続行」フローでサインインできます。',
+    '保存後、設定カードにトークンを貼り付けてください、ウィザードの「テストして続行」フローでサインインできます。',
   'specialist.editorInstructionsHint':
     'アプリの基本プロンプトに追加されます。セーフティルールやツールの説明を置き換えるものではありません。省略可能です。',
   'settings.promptAppendedHint':
-    'アプリのベースプロンプトに追記されます — 安全ルールやツールは置き換えません',
+    'アプリのベースプロンプトに追記されます、安全ルールやツールは置き換えません',
   'settings.remoteWhoCanReach':
     'このコンピュータの PureScience ワークスペースにアクセスできる人を選択します。すべてのプロジェクト、エージェント、ファイル、ノートブックランタイムは、このコンピュータ上で引き続き実行されます。アクセスを有効にする前に、Remote.It デスクトップアプリをインストールしてサインインしてください。',
   'settings.setupTokenGuide': 'Anthropic のセットアップトークンガイド',
@@ -4191,7 +4190,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.importFromPdf.menu': 'この PDF の参考文献を読み込む',
   'references.importFromPdf.title': 'この PDF から読み込んだ参考文献',
   'references.importFromPdf.running': '文書を読み込んでいます…',
-  'references.importFromPdf.summary': '追加 {created} 件 · 既存 {duplicates} 件 · 失敗 {failed} 件',
+  'references.importFromPdf.summary': '追加 {created} 件、既存 {duplicates} 件、失敗 {failed} 件',
   'references.importFromPdf.truncated': '上限を超えた識別子が {count} 件あり、次回に持ち越します',
   'references.importFromPdf.failedItem': '{doi} を読み込めませんでした：{reason}',
   'references.importFromPdf.empty': 'この文書には DOI が見つかりませんでした。',
@@ -4208,7 +4207,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.allItems': '全エントリ（{n}）',
   'references.empty': '上の識別子でインポートするか、手動で最初の文献を追加してください。',
   'references.duplicateNotice':
-    '重複を検出（{n} 件）——追加しませんでした。「重複マージ」で統合できます。',
+    '重複を検出（{n} 件）：追加しませんでした。「重複マージ」で統合できます。',
   'references.merged': '{n} 組の重複エントリを統合しました。',
   'references.noDuplicates': '重複エントリは見つかりませんでした。',
   'references.dedupe': '重複マージ',
@@ -4274,7 +4273,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.submit': 'インポート',
   'references.journalMetrics.import.busy': 'インポート中…',
   'references.journalMetrics.import.summary':
-    '{imported} 件取り込み · {skipped} 件スキップ · 雑誌 {journals} 件を作成',
+    '{imported} 件取り込み、{skipped} 件スキップ、雑誌 {journals} 件を作成',
   'references.journalMetrics.import.importedLine': '行 {line}: {kind} {value}（{year}）',
   'references.journalMetrics.import.skippedLine': '行 {line}: {reason}',
   'references.journalMetrics.import.reason.malformedRow': '行の形式が不正',
@@ -4298,7 +4297,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.empty': 'この条件に一致するジャーナルはありません。',
   'references.journalMetrics.loading': 'ジャーナルライブラリを読み込み中…',
   'references.journalMetrics.counts':
-    '{total} 件中 {matched} 件が一致 · {missing} 件は該当指標なし · {notNumeric} 件は値が数値でない · {notMatching} 件は条件範囲外',
+    '{total} 件中 {matched} 件が一致、{missing} 件は該当指標なし、{notNumeric} 件は値が数値でない、{notMatching} 件は条件範囲外',
   'references.journalMetrics.kind.impactFactor': 'インパクトファクター',
   'references.journalMetrics.kind.jcrQuartile': 'JCR 四分位',
   'references.journalMetrics.kind.casPartition': 'CAS 区分',
@@ -4335,7 +4334,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.removeCriterion': '基準 {id} を削除',
   'references.screening.saveCriteria': '新しい改訂として保存',
   'references.screening.savedCriteria': '改訂 {revision} として保存しました。',
-  'references.screening.unchangedCriteria': '基準は変わっていません——改訂 {revision} のままです。',
+  'references.screening.unchangedCriteria': '基準は変わっていません：改訂 {revision} のままです。',
   'references.screening.criteriaStale':
     '保存済みの判定 {n} 件が「規則変更」になり、再判定が必要です。',
   'references.screening.noCriteria':
@@ -4358,7 +4357,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.runStatus.completed': '完了',
   'references.screening.runStatus.failed': '失敗を含んで終了',
   'references.screening.runCounts':
-    '判定済み {assessed} · 保留 {deferred} · 失敗 {failed} · 未処理 {pending}',
+    '判定済み {assessed}、保留 {deferred}、失敗 {failed}、未処理 {pending}',
   'references.screening.verdict.included': '採用',
   'references.screening.verdict.needs-review': '要確認',
   'references.screening.verdict.excluded': '除外',
@@ -4378,20 +4377,20 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.coverage.unavailable': '根拠なし',
   'references.screening.filter.all': 'すべて',
   'references.screening.summary':
-    '検索 {searched} 件・候補 {candidate} 件 · 判定済み {assessed} · 未処理 {unprocessed} · 要確認 {review}',
-  'references.screening.aiVsHuman': 'AI 判定 {ai} 件 · 人手による上書き {overrides} 件',
+    '検索 {searched} 件・候補 {candidate} 件、判定済み {assessed}、未処理 {unprocessed}、要確認 {review}',
+  'references.screening.aiVsHuman': 'AI 判定 {ai} 件、人手による上書き {overrides} 件',
   'references.screening.coverageCounts':
-    '全文 {fullText} · 要旨 {abstractOnly} · 書誌 {metadataOnly} · なし {unavailable}',
+    '全文 {fullText}、要旨 {abstractOnly}、書誌 {metadataOnly}、なし {unavailable}',
   'references.screening.aiVerdict': 'AI の判定',
   'references.screening.humanOverride': '人手による上書き',
-  'references.screening.overrideBy': '実行者 {actor} · {date}',
+  'references.screening.overrideBy': '実行者 {actor}、{date}',
   'references.screening.overrideReason': '理由',
   'references.screening.overrideReasonPlaceholder': 'AI の判定がなぜ誤りか',
   'references.screening.overrideReasonRequired': '上書きには理由が必要です。',
   'references.screening.overrideInclude': '採用',
   'references.screening.overrideExclude': '除外',
   'references.screening.clearOverride': 'AI の判定に戻す',
-  'references.screening.overrideCleared': '上書きを解除しました——AI の判定が再び有効です。',
+  'references.screening.overrideCleared': '上書きを解除しました：AI の判定が再び有効です。',
   'references.screening.overridden': '上書き済み：{decision}',
   'references.screening.selectAll': 'すべて選択',
   'references.screening.selectRow': '{title} を選択',
@@ -4404,12 +4403,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.noEvidence': 'この判定には引用が記録されていません。',
   'references.screening.freshnessCurrent': '最新',
   'references.screening.freshnessStale': '期限切れ',
-  'references.screening.decidedWith': '判定: {model} · {date}',
+  'references.screening.decidedWith': '判定: {model}、{date}',
   'references.screening.runnerUnavailable':
     'このウィンドウではモデル実行基盤が利用できないため、分診を開始できません。',
   'references.screening.runFailed': '実行の報告：{message}',
-  'references.screening.probabilities':
-    'p(採用) {include} · p(除外) {exclude} · p(不明) {uncertain}',
+  'references.screening.probabilities': 'p(採用) {include}、p(除外) {exclude}、p(不明) {uncertain}',
   'references.screening.stats.title': '統計',
   'references.screening.stats.ai': 'AI 判定数',
   'references.screening.stats.overrides': '人手の上書き数',
@@ -4432,28 +4430,28 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.coverageList.groupEmpty': 'なし',
   'references.screening.coverageList.counted': '{label} {count} 件',
   'references.screening.coverageList.unprocessed':
-    '未処理 {unprocessed} 件——一件ずつ列挙し、黙って省略しません：',
+    '未処理 {unprocessed} 件：一件ずつ列挙し、黙って省略しません：',
   'references.screening.coverageList.violations': '一覧の異常：{issues}',
   'references.screening.export.title': '書き出し',
   'references.screening.export.scope':
     '今回の書き出し範囲：採用のみ（有効判定ベース。人の上書きは AI の判定より優先する）',
   'references.screening.export.scopeIncludedOnly': '採用のみ',
   'references.screening.export.preview':
-    '書き出し {included} 件 · 書き出さない {notExported} 件（要確認 {review} · 除外 {excluded} · 未判定 {notEvaluated}）',
+    '書き出し {included} 件、書き出さない {notExported} 件（要確認 {review}、除外 {excluded}、未判定 {notEvaluated}）',
   'references.screening.export.action': '採用分を書き出す',
   'references.screening.export.nothingIncluded':
     '「採用」の文献がまだないため、書き出すものがありません。',
   'references.screening.export.receiptExported':
-    '{style} で採用 {exported} 件の引用を書き出しました · 範囲 {scope}。',
+    '{style} で採用 {exported} 件の引用を書き出しました、範囲 {scope}。',
   'references.screening.export.receiptNotExported':
-    '書き出さない {notExported} 件：要確認 {review} · 除外 {excluded} · 未判定 {notEvaluated} · うち人の上書き {byOverride}',
+    '書き出さない {notExported} 件：要確認 {review}、除外 {excluded}、未判定 {notEvaluated}、うち人の上書き {byOverride}',
   'references.screening.export.receiptReasons': '理由：{reasons}',
   'references.screening.export.receiptNoReasons': '該当する理由はありません。',
   // 出力に載る注釈の根拠（ドキュメント注釈層 A5 の接続）：ファイル内の引用ブロックと、件数と除外分を述べる受領行。
   'references.screening.export.citation.header': '注釈の引用',
   'references.screening.export.citation.scope': '範囲',
   'references.screening.export.citation.counts':
-    '引用した注釈 {cited} 件 · 根拠のある文献 {withEvidence} / {exportable}',
+    '引用した注釈 {cited} 件、根拠のある文献 {withEvidence} / {exportable}',
   'references.screening.export.citation.annotation': '根拠となる注釈',
   'references.screening.export.citation.notAligned': '除外された注釈',
   'references.screening.export.citation.reason.reference-not-in-export-range':
@@ -4465,12 +4463,12 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.reason.annotation-refused':
     '保存された注釈が自身の種別規則と一致しません',
   'references.screening.export.receiptCitations':
-    '注釈の引用：引用 {cited} 件 · 根拠のある文献 {withEvidence} / {exportable} · 除外 {notAligned}',
+    '注釈の引用：引用 {cited} 件、根拠のある文献 {withEvidence} / {exportable}、除外 {notAligned}',
   'references.screening.export.receiptCitationReasons': '除外された注釈（理由別）：{reasons}',
   'references.screening.export.citationGap':
     '{count} 件の文献の注釈を読み取れませんでした：{detail}',
   'references.screening.export.receiptProvenance':
-    'コレクション {collection} · ルール改訂 {revision}（{hash}）· {time}',
+    'コレクション {collection}、ルール改訂 {revision}（{hash}）、{time}',
   'references.screening.export.receiptSavedTo': '{path} に保存しました。',
   'references.screening.export.listChanged':
     '採用の文献 {n} 件が現在の一覧にないため、コレクションを開き直してから書き出してください。',
@@ -4529,7 +4527,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'reviewer.summaryPending': 'レビュー待ち',
   'artifact.reconstructionBounded':
     '不変の実行ログが上限に達したため、再構成の結果に来歴ギャップの注記が含まれる場合があります。',
-  'artifact.scriptTruncated': 'このスクリプトは保存前に短縮されています——全体ではありません。',
+  'artifact.scriptTruncated': 'このスクリプトは保存前に短縮されています：全体ではありません。',
   'artifact.checkingPreviousScript': '以前に生成されたスクリプトを確認しています…',
   'artifact.provenanceSourceLabel': '取得元',
   'common.upTo': '最大 {value}',
@@ -4537,7 +4535,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.elapsedValue': '経過 {time}',
   'settings.doNotQuitDuringMove':
     '完了するまで PureScience を終了したり、パソコンの電源を切ったりしないでください。',
-  'settings.dataMovedRestart': 'データを移動しました — 再起動してください',
+  'settings.dataMovedRestart': 'データを移動しました、再起動してください',
   'specialist.deleteProtectedSkill': '選択したスキルは保護されているため削除できません。',
   'specialist.deleteProtectedTarget': 'このスペシャリストは読み取り専用のため削除できません。',
   'specialist.deleteCommitFailed': '削除に失敗し、ロールバックしました。',
@@ -4546,7 +4544,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.conflictBadge': '他に {count} 件',
   'references.journalMetrics.conflictBadgeTitle':
     '同じ年でも情報源により複数の値があります。すべて下に表示しています。',
-  'references.journalMetrics.conflictLine': '併記：{value}（{year} · {source}）',
+  'references.journalMetrics.conflictLine': '併記：{value}（{year}、{source}）',
   'settings.signOutOf': '{name} からサインアウト',
   'settings.oauthSignOutFailed': 'サインアウトできませんでした。もう一度お試しください。',
   'settings.connectorUnavailable': '利用不可',
@@ -4559,7 +4557,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.defaultKind': '指標列がない表で使う種別',
   'references.journalMetrics.import.defaultKindHint':
     '表に指標列がないときは、すべての行をこの種別で記録します。表に種別があればそちらを優先します。',
-  'references.journalMetrics.import.attribution': '{journal} に取り込み · {match}',
+  'references.journalMetrics.import.attribution': '{journal} に取り込み、{match}',
   'references.journalMetrics.import.created': '新規ジャーナル',
   'references.journalMetrics.import.match.byIssn': 'ISSN で照合',
   'references.journalMetrics.import.match.byNormalizedName': '誌名で照合',
@@ -4584,14 +4582,14 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.correct.historyEmpty': 'claim はまだありません。',
   'settings.egressLoadFailed': 'ノートブックのネットワーク設定を読み込めませんでした。',
   'settings.egressSaveFailed':
-    'ノートブックのネットワーク設定を保存できませんでした — 変更は元に戻しました。',
+    'ノートブックのネットワーク設定を保存できませんでした、変更は元に戻しました。',
   'settings.storageInfoFailed': 'データの保存場所の情報を読み取れませんでした。',
   'settings.supportBundleDetail': '{size}、{redactions} 件をマスク',
   'settings.staleEvidenceKindNameMismatch': 'マニフェスト名の不一致',
   'settings.staleEvidenceKindChecksumMismatch': 'マニフェストのチェックサム不一致',
-  'settings.staleEvidenceDigests': '記録 {recorded} · 期待 {expected}',
+  'settings.staleEvidenceDigests': '記録 {recorded}、期待 {expected}',
   'settings.staleEvidenceRun': '実行 {runId}',
-  'settings.staleEvidenceOwner': 'プロジェクト {project} · セッション {session}',
+  'settings.staleEvidenceOwner': 'プロジェクト {project}、セッション {session}',
   'ws.egressApprovalExpiresIn': '{seconds} 秒で失効',
   'ws.egressApprovalExpired':
     'このリクエストは応答される前に失効しました。プロキシが拒否しており、失敗の理由はノートブック自身の出力に書かれています。',
@@ -4606,7 +4604,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'roCrate.export.refusal.evidence-invalid': '記録されたエビデンスが不正です。',
   'roCrate.export.refusal.content-missing': 'ファイルがディスク上に存在しません。',
   'roCrate.export.refusal.checksum-mismatch': 'バイト列のハッシュが記録と一致しません。',
-  'roCrate.export.refusedEntry': '{version} — 除外：{reason}',
+  'roCrate.export.refusedEntry': '{version}、除外：{reason}',
   'settings.memoryNoteFilterPlaceholder': 'メモを絞り込む…',
   'settings.memoryNoteFilterEmpty': 'この絞り込みに一致するメモはありません。',
   'roCrate.export.exportOnly':
@@ -4617,7 +4615,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.memoryLastSurfaced': '最後に想起された日時 {when}',
   'jobDetail.cancelJob': 'ジョブを中止',
   'jobDetail.cancelling': '停止しています…',
-  'jobDetail.cancelDone': '停止を要求しました — このジョブは中止されました。',
+  'jobDetail.cancelDone': '停止を要求しました、このジョブは中止されました。',
   'jobDetail.cancelRefusedAlreadyTerminal':
     'このジョブはすでに終了しているため、停止する対象がありません。',
   'jobDetail.cancelRefusedHostUnreachable':
@@ -4749,8 +4747,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.skillForkFailed': 'このスキルを複製できませんでした：{reason}',
   'roCrate.inspect.heading': '他所の crate を検証する',
   'roCrate.profiles.heading': '宣言されている profile',
-  'roCrate.profiles.checked': '— RO-Crate 1.1 に照らして確認済み',
-  'roCrate.profiles.unchecked': '— このアプリでは確認しません（RO-Crate 1.1 のみ確認します）',
+  'roCrate.profiles.checked': 'RO-Crate 1.1 に照らして確認済み',
+  'roCrate.profiles.unchecked': 'このアプリでは確認しません（RO-Crate 1.1 のみ確認します）',
   'roCrate.profiles.none': 'このパッケージはいずれの profile も宣言していません。',
   'roCrate.inspect.scopeNote':
     '読み取り専用です。フォルダは変更されず、プロジェクトへの取り込みもありません。「合格」は本アプリが適用できるすべての規則が成立したという意味で、crate が科学的に正しいという意味ではありません。export-contract と付いた行は、本アプリが自分の書き出す crate に求める条件です。',
@@ -4792,7 +4790,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.readingsVerifyPending': '再リクエスト中…',
   'ws.readingsVerifyMatched': '一致：同じリクエストが同じバイト列を返しました（HTTP {status}）。',
   'ws.readingsVerifyMismatch':
-    '不一致：同じリクエストが異なるバイト列を返しました（HTTP {status}）—— 記録 {recorded}、現在 {recomputed}。',
+    '不一致：同じリクエストが異なるバイト列を返しました（HTTP {status}）：記録 {recorded}、現在 {recomputed}。',
   'ws.readingsVerifyRefused': '未照合。理由は明示：',
   'settings.storageSweepAction': '重複コピーを回収',
   'settings.storageSweepHint':
@@ -4822,7 +4820,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'common.deleting': '削除中…',
   'home.projectDeletedNotMeasured': '「{name}」を削除しました。',
   'runtimes.namedEnvSizeLabel': 'ディスク上 {size}',
-  'runtimes.namedEnvRemovedWithSize': '「{name}」を削除しました — {size} を解放しました。',
+  'runtimes.namedEnvRemovedWithSize': '「{name}」を削除しました、{size} を解放しました。',
   'settings.listingPackages': 'パッケージを一覧表示しています…',
   'settings.exportSavedNoLocation': '{name} を保存しました。保存先はここには表示されません。',
   'settings.noAdditionalSkillsDeleted': 'これ以上スキルは削除されません。',
@@ -4920,11 +4918,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'preview.structureStyleLine': '線',
   'preview.structureCartoonUnavailable': 'カートゥーンにはタンパク質または核酸の主鎖が必要です',
   'preview.structureViewerError': '3D ビューアーを起動できません：{error}',
-  'preview.structureHint': 'ドラッグで回転 · スクロールでズーム · Shift+ドラッグで平行移動',
+  'preview.structureHint': 'ドラッグで回転、スクロールでズーム、Shift+ドラッグで平行移動',
   'preview.structureAriaLabel': '{name} の 3D プレビュー',
   'preview.structureClearSelection': '選択を解除',
   'preview.structureSelectHint':
-    '残基をクリックすると会話の文脈として選択されます · 同じ鎖の別の残基を Shift+クリックで範囲を拡張',
+    '残基をクリックすると会話の文脈として選択されます、同じ鎖の別の残基を Shift+クリックで範囲を拡張',
   'preview.structureFocusSelection': '選択範囲にフォーカス',
   'preview.structureSelectChain': '鎖全体',
   'preview.structureNeighborhoodRadius': '半径（Å）',
@@ -4947,7 +4945,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.structureObservationsAfterWindow': '{count} 件はこのバージョンの書き出し後に記録',
   'ws.structureObservationsDropped': '{count} 件の古い記録は上限を超えて破棄されました',
   'ws.structureObservationsUndated': '{count} 件はタイムスタンプを読み取れません',
-  'ws.figureObservationsTitle': '図の派生 · {page} ページ',
+  'ws.figureObservationsTitle': '図の派生、{page} ページ',
   'ws.figureClassChemical': '化学構造式',
   'ws.figureClassProtein': 'タンパク質構造',
   'ws.figureClassChart': 'グラフ',
@@ -4967,7 +4965,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.figureObservationsRecords':
     'ライブラリから実際に取得した記録 {count} 件（モデルが書いたものではありません）：',
   'ws.figureObservationsExperimental': '実験的に決定',
-  'ws.figureObservationsPredicted': '予測構造 — 実験構造ではありません',
+  'ws.figureObservationsPredicted': '予測構造、実験構造ではありません',
   'preview.structureSelectionLabel': '領域の名前',
   'preview.structureSelectionLabelPlaceholder': 'この領域に名前を付ける',
   'preview.structureSelectionColor': '標識色 {color}',
@@ -4980,23 +4978,23 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.appActionCarriesMarked': 'あなたが印を付けた範囲',
   'preview.structureExportImage': 'ビューを PNG で書き出す',
   'preview.structureExportDone': '{name} を書き出しました',
-  'preview.structureExportRefused': '書き出しは拒否されました — 何も書き出していません',
+  'preview.structureExportRefused': '書き出しは拒否されました、何も書き出していません',
   'preview.structureExportFailed': '書き出しに失敗しました',
   'preview.structureLoadRemote': 'PDB ID で読み込む',
   'preview.structureRemoteIdPlaceholder': 'PDB ID（例 1CRN）',
   'preview.structureRemoteLoaded': '{name} を読み込みました（{bytes} バイト）',
   'preview.structureRemoteNoSession': 'このタブにはセッションがないため読み込めません',
   'preview.structureFactEngine': 'エンジン {engine}',
-  'preview.structureFactOutputPredicted': '予測 — 実験構造ではありません',
-  'preview.structureFactOutputLookup': 'データベース予測（照会）— 実験構造ではありません',
+  'preview.structureFactOutputPredicted': '予測、実験構造ではありません',
+  'preview.structureFactOutputLookup': 'データベース予測（照会）、実験構造ではありません',
   'preview.structureFactOutputMeasured': '実験（実測）構造',
   'preview.structureFactLicense': 'ライセンス {license}',
-  'preview.structureFactLicenseRestricted': 'ライセンス {license} — 商用利用に制限',
+  'preview.structureFactLicenseRestricted': 'ライセンス {license}、商用利用に制限',
   'preview.structureFactWeights': '重み {size}',
   'preview.structureExportDoneWithoutFacts':
-    '{name} を書き出しました — マークした領域の情報はファイルに書き込めませんでした',
+    '{name} を書き出しました、マークした領域の情報はファイルに書き込めませんでした',
   'preview.structureRemoteUniProtPlaceholder': 'UniProt 番号（例: P00533）',
-  'translation.page.noTextLayer': 'このページにはテキスト層がありません — 未翻訳',
+  'translation.page.noTextLayer': 'このページにはテキスト層がありません、未翻訳',
   'translation.page.untranslated': '未翻訳',
   'translation.page.partial': '一部翻訳済み',
   'translation.page.translated': '翻訳済み',
@@ -5016,11 +5014,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'pdfTranslation.loading': '保存済みの訳を読み込み中…',
   'pdfTranslation.run': '翻訳',
   'pdfTranslation.running': '翻訳中…',
-  'pdfTranslation.report': '新規訳 {translated} · 再利用 {reused} · 失敗 {failed} — モデル {model}',
+  'pdfTranslation.report': '新規訳 {translated}、再利用 {reused}、失敗 {failed}、モデル {model}',
   'pdfTranslation.stored.partial': '保存済み {records} 段落（再翻訳はしていません）',
   'pdfTranslation.stored.none': 'まだ保存されていません（{reason}）',
   'pdfTranslation.exported': '{name} を書き出しました',
-  'pdfTranslation.exportDenied': '書き出しを拒否しました — ファイルは作成していません',
+  'pdfTranslation.exportDenied': '書き出しを拒否しました、ファイルは作成していません',
   'pdfTranslation.exportFailed': '書き出しに失敗しました',
   'pdfTranslation.refusal.notConfigured':
     '利用できるモデル端点が未設定のため翻訳していません（{detail}）',
@@ -5144,7 +5142,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'notebookRisk.titleOne': 'このノートブック実行を確認してください：{where} で {rule}',
   'notebookRisk.titleMany':
     'このノートブック実行を確認してください：{count} 件の規則に該当（{rules}）',
-  'notebookRisk.line': '{rule}（{ruleId}）— {where}：{excerpts}',
+  'notebookRisk.line': '{rule}（{ruleId}）、{where}：{excerpts}',
   'notebookRisk.oneLine': '{numbers} 行目',
   'notebookRisk.manyLines': '{numbers} 行目',
   'notebookStale.rewrite': '「{variable}」は後続の実行で書き直されました',
@@ -5157,33 +5155,33 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'writeAudit.contentMissing.too-large': '大きすぎて算出せず',
   'writeAudit.contentMissing.unreadable': '読み取れません',
   'notebookRisk.declined':
-    'ノートブックの実行を拒否しました：{rules} — コードは実行されていません。',
+    'ノートブックの実行を拒否しました：{rules}、コードは実行されていません。',
   'specialist.pluginOperationConfirm':
     '理解しました: デプロイはこのリポジトリのファイルをアプリのデータディレクトリに書き込み、1 回の実行はそのコードを実行します。',
   'specialist.pluginDeploy': 'デプロイ',
   'specialist.pluginRunOnce': '1 回実行',
-  'specialist.pluginDeployed': '{plugin} をデプロイしました · {count} ファイル · {directory}',
-  'specialist.pluginRan': '{command} を実行 · 終了コード {exitCode} · {duration} ミリ秒',
-  'specialist.pluginRanTimedOut': '{command} を実行 · {duration} ミリ秒で強制終了（タイムアウト）',
+  'specialist.pluginDeployed': '{plugin} をデプロイしました、{count} ファイル、{directory}',
+  'specialist.pluginRan': '{command} を実行、終了コード {exitCode}、{duration} ミリ秒',
+  'specialist.pluginRanTimedOut': '{command} を実行、{duration} ミリ秒で強制終了（タイムアウト）',
   'specialist.pluginRunOutput': '出力',
   'protection.surfacePlugin': 'デプロイ済みプラグイン',
   'specialist.pluginCatalogTitle': 'デプロイ済みのプラグイン',
   'specialist.pluginCatalogEmpty': 'まだ何もデプロイされていません。',
-  'specialist.pluginCatalogRow': '{plugin} — ファイル {count} 件 · ディスク使用量 {bytes} バイト',
-  'specialist.pluginCatalogEntry': '{entry} · {bytes} バイト · sha256 {sha256}',
+  'specialist.pluginCatalogRow': '{plugin}、ファイル {count} 件、ディスク使用量 {bytes} バイト',
+  'specialist.pluginCatalogEntry': '{entry}、{bytes} バイト、sha256 {sha256}',
   'specialist.pluginCatalogDeployedAt': 'デプロイ日時 {at}',
   'specialist.pluginCatalogNoDate': 'デプロイ日時は記録されていません。',
   'specialist.pluginCatalogRecordMissing':
-    '{plugin} — デプロイ記録がなく、このアプリが配置したものではありません',
+    '{plugin}、デプロイ記録がなく、このアプリが配置したものではありません',
   'specialist.pluginCatalogRecordUnreadable':
-    '{plugin} — デプロイ記録を読み取れませんでした：{detail}',
+    '{plugin}、デプロイ記録を読み取れませんでした：{detail}',
   'specialist.pluginCatalogRemove': '{plugin} を削除',
   'specialist.pluginCatalogRemoveConfirm':
     'プラグインを削除すると、そのディレクトリがこのアプリのストレージから消えることを理解しました。',
-  'specialist.pluginCatalogRemoved': '{plugin} を削除しました — {bytes} バイトを解放',
+  'specialist.pluginCatalogRemoved': '{plugin} を削除しました、{bytes} バイトを解放',
   'specialist.pluginCatalogNotRemoved':
     '{plugin} はデプロイされていないため、何も削除されませんでした',
-  'specialist.pluginCatalogRefused': '拒否：{reason} — {detail}',
+  'specialist.pluginCatalogRefused': '拒否：{reason}、{detail}',
   'settings.goalsTitle': '目標と読み取り',
   'settings.goalsDesc':
     '各セッションが何を目指しているか、そしてアプリ自身が取得した読み取りが何を証明したか。',
@@ -5193,7 +5191,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.goalsSession': 'セッション',
   'settings.goalsAcceptance': '受け入れ基準',
   'settings.goalsMetBy': '満たした読み取り：',
-  'settings.goalsUnmet': '未達 —— まだ読み取りがありません',
+  'settings.goalsUnmet': '未達：まだ読み取りがありません',
   'settings.goalsMilestones': 'マイルストーン',
   'settings.goalsUnreadable': '次のセッションの目標記録を読み取れませんでした：',
   'settings.goalsLoadFailed': '目標を読み込めませんでした：',
@@ -5202,17 +5200,16 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'specialist.pluginCatalogNoSource':
     '{plugin} はソースを記録せずにデプロイされたため、ここからは更新できません。',
   'specialist.pluginReplace': '{plugin} を置き換える',
-  'specialist.pluginReplaced':
-    '{plugin} を置き換えました —— 置き換え前の宣言は {previous} 件でした',
+  'specialist.pluginReplaced': '{plugin} を置き換えました：置き換え前の宣言は {previous} 件でした',
   'ws.sessionDeletedReleasedUnmeasured':
     '{title} を削除しました。実行データは解放しましたが、サイズを読み取れませんでした。',
   'home.projectDeletedReleasedUnmeasured':
     '{name} を削除しました。実行データは解放しましたが、サイズを読み取れませんでした。',
-  'runtimes.namedEnvRemovedUnmeasured': '「{name}」を削除しました — サイズを読み取れませんでした。',
+  'runtimes.namedEnvRemovedUnmeasured': '「{name}」を削除しました、サイズを読み取れませんでした。',
   'ws.figureObservationsSupersededInput':
-    '上書き済み — 同じ図は後に別の入力で再派生されています（{at}）。これらの値を使い回す前に再派生してください。',
+    '上書き済み、同じ図は後に別の入力で再派生されています（{at}）。これらの値を使い回す前に再派生してください。',
   'ws.figureObservationsSupersededRevision':
-    '上書き済み — 同じ図は後に別のモデル版で再派生されています（{at}）。これらの値を使い回す前に再派生してください。',
+    '上書き済み、同じ図は後に別のモデル版で再派生されています（{at}）。これらの値を使い回す前に再派生してください。',
   'settings.knowledge.selectSource': '{label} を選択',
   'settings.knowledge.selectPageAll': 'このページをすべて選択',
   'settings.knowledge.selectedCount': '{count} 件を選択中',
@@ -5284,7 +5281,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.integrity.check': '撤回・訂正を確認',
   'references.integrity.checking': '1件ずつ確認しています…',
   'references.integrity.summary':
-    '{checked}/{total} 件を検証済み · 未確定 {gaps} 件 · 撤回 {retracted} 件',
+    '{checked}/{total} 件を検証済み、未確定 {gaps} 件、撤回 {retracted} 件',
   'references.integrity.unknown': '整合性の判定を読み取れません（「問題なし」とは異なります）',
   'references.integrity.costNote':
     'Crossref に 1 件ずつ直列で問い合わせます（API キーなし）。件数が多いと数分かかります。書き出しは保存済みの判定のみを読み、通信しません。',
@@ -5300,16 +5297,16 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.screening.export.integrity.scope':
     '保存済みの判定のみを読みます。書き出し中に再確認は行いません',
   'references.screening.export.integrity.counts':
-    'DOI を持つ {total} 件のうち {checked} 件に保存済みの判定があります · 未確定 {gaps}',
+    'DOI を持つ {total} 件のうち {checked} 件に保存済みの判定があります、未確定 {gaps}',
   'references.screening.export.integrity.none':
     '未確定はありません。この範囲の DOI 付き文献はすべて判定が保存されています。',
   'references.screening.export.integrity.gapHeader': 'まだ確定していない判定',
-  'references.screening.export.integrity.gapLine': '{key}（{doi}）— {reason}',
+  'references.screening.export.integrity.gapLine': '{key}（{doi}）、{reason}',
   'references.screening.export.integrity.reason.neverChecked': '未確認',
   'references.screening.export.integrity.reason.unavailable': '確認が登録機関に届きませんでした',
   'references.screening.export.integrity.reason.stale': '判定が古く、再確認が必要です',
   'references.screening.export.integrity.held':
-    '書き出しを中止しました。この範囲に撤回済みの文献が {count} 件あります — {detail}',
+    '書き出しを中止しました。この範囲に撤回済みの文献が {count} 件あります、{detail}',
   'references.screening.export.integrity.unreadable':
     '引用の完全性の記録を読み取れなかったため（{message}）、何も書き出していません。',
   'references.citation.discover': '引用関係を調べる',
@@ -5320,7 +5317,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.citation.empty': '該当なし（インデックスは応答済み）',
   'references.citation.unavailable': '取得できません：{reason}',
   'references.citation.examined':
-    '{total} 件中 {examined} 件を読み取り · 中国語ソースの判定 {chinese} 件',
+    '{total} 件中 {examined} 件を読み取り、中国語ソースの判定 {chinese} 件',
   'references.citation.incomplete': '一部のみ読み取り',
   'references.citation.close': '引用パネルを閉じる',
   'references.citation.recenter': 'この文献を中心にする',
@@ -5333,7 +5330,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'references.citation.reason.chineseJournal': 'ジャーナルの言語が中国語',
   'references.citation.reason.noChineseSignal': '中国語ソースの判定なし',
   'sessions.packageImport.toolReadings':
-    'ツール呼び出しの記録 {rows} 件（名前のない操作 {unnamed} 件）— パッケージ内のバイト列と照合済み',
+    'ツール呼び出しの記録 {rows} 件（名前のない操作 {unnamed} 件）、パッケージ内のバイト列と照合済み',
   'sessions.packageImport.toolReadingsNone': 'このセッションはツールを呼び出していません。',
   'sessions.packageImport.toolReadingsNotCarried':
     'このパッケージは古い版で書き出されたため、ツール呼び出しの記録を含みません。',

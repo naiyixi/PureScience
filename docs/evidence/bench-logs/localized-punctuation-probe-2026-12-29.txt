@@ -1,0 +1,764 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/zz-localized-punctuation.spec.ts:20:5 › localized settings panels contain no em dash / middle dot separators
+e2e/zz-localized-punctuation.spec.ts:20:5 › localized settings panels contain no em dash / middle dot separators
+[punct-probe] de scanned 23 panels
+
+[punct-probe] es scanned 23 panels
+
+[punct-probe] fr scanned 23 panels
+
+[punct-probe] ja scanned 23 panels
+
+[punct-probe] ko scanned 23 panels
+
+[punct-probe] ru scanned 23 panels
+
+[punct-probe] zh-Hant scanned 23 panels
+
+[punct-probe] total findings 370
+
+[punct-probe] de | Konnektoren | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] de | Konnektoren | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] de | Konnektoren | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] de | Konnektoren | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] de | Konnektoren | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] de | Konnektoren | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] de | Konnektoren | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] de | Konnektoren | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] de | Konnektoren | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] de | Konnektoren | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] de | Konnektoren | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] de | Konnektoren | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] de | Konnektoren | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] de | Konnektoren | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] de | Konnektoren | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] de | Konnektoren | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] de | Konnektoren | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] de | Konnektoren | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] de | Spezialisten | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] de | Spezialisten | Integriert · Version 1.0.0
+
+[punct-probe] de | Netzwerk | Wi-Fi · 192.168.1.168
+
+[punct-probe] de | Modell | e2e-model· Electron E2E provider
+
+[punct-probe] de | Modell | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] de | Speicher | 113.5 KB on disk · default location
+
+[punct-probe] de·solo | Token-Verbrauch | Cache-Anteil —
+
+[punct-probe] es | Habilidades | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] es | Habilidades | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] es | Habilidades | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] es | Habilidades | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] es | Habilidades | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] es | Habilidades | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] es | Habilidades | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] es | Habilidades | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] es | Habilidades | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] es | Habilidades | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] es | Habilidades | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] es | Habilidades | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] es | Habilidades | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] es | Habilidades | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] es | Habilidades | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] es | Habilidades | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] es | Conectores | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] es | Conectores | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] es | Conectores | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] es | Conectores | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] es | Conectores | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] es | Conectores | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] es | Conectores | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] es | Conectores | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] es | Conectores | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] es | Conectores | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] es | Conectores | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] es | Conectores | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] es | Conectores | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] es | Conectores | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] es | Conectores | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] es | Conectores | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] es | Conectores | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] es | Conectores | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] es | Especialistas | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] es | Especialistas | Integrado · Versión 1.0.0
+
+[punct-probe] es | Red | Wi-Fi · 192.168.1.168
+
+[punct-probe] es | Modelo | e2e-model· Electron E2E provider
+
+[punct-probe] es | Modelo | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] es | Runtimes | Listo · 3.14.9
+
+[punct-probe] es | Runtimes | Listo · 3.13.3
+
+[punct-probe] es | Runtimes | Listo · 3.13.3
+
+[punct-probe] es | Runtimes | Listo · 3.9.6
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.12.16
+
+[punct-probe] es | Runtimes | Listo · 3.14.6
+
+[punct-probe] es | Runtimes | Listo · 3.12.16
+
+[punct-probe] es | Runtimes | Listo · 3.12.13
+
+[punct-probe] es | Runtimes | Listo · 3.12.14
+
+[punct-probe] es | Runtimes | Listo · 3.12.16
+
+[punct-probe] es | Runtimes | Listo · 3.12.16
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.14.10
+
+[punct-probe] es | Runtimes | Listo · 3.12.13
+
+[punct-probe] es | Runtimes | conda: structure-recognition · .purescience
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.10.22
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 3.11.18
+
+[punct-probe] es | Runtimes | conda: default-python · OpenSci
+
+[punct-probe] es | Runtimes | Listo · 3.12.14
+
+[punct-probe] es | Runtimes | Listo · 3.12.13
+
+[punct-probe] es | Runtimes | Listo · 3.12.14
+
+[punct-probe] es | Runtimes | conda: default-python · PureScience-DEV
+
+[punct-probe] es | Runtimes | Listo · 3.12.13
+
+[punct-probe] es | Runtimes | Listo · 3.12.13
+
+[punct-probe] es | Runtimes | conda: structure-recognition · PureScience-DEV
+
+[punct-probe] es | Runtimes | Listo · 3.12.15
+
+[punct-probe] es | Runtimes | Listo · 4.5.3
+
+[punct-probe] es | Almacenamiento | 113.5 KB on disk · default location
+
+[punct-probe] es·solo | Uso de tokens | Cuota de caché —
+
+[punct-probe] fr | Compétences | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] fr | Compétences | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] fr | Compétences | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] fr | Compétences | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] fr | Compétences | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] fr | Compétences | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] fr | Compétences | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] fr | Compétences | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] fr | Compétences | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] fr | Compétences | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] fr | Compétences | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] fr | Compétences | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] fr | Compétences | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] fr | Compétences | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] fr | Compétences | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] fr | Compétences | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] fr | Connecteurs | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] fr | Connecteurs | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] fr | Connecteurs | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] fr | Connecteurs | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] fr | Connecteurs | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] fr | Connecteurs | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] fr | Connecteurs | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] fr | Connecteurs | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] fr | Connecteurs | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] fr | Connecteurs | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] fr | Connecteurs | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] fr | Connecteurs | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] fr | Connecteurs | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] fr | Connecteurs | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] fr | Connecteurs | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] fr | Connecteurs | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] fr | Connecteurs | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] fr | Connecteurs | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] fr | Spécialistes | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] fr | Spécialistes | Intégré · Version 1.0.0
+
+[punct-probe] fr | Réseau | Wi-Fi · 192.168.1.168
+
+[punct-probe] fr | Modèle | e2e-model· Electron E2E provider
+
+[punct-probe] fr | Modèle | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] fr | Stockage | 113.5 KB on disk · default location
+
+[punct-probe] fr·solo | Utilisation de tokens | Part de cache —
+
+[punct-probe] ja | スキル | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] ja | スキル | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] ja | スキル | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] ja | スキル | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] ja | スキル | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] ja | スキル | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] ja | スキル | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] ja | スキル | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] ja | スキル | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] ja | スキル | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] ja | スキル | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] ja | スキル | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] ja | スキル | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] ja | スキル | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] ja | スキル | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] ja | スキル | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] ja | コネクタ | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] ja | コネクタ | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] ja | コネクタ | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] ja | コネクタ | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] ja | コネクタ | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] ja | コネクタ | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] ja | コネクタ | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] ja | コネクタ | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] ja | コネクタ | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] ja | コネクタ | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] ja | コネクタ | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] ja | コネクタ | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] ja | コネクタ | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] ja | コネクタ | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] ja | コネクタ | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] ja | コネクタ | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] ja | コネクタ | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] ja | コネクタ | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] ja | スペシャリスト | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] ja | スペシャリスト | 内蔵 · バージョン 1.0.0
+
+[punct-probe] ja | ネットワーク | Wi-Fi · 192.168.1.168
+
+[punct-probe] ja | モデル | e2e-model· Electron E2E provider
+
+[punct-probe] ja | モデル | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] ja | ストレージ | 113.5 KB on disk · default location
+
+[punct-probe] ja·solo | トークン使用量 | キャッシュ割合 —
+
+[punct-probe] ko | 스킬 | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] ko | 스킬 | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] ko | 스킬 | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] ko | 스킬 | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] ko | 스킬 | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] ko | 스킬 | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] ko | 스킬 | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] ko | 스킬 | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] ko | 스킬 | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] ko | 스킬 | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] ko | 스킬 | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] ko | 스킬 | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] ko | 스킬 | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] ko | 스킬 | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] ko | 스킬 | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] ko | 스킬 | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] ko | 커넥터 | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] ko | 커넥터 | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] ko | 커넥터 | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] ko | 커넥터 | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] ko | 커넥터 | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] ko | 커넥터 | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] ko | 커넥터 | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] ko | 커넥터 | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] ko | 커넥터 | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] ko | 커넥터 | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] ko | 커넥터 | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] ko | 커넥터 | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] ko | 커넥터 | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] ko | 커넥터 | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] ko | 커넥터 | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] ko | 커넥터 | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] ko | 커넥터 | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] ko | 커넥터 | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] ko | 전문가 | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] ko | 전문가 | 내장 · 버전 1.0.0
+
+[punct-probe] ko | 네트워크 | Wi-Fi · 192.168.1.168
+
+[punct-probe] ko | 모델 | e2e-model· Electron E2E provider
+
+[punct-probe] ko | 모델 | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.14.9
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.13.3
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.13.3
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.9.6
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.16
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.14.6
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.16
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.13
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.14
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.16
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.16
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.14.10
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.13
+
+[punct-probe] ko | 런타임 | conda: structure-recognition · .purescience
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.10.22
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.11.18
+
+[punct-probe] ko | 런타임 | conda: default-python · OpenSci
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.14
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.13
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.14
+
+[punct-probe] ko | 런타임 | conda: default-python · PureScience-DEV
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.13
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.13
+
+[punct-probe] ko | 런타임 | conda: structure-recognition · PureScience-DEV
+
+[punct-probe] ko | 런타임 | 준비됨 · 3.12.15
+
+[punct-probe] ko | 런타임 | 준비됨 · 4.5.3
+
+[punct-probe] ko | 저장소 | 113.5 KB on disk · default location
+
+[punct-probe] ko·solo | 토큰 사용량 | 캐시 비율 —
+
+[punct-probe] ru | Навыки | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] ru | Навыки | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] ru | Навыки | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] ru | Навыки | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] ru | Навыки | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] ru | Навыки | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] ru | Навыки | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] ru | Навыки | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] ru | Навыки | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] ru | Навыки | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] ru | Навыки | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] ru | Навыки | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] ru | Навыки | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] ru | Навыки | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] ru | Навыки | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] ru | Навыки | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] ru | Коннекторы | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] ru | Коннекторы | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] ru | Коннекторы | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] ru | Коннекторы | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] ru | Коннекторы | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] ru | Коннекторы | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] ru | Коннекторы | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] ru | Коннекторы | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] ru | Коннекторы | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] ru | Коннекторы | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] ru | Коннекторы | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] ru | Коннекторы | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] ru | Коннекторы | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] ru | Коннекторы | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] ru | Коннекторы | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] ru | Коннекторы | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] ru | Коннекторы | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] ru | Коннекторы | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] ru | Специалисты | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] ru | Специалисты | Встроенные · Версия 1.0.0
+
+[punct-probe] ru | Сеть | Wi-Fi · 192.168.1.168
+
+[punct-probe] ru | Модель | e2e-model· Electron E2E provider
+
+[punct-probe] ru | Модель | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] ru | Хранилище | 113.5 KB on disk · default location
+
+[punct-probe] ru·solo | Использование токенов | Доля кэша —
+
+[punct-probe] zh-Hant | 技能 | 用 host_query 只读 SQL 自省应用数据库——查当前项目的审查/发现/计算任务/产物/权限状态，回答"我（agent）在这个项目里做过什么、现在什么状态"。用于决策前了解上下文、验证前序动作是否落库、或排查"
+
+[punct-probe] zh-Hant | 技能 | 当用户需要创建、检查、更新、删除、重新分配能力，或将当前会话切换到专家代理时使用。涵盖基于 JavaScript host.agents SDK 的对话式 /customize 流程——明确范围、起草完整目标状态、评审、
+
+[punct-probe] zh-Hant | 技能 | 使用 DiffDock-L（Corso 等 2023/2024，github.com/gcorso/DiffDock）预测小分子结合姿态——无需预定义搜索框的盲扩散对接，用学习置信模型对样本排序。用于将 SMILES 或
+
+[punct-probe] zh-Hant | 技能 | Designs experiments and studies BEFORE data is collected — choosing a design, randomizing, blocking, and layin
+
+[punct-probe] zh-Hant | 技能 | Predicts regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intellig
+
+[punct-probe] zh-Hant | 技能 | 查找、验证并综合科学文献——从"X 的开创性论文是什么"到完整的多来源综述。涵盖将论点锚定在真实检索来源、避免捏造引用、处理撤稿、以及按证据强度校准置信度。
+
+[punct-probe] zh-Hant | 技能 | Performs pathway and gene-set enrichment analysis on gene lists or ranked gene data and interprets the results
+
+[punct-probe] zh-Hant | 技能 | Supports multivariate severity assessment and exploratory endpoint-time score forecasting for laboratory anima
+
+[punct-probe] zh-Hant | 技能 | 使用 scvi-tools 进行概率性单细胞 RNA-seq——scVI 用于批次校正潜空间、scANVI 用于半监督标签转移、贝叶斯差异表达。用于整合 scRNA-seq 批次、嵌入细胞聚类、将参考注释转移到查询、或按
+
+[punct-probe] zh-Hant | 技能 | 使用 SolubleMPNN（在可溶性 PDB 子集上重训的 ProteinMPNN，Dauparas 等 2022）对骨架进行逆折叠——生成偏向胞质表达和减少聚集的序列。当 vanilla ProteinMPNN 设计
+
+[punct-probe] zh-Hant | 技能 | Calculates sample sizes and statistical power for study planning. Applies when someone asks "how many subjects
+
+[punct-probe] zh-Hant | 技能 | Provides access to a collection of open-source molecular design and structural biology tools on the Tamarind B
+
+[punct-probe] zh-Hant | 技能 | Supports PyTorch Geometric (PyG) graph neural networks — node/link/graph classification, message passing (GCN,
+
+[punct-probe] zh-Hant | 技能 | Drafts editable Chinese clinical documents — study protocol, ethics submission, statistical analysis plan, cas
+
+[punct-probe] zh-Hant | 技能 | 出版级科学图表的正确性清单——数据保真（排除的行不得渗入摘要统计）、标签经济、色彩串线、按数据形态选图、渲染后逐面板自检。无任何审美内容，处处适用。任何要产出图表的会话都应先加载本技能；多面板图加载 figure-com
+
+[punct-probe] zh-Hant | 技能 | 建立并管理研究契约（Research Contract）——自主科研与受控研究的"不可变层"。当启动一项需要受控迭代、预算管理或多次执行的研究时，用本技能把研究问题、人群/干预/对照/结局、终点、数据源、分析与停止规则固
+
+[punct-probe] zh-Hant | 連接器 | EMBL-EBI 的 PDBe（Protein Data Bank in Europe）——按条目取：条目级记录（来源地与处理地分列）、配体/非聚合物实例的两种残基编号、逐链二级结构。
+
+[punct-probe] zh-Hant | 連接器 | ZINC22 可购买化学空间（CartBlanche22）——按 ZINC ID 查询化合物、SMILES 精确/相似度搜索、供应商代码解析、随机采样、用于对接的 3D 结构定位。
+
+[punct-probe] zh-Hant | 連接器 | 中文医学术语的可引用归一化——把中文药名、疾病名、适应证、机构名落到一个有 id、有出处、可离线复算的实体上，并给出英文标签，好让文献与化学类连接器答得上来。
+
+[punct-probe] zh-Hant | 連接器 | 人类遗传关联证据——GWAS Catalog、eQTL Catalogue 和 PheWeb PheWAS 门户（FinnGen、BioBank Japan）。
+
+[punct-probe] zh-Hant | 連接器 | IEDB 的已审定、已发表免疫表位证据——哪个肽段被测过、针对什么来源抗原与宿主、限制性 MHC 等位、在哪种测定方法下、以及背后的那篇文献。
+
+[punct-probe] zh-Hant | 連接器 | 人类遗传变异——gnomAD 群体频率/约束、ClinVar 记录/搜索（NCBI 直连）、dbSNP、CADD 危害评分、结构变异和线粒体变异。
+
+[punct-probe] zh-Hant | 連接器 | 基因/蛋白质身份与本体术语，以及基因集富集——mygene.info、UniProt、OLS4 本体、GO 注释、Reactome 通路、g:Profiler 富集（本地可复算）。
+
+[punct-probe] zh-Hant | 連接器 | 基因组注释、变异、同源性、序列和浏览器轨道——Ensembl REST 与 UCSC 基因组浏览器。
+
+[punct-probe] zh-Hant | 連接器 | 基因调控功能基因组学——ENCODE 实验/生物样本/文件、JASPAR 转录因子结合谱和 UniBind ChIP-seq TFBS。
+
+[punct-probe] zh-Hant | 連接器 | 并行子代理委派——将独立子任务作为全新代理会话运行。
+
+[punct-probe] zh-Hant | 連接器 | 序列相似性检索与多序列比对（EMBL-EBI Job Dispatcher）——NCBI BLAST+、Clustal Omega，以及只读的 InterProScan 作业结果查询。
+
+[punct-probe] zh-Hant | 連接器 | 学术文献图谱——OpenAlex 作品/作者/期刊/引用、arXiv 元数据。
+
+[punct-probe] zh-Hant | 連接器 | 组学数据档案——表达（ArrayExpress、GEO）、代谢组学（MetaboLights）、宏基因组学（MGnify）和蛋白质组学（PRIDE）。
+
+[punct-probe] zh-Hant | 連接器 | 结构与分子相互作用——PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。
+
+[punct-probe] zh-Hant | 連接器 | 蛋白质结构域架构、家族/进化枝成员、表达图谱和相互作用网络——InterPro/Pfam、人类蛋白质图谱和 STRING。
+
+[punct-probe] zh-Hant | 連接器 | bioRxiv/medRxiv 预印本——按日期/类别搜索、按 DOI 获取元数据、期刊发表链接、资助方列表和平台统计。
+
+[punct-probe] zh-Hant | 連接器 | 通过 NCBI E-utilities、PMC ID 转换器和 Europe PMC 检索生物医学文献——搜索、元数据、相关文章、引用查询、ID 转换、全文与版权。
+
+[punct-probe] zh-Hant | 連接器 | ClinicalTrials.gov 临床试验——搜索、详情、赞助方、研究者、终点和入组标准。
+
+[punct-probe] zh-Hant | 專才 | 自主科研主理人：把研究方向变成受控、可审计、小步迭代的研究序列——澄清问题、立研究契约、检索证据、获取获批数据、设计方案、分析执行、可靠性审计直至方法结果写作，全流程共创与执行；越界与深水区诚实转交对应领域专家。
+
+[punct-probe] zh-Hant | 專才 | 內建 · 版本 1.0.0
+
+[punct-probe] zh-Hant | 網路 | Wi-Fi · 192.168.1.168
+
+[punct-probe] zh-Hant | 模型 | e2e-model· Electron E2E provider
+
+[punct-probe] zh-Hant | 模型 | zenodo-10.5281/zenodo.8300489 · PureScience · CC-BY-4.0 · 299 MB · sha256 8ebc7db18fff…
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.14.9
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.13.3
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.13.3
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.9.6
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.16
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.14.6
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.16
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.13
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.14
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.16
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.16
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.14.10
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.13
+
+[punct-probe] zh-Hant | 執行環境 | conda: structure-recognition · .purescience
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.10.22
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.11.18
+
+[punct-probe] zh-Hant | 執行環境 | conda: default-python · OpenSci
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.14
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.13
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.14
+
+[punct-probe] zh-Hant | 執行環境 | conda: default-python · PureScience-DEV
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.13
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.13
+
+[punct-probe] zh-Hant | 執行環境 | conda: structure-recognition · PureScience-DEV
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 3.12.15
+
+[punct-probe] zh-Hant | 執行環境 | 就緒 · 4.5.3
+
+[punct-probe] zh-Hant | 儲存空間 | 113.5 KB on disk · default location
+
+[punct-probe] zh-Hant·solo | 詞元用量 | 快取佔比 —
+
+[e2e] app process output (42870 bytes): /Users/totota/ps-p13/test-results/app-process/002-zz-localized-punctuation-spec-ts-localized-settings-panels-c.log
+
+  1 passed (42.4s)

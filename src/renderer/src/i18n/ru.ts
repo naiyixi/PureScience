@@ -3,7 +3,7 @@ import type { ZhKey } from './zh'
 
 export const ru: Partial<Record<ZhKey, string>> = {
   'common.cancel': 'Отмена',
-  'gs.showMore': 'ещё {n} совпадений — показать ещё',
+  'gs.showMore': 'ещё {n} совпадений, показать ещё',
   'gs.filterSender': 'Отправитель',
   'gs.filterFormat': 'Формат файла',
   'gs.filterReferenceType': 'Тип источника',
@@ -29,15 +29,15 @@ export const ru: Partial<Record<ZhKey, string>> = {
 
   'gs.pinsTitle': 'Сохранённые фильтры',
   'gs.pinsEmpty':
-    'Сохранённых наборов фильтров пока нет — выберите «Закрепить для проверки» у результата, чтобы сохранить текущие фильтры.',
+    'Сохранённых наборов фильтров пока нет, выберите «Закрепить для проверки» у результата, чтобы сохранить текущие фильтры.',
   'gs.browseEmptyTitle': 'Пока нечего просматривать',
   'gs.browseEmptyHint':
     'Введите запрос выше, чтобы искать по беседам и артефактам, или начните беседу в рабочей области.',
   'gs.noHits': 'Нет бесед или артефактов по запросу «{query}».',
   'gs.noHitsHint': 'Попробуйте меньше слов или расширьте область до полного текста источника.',
-  'gs.noHitsFilterHint': 'Фильтры сужают этот поиск — снимите их, чтобы расширить.',
-  'gs.artifactsLoadMoreRetry': 'Не удалось загрузить дальше — повторить',
-  'gs.artifactsLoadRetry': 'Не удалось загрузить артефакты — повторить',
+  'gs.noHitsFilterHint': 'Фильтры сужают этот поиск, снимите их, чтобы расширить.',
+  'gs.artifactsLoadMoreRetry': 'Не удалось загрузить дальше, повторить',
+  'gs.artifactsLoadRetry': 'Не удалось загрузить артефакты, повторить',
   'gs.pinsCount': 'Сохранено {n} из {max}',
   'gs.pinNamePlaceholder': 'Назовите этот набор фильтров',
   'gs.pinSave': 'Сохранить фильтры',
@@ -45,7 +45,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'gs.pinRemove': 'Удалить',
   'gs.pinSaved': 'Сохранено',
   'gs.pinNameTaken': 'Другой сохранённый набор уже использует это имя',
-  'gs.pinLimitReached': 'Слишком много сохранённых наборов — сначала удалите один',
+  'gs.pinLimitReached': 'Слишком много сохранённых наборов, сначала удалите один',
   'gs.pinSaveFailed': 'Не удалось сохранить набор фильтров',
   'gs.pinNeedsFilters': 'Задайте хотя бы один фильтр для сохранения',
   'gs.pinApplied': 'Применено',
@@ -125,7 +125,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.selectedRuntime': 'Блокноты будут использовать {name}',
   'settings.couldNotSelectRuntime': 'Не удалось изменить среду блокнотов',
   'settings.couldNotUnregisterInterpreter': 'Не удалось отменить регистрацию интерпретатора',
-  'settings.runtimeSelectionHint': 'Выбранная среда — та, в которой блокноты запускают этот язык.',
+  'settings.runtimeSelectionHint': 'Выбранная среда, та, в которой блокноты запускают этот язык.',
   'settings.capabilities': 'Возможности',
   'settings.workspace': 'Рабочее пространство',
   'settings.remoteControl': 'Удалённое управление',
@@ -139,7 +139,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Серверы инструментов, которые приложение само передаёт каждому разговору.',
   'settings.chemistryTools': 'Химические инструменты',
   'settings.chemistryToolsDescription':
-    'Молекулярные дескрипторы, поиск по подструктуре и по сходству — всё считается локально через RDKit в собственной среде Python приложения. Если выключить, новые разговоры больше не получат эти инструменты.',
+    'Молекулярные дескрипторы, поиск по подструктуре и по сходству, всё считается локально через RDKit в собственной среде Python приложения. Если выключить, новые разговоры больше не получат эти инструменты.',
   'settings.toggleChemistryTools': 'Переключить химические инструменты',
   'settings.builtinToolsAppliesToNextSession':
     'Изменения действуют для разговоров, начатых после переключения. Идущий ответ сохраняет инструменты, с которыми начался.',
@@ -151,7 +151,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.network': 'Сеть',
   'settings.executionProtection': 'Защита выполнения',
   'protection.intro':
-    'Какая изоляция на самом деле есть у каждой поверхности выполнения на этой машине — до запуска. Удалённое выполнение всегда указано как незащищённое: оно идёт под вашей учётной записью на хосте, без локальных слоёв защиты.',
+    'Какая изоляция на самом деле есть у каждой поверхности выполнения на этой машине, до запуска. Удалённое выполнение всегда указано как незащищённое: оно идёт под вашей учётной записью на хосте, без локальных слоёв защиты.',
   'protection.weakestLinkNote':
     'Уровень определяется по самому слабому звену: для системной песочницы нужны и защита файловой системы от записи, и фильтрация сети. Обе оси всегда видны рядом с уровнем, поэтому понижение не скрывает защиту, которая всё ещё действует.',
   'protection.capabilityTitle': 'Эта машина',
@@ -198,7 +198,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'protection.repairRunLocally':
     'Если уровень защиты важен, выполните это на этой машине (блокнот или терминал).',
   'protection.repairPlatformHasNoOsSandbox':
-    'В этой сборке нет адаптера системной песочницы для этой платформы; список разрешённых — единственная доступная изоляция.',
+    'В этой сборке нет адаптера системной песочницы для этой платформы; список разрешённых, единственная доступная изоляция.',
   'protection.policyTitle': 'Удалённое выполнение без защиты',
   'protection.policyHint':
     'Удалённую команду или задачу нельзя изолировать средствами этой машины. Выберите, что делать при отправке.',
@@ -251,22 +251,22 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.general': 'Общие',
   'settings.tags': 'Теги',
   'settings.tokenUsage': 'Использование токенов',
-  'preview.fileMissing': 'Этот файл больше недоступен — возможно, он был перемещён или удалён.',
+  'preview.fileMissing': 'Этот файл больше недоступен, возможно, он был перемещён или удалён.',
   'preview.fileOutside':
-    'Этот файл не в вашем текущем хранилище — возможно, он относится к папке данных, от которой вы отказались.',
+    'Этот файл не в вашем текущем хранилище, возможно, он относится к папке данных, от которой вы отказались.',
   'preview.loadingCode': 'Подготовка файла кода…',
   'preview.loadingCsv': 'Подготовка данных…',
-  'preview.csvRowSummary': '{rows} строк · {columns} столбцов',
-  'preview.csvShowingVisible': 'Показано строк: {shown} · столбцов: {columns}',
+  'preview.csvRowSummary': '{rows} строк, {columns} столбцов',
+  'preview.csvShowingVisible': 'Показано строк: {shown}, столбцов: {columns}',
   'preview.csvHiddenColumns': 'В этом предпросмотре скрыто ещё столбцов: {count}',
   'preview.csvColumnLabel': 'Столбец {index}',
   'preview.csvMoreColumnsShort': 'ещё +{count}',
-  'draftCitations.summary': 'Плейсхолдеров цитат: {count} · ключей: {keys}',
+  'draftCitations.summary': 'Плейсхолдеров цитат: {count}, ключей: {keys}',
   'draftCitations.check': 'Сверить с библиотекой',
   'draftCitations.recheck': 'Сверить снова',
   'draftCitations.linked': 'Связано',
   'draftCitations.unlinked': 'Не связано',
-  'draftCitations.linkedSummary': 'Связано {linked} · не связано {unlinked}',
+  'draftCitations.linkedSummary': 'Связано {linked}, не связано {unlinked}',
   'draftCitations.occurrences': '{count} раз',
   'draftCitations.error': 'Не удалось прочитать библиотеку: {message}',
   'draftCitations.noProject': 'Этот файл вне проекта, поэтому сверять не с чем.',
@@ -294,13 +294,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'storage.adoptPost': '. Приложение перезапустится.',
   'storage.moveBold': 'Ваши существующие данные (~{size}) будут перемещены',
   'storage.moveAfter':
-    'в новое расположение — файлы переедут вместе с вами, а в текущей папке ничего не останется.',
+    'в новое расположение, файлы переедут вместе с вами, а в текущей папке ничего не останется.',
   'storage.rebuildNote':
     'Среды Python/R пересоздаются в новом расположении при первом использовании (не перемещаются).',
   'preview.viewerMolecule': 'С использованием средства просмотра OpenChemLib',
   'preview.viewerPdb': 'С использованием средства просмотра 3Dmol.js',
   'computeAdd.pickParagraph':
-    'Выберите псевдоним хоста из {cfg} или введите его. PureScience будет использовать его как вычислительного провайдера через ваш существующий SSH-ключ — учётные данные SSH не копируются.',
+    'Выберите псевдоним хоста из {cfg} или введите его. PureScience будет использовать его как вычислительного провайдера через ваш существующий SSH-ключ, учётные данные SSH не копируются.',
   'localFile.jumpHint': 'Перейти к Home или закреплённой папке',
   'localFile.pinCurrent': 'Закрепить текущую папку',
   'localFile.rereadFolder': 'Перечитать эту папку с диска',
@@ -326,10 +326,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'specialist.pluginSourcePreview': 'Прочитать',
   'specialist.pluginSourceCancel': 'Отбросить',
   'specialist.pluginSourceResult':
-    'Объявлено: {runtime}, инструментов {tools} · {bytes} байт · sha256 {sha256}',
-  'specialist.pluginSourceRefused': 'Отказано: {reason} — {detail}',
-  'settings.zipLimits':
-    'Ограничения: 50 МБ сжато · 200 МБ без сжатия · 2 000 файлов · 25 МБ на файл',
+    'Объявлено: {runtime}, инструментов {tools}, {bytes} байт, sha256 {sha256}',
+  'specialist.pluginSourceRefused': 'Отказано: {reason}, {detail}',
+  'settings.zipLimits': 'Ограничения: 50 МБ сжато, 200 МБ без сжатия, 2 000 файлов, 25 МБ на файл',
   'specialist.editorDescription': 'Описание',
   'specialist.editorInstructions': 'Инструкции',
   'specialist.builtin': 'Встроенные',
@@ -350,9 +349,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'skillEditor.descriptionHeader': 'Описание',
   'skillEditor.contentHeader': 'Содержимое',
   'skillEditor.referencesHeader': 'Ссылки',
-  'skillEditor.identityHint': 'Так агент решает, когда использовать навык — будьте конкретны.',
-  'skillEditor.pasteHintA': 'Вставьте полный SKILL.md — если в его начале есть',
-  'skillEditor.pasteHintB': 'блок метаданных — поля выше заполнятся автоматически.',
+  'skillEditor.identityHint': 'Так агент решает, когда использовать навык, будьте конкретны.',
+  'skillEditor.pasteHintA': 'Вставьте полный SKILL.md, если в его начале есть',
+  'skillEditor.pasteHintB': 'блок метаданных, поля выше заполнятся автоматически.',
   'skillEditor.dropToUpload': 'Перетащите для загрузки',
   'skillEditor.uploadTitle': 'Загрузить SKILL.md или текстовый файл',
   'skillEditor.uploadHint':
@@ -368,16 +367,16 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'По-прежнему не найдено. Подключите диск снова и повторите попытку или выберите другое расположение.',
   'legacyDataMove.title': 'Переместить данные в видимую папку?',
   'legacyDataMove.desc':
-    'Ваши исследовательские данные находятся в скрытой папке. Перемещение в видимую папку PureScience упрощает поиск и резервное копирование — настройки и история остаются на месте.',
+    'Ваши исследовательские данные находятся в скрытой папке. Перемещение в видимую папку PureScience упрощает поиск и резервное копирование, настройки и история остаются на месте.',
   'legacyDataMove.moveAction': 'Переместить в PureScience',
   'specialist.unresolvableNote':
-    'Этот специалист больше не разрешается по имени — он был переименован или удалён после начала запроса. Подтверждение будет отклонено.',
+    'Этот специалист больше не разрешается по имени, он был переименован или удалён после начала запроса. Подтверждение будет отклонено.',
   'specialist.fullAccess': 'Полный доступ',
   'specialist.selectedCapabilities': 'Выбранные возможности',
   'specialist.openConfigAria': 'Открыть конфигурацию {name}',
   'specialist.mainAgent': 'Основной агент',
   'specialist.mainAgentRevert':
-    'Возврат к агенту по умолчанию. Ограничение возможностей специалиста снимается — все включённые навыки и коннекторы снова доступны.',
+    'Возврат к агенту по умолчанию. Ограничение возможностей специалиста снимается, все включённые навыки и коннекторы снова доступны.',
   'specialist.disabledNote': 'Этот специалист отключён. Подтверждение будет отклонено.',
   'specialist.disabled': 'Отключён',
   'storage.newLocationLabel': 'Новое расположение',
@@ -385,20 +384,19 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'storage.changeDataLocationDesc':
     'Вы можете переместить данные PureScience в другую папку на этом устройстве.',
   'storage.useThisFolderQuestion': 'Использовать эту папку?',
-  'storage.restartAsIsStart':
-    'PureScience перезапустится и будет использовать эту папку как есть —',
+  'storage.restartAsIsStart': 'PureScience перезапустится и будет использовать эту папку как есть:',
   'storage.missingShownUnavailable': ', а отсутствующее будет отображаться как недоступное.',
   'reviewer.logTitle': 'Журнал проверки',
   'reviewer.logExpand': 'Развернуть журнал проверки',
   'reviewer.logCollapse': 'Свернуть журнал проверки',
   'writeAudit.title': 'Аудит записи',
   'writeAudit.summary':
-    'Изменено файлов: {n} — создано {created} · изменено {modified} · удалено {removed}',
-  'modelPicker.noModelAria': 'Нет доступных моделей — открыть настройки',
+    'Изменено файлов: {n}, создано {created}, изменено {modified}, удалено {removed}',
+  'modelPicker.noModelAria': 'Нет доступных моделей, открыть настройки',
   'modelPicker.openSettings': 'Открыть настройки',
   'reviewer.viewsTablist': 'Представления проверки',
   'reviewer.noReviewsYet':
-    'В этой сессии пока нет проверки — контрольный список и свёрнутый контекст ниже не требуют её.',
+    'В этой сессии пока нет проверки, контрольный список и свёрнутый контекст ниже не требуют её.',
   'foldTimeline.reasonAutomatic': 'автоматически',
   'foldTimeline.reasonManual': 'вручную',
   'foldTimeline.reasonOverflow': 'восстановление после переполнения',
@@ -418,7 +416,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'checklist.openOfClaims': '{open} из {total} незакрытых замечаний',
   'foldTimeline.title': 'Свёрнутый контекст',
   'foldTimeline.previewSummary': 'Предпросмотр свёрнутой стенограммы',
-  'foldTimeline.foldCount': 'Свёрнуто {n} — исходный текст сохранён для {tool}',
+  'foldTimeline.foldCount': 'Свёрнуто {n}, исходный текст сохранён для {tool}',
   'ws.continueTurn': 'Продолжить ход',
   'ws.continuing': 'Продолжается…',
   'ws.continueTurnHint':
@@ -468,10 +466,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.grade.comparison.directory': 'Выбрать папку с выводами повторного запуска…',
   'ws.grade.comparison.directoryPicked': 'Сравнение с файлами в {name} вместо повторного запуска.',
   'ws.grade.comparison.directoryFailed': 'Эту папку не удалось открыть',
-  'ws.grade.level.R0': 'R0 — запись читается',
-  'ws.grade.level.R1': 'R1 — среду можно пересобрать',
-  'ws.grade.level.R2': 'R2 — перезапущено здесь, вывод совпал',
-  'ws.grade.level.R3': 'R3 — перезапущено на другой машине, вывод совпал',
+  'ws.grade.level.R0': 'R0, запись читается',
+  'ws.grade.level.R1': 'R1, среду можно пересобрать',
+  'ws.grade.level.R2': 'R2, перезапущено здесь, вывод совпал',
+  'ws.grade.level.R3': 'R3, перезапущено на другой машине, вывод совпал',
   'ws.grade.gap.record-not-readable': 'запись этой версии не читается',
   'ws.grade.gap.recipe-not-sealed': 'в рецепте не хватает частей, запечатанной копии нет',
   'ws.grade.gap.environment-capture-incomplete': 'инвентарь среды неполон',
@@ -499,7 +497,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Повторный запуск не сообщил отпечаток окружения, поэтому сравнить окружения не удалось.',
   'ws.replay.manifestChecksum': 'манифест {checksum}',
   'ws.replay.execution.skipped': 'Не выполнено: рецепт восстановлен.',
-  'ws.replay.execution.summary': 'через {via} · код {exitCode} · {durationMs} мс',
+  'ws.replay.execution.summary': 'через {via}, код {exitCode}, {durationMs} мс',
   'ws.replay.execution.timedOut': 'превышено время',
   'ws.replay.reasons': 'Почему отчёт так считает',
   'ws.replay.files': 'Сравнённые файлы',
@@ -519,15 +517,15 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'runtimes.appManagedEnv': 'Среда под управлением приложения',
   'runtimes.disableTitle': 'Отключить {env}?',
   'runtimes.disableDescOne':
-    'Используется 1 активным сеансом — {running} выполняется, {idle} простаивают. После отключения работающая ячейка завершится, затем её ядро закроется; этому сеансу нужно переключиться на другую среду выполнения, чтобы продолжить работу.',
+    'Используется 1 активным сеансом, {running} выполняется, {idle} простаивают. После отключения работающая ячейка завершится, затем её ядро закроется; этому сеансу нужно переключиться на другую среду выполнения, чтобы продолжить работу.',
   'runtimes.disableDescMany':
-    'Используется {active} активными сеансами — {running} выполняется, {idle} простаивают. После отключения работающие ячейки завершатся, затем их ядра закроются; этим сеансам нужно переключиться на другую среду выполнения, чтобы продолжить работу.',
+    'Используется {active} активными сеансами, {running} выполняется, {idle} простаивают. После отключения работающие ячейки завершатся, затем их ядра закроются; этим сеансам нужно переключиться на другую среду выполнения, чтобы продолжить работу.',
   'runtimes.stopRunningWork': 'Остановить выполняемую работу',
   'runtimes.disableAfterCurrentWork': 'Отключить после завершения текущей работы',
   'runtimes.importLock': 'Импорт из файла блокировки…',
   'runtimes.importLockTitle': 'Импорт окружения из файла блокировки',
   'runtimes.importLockDesc':
-    'Вставьте файл блокировки @EXPLICIT — по одному `https://…/пакет.tar.bz2#<md5>` в строке. Каждый пакет проверяется по md5 из файла; если хотя бы одна запись не проверяется, ничего не создаётся.',
+    'Вставьте файл блокировки @EXPLICIT, по одному `https://…/пакет.tar.bz2#<md5>` в строке. Каждый пакет проверяется по md5 из файла; если хотя бы одна запись не проверяется, ничего не создаётся.',
   'runtimes.importLockName': 'Имя окружения',
   'runtimes.importLockContents': 'Содержимое файла блокировки',
   'runtimes.importLockAllowDownload': 'Скачивать пакеты, отсутствующие в локальном кэше',
@@ -544,13 +542,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'runtimes.assessLockBusy': 'Проверка…',
   'runtimes.assessLockFailed': 'Проверка не удалась: {message}',
   'runtimes.lockOfflineOk':
-    'Все {total} пакетов этого lock уже здесь ({cached} в кеше) — он собирается без сети.',
+    'Все {total} пакетов этого lock уже здесь ({cached} в кеше), он собирается без сети.',
   'runtimes.lockNeedsDownload':
     'Этот lock называет {total} пакетов; {cached} есть в кеше, а {missing} придётся скачать, чтобы его собрать.',
   'runtimes.lockRefused': 'Этот lock не читается: {detail}',
   'runtimes.importLockBusy': 'Импорт…',
   'runtimes.importLockImported':
-    'Импортировано «{name}» — пакетов: {total} (из кэша: {fromCache}, скачано: {downloaded}).',
+    'Импортировано «{name}», пакетов: {total} (из кэша: {fromCache}, скачано: {downloaded}).',
   'runtimes.importLockIncomplete':
     'Ничего не создано: не удалось проверить {missing} из {total} записей файла.',
   'runtimes.importLockEmpty': 'Сначала вставьте содержимое файла блокировки.',
@@ -582,7 +580,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Лицензия отсутствует или не распознана: уточните перед коммерческим использованием.',
 
   'settings.skillAvailabilityHint':
-    'Навык можно отключить для одного читателя. «Отключено глобально» и «всегда включено» здесь не меняются — они показаны под замком, потому что переключатель, который ничего не делает, хуже его отсутствия.',
+    'Навык можно отключить для одного читателя. «Отключено глобально» и «всегда включено» здесь не меняются, они показаны под замком, потому что переключатель, который ничего не делает, хуже его отсутствия.',
   'settings.skillAvailabilityTargetClaudeCode': 'Сеансы Claude Code',
   'settings.skillAvailabilityTargetCodex': 'Сеансы Codex',
   'settings.skillAvailabilityTargetOpencode': 'Сеансы OpenCode',
@@ -591,9 +589,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.skillAvailabilityGloballyOff': 'отключён глобально',
   'settings.skillAvailabilityUnavailable': 'Доступность навыков недоступна в этом окне.',
 
-  'settings.skillTriggerQualityScore': '{score} / 10 — пройдено {passed} из {total} проверок',
+  'settings.skillTriggerQualityScore': '{score} / 10, пройдено {passed} из {total} проверок',
   'settings.skillTriggerQualityHint':
-    'Оценка ставится фиксированными локальными правилами при открытии страницы, поэтому её можно пересчитать офлайн — это не самооценка издателя.',
+    'Оценка ставится фиксированными локальными правилами при открытии страницы, поэтому её можно пересчитать офлайн, это не самооценка издателя.',
   'settings.skillTriggerCheckPassed': 'пройдена',
   'settings.skillTriggerCheckNameLength': 'Длина описания',
   'settings.skillTriggerCheckMissingLength':
@@ -720,8 +718,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'gs.scopeWhy': 'В этой области пока нет совпадений',
   'gs.scopeCoverage': 'просмотрено {considered}, прочитано {contentRead}',
   'gs.scopeCoverageNameOnly': 'только имя и путь',
-  'gs.scopeCoverageBounded': 'достигнут предел — покрыто не всё',
-  'gs.indexSummary': 'Проиндексировано: {indexed} · ожидают: {pending}',
+  'gs.scopeCoverageBounded': 'достигнут предел, покрыто не всё',
+  'gs.indexSummary': 'Проиндексировано: {indexed}, ожидают: {pending}',
   'gs.indexUpdatedAt': 'индекс обновлён {minutes} мин назад',
   'gs.indexNow': 'Индексировать сейчас',
   'gs.indexing': 'Индексация…',
@@ -766,7 +764,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.refresh': 'Обновить',
   'settings.knowledge.loading': 'Чтение записи источников…',
   'settings.knowledge.unreadable':
-    'Запись источников не читается — это не то же самое, что отсутствие источников.',
+    'Запись источников не читается, это не то же самое, что отсутствие источников.',
   'settings.knowledge.empty': 'Источники пока не зарегистрированы.',
   'settings.knowledge.register': 'Зарегистрировать источник',
   'settings.knowledge.kind': 'Тип источника',
@@ -782,8 +780,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.search': 'Поиск',
   'settings.knowledge.query': 'Поисковый запрос',
   'settings.knowledge.searchAction': 'Искать',
-  'settings.knowledge.status':
-    'статус {status} · проиндексировано {indexed} · в ожидании {pending}',
+  'settings.knowledge.status': 'статус {status}, проиндексировано {indexed}, в ожидании {pending}',
   'settings.knowledge.noResults': 'Совпадений в зарегистрированных источниках нет.',
   'settings.knowledge.stale': 'байты изменились',
   'settings.knowledge.unreadableRow': 'не перечитать',
@@ -793,7 +790,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.removed': 'Источник удалён; очищено сохранённых копий: {count}.',
   'settings.knowledge.removeFailed': 'Этот источник удалить не удалось.',
   'settings.knowledge.lastSweep':
-    'Последняя очистка: {at} · проверено {scanned} · оставлено {kept} · удалено {removed} · сбоев {failed}',
+    'Последняя очистка: {at}, проверено {scanned}, оставлено {kept}, удалено {removed}, сбоев {failed}',
   'settings.knowledge.page': 'Страница {page} / {pages}',
   'settings.knowledge.previous': 'Назад',
   'settings.knowledge.next': 'Следующая страница',
@@ -826,9 +823,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.allProjects': 'Все проекты',
   'ws.historyTrimmed': '{count} более старых сообщений больше не хранятся в этом диалоге.',
   'ws.historyTrimmedResumes': 'Запись продолжается с {time}.',
-  'ws.contextCompacted': 'Контекст сжат {count} раз — прежние сообщения заменены сводкой.',
+  'ws.contextCompacted': 'Контекст сжат {count} раз, прежние сообщения заменены сводкой.',
   'ws.contextCompactedAt': 'Последнее сжатие: {time}.',
-  'ws.deliverySelfCheckTitle': 'Самопроверка перед выдачей: требуют проверки — {count}',
+  'ws.deliverySelfCheckTitle': 'Самопроверка перед выдачей: требуют проверки, {count}',
   'ws.deliverySelfCheckCitation': 'Цитата не найдена в журнале инструментов сессии: {key}',
   'ws.deliverySelfCheckArtifact': 'Файл указан в ответе, но не найден: {key}',
   'ws.switchProject': 'Переключить проект',
@@ -864,7 +861,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'artifact.noDependencyChanges': 'Других изменений версий пакетов нет',
   'artifact.noProducerExecution': 'Не удалось определить выполнение-производитель для этой версии.',
   'artifact.noProducerExecutionHint':
-    'Запустите породившую его ячейку в блокноте или через агента — прогоны, входы и выходы будут записаны для этой версии.',
+    'Запустите породившую его ячейку в блокноте или через агента, прогоны, входы и выходы будут записаны для этой версии.',
   'artifact.partialCaptureDetails': 'Сведения о частичном захвате',
   'closeConfirm.minimizeToTray': 'Свернуть в трей',
   'closeConfirm.quitTitle': 'Выйти из PureScience?',
@@ -967,7 +964,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdf.table.capped': 'Остановлено на первых {n} кандидатах, возвращённых читалкой.',
   'pdf.table.rejectedTitle': 'Почему таблица не была найдена:',
   'pdf.table.rejectedLine':
-    'Страница {page}: {reason} — строк {rows}, столбцов {columns}, строк с заполненными ' +
+    'Страница {page}: {reason}, строк {rows}, столбцов {columns}, строк с заполненными ' +
     'столбцами {spanning}; порог требует не менее {minRows} строк и {minColumns} столбцов.',
   'pdf.table.rotatedLine':
     'Страница {page}: поток содержимого повёрнут на {rotation}°; приведённые ниже координаты нормализованы к прямому положению и не совпадут со страницей на экране.',
@@ -980,8 +977,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdf.table.copied': 'Скопировано',
   'pdf.table.unavailable': 'На этом экране PDF-модуль недоступен.',
   'pdf.explore.readingHeading': 'Порядок чтения',
-  'pdf.explore.readingSummary': 'Читать {read} · Просмотреть {skim} · Пропустить {skip}',
-  'pdf.explore.readingEmpty': 'В документе нет закладок — структуры для переупорядочивания нет.',
+  'pdf.explore.readingSummary': 'Читать {read}, Просмотреть {skim}, Пропустить {skip}',
+  'pdf.explore.readingEmpty': 'В документе нет закладок, структуры для переупорядочивания нет.',
   'pdf.explore.readingHint':
     'Порядок построен только по закладкам: литература и благодарности помечены, а не прочитаны.',
   'pdf.explore.readingRead': 'читать',
@@ -1009,7 +1006,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'figureReview.imagePath': 'Путь к изображению',
   'figureReview.scriptPath': 'Путь к скрипту построения',
   'figureReview.authorOnly':
-    'Попадание исключённых строк в сводные статистики может заявить только автор рисунка — чистое заключение здесь эту проверку не покрывает.',
+    'Попадание исключённых строк в сводные статистики может заявить только автор рисунка, чистое заключение здесь эту проверку не покрывает.',
   'figureReview.run': 'Запустить проверки',
   'figureReview.violationCount': '{count} замечаний',
   'figureReview.clean': 'Для заявленного нарушений нет.',
@@ -1028,7 +1025,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdf.explore.warningsHeading': 'Сначала проверить',
   'streamdown.loadRemoteImage': 'Загрузить удалённое изображение',
   'streamdown.remoteImageHeld':
-    'Удалённое изображение на {host} — не загружается до вашего запроса.',
+    'Удалённое изображение на {host}, не загружается до вашего запроса.',
   'home.modelSettings': 'Настройки модели',
   'home.newProject': 'Новый проект',
   'home.newSession': 'Новая сессия',
@@ -1183,7 +1180,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.panel.close': 'Закрыть панель аннотаций',
   'pdfAnnotation.panel.empty': 'К этому файлу аннотаций пока нет',
   'pdfAnnotation.panel.counts':
-    'На этой версии {current} · на другой версии {versionChanged} · байты изменились {checksumMismatch}',
+    'На этой версии {current}, на другой версии {versionChanged}, байты изменились {checksumMismatch}',
   'pdfAnnotation.item.page': 'стр. {page}',
   'pdfAnnotation.kind.highlight': 'Подсветка',
   'pdfAnnotation.kind.underline': 'Подчёркивание',
@@ -1202,7 +1199,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.anchor.checksumMismatchDetail':
     'Версия {versionId} больше не содержит байты, на которых это нарисовано.',
   'pdfAnnotation.anchor.keepHint':
-    'Аннотация остаётся на той версии, где её нарисовали, пока вы сами не перепривяжете её — ничего не переезжает само.',
+    'Аннотация остаётся на той версии, где её нарисовали, пока вы сами не перепривяжете её, ничего не переезжает само.',
   'pdfAnnotation.citation.header': 'Ссылка',
   'pdfAnnotation.citation.file': 'Файл',
   'pdfAnnotation.citation.version': 'Версия',
@@ -1214,7 +1211,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.citation.anchorState': 'Привязка',
   'pdfAnnotation.citation.refused': 'Не удалось построить ссылку: {reason}',
   'pdfAnnotation.policy.modelContext':
-    'Пометки используются только для поиска и цитирования — они никогда не включаются в контекст модели.',
+    'Пометки используются только для поиска и цитирования, они никогда не включаются в контекст модели.',
   'pdfAnnotation.note.page': 'Заметка на стр. {page}',
   'pdfAnnotation.note.placeholder': 'Что на этой странице стоит запомнить',
   'pdfAnnotation.note.save': 'Сохранить заметку',
@@ -1224,9 +1221,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.status.reattached': 'Аннотация перепривязана к этой версии',
   'pdfAnnotation.status.failed': 'Аннотацию не удалось сохранить: {message}',
   'pdfAnnotation.status.loadFailed': 'Аннотации не удалось прочитать: {message}',
-  'pdfAnnotation.status.outsidePage': 'Эта точка не на странице — ничего не начато',
-  'pdfAnnotation.status.nothingDrawn': 'Область не растянута — ничего не нарисовано',
-  'pdfAnnotation.status.interrupted': 'Жест прерван — ничего не сохранено, нарисуйте заново',
+  'pdfAnnotation.status.outsidePage': 'Эта точка не на странице, ничего не начато',
+  'pdfAnnotation.status.nothingDrawn': 'Область не растянута, ничего не нарисовано',
+  'pdfAnnotation.status.interrupted': 'Жест прерван, ничего не сохранено, нарисуйте заново',
   'pdfAnnotation.import.action': 'Импортировать аннотации из этого PDF',
   'pdfAnnotation.import.idleHint':
     'В PDF могут быть собственные аннотации; импорт сохраняет то, что удаётся разместить, и называет пропущенное.',
@@ -1238,9 +1235,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.import.noSupported':
     'В этом PDF есть аннотации, но ни одной из тех, что умеет импортировать эта сборка',
   'pdfAnnotation.import.skippedTotal': 'Пропущено {count}',
-  'pdfAnnotation.import.skippedLine': '{reason} · {subtype} ×{count}',
+  'pdfAnnotation.import.skippedLine': '{reason}, {subtype} ×{count}',
   'pdfAnnotation.import.failed': 'Импорт не удалось выполнить: {message}',
-  'pdfAnnotation.import.failure': 'Ничего не импортировано — {reason}',
+  'pdfAnnotation.import.failure': 'Ничего не импортировано, {reason}',
   'pdfAnnotation.import.failureReason.missing-anchor': 'в импорте не указана версия файла',
   'pdfAnnotation.import.failureReason.checksum-mismatch': 'эти байты не та версия файла',
   'pdfAnnotation.import.failureReason.unreadable-pdf': 'PDF не удалось прочитать',
@@ -1260,18 +1257,18 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfAnnotation.export.notesHint':
     'Записывает пометки как список обычным текстом. Этот путь не создаёт PDF.',
   'pdfAnnotation.export.running': 'Идёт выгрузка…',
-  'pdfAnnotation.export.cancelled': 'Выгрузка отменена — ни один файл не записан',
+  'pdfAnnotation.export.cancelled': 'Выгрузка отменена, ни один файл не записан',
   'pdfAnnotation.export.exported': 'Выгружено {exported} из {inStore} пометок (версия {versionId})',
   'pdfAnnotation.export.copyLine': 'Копия с пометками: {path}',
   'pdfAnnotation.export.notesLine': 'Файл списка: {path}',
   'pdfAnnotation.export.noPdf': 'Этот путь не создаёт PDF',
   'pdfAnnotation.export.sourceUnchanged':
     'Версия не изменена: sha256 {checksumBefore} до копии и {checksumAfter} после неё.',
-  'pdfAnnotation.export.versionLine': 'Версия {versionId} · sha256 {checksum}',
+  'pdfAnnotation.export.versionLine': 'Версия {versionId}, sha256 {checksum}',
   'pdfAnnotation.export.skippedTotal': 'Не попало в копию: {count}',
   'pdfAnnotation.export.skippedLine': '{reason}: {count}',
   'pdfAnnotation.export.failed': 'Выгрузка не выполнилась: {message}',
-  'pdfAnnotation.export.failure': 'Ничего не записано — {reason}',
+  'pdfAnnotation.export.failure': 'Ничего не записано, {reason}',
   'pdfAnnotation.export.failureReason.missing-anchor': 'выгрузка не назвала версию файла',
   'pdfAnnotation.export.failureReason.checksum-mismatch': 'этот файл уже не та версия',
   'pdfAnnotation.export.failureReason.unreadable-source': 'файл этой версии не удалось прочитать',
@@ -1300,7 +1297,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'providerForm.imageInputHint': 'Включайте, только если этот шлюз и модель принимают изображения.',
   'providerForm.allowInsecureEndpoint': 'Незашифрованная конечная точка',
   'providerForm.allowInsecureEndpointHint':
-    'Разрешить этому провайдеру использовать незашифрованную http-конечную точку. Ключ API и все сообщения будут передаваться без шифрования — включайте только для собственного шлюза.',
+    'Разрешить этому провайдеру использовать незашифрованную http-конечную точку. Ключ API и все сообщения будут передаваться без шифрования, включайте только для собственного шлюза.',
   'providerForm.providerType': 'Тип провайдера',
   'providerForm.reasoningEffort': 'Уровень рассуждения',
   'providerForm.requestFormat': 'Формат запроса',
@@ -1398,10 +1395,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'skillUpload.previewTooLarge':
     '{file}: предпросмотр превышает лимит {limit}. Импорт по-прежнему возможен.',
   'skillUpload.unsupportedFile':
-    '{file}: неподдерживаемый файл — загрузите .md-файл или архив .zip / .skill.',
+    '{file}: неподдерживаемый файл, загрузите .md-файл или архив .zip / .skill.',
   'skillUpload.selectionTooLarge':
     'Выбор слишком большой ({size}); загружайте не более {limit} за раз.',
-  'skillUpload.summary': 'Импортировано {imported} · пропущено {skipped} · ошибок {failed}',
+  'skillUpload.summary': 'Импортировано {imported}, пропущено {skipped}, ошибок {failed}',
   'fileBrowser.savedToDownloads': 'Сохранено в «Загрузки»: {name}',
   'agentHome.importedSummary': 'Импортировано навыков: {n}.',
   'agentHome.importedWithFailures': 'Импортировано {n}; ошибок {failed}.',
@@ -1489,7 +1486,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'update.failure.refused':
     'Сервер обновлений отклонил подключение. Повторите попытку позже или скачайте установщик вручную.',
   'update.failure.reset':
-    'Соединение с сервером обновлений закрылось до окончания передачи. Повторите попытку — загрузка начнётся заново.',
+    'Соединение с сервером обновлений закрылось до окончания передачи. Повторите попытку, загрузка начнётся заново.',
   'update.failure.tls':
     'Сертификат сервера обновлений не был принят, поэтому ничего не загрузилось. Проверьте системные часы или прокси, который вскрывает HTTPS.',
   'update.failure.http':
@@ -1502,13 +1499,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'update.applyNote':
     'PureScience останавливает фоновые задачи и закроется, чтобы завершить установку. Это может занять некоторое время; не открывайте приложение повторно на этом шаге. После завершения приложение откроется автоматически.',
   'update.readyRestartHint':
-    'Загружено — нажмите «Перезапустить для обновления», чтобы выйти и завершить установку.',
+    'Загружено, нажмите «Перезапустить для обновления», чтобы выйти и завершить установку.',
   'update.readyInstallerHint':
-    'Загружено — нажмите «Открыть установщик», чтобы завершить обновление.',
+    'Загружено, нажмите «Открыть установщик», чтобы завершить обновление.',
   'update.macManualInstallNote':
-    'Сборки для macOS пока подписаны ad-hoc, поэтому система не заменяет запущенное приложение на месте — скачайте установщик и замените вручную.',
+    'Сборки для macOS пока подписаны ad-hoc, поэтому система не заменяет запущенное приложение на месте, скачайте установщик и замените вручную.',
   'update.quitBeforeInstall':
-    'Перед установкой выйдите из PureScience — работающее приложение нельзя заменить.',
+    'Перед установкой выйдите из PureScience, работающее приложение нельзя заменить.',
   'update.downloadManually': 'Скачать вручную',
   'update.openInstaller': 'Открыть установщик',
   'update.restartToUpdate': 'Перезапустить для обновления',
@@ -1604,14 +1601,14 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentHomeCopyHint':
     'на этом компьютере. Отметьте навыки для копирования в PureScience; оригиналы останутся на месте.',
   'settings.agentInstallationBlockers': 'Препятствия для установки агента',
-  'settings.agentFrameworksInstalled': 'Установлено · {n}',
-  'settings.agentFrameworksAvailable': 'Доступно · {n}',
+  'settings.agentFrameworksInstalled': 'Установлено, {n}',
+  'settings.agentFrameworksAvailable': 'Доступно, {n}',
   'settings.agentFrameworksNoneInstalled': 'Ни один фреймворк пока не готов',
   'settings.agentFrameworksNoneInstalledHint':
     'Установите один из списка ниже, чтобы начать беседу.',
   'settings.agentFrameworksNoneAvailable': 'Все фреймворки этой сборки готовы',
   'settings.agentFrameworksNoneAvailableHint':
-    'Устанавливать больше нечего — верхние уже можно использовать.',
+    'Устанавливать больше нечего, верхние уже можно использовать.',
   'settings.agentNoNativeAutoMode':
     'У этого агента нет собственного автоматического режима. PureScience автоматически одобряет только правки файлов внутри',
   'settings.agentOpencodeNotReady':
@@ -1634,7 +1631,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Также используется другим специалистом и будет сохранено.',
   'settings.alwaysAllow': 'Разрешать всегда',
   'settings.andRedetect': ') и повторите обнаружение.',
-  'settings.anyFileType': 'Любой тип файла · {size} на файл.',
+  'settings.anyFileType': 'Любой тип файла, {size} на файл.',
   'settings.anythingToKnow': 'Что PureScience следует знать? (необязательно)',
   'settings.apiFormat': 'Формат API',
   'settings.apiFormatHint': 'Какой чат-API использует этот шлюз. Claude Code использует ',
@@ -1658,7 +1655,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'sessions.packageExport.title': 'Экспортировать пакет сеанса',
   'sessions.recordSheet.sectionLabel': 'Лист записи',
   'sessions.recordSheet.hint':
-    'Шесть вопросов: кто / когда / какая модель / что выполнялось / хэши артефактов / согласования — и чего этот лист не утверждает.',
+    'Шесть вопросов: кто / когда / какая модель / что выполнялось / хэши артефактов / согласования, и чего этот лист не утверждает.',
   'sessions.recordSheet.save': 'Сохранить как Markdown',
   'sessions.recordSheet.copy': 'Копировать',
   'sessions.recordSheet.copied': 'Скопировано',
@@ -1742,27 +1739,27 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Все файлы пакета ({files}) совпадают с записью экспорта',
   'sessions.packageImport.integrityChanged': 'Пакет не соответствует записи экспорта: {reasons}',
   'sessions.packageImport.integrityUnchecked': 'Часть этого пакета проверить не удалось: {reasons}',
-  'sessions.packageImport.signatureValid': 'Подписано: {signer} · {signedAt}',
+  'sessions.packageImport.signatureValid': 'Подписано: {signer}, {signedAt}',
   'sessions.packageImport.signatureUnsigned':
-    'Подписи нет — авторство не проверено, но и не опровергнуто',
+    'Подписи нет, авторство не проверено, но и не опровергнуто',
   'sessions.packageImport.signatureInvalid':
     'Подпись не подтверждается ({reason}): запись изменена после подписания',
   'sessions.packageImport.contains':
-    'Сообщения {messages} · цитаты {citations} · замечания ревью {findings} · записи проверок {verifications} · файлы {files}',
+    'Сообщения {messages}, цитаты {citations}, замечания ревью {findings}, записи проверок {verifications}, файлы {files}',
   'sessions.packageImport.sourceParty':
-    'Все выводы в пакете — утверждения отправителя; на этой машине они не проверялись.',
+    'Все выводы в пакете, утверждения отправителя; на этой машине они не проверялись.',
   'sessions.packageImport.readOnly':
     'Импортированные сессии доступны только для чтения: их можно читать и цитировать, но нельзя запускать или продолжать.',
-  'sessions.importPosture.title': 'Импортированная сессия — только чтение',
+  'sessions.importPosture.title': 'Импортированная сессия, только чтение',
   'sessions.importPosture.importedFrom':
     'Импортировано из {project} / {session} (приложение {appVersion})',
   'sessions.importPosture.exportedAt': 'Экспортировано {when}',
   'sessions.importPosture.notVerified':
-    'Не проверено на этой машине — каждый вывод является утверждением отправителя.',
+    'Не проверено на этой машине, каждый вывод является утверждением отправителя.',
   'sessions.importPosture.usageVerified':
-    'Показатели пересчитаны по байтам этого пакета: {turns} ходов · {input} на входе / {output} на выходе токенов · {unrecorded} ходов без записи о стоимости',
+    'Показатели пересчитаны по байтам этого пакета: {turns} ходов, {input} на входе / {output} на выходе токенов, {unrecorded} ходов без записи о стоимости',
   'sessions.importPosture.toolCallsVerified':
-    'Показатели вызовов инструментов сверены с байтами пакета: {rows} строк · {unnamed} безымянных активностей',
+    'Показатели вызовов инструментов сверены с байтами пакета: {rows} строк, {unnamed} безымянных активностей',
   'sessions.importPosture.readingsNotRecorded':
     'В этом пакете не было показателей, поэтому пересчитывать было нечего.',
   'sessions.packageImport.confirm': 'Импортировать',
@@ -1778,7 +1775,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.refusal.required-evidence-missing':
     'В пакете нет обязательных свидетельств (переписка, цитаты, замечания ревью или записи проверок).',
   'sessions.packageImport.refusal.entry-path-unsafe':
-    'В пакете есть небезопасный путь — импорт отклонён.',
+    'В пакете есть небезопасный путь, импорт отклонён.',
   'sessions.packageImport.refusal.entry-count-exceeded': 'В пакете слишком много элементов.',
   'sessions.packageImport.refusal.entry-too-large': 'Файл внутри пакета превышает предел размера.',
   'sessions.packageImport.refusal.package-too-large': 'Пакет превышает предел размера.',
@@ -1789,7 +1786,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'sessions.packageImport.refusal.evidence-unreadable':
     'Доказательства в этом пакете не читаются, поэтому его нельзя импортировать.',
   'sessions.packageImport.landed':
-    'Сохранено здесь: ссылки {citations} · проверки {reviews} · замечания {findings} · подтверждения {verifications}',
+    'Сохранено здесь: ссылки {citations}, проверки {reviews}, замечания {findings}, подтверждения {verifications}',
   'sessions.packageImport.landedSkipped': 'Не сохранено строк доказательств: {count}',
   'settings.appearanceDesc':
     'Выберите внешний вид приложения. «Системная» следует за устройством; «Светлая» и «Тёмная» зафиксированы. Ваш выбор запоминается на этом устройстве.',
@@ -1830,7 +1827,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.batchDisable': 'Отключить',
   'settings.skillAlwaysOn': 'Поставляется вместе с приложением и всегда остаётся включённым.',
   'settings.batchEnable': 'Включить',
-  'settings.batchError': 'Часть пакетных операций не выполнена — повторите попытку',
+  'settings.batchError': 'Часть пакетных операций не выполнена, повторите попытку',
   'settings.batchMode': 'Пакетные операции',
   'settings.batchSelect': 'Выбрать {name}',
   'settings.batchSelectAll': 'Выбрать все',
@@ -1879,8 +1876,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
     ' в терминале и вставьте указанный ниже токен. Он хранится в зашифрованном виде в каталоге конфигурации Claude, принадлежащем приложению; из ',
   'settings.claudeIsolatedSuffix': ' ничего не читается и в него ничего не записывается.',
   'settings.claudeSetupToken': 'Токен настройки Claude',
-  'settings.step1Run': 'Шаг 1 · Запустить',
-  'settings.step2Paste': 'Шаг 2 · Вставьте токен, выведенный setup-token',
+  'settings.step1Run': 'Шаг 1, Запустить',
+  'settings.step2Paste': 'Шаг 2, Вставьте токен, выведенный setup-token',
   'settings.hostNameExample': 'например biowulf, lab-gpu, coder.myworkspace',
   'settings.claudeSharedHint':
     'Вход через браузер по OAuth. Карточка настроек откроет браузер для входа в ваш аккаунт Claude. Ваши учётные данные хранятся в ',
@@ -1916,20 +1913,20 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.colorSlate': 'Сине-серый',
   'settings.colorTeal': 'Бирюзовый',
   'settings.comingSoonArtifactImport':
-    'Скоро — удалённый импорт в артефакты проекта пока недоступен',
+    'Скоро, удалённый импорт в артефакты проекта пока недоступен',
   'settings.command': 'Команда',
-  'settings.commandDocker': 'docker — контейнер',
+  'settings.commandDocker': 'docker, контейнер',
   'settings.commandLineTool': 'Инструмент командной строки',
   'settings.commandLineToolPath': 'Путь к инструменту командной строки',
-  'settings.commandNode': 'node — файл скрипта',
-  'settings.commandNpx': 'npx — пакет Node',
+  'settings.commandNode': 'node, файл скрипта',
+  'settings.commandNpx': 'npx, пакет Node',
   'settings.commandOther': 'Другое…',
-  'settings.commandPython3': 'python3 — файл скрипта',
-  'settings.commandUvx': 'uvx — Python (uv)',
+  'settings.commandPython3': 'python3, файл скрипта',
+  'settings.commandUvx': 'uvx, Python (uv)',
   'settings.community': 'Сообщество',
   'settings.compactingConversation': 'Сжатие диалога, чтобы он уместился в лимит контекста…',
   'settings.computeConnectHint':
-    'Подключайтесь там, где выполняются тяжёлые вычисления, — к своим серверам по SSH.',
+    'Подключайтесь там, где выполняются тяжёлые вычисления, к своим серверам по SSH.',
   'settings.concurrencyMustBeInteger': 'Должно быть целым числом от 1 до 500.',
   'settings.concurrentJobLimit': 'Лимит одновременных заданий',
   'settings.concurrentJobLimitHint':
@@ -1938,7 +1935,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.executionModeHint':
     'Как задания выполняются на этом хосте. Отправка через Slurm доступна только после обнаружения планировщика.',
   'settings.executionModeSchedulerDetected':
-    'Планировщик Slurm обнаружен — доступна отправка через планировщик.',
+    'Планировщик Slurm обнаружен, доступна отправка через планировщик.',
   'settings.conda': 'Conda',
   'settings.condaChannelMirror': 'Зеркало каналов Conda',
   'settings.configure': 'Настроить',
@@ -2044,13 +2041,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.credentialsEmpty': 'Для этого сервиса ещё не сохранено учётных данных.',
   'settings.credentialsNotConfigured': 'Не настроено',
   'settings.credentialsRecoveryAuth':
-    'Секрет недействителен или истёк — введите правильный ключ API заново.',
+    'Секрет недействителен или истёк, введите правильный ключ API заново.',
   'settings.credentialsRecoveryFormat':
-    'Формат секрета, похоже, неверен — вставьте полный ключ без лишних пробелов.',
+    'Формат секрета, похоже, неверен, вставьте полный ключ без лишних пробелов.',
   'settings.credentialsRecoveryNetwork':
-    'Не удалось связаться с сервисом — проверьте сетевое подключение или повторите позже.',
+    'Не удалось связаться с сервисом, проверьте сетевое подключение или повторите позже.',
   'settings.credentialsRecoveryUnknown':
-    'Проверка не пройдена — проверьте секрет или повторите позже.',
+    'Проверка не пройдена, проверьте секрет или повторите позже.',
   'settings.credentialsSave': 'Сохранить',
   'settings.credentialsSaved': 'Сохранено',
   'settings.credentialsSecretLabel': 'Ключ API / токен',
@@ -2063,7 +2060,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Учётные данные уровня устройства, доступные выбранным пользовательским коннекторам и внешним конечным точкам.',
   'settings.credentialsConnectorEmpty': 'Пока нет учётных данных коннекторов.',
   'settings.credentialsCustomDescription':
-    'Учётные данные пользовательских MCP-коннекторов и провайдеров моделей хранятся в их собственной конфигурации — здесь ничего не сохраняется, каждый элемент управляется на своей странице настроек.',
+    'Учётные данные пользовательских MCP-коннекторов и провайдеров моделей хранятся в их собственной конфигурации, здесь ничего не сохраняется, каждый элемент управляется на своей странице настроек.',
   'settings.credentialsServiceCustom': 'Своё',
   'settings.credentialsServiceGcp': 'Google Cloud',
   'settings.credentialsServiceGithub': 'GitHub',
@@ -2143,7 +2140,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.egressEnabled': 'Ограничить сетевой доступ процессов',
   'settings.egressStatusActive': 'Защита сети для ноутбуков включена',
   'settings.egressStatusOff':
-    'Защита сети отключена — процессы ноутбуков могут обращаться к любым сайтам',
+    'Защита сети отключена, процессы ноутбуков могут обращаться к любым сайтам',
   'settings.egressStatusOpen': 'Открыть сетевые настройки',
   'settings.egressEnabledHint':
     'Вкл. = дочерние процессы направляются через локальный прокси, пропускающий только включённые группы доменов и ваши собственные домены.',
@@ -2183,7 +2180,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.functionModelProbing': 'Выполняется…',
   'settings.functionModelProbeNote': 'Выполняет тот же узкий вызов, что и ход.',
   'settings.functionModelProbeUsedModel': '{model} ответил за {ms} мс и выбрал {n} навык(ов).',
-  'settings.functionModelProbeBuiltIn': 'Выполнен встроенный путь за {ms} мс —',
+  'settings.functionModelProbeBuiltIn': 'Выполнен встроенный путь за {ms} мс:',
   'settings.functionModelDetectNote':
     'Проверка отправляет настоящий запрос и может израсходовать немного квоты.',
   'settings.functionModelDetectNeedsModel': 'Сначала выберите модель.',
@@ -2220,7 +2217,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.localParsingModelsIntro':
     'Загружается по запросу; сохраняется, только если SHA-256 совпадает с опубликованным.',
   'settings.localParsingModelsNotParsingYet':
-    'Пока только загрузка и проверка — к разбору документов ещё не подключено.',
+    'Пока только загрузка и проверка, к разбору документов ещё не подключено.',
   'settings.localParsingModelsLoading': 'Чтение манифеста, поставленного с этой сборкой…',
   'settings.localParsingModelsUnavailable': 'Локальные модели разбора недоступны в этом окне.',
   'settings.localParsingModelsLoadFailed': 'Не удалось прочитать локальные модели разбора.',
@@ -2244,7 +2241,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.scenarioModelSubagent': 'Субагенты',
   'settings.scenarioModelReview': 'Рецензирование',
   'settings.scenarioModelsScopeNote':
-    'Примечание: когда агентный фреймворк работает через ACP, переопределение модели для субагентов и рецензирования может не применяться — тогда используется активная модель.',
+    'Примечание: когда агентный фреймворк работает через ACP, переопределение модели для субагентов и рецензирования может не применяться, тогда используется активная модель.',
   'settings.proxyTitle': 'Прокси',
   'settings.proxyDescription':
     'Управляет тем, как процессы notebook, REPL и shell подключаются к интернету. По умолчанию следуют системным настройкам; ручной прокси полезен за VPN или корпоративным шлюзом.',
@@ -2295,7 +2292,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.endpointsStart': 'Запустить сервис',
   'settings.endpointsStartScript': 'Скрипт запуска',
   'settings.endpointsStartScriptPlaceholder':
-    'Идемпотентный bash — в env передаются HOST_PORT, SERVICE_DIR и значение учётных данных. Напр.: docker inspect … && docker start … || docker run -d …',
+    'Идемпотентный bash, в env передаются HOST_PORT, SERVICE_DIR и значение учётных данных. Напр.: docker inspect … && docker start … || docker run -d …',
   'settings.endpointsStarting': 'запускается',
   'settings.endpointsStop': 'Остановить',
   'settings.endpointsStopScript': 'Скрипт остановки',
@@ -2303,7 +2300,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'bash, возвращающий 0 только после полной остановки, напр. docker stop <name>',
   'settings.endpointsStopped': 'остановлено',
   'settings.endpointsUrl': 'Loopback-URL',
-  'settings.endpointsUrlHint': 'http://127.0.0.1:<port> — буквальный IPv4 loopback.',
+  'settings.endpointsUrlHint': 'http://127.0.0.1:<port>, буквальный IPv4 loopback.',
   'settings.environmentVariables': 'Переменные окружения',
   'settings.ethernet': 'Ethernet',
   'settings.exportComplete': 'Экспорт завершён',
@@ -2313,7 +2310,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Экспортирован mcpServers.json (учётные данные заменены заполнителями)',
   'settings.exportMcpServersFailed': 'Экспорт не удался',
   'settings.exportMcpServersHint':
-    'Экспорт стандартного JSON mcpServers (учётные данные — заполнители ${NAME})',
+    'Экспорт стандартного JSON mcpServers (учётные данные, заполнители ${NAME})',
   'settings.exportReviewHint':
     'Проверьте переносимую конфигурацию перед сохранением. Секреты, OAuth-токены, локальные разрешения и состояние доверия исключаются.',
   'settings.exportSkillAction': 'Экспортировать {name}',
@@ -2339,7 +2336,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'NIM предоставляет совместимую с OpenAI конечную точку модели. Выберите учётные данные с вашим ключом API NVIDIA.',
   'settings.externalComputeAddRay': 'Добавить кластер Ray',
   'settings.externalComputeRayHint':
-    'Кластер Ray выполняет задание через `ray job submit` на своём сервере отправки заданий. Учётные данные здесь не нужны — CLI ray аутентифицируется своим файлом токена.',
+    'Кластер Ray выполняет задание через `ray job submit` на своём сервере отправки заданий. Учётные данные здесь не нужны, CLI ray аутентифицируется своим файлом токена.',
   'settings.externalComputeRayAddress': 'Сервер отправки заданий',
   'settings.externalComputeRayAddressPlaceholder': 'http://127.0.0.1:8265',
   'settings.externalComputeAddK8s': 'Добавить кластер Kubernetes',
@@ -2350,7 +2347,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.externalComputeImage': 'Образ контейнера',
   'settings.externalComputeImagePlaceholder': 'busybox:1.36',
   'settings.externalComputeNoCredentials':
-    'Нет подходящих учётных данных — сначала добавьте их в разделе «Учётные данные».',
+    'Нет подходящих учётных данных, сначала добавьте их в разделе «Учётные данные».',
   'settings.externalComputeNone': 'Внешние конечные точки пока не настроены.',
   'settings.externalComputeSave': 'Сохранить конечную точку',
   'settings.failedToLoadAppIconPreviews': 'Не удалось загрузить предпросмотры значков приложения',
@@ -2369,7 +2366,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.favoriteSpecialist': 'В избранное: специалист {name}',
   'settings.favorites': 'Избранное',
   'settings.featured': 'Рекомендуемое',
-  'settings.connectors.counts': '{connectors} коннекторов · {tools} инструментов',
+  'settings.connectors.counts': '{connectors} коннекторов, {tools} инструментов',
   'settings.featuredFilter': 'Рекомендуемое',
   'settings.fetchingPackages': 'Получение пакетов с {hosts}',
   'settings.fileModified': 'Изменён',
@@ -2448,7 +2445,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.identity': 'Идентичность',
   'settings.identityFile': 'Файл ключа идентичности',
   'settings.identityHint': 'Как этот специалист выглядит в реестре и в выборе сессий.',
-  'settings.identityPreviewHint': 'Предпросмотр — соответствует списку и выбору.',
+  'settings.identityPreviewHint': 'Предпросмотр, соответствует списку и выбору.',
   'settings.immutableId': 'Неизменяемый ID',
   'settings.importConfig': 'Импорт конфигурации',
   'settings.importConfiguration': 'Импорт конфигурации',
@@ -2478,7 +2475,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.importSpecialist': 'Импорт пакета специалиста',
   'settings.importSpecialistPackage': 'Импорт пакета специалиста',
   'settings.importZip': 'Импорт ZIP',
-  'settings.importZipPreview': 'Импорт ZIP · Предпросмотр',
+  'settings.importZipPreview': 'Импорт ZIP, Предпросмотр',
   'settings.imported': 'Импортировано',
   'settings.importedConfigPrefilled':
     'Импортированная конфигурация предзаполнена ниже. Введите обязательные учётные данные локально, проверьте каждое поле, затем подтвердите, что доверяете коннектору.',
@@ -2506,20 +2503,20 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.interruptAndMove': 'Прервать и перенести',
   'settings.its': 'Его',
   'settings.jobPromptPlaceholder':
-    'Как здесь выполняются задания — sbatch, qsub или просто bash? Можно ли устанавливать через pip/conda и куда помещать новые окружения? Нужно ли указывать раздел (partition), учётную запись или модуль?',
+    'Как здесь выполняются задания, sbatch, qsub или просто bash? Можно ли устанавливать через pip/conda и куда помещать новые окружения? Нужно ли указывать раздел (partition), учётную запись или модуль?',
   'settings.unfinishedMoveTitle': 'В этой папке остался незавершённый перенос данных',
   'settings.unfinishedMoveVerified':
     'Готовая копия ждёт здесь. Завершите перенос, чтобы переключиться на неё, или откажитесь от копии и останьтесь на месте.',
   'settings.unfinishedMoveCopying':
-    'Копирование было прервано, копия неполная — переключение на неполную копию не выполняется. Откажитесь от неё и запустите перенос заново.',
+    'Копирование было прервано, копия неполная, переключение на неполную копию не выполняется. Откажитесь от неё и запустите перенос заново.',
   'settings.finishMove': 'Завершить перенос',
   'settings.keepCurrentLocation': 'Оставить текущее расположение',
   'settings.language': 'Язык',
-  'settings.largeDirectoryNote': 'Показываются только первые записи — этот каталог очень большой.',
+  'settings.largeDirectoryNote': 'Показываются только первые записи, этот каталог очень большой.',
   'settings.largeFilesLinkedNotEmbedded':
     'Большие файлы подключаются по ссылке, а не встраиваются.',
   'settings.leaveBlankKeepCurrent': ' Оставьте пустым, чтобы сохранить текущие значения.',
-  'settings.leaveBlankToKeep': '{key} — оставьте пустым, чтобы сохранить',
+  'settings.leaveBlankToKeep': '{key}, оставьте пустым, чтобы сохранить',
   'settings.leaveEmptyForDefault': 'Оставьте пустым для значения по умолчанию',
   'settings.less': 'Меньше',
   'settings.licenseConfirmBody':
@@ -2557,11 +2554,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.memoryAutoRecall': 'Автовоспоминание',
   'settings.memoryAboutYou': 'О вас',
   'settings.visionModelUnavailable':
-    'Нет модели, поддерживающей изображения. Добавьте провайдера с поддержкой изображений — варианты появятся здесь.',
+    'Нет модели, поддерживающей изображения. Добавьте провайдера с поддержкой изображений, варианты появятся здесь.',
   'settings.memoryBack': 'Назад',
   'settings.memoryCancel': 'Отмена',
   'settings.memoryCategoryFormDescription':
-    'Категории группируют заметки по типу факта — например, «грабли» или «результаты экспериментов» — во всех ваших проектах.',
+    'Категории группируют заметки по типу факта, например, «грабли» или «результаты экспериментов», во всех ваших проектах.',
   'settings.memoryCategoryFormTitle': 'Новая категория',
   'settings.memoryCategoryName': 'Имя',
   'settings.memoryCategoryNamePlaceholder': 'напр., грабли',
@@ -2594,7 +2591,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.validationBadUrl':
     'Base URL некорректен. Введите полный URL, например https://gateway.example/v1.',
   'settings.validationInsecureEndpoint':
-    'Этот эндпоинт — открытый http, поэтому API key уйдёт без шифрования. Используйте https или явно разрешите открытый эндпоинт для этого провайдера.',
+    'Этот эндпоинт, открытый http, поэтому API key уйдёт без шифрования. Используйте https или явно разрешите открытый эндпоинт для этого провайдера.',
   'settings.validationTimeout': 'Запрос превысил время ожидания и был остановлен.',
   'settings.validationIncompatible': 'Этот провайдер несовместим с активным agent-фреймворком.',
   'settings.validationServerError':
@@ -2611,7 +2608,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.memoryTitle': 'Память',
   'settings.minimizeToTray': 'Сворачивать в трей',
   'settings.mirrorNotConfigured':
-    'Не настроено — пакеты берутся из публичных источников (conda.anaconda.org, pypi.org)',
+    'Не настроено, пакеты берутся из публичных источников (conda.anaconda.org, pypi.org)',
   'settings.modelNotSupportedOverCodexBridge':
     'Эта модель не поддерживается через мост Codex Chat Completions. Выберите другую модель для сессии Codex.',
   'settings.modelNotSupportedOverCodexBridgeTitle': 'Модель не поддерживается через мост Codex',
@@ -2651,7 +2648,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.noConnectorsMatchSearch': 'Ни один коннектор не соответствует вашему запросу.',
   'settings.noDataYet': 'Данных пока нет.',
   'settings.noDataYetHint':
-    'Хранилище заполняется по мере загрузки моделей, запуска вычислений и сохранения артефактов — доля каждого видна здесь.',
+    'Хранилище заполняется по мере загрузки моделей, запуска вычислений и сохранения артефактов, доля каждого видна здесь.',
   'settings.saveFailedReasoningEffort':
     'Не удалось сохранить глубину рассуждений. Повторите попытку.',
   'settings.saveFailedNotifications':
@@ -2672,14 +2669,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.saveFailedExportLicense': 'Не удалось сохранить лицензию экспорта',
   'settings.exportAttributionTitle': 'Авторство и лицензия экспорта',
   'settings.exportAttributionIntro':
-    'Записывается в экспорт RO-Crate как author и license. Если оставить пустым, оба поля не добавляются — ничего не подставляется по умолчанию.',
+    'Записывается в экспорт RO-Crate как author и license. Если оставить пустым, оба поля не добавляются, ничего не подставляется по умолчанию.',
   'settings.exportAuthorLabel': 'Автор',
   'settings.exportAuthorPlaceholder': 'Ваше имя',
   'settings.exportAffiliationLabel': 'Организация',
   'settings.exportAffiliationParentHint':
-    'Вышестоящая организация — необязательно; оставьте пустым, если её нет',
-  'settings.exportAffiliationPlaceholder':
-    'Где работает автор — больница, лаборатория или компания',
+    'Вышестоящая организация, необязательно; оставьте пустым, если её нет',
+  'settings.exportAffiliationPlaceholder': 'Где работает автор, больница, лаборатория или компания',
   'settings.exportLicenseLabel': 'Лицензия экспорта по умолчанию',
   'settings.exportLicensePlaceholder':
     'напр. CC BY 4.0 или https://spdx.org/licenses/CC-BY-4.0.html',
@@ -2706,7 +2702,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Текущий агент не поддерживает собственный режим обхода разрешений.',
   'settings.noNotesYet':
     'Заметок пока нет. Нажмите «Изменить», чтобы добавить сведения об этом провайдере.',
-  'settings.noPreview': 'Нет предпросмотра · {size}',
+  'settings.noPreview': 'Нет предпросмотра, {size}',
   'settings.noProvidersYet':
     'Провайдеров пока нет. Добавьте одного, чтобы выбрать источник модели.',
   'settings.noRepositoriesFound': 'Репозитории не найдены.',
@@ -2742,7 +2738,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.off': 'выкл.',
   'settings.official': 'Официальный',
   'settings.on': 'вкл.',
-  'settings.onDiskDefaultLocation': '{size} на диске · расположение по умолчанию',
+  'settings.onDiskDefaultLocation': '{size} на диске, расположение по умолчанию',
   'settings.onLatestVersion': 'У вас последняя версия',
   'settings.oneArgPerLine': 'По одному аргументу в строке.',
   'settings.oneKeyValuePerLine': 'По одному KEY=VALUE в строке.',
@@ -2788,11 +2784,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.personalFilter': 'Личные',
   'settings.pickHost': 'Выберите хост…',
   'settings.pickPythonExecutable':
-    'Выберите исполняемый файл интерпретатора Python — напр., python.exe (Windows) или bin/python (macOS/Linux). Выбирайте файл, а не папку.',
+    'Выберите исполняемый файл интерпретатора Python, напр., python.exe (Windows) или bin/python (macOS/Linux). Выбирайте файл, а не папку.',
   'settings.pickRscriptExecutable':
-    'Выберите исполняемый файл Rscript — напр., Rscript.exe (Windows) или bin/Rscript (macOS/Linux). Выбирайте файл, а не папку.',
+    'Выберите исполняемый файл Rscript, напр., Rscript.exe (Windows) или bin/Rscript (macOS/Linux). Выбирайте файл, а не папку.',
   'settings.pickRscriptHint':
-    'Выберите исполняемый файл Rscript — напр., Rscript.exe (Windows) или bin/Rscript (macOS/Linux). Выбирайте файл, а не папку.',
+    'Выберите исполняемый файл Rscript, напр., Rscript.exe (Windows) или bin/Rscript (macOS/Linux). Выбирайте файл, а не папку.',
   'settings.pickSkillMd': 'Выберите файлы SKILL.md',
   'settings.pinCurrentFolder': 'Закрепить текущую папку',
   'settings.planConfidenceHigh': 'высокая уверенность',
@@ -2807,15 +2803,15 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.planRunsInParallel': 'выполняется параллельно',
   'settings.planScopeFeasibility': 'ОБЪЁМ И ВЫПОЛНИМОСТЬ',
   'settings.planSnapshotBanner':
-    'Этот файл — снимок плана: статус шагов доступен только для чтения.',
+    'Этот файл, снимок плана: статус шагов доступен только для чтения.',
   'settings.planStaleBanner':
-    'Этот файл — более ранняя версия плана; текущая сессия выполняет более новый план.',
+    'Этот файл, более ранняя версия плана; текущая сессия выполняет более новый план.',
   'settings.planStepBlocked': 'заблокирован',
   'settings.planStepCompleted': 'выполнен',
   'settings.planStepInProgress': 'выполняется',
   'settings.planStepNotStarted': 'не начат',
   'settings.planStepSkipped': 'пропущен',
-  'settings.planStepStatusAria': '{step} — статус: {status}',
+  'settings.planStepStatusAria': '{step}, статус: {status}',
   'settings.planViewPlan': 'Просмотр плана',
   'settings.planViewRawJson': 'Просмотр исходного JSON',
   'settings.preparing': 'Подготовка…',
@@ -2882,7 +2878,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Удалённые команды выполняются на хосте от имени вашей учётной записи и никогда не изолируются песочницей. Одобряйте только если доверяете источнику команды.',
   'settings.remoteFileBrowser': 'Удалённый файловый браузер',
   'settings.remoteItThirdParty':
-    'Remote.It — сторонний сервис. PureScience лишь вызывает его установленный пользователем CLI и не включает, не распространяет, не регистрирует и не создаёт для него учётную запись.',
+    'Remote.It, сторонний сервис. PureScience лишь вызывает его установленный пользователем CLI и не включает, не распространяет, не регистрирует и не создаёт для него учётную запись.',
   'settings.remoteServer': 'Удалённый сервер',
   'settings.remoteitMobileHint':
     'Открывайте PureScience из вошедшего в систему мобильного приложения с двухэтапной проверкой.',
@@ -2907,7 +2903,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.resources': 'Ресурсы',
   'settings.restartNow': 'Перезапустить сейчас',
   'settings.restartToSwitch':
-    'Перезапустите приложение, чтобы переключиться на новое расположение. До этого ничего не изменится — выберите «Оставить текущее расположение», чтобы остаться на месте и отменить копирование.',
+    'Перезапустите приложение, чтобы переключиться на новое расположение. До этого ничего не изменится, выберите «Оставить текущее расположение», чтобы остаться на месте и отменить копирование.',
   'settings.restore': 'Восстановить',
   'settings.restoreProject': 'Восстановить проект',
   'settings.restoreProjectFirst': 'Сначала восстановите проект.',
@@ -2937,7 +2933,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.routineHours': 'ч',
   'settings.routineInstruction': 'Инструкция',
   'settings.routineInstructionPlaceholder':
-    'Что должна делать каждая задача? Опишите самодостаточно — новый запуск не помнит предыдущие.',
+    'Что должна делать каждая задача? Опишите самодостаточно, новый запуск не помнит предыдущие.',
   'settings.routineInterval': 'Интервал (минуты)',
   'settings.routineIntervalHint': 'От 5 до 1440 минут.',
   'settings.routineLabel': 'Метка (необязательно)',
@@ -2978,7 +2974,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.connectorsBulkEnable': 'Включить все {count}',
   'settings.connectorsBulkDisable': 'Отключить все {count}',
   'settings.connectorsBulkSummary':
-    '{changed} изменено · {unchanged} уже были в этом состоянии · {failed} не применено',
+    '{changed} изменено, {unchanged} уже были в этом состоянии, {failed} не применено',
   'settings.connectorsBulkChanged': 'изменено',
   'settings.connectorsBulkUnchanged': 'уже в этом состоянии',
   'settings.searchConnectorsPlaceholder': 'Поиск коннекторов…',
@@ -3000,8 +2996,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.sessions': 'Сессии',
   'settings.setupIncomplete': 'Настройка не завершена',
   'settings.setupPendingHint':
-    'Этот специалист установлен, но ещё не включён — сохраните изменения ниже, чтобы завершить настройку.',
-  'settings.setupIncompleteContinueSetup': 'Настройка не завершена · Продолжить настройку',
+    'Этот специалист установлен, но ещё не включён, сохраните изменения ниже, чтобы завершить настройку.',
+  'settings.setupIncompleteContinueSetup': 'Настройка не завершена, Продолжить настройку',
   'settings.setupTokenSuffix': '',
   'settings.shareLogHint':
     'и приложите журнал выше. Он остаётся на этом устройстве и никогда не отправляется автоматически; он может содержать локальные пути к файлам, поэтому перед отправкой просмотрите его.',
@@ -3028,7 +3024,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.skillIdExists': 'Навык с таким ID уже существует.',
   'settings.skillIdFixedAfterCreation': 'ID навыка фиксируется после создания.',
   'settings.skillIdFolderHint':
-    'Используется как имя папки — строчные a–z, 0–9, дефисы. Блокируется после создания.',
+    'Используется как имя папки, строчные a–z, 0–9, дефисы. Блокируется после создания.',
   'settings.skillIdRequired': 'Требуется указать ID навыка.',
   'settings.skillInvocation': 'Вызов навыка и операции с пакетами',
   'settings.skillMetadata': 'Метаданные навыка',
@@ -3093,7 +3089,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.specialistPerFile': 'На файл',
   'settings.specialistPlural': 'Специалисты',
   'settings.specialistPromptHint':
-    'Необязательно — оставьте пустым, чтобы использовать исходный системный промпт.',
+    'Необязательно, оставьте пустым, чтобы использовать исходный системный промпт.',
   'settings.specialistReferencesUnchecked':
     'Не удалось проверить ссылки специалистов. Вы по-прежнему можете удалить этот коннектор.',
   'settings.specialistSingular': 'Специалист',
@@ -3139,12 +3135,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.terms': 'Условия',
   'settings.testConnection': 'Проверить подключение',
   'settings.testFailed': 'Проверка не удалась: {message}',
-  'settings.testFailedAuth': 'Проверка не удалась: аутентификация отклонена — проверьте ключ API.',
+  'settings.testFailedAuth': 'Проверка не удалась: аутентификация отклонена, проверьте ключ API.',
   'settings.testFailedBadUrl': 'Проверка не удалась: базовый URL выглядит недействительным.',
   'settings.testFailedHttpStatus': 'Проверка не удалась: {message} (HTTP {status})',
   'settings.testFailedModelNotFound': 'Проверка не удалась: настроенная модель не найдена.',
   'settings.testFailedNetwork':
-    'Проверка не удалась: не удалось связаться с конечной точкой — проверьте базовый URL/подключение.',
+    'Проверка не удалась: не удалось связаться с конечной точкой, проверьте базовый URL/подключение.',
   'settings.testFailedServerError':
     'Проверка не удалась: шлюз или внешний сервис временно недоступен.',
   'settings.testFailedTimeout': 'Проверка не удалась: истекло время ожидания подключения.',
@@ -3171,7 +3167,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.skillTrustVerified': 'Проверено',
   'settings.skillTrustRejected': 'Отклонено',
   'settings.skillTrustFailureMode': 'Режим отказа',
-  'settings.skillReuseBadge': 'Использован {uses}× · ошибок {failures}',
+  'settings.skillReuseBadge': 'Использован {uses}×, ошибок {failures}',
   'settings.skillReuseNone': 'Повторное использование навыков пока не зафиксировано',
   'settings.skillsOfficialCatalog': 'Официальный каталог навыков',
   'settings.skillsOfficialCatalogCheck': 'Проверить',
@@ -3219,17 +3215,17 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.toolUsageColumnSessions': 'Сеансы',
   'settings.toolUsageColumnLastUsed': 'Последний вызов',
   'settings.toolUsageColumnTrend': 'Динамика за {days} дн.',
-  'settings.toolUsageTrendSummary': '{total} вызовов за {days} дн. · пик {peak} ({date})',
+  'settings.toolUsageTrendSummary': '{total} вызовов за {days} дн., пик {peak} ({date})',
   'settings.toolUsageNoCalls': 'Вызовы инструментов пока не записаны.',
   'settings.toolUsageNoneInPeriod': 'За этот период вызовов нет.',
   'settings.toolUsageMcpBadge': 'MCP',
   'settings.toolUsageTruncated':
-    'Показаны первые {shown} из {total} инструментов — экспорт CSV содержит все {total}.',
+    'Показаны первые {shown} из {total} инструментов, экспорт CSV содержит все {total}.',
   'settings.toolUsageTokenNote':
-    'Столбцы токенов — это заявленные провайдером суммы шага модели, предложившего вызов, делённые на число вызовов в этом шаге. Тире означает, что данные не переданы.',
+    'Столбцы токенов, это заявленные провайдером суммы шага модели, предложившего вызов, делённые на число вызовов в этом шаге. Тире означает, что данные не переданы.',
   'settings.usageExportCsv': 'Экспорт CSV',
   'settings.usageExportSaved': 'Сохранено строк: {rows} → {file}',
-  'settings.usageExportCancelled': 'Экспорт отменён — файл не записан.',
+  'settings.usageExportCancelled': 'Экспорт отменён, файл не записан.',
   'settings.usageExportUnavailable': 'В этом окне нельзя открыть диалог сохранения.',
   'settings.totalTokens': 'Всего токенов',
   'settings.transport': 'Транспорт',
@@ -3241,7 +3237,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Постоянно доверенные браузеры могут переподключаться, пока доступен тот же удалённый адрес. Отзыв доверия вступает в силу при следующем запросе браузера или переподключении WebSocket.',
   'settings.twoStepVerificationHint':
     'Двухэтапная проверка использует шестизначный код. Одобряйте новую удалённую сессию, только если её код совпадает с запросом, показанным здесь.',
-  'settings.unavailablePrefix': 'Недоступно — ',
+  'settings.unavailablePrefix': 'Недоступно, ',
   'settings.unchangedSinceImport': 'Без изменений с момента импорта',
   'settings.uninstall': 'Удалить',
   'settings.uninstallCommand': 'Команда удаления',
@@ -3260,7 +3256,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.updateCheckFailed': 'Проверка обновления не удалась',
   'settings.autoApplyUpdate': 'Автоматически перезапускать для завершения обновления',
   'settings.autoApplyUpdateHint': 'Перезапустить и установить обновление после загрузки.',
-  'settings.updateDownloaded': 'Обновление скачано — откройте установщик, чтобы завершить',
+  'settings.updateDownloaded': 'Обновление скачано, откройте установщик, чтобы завершить',
   'settings.updateReady': 'Обновление готово',
   'settings.updatedToday': 'Обновлено сегодня',
   'settings.uploadSkillFiles': 'Загрузить файлы навыков',
@@ -3359,7 +3355,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.generateImageModel': 'Модель (необязательно)',
   'ws.generateImageModelPlaceholder': 'напр. cogview-3-flash',
   'ws.generateImageModelHint':
-    'Некоторые провайдеры требуют явно указать модель изображения — например, Zhipu использует cogview-3-flash.',
+    'Некоторые провайдеры требуют явно указать модель изображения, например, Zhipu использует cogview-3-flash.',
   'ws.generateImageSubmit': 'Создать',
   'ws.generateImageWorking': 'Создание…',
   'ws.generateImageDone': 'Создано: {file}',
@@ -3405,8 +3401,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.contextCurrentComposition': 'Текущий состав',
   'ws.contextDetails': 'Сведения',
   'ws.contextDiagnosticsGenerating': 'Локальная оценка обновляется, пока агент генерирует.',
-  'ws.contextDiagnosticsPending': 'Локально {local} · актуально у агента {agent}',
-  'ws.contextDiagnosticsReconciled': 'Локально {local} · у агента {agent} · Δ {difference}',
+  'ws.contextDiagnosticsPending': 'Локально {local}, актуально у агента {agent}',
+  'ws.contextDiagnosticsReconciled': 'Локально {local}, у агента {agent}, Δ {difference}',
   'ws.contextEmptyPrompt': 'Пустой промпт',
   'ws.contextHistory': 'История',
   'ws.contextHistoryHint':
@@ -3420,7 +3416,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Каждый вызов модели записывает своё распределение токенов по завершении; в старых сеансах его может не быть.',
   'ws.contextOfSize': '/ {size} токенов',
   'ws.contextPointAria': 'Запуск {run}, {state}, токенов в окне контекста: {usage}',
-  'ws.contextRunTitle': 'Запуск {runNumber} · Сообщение {messageNumber}',
+  'ws.contextRunTitle': 'Запуск {runNumber}, Сообщение {messageNumber}',
   'ws.contextSourceEstimate': 'Локальная оценка',
   'ws.contextSourceResponse': 'Ответ провайдера',
   'ws.contextSourceUpdate': 'Обновление провайдера',
@@ -3437,7 +3433,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.contextUnknown': 'Неизвестно',
   'ws.contextWindow': 'Окно контекста',
   'ws.contextWindowDescription':
-    'Текущий состав и история завершённых запусков активной ветки. Значения категорий — оценка.',
+    'Текущий состав и история завершённых запусков активной ветки. Значения категорий, оценка.',
   'ws.contextWindowUsed': 'Использовано окно',
   'ws.copied': 'Скопировано',
   'ws.copyMessage': 'Скопировать сообщение',
@@ -3452,7 +3448,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.downloadNotebooks': 'Скачать Notebook',
   'ws.draftRestored': 'Черновик восстановлен',
   'ws.egressApprovalDescription':
-    'Среда выполнения Notebook попыталась обратиться к {method} {host} — адрес вне разрешённых доменов.',
+    'Среда выполнения Notebook попыталась обратиться к {method} {host}, адрес вне разрешённых доменов.',
   'ws.elapsed': 'Затрачено',
   'ws.elicitationFalse': 'Нет',
   'ws.elicitationRequired': 'обязательно',
@@ -3510,7 +3506,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.forThisSession': 'для этой сессии',
   'ws.permissionBatchSiblings': 'ещё {count} запросов требуют такого же решения',
   'ws.permissionAsksCount': 'Запросов на подтверждение в этом сеансе: {count}',
-  'ws.permissionAsksRepeat': 'из них {count} — повторный вопрос о том же инструменте',
+  'ws.permissionAsksRepeat': 'из них {count}, повторный вопрос о том же инструменте',
   'ws.permissionBatchAllowAll': 'Разрешить все',
   'ws.permissionBatchDenyAll': 'Отклонить все',
   'ws.generatingReconstructedScript': 'Создание восстановленного скрипта',
@@ -3568,8 +3564,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.marketplaceBatchInstall': 'Установить выбранное',
   'ws.marketplaceBatchClear': 'Снять выделение',
   'ws.marketplaceBatchRunning': 'Установка…',
-  'ws.marketplaceBatchSummary': 'установлено {installed} · пропущено {skipped} · ошибок {failed}',
-  'ws.marketplaceBatchSkipped': 'требует проверки — установите отдельно',
+  'ws.marketplaceBatchSummary': 'установлено {installed}, пропущено {skipped}, ошибок {failed}',
+  'ws.marketplaceBatchSkipped': 'требует проверки, установите отдельно',
   'ws.marketplaceBatchFailed': 'не удалось',
   'ws.marketplaceLoading': 'Загрузка…',
   'ws.marketplaceLoadingMarketplace': 'Загрузка маркетплейса…',
@@ -3669,25 +3665,25 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.notebookStale': 'устарел',
   'ws.aliasLineage': 'Линия псевдонимов',
   'ws.aliasLineageIntro':
-    'Значения, записанные запуском, создавшим эту версию, и изменённые более поздним запуском в этом сеансе — перезаписью имени, изменением объекта на месте или через цепочку псевдонимов. Каждую строку можно пересчитать по записи запуска.',
+    'Значения, записанные запуском, создавшим эту версию, и изменённые более поздним запуском в этом сеансе, перезаписью имени, изменением объекта на месте или через цепочку псевдонимов. Каждую строку можно пересчитать по записи запуска.',
   'ws.aliasLineageEmpty':
-    'Ни один более поздний запуск в этом сеансе не изменил значение, записанное создавшим его запуском. Это то, что говорят эти записи — а не утверждение обо всём проекте.',
+    'Ни один более поздний запуск в этом сеансе не изменил значение, записанное создавшим его запуском. Это то, что говорят эти записи, а не утверждение обо всём проекте.',
   'ws.aliasLineageHash': 'хеш содержимого создавшего запуска {hash}',
   'ws.aliasLineageRecipe': 'рецепт {recipe}',
   'ws.aliasLineageUnavailable':
-    'Линия псевдонимов недоступна ({reason}) — запись не смогла ответить, и это не то же самое, что отсутствие изменений.',
+    'Линия псевдонимов недоступна ({reason}), запись не смогла ответить, и это не то же самое, что отсутствие изменений.',
   'ws.notebookRunError': 'ошибка',
   'ws.notebookKernelIdle': 'простой',
   'ws.notebookKernelRunning': 'выполняется',
-  'ws.notebookKernelSharedWithAgent': 'Ядро Python · общий доступ с агентом',
+  'ws.notebookKernelSharedWithAgent': 'Ядро Python, общий доступ с агентом',
   'ws.notebookRunErrorAtLine': 'ошибка (строка {line})',
   'ws.notebookRunTimeout': 'превышено время',
   'ws.notebookRunInterrupted': 'прервано',
   'ws.notebookInterruptionReason.app-terminated': 'приложение закрылось до завершения',
   'ws.notebookRunCellAgain': 'Запустить эту ячейку',
-  'ws.notebookRunCellBlockedBusy': 'Запуск уже идёт — дождитесь его завершения',
+  'ws.notebookRunCellBlockedBusy': 'Запуск уже идёт, дождитесь его завершения',
   'ws.notebookRunCellBlockedWriting':
-    'Агент ещё пишет код в эту ячейку — запуск сейчас перемешает два потока',
+    'Агент ещё пишет код в эту ячейку, запуск сейчас перемешает два потока',
   'ws.notebookRunCellBlockedProvisioning': 'Среда ещё готовится',
   'ws.notebookRuntime': 'Среда',
   'ws.notebookRuntimeBound': 'используется',
@@ -3698,11 +3694,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.notebookClosingKernel': 'Закрытие…',
   'ws.notebookKernelRestarted': 'Ядро перезапущено',
   'ws.notebookKernelClosed': 'Ядро закрыто',
-  'ws.notebookRuntimeEmpty': 'Для этого языка не включена среда — включите её в Настройки → Среды',
-  'ws.notebookRerunDone': 'Ячейка запущена повторно · {status}',
+  'ws.notebookRuntimeEmpty': 'Для этого языка не включена среда, включите её в Настройки → Среды',
+  'ws.notebookRerunDone': 'Ячейка запущена повторно, {status}',
   'ws.notebookMemoryPressureTitle': 'Этот компьютер сообщает о давлении на память',
   'ws.notebookMemoryPressureBody':
-    'Уровень давления на память: {level} ({signal}) — выполнение блокнота может зависнуть или быть завершено, пока оно удерживает память.',
+    'Уровень давления на память: {level} ({signal}), выполнение блокнота может зависнуть или быть завершено, пока оно удерживает память.',
   'ws.notebookMemoryPressureWarn': 'предупреждение',
   'ws.notebookMemoryPressureCritical': 'критический',
   'ws.notebookMemoryPressureRunAnyway': 'Всё равно выполнить',
@@ -3713,7 +3709,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.notebookVariablesRefresh': 'Обновить',
   'ws.notebookVariablesRefreshing': 'Обновление…',
   'ws.notebookVariablesUnavailable':
-    'Ядро не запущено — запустите его и выполните код, чтобы просматривать переменные',
+    'Ядро не запущено, запустите его и выполните код, чтобы просматривать переменные',
   'ws.notebookWriteAudit': 'Аудит записи',
   'ws.once': 'Один раз',
   'ws.openNavigation': 'Открыть навигацию',
@@ -3732,7 +3728,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.reviewerStatusError': 'ошибка',
   'ws.reviewerTitle': 'Рецензия сеанса',
   'ws.agentThinking': 'Обдумывание',
-  'ws.agentSlowHint': '· дольше обычного',
+  'ws.agentSlowHint': 'дольше обычного',
   'ws.previewUnavailable': 'Предпросмотр недоступен',
   'ws.fileUnavailable': 'Файл недоступен',
   'ws.previewUnsupported': 'Этот тип файла не поддерживает предпросмотр',
@@ -3782,7 +3778,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'omics.labelInput': 'Идентификация входных данных (путь + отпечаток/версия)',
   'omics.runtimeReported': 'сообщается во время выполнения',
   'omics.provisionalWarning':
-    'Этот предпросмотр — подмножество: его нельзя выдавать за окончательный вывод; если нужен числовой вывод, идите через предложение полного расчёта ниже.',
+    'Этот предпросмотр, подмножество: его нельзя выдавать за окончательный вывод; если нужен числовой вывод, идите через предложение полного расчёта ниже.',
   'omics.fullRunProposal': 'Предложение полного расчёта (перед отправкой нужно одобрение человека)',
   'omics.computeHost': 'Хост вычислений',
   'omics.selectHost': 'Выберите…',
@@ -3802,15 +3798,15 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'omics.noManifestPrefix':
     'Для {name} ещё нет манифеста предпросмотра. Попросите ассистента прочитать этот файл навыком ',
   'omics.noManifestSuffix':
-    ' (только структура, понижение в пределах бюджета), затем загрузите сюда полученный манифест JSON — этот экран не придумает ни число клеток, ни вывод о понижении.',
+    ' (только структура, понижение в пределах бюджета), затем загрузите сюда полученный манифест JSON, этот экран не придумает ни число клеток, ни вывод о понижении.',
   'omics.loadManifest': 'Загрузить манифест предпросмотра (*.preview.json)',
   'home.loadingProjects': 'Загрузка проектов…',
   'home.loadProjectsFailedUnknown': 'неизвестная ошибка',
-  'jobs.running': 'выполняется {count} · {elapsed}',
+  'jobs.running': 'выполняется {count}, {elapsed}',
   'jobs.all': 'задач: {count}',
   'jobs.runningAria': 'выполняющихся удалённых заданий: {count}',
   'jobs.allAria': 'удалённых заданий: {count}',
-  'jobs.tooltipHeader': 'УДАЛЁННО · {count}',
+  'jobs.tooltipHeader': 'УДАЛЁННО, {count}',
   'figure.phaseAnchorsX': 'Калибровка оси x: по очереди нажмите две известные отметки',
   'figure.phaseAnchorsY': 'Калибровка оси y: теперь нажмите две известные отметки',
   'figure.phasePicking': 'Начните отмечать точки данных',
@@ -3822,9 +3818,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'figure.tickValueLabel': 'Значение отметки',
   'figure.tickValuePlaceholder': 'напр. 0,5',
   'figure.keyboardHint':
-    'Клавиатура: стрелки двигают курсор (с Shift — на 10 пикселей), Enter ставит точку, Backspace удаляет последнюю.',
-  'figure.caretPosition': 'Курсор x {x} · y {y}',
-  'figure.exported': 'CSV скопирован · строк данных: {count}',
+    'Клавиатура: стрелки двигают курсор (с Shift, на 10 пикселей), Enter ставит точку, Backspace удаляет последнюю.',
+  'figure.caretPosition': 'Курсор x {x}, y {y}',
+  'figure.exported': 'CSV скопирован, строк данных: {count}',
   'figure.exportFailed': 'Не удалось скопировать CSV: {reason}',
   'figure.pickSurface': 'Область снятия данных с рисунка',
   'figure.xAnchorTitle': 'привязка x {value}',
@@ -3853,14 +3849,14 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'reviewer.fixLimitReached': 'достигнут предел исправлений',
   'references.import.button': 'Импорт литературы (Zotero JSON / RIS / EndNote / MEDLINE / CNKI)',
   'references.import.notAnExport':
-    'Этот файл — не экспорт Zotero JSON и не RIS. RIS из CNKI, Wanfang, VIP, NoteExpress и EndNote импортируется напрямую, как и экспорты EndNote (.enw), MEDLINE (.nbib) и текстовый экспорт CNKI (.txt).',
+    'Этот файл, не экспорт Zotero JSON и не RIS. RIS из CNKI, Wanfang, VIP, NoteExpress и EndNote импортируется напрямую, как и экспорты EndNote (.enw), MEDLINE (.nbib) и текстовый экспорт CNKI (.txt).',
   'references.zotero.import': 'Импорт из Zotero',
   'references.zotero.notAnExport':
-    'Этот файл — не экспорт Zotero в JSON. Экспортируйте библиотеку в JSON и повторите.',
+    'Этот файл, не экспорт Zotero в JSON. Экспортируйте библиотеку в JSON и повторите.',
   'references.zotero.nothingToImport':
     'Нечего импортировать: все {skipped} записей отклонены (дубль, без названия или это не запись).',
   'references.zotero.imported':
-    'Импортировано {imported} записей · отклонено {skipped} (дубль, без названия или это не запись).',
+    'Импортировано {imported} записей, отклонено {skipped} (дубль, без названия или это не запись).',
   'references.search.label': 'Поиск по библиотеке',
   'references.search.placeholder': 'Название, автор, журнал, DOI, год, аннотация',
   'references.search.clear': 'Очистить поиск',
@@ -3893,19 +3889,19 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.pdfImport.empty': 'В проекте нет PDF-файлов.',
   'references.pdfImport.selectPage': 'Выбрать всю страницу',
   'references.pdfImport.deselectPage': 'Снять выбор со страницы',
-  'references.pdfImport.pageSummary': 'Эта страница: {page} файл(ов) · выбрано {selected}',
+  'references.pdfImport.pageSummary': 'Эта страница: {page} файл(ов), выбрано {selected}',
   'references.pdfImport.attachSelected': 'Прикрепить к этой записи ({n})',
   'references.pdfImport.asNewRecords': 'Импортировать как новые записи ({n})',
   'references.pdfImport.summary': 'Импортировано PDF-файлов: {imported}.',
   'references.pdfImport.summaryWithFailures':
     'Импортировано PDF-файлов: {imported}, с ошибкой: {failed}.',
-  'references.pdfImport.summaryStopped': 'Остановлено · импортировано PDF-файлов: {imported}.',
+  'references.pdfImport.summaryStopped': 'Остановлено, импортировано PDF-файлов: {imported}.',
   'references.pdfImport.summaryStoppedWithFailures':
-    'Остановлено · импортировано PDF-файлов: {imported}, с ошибкой: {failed}.',
+    'Остановлено, импортировано PDF-файлов: {imported}, с ошибкой: {failed}.',
   'preview.zoomLevel': 'Масштаб',
   'preview.openProvenanceFor': 'Открыть происхождение {name}',
   'artifact.loadingProvenance': 'Загрузка происхождения',
-  'artifact.reconstructionPrefix': 'Реконструкция, созданная LLM · см. ',
+  'artifact.reconstructionPrefix': 'Реконструкция, созданная LLM, см. ',
   'artifact.reconstructionSuffix': ' для исходной записи',
   'artifact.generatingScript': 'Создание скрипта…',
   'artifact.capture': 'Зафиксированное окружение',
@@ -3915,7 +3911,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'artifact.operation': 'Операция',
   'artifact.packages': 'Пакеты',
   'artifact.result': 'Результат',
-  'artifact.modelNotTriggered': 'Модель · не запускалась',
+  'artifact.modelNotTriggered': 'Модель, не запускалась',
   'permissionScope.settingsPath': 'Настройки → Разрешения',
   'permissionScope.thisPermission': 'это разрешение',
   'permissionScope.scopeProject': 'для этого проекта',
@@ -3979,8 +3975,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.sideChatForwardHint':
     'Переслать содержимое бокового чата в основной диалог как совет (прерывает текущий ход)',
   'ws.sideChatIdle': 'Основной диалог неактивен',
-  'ws.sideChatPlaceholder': 'Введите текст бокового чата… (Enter — отправить)',
-  'ws.sideChatRunning': 'Основной диалог выполняется · пересылка прервёт текущий ход',
+  'ws.sideChatPlaceholder': 'Введите текст бокового чата… (Enter, отправить)',
+  'ws.sideChatRunning': 'Основной диалог выполняется, пересылка прервёт текущий ход',
   'ws.sideChatSend': 'Отправить',
   'ws.sideChatTitle': 'Боковой чат',
   'ws.someFilesNotIndexed': 'Часть файлов пока не удалось индексировать.',
@@ -4025,9 +4021,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'onboarding.signInBrowserClaude':
     'Войдите через браузер, чтобы подключить вашу подписку Claude. Мы откроем Claude в вашем браузере для авторизации, а затем вернём вас обратно.',
   'settings.activeRuntimeCannotUninstall':
-    'Активную среду выполнения нельзя удалить — сначала переключитесь на другую.',
+    'Активную среду выполнения нельзя удалить, сначала переключитесь на другую.',
   'settings.agentFrameworkDesc':
-    'Выберите, какой бэкенд агента кодирования управляет вашими сессиями. Нажмите на карточку, чтобы переключиться; при переключении запускается новая сессия агента, а запись открытых диалогов воспроизводится в новом бэкенде. Активную среду выполнения нельзя удалить — сначала переключитесь на другую.',
+    'Выберите, какой бэкенд агента кодирования управляет вашими сессиями. Нажмите на карточку, чтобы переключиться; при переключении запускается новая сессия агента, а запись открытых диалогов воспроизводится в новом бэкенде. Активную среду выполнения нельзя удалить, сначала переключитесь на другую.',
   'settings.browserOauthDidntOpen':
     'Открываем ваш браузер для входа… Не открылся? Отмените и используйте установочный токен.',
   'settings.codexAuthImportHint':
@@ -4035,12 +4031,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.couldNotFetchModels':
     'Не удалось получить модели: {message}. Будет использован встроенный список.',
   'settings.diagnosticsDesc':
-    'Просмотрите журнал выполнения этого устройства — в нём записано, что делает приложение, чтобы можно было диагностировать проблемы.',
+    'Просмотрите журнал выполнения этого устройства, в нём записано, что делает приложение, чтобы можно было диагностировать проблемы.',
   'settings.didntOpenPrefToken': 'Не открылось или предпочитаете токен? Вставьте его ниже.',
   'settings.endpointsDesc':
-    'Локальные серверы моделей под управлением демона. Зарегистрируйте один раз пару скриптов запуска/остановки и маршрут готовности; приложение запускает сервис, проверяет его готовность и только затем пропускает вызовы. Наборы скриптов, регистрируемые впервые, требуют вашего одобрения — запуск остаётся заблокированным, пока вы не одобрите.',
+    'Локальные серверы моделей под управлением демона. Зарегистрируйте один раз пару скриптов запуска/остановки и маршрут готовности; приложение запускает сервис, проверяет его готовность и только затем пропускает вызовы. Наборы скриптов, регистрируемые впервые, требуют вашего одобрения, запуск остаётся заблокированным, пока вы не одобрите.',
   'settings.finishingRestart':
-    'Завершаем и перезапускаем. Это может занять мгновение — пожалуйста, не закрывайте приложение.',
+    'Завершаем и перезапускаем. Это может занять мгновение, пожалуйста, не закрывайте приложение.',
   'settings.leaveBlankForDefault':
     'Оставьте пустым, чтобы использовать значение Claude по умолчанию',
   'settings.memoryAutoRecallHint':
@@ -4052,16 +4048,16 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.notificationsDesc':
     'Вы будете получать уведомления на рабочем столе, когда задача завершится, завершится с ошибкой или будет ожидать вашего одобрения, пока вы не в приложении.',
   'settings.pasteTokenAfterSave':
-    'После сохранения вставьте токен в карточку «Настройки» — мастер войдёт в систему через поток «Проверить и продолжить».',
+    'После сохранения вставьте токен в карточку «Настройки», мастер войдёт в систему через поток «Проверить и продолжить».',
   'specialist.editorInstructionsHint':
-    'Добавляется к базовому промпту приложения — не заменяет правила безопасности и инструкции инструментов. Необязательно.',
+    'Добавляется к базовому промпту приложения, не заменяет правила безопасности и инструкции инструментов. Необязательно.',
   'settings.promptAppendedHint':
-    'Добавляется к базовому промпту приложения — не заменяет правила безопасности и инструкции для инструментов.',
+    'Добавляется к базовому промпту приложения, не заменяет правила безопасности и инструкции для инструментов.',
   'settings.remoteWhoCanReach':
     'Выберите, кто может получить доступ к рабочему пространству PureScience на этом компьютере. Все проекты, агенты, файлы и среды выполнения notebook продолжат работать на этом компьютере. Установите настольное приложение Remote.It и войдите в него, прежде чем включать доступ.',
   'settings.setupTokenGuide': 'Руководство Anthropic по токенам установки',
   'settings.sshPasswordCredentialHint':
-    'Необязательно: идентификатор записи на панели «Учётные данные», секрет которой — SSH-пароль этого хоста. Пароль расшифровывается только при подключении и никогда не сохраняется в конфигурации вычислений.',
+    'Необязательно: идентификатор записи на панели «Учётные данные», секрет которой, SSH-пароль этого хоста. Пароль расшифровывается только при подключении и никогда не сохраняется в конфигурации вычислений.',
   'settings.taskNotificationsHint2': 'Показываются, только когда вы работаете в другом приложении.',
   'settings.useAllMainAgentSkills':
     'Используйте все навыки и коннекторы основного агента, включая те, что будут добавлены позже. Настраивать каждый пункт не нужно.',
@@ -4123,7 +4119,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'artifactEdit.discardAction': 'Отменить изменения',
   'artifactRestore.action': 'Принять эту версию',
   'artifactRestore.refused.not-text':
-    'Эта версия — не текст (изображение или двоичный файл), её нельзя восстановить как текст.',
+    'Эта версия, не текст (изображение или двоичный файл), её нельзя восстановить как текст.',
   'artifactRestore.refused.too-large':
     'Эта версия слишком велика (больше 8 МБ), восстановить её нельзя.',
   'artifactRestore.refused.unavailable': 'Эта версия не найдена в этом проекте.',
@@ -4199,8 +4195,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.importFromPdf.menu': 'Импортировать ссылки из этого PDF',
   'references.importFromPdf.title': 'Ссылки, найденные в PDF',
   'references.importFromPdf.running': 'Чтение документа…',
-  'references.importFromPdf.summary':
-    'добавлено {created} · уже есть {duplicates} · ошибок {failed}',
+  'references.importFromPdf.summary': 'добавлено {created}, уже есть {duplicates}, ошибок {failed}',
   'references.importFromPdf.truncated':
     'ещё {count} идентификаторов оставлено для следующего импорта',
   'references.importFromPdf.failedItem': 'не удалось импортировать {doi}: {reason}',
@@ -4218,7 +4213,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.allItems': 'Все записи（{n}）',
   'references.empty': 'Импортируйте по идентификатору выше или добавьте первую запись вручную.',
   'references.duplicateNotice':
-    'Найдены дубликаты（{n}）— не добавлено. Можно объединить в «Поиске дублей».',
+    'Найдены дубликаты（{n}）, не добавлено. Можно объединить в «Поиске дублей».',
   'references.merged': 'Объединено {n} групп дублей.',
   'references.noDuplicates': 'Дубликаты не найдены.',
   'references.dedupe': 'Поиск дублей',
@@ -4251,14 +4246,14 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.copiedInStyle': 'Скопировано ({style})',
   'references.copyInStyle': 'Копировать ссылку ({style})',
   'references.compareStyles': 'Сравнить стили',
-  'references.compareStylesTitle': 'Одна запись — несколько стилей',
+  'references.compareStylesTitle': 'Одна запись, несколько стилей',
   'references.compareStylesHint':
     'Отсутствующие поля остаются пустыми и называются; неподдерживаемые конструкции CSL тоже. Ничего не подставляется.',
   'references.compareEmpty': '(этот стиль ничего не вывел для данной записи)',
   'references.compareMissingFields': 'Нет полей: {fields}',
   'references.citationWarning.missingField': 'В записи нет поля: {field}',
   'references.citationWarning.unsupported': 'Неподдерживаемая конструкция CSL: {name}',
-  'references.citationWarning.unknownStyle': 'Неизвестный стиль — ничего не выведено',
+  'references.citationWarning.unknownStyle': 'Неизвестный стиль, ничего не выведено',
   'references.citationWarning.noLocator':
     'У записи нет разрешаемой ссылки; путь доступа оставлен пустым',
   'references.citationWarning.emptyRender': 'Этот стиль ничего не вывел для данной записи',
@@ -4267,7 +4262,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.styleRejection.missingInfo': 'Нет метаданных <info>',
   'references.styleRejection.missingTitle': 'У стиля нет названия',
   'references.styleRejection.missingLicense':
-    'Лицензия не указана — стиль без атрибуции не устанавливается',
+    'Лицензия не указана, стиль без атрибуции не устанавливается',
   'references.styleRejection.missingBibliography': 'Нет разметки <bibliography>',
   'references.styleRejection.idCollision': 'Идентификатор стиля конфликтует со встроенным',
   'references.styleRejection.tooLarge': 'Файл превышает предел 2 МБ',
@@ -4280,12 +4275,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.title': 'Метрики журналов',
   'references.journalMetrics.import.title': 'Импорт метрик',
   'references.journalMetrics.import.hint':
-    'Вставьте таблицу издателя (CSV/TSV). В каждой строке нужны значение, год и источник — ничего не угадывается.',
+    'Вставьте таблицу издателя (CSV/TSV). В каждой строке нужны значение, год и источник, ничего не угадывается.',
   'references.journalMetrics.import.placeholder': 'журнал,issn,тип,значение,год,источник',
   'references.journalMetrics.import.submit': 'Импортировать',
   'references.journalMetrics.import.busy': 'Импорт…',
   'references.journalMetrics.import.summary':
-    'Импортировано {imported} · пропущено {skipped} · создано журналов {journals}',
+    'Импортировано {imported}, пропущено {skipped}, создано журналов {journals}',
   'references.journalMetrics.import.importedLine': 'строка {line}: {kind} {value} ({year})',
   'references.journalMetrics.import.skippedLine': 'строка {line}: {reason}',
   'references.journalMetrics.import.reason.malformedRow': 'неверный формат строки',
@@ -4298,7 +4293,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.import.reason.nameAmbiguous': 'название совпадает с несколькими',
   'references.journalMetrics.import.reason.duplicate': 'дубликат строки',
   'references.journalMetrics.hint':
-    'Каждое число показано вместе с годом и источником. Метрика, которую никто не импортировал, отображается как «Неизвестно» — и никогда как 0.',
+    'Каждое число показано вместе с годом и источником. Метрика, которую никто не импортировал, отображается как «Неизвестно», и никогда как 0.',
   'references.journalMetrics.filter.partition': 'Категория',
   'references.journalMetrics.filter.partitionAny': 'Все категории',
   'references.journalMetrics.filter.minImpactFactor': 'Импакт-фактор ≥',
@@ -4309,7 +4304,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.empty': 'Ни один журнал не соответствует этому фильтру.',
   'references.journalMetrics.loading': 'Чтение библиотеки журналов…',
   'references.journalMetrics.counts':
-    '{matched} из {total} журналов соответствуют · {missing} без такой метрики · {notNumeric} со значением, не являющимся числом · {notMatching} вне границ',
+    '{matched} из {total} журналов соответствуют, {missing} без такой метрики, {notNumeric} со значением, не являющимся числом, {notMatching} вне границ',
   'references.journalMetrics.kind.impactFactor': 'Импакт-фактор',
   'references.journalMetrics.kind.jcrQuartile': 'Квартиль JCR',
   'references.journalMetrics.kind.casPartition': 'Категория CAS',
@@ -4348,7 +4343,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.saveCriteria': 'Сохранить как новую ревизию',
   'references.screening.savedCriteria': 'Сохранено как ревизия {revision}.',
   'references.screening.unchangedCriteria':
-    'Критерии не изменились — по-прежнему ревизия {revision}.',
+    'Критерии не изменились, по-прежнему ревизия {revision}.',
   'references.screening.criteriaStale':
     '{n} сохранённых решений теперь помечены как «правила изменены» и требуют переоценки.',
   'references.screening.noCriteria':
@@ -4357,21 +4352,21 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.ruleHash': 'содержимое {hash}',
   'references.screening.showHistory': 'История ревизий',
   'references.screening.hideHistory': 'Скрыть историю ревизий',
-  'references.screening.historyHint': 'Ревизии неизменяемы: любое изменение — это новая ревизия.',
+  'references.screening.historyHint': 'Ревизии неизменяемы: любое изменение, это новая ревизия.',
   'references.screening.revisionCurrent': 'текущая',
   'references.screening.revisionSuperseded': 'заменена',
   'references.screening.start': 'Оценить коллекцию',
   'references.screening.resume': 'Продолжить незавершённые',
   'references.screening.cancel': 'Остановить',
   'references.screening.cancelled':
-    'Остановлено: обработано {processed}, осталось {remaining} — продолжение начнётся отсюда.',
+    'Остановлено: обработано {processed}, осталось {remaining}, продолжение начнётся отсюда.',
   'references.screening.cancelIdle': 'Сейчас ничего не выполняется.',
   'references.screening.progress': 'Обработано {done} / {total}',
   'references.screening.runStatus.running': 'Выполняется',
   'references.screening.runStatus.completed': 'Завершено',
   'references.screening.runStatus.failed': 'Завершено с ошибками',
   'references.screening.runCounts':
-    'Оценено {assessed} · отложено {deferred} · с ошибкой {failed} · не обработано {pending}',
+    'Оценено {assessed}, отложено {deferred}, с ошибкой {failed}, не обработано {pending}',
   'references.screening.verdict.included': 'Включено',
   'references.screening.verdict.needs-review': 'Нужна проверка',
   'references.screening.verdict.excluded': 'Исключено',
@@ -4391,20 +4386,20 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.coverage.unavailable': 'Нет основания',
   'references.screening.filter.all': 'Все',
   'references.screening.summary':
-    'Просмотрено {searched} · кандидатов {candidate} · оценено {assessed} · не обработано {unprocessed} · на проверку {review}',
-  'references.screening.aiVsHuman': 'Решений ИИ {ai} · ручных переопределений {overrides}',
+    'Просмотрено {searched}, кандидатов {candidate}, оценено {assessed}, не обработано {unprocessed}, на проверку {review}',
+  'references.screening.aiVsHuman': 'Решений ИИ {ai}, ручных переопределений {overrides}',
   'references.screening.coverageCounts':
-    'Полный текст {fullText} · аннотация {abstractOnly} · метаданные {metadataOnly} · нет {unavailable}',
+    'Полный текст {fullText}, аннотация {abstractOnly}, метаданные {metadataOnly}, нет {unavailable}',
   'references.screening.aiVerdict': 'Решение ИИ',
   'references.screening.humanOverride': 'Ручное переопределение',
-  'references.screening.overrideBy': 'от {actor} · {date}',
+  'references.screening.overrideBy': 'от {actor}, {date}',
   'references.screening.overrideReason': 'Причина',
   'references.screening.overrideReasonPlaceholder': 'Почему решение ИИ неверно',
   'references.screening.overrideReasonRequired': 'Переопределению нужна причина.',
   'references.screening.overrideInclude': 'Включить',
   'references.screening.overrideExclude': 'Исключить',
   'references.screening.clearOverride': 'Вернуться к решению ИИ',
-  'references.screening.overrideCleared': 'Переопределение снято — снова действует решение ИИ.',
+  'references.screening.overrideCleared': 'Переопределение снято, снова действует решение ИИ.',
   'references.screening.overridden': 'Переопределено: {decision}',
   'references.screening.selectAll': 'Выбрать все',
   'references.screening.selectRow': 'Выбрать {title}',
@@ -4417,12 +4412,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.noEvidence': 'Для этого решения не сохранён фрагмент текста.',
   'references.screening.freshnessCurrent': 'Актуально',
   'references.screening.freshnessStale': 'Устарело',
-  'references.screening.decidedWith': 'Решение: {model} · {date}',
+  'references.screening.decidedWith': 'Решение: {model}, {date}',
   'references.screening.runnerUnavailable':
     'В этом окне нет исполнителя модели, запуск оценки невозможен.',
   'references.screening.runFailed': 'Отчёт о запуске: {message}',
   'references.screening.probabilities':
-    'p(включить) {include} · p(исключить) {exclude} · p(неясно) {uncertain}',
+    'p(включить) {include}, p(исключить) {exclude}, p(неясно) {uncertain}',
   'references.screening.stats.title': 'Статистика',
   'references.screening.stats.ai': 'Решения ИИ',
   'references.screening.stats.overrides': 'Правки человеком',
@@ -4433,33 +4428,33 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.stats.coverage': 'Распределение охвата доказательствами',
   'references.screening.coverageList.title': 'Список покрытия',
   'references.screening.coverageList.reconcile':
-    'Просмотрено {searched} ({scope}) · кандидатов {candidate} · сумма четырёх категорий {classified}',
+    'Просмотрено {searched} ({scope}), кандидатов {candidate}, сумма четырёх категорий {classified}',
   'references.screening.coverageList.scope.collectionMembers': 'участники коллекции',
   'references.screening.coverageList.scopeNote':
-    'В этой версии нет отдельного счётчика результатов поиска: отбор идёт по коллекции, её участники — это и корпус поиска, и кандидаты, поэтому оба числа берутся из одного набора.',
+    'В этой версии нет отдельного счётчика результатов поиска: отбор идёт по коллекции, её участники, это и корпус поиска, и кандидаты, поэтому оба числа берутся из одного набора.',
   'references.screening.coverageList.tierRule':
-    'Каждый источник относится ровно к одной из четырёх категорий — полный текст / только аннотация / только метаданные / нет доказательств — и сумма четырёх чисел должна совпадать с числом кандидатов.',
+    'Каждый источник относится ровно к одной из четырёх категорий, полный текст / только аннотация / только метаданные / нет доказательств, и сумма четырёх чисел должна совпадать с числом кандидатов.',
   'references.screening.coverageList.reconciled':
     'Сумма четырёх категорий совпадает с числом кандидатов: {classified}.',
   'references.screening.coverageList.notReconciled':
-    'Сверка не сходится: сумма четырёх категорий — {classified}, а кандидатов — {candidate}.',
+    'Сверка не сходится: сумма четырёх категорий, {classified}, а кандидатов, {candidate}.',
   'references.screening.coverageList.groupEmpty': 'Нет',
-  'references.screening.coverageList.counted': '{label} — {count}',
+  'references.screening.coverageList.counted': '{label}, {count}',
   'references.screening.coverageList.unprocessed':
-    'Не обработано {unprocessed} — перечислены по одному, без умолчаний:',
+    'Не обработано {unprocessed}, перечислены по одному, без умолчаний:',
   'references.screening.coverageList.violations': 'Замечания к списку: {issues}',
   'references.screening.export.title': 'Экспорт',
   'references.screening.export.scope':
-    'Область экспорта: только включённые — по действующему решению, где правка человеком важнее решения ИИ.',
+    'Область экспорта: только включённые, по действующему решению, где правка человеком важнее решения ИИ.',
   'references.screening.export.scopeIncludedOnly': 'только включённые',
   'references.screening.export.preview':
-    'Экспорт {included} · не экспортируется {notExported} (на проверку {review} · исключено {excluded} · не оценено {notEvaluated})',
+    'Экспорт {included}, не экспортируется {notExported} (на проверку {review}, исключено {excluded}, не оценено {notEvaluated})',
   'references.screening.export.action': 'Экспортировать включённые',
   'references.screening.export.nothingIncluded': 'Пока ничего не включено, экспортировать нечего.',
   'references.screening.export.receiptExported':
-    'Экспортировано {exported} включённых ссылок в {style} · область {scope}.',
+    'Экспортировано {exported} включённых ссылок в {style}, область {scope}.',
   'references.screening.export.receiptNotExported':
-    'Не экспортировано {notExported}: на проверку {review} · исключено {excluded} · не оценено {notEvaluated} · правка человеком {byOverride}',
+    'Не экспортировано {notExported}: на проверку {review}, исключено {excluded}, не оценено {notEvaluated}, правка человеком {byOverride}',
   'references.screening.export.receiptReasons': 'Именованные причины: {reasons}',
   'references.screening.export.receiptNoReasons': 'Именованных причин нет.',
   // Доказательства-аннотации экспорта (文档标注层 A5 接线): блок в файле и строки квитанции о том,
@@ -4467,7 +4462,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.header': 'Цитаты аннотаций',
   'references.screening.export.citation.scope': 'область',
   'references.screening.export.citation.counts':
-    'Процитировано аннотаций {cited} · записей с доказательством {withEvidence} из {exportable}',
+    'Процитировано аннотаций {cited}, записей с доказательством {withEvidence} из {exportable}',
   'references.screening.export.citation.annotation': 'Аннотация-доказательство',
   'references.screening.export.citation.notAligned': 'Аннотации, оставшиеся вне',
   'references.screening.export.citation.reason.reference-not-in-export-range':
@@ -4479,13 +4474,13 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.export.citation.reason.annotation-refused':
     'сохранённая аннотация не соответствует своему типу',
   'references.screening.export.receiptCitations':
-    'Цитаты аннотаций: процитировано {cited} · записей с доказательством {withEvidence} из {exportable} · вне {notAligned}',
+    'Цитаты аннотаций: процитировано {cited}, записей с доказательством {withEvidence} из {exportable}, вне {notAligned}',
   'references.screening.export.receiptCitationReasons':
     'Аннотации, оставшиеся вне, по причинам: {reasons}',
   'references.screening.export.citationGap':
     'Не удалось прочитать аннотации для {count} записей: {detail}',
   'references.screening.export.receiptProvenance':
-    'коллекция {collection} · редакция правил {revision} ({hash}) · {time}',
+    'коллекция {collection}, редакция правил {revision} ({hash}), {time}',
   'references.screening.export.receiptSavedTo': 'Сохранено в {path}.',
   'references.screening.export.listChanged':
     '{n} включённых записей больше нет в этом списке; откройте коллекцию заново и повторите экспорт.',
@@ -4545,7 +4540,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'reviewer.summaryPending': 'Проверка ожидается',
   'artifact.reconstructionBounded':
     'Неизменяемый журнал выполнения был ограничен; в реконструкции может быть комментарий о пробеле в происхождении.',
-  'artifact.scriptTruncated': 'Этот скрипт был сокращён перед сохранением — это не полный скрипт.',
+  'artifact.scriptTruncated': 'Этот скрипт был сокращён перед сохранением, это не полный скрипт.',
   'artifact.checkingPreviousScript': 'Проверяем, не создан ли уже сценарий…',
   'artifact.provenanceSourceLabel': 'Источник',
   'common.upTo': 'до {value}',
@@ -4553,7 +4548,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.elapsedValue': 'прошло {time}',
   'settings.doNotQuitDuringMove':
     'Не закрывайте PureScience и не выключайте компьютер до завершения.',
-  'settings.dataMovedRestart': 'Данные перемещены — перезапустите',
+  'settings.dataMovedRestart': 'Данные перемещены, перезапустите',
   'specialist.deleteProtectedSkill': 'Выбранный навык защищён и не может быть удалён.',
   'specialist.deleteProtectedTarget':
     'Этот специалист доступен только для чтения и не может быть удалён.',
@@ -4563,7 +4558,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.conflictBadge': 'ещё {count}',
   'references.journalMetrics.conflictBadgeTitle':
     'За один год есть несколько значений из разных источников; все перечислены ниже.',
-  'references.journalMetrics.conflictLine': 'также {value} ({year} · {source})',
+  'references.journalMetrics.conflictLine': 'также {value} ({year}, {source})',
   'settings.signOutOf': 'Выйти из {name}',
   'settings.oauthSignOutFailed': 'Не удалось выйти. Повторите попытку.',
   'settings.connectorUnavailable': 'Недоступен',
@@ -4571,12 +4566,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.connectorUnavailableHint':
     'Этот сервер не может быть запущен: конфигурация неполна или маршрут недоступен.',
   'settings.testingConnection': 'Проверка…',
-  'settings.testConnectionOk': 'Сервер ответил: инструментов — {count}.',
+  'settings.testConnectionOk': 'Сервер ответил: инструментов, {count}.',
   'settings.testConnectionFailed': 'Сервер не ответил: {detail}',
   'references.journalMetrics.import.defaultKind': 'Тип показателя для таблиц без своего столбца',
   'references.journalMetrics.import.defaultKindHint':
     'Используется, если в таблице нет столбца типа; значение из таблицы имеет приоритет.',
-  'references.journalMetrics.import.attribution': 'отнесено к {journal} · {match}',
+  'references.journalMetrics.import.attribution': 'отнесено к {journal}, {match}',
   'references.journalMetrics.import.created': 'новый журнал',
   'references.journalMetrics.import.match.byIssn': 'совпадение по ISSN',
   'references.journalMetrics.import.match.byNormalizedName': 'совпадение по названию',
@@ -4601,40 +4596,40 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.correct.historyEmpty': 'Утверждений пока нет.',
   'settings.egressLoadFailed': 'Не удалось прочитать сетевые настройки ноутбука.',
   'settings.egressSaveFailed':
-    'Не удалось сохранить сетевые настройки ноутбука — изменение отменено.',
+    'Не удалось сохранить сетевые настройки ноутбука, изменение отменено.',
   'settings.storageInfoFailed': 'Не удалось прочитать сведения о расположении данных.',
   'settings.supportBundleDetail': '{size}, скрыто полей: {redactions}',
   'settings.staleEvidenceKindNameMismatch': 'несовпадение имени манифеста',
   'settings.staleEvidenceKindChecksumMismatch': 'несовпадение контрольной суммы манифеста',
-  'settings.staleEvidenceDigests': 'записано {recorded} · ожидалось {expected}',
+  'settings.staleEvidenceDigests': 'записано {recorded}, ожидалось {expected}',
   'settings.staleEvidenceRun': 'запуск {runId}',
-  'settings.staleEvidenceOwner': 'проект {project} · сессия {session}',
+  'settings.staleEvidenceOwner': 'проект {project}, сессия {session}',
   'ws.egressApprovalExpiresIn': 'истекает через {seconds} с',
   'ws.egressApprovalExpired':
-    'Этот запрос истёк до ответа — прокси отклонил его, а причина указана в выводе самого блокнота.',
+    'Этот запрос истёк до ответа, прокси отклонил его, а причина указана в выводе самого блокнота.',
   'settings.proxyManualInactive':
-    'Не действует, пока включён сетевой список разрешений блокнота: маршрут принадлежит ему — отключите список, чтобы направлять дочерние процессы через этот прокси.',
+    'Не действует, пока включён сетевой список разрешений блокнота: маршрут принадлежит ему, отключите список, чтобы направлять дочерние процессы через этот прокси.',
   'remoteControl.savedAddressTitle': 'сохранённый адрес браузера',
   'remoteControl.savedAddressInactive':
-    'Удалённый доступ выключен, поэтому этот адрес сейчас не отвечает. Он сохранён с прошлого включения — включите доступ, чтобы снова им пользоваться.',
+    'Удалённый доступ выключен, поэтому этот адрес сейчас не отвечает. Он сохранён с прошлого включения, включите доступ, чтобы снова им пользоваться.',
   'sessionInfo.visionEvidence': 'распознаваний изображений ({count})',
   'sessionInfo.visionExtractor': 'экстрактор {digest}',
   'roCrate.export.refusal.evidence-unreadable': 'Записанные доказательства не удалось прочитать.',
   'roCrate.export.refusal.evidence-invalid': 'Записанные доказательства недействительны.',
   'roCrate.export.refusal.content-missing': 'Его файлов больше нет на диске.',
   'roCrate.export.refusal.checksum-mismatch': 'Байты больше не совпадают с записанным хешем.',
-  'roCrate.export.refusedEntry': '{version} — отклонено: {reason}',
+  'roCrate.export.refusedEntry': '{version}, отклонено: {reason}',
   'settings.memoryNoteFilterPlaceholder': 'Фильтр заметок…',
   'settings.memoryNoteFilterEmpty': 'Ни одна заметка не соответствует этому фильтру.',
   'roCrate.export.exportOnly':
-    'Здесь записываются crate; crate из другого места тоже можно проверить здесь — только для чтения, и он никогда не импортируется в проект.',
+    'Здесь записываются crate; crate из другого места тоже можно проверить здесь, только для чтения, и он никогда не импортируется в проект.',
 
   'settings.skillImportedKept':
     'Хранится как импортированное: эта копия сверяется с импортом. Дублируйте её, чтобы получить собственный навык, который можно редактировать.',
   'settings.memoryLastSurfaced': 'Последний раз использовано: {when}',
   'jobDetail.cancelJob': 'Остановить задание',
   'jobDetail.cancelling': 'Останавливаем…',
-  'jobDetail.cancelDone': 'Запрошена остановка — задание отменено.',
+  'jobDetail.cancelDone': 'Запрошена остановка, задание отменено.',
   'jobDetail.cancelRefusedAlreadyTerminal':
     'Это задание уже завершилось, останавливать было нечего.',
   'jobDetail.cancelRefusedHostUnreachable':
@@ -4649,7 +4644,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Завершённый результат фоновой задачи не удалось доставить в его диалог.',
   'settings.enginesTitle': 'Движки',
   'settings.enginesIntro':
-    'Что эта сборка действительно может запустить и почему остальное — нет. Прогноз никогда не подаётся как измерение.',
+    'Что эта сборка действительно может запустить и почему остальное, нет. Прогноз никогда не подаётся как измерение.',
   'settings.enginesGpuRule':
     'GPU учитывается, только если опрошенный узел о нём сообщил; эта машина не заявляет непроверенный ускоритель.',
   'engines.status.ready': 'Доступен',
@@ -4674,16 +4669,16 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Структуры, определённые экспериментально; их нельзя смешивать с прогнозами без пометки.',
   'engines.esmfold.label': 'ESMFold (локальный прогноз структуры)',
   'engines.esmfold.summary':
-    'Сквозное сворачивание одной последовательности; веса — несколько ГБ, нужен GPU, загружаются по требованию.',
+    'Сквозное сворачивание одной последовательности; веса, несколько ГБ, нужен GPU, загружаются по требованию.',
   'engines.colabfold.label': 'ColabFold / AlphaFold2 (удалённый прогноз структуры)',
   'engines.colabfold.summary':
     'Классический конвейер сворачивания на основе MSA; лучше всего на удалённом узле с GPU.',
   'engines.gromacs-md.label': 'GROMACS (молекулярная динамика)',
   'engines.gromacs-md.summary':
-    'Минимизирует структуру и считает короткую траекторию на CPU; траектория — это симуляция, а не измерение реальной системы.',
+    'Минимизирует структуру и считает короткую траекторию на CPU; траектория, это симуляция, а не измерение реальной системы.',
   'settings.engines.md.title': 'Молекулярная динамика (вакуум, короткий расчёт)',
   'settings.engines.md.intro':
-    'Дайте структуру — она будет минимизирована и посчитана короткая вакуумная траектория. Это быстрая проверка, что движок работает от начала до конца, а не производственная симуляция: сольватированная ячейка — отдельная работа.',
+    'Дайте структуру, она будет минимизирована и посчитана короткая вакуумная траектория. Это быстрая проверка, что движок работает от начала до конца, а не производственная симуляция: сольватированная ячейка, отдельная работа.',
   'settings.engines.md.pdb': 'Путь к файлу .pdb',
   'settings.engines.md.run': 'Рассчитать траекторию',
   'settings.engines.md.running': 'Расчёт…',
@@ -4696,7 +4691,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Подбирает последовательности под заданный каркас менее чем за секунду на CPU; дизайн остаётся гипотезой, пока его не экспрессировали и не измерили.',
   'settings.engines.inverseFold.title': 'Обратная укладка (каркас → последовательность)',
   'settings.engines.inverseFold.intro':
-    'Дайте структуру — здесь подберут последовательности, которые могут так укладываться. Это предсказание, а не измерение: дизайн нужно экспрессировать и измерить.',
+    'Дайте структуру, здесь подберут последовательности, которые могут так укладываться. Это предсказание, а не измерение: дизайн нужно экспрессировать и измерить.',
   'settings.engines.inverseFold.pdb': 'Путь к файлу .pdb',
   'settings.engines.inverseFold.run': 'Подобрать последовательности',
   'settings.engines.inverseFold.running': 'Подбор…',
@@ -4748,12 +4743,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.journalMetrics.aliasUnbind.resolvesTo': 'разрешается в {journal}',
   'references.journalMetrics.aliasUnbind.release': 'Освободить это имя',
   'references.journalMetrics.aliasUnbind.confirmDetail':
-    'После этого «{name}» больше не будет разрешаться в {journal}. Показатели и ссылки, перемещённые объединением, останутся на месте — обратно ничего не переносится — и ни один журнал, показатель или источник не удаляется.',
+    'После этого «{name}» больше не будет разрешаться в {journal}. Показатели и ссылки, перемещённые объединением, останутся на месте, обратно ничего не переносится, и ни один журнал, показатель или источник не удаляется.',
   'references.journalMetrics.aliasUnbind.confirm': 'Освободить',
   'references.journalMetrics.aliasUnbind.cancel': 'Оставить',
   'references.journalMetrics.aliasUnbind.releasing': 'Освобождение…',
   'references.journalMetrics.aliasUnbind.done':
-    '«{name}» освобождено — имя больше не разрешается в {journal}.',
+    '«{name}» освобождено, имя больше не разрешается в {journal}.',
   'references.journalMetrics.aliasUnbind.refusal.aliasNotFound':
     'Это написание больше не псевдоним.',
   'notifications.clearAll': 'Очистить всё',
@@ -4765,17 +4760,17 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.skillForkFailed': 'Не удалось дублировать этот навык: {reason}',
   'roCrate.inspect.heading': 'Проверить crate из другого места',
   'roCrate.profiles.heading': 'Объявленные профили',
-  'roCrate.profiles.checked': '— проверено по RO-Crate 1.1',
+  'roCrate.profiles.checked': 'проверено по RO-Crate 1.1',
   'roCrate.profiles.unchecked':
-    '— здесь не проверяется; это приложение проверяет только RO-Crate 1.1',
+    'здесь не проверяется; это приложение проверяет только RO-Crate 1.1',
   'roCrate.profiles.none': 'Этот пакет не объявляет ни одного профиля.',
   'roCrate.inspect.scopeNote':
-    'Только чтение: папка не изменяется, и ничего не импортируется в проект. «Пройдено» означает, что выполнены все правила, которые это приложение умеет применять, — а не то, что crate научно верен. Строка с export-contract — это требование приложения к тем crate, которые оно само записывает.',
+    'Только чтение: папка не изменяется, и ничего не импортируется в проект. «Пройдено» означает, что выполнены все правила, которые это приложение умеет применять, а не то, что crate научно верен. Строка с export-contract, это требование приложения к тем crate, которые оно само записывает.',
   'roCrate.inspect.pathLabel': 'Папка crate',
   'roCrate.inspect.chooseFolder': 'Выбрать папку…',
   'roCrate.inspect.run': 'Проверить',
   'roCrate.inspect.running': 'Проверка…',
-  'roCrate.inspect.summary': '{passed} из {total} проверок пройдено — {failed} не выполнено.',
+  'roCrate.inspect.summary': '{passed} из {total} проверок пройдено, {failed} не выполнено.',
   'roCrate.inspect.allPassed': 'Пройдены все проверки, которые умеет выполнять это приложение.',
   'roCrate.inspect.failedHeading': 'Невыполненные проверки',
   'roCrate.inspect.level.spec-must': 'требуется RO-Crate 1.1',
@@ -4790,7 +4785,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Этот вызов также создаёт запись на серверах самого сервиса. Запись сохранится после вызова, и удалить её отсюда нельзя.',
   'ws.readings': 'Прочитанное',
   'ws.readingsIntro':
-    'Что эта сессия прочитала из других сервисов до записи этой версии: привязка — сессия и временное окно, а не причинность по запускам.',
+    'Что эта сессия прочитала из других сервисов до записи этой версии: привязка, сессия и временное окно, а не причинность по запускам.',
   'ws.readingsRecipe':
     'Опубликованный рецепт {recipe}: sha256 по строке рецепта, методу запроса, обезличенному URL и статусу, затем по полученным байтам ответа.',
   'ws.readingsEmpty': 'В этой сессии не зафиксировано ни одного чтения коннектора.',
@@ -4807,7 +4802,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.readingsVerifyPending': 'Повторный запрос…',
   'ws.readingsVerifyMatched': 'Совпадает: тот же запрос вернул те же байты (HTTP {status}).',
   'ws.readingsVerifyMismatch':
-    'Расходится: тот же запрос вернул другие байты (HTTP {status}) — записано {recorded}, сейчас {recomputed}.',
+    'Расходится: тот же запрос вернул другие байты (HTTP {status}), записано {recorded}, сейчас {recomputed}.',
   'ws.readingsVerifyRefused': 'Не сверялось, причина названа:',
   'settings.storageSweepAction': 'Вернуть дубликаты',
   'settings.storageSweepHint':
@@ -4815,9 +4810,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.storageSweepRunning': 'Проверка дубликатов…',
   'settings.storageSweepConfirmTitle': 'Вернуть дубликаты?',
   'settings.storageSweepConfirmBody':
-    'Просматривает папки с содержимым и ищет файлы, байты которых уже сохранены под другим именем. Эти имена будут связаны с существующей копией — ни один файл не удаляется и содержимое не меняется. В большой библиотеке это может занять некоторое время.',
+    'Просматривает папки с содержимым и ищет файлы, байты которых уже сохранены под другим именем. Эти имена будут связаны с существующей копией, ни один файл не удаляется и содержимое не меняется. В большой библиотеке это может занять некоторое время.',
   'settings.storageSweepReclaimed': 'Возвращено {size} из {count} дубликатов.',
-  'settings.storageSweepNothing': 'Дубликаты не найдены — возвращать нечего.',
+  'settings.storageSweepNothing': 'Дубликаты не найдены, возвращать нечего.',
   'settings.storageSweepPackageCache':
     'Общий кэш пакетов: освобождено {size} ({count} избыточных копий); сохранено {leftAlone} (последняя копия каждого файла).',
   'settings.storageSweepFailed':
@@ -4836,7 +4831,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'common.deleting': 'Удаление…',
   'home.projectDeletedNotMeasured': '«{name}» удалён.',
   'runtimes.namedEnvSizeLabel': '{size} на диске',
-  'runtimes.namedEnvRemovedWithSize': '«{name}» удалено — освобождено {size}.',
+  'runtimes.namedEnvRemovedWithSize': '«{name}» удалено, освобождено {size}.',
   'settings.listingPackages': 'Список пакетов…',
   'settings.exportSavedNoLocation': '{name} сохранён. Место сохранения здесь не показано.',
   'settings.noAdditionalSkillsDeleted': 'Дополнительные навыки удалены не будут.',
@@ -4935,11 +4930,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'preview.structureCartoonUnavailable': 'Лента требует белковый или нуклеиновый остов',
   'preview.structureViewerError': 'Не удалось запустить 3D-просмотр: {error}',
   'preview.structureHint':
-    'Перетаскивание вращает · колесо масштабирует · Shift + перетаскивание сдвигает',
+    'Перетаскивание вращает, колесо масштабирует, Shift + перетаскивание сдвигает',
   'preview.structureAriaLabel': '3D-просмотр {name}',
   'preview.structureClearSelection': 'Снять выделение',
   'preview.structureSelectHint':
-    'Щёлкните остаток, чтобы выбрать его для диалога · Shift+щелчок по другому остатку той же цепи расширяет диапазон',
+    'Щёлкните остаток, чтобы выбрать его для диалога, Shift+щелчок по другому остатку той же цепи расширяет диапазон',
   'preview.structureFocusSelection': 'Приблизить к выделению',
   'preview.structureSelectChain': 'Вся цепь',
   'preview.structureNeighborhoodRadius': 'Радиус (Å)',
@@ -4964,7 +4959,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.structureObservationsDropped':
     '{count} более старых записей отброшено при достижении предела',
   'ws.structureObservationsUndated': '{count} записей без читаемой отметки времени',
-  'ws.figureObservationsTitle': 'Производное от иллюстрации · стр. {page}',
+  'ws.figureObservationsTitle': 'Производное от иллюстрации, стр. {page}',
   'ws.figureClassChemical': 'химическая структура',
   'ws.figureClassProtein': 'структура белка',
   'ws.figureClassChart': 'график',
@@ -4986,7 +4981,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'ws.figureObservationsRecords':
     'записей, реально полученных из библиотеки: {count} (их написал не модель):',
   'ws.figureObservationsExperimental': 'определено экспериментально',
-  'ws.figureObservationsPredicted': 'предсказано — это не экспериментальная структура',
+  'ws.figureObservationsPredicted': 'предсказано, это не экспериментальная структура',
   'preview.structureSelectionLabel': 'Название области',
   'preview.structureSelectionLabelPlaceholder': 'Назвать эту область',
   'preview.structureSelectionColor': 'Цвет метки {color}',
@@ -4999,25 +4994,25 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.appActionCarriesMarked': 'отмеченную вами область',
   'preview.structureExportImage': 'Экспорт вида в PNG',
   'preview.structureExportDone': '{name} экспортирован',
-  'preview.structureExportRefused': 'Экспорт отклонён — ничего не записано',
+  'preview.structureExportRefused': 'Экспорт отклонён, ничего не записано',
   'preview.structureExportFailed': 'Экспорт не удался',
   'preview.structureLoadRemote': 'Загрузить по PDB ID',
   'preview.structureRemoteIdPlaceholder': 'PDB ID (например, 1CRN)',
   'preview.structureRemoteLoaded': '{name} загружен ({bytes} байт)',
   'preview.structureRemoteNoSession': 'у этой вкладки нет сессии, загрузить сюда нельзя',
   'preview.structureFactEngine': 'движок {engine}',
-  'preview.structureFactOutputPredicted': 'предсказание — не экспериментальная структура',
+  'preview.structureFactOutputPredicted': 'предсказание, не экспериментальная структура',
   'preview.structureFactOutputLookup':
-    'предсказание из базы (запрос) — не экспериментальная структура',
+    'предсказание из базы (запрос), не экспериментальная структура',
   'preview.structureFactOutputMeasured': 'экспериментальная структура',
   'preview.structureFactLicense': 'лицензия {license}',
   'preview.structureFactLicenseRestricted':
-    'лицензия {license} — коммерческое использование ограничено',
+    'лицензия {license}, коммерческое использование ограничено',
   'preview.structureFactWeights': 'веса {size}',
   'preview.structureExportDoneWithoutFacts':
-    '{name} экспортирован — помеченную область не удалось записать в файл',
+    '{name} экспортирован, помеченную область не удалось записать в файл',
   'preview.structureRemoteUniProtPlaceholder': 'идентификатор UniProt (например, P00533)',
-  'translation.page.noTextLayer': 'на этой странице нет текстового слоя — не переведено',
+  'translation.page.noTextLayer': 'на этой странице нет текстового слоя, не переведено',
   'translation.page.untranslated': 'ещё не переведено',
   'translation.page.partial': 'переведено частично',
   'translation.page.translated': 'переведено',
@@ -5038,15 +5033,15 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'pdfTranslation.run': 'Перевести',
   'pdfTranslation.running': 'Идёт перевод…',
   'pdfTranslation.report':
-    'Переведено заново {translated} · повторно использовано {reused} · не удалось {failed} — модель {model}',
+    'Переведено заново {translated}, повторно использовано {reused}, не удалось {failed}, модель {model}',
   'pdfTranslation.stored.partial':
     'уже сохранено абзацев: {records}; заново ничего не переводилось',
   'pdfTranslation.stored.none': 'пока ничего не сохранено ({reason})',
   'pdfTranslation.exported': '{name} экспортирован',
-  'pdfTranslation.exportDenied': 'экспорт отклонён — файл не создан',
+  'pdfTranslation.exportDenied': 'экспорт отклонён, файл не создан',
   'pdfTranslation.exportFailed': 'экспорт не удался',
   'pdfTranslation.refusal.notConfigured':
-    'конечная точка модели не настроена — перевод не выполнялся ({detail})',
+    'конечная точка модели не настроена, перевод не выполнялся ({detail})',
   'pdfTranslation.refusal.emptySource':
     'в этом документе нет переводимых абзацев (возможно, нет текстового слоя) ({detail})',
   'pdfTranslation.refusal.other': 'в запросе не указано, какой документ переводить ({detail})',
@@ -5167,8 +5162,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'notebookRisk.ruleNetworkAccess': 'обращается к сети',
   'notebookRisk.ruleDynamicEval': 'выполняет код, собранный из строки',
   'notebookRisk.titleOne': 'Проверьте этот запуск блокнота: {rule} в {where}',
-  'notebookRisk.titleMany': 'Проверьте этот запуск блокнота: сработало правил — {count} ({rules})',
-  'notebookRisk.line': 'Правило {rule} ({ruleId}) — {where}: {excerpts}',
+  'notebookRisk.titleMany': 'Проверьте этот запуск блокнота: сработало правил, {count} ({rules})',
+  'notebookRisk.line': 'Правило {rule} ({ruleId}), {where}: {excerpts}',
   'notebookRisk.oneLine': 'строка {numbers}',
   'notebookRisk.manyLines': 'строки {numbers}',
   'notebookStale.rewrite': '«{variable}» был перезаписан последующим запуском',
@@ -5180,32 +5175,32 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'writeAudit.contentMissing.not-recorded': 'не записан',
   'writeAudit.contentMissing.too-large': 'слишком велик для отпечатка',
   'writeAudit.contentMissing.unreadable': 'не читается',
-  'notebookRisk.declined': 'Запуск ноутбука отклонён: {rules} — код не выполнялся.',
+  'notebookRisk.declined': 'Запуск ноутбука отклонён: {rules}, код не выполнялся.',
   'specialist.pluginOperationConfirm':
     'Я понимаю: развёртывание записывает файлы этого репозитория в каталог данных приложения, а однократный запуск выполняет его код.',
   'specialist.pluginDeploy': 'Развернуть',
   'specialist.pluginRunOnce': 'Запустить один раз',
-  'specialist.pluginDeployed': '{plugin} развёрнут · файлов: {count} · {directory}',
-  'specialist.pluginRan': '{command} выполнен · код выхода {exitCode} · {duration} мс',
-  'specialist.pluginRanTimedOut': '{command} выполнен · прерван на {duration} мс (истёк таймаут)',
+  'specialist.pluginDeployed': '{plugin} развёрнут, файлов: {count}, {directory}',
+  'specialist.pluginRan': '{command} выполнен, код выхода {exitCode}, {duration} мс',
+  'specialist.pluginRanTimedOut': '{command} выполнен, прерван на {duration} мс (истёк таймаут)',
   'specialist.pluginRunOutput': 'Вывод',
   'protection.surfacePlugin': 'Развёрнутый плагин',
   'specialist.pluginCatalogTitle': 'Развёрнутые плагины',
   'specialist.pluginCatalogEmpty': 'Пока ничего не развёрнуто.',
-  'specialist.pluginCatalogRow': '{plugin} — файлов: {count} · {bytes} байт на диске',
-  'specialist.pluginCatalogEntry': '{entry} · {bytes} байт · sha256 {sha256}',
+  'specialist.pluginCatalogRow': '{plugin}, файлов: {count}, {bytes} байт на диске',
+  'specialist.pluginCatalogEntry': '{entry}, {bytes} байт, sha256 {sha256}',
   'specialist.pluginCatalogDeployedAt': 'Развёрнуто {at}',
   'specialist.pluginCatalogNoDate': 'Время развёртывания не записано.',
   'specialist.pluginCatalogRecordMissing':
-    '{plugin} — нет записи о развёртывании; это приложение его не развёртывало',
+    '{plugin}, нет записи о развёртывании; это приложение его не развёртывало',
   'specialist.pluginCatalogRecordUnreadable':
-    '{plugin} — запись о развёртывании не читается: {detail}',
+    '{plugin}, запись о развёртывании не читается: {detail}',
   'specialist.pluginCatalogRemove': 'Удалить {plugin}',
   'specialist.pluginCatalogRemoveConfirm':
     'Я понимаю, что удаление плагина стирает его каталог из хранилища этого приложения.',
-  'specialist.pluginCatalogRemoved': '{plugin} удалён — освобождено {bytes} байт',
+  'specialist.pluginCatalogRemoved': '{plugin} удалён, освобождено {bytes} байт',
   'specialist.pluginCatalogNotRemoved': '{plugin} не развёрнут, поэтому ничего не удалено',
-  'specialist.pluginCatalogRefused': 'Отказано: {reason} — {detail}',
+  'specialist.pluginCatalogRefused': 'Отказано: {reason}, {detail}',
   'settings.goalsTitle': 'Цели и измерения',
   'settings.goalsDesc':
     'Чего добивается каждая сессия и что доказали собственные измерения приложения.',
@@ -5215,7 +5210,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.goalsSession': 'Сессия',
   'settings.goalsAcceptance': 'Критерии приёмки',
   'settings.goalsMetBy': 'Подтверждено',
-  'settings.goalsUnmet': 'Не подтверждено — измерений пока нет',
+  'settings.goalsUnmet': 'Не подтверждено, измерений пока нет',
   'settings.goalsMilestones': 'Вехи',
   'settings.goalsUnreadable': 'Записи целей этих сессий не удалось прочитать:',
   'settings.goalsLoadFailed': 'Не удалось загрузить цели:',
@@ -5225,16 +5220,16 @@ export const ru: Partial<Record<ZhKey, string>> = {
     '{plugin} развёрнут без записанного источника, поэтому здесь его нельзя обновить.',
   'specialist.pluginReplace': 'Заменить {plugin}',
   'specialist.pluginReplaced':
-    '{plugin} заменён — заменённое развёртывание объявляло {previous} элементов',
+    '{plugin} заменён, заменённое развёртывание объявляло {previous} элементов',
   'ws.sessionDeletedReleasedUnmeasured':
     '{title} удалён. Данные выполнения освобождены, но их размер прочитать не удалось.',
   'home.projectDeletedReleasedUnmeasured':
     '{name} удалён. Данные выполнения освобождены, но их размер прочитать не удалось.',
-  'runtimes.namedEnvRemovedUnmeasured': '«{name}» удалено — размер прочитать не удалось.',
+  'runtimes.namedEnvRemovedUnmeasured': '«{name}» удалено, размер прочитать не удалось.',
   'ws.figureObservationsSupersededInput':
-    'Заменено — тот же рисунок позже был обработан с другим входом ({at}). Перед повторным использованием выполните вывод заново.',
+    'Заменено, тот же рисунок позже был обработан с другим входом ({at}). Перед повторным использованием выполните вывод заново.',
   'ws.figureObservationsSupersededRevision':
-    'Заменено — тот же рисунок позже был обработан другой версией модели ({at}). Перед повторным использованием выполните вывод заново.',
+    'Заменено, тот же рисунок позже был обработан другой версией модели ({at}). Перед повторным использованием выполните вывод заново.',
   'settings.knowledge.selectSource': 'Выбрать {label}',
   'settings.knowledge.selectPageAll': 'Выбрать все на этой странице',
   'settings.knowledge.selectedCount': 'Выбрано: {count}',
@@ -5247,7 +5242,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.bulkRemoved':
     'Удалено источников: {count}; очищено сохранённых копий: {pruned}.',
   'settings.knowledge.lastSweepUnreadable':
-    'Запись о последней очистке не читается — это не то же самое, что очистка никогда не выполнялась.',
+    'Запись о последней очистке не читается, это не то же самое, что очистка никогда не выполнялась.',
   'settings.knowledge.sweptMismatched':
     '{count} копий больше не совпадали со своим дайджестом и были удалены.',
   'settings.knowledge.filterLabel': 'Фильтр источников',
@@ -5261,19 +5256,19 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.filteredCount': 'Показано {shown} из {total}',
   'settings.knowledge.noMatches': 'Ни один источник не соответствует фильтру.',
   'reviewer.error.persistence':
-    'Вердикт получен, но его не удалось сохранить в этом проекте — результат этого прохода потерян. Запустите проверку заново; если она будет падать снова, в технических деталях ниже указан точный шаг.',
+    'Вердикт получен, но его не удалось сохранить в этом проекте, результат этого прохода потерян. Запустите проверку заново; если она будет падать снова, в технических деталях ниже указан точный шаг.',
   'reviewer.error.storage':
-    'Замороженные доказательства, с которыми сверяется эта проверка, не удалось записать на диск — вердикт не сохранился. Проверьте свободное место и права на запись в папке данных, затем запустите проверку заново.',
+    'Замороженные доказательства, с которыми сверяется эта проверка, не удалось записать на диск, вердикт не сохранился. Проверьте свободное место и права на запись в папке данных, затем запустите проверку заново.',
   'reviewer.error.protocol':
     'Модель проверки остановилась, не выдав вердикт, поэтому этот ход фактически не проверен. Запустите проверку заново.',
   'reviewer.error.provider':
-    'Поставщик модели отклонил запрос (баланс, квота или учётные данные) — проверка даже не началась. Проверьте аккаунт поставщика и запустите её заново.',
+    'Поставщик модели отклонил запрос (баланс, квота или учётные данные), проверка даже не началась. Проверьте аккаунт поставщика и запустите её заново.',
   'reviewer.error.runtime':
     'Соединение с агентом проверки закрылось до получения вердикта. Запустите проверку заново.',
   'reviewer.error.timeout':
     'Проверке не хватило времени до выдачи вердикта. Запустите её заново или разбейте этот ход на части поменьше.',
   'reviewer.error.unknown':
-    'Проверка завершилась ошибкой по причине, которую эта панель не распознаёт. Исходное сообщение — ниже.',
+    'Проверка завершилась ошибкой по причине, которую эта панель не распознаёт. Исходное сообщение, ниже.',
   'reviewer.errorShort.persistence': 'вердикт не сохранён',
   'reviewer.errorShort.storage': 'доказательства не записаны',
   'reviewer.errorShort.protocol': 'нет вердикта',
@@ -5289,7 +5284,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Вместе с ним будут удалены данные выполнения блокнота, созданные в этом сеансе ({size}).',
   'workspace.deleteSessionNoRunData': 'Этот сеанс не создавал данных выполнения блокнота.',
   'workspace.deleteSessionRunDataUnmeasured':
-    'Не удалось измерить данные выполнения блокнота этого сеанса — всё, что он создал, будет удалено вместе с ним.',
+    'Не удалось измерить данные выполнения блокнота этого сеанса, всё, что он создал, будет удалено вместе с ним.',
   // Citation integrity (B1): the library's own toolbar — what the stored verdicts say, and the
   // explicit check that adds to them. The badge names a record a reader must not cite as it stands.
   // B3: the reading queue — the three states, the filter label, and the callout for records the
@@ -5305,7 +5300,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.integrity.check': 'Проверить отзывы/исправления',
   'references.integrity.checking': 'Проверка, по одному DOI…',
   'references.integrity.summary':
-    'Проверено {checked}/{total} · неопределённых вердиктов {gaps} · отозвано {retracted}',
+    'Проверено {checked}/{total}, неопределённых вердиктов {gaps}, отозвано {retracted}',
   'references.integrity.unknown':
     'Вердикты целостности недоступны (это не то же самое, что «всё чисто»)',
   'references.integrity.costNote':
@@ -5324,17 +5319,17 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.screening.export.integrity.scope':
     'только сохранённые вердикты; при экспорте ничего не перепроверялось',
   'references.screening.export.integrity.counts':
-    'из {total} записей с DOI сохранённый вердикт есть у {checked} · пробелов {gaps}',
+    'из {total} записей с DOI сохранённый вердикт есть у {checked}, пробелов {gaps}',
   'references.screening.export.integrity.none':
     'Пробелов нет: у каждой записи с DOI в этом диапазоне есть сохранённый вердикт.',
   'references.screening.export.integrity.gapHeader': 'Вердикты, которые ещё неизвестны',
-  'references.screening.export.integrity.gapLine': '{key} · DOI {doi} — {reason}',
+  'references.screening.export.integrity.gapLine': '{key}, DOI {doi}, {reason}',
   'references.screening.export.integrity.reason.neverChecked': 'никогда не проверялось',
   'references.screening.export.integrity.reason.unavailable':
     'проверка не смогла связаться с реестром',
   'references.screening.export.integrity.reason.stale': 'проверка слишком старая и требует повтора',
   'references.screening.export.integrity.held':
-    'Экспорт остановлен: в этом диапазоне {count} отозванных записей — {detail}',
+    'Экспорт остановлен: в этом диапазоне {count} отозванных записей, {detail}',
   'references.screening.export.integrity.unreadable':
     'Не удалось прочитать реестр целостности ссылок ({message}), поэтому ничего не экспортировано.',
   'references.citation.discover': 'Найти цитирования',
@@ -5345,7 +5340,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.citation.empty': 'Совпадений нет (индекс ответил)',
   'references.citation.unavailable': 'Недоступно: {reason}',
   'references.citation.examined':
-    'Прочитано {examined} из {total} · {chinese} с признаком китайского источника',
+    'Прочитано {examined} из {total}, {chinese} с признаком китайского источника',
   'references.citation.incomplete': 'Прочитано частично',
   'references.citation.close': 'Закрыть панель цитирований',
   'references.citation.recenter': 'Сделать центром эту работу',
@@ -5356,10 +5351,10 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'references.citation.reason.citedByOthers': 'Другая работа цитирует эту запись',
   'references.citation.reason.chineseTitle': 'Название на китайском',
   'references.citation.reason.chineseDoiPrefix': 'DOI китайского издательства',
-  'references.citation.reason.chineseJournal': 'Язык журнала — китайский',
+  'references.citation.reason.chineseJournal': 'Язык журнала, китайский',
   'references.citation.reason.noChineseSignal': 'Признак китайского источника не найден',
   'sessions.packageImport.toolReadings':
-    'Вызовы инструментов: {rows} (безымянные действия: {unnamed}) — сверено с байтами пакета',
+    'Вызовы инструментов: {rows} (безымянные действия: {unnamed}), сверено с байтами пакета',
   'sessions.packageImport.toolReadingsNone': 'В этой сессии инструменты не вызывались.',
   'sessions.packageImport.toolReadingsNotCarried':
     'Пакет создан более ранней версией и не содержит записей о вызовах инструментов.',
@@ -5397,7 +5392,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'environmentStatus.waiting': 'Ожидание проверки…',
   'files.workspaceAdoptedTag': 'Подобрано',
   'files.workspaceAdoptedHint':
-    'Найден в рабочей области после запуска — записан не инструментом артефактов',
+    'Найден в рабочей области после запуска, записан не инструментом артефактов',
   'preview.missingTag': 'Отсутствует',
   'jobStatus.error': 'Ошибка',
   'jobStatus.cancelled': 'Отменено',
@@ -5428,7 +5423,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'a11y.removeFailedAttachment': 'Удалить неудавшееся вложение {name}',
   'a11y.parentDirectory': '{action} в родительский каталог',
   'a11y.scrollablePreview': 'Прокручиваемый просмотр: {name}',
-  'a11y.stepStatus': '{step} — состояние: {status}',
+  'a11y.stepStatus': '{step}, состояние: {status}',
   'connectorImport.diag.required': 'Не указано поле {path}.',
   'connectorImport.diag.typeString': '{path} должно быть строкой.',
   'connectorImport.diag.typeArray': '{path} должно быть массивом.',

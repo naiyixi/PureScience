@@ -125,7 +125,9 @@ const KEPT_IN_ENGLISH = new Set<string>([
   '/ {size} tokens',
   'tokens',
   // 保留英文的固定短语
-  'uvx — Python (uv)',
+  'uvx, Python (uv)',
+  // 数值刻度示例在 ko 与 en 拼写相同（逗号分隔四个数），不是漏翻。
+  '0.01, 0.1, 1, 10',
   'conda.anaconda.org',
   'pypi.org',
   'NCBI',
