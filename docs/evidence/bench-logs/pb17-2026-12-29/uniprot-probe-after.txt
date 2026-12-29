@@ -1,0 +1,2 @@
+alias-call: OK 1929ms fields=["accession","protein_name","date_modified"] dropped=null n=1 cols=["Entry","Protein names","Date of last modification"]
+refused-field-call: OK 2272ms fields=["accession","protein_name"] dropped=["entry_type","bogus_field"] n=1 cols=["Entry","Protein names"]

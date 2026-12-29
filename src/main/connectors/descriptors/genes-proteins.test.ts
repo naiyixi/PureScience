@@ -154,6 +154,74 @@ describe('get_uniprot_entries', () => {
     expect(out.missing).toEqual(['P00000'])
   })
 
+  // Measured 2026-12-29 (PB-17, real run T1): the model asked UniProt for `date_entry_modified` and
+  // `entry_type`; UniProt answered HTTP 400 "Invalid fields parameter value …" for the whole request and
+  // the turn burned three calls (1.8 s / 3.6 s / 0.9 s) guessing a set it would accept.
+  it('maps the field names a model reaches for onto the TSV columns that answer them', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(textRes('Entry\tDate of last modification\nP00573\t2026-11-04'))
+    const out = (await run(
+      'get_uniprot_entries',
+      {
+        accessions: ['P00573'],
+        fields: ['accession', 'date_entry_modified', 'date_entry_modified']
+      },
+      fetchImpl
+    )) as { fields: string[]; dropped_fields?: string[] }
+    const url = String(fetchImpl.mock.calls[0][0])
+    expect(url).toContain('fields=accession,date_modified')
+    // The alias is reported as what was actually asked, and nothing is reported as dropped.
+    expect(out.fields).toEqual(['accession', 'date_modified'])
+    expect(out.dropped_fields).toBeUndefined()
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a field UniProt refuses, retries once, and names what it dropped', async () => {
+    const refused = {
+      ok: false,
+      status: 400,
+      headers: new Headers(),
+      text: async () => "Error messages\nInvalid fields parameter value 'bogus_field'",
+      json: async () => ({})
+    } as unknown as Response
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(refused)
+      .mockResolvedValueOnce(textRes('Entry\tProtein names\nP00573\tT7 RNA polymerase'))
+    const out = (await run(
+      'get_uniprot_entries',
+      { accessions: ['P00573'], fields: ['accession', 'bogus_field', 'protein_name'] },
+      fetchImpl
+    )) as {
+      fields: string[]
+      dropped_fields?: string[]
+      n_records: number
+      records: Array<Record<string, string>>
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    expect(String(fetchImpl.mock.calls[1][0])).toContain('fields=accession,protein_name')
+    expect(out.fields).toEqual(['accession', 'protein_name'])
+    expect(out.dropped_fields).toEqual(['bogus_field'])
+    expect(out.n_records).toBe(1)
+    expect(out.records[0]).toEqual({ Entry: 'P00573', 'Protein names': 'T7 RNA polymerase' })
+  })
+
+  it('does not retry a 400 that names no field (nothing to drop)', async () => {
+    const plain = {
+      ok: false,
+      status: 400,
+      headers: new Headers(),
+      text: async () => 'Bad request',
+      json: async () => ({})
+    } as unknown as Response
+    const fetchImpl = vi.fn().mockResolvedValue(plain)
+    await expect(
+      run('get_uniprot_entries', { accessions: ['P00573'], fields: ['accession'] }, fetchImpl)
+    ).rejects.toThrow(/HTTP 400/)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
   it('chunks large accession lists across multiple requests', async () => {
     const accessions = Array.from({ length: 150 }, (_, i) => `P${String(i).padStart(5, '0')}`)
     const fetchImpl = vi.fn().mockResolvedValue(textRes('Entry\n'))

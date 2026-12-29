@@ -1,0 +1,33 @@
+// PB-17 probe: call the real genes.get_uniprot_entries descriptor against the live UniProt REST API
+// through the local proxy, with the exact field sets the benchmark model sent on 2026-12-29 (T1).
+const path = process.argv[2]
+const { setGlobalDispatcher, ProxyAgent } = require('/Users/totota/purescience/node_modules/undici')
+setGlobalDispatcher(new ProxyAgent('http://127.0.0.1:7897'))
+
+const { ParserEngine, GENES_PROTEINS_TOOLS } = require(path)
+const tool = GENES_PROTEINS_TOOLS.find((t) => t.id === 'get_uniprot_entries')
+const engine = new ParserEngine()
+
+const run = async (label, args) => {
+  const started = Date.now()
+  try {
+    const out = await engine.call(tool, args, {})
+    const ms = Date.now() - started
+    console.log(
+      `${label}: OK ${ms}ms fields=${JSON.stringify(out.fields)} dropped=${JSON.stringify(out.dropped_fields ?? null)} n=${out.n_records} cols=${JSON.stringify(Object.keys(out.records[0] ?? {}))}`
+    )
+  } catch (error) {
+    console.log(`${label}: FAIL ${Date.now() - started}ms ${String(error.message).slice(0, 220)}`)
+  }
+}
+
+;(async () => {
+  await run('alias-call', {
+    accessions: ['P00573'],
+    fields: ['accession', 'protein_name', 'date_entry_modified']
+  })
+  await run('refused-field-call', {
+    accessions: ['P00573'],
+    fields: ['accession', 'protein_name', 'entry_type', 'bogus_field']
+  })
+})()

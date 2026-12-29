@@ -1,0 +1,2 @@
+alias-call: FAIL 1784ms HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,protein_name,date_entry_modified&format=tsv&size=500 — Error messages Invalid fields parameter value 'date_entry_modified
+refused-field-call: FAIL 1909ms HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,protein_name,entry_type,bogus_field&format=tsv&size=500 — Error messages Invalid fields parameter value 'entry_type' Inva

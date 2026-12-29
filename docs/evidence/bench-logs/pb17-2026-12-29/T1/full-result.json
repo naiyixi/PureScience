@@ -1,0 +1,97 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T15:57:16.694Z",
+  "elapsedMs": 4339,
+  "tokens": {
+    "inputTokens": 17216,
+    "outputTokens": 729,
+    "cachedInputTokens": 16764,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "1 < 1"
+      }
+    ]
+  },
+  "text": "我会通过 UniProt 连接器获取该记录。## T7 RNA 聚合酶（UniProt P00573）— 取数结果\n\n| 字段 | 值 | 来源端点 |\n|---|---|---|\n| 序列长度 | **883 aa** | UniProtKB entry field `length` |\n| 分子量 | **98,855 Da**（约 98.9 kDa，按 UniProt 计算值） | UniProtKB entry field `mass` |\n| EC 编号 | **EC 2.7.7.6**（DNA-directed RNA polymerase） | UniProtKB entry field `ec` |\n| 蛋白名 | T7 RNA polymerase | `protein_name` |\n| 基因名 | gene names 字段返回 `\"1\"`（与条目 gene name 标注不一致，未再核验，按 not reported 处理待确认） | `gene_names` |\n| 物种 | Escherichia phage T7（Bacteriophage T7），taxid 10760 | `organism_name` / `organism_id` |\n| 条目状态 | reviewed（Swiss-Prot），Annotation score 5.0，Sequence version 2 | `reviewed` / `annotation_score` / `sequence_version` |\n| 条目最后修改日期 | 2026-11-04 | `date_modified` |\n\n**取数方式与时间信息（重要）**\n- 接口端点：UniProt REST API，经 `connector_genes_get_uniprot_entries`（fields 模式，批量 OR-query）取回 `https://rest.uniprot.org/uniprotkb/` 的 accession = P00573 记录；该连接器底层即查询上述 UniProtKB REST 端点。\n- 取数时间：本次会话内立即返回，但连接器响应体**未携带 HTTP 时间戳**；我也没有通过 `fetch` 直连去读取响应头，因此精确取数时刻为 **not reported**。\n- 可用的时间锚点替代：条目自身的 `date_modified` 字段 = **2026-11-04**（这是 UniProt 记录的版本日期，非我请求时间）。请注意这是记录侧沿用的修改日期，与我本次取数时间不同。\n\n**关于分子量口径的说明（推测，已标注）**：98,855 Da 是 UniProt 依据条目序列计算的平均同位素质量口径值，非质谱实测分子量；若你要的是实测值，该字段在本连接器返回中未提供，应记为 not reported。\n\n**查不到 / 未确认字段**：gene_names 返回可疑值 `\"1\"`，我未做进一步核验，标为待定；如需确认可再拉该条目的 `gene_names` 与 `name` 全字段复核。其余字段（长度、分子量、EC）均已从一手数据库取到，无需 not reported。",
+  "steps": [
+    {
+      "ms": 774,
+      "inputTokens": 8450,
+      "outputTokens": 124,
+      "cachedInputTokens": 8316
+    },
+    {
+      "ms": 3565,
+      "inputTokens": 8766,
+      "outputTokens": 605,
+      "cachedInputTokens": 8448
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_9IPPjElYvPliRSBz7ljH1320",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"sequence_version\",\"date_modified\",\"annotation_score\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"sequence_version\",\"date_modified\",\"annotation_score\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Organism (ID)\":\"10760\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\",\"Reviewed\":\"reviewed\",\"Sequence version\":\"2\",\"Date of last modification\":\"2026-11-04\",\"Annotation\":\"5.0\"}]}",
+      "ok": true,
+      "resultChars": 597,
+      "ms": 878
+    }
+  ]
+}

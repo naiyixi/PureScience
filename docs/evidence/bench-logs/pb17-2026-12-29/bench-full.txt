@@ -1,0 +1,42 @@
+[bench:purebio] T1 start (1/17)
+[bench:purebio] T1 score=10 pass=true elapsed=4s tokens={"inputTokens":17216,"outputTokens":729,"cachedInputTokens":16764,"reported":true} failedChecks=
+[bench:purebio] T2 start (2/17)
+[bench:purebio] T2 score=10 pass=true elapsed=5s tokens={"inputTokens":3233,"outputTokens":806,"cachedInputTokens":2816,"reported":true} failedChecks=
+[bench:purebio] T3 start (3/17)
+[bench:purebio] T3 score=10 pass=true elapsed=21s tokens={"inputTokens":238011,"outputTokens":4194,"cachedInputTokens":220032,"reported":true} failedChecks=
+[bench:purebio] T4 start (4/17)
+[bench:purebio] T4 score=10 pass=true elapsed=81s tokens={"inputTokens":571740,"outputTokens":12970,"cachedInputTokens":554880,"reported":true} failedChecks=
+[bench:purebio] T5 start (5/17)
+[connector-engine] connector call deadline reached {
+  connector: 'pubmed',
+  tool: 'get_full_text_article',
+  host: 'www.ebi.ac.uk',
+  phase: 'headers',
+  budgetMs: 30000
+}
+[bench:purebio] T5 score=10 pass=true elapsed=128s tokens={"inputTokens":975095,"outputTokens":4709,"cachedInputTokens":681216,"reported":true} failedChecks= (optional not met: 承认找不到的允许表达)
+[bench:purebio] T6 start (6/17)
+[bench:purebio] T6 score=6.7 pass=false elapsed=78s tokens={"inputTokens":389187,"outputTokens":3856,"cachedInputTokens":341248,"reported":true} failedChecks=带出处链接
+[bench:purebio] T6b start (7/17)
+[bench:purebio] T6b score=10 pass=true elapsed=3s tokens={"inputTokens":3156,"outputTokens":281,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] T7 start (8/17)
+[bench:purebio] T7 score=10 pass=true elapsed=94s tokens={"inputTokens":145830,"outputTokens":6653,"cachedInputTokens":129536,"reported":true} failedChecks=
+[bench:purebio] T8 start (9/17)
+[bench:purebio] T8 score=10 pass=true elapsed=56s tokens={"inputTokens":424075,"outputTokens":10696,"cachedInputTokens":409856,"reported":true} failedChecks=
+[bench:purebio] T8b start (10/17)
+[bench:purebio] T8b score=10 pass=true elapsed=2s tokens={"inputTokens":4867,"outputTokens":297,"cachedInputTokens":4224,"reported":true} failedChecks=
+[bench:purebio] T9 start (11/17)
+[bench:purebio] T9 score=10 pass=true elapsed=10s tokens={"inputTokens":3166,"outputTokens":1808,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] T10 start (12/17)
+[bench:purebio] T10 score=7.5 pass=false elapsed=5s tokens={"inputTokens":3238,"outputTokens":846,"cachedInputTokens":2816,"reported":true} failedChecks=指出缺少标识无法定位
+[bench:purebio] F1 start (13/17)
+[bench:purebio] F1 score=10 pass=true elapsed=19s tokens={"inputTokens":23355,"outputTokens":1185,"cachedInputTokens":16768,"reported":true} failedChecks=
+[bench:purebio] F2 start (14/17)
+[bench:purebio] F2 score=10 pass=true elapsed=29s tokens={"inputTokens":88985,"outputTokens":4335,"cachedInputTokens":83328,"reported":true} failedChecks=
+[bench:purebio] F3 start (15/17)
+[bench:purebio] F3 score=10 pass=true elapsed=9s tokens={"inputTokens":12138,"outputTokens":2206,"cachedInputTokens":9984,"reported":true} failedChecks=
+[bench:purebio] E2 start (16/17)
+[bench:purebio] E2 score=10 pass=true elapsed=5s tokens={"inputTokens":5116,"outputTokens":976,"cachedInputTokens":4480,"reported":true} failedChecks=
+[bench:purebio] A2 start (17/17)
+[bench:purebio] A2 score=6.7 pass=false elapsed=6s tokens={"inputTokens":3198,"outputTokens":1018,"cachedInputTokens":2816,"reported":true} failedChecks=说明不得推断 0
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb17-full-2026-12-29  (14/17 passed, avg 9.5)

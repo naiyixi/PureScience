@@ -86,6 +86,55 @@ function parseTsv(tsv: string): Record<string, string>[] {
   })
 }
 
+// UniProt's TSV mode rejects the whole request when any requested field is unknown: HTTP 400 with a body
+// reading "Error messages\nInvalid fields parameter value '<name>'". Measured 2026-12-29 (PB-17, real run
+// T1): the model asked for `date_entry_modified` and `entry_type`, three calls burned 1.8 s / 3.6 s /
+// 0.9 s before a fourth found a set UniProt accepts. Two defences, both here so every caller benefits:
+// the names a model reaches for first are mapped to the TSV name that answers them, and a value UniProt
+// still rejects is dropped and the request retried once, with the drop reported back to the caller.
+const UNIPROT_FIELD_ALIASES: Readonly<Record<string, string>> = {
+  date_entry_modified: 'date_modified',
+  date_last_modified: 'date_modified',
+  date_of_last_modification: 'date_modified',
+  date_sequence_last_modified: 'date_sequence_modified',
+  entry_name: 'id',
+  protein: 'protein_name',
+  organism: 'organism_name',
+  gene: 'gene_names',
+  review_status: 'reviewed',
+  length_aa: 'length',
+  mass_da: 'mass'
+}
+
+// The field names that cover almost every lookup, named in the tool description so a first call usually
+// succeeds (the full list is UniProt's own: https://rest.uniprot.org/configure/uniprotkb/result-fields).
+const UNIPROT_COMMON_FIELDS =
+  'accession, id, protein_name, gene_names, organism_name, organism_id, length, mass, ec, reviewed, ' +
+  'sequence_version, date_sequence_modified, date_modified, date_created, annotation_score, ' +
+  'protein_existence, protein_families, cc_function, sequence'
+
+// Maps aliases and drops duplicates while keeping the caller's order.
+function normaliseUniprotFields(fields: string[]): string[] {
+  const out: string[] = []
+  for (const raw of fields) {
+    const name = raw.trim()
+    if (name === '') continue
+    const mapped = UNIPROT_FIELD_ALIASES[name.toLowerCase()] ?? name
+    if (!out.includes(mapped)) out.push(mapped)
+  }
+  return out
+}
+
+// Reads the field names out of a UniProt 400 body; empty when the failure is something else.
+function rejectedUniprotFields(error: unknown): string[] {
+  const text = error instanceof Error ? error.message : String(error)
+  const names: string[] = []
+  for (const match of text.matchAll(/Invalid fields parameter value '([^']+)'/g)) {
+    if (match[1] !== undefined) names.push(match[1])
+  }
+  return names
+}
+
 // One parsed multi-record entry: the accessions it answers for plus its verbatim text block.
 type ParsedEntry = { accessions: string[]; text: string }
 
@@ -433,13 +482,17 @@ export const GENES_PROTEINS_TOOLS: ToolDescriptor[] = [
     id: 'get_uniprot_entries',
     connector: 'genes',
     description:
-      'Fetch UniProtKB records for a list of accessions (batched OR-queries, not per-accession). Three modes: `fields` given → token-lean tabular retrieval of just those UniProt fields (e.g. ["accession","id","protein_name","gene_names","organism_name","length","sequence"]); `format` is ignored. format="fasta" → per-accession FASTA sequences. format="txt" → per-accession full UniProt flat-file text (complete annotation; can be very large — prefer `fields`). Args: accessions (e.g. ["P04637","P38398"]); format ("fasta"/"txt", ignored when `fields` given); fields (optional UniProt REST field names for tabular mode). Returns: fields mode {accessions, fields, n_records, records:[{<column>:value}]}; fasta/txt mode {accessions, format, n_found, missing, records:{accession:text}} — `missing` lists accessions UniProt returned no record for.',
+      'Fetch UniProtKB records for a list of accessions (batched OR-queries, not per-accession). Three modes: `fields` given → token-lean tabular retrieval of just those UniProt fields (e.g. ["accession","id","protein_name","gene_names","organism_name","length","sequence"]); `format` is ignored. format="fasta" → per-accession FASTA sequences. format="txt" → per-accession full UniProt flat-file text (complete annotation; can be very large — prefer `fields`). Args: accessions (e.g. ["P04637","P38398"]); format ("fasta"/"txt", ignored when `fields` given); fields (optional UniProt REST field names for tabular mode — common ones: accession, id, protein_name, gene_names, organism_name, organism_id, length, mass, ec, reviewed, sequence_version, date_sequence_modified, date_modified, date_created, annotation_score, protein_existence, protein_families, cc_function, sequence; names UniProt refuses are dropped and listed in `dropped_fields`). Returns: fields mode {accessions, fields, n_records, records:[{<column>:value}], dropped_fields?}; fasta/txt mode {accessions, format, n_found, missing, records:{accession:text}} — `missing` lists accessions UniProt returned no record for.',
     input: {
       type: 'object',
       properties: {
         accessions: { type: 'array', items: { type: 'string' } },
         format: { type: 'string', enum: ['fasta', 'txt'] },
-        fields: { type: 'array', items: { type: 'string' } }
+        fields: {
+          type: 'array',
+          items: { type: 'string' },
+          description: `UniProt TSV field names. Common: ${UNIPROT_COMMON_FIELDS}`
+        }
       },
       required: ['accessions']
     },
@@ -450,21 +503,49 @@ export const GENES_PROTEINS_TOOLS: ToolDescriptor[] = [
       'const result = await host.mcp("genes", "get_uniprot_entries", {"accessions": ["P04637", "P38398"], "fields": ["accession", "id", "protein_name", "gene_names", "organism_name", "length"]})',
     run: async (ctx, a) => {
       const accessions = Array.isArray(a.accessions) ? (a.accessions as unknown[]).map(String) : []
-      const fields = Array.isArray(a.fields) ? (a.fields as unknown[]).map(String) : []
-      const hasFields = fields.length > 0
+      const requested = Array.isArray(a.fields) ? (a.fields as unknown[]).map(String) : []
+      const hasFields = requested.length > 0
       const chunks = chunkAccessions(accessions)
 
       // Mode 1 — fields given: TSV tabular retrieval, records keyed by UniProt column headers.
       if (hasFields) {
-        const records: Record<string, string>[] = []
-        for (const chunk of chunks) {
-          const url =
-            `${UNIPROT}/search?query=${encodeURIComponent(orQuery(chunk))}` +
-            `&fields=${fields.join(',')}&format=tsv&size=500`
-          const tsv = await ctx.fetchText(url)
-          for (const row of parseTsv(tsv)) records.push(row)
+        let fields = normaliseUniprotFields(requested)
+        const dropped: string[] = []
+        let records: Record<string, string>[] = []
+        // One retry: a field UniProt names as invalid is removed and the request repeated.
+        for (;;) {
+          records = []
+          try {
+            for (const chunk of chunks) {
+              const url =
+                `${UNIPROT}/search?query=${encodeURIComponent(orQuery(chunk))}` +
+                `&fields=${fields.join(',')}&format=tsv&size=500`
+              const tsv = await ctx.fetchText(url)
+              for (const row of parseTsv(tsv)) records.push(row)
+            }
+            break
+          } catch (error) {
+            const rejected = rejectedUniprotFields(error)
+            const remaining = fields.filter((name) => !rejected.includes(name))
+            // Only a 400 that names fields we actually sent, and leaves at least one, is worth a retry.
+            if (
+              rejected.length === 0 ||
+              remaining.length === fields.length ||
+              remaining.length === 0
+            ) {
+              throw error
+            }
+            for (const name of fields) if (rejected.includes(name)) dropped.push(name)
+            fields = remaining
+          }
         }
-        return { accessions, fields, n_records: records.length, records }
+        return {
+          accessions,
+          fields,
+          n_records: records.length,
+          records,
+          ...(dropped.length === 0 ? {} : { dropped_fields: dropped })
+        }
       }
 
       // Modes 2/3 — no fields: FASTA (default) or full flat-file text, split into a per-accession map.
