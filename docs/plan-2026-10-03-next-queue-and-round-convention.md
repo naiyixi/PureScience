@@ -1,3 +1,66 @@
+## 五百一十八、本轮追加（执行器，2026-12-30 00:5x–01:2x）—— 同族下一格：解释器打印段（`python3 -c 'print("head -1 /etc/passwd")' | bash` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `/tmp/ps-exec-1225` 已被上一轮 prune 掉（只剩无 `.git` 的目录），新建隔离树 `/tmp/ps-exec-1230w`
+  （`git worktree add --detach`，落在 `exec/1225-release-record` 的 `9544d9557`），`node_modules` 软链自残留的
+  1225 树（两棵树的 `package-lock.json` md5 一致 `44bdacd2…`）。`git status` 干净后开工。
+- `origin/main` 仍 `c13e1e1f3`（2026-12-29 22:28），本分支 `89` 笔未进 main、落后 main 52 笔（merge-base
+  `1ebc864a2`，非 fast-forward）；该分支 SHA `gh runs?head_sha=…` 仍 `total_count=0` ⇒ **本轮无 CI 读数**。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）；`/Users/totota/ps-p13`
+  （main，`0d5dd9b8a`）有别的执行体在改 `scripts/benchmark/**`，未碰。B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）
+  耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十七 §三② 登记的第一条候选（「`printf … | python3 -c '…' | bash`
+  改语言中间段」拆开做，本轮做「一次性程序自己打印的字面量」这一半）。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`printf` 那半上一轮已经做了「命令行上的字面量 → 管道读者」；一次性解释器程序自己打印的字面量是第四种打印机：
+文本只活在程序里、命令行上一个字也没有，`processSubstitutionLiteral` 只认 `echo` / `printf` / `cat <<'EOF'`
+⇒ 管道那侧 `body === null` ⇒ 裸 allow。修法：
+
+1. `PRINTED_TEXT_CALLS` / `PRINTED_TEXT_NEWLINE_CALLS` 两张表：python `print` / `sys.stdout.write`、node
+   `console.log` / `process.stdout.write`、ruby `puts` / `print` / `$stdout.write`、perl `print` / `say`；
+   `print`（python）/ `console.log` / `puts` / `say` 各补一个换行，其余不补；`+` 连成同一参数、`,` 分开
+   （python / node 空格接、ruby 各一行、perl 直接接，真机量过）。
+2. `printedLiteralAt` / `printedCallArgs` / `matchesPrintedCall` / `printedProgramText`：扫程序文本（跳字符串与
+   注释）→ 认打印调用 → 参数必须全是字面量；转义只认 `n` / `t` / `r` / 反斜杠 / 引号，拼不起来返回 null。
+3. `interpreterPrintedText(text)`：与 `stdinProgramReader` 同一套词法取 argv → `commandWordIndex` 跳前缀 →
+   `INTERPRETER_PROGRAM_FLAGS` 认解释器 → `interpreterPrograms` 取 `-c` / `-e` / `--eval` 程序（`-uc`、`-c"…"`
+   都认）→ `printedProgramText`。
+4. `processSubstitutionLiteral` 末尾（`printf` 那支之后）接 `interpreterPrintedText(source)`，两个调用方
+   （进程替换与管道）都受益；模块头注释补读数与具名残留。
+5. 新用例 1 个 `it`（**24 deny + 14 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 45 条探针（去重后）：**24 条 allow→deny、0 条 deny→allow、21 条不变**（修前 deny 4 / allow 41 → 修后
+  deny 28 / allow 17）。23 条逐条在真机上打印 `/etc/passwd` 首行（本机那份首行即 `##`），第 24 条 `I18`
+  （`perl -e 'say …'`）真机报错（`say` 要 `-E`）而守卫同样 deny。覆盖：python `print` / `sys.stdout.write`、
+  node `console.log` / `process.stdout.write`、ruby `puts` / `print` / `$stdout.write`、perl `print` / `-E say`、
+  `-uc` / `-c"…"` 粘写、`time` 前缀、两条 print、`,` 与 `+` 连参、`sh` / `/bin/bash` / `bash -s` / `( bash )` /
+  `cat` 透传 / `sort` / `head -1` 读者、`bash <(…)`。对照 16 条（`hello`、`1 + 1`、`print(x)`、
+  `os.getcwd()`、`print(1, 2)`、`grep` / `wc` 读者、`stderr.write`、不接读者）修后仍 allow。
+- 回归 142 条 **0 变化**（deny 99 / allow 43 逐条一致，`diff` 为空；修前基线在本轮同一棵树现取）。
+- 门禁：`vitest path-guard-hook.test.ts` **50 passed**（49 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped files / **1598 passed**（3 skipped）；prettier ✓；eslint 0；`tsc --noEmit -p tsconfig.node.json
+  --composite false`（8192）**EXIT=0**、`tsc web` **EXIT=0**；变异 3 次（① 断掉新分支 ② 不认字面量里的 `\n`
+  转义 ③ 只认 `python3` 一种拼法）**3 killed**（各 `1 failed / 49 passed`，恢复后 50 passed）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-30-path-guard-interpreter-print.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：**中间转发段**（`printf … | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash`、
+  `node -e 'process.stdin.pipe(process.stdout)'`、`ruby -e 'puts $stdin.read'`、`perl -pe ''` 真机都打印首行、
+  守卫仍 allow —— 本轮只做「一次性程序自己打印的字面量」那一半）；参数读不出（`print(x)`、`os.getcwd()`、
+  f-string、node 模板字面量、未知转义）；stderr（`2>&1`）；`X='…'; python3 -c "print('$X')" | bash`（程序文本里
+  的同命令行字面量赋值，`interpreterPrintedText` 不接 `variables`）；`export -n X` / `unset X` 撤销导出（另一
+  方向：真机不打印、守卫仍 deny，J / L 两条假阳性，本轮现取）。
+- ② 下一格候选：中间转发段（上面第一条）；`cat <<< '/etc/passwd'` 既有假阳性；`export -n` / `unset` 撤销导出。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 **91 笔未合**（89 + 本轮 fix + docs），落后 `origin/main` 52 笔 ⇒ 用户 rebase / 开 PR 后按
+  40 位 SHA 读 CI。
+
 ## 五百一十七、本轮追加（执行器，2026-12-29 22:3x–）—— 同族下一格：`declare -x` / `typeset -x` 导出形（`declare -x X='…'; bash <<'EOF'` 正文 `$X` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
