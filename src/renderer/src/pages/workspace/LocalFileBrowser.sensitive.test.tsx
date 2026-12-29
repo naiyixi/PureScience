@@ -119,6 +119,22 @@ describe('LocalFileBrowser sensitive-path confirmation', () => {
     expect(dialog()?.textContent).toContain('Open a sensitive location?')
     expect(dialog()?.textContent).toContain('".ssh" may contain credentials')
     expect(dialog()?.textContent).toContain('Open this folder anyway?')
+    // Caution mark arrives with the dialog: 40px badge above the title, and the two actions use the
+    // large button step (h-10, 40px) instead of the 36px default (P2-BENCH-4, measured 2026-12-29).
+    const icon = document.body.querySelector<HTMLElement>(
+      '[data-testid="local-sensitive-confirm-icon"]'
+    )
+    expect(icon?.className).toContain('size-10')
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.querySelector('.lucide-triangle-alert')).not.toBeNull()
+    const cancel = document.body.querySelector<HTMLElement>(
+      '[data-testid="local-sensitive-cancel"]'
+    )
+    const confirm = document.body.querySelector<HTMLElement>(
+      '[data-testid="local-sensitive-confirm-action"]'
+    )
+    expect(cancel?.className).toContain('h-10')
+    expect(confirm?.className).toContain('h-10')
     expect(listDir).not.toHaveBeenCalledWith(`${HOME}/.ssh`)
 
     await act(async () => {

@@ -7,7 +7,17 @@
 //   - opening a file does NOT show an inline detail panel; it opens a standalone preview-workbench
 //     tab (source:'local') that renders through the shared preview pipeline with a dedicated header
 //   - bookmarks persist under the reserved LOCAL_BOOKMARKS_KEY in the compute bookmark store
-import { ArrowLeft, ChevronDown, Folder, File, Home, Pin, PinOff, RefreshCw } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  Folder,
+  File,
+  Home,
+  Pin,
+  PinOff,
+  RefreshCw,
+  TriangleAlert
+} from 'lucide-react'
 import { AlertDialog } from 'radix-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/i18n'
@@ -545,6 +555,16 @@ export const LocalFileBrowser = ({
             onCloseAutoFocus={sensitiveFocusRestore.onCloseAutoFocus}
             data-testid="local-sensitive-confirm"
           >
+            {/* Warning mark above the title: the native confirmation shows a 66px caution icon and
+                the web reference a warning mark in the title row; ours had none (measured
+                2026-12-29, P2-BENCH-4). 40px keeps it proportional to a 420px desktop dialog. */}
+            <div
+              data-testid="local-sensitive-confirm-icon"
+              aria-hidden="true"
+              className="mb-4 flex size-10 items-center justify-center rounded-full bg-amber-500/12 text-amber-600 ring-1 ring-amber-500/25 dark:text-amber-400"
+            >
+              <TriangleAlert className="size-5" />
+            </div>
             <AlertDialog.Title className={dialogTitleClassName}>
               {t('fileBrowser.sensitiveTitle')}
             </AlertDialog.Title>
@@ -557,13 +577,19 @@ export const LocalFileBrowser = ({
             </AlertDialog.Description>
             <div className={dialogFooterClassName}>
               <AlertDialog.Cancel asChild>
-                <Button type="button" variant="outline" data-testid="local-sensitive-cancel">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  data-testid="local-sensitive-cancel"
+                >
                   {t('common.cancel')}
                 </Button>
               </AlertDialog.Cancel>
               <AlertDialog.Action asChild>
                 <Button
                   type="button"
+                  size="lg"
                   data-testid="local-sensitive-confirm-action"
                   onClick={handleConfirmSensitive}
                 >

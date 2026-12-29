@@ -71,6 +71,29 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     await expect(confirmDialog).toBeVisible()
     await expect(confirmDialog).toContainText('Open a sensitive location?')
     await expect(confirmDialog).toContainText('".ssh" may contain credentials or secrets.')
+
+    // Caution mark above the title and 40px actions (P2-BENCH-4, measured 2026-12-29). Sizes come
+    // from the layout box (offsetWidth/offsetHeight) so the open zoom-in transform cannot skew them.
+    const icon = confirmDialog.getByTestId('local-sensitive-confirm-icon')
+    const geometry = await icon.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const heading = element.nextElementSibling?.getBoundingClientRect()
+      return {
+        w: element.offsetWidth,
+        h: element.offsetHeight,
+        aboveTitle: heading ? rect.bottom <= heading.top : false
+      }
+    })
+    expect(geometry).toEqual({ w: 40, h: 40, aboveTitle: true })
+    const actionHeights = await Promise.all(
+      ['local-sensitive-cancel', 'local-sensitive-confirm-action'].map((id) =>
+        page.getByTestId(id).evaluate((element) => element.offsetHeight)
+      )
+    )
+    expect(actionHeights).toEqual([40, 40])
+
+    const captureDir = process.env.PS_CAPTURE_DIR
+    if (captureDir) await page.screenshot({ path: `${captureDir}/sensitive-confirm-dialog.png` })
     await page.getByTestId('local-sensitive-cancel').click()
     await expect(confirmDialog).toBeHidden()
     await expect(listing.getByText('.ssh', { exact: true })).toBeVisible()
