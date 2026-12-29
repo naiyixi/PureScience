@@ -845,6 +845,10 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
     }
     return null
   })()
+  // The page-level heading of the current settings panel. Shown inside the content area (22px,
+  // measured 2026-12-29 against the native settings pane's 26px in-content title) instead of the
+  // 56px header bar, which now carries the app-level "Settings" title.
+  const activePanelLabel = settingsPanels.find((panel) => panel.id === activePanel)?.label
 
   const goBack = (): void => {
     if (!canGoBack) return
@@ -1290,7 +1294,7 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
                     </div>
                   ) : (
                     <h2 className="truncate text-sm font-semibold text-foreground">
-                      {settingsPanels.find((panel) => panel.id === activePanel)?.label}
+                      {t('common.settings')}
                     </h2>
                   )}
                 </div>
@@ -1371,6 +1375,16 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
               className="min-h-0 flex-1 overflow-y-auto bg-background"
             >
               <div className="mx-auto min-h-full w-full max-w-[840px]">
+                {breadcrumb === null && activePanelLabel ? (
+                  <div
+                    data-slot="settings-page-title"
+                    className="sticky top-0 z-10 bg-background px-6 pb-2 pt-6"
+                  >
+                    <h2 className="text-[22px] font-semibold leading-7 tracking-[-0.01em] text-foreground">
+                      {activePanelLabel}
+                    </h2>
+                  </div>
+                ) : null}
                 {activePanel === 'skills' ? (
                   <SkillsPanel
                     view={skillsView}

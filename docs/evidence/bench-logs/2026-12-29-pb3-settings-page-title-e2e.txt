@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/settings-page-title.spec.ts:15:5 › Settings shows the panel name as a 22px page title in the content area
+e2e/certification/settings-page-title.spec.ts:15:5 › Settings shows the panel name as a 22px page title in the content area
+[e2e] app process output (18098 bytes): /Users/totota/ps-p13/test-results/app-process/002-certification-settings-page-title-spec-ts-settings-shows-the.log
+
+  1 passed (9.7s)

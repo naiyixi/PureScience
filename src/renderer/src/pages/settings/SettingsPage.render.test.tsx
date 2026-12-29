@@ -437,7 +437,12 @@ describe('SettingsPage layout', () => {
     await act(async () => root.render(<SettingsPage open onClose={vi.fn()} />))
     await act(async () => navButton('Permissions')?.click())
 
-    expect(document.body.querySelector('h2:not(.sr-only)')?.textContent).toBe('Permissions')
+    // The panel name is now the page-level title inside the content area (22px, measured against
+    // the native settings pane 2026-12-29); the header bar carries the app-level "Settings" title.
+    const pageTitle = document.body.querySelector<HTMLElement>('[data-slot="settings-page-title"]')
+    expect(pageTitle?.textContent).toBe('Permissions')
+    expect(pageTitle?.querySelector('h2')?.className).toContain('text-[22px]')
+    expect(document.body.querySelector('h2:not(.sr-only)')?.textContent).toBe('Settings')
     expect(
       document.body.querySelector<HTMLButtonElement>('[aria-label="Filter permissions by scope"]')
         ?.textContent
@@ -451,6 +456,30 @@ describe('SettingsPage layout', () => {
       document.body.querySelector<HTMLElement>('[aria-label="Filter permissions by scope"]')
         ?.parentElement?.className
     ).toContain('sticky')
+  })
+
+  it('renders the panel name as the content page title and drops it in sub-views', async () => {
+    await act(async () => root.render(<SettingsPage open onClose={vi.fn()} />))
+    const title = (): HTMLElement | null =>
+      document.body.querySelector<HTMLElement>('[data-slot="settings-page-title"]')
+
+    // Default panel: "Model" is the page-level title, 22px, sticky inside the content scroller.
+    expect(title()?.textContent).toBe('Model')
+    expect(title()?.querySelector('h2')?.className).toContain('text-[22px]')
+    expect(title()?.className).toContain('sticky')
+    // The header bar no longer repeats the panel name.
+    expect(document.body.querySelector('h2:not(.sr-only)')?.textContent).toBe('Settings')
+
+    await act(async () => navButton('General')?.click())
+    expect(title()?.textContent).toBe('General')
+
+    // A sub-view replaces the page title with the breadcrumb in the header bar.
+    await act(async () => navButton('Model')?.click())
+    const addProvider = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('button')
+    ).find((button) => button.textContent?.trim() === 'Add provider')
+    await act(async () => addProvider?.click())
+    expect(title()).toBeNull()
   })
 
   it('forwards session scope navigation from the Permissions panel', async () => {

@@ -1,6 +1,6 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 */
 import { useCallback, useEffect, useState } from 'react'
-import { Flag, RefreshCw, TriangleAlert } from 'lucide-react'
+import { RefreshCw, TriangleAlert } from 'lucide-react'
 
 import { useLanguage } from '@/i18n'
 import { Button } from '@/components/ui/button'
@@ -59,10 +59,7 @@ export const GoalPanel = (): React.JSX.Element => {
     <div className="m-5 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Flag className="size-4 text-muted-foreground" aria-hidden />
-            <h2 className="text-base font-medium">{t('settings.goalsTitle')}</h2>
-          </div>
+          {/* Name is the shared page title; the card opens with its description. */}
           <p className="text-sm text-muted-foreground">{t('settings.goalsDesc')}</p>
         </div>
         <Button

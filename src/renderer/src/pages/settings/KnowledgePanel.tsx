@@ -286,10 +286,10 @@ const KnowledgePanel = (): React.JSX.Element => {
   return (
     <div className="m-5 space-y-6 rounded-xl border border-border bg-card p-5 shadow-card">
       <header className="space-y-1">
-        <h2 className="text-base font-medium">{t('settings.knowledge.title')}</h2>
+        {/* The panel name is the shared page title above (data-slot="settings-page-title"); the card
+            leads with its one-line description instead of repeating the name. */}
         <p className="text-sm text-muted-foreground">{t('settings.knowledge.description')}</p>
       </header>
-
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-muted-foreground" />

@@ -486,8 +486,8 @@ export const CredentialsPanel = (): React.JSX.Element => {
       <div className="flex items-start gap-2 px-5 pt-5">
         <KeyRound className="mt-0.5 size-4 shrink-0 text-text-300" aria-hidden="true" />
         <div>
-          <h2 className="text-base font-medium text-foreground">{t('settings.credentials')}</h2>
-          <p className="mt-0.5 max-w-2xl text-sm leading-5 text-muted-foreground">
+          {/* Name is the shared page title; the card opens with its description. */}
+          <p className="max-w-2xl text-sm leading-5 text-muted-foreground">
             {t('settings.credentialsDescription')}
           </p>
         </div>

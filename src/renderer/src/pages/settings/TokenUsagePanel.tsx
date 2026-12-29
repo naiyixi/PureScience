@@ -341,10 +341,8 @@ function TokenUsagePanel({
         <section className="flex flex-col gap-5 px-4 pb-5 pt-6 sm:px-5">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0 max-w-xl">
-              <h1 className="min-w-0 text-xl font-semibold tracking-tight text-foreground [overflow-wrap:anywhere]">
-                {t('settings.tokenUsage')}
-              </h1>
-              <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+              {/* Name is the shared page title; the card opens with its description. */}
+              <p className="text-sm leading-6 text-muted-foreground">
                 {t('settings.tokenUsageDesc')}
               </p>
             </div>
