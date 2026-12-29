@@ -1,3 +1,67 @@
+## 五百一十九、本轮追加（执行器，2026-12-30 02:5x–03:3x）—— 同族下一格：中间转发段（`printf … | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮隔离树 `/tmp/ps-exec-1230w`（分支 `exec/1225-release-record`，HEAD `77d4e0d85`，工作树干净，
+  `node_modules` 软链自 1225 树）；`git fetch` 见 `origin/main` 已到 `490e65502`，本分支 `91` 笔未合 main、
+  merge-base `1ebc864a2`（非 fast-forward）。主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep`
+  脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`git log --oneline --since="3 days ago"` 在本分支为空（工作树在隔离目录，主检出另属会话）；
+  §五百一十八 §三① 具名残留第一条就是本轮这一格（「中间转发段」），且清单 / 提交里没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列，
+  取 §五百一十八 §三② 的第一条候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+管道判据 `pipelinePrintTargets` 从读者那一段往前找「谁把正文打印出来」，路上只把 `PIPELINE_TEXT_PASSTHROUGH`
+（tee / cat / grep / sed / head / tail / tr / cut / sort / uniq）当成不改写正文的透传段。一段**一次性解释器
+程序只把标准输入转写到标准输出**不在名单里 ⇒ 往前找断在那里、`body` 拿不到 ⇒ 裸 allow；真机上它原样把
+`printf` 打印的 `head -1 /etc/passwd` 写进了后段那个 shell 的脚本。修法：
+
+1. `PASSTHROUGH_PROGRAMS` 白名单：python `import sys; sys.stdout.write(sys.stdin.read())`、
+   `print(sys.stdin.read(), end="")`（带或不带 `import sys;`）、node `process.stdin.pipe(process.stdout)`、
+   ruby `puts` / `print $stdin.read`、`$stdout.write($stdin.read)`、`$stdout.write $stdin.read`、`puts STDIN.read`
+   等七条；perl 不在表里，走旗标判（`-p` + 空程序、`-n` + `print`）。
+2. `canonicalProgramText`：空白折叠、换行补 `;`、单双引号归一后逐字比对（`end=''` 与 `end=""` 同等）。
+   新代码不写一个反斜杠字面量（按 `charCodeAt` 判 39/34/92/59/10/13）—— 本文件整段嵌在模板字面量里，
+   `\'` / `\n` 会让生成的脚本语法错（本轮首跑就是这么红的，`generates a script that parses` 那条用例揪出来）。
+3. `perlLoopFlag(argv, start)`：读旗标簇里的 `p` / `n`（`-ne`、`-lne`、`-pe` 都认，`-e` 之后的词是程序）。
+4. `interpreterPassthroughStage(text)`：词法与 `interpreterPrintedText` 同一套（`commandWordIndex` 跳前缀、
+   `interpreterPrograms` 取 `-c` / `-e` / `--eval` 程序）→ 这一段是不是纯转写。
+5. `stageForwardsText(text)` = 原名单 ∪ 解释器转写；`pipelinePrintTargets` 往前找那一圈改用它。
+6. 新用例 1 个 `it`（**21 deny + 7 allow**）；模块头注释的具名残留里删掉这一条、写清修法与剩下的三条残留。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 29 条探针（`/tmp/ps-exec-1250/cases.json`，逐条 `bash -c` 真跑并取 stdout）：**21 条 allow→deny、
+  0 条 deny→allow**（修前 deny 1 / allow 28 → 修后 deny 22 / allow 7）；21 条逐条真机打印 `/etc/passwd` 首行
+  （本机那份首行即 `##`）。覆盖：python `sys.stdout.write(sys.stdin.read())` / `print(…, end="")`（带/不带
+  `import sys;`）/ 程序分两行 / 末尾带 `;`、node `process.stdin.pipe(process.stdout)`（普通 / 带 `;` / `--eval`）、
+  ruby `puts` / `print` / `$stdout.write(…)` / `$stdout.write …` / `STDIN.read` 五种、perl `-pe ''` / `-ne 'print'` /
+  `-lne 'print'` / `-pe ' '`、转发段后还有 `\| tee \|`、读者 `bash -s` / `( bash )` / `sh` / `echo \| cat \| ruby \| bash`。
+- 对照 8 条：`upper()` / `+ "x"`（真机 macOS 不分大小写也打印首行，**具名残留：改写不认**）仍在 allow；
+  `hello` / `grep x` / 无读者 / `"hi"` / `wc -l` 仍 allow；`> /tmp/zzout` 仍 deny（路径在根外，与管道无关）。
+- 回归 142 条（`/tmp/ps-exec-1229-regress.json`）**0 变化**（逐条 `diff` 为空）。
+- 门禁：`vitest path-guard-hook.test.ts` **51 passed**（50 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped files / **1599 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node` **EXIT=0**、`tsc web`
+  **EXIT=0**（8192 堆，`--composite false`）；变异 3 次（① `stageForwardsText` 不看解释器转写 ② 删掉 node 白名单
+  ③ `perlLoopFlag` 返回空）**3 killed**（各 `1 failed / 50 passed`，恢复后 51 passed、源码逐字节还原）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-30-path-guard-passthrough-stage.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：**改写正文的转发段**（`sys.stdin.read().upper()`、`+ "x"`、`perl -pe 's/x/y/'`，F1 / F2 真机打印
+  首行而守卫 allow）；白名单以外的转写写法（`.strip()`、`readline` 循环、`process.stdin.on('data', …)`、
+  `STDIN.each_line`、`-i`/`-0` 组合）；heredoc 喂给解释器再 `| bash` 的转发（属 heredoc 那族）；
+  `export -n X` / `unset X` 撤销导出（另一方向的两条假阳性）；`cat <<< '/etc/passwd'` 既有假阳性。
+- ② 下一格候选：`cat <<< '/etc/passwd'` 假阳性（摘重定向目标词）；`export -n` / `unset` 撤销导出；
+  程序文本里的同命令行字面量赋值（`X='…'; python3 -c "print('$X')" | bash`，`interpreterPrintedText` 不接
+  `variables` —— 转发段与打印段都还缺这条）。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 **93 笔未合**（91 + 本轮 fix + docs），落后 `origin/main` `490e65502` 更多；该分支 SHA
+  `gh runs?head_sha=…` 仍 `total_count=0`（无 CI 车道）⇒ 本轮无 CI 读数，用户 rebase / 开 PR 后按 40 位 SHA 读。
+
 ## 五百一十八、本轮追加（执行器，2026-12-30 00:5x–01:2x）—— 同族下一格：解释器打印段（`python3 -c 'print("head -1 /etc/passwd")' | bash` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
