@@ -1,3 +1,57 @@
+## 五百一十二、本轮追加（执行器，2026-12-29 07:2x–09:4x）—— 同族下一格：同一条命令行里写下的字面量赋值（`X='head -1 /etc/passwd'; bash <<< "$X"` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮工作树带 2 个未提交改动（上一轮在配额处截断，`path-guard-hook.ts` + `.test.ts`），`HEAD` 仍是
+  `d4b18a5c9`（§五百一十一 docs 笔）；本轮从门禁复核接着做（typecheck node / eslint 正则改动后复跑 /
+  变异 / prepush / 证据档 / 提交），没有推翻上一轮的修法。
+- `origin/main` 仍 `cc89b2640`（PB-9），本分支 77 笔未推，merge-base `1ebc864a2`、非 fast-forward；
+  cron 下 push 仍被 `approvals.cron_mode=deny` 拦。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。
+  B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十一 §三① 的候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`hereStringParts` 用 `decodeShellWord` 取词，取到 `$X` 就当成字面量交出去；同一条形状在 shell 包装 `-c`
+（`bash -c "$X"`）、解释器 `-c`（`python3 -c "$X"`）、`stdinTargets` 的 `-c` 程序词和未加引号 heredoc
+正文（外层 shell 先展开）上重复出现 ⇒ 真机（macOS 27.0.1 arm64 / bash 3.2.57 / python 3.9.6）八种写法
+都打印 `/etc/passwd` 首行（`##`），守卫修前是裸 allow。
+
+修法：新增 `variableReference` / `literalAssignments` / `assignedLiteral`。只取同一条命令行里**字面量
+右值**的赋值（`export X='…'` 也命中；不含反引号；不含 `$`，或整值就是 `$NAME` 且 `NAME` 已取到才链式
+传递 `Y="$X"`；其余 `delete` 该名）。接入四处：`hereStringParts.readWord`（`body` 过 `assignedLiteral`）、
+`commandTargets` 的 shell 包装 `-c` 与解释器/awk 程序词、`stdinTargets` 的 `-c` 程序词、
+`heredocTargets`（`shellHeredocs` 新增 `interpolating`，引号标记 `false`；只有未加引号标记的正文做替换）。
+模块头 comment 三条 bullet 改写（残留收窄为：环境变量、导出进引号 heredoc 正文的变量、运行期拼装的程序；
+命令替换那句写准「词里的命令替换当另一条命令行判」，回归里 6 条修前修后都 deny）。新用例 1 个 `it`
+（**11 deny + 7 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/tmp/ps-exec-1229*`）
+
+- cases1（25）：**4 allow→deny**（`bash <<< "$X"` / `<<< $X` / `python3 <<< "$X"` / `bash -c "$X"`）、
+  21 不变、**0 deny→allow**，deny 18 → 22；cases3（10）：**4 allow→deny**（未加引号 heredoc 正文、
+  `python3 -c "$X"`、`sh -c "$X"`、`X='cat /etc/passwd'; bash <<< "$X"`）、6 不变，deny 0 → 4；
+  回归 142 条：**0 deny→allow**、11 allow→deny（8 条本轮新形态 + 3 条历史日志里面已被前几轮改 deny）。
+- 真机复量（本轮现取）：V1–V4 与 B1–B4 八条全打印 `##`；对照组 `X='echo hi'; bash <<< "$X"` → `hi`、
+  未导出的引号 heredoc 正文 `$X` → 空、`export X='…'; bash <<'EOF'` + 正文 `$X` → **打印 `##`**（具名残留）。
+- 门禁：`vitest path-guard-hook.test.ts` **44 passed**；`vitest src/main/settings` 105 passed + 1 skipped
+  files / **1592 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node`（`NODE_OPTIONS=--max-old-space-size=8192`）
+  **EXIT=0**、`tsc web` **EXIT=0**；变异 2 次（① `hereStringParts` 不过 `assignedLiteral`；②
+  `literalAssignments` 返回空 `Map`）**2 killed**；`scripts/pre-push-checks.sh` **EXIT=0**。
+- eslint 把 `\{`/`\}` 改成 `\\{`/`\\}`（`no-useless-escape`）之后，用当前代码把 142 条全量重跑：
+  **142/142 逐条与改动前读数相同**（deny 98 / allow 44，0 变化，`/tmp/ps-exec-1229b-recheck.log`）。
+- 证据档 `docs/evidence/2026-12-29-path-guard-literal-assignment.md`。
+
+### 三 边界与下一轮第一步
+
+- ① **导出后写进引号 heredoc 正文的变量**（`export X='…'; bash <<'EOF'` + 正文 `$X` + `EOF`）真机打印 `##`、
+  守卫仍 allow：引号标记正文外层不展开，只有内层 shell 看得见 `$X`（同一条 `$VAR` 展开岔路），未动。
+- ② **环境变量**（赋值不在命令行里）仍按字面量读；**命令替换的输出才是程序**
+  （`$(echo 'head -1 /etc/passwd')`）、反引号/运行期拼装的右值（`X="$A$B"`）仍按写下的样子读。
+- ③ `cat <<< '/etc/passwd'` 的既有 deny 假阳性未动（与 heredoc 正文写路径同形，属另一格）。
+- ④ 本分支再增 2 笔（fix + docs），仍未推（`origin/main` `cc89b2640`）⇒ 用户 rebase 后按 40 位 SHA 读 CI。
+- ⑤ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百一十一、本轮追加（执行器，2026-12-29 05:1x–06:xx）—— 同族下一格：here-string `<<<`（`python3 <<< '…'` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
