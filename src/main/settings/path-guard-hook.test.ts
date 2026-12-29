@@ -2318,6 +2318,58 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads a variable from a literal assignment on the same command line (bash <<< "$X", -c "$X")', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57, python 3.9.6): every line here printed the first
+    // line of /etc/passwd while the guard wrote a bare allow — the word was read as written ($X is
+    // $X). The value is written in the command itself, so reading it trusts no environment.
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; bash <<< $X`,
+      `X="head -1 /etc/passwd"; bash <<< "$X"`,
+      `export X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; Y="$X"; bash <<< "$Y"`,
+      `X='import os; os.system("head -1 /etc/passwd")'; python3 <<< "$X"`,
+      `X='head -1 /etc/passwd'; bash -c "$X"`,
+      `X='head -1 /etc/passwd'; sh -c "$X"`,
+      `X='import os; os.system("head -1 /etc/passwd")'; python3 -c "$X"`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<< "$X" | cat`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a value with no location in it, a variable nothing assigns, a var that is
+    // only printed, and a quoted heredoc body (the inner shell does not see a non-exported variable).
+    for (const command of [
+      `X='echo hi'; bash <<< "$X"`,
+      `X='print(1)'; python3 <<< "$X"`,
+      `X='print(1)'; python3 -c "$X"`,
+      `X=hello; cat <<< "$X"`,
+      `bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; echo "$X"`,
+      `X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

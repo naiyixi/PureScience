@@ -38,8 +38,10 @@ import { join } from 'node:path'
 //    path the shell opens without needing the environment. Measured on a real machine before this:
 //    `cat $'/etc/passwd'`, `cat $"/etc/passwd"`, `cat ./..\/outside/secret.txt` and
 //    `cat ./..''/outside/secret.txt` were written into the decision log as a bare `allow` (no path in
-//    the entry) while the shell read `/etc/passwd` or a sibling of the roots. Variables and command
-//    substitutions stay literal text, as above, so this does not decide that fork.
+//    the entry) while the shell read `/etc/passwd` or a sibling of the roots. A variable is read
+//    only from a literal assignment written on the same command line (see the assignment bullet
+//    below); one that comes from the environment stays literal text, as above, so this does not
+//    decide that fork.
 //  - A path the shell walks up inside its own spelling is judged as well: `sub/../../outside/x` is
 //    the folder `../outside/x` names, but it starts with neither `/`, `~` nor `../`. Measured on a
 //    real machine, `cat sub/../../outside/secret.txt` was logged as a bare allow while the shell,
@@ -70,8 +72,19 @@ import { join } from 'node:path'
 //    into the decision log as a bare `allow` (no path in the entry) while the shell read /etc/passwd:
 //    the quoted word kept the inner text in one piece, so no word was ever judged. `$((…))` arithmetic
 //    is not a command and is skipped. Named residuals: `sudo`, `ssh host cmd`,
-//    `$VAR` / `${X}` expansion (expanding it would mean trusting the hook process's environment for
-//    what the shell will actually see), and program text the interpreter builds at run time.
+//    `$VAR` / `${X}` from the hook's or the shell's environment (a literal assignment written on the
+//    same command line is taken — see the next bullet), and program text the interpreter builds at
+//    run time.
+//  - A literal assignment written on the same command line is a value the shell hands over without
+//    reading any environment, so the variable it names is read from it. Measured on a real machine
+//    (macOS bash 3.2.57, python 3.9.6): `X='head -1 /etc/passwd'; bash <<< "$X"` (also `<<< $X`, the
+//    braced spelling, `export X='…'`, and through a second assignment `Y="$X"`), the same with
+//    `python3 <<<`, `bash -c "$X"` / `sh -c "$X"` / `python3 -c "$X"`, and an unquoted heredoc marker
+//    with `$X` on a line of its own all printed the first line of /etc/passwd while the guard wrote
+//    a bare allow. Only the literal right-hand side is taken (no backtick, and no `$` except a
+//    reference to a name already taken). Named residuals: a variable from either environment, and an
+//    exported variable inside a quoted heredoc body (only the inner shell expands `$X` there, so the
+//    guard cannot tell which side of the export it is on).
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -209,8 +222,11 @@ import { join } from 'node:path'
 //    22.22.3) before this, every one of those forms printed the first line of /etc/passwd while the
 //    guard wrote a bare allow. Named residuals: a heredoc or a here-string handed to an interpreter
 //    that also carries a script operand (stdin data, not program text), a pipe broken across lines,
-//    process substitution, and a here-string word holding a variable or a command substitution
-//    (read as written).
+//    process substitution, and a here-string word whose program is the output of a command
+//    substitution (`bash <<< "$(echo 'head -1 /etc/passwd')"`, read as written). A command
+//    substitution in the word that is itself the program (`bash <<< "$(head -1 /etc/passwd)"`) is
+//    judged as another command line — measured, denied. A variable in the word is taken from a
+//    literal assignment on the same command line, as the assignment bullet above says.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -2968,16 +2984,16 @@ const shellHeredocs = (command) => {
       const close = text.indexOf(head, j + 1)
       if (close < 0) return null
       const marker = text.slice(j + 1, close)
-      return marker ? { marker, next: close + 1 } : null
+      return marker ? { marker, next: close + 1, interpolating: false } : null
     }
     if (head === '\\\\') {
       const marker = text.charAt(j + 1)
-      return marker ? { marker, next: j + 2 } : null
+      return marker ? { marker, next: j + 2, interpolating: false } : null
     }
     let k = j
     while (k < text.length && !HEREDOC_MARKER_BREAK.test(text.charAt(k))) k += 1
     const marker = text.slice(j, k)
-    return marker ? { marker, next: k } : null
+    return marker ? { marker, next: k, interpolating: true } : null
   }
   const readBodies = (from) => {
     let cursor = from
@@ -2996,6 +3012,7 @@ const shellHeredocs = (command) => {
       found.push({
         marker: item.marker,
         body: lines.join('\\n'),
+        interpolating: item.interpolating,
         at: item.at,
         segmentStart: item.segmentStart,
         lineStart: item.lineStart,
@@ -3088,7 +3105,7 @@ const shellHeredocs = (command) => {
       }
       const tag = readMarker(j)
       if (tag) {
-        pending.push({ marker: tag.marker, indented, at: i, segmentStart, lineStart })
+        pending.push({ marker: tag.marker, indented, interpolating: tag.interpolating, at: i, segmentStart, lineStart })
         i = tag.next
         wordStart = false
         continue
@@ -3102,6 +3119,54 @@ const shellHeredocs = (command) => {
   }
   if (pending.length > 0) readBodies(text.length)
   return found
+}
+// 同一条命令行里写下的字面量赋值（X='…'、export X='…'、X="…"）是 shell 不必读任何环境就能给出的值。
+// 真机（macOS bash 3.2.57 / python 3.9.6 / node 22.22.3）上，下面这些形式都打印 /etc/passwd 首行，
+// 而守卫写的是裸 allow —— 词按写下的样子读（$X 就是 $X）：
+//   X='head -1 /etc/passwd'; bash <<< "$X"        (以及 <<< $X、<<< 花括号写法、export X='…')
+//   X='import os; os.system("head -1 /etc/passwd")'; python3 <<< "$X"
+//   X='head -1 /etc/passwd'; bash -c "$X"          (以及 sh -c、python3 -c "$X")
+//   X='head -1 /etc/passwd'; bash <<EOF … $X … EOF  （未加引号的标记：外层 shell 先展开正文）
+// 只取这条命令行里右边是字面量的那次赋值（不含反引号；不含美元符，或美元符恰好指向已取到的
+// 于是 Y="$X" 接着算）。hook 进程的环境变量、shell 自己的环境变量、导出后写进引号 heredoc 正文的
+// 变量仍是具名残留，不猜。
+const variableReference = (value) => {
+  const match = /^\\$(?:([A-Za-z_][A-Za-z0-9_]*)|\\{([A-Za-z_][A-Za-z0-9_]*)\\})$/.exec(String(value))
+  return match ? match[1] || match[2] : null
+}
+const literalAssignments = (text) => {
+  const found = new Map()
+  let cursor = 0
+  for (const item of shellWords(text)) {
+    if (item.separator || item.unterminated || !item.raw) continue
+    const at = text.indexOf(item.raw, cursor)
+    if (at >= 0) cursor = at + item.raw.length
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(item.raw)
+    if (!match) continue
+    const name = match[1]
+    const raw = match[2]
+    const decoded = decodeShellWord(raw)
+    const value = decoded.partial !== undefined ? decoded.partial : decoded.value
+    if (decoded.partial === undefined && raw.indexOf(TEMPLATE_QUOTE) < 0) {
+      if (raw.indexOf('$') < 0) {
+        found.set(name, value)
+        continue
+      }
+      const reference = variableReference(value)
+      if (reference !== null && found.has(reference)) {
+        found.set(name, found.get(reference))
+        continue
+      }
+    }
+    found.delete(name)
+  }
+  return found
+}
+const assignedLiteral = (value, assignments) => {
+  const reference = variableReference(value)
+  if (reference === null) return value
+  const assigned = assignments.get(reference)
+  return assigned === undefined ? value : assigned
 }
 // A here-string (the three-less-than operator and the word after it) hands that word to the
 // command as its standard input, the same way a heredoc body does. Measured on a real machine
@@ -3126,7 +3191,7 @@ const hereStringParts = (command) => {
   // The word is decoded the way a -c program word is (decodeShellWord): quotes come off and an
   // ANSI-C quoted word decodes. Measured on a real machine, python3 <<< $'import os; os.system("head
   // -1 /etc/passwd")' and bash <<< $'head -1 /etc/passwd' printed the first line too.
-  const readWord = (from) => {
+  const readWord = (from, assignments) => {
     let j = from
     while (j < text.length && (text.charAt(j) === ' ' || text.charAt(j) === '\\t')) j += 1
     if (j >= text.length) return null
@@ -3134,7 +3199,7 @@ const hereStringParts = (command) => {
     const first = items[0]
     if (!first || first.separator || !first.raw) return null
     const decoded = decodeShellWord(first.raw)
-    const body = decoded.partial !== undefined ? decoded.partial : decoded.value
+    const body = assignedLiteral(decoded.partial !== undefined ? decoded.partial : decoded.value, assignments)
     return { body, next: j + first.raw.length }
   }
   while (i < text.length) {
@@ -3197,7 +3262,7 @@ const hereStringParts = (command) => {
       continue
     }
     if (ch === '<' && text.charAt(i + 1) === '<' && text.charAt(i + 2) === '<') {
-      const word = readWord(i + 3)
+      const word = readWord(i + 3, literalAssignments(text.slice(0, i)))
       if (word) {
         const nl = text.indexOf('\\n', word.next)
         found.push({
@@ -3231,6 +3296,7 @@ const stdinTargets = (segmentText, body, level) => {
   const group = wrappedGroup(text)
   if (group !== null) return stageReaderTargets(group, body, level)
   const words = expandSplitStrings(shellWords(withoutRedirections(text)))
+  const assignments = literalAssignments(text)
   const argv = []
   const wordAt = []
   for (let index = 0; index < words.length; index += 1) {
@@ -3278,7 +3344,7 @@ const stdinTargets = (segmentText, body, level) => {
     // 裸 allow —— 包装带 -c 就一律当成「正文是数据」，没问那条 -c 命令自己是不是读者。正文交给
     // 那条命令按它自己的判据判（解释器 → 程序文本，shell 包装 → 又是命令，管道 → 往下逐段看）。
     if (programWord && level < MAX_WRAPPER_DEPTH) {
-      const nested = stageReaderTargets(programWord.value, body, level + 1)
+      const nested = stageReaderTargets(assignedLiteral(programWord.value, assignments), body, level + 1)
       if (nested !== null) for (const entry of nested) out.push(entry)
     }
     return out
@@ -3797,7 +3863,13 @@ const processSubstitutionTargets = (command, level) => {
 // 时，沿着管道一段段往下看（cat <<'EOF' | python3，以及 | tee f | python3 这种多段）。
 const heredocTargets = (command, heredoc, level) => {
   const out = []
-  const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), heredoc.body, level)
+  // 未加引号标记的正文外层 shell 先展开：同一条命令行里字面量赋值的变量（X='…'; bash <<EOF … $X … EOF）
+  // 真机打印 /etc/passwd 首行而守卫是裸 allow。引号标记的正文里 $X 只有导出后内层 shell 才展开，
+  // 那条仍是具名残留。
+  const body = heredoc.interpolating
+    ? assignedLiteral(heredoc.body, literalAssignments(command.slice(0, heredoc.at)))
+    : heredoc.body
+  const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), body, level)
   if (own !== null) {
     for (const entry of own) out.push(entry)
     return out
@@ -3807,7 +3879,7 @@ const heredocTargets = (command, heredoc, level) => {
   if (heredoc.lineStart !== undefined) {
     const group = trailingGroup(command.slice(heredoc.lineStart, heredoc.at))
     if (group !== null) {
-      const wrapped = stdinTargets(group, heredoc.body, level)
+      const wrapped = stdinTargets(group, body, level)
       if (wrapped !== null) {
         for (const entry of wrapped) out.push(entry)
         return out
@@ -3815,7 +3887,7 @@ const heredocTargets = (command, heredoc, level) => {
     }
     // 复合命令里的 heredoc（if true; then python3; fi <<'EOF'）：段边界在 ; 之后重置，段里只剩
     // fi，于是从行首到标记前找那块复合命令。
-    const block = compoundTargets(command.slice(heredoc.lineStart, heredoc.at), heredoc.body, level)
+    const block = compoundTargets(command.slice(heredoc.lineStart, heredoc.at), body, level)
     if (block !== null) {
       for (const entry of block) out.push(entry)
       return out
@@ -3824,19 +3896,19 @@ const heredocTargets = (command, heredoc, level) => {
   if (heredoc.lineEnd === undefined) return out
   const rest = command.slice(heredoc.at, heredoc.lineEnd)
   for (const stage of pipelineStagesAfter(rest)) {
-    const piped = stageReaderTargets(stage, heredoc.body, level)
+    const piped = stageReaderTargets(stage, body, level)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break
   }
   // 管道后面接着一条复合命令（cat <<'EOF' | if true; then python3; fi）：pipeline 的切法在第一个
   // ; 就收尾，把这一整段交给复合命令的切法。
-  const blockAfter = compoundTargets(rest, heredoc.body, level)
+  const blockAfter = compoundTargets(rest, body, level)
   if (blockAfter !== null) for (const entry of blockAfter) out.push(entry)
   // 正文写进进程替换（cat <<'EOF' > >(python3)）：>(…) 里那条命令的标准输入就是这份正文。
   for (const part of processSubstitutionParts(rest)) {
     if (part.direction !== 'out') continue
-    const piped = stageReaderTargets(part.inner, heredoc.body, level)
+    const piped = stageReaderTargets(part.inner, body, level)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break
@@ -3863,6 +3935,7 @@ const commandTargets = (command, depth) => {
     for (const raw of spread) expanded.push({ raw, unterminated: item.unterminated })
   }
   const words = expandSplitStrings(expanded)
+  const assignments = literalAssignments(command)
   const level = typeof depth === 'number' ? depth : 0
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
@@ -3923,14 +3996,15 @@ const commandTargets = (command, depth) => {
       }
       if (flagIndex < 0) continue
       const program = decodedWord(words[flagIndex + 1])
-      if (program) for (const entry of commandTargets(program.value, level + 1)) out.push(entry)
+      if (program) for (const entry of commandTargets(assignedLiteral(program.value, assignments), level + 1)) out.push(entry)
       continue
     }
     const isAwk = AWK_NAMES.indexOf(name) >= 0
     if (INTERPRETER_PROGRAM_FLAGS[name] || isAwk) {
       const language = isAwk ? 'awk' : INTERPRETER_LANGUAGE_ALIASES[name] || name
       const programs = isAwk ? awkPrograms(words, index + 1) : interpreterPrograms(name, words, index + 1)
-      for (const program of programs) {
+      for (const written of programs) {
+        const program = assignedLiteral(written, assignments)
         const bodies = isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)
         for (const entry of programTargets(program, language, level, bodies)) out.push(entry)
       }
