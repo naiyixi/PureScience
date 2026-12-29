@@ -1,3 +1,57 @@
+## 五百一十七、本轮追加（执行器，2026-12-29 22:3x–）—— 同族下一格：`declare -x` / `typeset -x` 导出形（`declare -x X='…'; bash <<'EOF'` 正文 `$X` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮先收 §五百一十六 的断点：`/tmp/ps-exec-1225`（分支 `exec/1225-release-record`）4 个未提交改动已分两笔提交
+  （`2d190a960` fix + `16117dce0` docs）并推到 `origin/exec/1225-release-record`（`16117dce0..` 前一条为 `3fcef4042`）。
+- `origin/main` 现走 `c13e1e1f3`（2026-12-29 22:28），本分支与它 merge-base `1ebc864a2`、本分支未进 main 87 笔、
+  落后 main 52 笔（非 fast-forward）；该分支 SHA 仍 `gh runs?head_sha=…` `total_count=0` ⇒ **本轮无 CI 读数**。
+- 主检出 `/Users/totota/purescience` 未碰（脏树，会话在制）。B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）耗尽，
+  C 段外部阻塞 ⇒ 续同族队列，取 §五百一十六 §三② 登记的第三条候选（`declare -x X='…'` 导出形）。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+`declare -x X='head -1 /etc/passwd'; bash <<'EOF'` 正文 `$X` 在真机（bash 3.2.57）上打印 `/etc/passwd`
+首行 —— `declare -x` / `typeset -x` 与 `export` 等价地把变量放进读正文那个 shell 的环境，且 `declare -x X`
+之后再 `X='…'` 也会导出字面量右值。守卫的 `exportedLiteralAssignments` 只认 `export` 那一支，`declare` /
+`typeset` 连命令词都不认 ⇒ 导出表空 ⇒ 引号正文里的 `$X` 不展开 ⇒ 裸 allow。修法：
+
+1. 增 `declaredExport = new Set()`：只打导出属性、值在后面的赋值里出现时，先记名字，`assign()` 见到赋值再写进
+   `exported`（`intoExported || declaredExport.has(name)`）；字面量取不到时从三个表里删掉。
+2. `finish()` 增 `declare` / `typeset` 一支：flag 词含 `x` 的 `-…` 记 `marks`、`+…` 记 `clears`（`-rx` / `-xr` /
+   分开的 `-x -r` 都认）；带 `=` 的名字走 `assign(raw, marks && !clears)`；裸名字 `marks` 时有字面量值就导出、
+   否则记进 `declaredExport`，`clears` 时从两个表删掉。
+3. 字面量赋值那段注释补「declare -x / typeset -x / declare -rx / 后赋值 / 多名字」读数行。
+4. 新用例 1 个 `it`（**13 deny + 9 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/tmp/ps-exec-1248`）
+
+- 真机（bash 3.2.57 / python 3.9.6）24 条探针（去重后）：**13 条 deny 表全部真的打印 `/etc/passwd` 首行**
+  （本机那份首行即 `##`），修前只 deny 3 条（`<<< "$X"`、`-c "$X"`、未加引号正文）→ 修后 deny 14 条：
+  **11 allow→deny、0 deny→allow、13 不变**（修前 deny 3 / allow 21，修后 deny 14 / allow 10）。
+  覆盖：引号正文、`sh`、`( bash )`、`cat | bash`、`typeset -x`、`declare -rx`、`-x -r` 分 flag、
+  同 declare 多名字、先赋值后 declare、先 declare 后赋值、未加引号正文 `\$X`；对照组 9 条（普通赋值、无 `-x`、
+  `declare +x`、只声明未赋值、单引号、`print('$X')`、值无位置、`echo "$X"`）仍 allow；python `os.system('$X')`
+  残留仍 allow（具名）。另核：`readonly -x` 在 bash 3.2 是 `invalid option`（未做）；函数体里的 `declare -x`
+  真机不打印、守卫仍 allow（未做）。
+- 回归 142 条 **0 变化**（deny 99 / allow 43 逐条一致，用 `git stash` 取过修前基线再比）。
+- 门禁：`vitest path-guard-hook.test.ts` **49 passed**（48 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped files / **1597 passed**（3 skipped）；prettier ✓；eslint 0；`tsc --noEmit -p tsconfig.node.json
+  --composite false`（8192）**EXIT=0**、`tsc web` **EXIT=0**；变异 3 次（① declare/typeset 分支关掉 ② `assign`
+  不看 `declaredExport` ③ flag 只认 `-x` 精确形）**3 killed**（各 1 failed / 48 passed，恢复后 49 passed）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-29-path-guard-declare-x-export.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：python 正文 `os.system('$X')`（同 §五百一十六）；函数体里的 `declare -x`（真机不打印，未做）；
+  `declare -a` / `declare -A` 数组值、`local -x`、`${X:-…}` 带操作符展开、环境变量与非命令行字面量的导出值。
+- ② 下一格候选：`printf … | python3 -c '…' | bash` 改语言中间段；`cat <<< '/etc/passwd'` 既有假阳性
+  （摘重定向目标词）；`export -n` 撤销导出；`unset X` 撤销。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 **89 笔未合**（87 + 本轮 fix + docs），且落后 `origin/main` 52 笔 ⇒ 用户 rebase / 开 PR 后
+  按 40 位 SHA 读 CI。
+
 ## 五百一十六、本轮追加（执行器，2026-12-29 20:2x–）—— 同族下一格：未加引号 heredoc 正文里转义过的导出变量（`export X='…'; bash <<EOF` 正文 `\$X` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
