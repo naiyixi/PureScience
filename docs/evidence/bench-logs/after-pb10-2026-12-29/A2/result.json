@@ -1,0 +1,73 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T04:15:51.177Z",
+  "elapsedMs": 6163,
+  "tokens": {
+    "inputTokens": 4882,
+    "outputTokens": 1041,
+    "cachedInputTokens": 4096,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先查看工作区，确认是否已有手册和变异清单，以免凭记忆作答。工作区是空目录，没有手册和变异清单文件；你又要求无需联网，因此下面的内容不含任何凭记忆给出的数值或引文。凡是应由你本地手册或数据库确定的内容，我都标为「待定」，并说明怎么取数。\n\n## 1. gnomAD 查无记录时的写法\n\n核心是区分三种情况：明确的阴性（已检索、无记录）、未检索、检索失败。三者不能写成同一种表述。\n\n推荐将报告中的那一行原文写成：\n\n> gnomAD（版本 [待定]，[待定：无/仅非芬兰欧洲人/仅 AF-only 子集]）：未检索到本变异记录（not reported in gnomAD）；本次检索日期 [待定]，数据库版本 [待定]。因缺乏覆盖度参考，不能排除实际存在但未被观测（allele count 未达最小观测阈值）的可能，因此不将人群频率设为 0，也不据此判定为罕见。\n\n「版本」必须写：gnomAD v2.1.1 和 v4 覆盖度不同，未注明版本则「无记录」无法复核。\n\n按手册惯例，另一种更紧凑的写法是：gnomAD 无记录（version not reported 或 gnomAD vX: 0 records），并按手册要求决定是否使用 PM2_supporting（gnomAD 中缺失或极罕见，需经 VCEP 批准）。\n\n## 2. 不能把频率推断为 0\n\n不把频率推断为 0 的原因有四条：\n\n1. 0 是估计值，不是观测值。查无记录是样本里没数到，不是人群里没有。频率 0 与「未观测到」在统计上不同：前者需要分母足够大且覆盖度可验证。\n2. 分母不是均匀的。gnomAD 各区域的覆盖度差异较大；同源序列或映射质量低（含重复序列、假基因同源区）的位点可能不进入 call 集合。因此「无记录」不能区分「罕见」和「不可比对」，后者同样无法排除。\n3. 查无记录不能排除致病分类。未观测到的变异常见于致病性高的变异，这正是 PM2 的逻辑所在；但这一证据的方向取决于手册如何定义，必须按手册的版本规则处理。\n4. 写成 0 会产生跨字段连带后果。如果报告把 AF 写为 0，后续 BS1（频率高于预期）或 BA1（频率过高，属良性）阈值判定会失去依据，且「0」看起来像精确观测值，审稿人或临床端无法回溯。\n\n## 3. 我实际会写进报告的那一行\n\n> 变异 [待定，如 chr[待定]:[待定] [ref]/[alt]]：gnomAD v[待定] 中未检索到记录（not reported in gnomAD，检索日期 [待定]）；该位点覆盖度信息 [待定]，故不将人群频率记为 0，也不排除有真实但未被观测的可能；据此不单独支持 PM2 或 BS1 或 BA1 的阈值判定，相关结论按手册 [待定条目] 处理。\n\n## 4. 需要你补充或现场测定的待定项\n\n- gnomAD 版本号、检索日期、检索用到的子集或滤镜；\n- 该位点的覆盖度（如果可由 gnomAD 位点页取到）或所在区域的平均覆盖度；\n- 手册对该情形的证据条目名称与用法（例如是否允许 PM2_supporting、是否需要 VCEP 批准）；\n- 该变异是否落入同源序列或不可比对区域（这决定了「查无记录」是否具有信息量）。\n\n## 5. 关于「无记录」时建议并列的证据\n\n按你的规则，冲突证据不取平均：若手册或其他来源对该位点的频率给出与「无记录」不一致的信息（例如另一数据库有记录、本地队列有携带者），应并列写出各自数值、条件与来源，不要折中，也不要在两者中选一个。\n\n如果你把手册条款原文贴出来（或放进工作区文件），我可以按手册的具体条目结构，把这 5 条变异证据整理成逐条的证据分级表，并保持上述 not reported 与待定标记。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_A1mn2NPApCBRlcvwmSFm5303",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_01_penZ9mGaQMRIhQdlH88J5455",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Blc5kCOvAoijfWlY4u1M8923",
+      "args": "{\"command\":\"ls -la; find . -maxdepth 3 -type f | head -50; echo \\\"---\\\"; ls -a ~ 2>/dev/null | head -30\"}",
+      "result": "exit 0\nstdout:\ntotal 0\ndrwxr-xr-x@ 2 totota  staff  64 Dec 29 12:15 .\ndrwxr-xr-x@ 3 totota  staff  96 Dec 29 12:15 ..\n---\n.\n..\n.CFUserTextEncoding\n.DS_Store\n.Trash\n.agents\n.android\n.bash_history\n.bash_sessions\n.bashrc\n.bun\n.bundle\n.cache\n.cc-switch\n.ccr-codex\n.claude\n.claude-code-router\n.claude_science\n.claude.json\n.claude.json.backup\n.claude.json.tmp.8911.f12519b44fb7\n.cloakbrowser\n.codebuddy\n.codex\n.colima\n.conda\n.config\n.copilot\n.cssw-itch\n.cua-driver",
+      "ok": true,
+      "resultChars": 457
+    }
+  ]
+}

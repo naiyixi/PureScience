@@ -1,0 +1,3 @@
+[bench:purebio] T6 start (1/1)
+[bench:purebio] T6 score=10 pass=true elapsed=82s tokens={"inputTokens":427990,"outputTokens":3940,"cachedInputTokens":362880,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb10-t6-budget  (1/1 passed, avg 10)

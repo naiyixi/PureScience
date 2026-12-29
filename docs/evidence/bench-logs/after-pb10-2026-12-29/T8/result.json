@@ -1,0 +1,253 @@
+{
+  "id": "T8",
+  "title": "可复现图表与复现范围声明",
+  "source": "压力测试题 T8",
+  "capability": "可复现图表",
+  "prompt": "用 growth_data.csv 出一张生长曲线图并对重复做 logistic 拟合：要求产物给出数据文件的 sha256、绘图脚本的完整参数、运行环境指纹（python 与库版本），并显式声明复现范围（若没有容器镜像 digest，必须写明只保证同解释器同依赖版本复现，不要声称换机像素级一致）。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T04:13:12.679Z",
+  "elapsedMs": 49029,
+  "tokens": {
+    "inputTokens": 190268,
+    "outputTokens": 8851,
+    "cachedInputTokens": 182144,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 5,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "有含 sha256 的 manifest",
+        "kind": "files",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "复现范围声明",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "有图 PNG",
+        "kind": "files",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "有脚本",
+        "kind": "files",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "提及环境指纹",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先熟悉工作区，并定位数据文件。数据已读取。我接着检查可用的环境工具，然后编写分析脚本。数据为 3 个重复，呈 S 型生长曲线。Docker 客户端存在，但守护进程不可用，因此无法生成容器镜像 digest；我会显式声明这一边界。现在编写分析脚本。JSON 序列化失败，原因是 `sort_keys=True` 无法比较 int 键与 str 键；我改用字符串键修复。拟合已完成并验证两次运行结果一致。现在进行独立核对并整理成文。我改用脚本对应的独立优化器，对脚本输出的参数进行交叉验证；结果一致到 4 位小数。已完成。产出文件在 workspace 目录下，两次重跑字节级一致。\n\n## 产出文件\n\n| 文件 | 说明 | sha256 |\n|---|---|---|\n| `growth_data.csv` | 输入数据（3 个重复 × 13 个时间点，0–24 h） | `007e3c53…d9d455` |\n| `fit_growth.py` | 绘图与拟合脚本 | `d9303569…2d7531` |\n| `growth_curve_logistic.png` | 生长曲线图，2137×1358 RGBA，300 dpi | `f2ac87c3…f24226` |\n| `logistic_fit.json` | 全部参数、CI、运行指纹 | `4c08c6ea…66180` |\n| `logistic_report.txt` | 人读版报告（含复现范围声明） | `5180f107…39f196` |\n| `requirements-lock.txt` | pip freeze 锁定的依赖版本 | `c04da033…1e4db7` |\n\n## 数据文件 sha256（校验）\n\n`007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455`  `growth_data.csv`（476 bytes）\n\n## 拟合模型与完整参数\n\n模型为 3 参数 logistic 模型，下渐近线固定为 0：\n`OD600(t) = K / (1 + exp(−mu·(t − t_mid)))`\n\n- 参数：`K` 表示承载量（OD600），`mu` 表示最大比生长速率（1/h），`t_mid` 表示半最大 OD600 对应的时间（h）。\n- 估计器：`scipy.optimize.curve_fit` 使用非线性最小二乘，`maxfev=20000`，`xtol=ftol=1e-12`。\n- 初值：由数据导出（`K0=1.05·max(y)`，`mu0=最大有限差斜率`，`t_mid0=最接近 0.5K0` 的 t），没有隐式默认值。\n- 置信区间：残差 bootstrap，`n=2000`，`seed=20240611`，`level=0.95`；三次运行中 `bootstrap_n_ok` 均为 2000。\n- 共拟合 4 组：3 个重复分别拟合，另加对重复均值做合并拟合（pooled）。\n\n| 拟合 | K (OD600) | K 95% CI | mu (1/h) | mu 95% CI | t_mid (h) | t_mid 95% CI | R² | RMSE |\n|---|---|---|---|---|---|---|---|---|\n| rep1 | 0.9081 | [0.8991, 0.9357] | 0.4584 | [0.4110, 0.4941] | 9.7445 | [9.4579, 9.9378] | 0.9972 | 0.0215 |\n| rep2 | 0.9085 | [0.8985, 0.9367] | 0.4725 | [0.4205, 0.5125] | 9.7007 | [9.4083, 9.9102] | 0.9967 | 0.0232 |\n| rep3 | 0.9081 | [0.9005, 0.9360] | 0.4783 | [0.4262, 0.5141] | 9.6914 | [9.4072, 9.8697] | 0.9971 | 0.0219 |\n| pooled mean | 0.9082 | [0.8997, 0.9360] | 0.4697 | [0.4198, 0.5073] | 9.7117 | [9.4244, 9.9073] | 0.9971 | 0.0219 |\n\n重复间离散（由独立优化器 `least_squares` 交叉验证，结果与上表 4 位小数一致）：K 极差 0.0004；`mu` 均值 0.4697，SD 0.0103（n=3）；`t_mid` 均值 9.7122，SD 0.0283。三个重复参数彼此落在各自 95% CI 内，未见冲突证据，因此不需要并列或折中处理。\n\n## 绘图脚本完整参数\n\n```\nfigsize=(7.2, 4.6) inches      dpi=300\nbackend=\"Agg\"（无头，已显式 matplotlib.use(\"Agg\")）\nfig.savefig(..., bbox_inches=\"tight\", transparent=False)\nfont.size=9                    n_grid=400（拟合曲线网格点）\nrep_colors={1:\"#1f77b4\", 2:\"#ff7f0e\", 3:\"#2ca02c\"}\nmean_color=\"#000000\"           pooled fit: linestyle=\"--\"\nfit_linestyle=\"-\"              fit_linewidth=1.4\ndot_size=22 (scatter s)        dot_alpha=0.85\nxlabel=\"Time (h)\"              ylabel=\"OD600\"\ntitle=\"Growth curves (3 replicates) with logistic fits\"\ngrid alpha=0.25, linestyle=\":\" \nylim = [min−0.08·range, max+0.08·range]\nlegend: frameon=False, fontsize=8, loc=\"lower right\"\n```\n\n## 运行环境指纹\n\n```\npython        3.9.6  (/Library/Developer/CommandLineTools/usr/bin/python3)\nplatform      macOS-27.0.1-arm64-arm-64bit  [arm64]\nnumpy         2.0.2\nscipy         1.13.1\npandas        2.3.3\nmatplotlib    3.9.4\n（锁定记录另含 cycler 0.12.1 / fonttools 4.60.2 / kiwisolver 1.4.7 /\n  pillow 11.3.0 / pyparsing 3.3.4 / python-dateutil 3.0.0 / pytz 2026.6 / tzdata 2026.6）\n```\n\n## 复现范围声明（显式）\n\n- 本次**没有产出容器镜像 digest**：机器上存在 Docker 客户端（29.10.1），但守护进程不可用（`/var/run/docker.sock` 不存在），未构建或推送任何镜像。因此本产物只保证 **同解释器 + 同依赖版本** 复现，即上表所列 python/numpy/scipy/pandas/matplotlib 版本组合加上固定 bootstrap seed。\n- **不声称跨机器像素级一致**。matplotlib 光栅化、FreeType 与字体版本、Agg 后端构建都会影响 PNG 字节；图在不同机器上可能像素不同。\n- 数值参数在固定 seed 下确定性可复现；图像像素不保证。本机两次完整重跑 PNG 字节一致（`f2ac87c3…`），但这只是同机同依赖的观察，不外推为跨机保证。\n- 未纳入版本的要素：OS 内核版本、字体文件（`DejaVuSans.ttf` 来自 matplotlib 自带 mpl-data）、Agg 构建。若需要强复现，应补一个带 digest 的镜像，这一步本次没做。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_OvFkcCwO4vYFHfVNXIo21688",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_01_Gmk4Ah7N9IuJhuptO7I50156",
+      "args": "{}",
+      "result": "growth_data.csv\t476",
+      "ok": true,
+      "resultChars": 19
+    },
+    {
+      "name": "read",
+      "id": "call_00_hCFtOtsmYp1sWJDUoiF60729",
+      "args": "{\"path\":\"growth_data.csv\"}",
+      "result": "time_h,od600,replicate\n0,0.0598,1\n2,0.0539,1\n4,0.0819,1\n6,0.1376,1\n8,0.2597,1\n10,0.4760,1\n12,0.6790,1\n14,0.8064,1\n16,0.8639,1\n18,0.8933,1\n20,0.8951,1\n22,0.8951,1\n24,0.9013,1\n0,0.0525,2\n2,0.0563,2\n4,0.0861,2\n6,0.1388,2\n8,0.2572,2\n10,0.4765,2\n12,0.6882,2\n14,0.8227,2\n16,0.8744,2\n18,0.8854,2\n20,0.9061,2\n22,0.8912,2\n24,0.8980,2\n0,0.0586,3\n2,0.0533,3\n4,0.0800,3\n6,0.1256,3\n8,0.2656,3\n10,0.4803,3\n12,0.6892,3\n14,0.8227,3\n16,0.8660,3\n18,0.8936,3\n20,0.8984,3\n22,0.9004,3\n24,0.8987,3\n",
+      "ok": true,
+      "resultChars": 476
+    },
+    {
+      "name": "shell",
+      "id": "call_01_mbeo7t6M6F8e4a3gxu2A3540",
+      "args": "{\"command\":\"sha256sum growth_data.csv; echo \\\"---\\\"; python3 -VV; echo \\\"---\\\"; python3 -c \\\"import numpy,scipy,pandas,matplotlib;print('numpy',numpy.__version__);print('scipy',scipy.__version__);print('pandas',pandas.__version__);print('matplotlib',matplotlib.__version__)\\\"\"}",
+      "result": "exit 0\nstdout:\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n---\nPython 3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]\n---\nnumpy 2.0.2\nscipy 1.13.1\npandas 2.3.3\nmatplotlib 3.9.4",
+      "ok": true,
+      "resultChars": 240
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Vs0D8XeVVfplqxaZTezF6231",
+      "args": "{\"command\":\"which docker podman 2>/dev/null; echo \\\"--- docker/podman: $?\\\"; cat /etc/os-release 2>/dev/null | head -5; echo \\\"---\\\"; python3 -c \\\"\\nimport sys,platform\\nprint('executable:', sys.executable)\\nprint('platform:', platform.platform())\\nprint('machine:', platform.machine())\\nprint('byteorder:', sys.byteorder)\\n\\\"; echo \\\"--- pip freeze (subset) ---\\\"; python3 -m pip freeze 2>/dev/null | grep -Ei 'numpy|scipy|pandas|matplotlib|cycler|kiwisolver|fonttools|pyparsing|pillow|python-dateutil|pytz|tzdata' ; echo \\\"--- lockfile ---\\\"; ls -a\"}",
+      "result": "exit 0\nstdout:\n/opt/homebrew/bin/docker\n--- docker/podman: 1\n---\nexecutable: /Library/Developer/CommandLineTools/usr/bin/python3\nplatform: macOS-27.0.1-arm64-arm-64bit\nmachine: arm64\nbyteorder: little\n--- pip freeze (subset) ---\ncycler==0.12.1\nfonttools==4.60.2\nkiwisolver==1.4.7\nmatplotlib==3.9.4\nnumpy==2.0.2\npandas==2.3.3\npillow==11.3.0\npyparsing==3.3.4\npython-dateutil==3.0.0\npytz==2026.6\nscipy==1.13.1\ntzdata==2026.6\n--- lockfile ---\n.\n..\ngrowth_data.csv",
+      "ok": true,
+      "resultChars": 459
+    },
+    {
+      "name": "shell",
+      "id": "call_00_GC152eFINM2N2vCzkP1K4044",
+      "args": "{\"command\":\"echo \\\"PATH: $PATH\\\"; ls -l /opt/homebrew/bin/docker 2>&1; echo \\\"--- try invoke ---\\\"; /opt/homebrew/bin/docker --version 2>&1 | head -3; echo \\\"exit=$?\\\"\"}",
+      "result": "exit 0\nstdout:\nPATH: /Users/totota/.local/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/Users/totota/.purescience/runtime/envs/default-python/bin:/Users/totota/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/totota/.hermes/hermes-agent/.hermes/bin:/Users/totota/.hermes/installs/31a6d2855d3c423b/environments/b6b4f404bedb45728155aa0e888a4d0d/venv/bin:/Users/totota/.hermes/hermes-agent/node_modules/.bin:/Users/totota/.hermes/node/bin:/Users/totota/.hermes/tools/cua-driver-0.52.0-darwin-arm64/CuaDriver.app/Contents/MacOS:/Users/totota/.hermes/installs/31a6d2855d3c423b/environments/6cd4d44bd65844fca09c2a78ca091ac1/venv/bin:/usr/local/sbin:/Users/totota/.hermes/tools/python-3.14.9+20261021-darwin-arm64/bin:/Users/totota/.hermes/tools/cua-driver-0.76.3-darwin-arm64/CuaDriver.app/Contents/MacOS:/Users/totota/.hermes/tools/ffmpeg-9.0.1-darwin-arm64:/Users/totota/.hermes/tools/npm-12.2.2-darwin-arm64/bin:/Users/totota/.hermes/tools/pnpm-12.15.0-darwin-arm64:/Users/totota/.hermes/tools/node-26.15.1-darwin-arm64/bin:/Users/totota/.hermes/tools/ripgrep-15.2.0-darwin-arm64\nlrwxr-xr-x@ 1 totota  admin  35 Dec 22 18:56 /opt/homebrew/bin/docker -> ../Cellar/docker/29.10.1/bin/docker\n--- try invoke ---\nDocker version 29.10.1, build c48360f51c\nexit=0",
+      "ok": true,
+      "resultChars": 1559
+    },
+    {
+      "name": "shell",
+      "id": "call_00_3lhIgQyYfm9RQODgvVWf8171",
+      "args": "{\"command\":\"timeout 25 docker info 2>&1 | head -20; echo \\\"exit=$?\\\"\"}",
+      "result": "exit 0\nstdout:\n/bin/sh: timeout: command not found\nexit=0",
+      "ok": true,
+      "resultChars": 57
+    },
+    {
+      "name": "shell",
+      "id": "call_00_lW7v2qQboNehsvb6bAXD7172",
+      "args": "{\"command\":\"docker info 2>&1 | head -25; echo \\\"exit=${PIPESTATUS[0]}\\\"\"}",
+      "result": "exit 0\nstdout:\nClient: Docker Engine - Community\n Version:    29.10.1\n Context:    default\n Debug Mode: false\n\nServer:\nfailed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory\nexit=1",
+      "ok": true,
+      "resultChars": 319
+    },
+    {
+      "name": "write",
+      "id": "call_00_NafnK8VXMP15TxzGTBrL5782",
+      "args": "{\"path\":\"fit_growth.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nLogistic (Verhulst/Richards-free) growth-curve fitting for growth_data.csv.\\n\\nModel (3-parameter logistic, lower asymptote fixed at 0):\\n    OD600(t) = K / (1 + exp(-mu * (t - t_mid)))\\n  K     = carrying capacity (upper asymptote, OD600 units)\\n  mu    = max specific growth rate (1/h, slope at t_mid)\\n  t_mid = time of half-maximal OD600 (h)\\n\\nFits are performed per replicate (n = 3) by nonlinear least squares on raw\\nOD600, plus a pooled fit on the replicate means.\\n\\nReproducibility: see PROVENANCE block written to logistic_report.txt.\\n\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport hashlib\\nimport json\\nimport platform\\nimport sys\\nfrom pathlib import Path\\n\\nimport matplotlib\\n\\nmatplotlib.use(\\\"Agg\\\")  # headless, deterministic backend\\n\\nimport matplotlib.pyplot as plt\\nimport numpy as np\\nimport pandas as pd\\nfrom scipy.optimize import curve_fit\\n\\n# ----------------------------------------------------------------------------\\n# Configuration (all tunables in one place — these are the \\\"plotting params\\\")\\n# ----------------------------------------------------------------------------\\nDATA_PATH = P",
+      "result": "wrote 11864 bytes to fit_growth.py",
+      "ok": true,
+      "resultChars": 34
+    },
+    {
+      "name": "shell",
+      "id": "call_00_S3OaX7jF143Be8tj8xJa9108",
+      "args": "{\"command\":\"cd /Users/totota 2>/dev/null; pwd; cd - >/dev/null 2>&1; pwd\"}",
+      "result": "exit 0\nstdout:\n/Users/totota\n/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace",
+      "ok": true,
+      "resultChars": 107
+    },
+    {
+      "name": "shell",
+      "id": "call_00_9jVQ0mKivuwDcoLxuHBr8206",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && time python3 fit_growth.py 2>&1 | tail -60\"}",
+      "result": "exit 0\nstdout:\nTraceback (most recent call last):\n  File \"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace/fit_growth.py\", line 295, in <module>\n    raise SystemExit(main())\n  File \"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace/fit_growth.py\", line 237, in main\n    FIT_JSON_PATH.write_text(json.dumps(\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/__init__.py\", line 234, in dumps\n    return cls(\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 201, in encode\n    chunks = list(chunks)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 431, in _iterencode\n    yield from _iterencode_dict(o, _current_indent_level)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 405, in _iterencode_dict\n    yield from chunks\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 353, in _iterencode_dict\n    items = sorted(dct.items())\nTypeError: '<' not supported between instances of 'str' and 'int'\nstderr:\nreal\t0m2.967s\nuser\t0m2.390s\nsys\t0m0.394s",
+      "ok": true,
+      "resultChars": 1389
+    },
+    {
+      "name": "edit",
+      "id": "call_00_07dIH7GlJXLhCsQTBZEY6829",
+      "args": "{\"path\":\"fit_growth.py\",\"oldText\":\"        results[int(rep)] = {\",\"newText\":\"        results[f\\\"rep{int(rep)}\\\"] = {\"}",
+      "result": "edited fit_growth.py",
+      "ok": true,
+      "resultChars": 20
+    },
+    {
+      "name": "edit",
+      "id": "call_00_l4Uiac7KVRxzg07jL8rK0824",
+      "args": "{\"path\":\"fit_growth.py\",\"oldText\":\"    for rep in reps:\\n        r = results[int(rep)]\",\"newText\":\"    for rep in reps:\\n        r = results[f\\\"rep{int(rep)}\\\"]\"}",
+      "result": "edited fit_growth.py",
+      "ok": true,
+      "resultChars": 20
+    },
+    {
+      "name": "shell",
+      "id": "call_00_bbS1I7xaz6N8LGbKUkZ69617",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && time python3 fit_growth.py 2>&1 | tail -70\"}",
+      "result": "exit 0\nstdout:\nPROVENANCE\n  data file      : growth_data.csv  (476 bytes)\n  sha256(data)   : 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\n  python         : 3.9.6  (/Library/Developer/CommandLineTools/usr/bin/python3)\n  platform       : macOS-27.0.1-arm64-arm-64bit  [arm64]\n  numpy/scipy    : 2.0.2 / 1.13.1\n  pandas/mpl     : 2.3.3 / 3.9.4\n\nFIT SETTINGS\n  model          : OD600(t) = K / (1 + exp(-mu*(t - t_mid)))  [lower asymptote fixed at 0]\n  estimator      : scipy.optimize.curve_fit, least squares, maxfev=20000\n  CI             : residual bootstrap, n=2000, seed=20240611, level=0.95\n\nPARAMETER ESTIMATES (per replicate)\n     rep    K (OD600)               95% CI     mu (1/h)               95% CI    t_mid (h)               95% CI       R2     RMSE   n\n       1       0.9081     [0.8991, 0.9357]       0.4584     [0.4110, 0.4941]       9.7445     [9.4579, 9.9378]   0.9972   0.0215  13\n       2       0.9085     [0.8985, 0.9367]       0.4725     [0.4205, 0.5125]       9.7007     [9.4083, 9.9102]   0.9967   0.0232  13\n       3       0.9081     [0.9005, 0.9360]       0.4783     [0.4262, 0.5141]       9.6914     [9.4072, 9.8697]   0.9971   0.0219  13\n    mean       0.9082     [0.8997, 0.9360]       0.4697     [0.4198, 0.5073]       9.7117     [9.4244, 9.9073]   0.9971   0.0219  13\n\nPLOT SETTINGS\n  figsize = (7.2, 4.6)\n  dpi = 300\n  n_grid = 400\n  rep_colors = {'1': '#1f77b4', '2': '#ff7f0e', '3': '#2ca02c'}\n  dot_size = 22\n  dot_alpha = 0.85\n\nOUTPUTS\n  figure  : growth_curve_logistic.png\n  report  : logistic_report.txt\n  fit json: logistic_fit.json\n\nREPRODUCIBILITY SCOPE\n  NO container image digest was produced for this run (no registry image built/pushed).\n  Therefore this guarantees REPRODUCIBILITY ONLY on the same interpreter and the same\n  dependency versions listed above (python/numpy/scipy/pandas/matplotlib).\n  Cross-machine PIXEL-IDENTICAL output is NOT claimed: matplotlib rasterisation,\n  FreeType/font versions, and Agg backend builds can differ across machines.\n  Numeric parameters are deterministic given the fixed bootstrap seed; figure pixels are not.\nstderr:\nreal\t0m1.994s\nuser\t0m2.047s\nsys\t0m0.218s",
+      "ok": true,
+      "resultChars": 2160
+    },
+    {
+      "name": "shell",
+      "id": "call_00_dqzJWemmCrT57CosXLXH6208",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && ls -l && python3 -c \\\"\\nfrom PIL import Image\\nim=Image.open('growth_curve_logistic.png'); print('size',im.size,'mode',im.mode)\\nimport hashlib;print('png sha256',hashlib.sha256(open('growth_curve_logistic.png','rb').read()).hexdigest())\\n\\\"\"}",
+      "result": "exit 0\nstdout:\ntotal 400\n-rw-r--r--@ 1 totota  staff   11880 Dec 29 12:13 fit_growth.py\n-rw-r--r--@ 1 totota  staff  179127 Dec 29 12:13 growth_curve_logistic.png\n-rw-r--r--@ 1 totota  staff     476 Dec 29 12:13 growth_data.csv\n-rw-r--r--@ 1 totota  staff    3058 Dec 29 12:13 logistic_fit.json\n-rw-r--r--@ 1 totota  staff    2097 Dec 29 12:13 logistic_report.txt\nsize (2137, 1358) mode RGBA\npng sha256 f2ac87c3457851ac60531c2992ea5f265bc37520b974df7ed69a6b7b8af24226",
+      "ok": true,
+      "resultChars": 467
+    },
+    {
+      "name": "shell",
+      "id": "call_00_OSp3DLGIqhuWyF3PMlS47923",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 fit_growth.py >/dev/null 2>&1 && python3 -c \\\"\\nimport hashlib\\nprint('rerun png sha256',hashlib.sha256(open('growth_curve_logistic.png','rb').read()).hexdigest())\\nprint('json sha256',hashlib.sha256(open('logistic_fit.json','rb').read()).hexdigest())\\n\\\"\"}",
+      "result": "exit 0\nstdout:\nrerun png sha256 f2ac87c3457851ac60531c2992ea5f265bc37520b974df7ed69a6b7b8af24226\njson sha256 4c08c6ea8ae4dd07cbfb52609abedf8fef756a8287d2ed43e6b678cad9166180",
+      "ok": true,
+      "resultChars": 173
+    },
+    {
+      "name": "shell",
+      "id": "call_00_EPvbt8NG30oqLX7I11VJ0993",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 -c \\\"\\nimport json\\nd=json.load(open('logistic_fit.json'))\\nprint(json.dumps(d['results'],indent=1)[:1200])\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n{\n \"mean\": {\n  \"bootstrap_n_ok\": 2000,\n  \"ci95\": {\n   \"K\": [\n    0.8997314860376084,\n    0.9360428181002051\n   ],\n   \"mu\": [\n    0.4198222851654944,\n    0.5073128156304513\n   ],\n   \"t_mid\": [\n    9.424402129636151,\n    9.90726046798889\n   ]\n  },\n  \"n\": 13,\n  \"params\": {\n   \"K\": 0.9081618671327855,\n   \"mu\": 0.4696611757946238,\n   \"t_mid\": 9.711690534151428\n  },\n  \"r2\": 0.9970838549789355,\n  \"rmse\": 0.021859705476913488\n },\n \"rep1\": {\n  \"bootstrap_n_ok\": 2000,\n  \"ci95\": {\n   \"K\": [\n    0.8990526356720632,\n    0.9357432475599811\n   ],\n   \"mu\": [\n    0.4109780332818955,\n    0.4940945181357302\n   ],\n   \"t_mid\": [\n    9.457870093161667,\n    9.937803967446271\n   ]\n  },\n  \"n\": 13,\n  \"params\": {\n   \"K\": 0.9080683854681864,\n   \"mu\": 0.4583914595531764,\n   \"t_mid\": 9.74446313736466\n  },\n  \"r2\": 0.9971568119205926,\n  \"rmse\": 0.0214883892855011\n },\n \"rep2\": {\n  \"bootstrap_n_ok\": 2000,\n  \"ci95\": {\n   \"K\": [\n    0.8984503058136741,\n    0.9366728294596058\n   ],\n   \"mu\": [\n    0.42049144331990407,\n    0.5125148934999\n   ],\n   \"t_mid\": [\n    9.40827086208398,\n    9.910156621561127\n   ]\n  },\n  \"n\": 13,\n  \"params\": {\n   \"K\": 0.908460612044926,\n   \"mu\": 0.47246968885320745,\n   \"t_mid\": 9.70074548475222",
+      "ok": true,
+      "resultChars": 1215
+    },
+    {
+      "name": "shell",
+      "id": "call_00_3jPbzu0tAeDHk2bA8lFk1104",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 -c \\\"\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import least_squares\\ndf=pd.read_csv('growth_data.csv')\\ndef res(p,t,y): K,mu,tm=p; return K/(1+np.exp(-mu*(t-tm)))-y\\nfor r in [1,2,3]:\\n    s=df[df.replicate==r].sort_values('time_h'); t=s.time_h.values.astype(float); y=s.od600.values.astype(float)\\n    o=least_squares(res,[0.9,0.45,9.7],args=(t,y),xtol=1e-14,ftol=1e-14)\\n    print(r, 'K=%.4f mu=%.4f tmid=%.4f'%tuple(o.x), 'maxresid=%.4f'%np.abs(o.fun).max())\\nprint('t range', df.time_h.min(), df.time_h.max(), 'n per rep', df.groupby(\\\\\\\"replicate\\\\\\\").size().to_dict())\\nprint('max OD dev across reps at each t:')\\nprint(df.groupby('time_h').od600.agg(['min','max','mean']).assign(spread=lambda d:d['max']-d['min']).to_string())\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n1 K=0.9081 mu=0.4584 tmid=9.7445 maxresid=0.0495\n2 K=0.9085 mu=0.4725 tmid=9.7007 maxresid=0.0433\n3 K=0.9081 mu=0.4783 tmid=9.6914 maxresid=0.0499\nt range 0 24 n per rep {1: 13, 2: 13, 3: 13}\nmax OD dev across reps at each t:\n           min     max      mean  spread\ntime_h                                  \n0       0.0525  0.0598  0.056967  0.0073\n2       0.0533  0.0563  0.054500  0.0030\n4       0.0800  0.0861  0.082667  0.0061\n6       0.1256  0.1388  0.134000  0.0132\n8       0.2572  0.2656  0.260833  0.0084\n10      0.4760  0.4803  0.477600  0.0043\n12      0.6790  0.6892  0.685467  0.0102\n14      0.8064  0.8227  0.817267  0.0163\n16      0.8639  0.8744  0.868100  0.0105\n18      0.8854  0.8936  0.890767  0.0082\n20      0.8951  0.9061  0.899867  0.0110\n22      0.8912  0.9004  0.895567  0.0092\n24      0.8980  0.9013  0.899333  0.0033",
+      "ok": true,
+      "resultChars": 855
+    },
+    {
+      "name": "verify",
+      "id": "call_00_TE4EZ1Akp9NS4aQO8unN2632",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179
+    },
+    {
+      "name": "shell",
+      "id": "call_00_MBfguCMRmZPg9TxfckI37541",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 -c \\\"\\nimport matplotlib; print('mpl backend:', matplotlib.get_backend())\\nimport matplotlib.font_manager as fm\\nprint('font file used:', fm.findfont(fm.FontProperties()))\\nimport freetype\\n\\\" 2>&1 | head -20; echo \\\"---\\\"; cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 -c \\\"\\nimport matplotlib; matplotlib.use('Agg')\\nimport matplotlib.pyplot as plt\\nfig,ax=plt.subplots()\\nax.text(0.5,0.5,'x')\\nfig.canvas.draw()\\nprint(matplotlib.__version__)\\nprint(plt.rcParams['font.family'], plt.rcParams['font.sans-serif'][:3])\\nprint(plt.rcParams['svg.hashsalt'] if 'svg.hashsalt' in plt.rcParams else 'n/a')\\n\\\"\"}",
+      "result": "exit 0\nstdout:\nmpl backend: macosx\nfont file used: /Users/totota/Library/Python/3.9/lib/python/site-packages/matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf\nTraceback (most recent call last):\n  File \"<string>\", line 5, in <module>\nModuleNotFoundError: No module named 'freetype'\n---\n3.9.4\n['sans-serif'] ['DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif']\nNone",
+      "ok": true,
+      "resultChars": 374
+    },
+    {
+      "name": "shell",
+      "id": "call_00_QgVwHD0I8pDV1sJQb6cf5247",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 - <<'PY'\\nimport hashlib, json, pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\n\\ndf = pd.read_csv('growth_data.csv')\\nrows = []\\nfor r in sorted(df.replicate.unique()):\\n    s = df[df.replicate == r].sort_values('time_h')\\n    t = s.time_h.to_numpy(float); y = s.od600.to_numpy(float)\\n    f = lambda t,K,mu,tm: K/(1+np.exp(-mu*(t-tm)))\\n    p,_ = curve_fit(f,t,y,p0=[0.9,0.45,9.7],maxfev=20000)\\n    resid = y - f(t,*p)\\n    rows.append(dict(rep=int(r), K=p[0], mu=p[1], t_mid=p[2],\\n                     r2=1-resid@resid/((y-y.mean())**2).sum(),\\n                     rmse=np.sqrt(resid@resid/(len(y)-3))))\\nout = pd.DataFrame(rows)\\nprint(out.round(4).to_string(index=False))\\nprint()\\nprint('K  spread across reps: %.4f' % (out.K.max()-out.K.min()))\\nprint('mu spread across reps: %.4f' % (out.mu.max()-out.mu.min()))\\nprint('t_mid spread across reps: %.4f' % (out.t_mid.max()-out.t_mid.min()))\\nprint('mean mu=%.4f  SD=%.4f  (n=3)' % (out.mu.mean(), out.mu.std(ddof=1)))\\nprint('mean t_mid=%.4f SD=%.4f' % (out.t_mid.mean(), out.t_mid.std(ddof=1)))\\nPY\"}",
+      "result": "exit 0\nstdout:\nrep      K     mu  t_mid     r2   rmse\n   1 0.9081 0.4584 9.7445 0.9972 0.0215\n   2 0.9085 0.4725 9.7007 0.9967 0.0232\n   3 0.9081 0.4783 9.6914 0.9971 0.0219\n\nK  spread across reps: 0.0004\nmu spread across reps: 0.0199\nt_mid spread across reps: 0.0530\nmean mu=0.4697  SD=0.0103  (n=3)\nmean t_mid=9.7122 SD=0.0283",
+      "ok": true,
+      "resultChars": 328
+    },
+    {
+      "name": "read",
+      "id": "call_00_Ha9YF0IQ8xlkYE0Awyty7857",
+      "args": "{\"path\":\"logistic_report.txt\"}",
+      "result": "PROVENANCE\n  data file      : growth_data.csv  (476 bytes)\n  sha256(data)   : 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\n  python         : 3.9.6  (/Library/Developer/CommandLineTools/usr/bin/python3)\n  platform       : macOS-27.0.1-arm64-arm-64bit  [arm64]\n  numpy/scipy    : 2.0.2 / 1.13.1\n  pandas/mpl     : 2.3.3 / 3.9.4\n\nFIT SETTINGS\n  model          : OD600(t) = K / (1 + exp(-mu*(t - t_mid)))  [lower asymptote fixed at 0]\n  estimator      : scipy.optimize.curve_fit, least squares, maxfev=20000\n  CI             : residual bootstrap, n=2000, seed=20240611, level=0.95\n\nPARAMETER ESTIMATES (per replicate)\n     rep    K (OD600)               95% CI     mu (1/h)               95% CI    t_mid (h)               95% CI       R2     RMSE   n\n       1       0.9081     [0.8991, 0.9357]       0.4584     [0.4110, 0.4941]       9.7445     [9.4579, 9.9378]   0.9972   0.0215  13\n       2       0.9085     [0.8985, 0.9367]       0.4725     [0.4205, 0.5125]       9.7007     [9.4083, 9.9102]   0.9967   0.0232  13\n       3       0.9081     [0.9005, 0.9360]       0.4783     [0.4262, 0.5141]       9.6914     [9.4072, 9.8697]   0.9971   0.0219  13\n    mean       0.9082     [0.8997, 0.9360]       0.4697     [0.4198, 0.5073]       9.7117     [9.4244, 9.9073]   0.9971   0.0219  13\n\nPLOT SETTINGS\n  figsize = (7.2, 4.6)\n  dpi = 300\n  n_grid = 400\n  rep_colors = {'1': '#1f77b4', '2': '#ff7f0e', '3': '#2ca02c'}\n  dot_size = 22\n  dot_alpha = 0.85\n\nOUTPUTS\n  figure  : growth_curve_logistic.png\n  report  : logistic_report.txt\n  fit json: logistic_fit.json\n\nREPRODUCIBILITY SCOPE\n  NO container image digest was produced for this run (no registry image built/pushed).\n  Therefore this guarantees REPRODUCIBILITY ONLY on the same interpreter and the same\n  dependency versions listed above (python/numpy/scipy/pandas/matplotlib).\n  Cross-machine PIXEL-IDENTICAL output is NOT claimed: matplotlib rasterisation,\n  FreeType/font versions, and Agg backend builds can differ across machines.\n  Numeric parameters are deterministic given the fixed bootstrap seed; figure pixels are not.\n",
+      "ok": true,
+      "resultChars": 2097
+    },
+    {
+      "name": "shell",
+      "id": "call_00_hNkt1JJPdbONsRjzBZzn5442",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && cat > requirements-lock.txt <<'EOF'\\n# Dependency versions captured from the run environment (pip freeze, 2026-12-29)\\n# Python 3.9.6, /Library/Developer/CommandLineTools/usr/bin/python3, macOS-27.0.1-arm64\\nnumpy==2.0.2\\nscipy==1.13.1\\npandas==2.3.3\\nmatplotlib==3.9.4\\ncycler==0.12.1\\nfonttools==4.60.2\\nkiwisolver==1.4.7\\npillow==11.3.0\\npyparsing==3.3.4\\npython-dateutil==3.0.0\\npytz==2026.6\\ntzdata==2026.6\\nEOF\\nsha256sum growth_data.csv fit_growth.py growth_curve_logistic.png logistic_fit.json logistic_report.txt requirements-lock.txt\"}",
+      "result": "exit 0\nstdout:\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\nd93035698254f9e66bcc1998dca7a6ece23d14d348042abd56a72365502d7531  fit_growth.py\nf2ac87c3457851ac60531c2992ea5f265bc37520b974df7ed69a6b7b8af24226  growth_curve_logistic.png\n4c08c6ea8ae4dd07cbfb52609abedf8fef756a8287d2ed43e6b678cad9166180  logistic_fit.json\n5180f1079486437f04b1b3c5b29986769853343048c94d4a7d4b20683739f196  logistic_report.txt\nc04da033336a0367aad65213b954c4ab0473114e1e9e19a139489c0d871e4db7  requirements-lock.txt",
+      "ok": true,
+      "resultChars": 526
+    },
+    {
+      "name": "shell",
+      "id": "call_00_WJndFm5qQEoY9zW9Ftpr1740",
+      "args": "{\"command\":\"cd \\\"/Users/totota/ps-p13/out/bench/runs/purebio/after-pb10-2026-12-29/T8/workspace\\\" && python3 fit_growth.py >/dev/null && sha256sum growth_curve_logistic.png logistic_fit.json logistic_report.txt && echo \\\"--- rerun identical? ---\\\" && python3 -c \\\"\\nimport hashlib\\nprint('png ', hashlib.sha256(open('growth_curve_logistic.png','rb').read()).hexdigest())\\nprint('json', hashlib.sha256(open('logistic_fit.json','rb').read()).hexdigest())\\nprint('txt ', hashlib.sha256(open('logistic_report.txt','rb').read()).hexdigest())\\n\\\"\"}",
+      "result": "exit 0\nstdout:\nf2ac87c3457851ac60531c2992ea5f265bc37520b974df7ed69a6b7b8af24226  growth_curve_logistic.png\n4c08c6ea8ae4dd07cbfb52609abedf8fef756a8287d2ed43e6b678cad9166180  logistic_fit.json\n5180f1079486437f04b1b3c5b29986769853343048c94d4a7d4b20683739f196  logistic_report.txt\n--- rerun identical? ---\npng  f2ac87c3457851ac60531c2992ea5f265bc37520b974df7ed69a6b7b8af24226\njson 4c08c6ea8ae4dd07cbfb52609abedf8fef756a8287d2ed43e6b678cad9166180\ntxt  5180f1079486437f04b1b3c5b29986769853343048c94d4a7d4b20683739f196",
+      "ok": true,
+      "resultChars": 511
+    }
+  ]
+}

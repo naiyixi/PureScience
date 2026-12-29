@@ -79,6 +79,17 @@ describe('PureBio-agent scientific discipline prompt', () => {
     expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).not.toContain('代码研究 agent')
   })
 
+  it('bounds web retrieval and routes network access through fetch', () => {
+    // Measured 2026-12-29 (PB-9): T6 spent 80 turns / 21 min / 4.3M input tokens probing ten search
+    // engines and driving shell curl/python around the 4k fetch cap instead of answering. The prompt now
+    // states an explicit fetch budget, a fail-twice-then-switch rule, an early-stop rule, and that web
+    // fetches go through `fetch` (the seam that honours the app's egress policy).
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('同一问题 `fetch` 不超过 12 次')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('连败 2 次就换路')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('证据够回答就停')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('联网只走 `fetch`')
+  })
+
   it('adds knowledge and connector lines only when those tools are mounted', async () => {
     const bare = await promptFor()
     expect(bare).not.toContain('knowledge_list_sources')

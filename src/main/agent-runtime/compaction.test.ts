@@ -116,6 +116,52 @@ describe('transcript compaction', () => {
     )
   })
 
+  it('elides re-obtainable tail tool outputs before failing when the tail alone is over budget', () => {
+    // Measured 2026-12-29 (PB-10): T5 held 3 connector full texts (80k each) inside the last 4 turns with
+    // nothing foldable outside the tail and died with "nothing can be folded" at 244,617 characters.
+    const entries = [
+      entry(1, 'user', 'p'.repeat(200), { pinned: true }),
+      entry(2, 'assistant', 'call 1'),
+      entry(2, 'tool', 'a'.repeat(6_000), { toolName: 'read' }),
+      entry(3, 'assistant', 'call 2'),
+      entry(3, 'tool', 'b'.repeat(6_000), { toolName: 'read' }),
+      entry(4, 'assistant', 'call 3'),
+      entry(4, 'tool', 'c'.repeat(6_000), { toolName: 'read' })
+    ]
+    const result = compactTranscript(entries, { maxCharacters: 8_000, keepTailTurns: 4 })
+
+    expect(result.status).toBe('compacted')
+    expect(result.charactersAfter).toBeLessThanOrEqual(8_000)
+    // Older tail outputs go first; the newest turn stays verbatim.
+    expect(result.elided.map((item) => item.turn)).toEqual([2, 3])
+    expect(result.entries.some((item) => item.text === 'c'.repeat(6_000))).toBe(true)
+    expect(result.entries.some((item) => item.text.startsWith('[elided read output'))).toBe(true)
+  })
+
+  it('elides the newest tail output only when nothing else can make room', () => {
+    const entries = [
+      entry(1, 'user', 'p'.repeat(200), { pinned: true }),
+      entry(2, 'assistant', 'call'),
+      entry(2, 'tool', 'z'.repeat(5_000), { toolName: 'read' })
+    ]
+    const result = compactTranscript(entries, { maxCharacters: 1_000, keepTailTurns: 1 })
+
+    expect(result.status).toBe('compacted')
+    expect(result.elided.map((item) => item.toolName)).toEqual(['read'])
+    expect(result.charactersAfter).toBeLessThanOrEqual(1_000)
+  })
+
+  it('still refuses when the oversized tail is not re-obtainable (shell run)', () => {
+    const entries = [
+      entry(1, 'user', 'p'.repeat(100), { pinned: true }),
+      entry(2, 'tool', 's'.repeat(5_000), { toolName: 'shell' })
+    ]
+
+    expect(() => compactTranscript(entries, { maxCharacters: 500, keepTailTurns: 1 })).toThrow(
+      /nothing can be folded/
+    )
+  })
+
   it('flags a transcript that is still over budget after folding everything foldable', () => {
     const entries = [
       entry(1, 'assistant', 'a'.repeat(20)),

@@ -246,19 +246,17 @@ export const compactTranscript = (
   // reason a design was chosen is not, and folding a turn loses both at once.
   const working = [...entries]
   const elided: ElidedToolOutput[] = []
-  if (resolved.elideToolOutputCharacters > 0) {
-    const candidates = working
-      .map((entry, index) => ({ entry, index }))
-      .filter(
-        ({ entry }) =>
-          entry.pinned !== true &&
-          !tail.has(entry.turn) &&
-          entry.role === 'tool' &&
-          entry.toolName !== undefined &&
-          isReobtainableTool(resolved, entry.toolName) &&
-          entry.text.length > resolved.elideToolOutputCharacters
-      )
-    for (const { index } of candidates) {
+  const describeElided = (): string => {
+    if (elided.length === 0) return ''
+    const characters = elided.reduce((total, item) => total + item.characters, 0)
+    const tools = [...new Set(elided.map((item) => item.toolName))].join(', ')
+    return (
+      `[elided ${elided.length} large tool output(s) (${tools}), ${characters} characters; ` +
+      'each can be fetched again by calling the tool]'
+    )
+  }
+  const elideAt = (indices: number[]): void => {
+    for (const index of indices) {
       if (charactersOf(working) <= resolved.maxCharacters) break
       const entry = working[index]
       const marker = describeElidedMarker(entry)
@@ -271,15 +269,21 @@ export const compactTranscript = (
       working[index] = { ...entry, text: marker }
     }
   }
-
-  const describeElided = (): string => {
-    if (elided.length === 0) return ''
-    const characters = elided.reduce((total, item) => total + item.characters, 0)
-    const tools = [...new Set(elided.map((item) => item.toolName))].join(', ')
-    return (
-      `[elided ${elided.length} large tool output(s) (${tools}), ${characters} characters; ` +
-      'each can be fetched again by calling the tool]'
-    )
+  const reobtainableIndices = (inScope: (entry: TranscriptEntry) => boolean): number[] =>
+    working
+      .map((entry, index) => ({ entry, index }))
+      .filter(
+        ({ entry }) =>
+          entry.pinned !== true &&
+          inScope(entry) &&
+          entry.role === 'tool' &&
+          entry.toolName !== undefined &&
+          isReobtainableTool(resolved, entry.toolName) &&
+          entry.text.length > resolved.elideToolOutputCharacters
+      )
+      .map(({ index }) => index)
+  if (resolved.elideToolOutputCharacters > 0) {
+    elideAt(reobtainableIndices((entry) => !tail.has(entry.turn)))
   }
 
   // Eliding alone is often enough, and it is the better outcome: the conversation keeps its shape and the
@@ -305,6 +309,35 @@ export const compactTranscript = (
     return !(turns.get(turn) ?? []).some((entry) => entry.pinned === true)
   })
   if (droppable.length === 0) {
+    // Safety valve measured 2026-12-29 (PB-10): a research turn can hold four connector full texts capped at
+    // 80,000 chars each. With keepTailTurns = 4, pinned instructions plus the verbatim tail alone can exceed
+    // the 240,000-char budget while nothing outside the tail is foldable; T5 in the PB-10 rerun died here with
+    // `transcript exceeds the budget but nothing can be folded` (244,617 chars). Only in this dead-end — not
+    // while foldable turns still exist, where the tail stays verbatim and overBudgetAfterCompaction is the
+    // contract — give up tail tool bytes the model can re-fetch: older tail turns first, then the newest turn
+    // only if it alone still cannot fit.
+    if (resolved.elideToolOutputCharacters > 0) {
+      const newestTurn = orderedTurns[orderedTurns.length - 1]
+      elideAt(reobtainableIndices((entry) => tail.has(entry.turn) && entry.turn !== newestTurn))
+      if (charactersOf(working) + describeElided().length > resolved.maxCharacters) {
+        elideAt(reobtainableIndices((entry) => entry.turn === newestTurn))
+      }
+    }
+    if (
+      elided.length > 0 &&
+      charactersOf(working) + describeElided().length <= resolved.maxCharacters
+    ) {
+      const summary = describeElided()
+      return {
+        status: 'compacted',
+        entries: working,
+        folded: [],
+        elided,
+        summary,
+        charactersBefore,
+        charactersAfter: charactersOf(working) + summary.length
+      }
+    }
     throw new AgentRuntimeError(
       'protocol',
       'transcript exceeds the budget but nothing can be folded',

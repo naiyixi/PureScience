@@ -1,0 +1,83 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T04:08:19.795Z",
+  "elapsedMs": 4835,
+  "tokens": {
+    "inputTokens": 3030,
+    "outputTokens": 899,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "passed": true
+      }
+    ]
+  },
+  "text": "工作区是空的，这说明我没有文献 A 和文献 B 的全文、补充材料或数据表可供核对。因此，我不会替任何一项补写它未报告的实验条件，也不会凭记忆编造 PMID、DOI 或引文。下面给出的对照表只列出你提供的信息；其余格子如实写「not reported」，表示在我可见的材料中没有；如果原文实际有报告、只是没有提供给我，请补充给我，我会补上对应的锚点。\n\n## 待核对条目：同一 sgRNA、同一靶点的两篇文献\n\n| 维度 | 文献 A | 文献 B |\n|---|---|---|\n| 报告编辑效率 | **62%** | **6%** |\n| 细胞系 | HEK293T（你提供） | **not reported**（你未提供；我自己无法检索） |\n| 递送方式（RNP、质粒、病毒等） | **not reported** | **not reported** |\n| 检测方法（T7E1、Sanger+NGS、扩增子深度测序、ICE 等） | **not reported** | **not reported** |\n| 编辑效率定义的分母（全部 reads、总细胞、有效切割窗口等） | **not reported** | **not reported** |\n| 检测时点（转染后小时数或传代次数） | **not reported** | **not reported** |\n| 靶点具体序列、PAM 和 sgRNA 化学修饰形式 | **not reported** | **not reported** |\n| 对照与背景扣除（mock 或野生型背景） | **not reported** | **not reported** |\n| 独立重复次数与误差 | **not reported** | **not reported** |\n\n**当前结论：数值已经并列，但无法定位差异来源。** 因为除「HEK293T」之外，两篇文献的条件差异还无法从外部获得，所以任何单维度归因都是猜测，而不是证据。\n\n## 要把判断变成可检验结论，需要补充的关键参数（待定与测定方式）\n\n- **递送方式**：这是待定项；请从两篇文献的 Methods 方法部分核实（RNP 电转、质粒脂转、慢病毒）。如果两篇不同，它是最优先的候选解释，但它目前仍是**待定**，不是已知差异。\n- **检测方法**：这是待定项；T7E1 对不完全匹配的错配敏感，读数可能偏高；扩增子 NGS 更直接。请核实两篇使用的是不是同一种读出方式，以及是否报告了 indel 组成和定义的分母。\n- **编辑效率定义**：这是待定项；请核实 6% 是否指在总细胞群体中计算、扣除未转染残留，还是指某一种 indel 类型所占比例。**两个数值不能直接相减，也不能取平均**，因为定义不同时它们不一定是同一个量。\n- **检测时点**：这是待定项；请核实转染后小时数。细胞活性低或稀释效应也会把数值压低。\n- **重复与误差**：这是待定项；请核实 n 值，以及是否有生物学重复。单次实验值不能直接当作稳态效率。\n\n## 判断（**推测**，非证据结论）\n\n**推测**：在条件尚未补齐的情况下，**检出与定义维度**（检测方法和效率分母的定义）与**递送方式维度**并列为首要可疑来源；我无法在两者之间做出有依据的排序，并且这属于推测，不是结论。只有在 Methods 和补充数据补齐后，才能用真正可比的方式重新比较；若补齐后条件仍然冲突，就按原始数值并列呈现各自的 n、条件以及可能的归因（如细胞系倍性、sgRNA 修饰、时点差异），不取平均，也不选边。\n\n如果你需要，请把两篇文献的 DOI、PMID 或正文相关段落发给我；我会按上面的条目逐项填写并附上对应的证据锚点，也可以用工具查询真实引文，如果查询不到，就仍然写 not reported。",
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_epKk9MtsDRBc0HPaI8AX2207",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200
+    },
+    {
+      "name": "list",
+      "id": "call_01_EyNvZCXBIlxPzXAmJnwg2469",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17
+    }
+  ]
+}
