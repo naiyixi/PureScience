@@ -1,3 +1,58 @@
+## 五百二十、本轮追加（执行器，2026-12-30 07:1x–07:3x）—— 同族下一格：同命令行字面量赋值展开进解释器程序文本（`X='head -1 /etc/passwd'; python3 -c "print('$X')" | bash` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮隔离树 `/tmp/ps-exec-1230w`（分支 `exec/1225-release-record`，HEAD `a9b3150ae`）—— 工作树里躺着上一轮
+  留下的两个改动（`src/main/settings/path-guard-hook.ts` + `.test.ts`，即本轮这一格），本轮第一步是把它们
+  复核、提交、落档。`node_modules` 软链自 1225 树；`git fetch` 见 `origin/main` 在 `490e65502`
+  （2026-12-30 01:30），本分支 `93` 笔未合 main、落后 `58` 笔（merge-base `1ebc864a2`，非 fast-forward）。
+- 主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`
+  （main）**一字节没碰**。防重做：`git log --oneline --since="3 days ago"` 在本分支为空（隔离树非主检出），
+  §五百一十九 §三② 登记的第二条候选就是本轮这一格，清单 / 提交里没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+壳在启动解释器**之前**把同一条命令行上写下的字面量赋值展开进 `-c` / `-e` 的程序词；守卫按写下的样子读程序
+（`print('$X')`），打印段 `interpreterPrintedText` 与转发段 `interpreterPassthroughStage` 都看不到值 ⇒ 裸
+allow。修法：
+
+1. `literalReferenceAt(text, from, variables)`：`$X` / `${X}` 的引用读法（名字首字符须字母或 `_`，`$XY`
+   不是 `X`；花括号须闭合；表里没有的名字原样）。
+2. `decodeShellWord(raw, variables)` 加可选第二参：未加引号与双引号里按值代入，单引号里原样，`\$` 不展开。
+3. `decodedWord` / `interpreterPrograms` / `interpreterPrintedText` / `interpreterPassthroughStage` /
+   `stageForwardsText` 全部接上变量表；两处调用点（`processSubstitutionLiteral`、`pipelinePrintTargets`）
+   传进去。
+4. 新用例 1 个 `it`（**25 deny + 12 allow**）；模块头注释的具名残留补「右值非纯字面量」与「`unset` / `export -n`
+   不跟踪」两条。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 39 条探针（`/tmp/ps-exec-1231x/cases.json`，逐条 `bash -c` 真跑并取 stdout）：**修前 39 条全 allow →
+  修后 26 deny / 13 allow**，即 **26 条 allow→deny、0 条 deny→allow**。26 条预期 deny 落下 25 条（`K10`
+  仍是 allow，具名残留：中间段 `.strip()` 属「改写正文的转发段」那一族）；13 条预期 allow 落下 12 条，`K12`
+  （`unset X` 之后读 `$X`）由 allow 变 deny —— 与 HEAD 上 printf 形的 `U1` / `U3` 同一近似，未修、具名留下。
+- 另测 `unset` / `export -n` 家族 5 条（`/tmp/ps-exec-1231x/unset.json`）：`U1`/`U3` 修前已 deny，`U4` 正确
+  allow，`U5` allow→deny（同 `K12`）。
+- 回归 142 条（与前几轮同一份并集）**0 变化**（逐条 `diff` 为空）。
+- 门禁：`vitest path-guard-hook.test.ts` **52 passed**；`vitest src/main/settings` 105 passed + 1 skipped files /
+  **1600 passed**（3 skipped）；prettier ✓；eslint **0**；`tsc node` **EXIT=0**、`tsc web` **EXIT=0**（8192 堆，
+  `--composite false`）；变异 3 次（① `literalReferenceAt` 恒 `null` ② 删双引号展开分支 ③ 转发段不传变量表）
+  **3 killed**（各 `1 failed / 51 passed`，恢复后 52 passed、源码逐字节还原）；`scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-30-path-guard-program-text-variable.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留不变：改写正文的转发段（`.strip()` / `.upper()` / `+ "x"` / `perl -pe 's/x/y/'`，`K10` 即此）；
+  白名单外转写写法（`readline` 循环、`process.stdin.on('data', …)`、`STDIN.each_line`、`-i` / `-0`）；
+  右值非纯字面量（`X="a$Y"`、`X=$(…)`、`X=$Y`）；`unset` / `export -n` 不跟踪（本轮新增落到解释器程序路，
+  `K12`/`U5`）；`cat <<< '/etc/passwd'` 既有假阳性；heredoc 喂解释器再 `| bash` 的转发。
+- ② 下一格候选：`cat <<< '/etc/passwd'` 假阳性（摘重定向目标词）；`export -n X` / `unset X` 撤销导出
+  （把近似收窄，`U1`/`U2`/`U3`/`U5`/`K12` 五条同族一次收）；heredoc 喂解释器再 `| bash` 的转发。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支累计 **95 笔未合**（93 + 本轮 fix + docs），落后 `origin/main` `490e65502` 更多；该分支 SHA
+  `gh runs?head_sha=…` 仍 `total_count=0`（无 CI 车道）⇒ 本轮无 CI 读数，用户 rebase / 开 PR 后按 40 位 SHA 读。
+
 ## 五百一十九、本轮追加（执行器，2026-12-30 02:5x–03:3x）—— 同族下一格：中间转发段（`printf … | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
