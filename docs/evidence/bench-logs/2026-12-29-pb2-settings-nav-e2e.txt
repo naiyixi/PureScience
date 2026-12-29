@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/settings-nav-row-height.spec.ts:13:5 › Settings navigation rows render at 32px in the real window
+e2e/certification/settings-nav-row-height.spec.ts:13:5 › Settings navigation rows render at 32px in the real window
+[e2e] app process output (14108 bytes): /Users/totota/ps-p13/test-results/app-process/002-certification-settings-nav-row-height-spec-ts-settings-navig.log
+
+  1 passed (8.8s)

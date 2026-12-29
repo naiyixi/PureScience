@@ -1144,7 +1144,7 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
                               setSettingsQuery('')
                               navigatePanel(id)
                             }}
-                            className={`flex h-7 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors duration-150 motion-reduce:transition-none ${
+                            className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors duration-150 motion-reduce:transition-none ${
                               isActive
                                 ? 'bg-muted font-medium text-foreground'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -1189,7 +1189,7 @@ const SettingsPage = forwardRef<SettingsPageHandle, SettingsPageProps>(function 
                               setIsMobileNavOpen(false)
                               navigatePanel(id)
                             }}
-                            className={`flex h-7 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors duration-150 motion-reduce:transition-none ${
+                            className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors duration-150 motion-reduce:transition-none ${
                               isActive
                                 ? 'bg-muted font-medium text-foreground'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'

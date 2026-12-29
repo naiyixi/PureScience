@@ -398,8 +398,10 @@ describe('SettingsPage layout', () => {
     const agentNavButton = navButton('Agent')
     expect(modelNavButton?.querySelector('.lucide-brain')).not.toBeNull()
     expect(agentNavButton?.querySelector('.lucide-bot')).not.toBeNull()
-    expect(modelNavButton?.className).toContain('h-7')
-    expect(agentNavButton?.className).toContain('h-7')
+    // 32px rows, matching the 32px rows measured in the native settings sidebar and the reference
+    // preferences list (2026-12-29 live benchmark, P2-BENCH-2); the old 28px was measurably short.
+    expect(modelNavButton?.className).toContain('h-8')
+    expect(agentNavButton?.className).toContain('h-8')
     expect(agentNavButton?.className).toContain('text-sm')
     expect(agentNavButton?.parentElement?.tagName).toBe('LI')
     // Model is the default active panel.
