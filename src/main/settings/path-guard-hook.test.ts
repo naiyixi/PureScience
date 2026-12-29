@@ -2493,6 +2493,73 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads an escaped reference to an exported variable inside an unquoted heredoc body (bash <<EOF … \\$X … EOF)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57, python 3.9.6): in an unquoted heredoc the shell
+    // parsing the line drops the backslash of \$ and leaves a literal $X, and the shell reading the
+    // body then expands its exported environment. Every line here printed the first line of
+    // /etc/passwd while the guard wrote a bare allow: its own line, an export on a later segment,
+    // sh, an absolute path, a pipeline, the indented form, the braced spelling, a reference after
+    // another command, the prefix assignment, a subshell group, -s, a double-quoted assignment
+    // value, two references in one body, a body followed by more commands, and a doubled backslash
+    // that leaves $X to the outer shell.
+    for (const command of [
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\$X\nEOF`,
+      `X='head -1 /etc/passwd'; export X; bash <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; sh <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; /bin/bash <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; cat <<EOF | bash\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<-EOF\n\t\\$X\n\tEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\\${X}\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\necho hi; \\$X\nEOF`,
+      `X='head -1 /etc/passwd' bash <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; ( bash ) <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash -s <<EOF\n\\$X\nEOF`,
+      `export X="head -1 /etc/passwd"; bash <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\$X\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\$X\nEOF; echo done`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\\\$X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a quoted marker keeps the backslash as
+    // written, a plain assignment is not in the reader shell's environment, a value with no
+    // location in it, single quotes around the reference, double quotes (the quotes survive into
+    // the second parse and the command name never resolves), a comment, a name that was never
+    // assigned, and a body whose backslashes leave an escaped $X. A plain `echo \$X` body is still
+    // refused after the expansion lands a path on an echo line — the same existing echo face, named
+    // in the module comment, not widened here.
+    for (const command of [
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\n\\$X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n\\$X\nEOF`,
+      `export X='hello'; bash <<EOF\n\\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n'\\$X'\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n"\\$X"\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n# \\$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\$Y\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\n\\\\\\$X\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('reads the program a printing stage pipes into a reader (printf … | bash)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')
