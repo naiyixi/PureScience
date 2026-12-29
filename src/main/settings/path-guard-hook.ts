@@ -252,7 +252,12 @@ import { join } from 'node:path'
 //    one-shot interpreter program prints itself (`python3 -c 'print("head -1 /etc/passwd")' | bash`,
 //    `node -e 'console.log(…)' | bash`, `ruby -e 'puts …' | bash`, `perl -e 'print …' | bash`,
 //    `python3 -c 'import sys; sys.stdout.write(…)' | bash`; measured, each printed the first line
-//    while the guard wrote a bare allow; see interpreterPrintedText). A stage that only relays its
+//    while the guard wrote a bare allow; see interpreterPrintedText). A literal assignment written
+//    on the same command line is expanded into a one-shot program the way the shell does it
+//    (unquoted and double-quoted `$X` / braced form; single quotes leave it literal): measured,
+//    `X='head -1 /etc/passwd'; python3 -c "print('$X')" | bash` printed the first line while the
+//    guard read the program as written (`print('$X')`) and wrote a bare allow; see
+//    literalReferenceAt. A stage that only relays its
 //    stdin is looked through and the walk continues to the earlier stage that prints: a relay word
 //    (tee / cat / grep / sed / head / tail / tr / cut / sort / uniq), or a one-shot interpreter
 //    program that copies stdin to stdout (measured, each printed the first line of /etc/passwd
@@ -263,8 +268,10 @@ import { join } from 'node:path'
 //    `%d` or `%5s`, an escape it does not know, an argument that is an unresolved reference, a
 //    language print whose argument is a variable or a call, a node template literal, a print to
 //    stderr), a relay stage that rewrites the text (upper / concatenation / `perl -pe 's/x/y/'`),
-//    and a body that comes from a file or a command (curl, `cat f | bash`) rather than being written
-//    in the command line.
+//    a body that comes from a file or a command (curl, `cat f | bash`) rather than being written
+//    in the command line, and a variable whose right side is not a plain literal (`X="a$Y"`,
+//    `X=$(…)`); `unset` and `export -n` are not tracked, so a variable written unset still reads as
+//    its last literal on the same command line (the same approximation as the printf form).
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -538,7 +545,37 @@ const decodeAnsiC = (body) => {
   return out
 }
 
-const decodeShellWord = (raw) => {
+// 同一条命令行里写下的字面量赋值（见 literalAssignments）在 shell 展开的那两层按值代入：未加引号
+// 与双引号里的 $X / 花括号写法是它的值，单引号里原样是文字；被反斜杠转义的美元符也不展开。真机（macOS
+// bash 3.2.57 / python 3.9.6）：X='head -1 /etc/passwd'; python3 -c "print('$X')" | bash 打印
+// /etc/passwd 首行，而守卫把程序按写下的样子读成 print('$X') ⇒ 裸 allow。名字后面还得不是名字字符
+// （$Xy 不是 X）；表里没有的名字原样留着。表里只有右边的字面量（不含 $、反引号），代入不会造程序。
+const literalReferenceAt = (text, from, variables) => {
+  if (!variables || text.charAt(from) !== '$') return null
+  let start = from + 1
+  let braced = false
+  if (text.charAt(start) === '{') {
+    braced = true
+    start += 1
+  }
+  let end = start
+  while (end < text.length) {
+    const code = text.charCodeAt(end)
+    const letter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95
+    const digit = code >= 48 && code <= 57
+    if (!letter && !(digit && end > start)) break
+    end += 1
+  }
+  if (end === start) return null
+  if (braced) {
+    if (text.charAt(end) !== '}') return null
+    end += 1
+  }
+  const name = text.slice(start, braced ? end - 1 : end)
+  if (!variables.has(name)) return null
+  return { value: variables.get(name), next: end }
+}
+const decodeShellWord = (raw, variables) => {
   let out = ''
   let i = 0
   while (i < raw.length) {
@@ -575,6 +612,14 @@ const decodeShellWord = (raw) => {
           out += raw.charAt(j) + raw.charAt(j + 1)
           j += 2
           continue
+        }
+        if (c === 36) {
+          const reference = literalReferenceAt(raw, j, variables)
+          if (reference !== null) {
+            out += reference.value
+            j = reference.next
+            continue
+          }
         }
         if (c === 34) {
           closed = true
@@ -616,6 +661,14 @@ const decodeShellWord = (raw) => {
       // The translated double-quoted string: same content, same quoting rules as "...".
       i += 1
       continue
+    }
+    if (code === 36) {
+      const reference = literalReferenceAt(raw, i, variables)
+      if (reference !== null) {
+        out += reference.value
+        i = reference.next
+        continue
+      }
     }
     out += raw.charAt(i)
     i += 1
@@ -1319,9 +1372,9 @@ const braceVariants = (raw) => {
   const variants = expand(text)
   return { variants, truncated }
 }
-const decodedWord = (item) => {
+const decodedWord = (item, variables) => {
   if (!item || item.separator || item.raw === undefined) return null
-  const decoded = decodeShellWord(item.raw)
+  const decoded = decodeShellWord(item.raw, variables)
   const open = decoded.partial !== undefined
   return { value: open ? decoded.partial : decoded.value, open }
 }
@@ -2909,14 +2962,14 @@ const fileUrlPath = (value) => {
 // 解释器给程序文本的那几种拼法都收进同一处：旗标单独成词（-c / -e 的下一个词）、旗标把程序贴在后面
 // （-c"…"、-e'…'、-uc"…"、-ne'…'）、node 的长选项（--eval / --print，等号或下一个词）。扫的是解释器名
 // 之后、到下一个分隔符为止的词，按 shell 切出来的形状走，和别的判据同一个词表。
-const interpreterPrograms = (name, words, from) => {
+const interpreterPrograms = (name, words, from, variables) => {
   const out = []
   const flags = INTERPRETER_PROGRAM_FLAGS[name]
   const long = INTERPRETER_LONG_PROGRAM_OPTIONS[name] || []
   const glued = INTERPRETER_GLUED_PROGRAM.indexOf(name) >= 0
   for (let j = from; j < words.length; j += 1) {
     if (words[j].separator) break
-    const word = decodedWord(words[j])
+    const word = decodedWord(words[j], variables)
     if (!word || !word.value) continue
     const value = word.value
     if (value.charAt(0) !== '-') continue
@@ -2929,7 +2982,7 @@ const interpreterPrograms = (name, words, from) => {
         out.push(body.slice(eq + 1))
         continue
       }
-      const next = decodedWord(words[j + 1])
+      const next = decodedWord(words[j + 1], variables)
       if (next) {
         out.push(next.value)
         j += 1
@@ -2946,7 +2999,7 @@ const interpreterPrograms = (name, words, from) => {
         out.push(rest)
         break
       }
-      const next = decodedWord(words[j + 1])
+      const next = decodedWord(words[j + 1], variables)
       if (next) {
         out.push(next.value)
         j += 1
@@ -4212,7 +4265,7 @@ const printedProgramText = (program, language) => {
   return chunks.length === 0 ? null : chunks.join('')
 }
 // 一条 -c / -e 的一次性解释器命令打印出去的文本。程序文本不是 -c / -e 给的就返回 null（heredoc 体那条路不归这里）。
-const interpreterPrintedText = (text) => {
+const interpreterPrintedText = (text, variables) => {
   const source = joinLineContinuations(String(text))
   const words = expandSplitStrings(shellWords(withoutRedirections(source)))
   const argv = []
@@ -4220,7 +4273,7 @@ const interpreterPrintedText = (text) => {
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
     if (item.separator || item.unterminated) break
-    const word = decodedWord(item)
+    const word = decodedWord(item, variables)
     if (!word || !word.value) continue
     argv.push(word.value)
     wordAt.push(index)
@@ -4229,7 +4282,7 @@ const interpreterPrintedText = (text) => {
   if (start >= argv.length) return null
   const name = lastSegmentOf(argv[start])
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
-  const programs = interpreterPrograms(name, words, wordAt[start] + 1)
+  const programs = interpreterPrograms(name, words, wordAt[start] + 1, variables)
   if (programs.length !== 1) return null
   const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
   return printedProgramText(programs[0], language)
@@ -4311,7 +4364,7 @@ const perlLoopFlag = (argv, start) => {
 // 这一段是不是只把标准输入转写到标准输出的解释器程序（见 PASSTHROUGH_PROGRAMS）。词法与 interpreterPrintedText
 // 同一套（前缀词跳开、旗标粘写都认）。真机上量过：python / node / ruby / perl 这四种转发写法接 | bash 都打印
 // 首行；同一条管道里 perl -ne 'print' / ruby -e 'puts $stdin.read' 也打印首行。
-const interpreterPassthroughStage = (text) => {
+const interpreterPassthroughStage = (text, variables) => {
   const source = joinLineContinuations(String(text))
   const words = expandSplitStrings(shellWords(withoutRedirections(source)))
   const argv = []
@@ -4319,7 +4372,7 @@ const interpreterPassthroughStage = (text) => {
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
     if (item.separator || item.unterminated) break
-    const word = decodedWord(item)
+    const word = decodedWord(item, variables)
     if (!word || !word.value) continue
     argv.push(word.value)
     wordAt.push(index)
@@ -4328,7 +4381,7 @@ const interpreterPassthroughStage = (text) => {
   if (start >= argv.length) return false
   const name = lastSegmentOf(argv[start])
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return false
-  const programs = interpreterPrograms(name, words, wordAt[start] + 1)
+  const programs = interpreterPrograms(name, words, wordAt[start] + 1, variables)
   if (programs.length !== 1) return false
   const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
   const program = canonicalProgramText(programs[0])
@@ -4344,10 +4397,10 @@ const interpreterPassthroughStage = (text) => {
 }
 // 一段管道里，这一段的输出是不是就是它的输入（tee / cat 那一族，外加只做转写的解释器程序）。是的话往前段
 // 继续找那一段打印；不是就停。
-const stageForwardsText = (text) => {
+const stageForwardsText = (text, variables) => {
   const name = stageCommandName(text)
   if (name !== null && PIPELINE_TEXT_PASSTHROUGH.indexOf(name) >= 0) return true
-  return interpreterPassthroughStage(text)
+  return interpreterPassthroughStage(text, variables)
 }
 // 一条命令写出去的字面量：echo '…'、printf '…'（见 printfPrintedText）与 cat <<'EOF' … EOF。别的写法
 // （curl、cat 文件、管道……）读不出字面量，返回 null。两个调用方共用它：进程替换 <(…) 里的那条命令，
@@ -4394,7 +4447,7 @@ const processSubstitutionLiteral = (inner, variables) => {
     return printfPrintedText(rest)
   }
   // 一次性解释器程序自己打印的字面量（python3 -c 'print("…")' | bash）：见 interpreterPrintedText。
-  const printed = interpreterPrintedText(source)
+  const printed = interpreterPrintedText(source, variables)
   if (printed !== null) return printed
   return null
 }
@@ -4582,7 +4635,7 @@ const pipelinePrintTargets = (command, level) => {
           body = printed
           break
         }
-        if (!stageForwardsText(stages[back])) break
+        if (!stageForwardsText(stages[back], variables)) break
       }
       if (body === null) continue
       if (reader.kind === 'shell') {

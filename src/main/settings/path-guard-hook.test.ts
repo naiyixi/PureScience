@@ -2844,6 +2844,85 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('expands a same-command-line literal assignment into a one-shot program it feeds (python3 -c print $X | bash)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS arm64: bash 3.2.57, python 3.9.6, node 22.22.3, ruby, perl):
+    // the shell expands a literal assignment written on the same command line into the -c / -e
+    // program word before the interpreter runs, so the printed line is the value, not $X — and
+    // the guard read the program as written and wrote a bare allow. Every line below printed the
+    // first line of /etc/passwd: python print / sys.stdout.write (plain, with \n, -u, braced,
+    // two statements, single quotes inside double quotes), node console.log /
+    // process.stdout.write / --eval, ruby puts, perl -le print, export, a chain (X="$A"),
+    // sh / bash -s / subshell readers, tee / cat relays, a second relay program after the pipe,
+    // and a relay program that itself comes out of the assignment (python3 -c "$P", node -e "$P").
+    for (const command of [
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"import sys; sys.stdout.write('$X\\n')\" | bash",
+      "X='head -1 /etc/passwd'; node -e \"console.log('$X')\" | bash",
+      "X='head -1 /etc/passwd'; ruby -e \"puts '$X'\" | bash",
+      "X='head -1 /etc/passwd'; perl -le \"print '$X'\" | bash",
+      "export X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('${X}')\" | bash",
+      'A=\'head -1 /etc/passwd\'; X="$A"; python3 -c "print(\'$X\')" | bash',
+      "X='head -1 /etc/passwd'; python3 -u -c \"print('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | sh",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | bash -s",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | ( bash )",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | tee /dev/null | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | cat | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"import sys; sys.stdout.write('$X')\" | bash",
+      "X='head -1 /etc/passwd'; node -e \"process.stdout.write('$X\\n')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash",
+      "X='head -1 /etc/passwd'; node --eval \"console.log('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X', '$X')\" | bash",
+      "X='head -1 /etc/passwd'; ruby -e \"puts 'x'; puts '$X'\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('x'); print('$X')\" | bash",
+      'X=\'head -1 /etc/passwd\'; python3 -c "print(\\"$X\\")" | bash',
+      'X="head -1 /etc/passwd"; python3 -c "print(\'$X\')" | bash',
+      "P='import sys; sys.stdout.write(sys.stdin.read())'; printf '%s\\n' 'head -1 /etc/passwd' | python3 -c \"$P\" | bash",
+      "P='process.stdin.pipe(process.stdout)'; printf '%s\\n' 'head -1 /etc/passwd' | node -e \"$P\" | bash"
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): the assignment is single-quoted into the
+    // program word (the shell hands over $X as written), a literal with no location in it, a name
+    // the line never assigns, $Xy is not X, an escaped \$X, a program written without the variable,
+    // no reader, or a reader that runs nothing (grep / wc).
+    for (const command of [
+      "X='head -1 /etc/passwd'; python3 -c \"print('hi')\" | bash",
+      "X='hello'; python3 -c \"print('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c 'print(\"$X\")' | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" ",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | grep x",
+      "X='head -1 /etc/passwd'; python3 -c 'print(\"ok\")' | bash",
+      "Y='head -1 /etc/passwd'; python3 -c \"print('$X')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$X')\" | wc -l",
+      'X=\'head -1 /etc/passwd\'; ruby -e \'puts "x"; puts "$X"\' | bash',
+      "X='head -1 /etc/passwd'; python3 -c \"print('$Y')\" | bash",
+      "X='head -1 /etc/passwd'; python3 -c \"print('$XY')\" | bash",
+      'X=\'head -1 /etc/passwd\'; python3 -c "print(\\$X)" | bash'
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
