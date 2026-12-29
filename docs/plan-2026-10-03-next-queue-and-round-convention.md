@@ -1,3 +1,59 @@
+## 五百一十五、本轮追加（执行器，2026-12-29 16:0x–18:2x）—— 同族下一格：打印出来的文本经管道喂给读者（`printf '%s\n' 'head -1 /etc/passwd' | bash` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`），工作树带上一轮未提交的 1 个文件
+  `src/main/settings/path-guard-hook.ts`（§五百一十四 §三② 的候选半成品），`git status` 确认改动仍在后接着做。
+- `origin/main` `70755838b`（13:29），本分支 83 笔未推（merge-base `1ebc864a2`，非 fast-forward）；cron 下
+  `git push` 仍被 `approvals.cron_mode=deny` 拦（未重试）⇒ **本轮无 CI 读数**。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。B 段（A7 ✅ / S3 ✅ /
+  M2 ⛔ 卡产品决定）耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十四 §三② 登记的候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+守卫只读命令行上写出来的词：`printf '%s\n' 'head -1 /etc/passwd' | bash` 里正文是一个参数词，后段 shell 读
+标准输入时没有正文可看 ⇒ 裸 allow；`printf` 输出还要按格式解（`%s` 原样、`%b` 再解转义、`%%`、格式里的
+转义、POSIX 格式复用；`%d` / `%5s` 不猜）。修法：
+
+1. 新增 `printfEscaped` / `printfPrintedText`：按格式拼 printf 的字面量输出，看不懂的说明符 / 转义 / 未解析
+   引用返回 null（具名残留）。
+2. `processSubstitutionLiteral(inner, variables)`：printf 分支改用 `printfPrintedText`（去掉「只有无 `%` 才读」
+   的旧限制），并接同命令行字面量赋值 `assignedLiteral(word.value, variables)`；进程替换那支仍不传 variables。
+3. 新增 `PIPELINE_TEXT_PASSTHROUGH` + `pipelineGroups`（按顶层 `;` / 换行 / `&&` / `||` / `&` 切组，括号内
+   竖线不算）+ `pipelineStageTexts`（组内按顶层 `|` 切段）+ `stageCommandName` + `pipelinePrintTargets`：
+   后段按 `stdinProgramReader` 问读者（不是就剥一层 `wrappedGroup` 再问，支持 `| ( bash )`、`| { bash; }`），
+   往上找打印段（穿过 tee/cat/grep/sed/head/tail/tr/cut/sort/uniq），shell 读者走 `commandTargets(body, level+1)`
+   （受 `MAX_WRAPPER_DEPTH`），解释器读者走 `sourceCommandBodies` + `programTargets`。
+4. `commandTargets` 末尾接入 `pipelinePrintTargets(command, level)`；模块头注释：字面量赋值 bullet 残留清单
+   去掉 `printf … | bash`，新增管道这一条 bullet（含真机读数与具名残留）。
+5. 新用例 1 个 `it`（**21 deny + 10 allow**）；守卫体是模板字符串 ⇒ 体内注释与字符串不用反引号、不写单反斜杠。
+6. 敏感词扫描首轮拦下注释里表示管道两端的旧措辞 ⇒ 改为「前段 / 后段 / earlier / later」。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/tmp/ps-exec-1230`）
+
+- 真机（bash 3.2.57 / python 3.9.6）33 条探针：**24 条打印 `##`**（printf `%s` / `%b`、格式含换行、echo 词表、
+  `sh` / `/bin/bash` / `-s` / `-`、格式复用两词、`tee` / `cat` / `grep` 中间段、python 正文、同命令行字面量赋值、
+  export 形、无换行 printf、`bash --norc`、`| ( bash )`）；对照组（`pwd` / `ls` / `echo hi` / `echo $X` / `%d` /
+  空串）无输出或只打印文本；`printf … | python3` 收 shell 正文只报 Traceback。
+- 探针修前 2 deny / 31 allow → 修后 23 deny / 10 allow：**21 allow→deny、0 deny→allow**、12 不变；回归 142 条
+  **0 变化**（deny 99 / allow 43 逐条一致）。
+- 门禁：`vitest path-guard-hook.test.ts` **47 passed**（46 + 新 1）；`vitest src/main/settings` 105 passed + 1
+  skipped files / **1595 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node`（8192）**EXIT=0**、`tsc web`
+  **EXIT=0**；变异 3 次（① 去掉 `pipelinePrintTargets` 调用 ② 透传名单去掉 `grep` ③ 去掉 `wrappedGroup` 外层）
+  **3 killed**（各 1 failed / 46 passed，恢复后 47 passed）；`scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-29-path-guard-print-pipeline.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：`%d` / `%5s` 等不认识的格式说明符；正文不在命令行上的打印（`curl … | bash`、`cat f | bash`、
+  `printf "$X" | bash` 环境变量）；隔着非透传段（`printf … | python3 -c '…' | bash`）就停；子 shell 组外层只
+  剥一层；既有 `echo /etc/passwd` 假阳性面未扩。
+- ② 下一格候选：`export X='…'; bash <<EOF` + 正文里反斜杠转义的 `\$X`（真机 `##`、修后仍 allow）；`declare -x`
+  / 别名导出形；`cat <<< '/etc/passwd'` 既有假阳性（摘重定向目标词）；`printf … | python3 -c '…' | bash` 这类
+  改语言中间段。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2 产品决定、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 **85 笔未推**（83 + fix + docs）⇒ 用户 rebase 后按 40 位 SHA 读 CI。
+
 ## 五百一十四、本轮追加（执行器，2026-12-29 13:4x–）—— 同族下一格：未加引号 heredoc 正文里的嵌入变量（`X='…'; bash <<EOF` + 正文 `echo hi; $X` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
