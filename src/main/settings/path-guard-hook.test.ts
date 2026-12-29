@@ -2560,6 +2560,70 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it("reads a variable declared with declare -x or typeset -x (bash <<'EOF' … $X … EOF)", async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57): declare -x X='…' / typeset -x / declare -rx
+    // export the variable exactly like export does, and declare -x X on one command line followed
+    // by X='…' on the next still exports the literal value. Every line here printed the first line
+    // of /etc/passwd while the guard wrote a bare allow: the quoted heredoc body, sh, the here-string
+    // and -c spellings, a subshell group, a pipeline, the typeset spelling, the combined -rx flag,
+    // separate -x -r flags, a second name in the same declare, an already assigned name re-declared
+    // exported, a name declared exported first and assigned later, and the unquoted body whose
+    // escaped \\$X the line shell turns into $X for the reader.
+    for (const command of [
+      `declare -x X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; sh <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `declare -x X='head -1 /etc/passwd'; bash -c "$X"`,
+      `declare -x X='head -1 /etc/passwd'; ( bash ) <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; cat <<'EOF' | bash\n$X\nEOF`,
+      `typeset -x X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare -rx X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare -x -r X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd' Y='echo hi'; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; declare -x X; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X; X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; bash <<EOF\n\\$X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a plain assignment with no export, declare
+    // without -x, declare +x taking the attribute away again, a name declared exported and never
+    // assigned, single quotes around the reference in the body, a body that is just text to another
+    // interpreter (print('$X') would need python, not bash), a value with no location in it, and an
+    // echo of the variable (prints the text, runs nothing).
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `declare +x X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; declare +x X; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; bash <<'EOF'\n'$X'\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; bash <<'EOF'\nprint('$X')\nEOF`,
+      `declare -x X='hello'; bash <<'EOF'\n$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; echo "$X"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('reads the program a printing stage pipes into a reader (printf … | bash)', async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

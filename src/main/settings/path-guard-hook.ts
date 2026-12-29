@@ -3152,6 +3152,8 @@ const shellHeredocs = (command) => {
 //   X='import os; os.system("head -1 /etc/passwd")'; python3 <<< "$X"
 //   X='head -1 /etc/passwd'; bash -c "$X"          (以及 sh -c、python3 -c "$X")
 //   X='head -1 /etc/passwd'; bash <<EOF … $X … EOF  （未加引号的标记：外层 shell 先展开正文）
+//   declare -x X='head -1 /etc/passwd'; bash <<'EOF' … $X … EOF  （以及 typeset -x、declare -rx、
+//     declare -x X 之后再赋值、一个 declare 里多个名字；declare -x X / declare +x 的未加引号正文同形）
 // 只取这条命令行里右边是字面量的那次赋值（不含反引号；不含美元符，或美元符恰好指向已取到的
 // 于是 Y="$X" 接着算）。hook 进程的环境变量、shell 自己的环境变量、导出后写进引号 heredoc 正文的
 // 变量仍是具名残留，不猜。
@@ -3194,6 +3196,10 @@ const literalAssignments = (text) => {
 const exportedLiteralAssignments = (text) => {
   const values = new Map()
   const exported = new Map()
+  // declare -x X / typeset -x X 只给名字打上导出属性，值可以写在后面的赋值里（真机 bash 3.2.57：
+  // declare -x X; X='head -1 /etc/passwd'; bash <<'EOF' … $X … EOF 打印首行）⇒ 名字先记在
+  // declaredExport，等同一命令行后面那次赋值再导出。declare +x 撤掉导出属性。
+  const declaredExport = new Set()
   let words = []
   const assign = (raw, intoExported) => {
     const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(raw)
@@ -3202,9 +3208,10 @@ const exportedLiteralAssignments = (text) => {
     if (value === null) {
       values.delete(match[1])
       exported.delete(match[1])
+      declaredExport.delete(match[1])
     } else {
       values.set(match[1], value)
-      if (intoExported) exported.set(match[1], value)
+      if (intoExported || declaredExport.has(match[1])) exported.set(match[1], value)
     }
     return true
   }
@@ -3227,6 +3234,29 @@ const exportedLiteralAssignments = (text) => {
         if (unexport) exported.delete(raw)
         else if (values.has(raw)) exported.set(raw, values.get(raw))
         else exported.delete(raw)
+      }
+    } else if (words[index] === 'declare' || words[index] === 'typeset') {
+      let marks = false
+      let clears = false
+      for (let j = index + 1; j < words.length; j += 1) {
+        const raw = words[j]
+        if (raw === '--') continue
+        if (raw.charAt(0) === '-' || raw.charAt(0) === '+') {
+          if (raw.indexOf('x') >= 0) {
+            if (raw.charAt(0) === '-') marks = true
+            else clears = true
+          }
+          continue
+        }
+        if (assign(raw, marks && !clears)) continue
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(raw)) continue
+        if (marks && !clears) {
+          if (values.has(raw)) exported.set(raw, values.get(raw))
+          else declaredExport.add(raw)
+        } else if (clears) {
+          exported.delete(raw)
+          declaredExport.delete(raw)
+        }
       }
     }
     words = []
