@@ -1,0 +1,70 @@
+// PB-20 live probe: real DeepSeek model + the built PureBio-agent runtime + a fake `read_doc` tool that
+// declares reobtainable. The prompt makes the model read the same document twice in a row; the probe
+// prints how many times the tool actually ran and whether the second result is a pointer.
+// Usage: node pb20-probe.cjs [bundlePath]
+const { readFileSync, existsSync, mkdtempSync } = require('node:fs')
+const { homedir } = require('node:os')
+const { join } = require('node:path')
+
+const bundle = process.argv[2] || '/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs'
+const apiKey = (() => {
+  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY.trim()
+  const envFile = join(homedir(), '.hermes/.env')
+  if (existsSync(envFile)) {
+    const m = readFileSync(envFile, 'utf8').match(/^DEEPSEEK_API_KEY=(.+)$/m)
+    if (m) return m[1].trim()
+  }
+  return ''
+})()
+
+const BODY = 'RIBOSWITCH-TOKEN ' + Array.from({ length: 900 }, (_, i) => `w${i}`).join(' ') // ~6.4k chars
+
+const main = async () => {
+  const { createPureBioAgent } = require(bundle)
+  let dispatches = 0
+  const readDoc = {
+    name: 'read_doc',
+    description: 'Read a stored document by id and return its full text.',
+    requiredArguments: ['id'],
+    parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    concurrencySafe: true,
+    reobtainable: true,
+    run: async (args) => {
+      dispatches += 1
+      return BODY
+    }
+  }
+  const root = mkdtempSync('/tmp/ps-gate/pb20-probe-')
+  const agent = createPureBioAgent({
+    root,
+    provider: { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', apiKey, model: 'deepseek-chat' },
+    gate: { authorize: async () => ({ decision: 'allow' }) },
+    sandbox: { disabled: true },
+    maxTurns: 8,
+    extraTools: [readDoc]
+  })
+  const prompt =
+    '请严格按这个顺序做，不要跳过任何一步：(1) 调用 read_doc，参数 {"id":"article-1"}；(2) 立刻再用完全相同的参数 ' +
+    '{"id":"article-1"} 调用一次 read_doc；(3) 然后回答一句话：文档开头的标记是什么。'
+  const results = []
+  let text = ''
+  const started = Date.now()
+  for await (const event of agent.run(prompt)) {
+    if (event.kind === 'text-delta') text += event.text
+    if (event.kind === 'tool-finished') results.push(event.result)
+  }
+  console.log(`bundle=${bundle}`)
+  console.log(`dispatches=${dispatches} toolResults=${results.length} elapsedMs=${Date.now() - started}`)
+  for (const r of results) {
+    const pointer = /not re-run/.test(r.text)
+    console.log(
+      `  ${r.name} ok=${r.ok} chars=${r.text.length} pointer=${pointer}${pointer ? ' meta=' + JSON.stringify(r.meta) : ''}`
+    )
+  }
+  console.log(`answer: ${text.replace(/\s+/g, ' ').slice(0, 200)}`)
+}
+
+main().catch((error) => {
+  console.error('probe failed:', error?.message ?? error)
+  process.exit(1)
+})

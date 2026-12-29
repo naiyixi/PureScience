@@ -1,0 +1,5 @@
+bundle=/tmp/ps-gate/pb20-before-out/purebio-agent.cjs
+dispatches=2 toolResults=2 elapsedMs=1732
+  read_doc ok=true chars=4406 pointer=false
+  read_doc ok=true chars=4406 pointer=false
+answer: 我会按顺序执行这两次调用。文档开头的标记是 `RIBOSWITCH-TOKEN`（两次读取返回完全相同的内容，随后是以空格分隔的 w0–w899 序列）。

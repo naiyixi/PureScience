@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { AgentRuntime, REPEAT_FAILURE_NOTICE, REPEAT_TIMEOUT_NOTICE } from './turn-loop'
+import {
+  AgentRuntime,
+  REPEAT_FAILURE_NOTICE,
+  REPEAT_SUCCESS_NOTICE,
+  REPEAT_TIMEOUT_NOTICE
+} from './turn-loop'
 import { ToolRegistry, type GateDecision, type ToolGate, type ToolSpec } from './tool-registry'
 import { CancellationToken } from './cancellation'
-import type { AgentMessage, ProviderAdapter, ProviderDelta, TurnEvent } from './types'
+import type { AgentMessage, ProviderAdapter, ProviderDelta, ToolResult, TurnEvent } from './types'
 
 const allowGate: ToolGate = {
   authorize: async (): Promise<GateDecision> => ({ decision: 'allow' })
@@ -451,5 +456,144 @@ describe('turn loop message ids across runs (PB-16)', () => {
     const ids = history.map((message) => message.id)
     expect(ids.length).toBeGreaterThanOrEqual(12)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+// PB-20 (2026-12-30): a repeat of a successful read whose result is still in the transcript is answered
+// with a pointer. Measured on run pb18-full-2026-12-30 T5: 7 of 64 calls repeated an identical
+// full-text fetch, 22% of all result characters were the same article twice, and the transcript is resent
+// on every step.
+describe('repeat of a successful read', () => {
+  const doc = (
+    name: string,
+    calls: { count: number },
+    body: string,
+    extra: Partial<ToolSpec> = {}
+  ): ToolSpec => ({
+    name,
+    description: 'returns a document',
+    concurrencySafe: true,
+    reobtainable: true,
+    run: async (arguments_) => {
+      calls.count += 1
+      return `${String(arguments_.id)}:${body}`
+    },
+    ...extra
+  })
+
+  const resultsOf = (events: TurnEvent[]): ToolResult[] =>
+    events.filter((event) => event.kind === 'tool-finished').map((event) => event.result)
+
+  it('points at the earlier result instead of re-injecting the same document', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(doc('read_doc', calls, 'D'.repeat(5_000)))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        toolTurn([{ id: 'c2', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const results = resultsOf(await collect(runtime.run('read it twice')))
+
+    expect(calls.count).toBe(1)
+    expect(results).toHaveLength(2)
+    expect(results[1]!.text).toContain(REPEAT_SUCCESS_NOTICE)
+    // The body is not injected a second time: the pointer is a line, not five thousand characters.
+    expect(results[1]!.text.length).toBeLessThan(500)
+    expect(results[1]!.text).not.toContain('D'.repeat(200))
+    expect(results[1]!.meta?.repeatOf).toBe('c1')
+  })
+
+  it('runs again after a tool that is not reobtainable, because the earlier read may be stale', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(doc('read_doc', calls, 'D'.repeat(5_000)))
+    registry.register({
+      name: 'write_doc',
+      description: 'mutates',
+      run: async () => 'written'
+    })
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        toolTurn([{ id: 'c2', name: 'write_doc', arguments: { id: 'article-1' } }]),
+        toolTurn([{ id: 'c3', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const results = resultsOf(await collect(runtime.run('read, write, read')))
+    const reads = results.filter((result) => result.name === 'read_doc')
+
+    expect(calls.count).toBe(2)
+    expect(reads.every((result) => !result.text.includes(REPEAT_SUCCESS_NOTICE))).toBe(true)
+  })
+
+  it('runs again once compaction has replaced the earlier result with a marker', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(doc('read_doc', calls, 'D'.repeat(5_000)))
+    const compactor = {
+      async compact(messages: AgentMessage[]) {
+        return {
+          compacted: true,
+          reason: 'test fold',
+          messages: messages.map((message) =>
+            message.role === 'tool'
+              ? { ...message, text: '[tool result elided by compaction]' }
+              : message
+          )
+        }
+      }
+    }
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        toolTurn([{ id: 'c2', name: 'read_doc', arguments: { id: 'article-1' } }]),
+        answerTurn()
+      ]),
+      registry,
+      compactor,
+      contextLimitMessages: 2
+    })
+
+    const results = resultsOf(await collect(runtime.run('read after a fold')))
+
+    expect(calls.count).toBe(2)
+    expect(results[1]!.text).not.toContain(REPEAT_SUCCESS_NOTICE)
+  })
+
+  it('leaves small results, different arguments and non-reobtainable tools alone', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const small = { count: 0 }
+    const big = { count: 0 }
+    const live = { count: 0 }
+    registry.register(doc('small_doc', small, 'tiny'))
+    registry.register(doc('big_doc', big, 'D'.repeat(5_000)))
+    registry.register(doc('live_query', live, 'L'.repeat(5_000), { reobtainable: false }))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'small_doc', arguments: { id: 'a' } }]),
+        toolTurn([{ id: 'c2', name: 'small_doc', arguments: { id: 'a' } }]),
+        toolTurn([{ id: 'c3', name: 'big_doc', arguments: { id: 'a' } }]),
+        toolTurn([{ id: 'c4', name: 'big_doc', arguments: { id: 'b' } }]),
+        toolTurn([{ id: 'c5', name: 'live_query', arguments: { id: 'a' } }]),
+        toolTurn([{ id: 'c6', name: 'live_query', arguments: { id: 'a' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const results = resultsOf(await collect(runtime.run('mixed repeats')))
+
+    expect(small.count).toBe(2)
+    expect(big.count).toBe(2)
+    expect(live.count).toBe(2)
+    expect(results.filter((result) => result.text.includes(REPEAT_SUCCESS_NOTICE))).toHaveLength(0)
   })
 })

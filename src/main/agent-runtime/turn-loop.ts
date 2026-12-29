@@ -79,6 +79,23 @@ export const REPEAT_TIMEOUT_NOTICE =
 
 const TIMEOUT_TEXT = /(timed out|timeout|exceeded \d+ ms)/i
 
+// An identical successful call to a tool that declared `reobtainable` is answered with a pointer to the
+// result it already got in this session instead of being dispatched again and re-injected. Measured
+// 2026-12-30 (run pb18-full-2026-12-30, T5): 64 tool calls, 7 of them exact repeats of a
+// `connector_pubmed_get_full_text_article` call already answered in the same run — 288,786 of the run's
+// 1,295,625 result characters (22%) were the same article text put into the transcript twice, and the
+// transcript is resent to the provider on every one of the 48 steps (3.1M input tokens for that question).
+// Scope is deliberately narrow: only tools whose own spec says the result can be had again with the same
+// arguments (`reobtainable`), only when the earlier result is still verbatim in the transcript (compaction
+// replaces bodies with a marker, and then the call runs again), and only for results big enough that
+// repeating them costs tokens (REPEAT_SUCCESS_MIN_CHARS). A call to any tool that is NOT reobtainable — a
+// write, an edit, a shell command, a notebook cell — clears every recorded result, because after a
+// mutation an earlier read is no longer known to describe the current state.
+export const REPEAT_SUCCESS_NOTICE =
+  '[runtime notice: not re-run — an identical call to this tool already succeeded in this session and its result is still above in the transcript. Read that result instead of calling again]'
+
+const REPEAT_SUCCESS_MIN_CHARS = 4_000
+
 // A timeout reaches the loop in two shapes: the registry's own guard reports kind "timeout", while a
 // timeout inside the tool (fetch's AbortSignal, a socket that never answers) surfaces as a tool failure
 // whose text says so. Both are recognised; a successful result never is.
@@ -126,6 +143,9 @@ export class AgentRuntime {
   // identical call can be answered with that result instead of waiting through the same timeout again.
   private lastTimeout:
     { signature: string; text: string; failure: ToolResult['failure'] } | undefined
+  // Successful results big enough to be worth not injecting twice, by `name:canonicalJson(arguments)`.
+  // Cleared wholesale when a call to a tool that is not reobtainable runs (see recordRepeatableResult).
+  private readonly repeatableResults = new Map<string, { callId: string; text: string }>()
 
   constructor(options: AgentRuntimeOptions) {
     this.provider = options.provider
@@ -150,6 +170,7 @@ export class AgentRuntime {
     this.lastFailureSignature = undefined
     this.lastFailureCount = 0
     this.lastTimeout = undefined
+    this.repeatableResults.clear()
 
     let stage = 'run start'
     let turns = 0
@@ -269,7 +290,9 @@ export class AgentRuntime {
           // produces a message the model can read.
           // A call that repeats the one that just timed out is not dispatched again: it is answered from
           // that timeout (see REPEAT_TIMEOUT_NOTICE). Everything else runs exactly as before.
-          const cachedHit = batch.map((call) => this.cachedTimeoutResult(call))
+          const cachedHit = batch.map(
+            (call) => this.cachedTimeoutResult(call) ?? this.cachedSuccessResult(call, messages)
+          )
           const runnable = batch.filter((_, offset) => cachedHit[offset] === undefined)
           const freshResults =
             runnable.length === 0
@@ -282,6 +305,8 @@ export class AgentRuntime {
           token.throwIfCancelled('tool batch')
           // The timeout record is about the immediately preceding call: every completed call rewrites it.
           this.recordTimeout(runnable, freshResults)
+          // A repeating read is recorded so a later identical call can point at it instead of re-running.
+          this.recordRepeatableResults(runnable, freshResults)
           for (let offset = 0; offset < batch.length; offset += 1) {
             const call = batch[offset]!
             const result = this.applyRepeatFailureNotice(call, results[offset]!)
@@ -400,6 +425,53 @@ export class AgentRuntime {
     }
     if (this.lastFailureCount < REPEAT_FAILURE_NOTICE_THRESHOLD) return result
     return { ...result, text: `${result.text}\n${REPEAT_FAILURE_NOTICE}` }
+  }
+
+  // The earlier result of an identical successful call, when it is still verbatim in the transcript.
+  private cachedSuccessResult(call: ToolCall, messages: AgentMessage[]): ToolResult | undefined {
+    if (!this.registry.reobtainable(call.name)) return undefined
+    const key = `${call.name}:${canonicalJson(call.arguments)}`
+    const cached = this.repeatableResults.get(key)
+    if (cached === undefined) return undefined
+    // Compaction swaps a folded body for a marker, so the pointer is only honest while the earlier tool
+    // message still carries the same text. Once it is gone, drop the record and let the call run.
+    const stillInTranscript = messages.some(
+      (message) =>
+        message.role === 'tool' &&
+        message.toolCallId === cached.callId &&
+        message.text === cached.text
+    )
+    if (!stillInTranscript) {
+      this.repeatableResults.delete(key)
+      return undefined
+    }
+    return {
+      callId: call.id,
+      name: call.name,
+      ok: true,
+      text: `${REPEAT_SUCCESS_NOTICE} (that result, ${cached.text.length} characters, is the reply to tool call ${cached.callId})`,
+      meta: { repeatOf: cached.callId }
+    }
+  }
+
+  // Records successful results that a repeat would otherwise inject a second time. A dispatched call to a
+  // tool that is not reobtainable clears everything recorded so far: a write or a shell command may have
+  // changed what a read returns, and this record makes no attempt to know which files it touched.
+  private recordRepeatableResults(calls: ToolCall[], results: ToolResult[]): void {
+    for (let index = 0; index < calls.length; index += 1) {
+      const call = calls[index]!
+      const result = results[index]
+      if (result === undefined) continue
+      if (!this.registry.reobtainable(call.name)) {
+        this.repeatableResults.clear()
+        continue
+      }
+      if (!result.ok || result.text.length < REPEAT_SUCCESS_MIN_CHARS) continue
+      const key = `${call.name}:${canonicalJson(call.arguments)}`
+      if (!this.repeatableResults.has(key)) {
+        this.repeatableResults.set(key, { callId: result.callId, text: result.text })
+      }
+    }
   }
 
   private collect(delta: ProviderDelta, text: string[], calls: ToolCall[]): void {

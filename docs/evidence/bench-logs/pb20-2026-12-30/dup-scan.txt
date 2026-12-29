@@ -1,0 +1,12 @@
+duplicate calls across all recorded runs: 55 (728226 result chars)
+would be answered with a pointer: 16 (624484 result chars)
+  after-pb8-2026-12-29 T5: 1
+  pb10-t6-budget T6: 1
+  pb11-t5-efetch T5: 1
+  pb12-t5-after T5: 1
+  pb12-t5-ratelimit T5: 1
+  pb13-full-2026-12-29 T5: 1
+  pb13-full4-2026-12-29 T6: 1
+  pb14-full-2026-12-29 T5: 1
+  pb17-full-2026-12-29 T5: 1
+  pb18-full-2026-12-30 T5: 7

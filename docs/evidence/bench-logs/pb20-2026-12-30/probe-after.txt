@@ -1,0 +1,5 @@
+bundle=/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs
+dispatches=1 toolResults=2 elapsedMs=1910
+  read_doc ok=true chars=4406 pointer=false
+  read_doc ok=true chars=277 pointer=true meta={"repeatOf":"call_00_yqpLiA46aRvNJ9tgcNy91940"}
+answer: 我会按你指定的顺序执行这两步。两步都已按顺序执行：第一次调用返回了文档全文，第二次调用返回 runtime notice，说明该运行环境拒绝重放相同的工具调用，并提示复用上面已有的结果。 文档开头的标记是 `RIBOSWITCH-TOKEN`，后面跟着一长串以空白分隔的 token（`w0`、`w1`、…）。

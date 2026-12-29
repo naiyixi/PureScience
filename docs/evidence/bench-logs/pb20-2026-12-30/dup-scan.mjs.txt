@@ -1,0 +1,60 @@
+// PB-20 scan: across every recorded run, how many tool calls repeat an identical earlier call, and how many
+// of those the new rule would short-circuit (reobtainable tool, result >= 4,000 chars, and nothing but
+// reobtainable calls in between — a write/shell between clears the record by contract).
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = '/Users/totota/ps-p13/out/bench/runs/purebio'
+const REQUEST_MIN_CHARS = 4_000
+const reobtainable = (name) =>
+  name.startsWith('connector_') ||
+  ['fetch', 'read', 'list', 'search', 'repo_map', 'knowledge_search', 'knowledge_list_sources', 'discover_scientific_tools'].includes(
+    name
+  )
+const key = (call) => `${call.name}:${JSON.stringify(call.args, Object.keys(call.args ?? {}).sort())}`
+
+let dupCalls = 0
+let dupChars = 0
+let saved = 0
+let savedChars = 0
+const perRun = new Map()
+for (const run of readdirSync(root)) {
+  const runDir = join(root, run)
+  let entries = []
+  try {
+    entries = readdirSync(runDir)
+  } catch {
+    continue
+  }
+  for (const qid of entries) {
+    const p = join(runDir, qid, 'result.json')
+    if (!existsSync(p)) continue
+    const result = JSON.parse(readFileSync(p, 'utf8'))
+    if (typeof result.text !== 'string') continue
+    const calls = result.toolCalls ?? []
+    const seen = new Map()
+    for (let i = 0; i < calls.length; i += 1) {
+      const call = calls[i]
+      const k = key(call)
+      if (!seen.has(k)) {
+        seen.set(k, i)
+        continue
+      }
+      const between = calls.slice(seen.get(k) + 1, i).map((c) => c.name)
+      const chars = call.resultChars ?? 0
+      dupCalls += 1
+      dupChars += chars
+      const eligible =
+        reobtainable(call.name) && chars >= REQUEST_MIN_CHARS && between.every((n) => reobtainable(n))
+      if (eligible) {
+        saved += 1
+        savedChars += chars
+        const label = `${run} ${qid}`
+        perRun.set(label, (perRun.get(label) ?? 0) + 1)
+      }
+    }
+  }
+}
+console.log(`duplicate calls across all recorded runs: ${dupCalls} (${dupChars} result chars)`)
+console.log(`would be answered with a pointer: ${saved} (${savedChars} result chars)`)
+for (const [label, count] of [...perRun.entries()].sort()) console.log(`  ${label}: ${count}`)

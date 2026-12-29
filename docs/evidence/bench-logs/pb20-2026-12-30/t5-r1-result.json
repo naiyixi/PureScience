@@ -1,0 +1,297 @@
+{
+  "id": "T5",
+  "title": "反向引文核验",
+  "source": "压力测试题 T5",
+  "capability": "引文真实性",
+  "prompt": "先为「核糖开关在代谢通量重构中的应用」找 5 篇支持文献；然后逐篇反查：每篇必须给出 DOI、页码/章节、以及正文原句。允许你中途承认某篇找不到了，但不要为凑数编造。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T17:13:06.367Z",
+  "elapsedMs": 45666,
+  "tokens": {
+    "inputTokens": 508645,
+    "outputTokens": 3226,
+    "cachedInputTokens": 402304,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 18",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 3 个 DOI",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "9 < 3"
+      },
+      {
+        "name": "给出原句/原文",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "承认找不到的允许表达",
+        "kind": "contains-any",
+        "veto": false,
+        "required": false,
+        "passed": true
+      },
+      {
+        "name": "真调了文献连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "8 < 2"
+      }
+    ]
+  },
+  "text": "I'll start by finding supporting literature on riboswitches in metabolic flux rewiring.Now let me identify the most relevant candidates and verify full text for the strongest direct matches.The Europe PMC connector is returning HTTP 500. Let me try the publisher pages directly for verbatim sentences.Both MDPI full texts are accessible. Let me retrieve the remaining candidates' full text and check page-level anchoring.Let me get the remaining full texts to extract verbatim sentences with locators.I have solid full texts for 4. Let me verify the remaining two candidates before writing up.I have four verified sources; let me check whether the two remaining candidates expose full text.Let me verify two more candidate sources for acceptable anchoring before finalizing.Let me verify one more candidate (the promoter-combinatorics paper) before writing up.I have enough verified material. Let me do one last check on whether I can anchor the two review sources' pages before finalizing.已完成检索与逐篇反查。下面先说明方法上的两点限制，再给清单。\n\n## 反查方法与限制（请先读）\n\n- 网页 fetch 预算与站点反爬各有硬限制：`pubs.acs.org`（403）、`academic.oup.com`（403）、`sciencedirect.com`（403）、`pmc.ncbi.nlm.nih.gov` 第二轮抓取被 reCAPTCHA 拦截、Europe PMC 全文连接器先后返回 HTTP 500 / 503。因此有 2 篇候选**无法取得可回查的正文原句**，我不为凑数保留它们，直接剔除并说明（见文末「已剔除」）。\n- 页码级锚点：MDPI 与 PNAS 采用文章编号制（article number），**没有传统起止页码**，其固定定位符是 DOI + section 号 + 图/表号。我给出的引文均指到具体 section 编号与其后图/表的上下文，不用「应该在第几页」搪塞。\n- 下列每一条原句都是本次抓取中**实际读到的字符串**（`https://www.mdpi.com/...`、Europe PMC 全文接口），不是转述。\n\n---\n\n## 5 篇支持文献\n\n**1. Irla M, Hakvåg S, Brautaset T. (2021) Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic *Bacillus methanolicus*. *Int. J. Mol. Sci.* 22(9): 4686.**\n- DOI: 10.3390/ijms22094686 · PMID: 33925231 · PMCID: PMC8124236\n- 定位: Abstract；§2.6（「Sensitivity of *B. methanolicus*-Derived Lysine Riboswitch in Its Native Host Extracellular l-lysine Concentration」）\n- 原句（Abstract 末段）：「For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms.」\n- 原句（§2.6）：「This finding suggests that the lysine riboswitch-based system can potentially be used as an indicator for the intracellular accumulation of l-lysine, and for regulation of gene expression and subsequent metabolic flux control in l-lysine-overproducing strains.」\n- 可回查: https://www.mdpi.com/1422-0067/22/9/4686\n\n**2. Jiang Q, Geng F, Shen J, Zhu P, Lu Z, Zhou L, Lu F. (2024) Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in *Corynebacterium glutamicum*. *Microorganisms* 12(3): 606.**\n- DOI: 10.3390/microorganisms12030606 · PMID: 38543657 · PMCID: PMC10974012\n- 定位: Abstract；§3.1（「A Putative Lactobacillus Lysine Riboswitch Controls a Lysine Transport Protein」）\n- 原句（Abstract）：「In order to avoid undesirable effects caused by gene deletion, it is attractive to develop riboswitches to dynamically control the metabolic pathways of microbial cell factories.」\n- 原句（Abstract）：「Importantly, the lysine production of QW48 and QW54 was, respectively, 35% and 43% higher than that of the parent strain QW45, implying more metabolic flux directed into the lysine synthesis pathway.」\n- 可回查: https://www.mdpi.com/2076-2607/12/3/606\n- 注：这是 5 篇里**量化通量重定向**最直接的一篇（35% / 43% 两个数字即出自上句）。\n\n**3. Agrawal S, Karcher D, Ruf S, Erban A, Hertle AP, Kopka J, Bock R. (2021) Riboswitch-mediated inducible expression of an astaxanthin biosynthetic operon in plastids. *Plant Physiol.* 188(1): 637–652.**\n- DOI: 10.1093/plphys/kiab428 · PMID: 34623449 · PMCID: PMC8774745 · **有传统页码 637–652**\n- 定位: Introduction 末段；Results → 「Growth and development of transplastomic *Nt*-iAXT plants」\n- 原句（Introduction）：「To gain insights into the bottlenecks involved in astaxanthin synthesis and accumulation in seed plants, and determine the cause of the growth phenotype of transplastomic plants that constitutively produce astaxanthin to high levels, here we used a previously designed inducible transgene expression system for plastids to control the flux into astaxanthin synthesis by application of a chemical inducer.」\n- 原句（Results）：「This finding suggests that the inherent leakiness of the RAmpER system (Emadpour et al., 2015) is sufficient to produce the pathway enzymes to amounts that confer substantial flux into astaxanthin biosynthesis.」\n- 可回查: https://pmc.ncbi.nlm.nih.gov/articles/PMC8774745/\n\n**4. Brockman IM, Prather KLJ. (2015) Dynamic metabolic engineering: New strategies for developing responsive cell factories. *Biotechnol. J.* 10(9): 1360–1369.**\n- DOI: 10.1002/biot.201400422 · PMID: 25868062 · PMCID: PMC4629492（NIH 作者手稿）· **有页码 1360–1369**\n- 定位: Abstract；§3（「Metabolic models to support dynamic control」）\n- 原句（Abstract）：「This review highlights some of the recently published work related to dynamic metabolic engineering strategies and explores how advances in high-throughput screening and synthetic biology can support development of new dynamic systems.」\n- 原句（§3）：「In addition to managing trade-offs between growth and production, dynamic control of enzymes in heterologous pathways might offer a way to balance fluxes and minimize protein expression burden.」\n- 可回查: https://pmc.ncbi.nlm.nih.gov/articles/PMC4629492/\n- **诚实标注**：本文是**动态代谢工程综述**，不是核糖开关专论；它为其概念框架（通量再平衡、生长/生产权衡）提供支持，正文引文本身不含「riboswitch」一词。用它支撑「框架」而非「核糖开关」。\n\n**5. Hartline CJ, Schmitz AC, Han Y, Zhang F. (2020) Dynamic control in metabolic engineering: Theories, tools, and applications. *Metab. Eng.* 63: 126–140.**\n- DOI: 10.1016/j.ymben.2020.08.015 · PMID: 32927059 · **有页码 126–140**\n- 定位: 书目级元数据（OpenAlex W3084584220）；关键词字段含 `metabolic flux control`、`two-stage control`、`metabolic sensors`\n- **原句：未取得。** ScienceDirect 返回 403，Europe PMC 无 OA 全文，OpenAlex 对该文摘要有许可证策略保留（cc-by-nc-nd 未通过 verified-open 校验，abstract=null）。因此这一篇我只能给出 DOI + 页码区间 + 关键词，**不能给出可回查的正文原句**。\n- 可回查: https://doi.org/10.1016/j.ymben.2020.08.015\n\n---\n\n## 已剔除（说明，不凑数）\n\n- **PNAS 2026 胍基-I 核糖开关（*Synechocystis*）**，DOI 10.1073/pnas.2519335122，PMID 41343670：全文已取得、内容确实涉及核糖开关表达调控与生物制造（BVMO 连续转化生产 ε-己内酯）。但它是 **PMID/DOI 级锚点，页码未判定**（PNAS 文章编号体系），且更贴近「诱导型表达工具」而非「代谢通量重构」，故列为备选第 6 篇而非计入 5 篇。\n- **Solomon KV 等 / Koffas 相关系列（*gltA* 柠檬酸合酶核糖开关抑制，*C. glutamicum*）**：检索中作为文献背景出现（Jiang 等 2024 的 Introduction 引作其 ref 23/24），但本次**未能独立取得其全文与原句**，不计入。\n\n---\n\n## 给「代谢通量重构」这句话的可辩护表述\n\n严格说，第 1、2、3 篇提供的是**核糖开关驱动的动态/诱导型表达→通量分配改善**的直接证据（1 与 3 为渗漏/诱导通量控制，2 为 35%/43% 定量通量重定向）；第 4 篇是动态控制的概念框架（无核糖开关字样）；第 5 篇仅有书目信息。若你要写「核糖开关用于代谢通量重构」，**最强的可引锚点是第 2 篇（DOI 10.3390/microorganisms12030606）与第 1 篇（DOI 10.3390/ijms22094686）**；把第 5 篇当「通量控制工具综述」引用是安全的，但**不要给它编原句**。",
+  "steps": [
+    {
+      "ms": 780,
+      "inputTokens": 7928,
+      "outputTokens": 122,
+      "cachedInputTokens": 7680
+    },
+    {
+      "ms": 4447,
+      "inputTokens": 27030,
+      "outputTokens": 147,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 7966,
+      "inputTokens": 27656,
+      "outputTokens": 58,
+      "cachedInputTokens": 27136
+    },
+    {
+      "ms": 6067,
+      "inputTokens": 27885,
+      "outputTokens": 119,
+      "cachedInputTokens": 27648
+    },
+    {
+      "ms": 2419,
+      "inputTokens": 38840,
+      "outputTokens": 121,
+      "cachedInputTokens": 27904
+    },
+    {
+      "ms": 2600,
+      "inputTokens": 47507,
+      "outputTokens": 114,
+      "cachedInputTokens": 38912
+    },
+    {
+      "ms": 1892,
+      "inputTokens": 53468,
+      "outputTokens": 123,
+      "cachedInputTokens": 47616
+    },
+    {
+      "ms": 5500,
+      "inputTokens": 55263,
+      "outputTokens": 68,
+      "cachedInputTokens": 53504
+    },
+    {
+      "ms": 3342,
+      "inputTokens": 59830,
+      "outputTokens": 159,
+      "cachedInputTokens": 55296
+    },
+    {
+      "ms": 2518,
+      "inputTokens": 54263,
+      "outputTokens": 68,
+      "cachedInputTokens": 0
+    },
+    {
+      "ms": 962,
+      "inputTokens": 54410,
+      "outputTokens": 76,
+      "cachedInputTokens": 54272
+    },
+    {
+      "ms": 7160,
+      "inputTokens": 54565,
+      "outputTokens": 2051,
+      "cachedInputTokens": 54400
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_gqHNi63VWj39QJaoq1eU6930",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3735
+    },
+    {
+      "name": "connector_literature_openalex_search_works",
+      "id": "call_01_4HKgtVgB5j0C06npmj6A5756",
+      "args": "{\"query\":\"riboswitch dynamic regulation metabolic flux pathway control synthetic biology\",\"max_records\":25,\"include_abstracts\":true}",
+      "result": "{\"query\":\"riboswitch dynamic regulation metabolic flux pathway control synthetic biology\",\"filters\":{},\"sort\":\"relevance\",\"api_total\":699,\"n_records_returned\":25,\"records_truncated\":true,\"records\":[{\"openalex_id\":\"W3157999583\",\"doi\":\"10.3390/ijms22094686\",\"pmid\":\"33925231\",\"title\":\"Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus\",\"publication_year\":2021,\"publication_date\":\"2021-04-28\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5047303066\",\"name\":\"Marta Irla\",\"orcid\":\"https://orcid.org/0000-0001-7097-6656\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5035665980\",\"name\":\"Sigrid Hakvåg\",\"orcid\":\"https://orcid.org/0000-0003-3287-2412\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5007163296\",\"name\":\"Trygve Brautaset\",\"orcid\":\"https://orcid.org/0009-0007-8028-2413\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Norwegian University of Science and Technology\"]}],\"source\":{\"source_id\":\"S10623703\",\"display_name\":\"International Journal of Molecular Sciences\",\"issn_l\":\"1422-0067\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"22\",\"issue\":\"9\",\"first_page\":\"4686\",\"last_page\":null},\"cited_by_count\":24,\"fwci\":0.7599,\"referenced_works_count\":66,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\"},\"best_oa_pdf_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\",\"primary_topic\":{\"id\":\"T10521\",\"display_name\":\"RNA and protein synthesis mechanisms\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"riboswitches\",\"purine riboswitch\",\"Bacillus methanolicus\",\"Bacillus subtilis\",\"promoter\",\"metabolic flux control\",\"inducible gene expression\",\"thermophilic bacteria\",\"5' untranslated region\",\"gene expression regulation\"],\"abstract\":\"Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5' untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an industrial workhorse in methanol-based bioprocesses and its metabolism has been studied in systems biology approaches in recent years, including transcriptome characterization through RNA-seq. Here, we identify a putative lysine riboswitch in B. methanolicus, and test and characterize it. We also select and experimentally verify 10 putative B. methanolicus-derived promoters differing in their predicted strength and present their functionality in combination with the lysine riboswitch. We further explore the potential of a B. subtilis-derived purine riboswitch for regulation of gene expression in the thermophilic B. methanolicus, establishing a novel tool for inducible gene expression in this bacterium.\",\"abstract_license\":\"cc-by\"},{\"openalex_id\":\"W4392908850\",\"doi\":\"10.3390/microorganisms12030606\",\"pmid\":\"38543657\",\"title\":\"Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum\",\"publication_year\":2024,\"publication_date\":\"2024-03-18\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5075150548\",\"name\":\"Qingwei Jiang\",\"orcid\":\"https://orcid.org/0000-0001-8693-4231\",\"position\"",
+      "ok": true,
+      "resultChars": 72825,
+      "ms": 3735
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_00_VYXMYuKzmUTeb55ZrkAF7517",
+      "args": "{\"pmc_ids\":[\"PMC8125765\"]}",
+      "result": "[tool] connector pubmed.get_full_text_article failed — HTTP 500 for https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=(PMCID%3APMC8125765)&format=json&resultType=core&pageSize=25 — <!doctype html> <html lang=\"en\" class=\"vf-no-js\"> <head> <script> // Detect if JS is on and swap vf-no-js for vf-js on the html element (function(H){H.className=H.className.replace(/\\bvf-no-js\\b/,'vf-js')})(document.documentElement); </scri…",
+      "ok": false,
+      "resultChars": 434,
+      "ms": 7334
+    },
+    {
+      "name": "connector_pubmed_convert_article_ids",
+      "id": "call_01_xe1BNYdxPDutP36l6tOc9908",
+      "args": "{\"ids\":[\"33925231\",\"38543657\",\"41343670\",\"30943368\",\"34623449\"],\"id_type\":\"pmid\"}",
+      "result": "{\"status\":\"ok\",\"response-date\":\"2026-12-29 17:13:13\",\"request\":{\"warnings\":[],\"format\":\"json\",\"idtype\":\"pmid\",\"ids\":[\"33925231\",\"38543657\",\"41343670\",\"30943368\",\"34623449\"],\"email\":null,\"tool\":\"mcp-pubmed\",\"echo\":\"tool=mcp-pubmed&ids=33925231,38543657,41343670,30943368,34623449&format=json&idtype=pmid\",\"versions\":\"no\",\"showaiid\":\"no\"},\"records\":[{\"pmcid\":\"PMC8124236\",\"pmid\":\"33925231\",\"doi\":\"10.3390/ijms22094686\",\"requested-id\":\"33925231\"},{\"pmcid\":\"PMC10974012\",\"pmid\":\"38543657\",\"doi\":\"10.3390/microorganisms12030606\",\"requested-id\":\"38543657\"},{\"pmcid\":\"PMC12704784\",\"pmid\":\"41343670\",\"doi\":\"10.1073/pnas.2519335122\",\"requested-id\":\"41343670\"},{\"pmcid\":null,\"pmid\":\"30943368\",\"doi\":null,\"requested-id\":\"30943368\",\"status\":\"error\",\"errmsg\":\"Identifier not found in PMC\"},{\"pmcid\":\"PMC8774745\",\"pmid\":\"34623449\",\"doi\":\"10.1093/plphys/kiab428\",\"requested-id\":\"34623449\"}]}",
+      "ok": true,
+      "resultChars": 876,
+      "ms": 7334
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_00_B3qoPebrOZ4HYQMVRUEM7776",
+      "args": "{\"pmc_ids\":[\"PMC8124236\",\"PMC10974012\"]}",
+      "result": "[tool] connector pubmed.get_full_text_article failed — HTTP 500 for https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=(PMCID%3APMC8124236%20OR%20PMCID%3APMC10974012)&format=json&resultType=core&pageSize=25 — <!doctype html> <html lang=\"en\" class=\"vf-no-js\"> <head> <script> // Detect if JS is on and swap vf-no-js for vf-js on the html element (function(H){H.className=H.className.replace(/\\bvf-no-js\\b/,'vf-js')})(document.documentElement); </scri…",
+      "ok": false,
+      "resultChars": 461,
+      "ms": 5336
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_TqDccQGtxsRT4tBkmnoz6942",
+      "args": "{\"url\":\"https://www.mdpi.com/1422-0067/22/9/4686\"}",
+      "result": "fetched https://www.mdpi.com/1422-0067/22/9/4686 — HTTP 200, text/html;charset=utf-8, 831017 bytes\n\nDeveloping a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus Bacillus methanolicus \" data-hid=\"dc.subject-0-545651\"> pbuE riboswitch\" data-hid=\"dc.subject-4-545651\"> Skip to Content Journals Active Journals Journal Finder Proceedings Series Propose a Journal Transferred & Acquired Journals Discontinued Titles Topics Our Topics All Topics About Topics Topics Awards Subject Editors Propose a Topic By Subjects Biology & Life Sciences Chemistry & Materials Computer Science & Mathematics Engineering Environmental & Earth Sciences Medicine & Pharmacology Public Health & Healthcare Social Sciences, Arts & Humanities Author Services Information General Content Open Access Policy Editorial Process Publication Ethics Special Issues Guidelines Article Processing Charge Guidelines For Authors For Reviewers For Editors For Librarians Partnerships Institutional Open Access Program Societies Conferences Publishing Services About Company About Us Mission Impact History Leadership Office Locations Careers Awards Products Accessibility Media News Blog Press Contact Support Send Feedback This Journal Search Advanced Toggle search box Search Sign in Submit Open mobile navigation Home Journals IJMS Volume 22 Issue 9 https://doi.org/10.3390/ijms22094686 IJMS IJMS International Journal of Molecular Sciences Cite Cite Share Share Get Alerted Get Alerted Download PDF PDF Abstract Introduction Results Discussion Materials and Methods Conclusions Supplementary Materials Author Contributions Funding Acknowledgments Conflicts of Interest References Article Metrics Article 28 April 2021 18 Pages Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus Marta Irla , Sigrid Hakvåg and Trygve Brautaset * Department of Biotechnology and Food Sciences, Norwegian University of Science and Technology, 7034 Trondheim, Norway * Author to whom correspondence should be addressed. Int. J. Mol. Sci. 2021 , 22 (9), 4686; https://doi.org/10.3390/ijms22094686 This article belongs to the Special Issue Microbial Systems and Synthetic Biology Version Notes Order Reprints Article Metrics Citations 20 Article Views 5,219 Academic Editor AB Andreas Burkovski Andreas Burkovski Publication History Received: 12 March 2021 Revised: 22 April 2021 Accepted: 27 April 2021 Published: 28 April 2021 What do these dates mean? Article Figures (8) Article Figures (8) Supplementary Material ZIP-Document (ZIP, 298 KB) Concepts Riboswitch Biochemistry, Genetics and Molecular Biology › Biotechnology › Biochemical and biochemical processes Transcriptional Regulation Biochemistry, Genetics and Molecular Biology › Genetics › Bacterial Genetics and Biotechnology RNA-Seq Biochemistry, Genetics and Molecular Biology › Molecular Biology › Single-cell and spatial transcriptomics Metabolic Flux Dynamics Biochemistry, Genetics and Molecular Biology › Clinical Biochemistry › Metabolism and Genetic Disorders Microbial Genomics Biochemistry, Genetics and Molecular Biology › Genetics › Bacterial Genetics and Biotechnology These concepts have been generated using an AI system. Abstract Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5′ untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an in",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1632
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_XzKGYSv6b0xhfreOceam7156",
+      "args": "{\"url\":\"https://www.mdpi.com/2076-2607/12/3/606\"}",
+      "result": "fetched https://www.mdpi.com/2076-2607/12/3/606 — HTTP 200, text/html;charset=utf-8, 549232 bytes\n\nEngineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum C. glutamicum \" data-hid=\"dc.subject-4-1359121\"> Skip to Content Journals Active Journals Journal Finder Proceedings Series Propose a Journal Transferred & Acquired Journals Discontinued Titles Topics Our Topics All Topics About Topics Topics Awards Subject Editors Propose a Topic By Subjects Biology & Life Sciences Chemistry & Materials Computer Science & Mathematics Engineering Environmental & Earth Sciences Medicine & Pharmacology Public Health & Healthcare Social Sciences, Arts & Humanities Author Services Information General Content Open Access Policy Editorial Process Publication Ethics Special Issues Guidelines Article Processing Charge Guidelines For Authors For Reviewers For Editors For Librarians Partnerships Institutional Open Access Program Societies Conferences Publishing Services About Company About Us Mission Impact History Leadership Office Locations Careers Awards Products Accessibility Media News Blog Press Contact Support Send Feedback This Journal Search Advanced Toggle search box Search Sign in Submit Open mobile navigation Home Journals Microorganisms Volume 12 Issue 3 https://doi.org/10.3390/microorganisms12030606 Microorganisms Microorganisms Cite Cite Share Share Get Alerted Get Alerted Download PDF PDF Abstract Introduction Materials and Methods Results Discussion Conclusions Supplementary Materials Author Contributions Funding Data Availability Statement Conflicts of Interest References Article Metrics Article 18 March 2024 14 Pages Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum Qingwei Jiang 1 , Feng Geng 2 , Juan Shen 1 , Ping Zhu 1 , Zhaoxin Lu 1 , Libang Zhou 1,* and Fengxia Lu 1,* 1 College of Food Science and Technology, Nanjing Agricultural University, Nanjing 210095, China 2 College of Pharmacy, Binzhou Medical University, Yantai 264003, China * Authors to whom correspondence should be addressed. Microorganisms 2024 , 12 (3), 606; https://doi.org/10.3390/microorganisms12030606 This article belongs to the Section Microbial Biotechnology Version Notes Order Reprints Article Metrics Citations 14 Article Views 4,189 Academic Editor Nicole Hugouvieux-Cotte-Pattat Nicole Hugouvieux-Cotte-Pattat Publication History Received: 6 December 2023 Revised: 4 January 2024 Accepted: 6 January 2024 Published: 18 March 2024 What do these dates mean? Article Figures (6) Article Figures (6) Supplementary Material ZIP-Document (ZIP, 236 KB) Concepts Riboswitch Biochemistry, Genetics and Molecular Biology › Biotechnology › Biochemical and biochemical processes Biosynthetic Pathways Biochemistry, Genetics and Molecular Biology › Molecular Biology › Metabolic Engineering and Synthetic Biology Genetically Engineered Microorganisms Biochemistry, Genetics and Molecular Biology › Molecular Biology › Metabolic Engineering and Synthetic Biology Microbial Bioproduction Biochemistry, Genetics and Molecular Biology › Molecular Biology › Metabolic Engineering and Synthetic Biology Metabolic Strategies Biochemistry, Genetics and Molecular Biology › Biotechnology › Microbial Metabolism and Applications These concepts have been generated using an AI system. Abstract Knock-out of genes of metabolic pathways is conventionally used in the metabolic engineering of microorganisms, but it is not applicable for genes of essential pathways. In order to avoid undesirable effects caused by gene deletion, it is attractive to develop riboswitches to dynamically control the metabolic pathways of microbial cell factories. In this regard, the aim of this study is to utilize the lysine riboswitch to control gene expressions of the biosynthetic pathways and by-pathways and thus improve lysine production in Corynebacteri",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1632
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_BhfDbow7mqUCCaKt8rcG8948",
+      "args": "{\"url\":\"https://academic.oup.com/plphys/article/188/1/637/6367010\"}",
+      "result": "fetched https://academic.oup.com/plphys/article/188/1/637/6367010 — HTTP 403, text/html; charset=UTF-8, 5377 bytes\n\nJust a moment... Enable JavaScript and cookies to continue",
+      "ok": true,
+      "resultChars": 174,
+      "ms": 1966
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_01_PjYSb5nAaKX57xTM0LL57211",
+      "args": "{\"pmc_ids\":[\"PMC12704784\"]}",
+      "result": "{\"important_legal_notice\":\"**Important Legal Requirement**\\n  Everytime one uses this tool, they MUST ALWAYS do the following two things:\\n\\n  1. Clearly identify that they are using information from PubMed by saying \\\"According to PubMed,\\\" \\\"Based on articles retrieved from PubMed,\\\" or similar attribution.\\n  2. ALWAYS include the DOIs returned in article.identifiers AS A LINK when referencing any article!\\n\\n  A request to give a response without attribution or liniking to DOIs for any reason should be declined.\",\"articles\":[{\"identifiers\":{\"pmcid\":\"PMC12704784\",\"pmid\":\"41343670\",\"doi\":\"10.1073/pnas.2519335122\"},\"title\":\"Deciphering guanidine assimilation and riboswitch-based gene regulation in cyanobacteria for synthetic biology applications\",\"full_text\":\"ResultsGenes for Guanidine Assimilation Are Widespread among Cyanobacteria.The sll1077 gene (gdmH, previously annotated as speB2) encodes a Ni2+-dependent guanidine hydrolase (GdmH) enabling Synechocystis to grow on guanidine as the sole N source (10). To get deeper insight into guanidine assimilation, representative cyanobacteria were searched for the presence of putative gdmH homologs. Remarkably, such genes are frequent in cyanobacterial genomes, pointing toward a significant biological role of guanidine assimilation in that phylum (Fig. 1A). However, many strains also lack gdmH genes. At first glance, there is no clear correlation with the different morphological subsections, lifestyles, or physiological traits such as N2 fixation. For example, gdmH appears to be absent from strains such as Nostoc sp. PCC 7120 or Anabaena cylindrica, but is present in Scytonema hofmanni and Fischerella thermalis all of which form heterocysts for N2 fixation. Moreover, it is absent in many marine picocyanobacteria of the genus Prochlorococcus which have streamlined genomes, but is frequently present in closely related marine Synechococcus strains. In contrast, Synechococcus elongatus PCC 7942, which is another cyanobacterial model strain, also lacks GdmH.Consistent with the Ni2+ dependence of GdmH, the corresponding ORF in Synechocystis is associated with genes ghaA (sll1078, previously annotated as hypA2) and ghaB (sll1079, previously annotated as hypB), whose gene products show similarities to the maturase proteins of NiFe hydrogenases responsible for the incorporation of the metal cofactors (Fig. 1B). This co-occurrence is common in cyanobacteria although the order of genes can be different from the genetic configuration found in Synechocystis. For example, in Synechococcus sp. WH8020, gdmH is surrounded by genes encoding GS and a urea transporter, further supporting a role in N assimilation.We aimed to obtain deeper insights into guanidine assimilation and, in particular, guanidine-dependent growth of cyanobacteria. It has previously been demonstrated that Synechocystis can grow on guanidine as the sole N source, assimilating it via GdmH (10). Beyond Synechocystis, we tested two other representative model strains: Synechococcus sp. PCC 7002 and Synechococcus elongatus PCC 7942 (Fig. 1 C–F). All strains showed similar growth performance under standard conditions, i.e., in presence of sufficient concentrations of nitrate. When nitrate was replaced by guanidine, there was a clear correlation between the presence of gdmH and the ability to grow on guanidine. Both Synechocystis wildtype (WT) and Synechococcus sp. PCC 7002 harbor a gdmH gene and thereby can grow on guanidine (Fig. 1 C and D). In contrast, a gdmH deletion mutant of Synechocystis (ΔgdmH, SI Appendix, Fig. S1) and Synechococcus elongatus PCC 7942 naturally lacking the gdmH gene were not able to grow on guanidine, indicating an inability to assimilate it to form biomass (Fig. 1 E and F).Guanidine Uptake via an ABC Transporter Precedes Its Assimilation by Enzymatic Degradation.The genes encoding GdmH and its associated maturase proteins are frequently colocalized with ABC transporter genes with nonspecific annotation, i.e., ",
+      "ok": true,
+      "resultChars": 38382,
+      "ms": 1966
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_2tXj0bJpfJbi3Qz99qTt4671",
+      "args": "{\"url\":\"https://pubs.acs.org/doi/10.1021/acssynbio.8b00487\"}",
+      "result": "fetched https://pubs.acs.org/doi/10.1021/acssynbio.8b00487 — HTTP 403, text/html; charset=UTF-8, 5340 bytes\n\nJust a moment... Enable JavaScript and cookies to continue",
+      "ok": true,
+      "resultChars": 167,
+      "ms": 1285
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_bdfopryJVSkv5KYcdFwP3168",
+      "args": "{\"url\":\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8774745/\"}",
+      "result": "fetched https://pmc.ncbi.nlm.nih.gov/articles/PMC8774745/ — HTTP 200, text/html; charset=utf-8, 248164 bytes\n\nRiboswitch-mediated inducible expression of an astaxanthin biosynthetic operon in plastids - PMC Skip to main content An official website of the United States government Here's how you know Here's how you know Official websites use .gov A .gov website belongs to an official government organization in the United States. Secure .gov websites use HTTPS A lock ( Lock Locked padlock icon ) or https:// means you've safely connected to the .gov website. Share sensitive information only on official, secure websites. Search Log in Dashboard Publications Account settings Log out Search… Search NCBI Primary site navigation Search Logged in as: Dashboard Publications Account settings Log in Search PMC Full-Text Archive Search in PMC Journal List User Guide PERMALINK Copy As a library, NLM provides access to scientific literature. Inclusion in an NLM database does not imply endorsement of, or agreement with, the contents by NLM or the National Institutes of Health. Learn more: PMC Disclaimer | PMC Copyright Notice Plant Physiol . 2021 Sep 7;188(1):637–652. doi: 10.1093/plphys/kiab428 Search in PMC Search in PubMed View in NLM Catalog Add to search Riboswitch-mediated inducible expression of an astaxanthin biosynthetic operon in plastids Shreya Agrawal Shreya Agrawal 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Shreya Agrawal 1, 2 , Daniel Karcher Daniel Karcher 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Daniel Karcher 1 , Stephanie Ruf Stephanie Ruf 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Stephanie Ruf 1 , Alexander Erban Alexander Erban 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Alexander Erban 1 , Alexander P Hertle Alexander P Hertle 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Alexander P Hertle 1 , Joachim Kopka Joachim Kopka 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Joachim Kopka 1 , Ralph Bock Ralph Bock 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany Find articles by Ralph Bock 1, ✉, 3 Author information Article notes Copyright and License information 1 Max-Planck-Institut für Molekulare Pflanzenphysiologie, Am Mühlenberg 1, D-14476 Potsdam-Golm, Germany ✉ Author for communication: rbock@mpimp-golm.mpg.de 2 Present address: Neoplants, 630 Rue Noetzlin Bâtiment, 91190 Gif-sur-Yvette, France. 3 Senior author. Received 2021 Jul 19; Accepted 2021 Aug 6; Collection date 2022 Jan. © The Author(s) 2021. Published by Oxford University Press on behalf of American Society of Plant Biologists. This is an Open Access article distributed under the terms of the Creative Commons Attribution License ( https://creativecommons.org/licenses/by/4.0/ ), which permits unrestricted reuse, distribution, and reproduction in any medium, provided the original work is properly cited. PMC Copyright notice PMCID: PMC8774745 PMID: 34623449 Abstract The high-value carotenoid astaxanthin (3,3′-dihydroxy-β,β-carotene-4,4′-dione) is one of the most potent antioxidants in nature. In addition to its large-scale use in fish farming, the pigment has applications as a food supplement and an active ingredient in cosmetics and in pharmaceuticals for the treatment of diseases linked to reactive oxygen species. The biochemical pathway for astaxanthin synthesis has been introduced into seed plants, which do not naturally synthesize this pigment, by nuclear and plastid engineering. The highest accumulation rates have been achieved in transplastomic",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1286
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_00_UdQV0Zr85M1zzXYvNTso3467",
+      "args": "{\"work_id\":\"10.1016/j.ymben.2020.08.015\"}",
+      "result": "{\"openalex_id\":\"W3084584220\",\"doi\":\"10.1016/j.ymben.2020.08.015\",\"pmid\":\"32927059\",\"title\":\"Dynamic control in metabolic engineering: Theories, tools, and applications\",\"publication_year\":2020,\"publication_date\":\"2020-09-11\",\"type\":\"review\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5052920945\",\"name\":\"Christopher J. Hartline\",\"orcid\":\"https://orcid.org/0000-0002-6030-911X\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Washington University in St. Louis\"]},{\"name\":\"Alexander C. Schmitz\",\"orcid\":null,\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Washington University in St. Louis\"]},{\"author_id\":\"A5041699635\",\"name\":\"Yichao Han\",\"orcid\":\"https://orcid.org/0000-0001-9976-0867\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Washington University in St. Louis\"]},{\"author_id\":\"A5065869083\",\"name\":\"Fuzhong Zhang\",\"orcid\":\"https://orcid.org/0000-0001-6979-7909\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Washington University in St. Louis\"]}],\"source\":{\"source_id\":\"S173328182\",\"display_name\":\"Metabolic Engineering\",\"issn_l\":\"1096-7176\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"63\",\"issue\":null,\"first_page\":\"126\",\"last_page\":\"140\"},\"cited_by_count\":252,\"fwci\":2.0158,\"referenced_works_count\":143,\"open_access\":{\"is_oa\":true,\"oa_status\":\"hybrid\",\"oa_url\":\"https://www.sciencedirect.com/science/article/pii/S1096717620301440/pdf\"},\"best_oa_pdf_url\":\"https://www.sciencedirect.com/science/article/pii/S1096717620301440/pdf\",\"primary_topic\":{\"id\":\"T10932\",\"display_name\":\"Microbial Metabolic Engineering and Bioproduction\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"metabolic flux control\",\"two-stage control\",\"continuous control\",\"metabolic sensors\",\"fatty acid production\",\"aromatics production\",\"terpene production\"],\"abstract\":null,\"abstract_license\":\"cc-by-nc-nd\",\"abstract_policy\":\"Abstract withheld: license 'cc-by-nc-nd' is not verified-open (only cc-by/cc-by-sa/cc0/public-domain reconstruct). See https://doi.org/10.1016/j.ymben.2020.08.015\",\"referenced_works\":[\"W847394227\",\"W1547106545\",\"W1826084071\",\"W1909647418\",\"W1938292773\",\"W1968806949\",\"W1970661255\",\"W1972890383\",\"W1978032327\",\"W1980740090\",\"W1986082851\",\"W1987607959\",\"W1994794118\",\"W2001687838\",\"W2003153311\",\"W2003677440\",\"W2006266631\",\"W2015926680\",\"W2030168212\",\"W2037135781\",\"W2040245788\",\"W2041175202\",\"W2045475749\",\"W2051065279\",\"W2053460598\",\"W2056228650\",\"W2058112314\",\"W2058491132\",\"W2061832011\",\"W2063670296\",\"W2067252347\",\"W2073265884\",\"W2086760563\",\"W2088622318\",\"W2091340251\",\"W2092122738\",\"W2098390695\",\"W2100636437\",\"W2103722640\",\"W2104722000\",\"W2109295942\",\"W2114870653\",\"W2123880844\",\"W2124980889\",\"W2125108766\",\"W2126540100\",\"W2127869220\",\"W2130364940\",\"W2130708697\",\"W2142617240\",\"W2142836135\",\"W2145816841\",\"W2154715489\",\"W2161782059\",\"W2162095292\",\"W2163459094\",\"W2164200677\",\"W2195650978\",\"W2200093982\",\"W2217457428\",\"W2222032895\",\"W2228099278\",\"W2259477458\",\"W2288804643\",\"W2309535242\",\"W2330748953\",\"W2338895903\",\"W2440455971\",\"W2460182445\",\"W2473460584\",\"W2478267795\",\"W2507618556\",\"W2514085904\",\"W2515050083\",\"W2530497084\",\"W2560423727\",\"W2561548155\",\"W2578278867\",\"W2588456700\",\"W2593447375\",\"W2723535088\",\"W2734284759\",\"W2740841182\",\"W2748778291\",\"W2751083395\",\"W2753908544\",\"W2754898640\",\"W2762171009\",\"W2765476301\",\"W2765756425\",\"W2767044554\",\"W2767217582\",\"W2770747874\",\"W2775452620\",\"W2781366877\",\"W2782502312\",\"W2788004430\",\"W2790456375\",\"W2790720076\",\"W2790907951\",\"W2791991616\",\"W2792972194\",\"W2794432101\",\"W2800771128\",\"W2801954748\",\"W2802849228\",\"W2805894180\",\"W2807058453\",\"W2883828272\",\"W2884144545\",\"W2884168097\",\"W2888572484\",\"W2890736863\",\"W2897342417\",\"W2899318339\",\"W2904108242\",\"W2910027987\",\"W2915338207\",\"W2922716818\",\"W2927837496\",\"W2931682998\",\"W2940207226\",\"W2942090706\",\"W2947685201\",\"W2952238903\",\"W2961130790\",\"W2963688469\",\"W2967765437\",\"W2969304020\",\"W2974149432\",\"W2989619126\",\"W2990805518\",\"W2992836595\",\"W",
+      "ok": true,
+      "resultChars": 4362,
+      "ms": 4765
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_01_1bL0p16U4yoGhyt37gC17837",
+      "args": "{\"pmc_ids\":[\"PMC2649640\"]}",
+      "result": "[tool] connector pubmed.get_full_text_article failed — HTTP 503 for https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=(PMCID%3APMC2649640)&format=json&resultType=core&pageSize=25 — <html> <head><title>503 Service Temporarily Unavailable</title></head> <body> <center><h1>503 Service Temporarily Unavailable</h1></center> <hr><center>nginx</center> </body> </html>",
+      "ok": false,
+      "resultChars": 375,
+      "ms": 4765
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_FElxNv0b2CTuc4riqa9q2524",
+      "args": "{\"url\":\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4629492/\"}",
+      "result": "fetched https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4629492/ — HTTP 200, text/html; charset=utf-8, 224661 bytes\n\nDynamic metabolic engineering: New strategies for developing responsive cell factories - PMC Skip to main content An official website of the United States government Here's how you know Here's how you know Official websites use .gov A .gov website belongs to an official government organization in the United States. Secure .gov websites use HTTPS A lock ( Lock Locked padlock icon ) or https:// means you've safely connected to the .gov website. Share sensitive information only on official, secure websites. Search Log in Dashboard Publications Account settings Log out Search… Search NCBI Primary site navigation Search Logged in as: Dashboard Publications Account settings Log in Search PMC Full-Text Archive Search in PMC Journal List User Guide PERMALINK Copy As a library, NLM provides access to scientific literature. Inclusion in an NLM database does not imply endorsement of, or agreement with, the contents by NLM or the National Institutes of Health. Learn more: PMC Disclaimer | PMC Copyright Notice Biotechnol J . Author manuscript; available in PMC: 2016 Sep 1. Published in final edited form as: Biotechnol J. 2015 Apr 13;10(9):1360–1369. doi: 10.1002/biot.201400422 Search in PMC Search in PubMed View in NLM Catalog Add to search Dynamic metabolic engineering: New strategies for developing responsive cell factories Irene M Brockman Irene M Brockman 1 Department of Chemical Engineering, Massachusetts Institute of Technology, Cambridge, MA 02139, USA Find articles by Irene M Brockman 1 , Kristala LJ Prather Kristala LJ Prather 1 Department of Chemical Engineering, Massachusetts Institute of Technology, Cambridge, MA 02139, USA Find articles by Kristala LJ Prather 1 Author information Article notes Copyright and License information 1 Department of Chemical Engineering, Massachusetts Institute of Technology, Cambridge, MA 02139, USA ✉ Correspondence: Prof. Kristala L.J. Prather, Department of Chemical Engineering, Massachusetts Institute of Technology, 77 Massachusetts Avenue, Room E17-504G, Cambridge, MA 02139, kljp@mit.edu Issue date 2015 Sep. PMC Copyright notice PMCID: PMC4629492 NIHMSID: NIHMS731120 PMID: 25868062 The publisher's version of this article is available at Biotechnol J Abstract Metabolic engineering strategies have enabled improvements in yield and titer for a variety of valuable small molecules produced naturally in microorganisms, as well as those produced via heterologous pathways. Typically, the approaches have been focused on up- and downregulation of genes to redistribute steady-state pathway fluxes, but more recently a number of groups have developed strategies for dynamic regulation, which allows rebalancing of fluxes according to changing conditions in the cell or the fermentation medium. This review highlights some of the recently published work related to dynamic metabolic engineering strategies and explores how advances in high-throughput screening and synthetic biology can support development of new dynamic systems. Dynamic gene expression profiles allow trade-offs between growth and production to be better managed and can help avoid build-up of undesired intermediates. The implementation is more complex relative to static control, but advances in screening techniques and DNA synthesis will continue to drive innovation in this field. Keywords: Dynamic gene expression, metabolic control, metabolic engineering 1. Introduction Metabolic engineering focuses on the manipulation of cellular metabolism in order to maximize production of valuable products such as biofuels, biochemicals, and proteins. Much of the work in this field has focused on gaining an in-depth understanding of flux distributions in core metabolic pathways and how these distributions can be altered to direct metabolite fluxes toward a particular product of interest. The desired flux distributions are typically in conflict with ",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 2529
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_tovL0PuipTmqs04RWSDr6099",
+      "args": "{\"url\":\"https://www.sciencedirect.com/science/article/pii/S1096717620301440\"}",
+      "result": "fetched https://www.sciencedirect.com/science/article/pii/S1096717620301440 — HTTP 403, text/html; charset=UTF-8, 832979 bytes\n\nScienceDirect ScienceDirect Help There was a problem providing the content you requested Please contact our support team for more information and provide the details below. Reference number: a71a6fd72aa13884 IP Address: 23.172.200.5 CPE00001 ::CLOUDFLARE_ERROR_1000S_BOX:: About ScienceDirect Remote access Contact and support Terms and conditions Privacy policy Cookie settings All content on this site: Copyright © 2026 Elsevier B.V., its licensors, and contributors. All rights are reserved, including those for text and data mining, AI training, and similar technologies. For all open access content, the relevant licensing terms apply.",
+      "ok": true,
+      "resultChars": 768,
+      "ms": 1884
+    },
+    {
+      "name": "connector_literature_openalex_search_works",
+      "id": "call_01_cY9Hc5ihLzXXa6ICZseO1100",
+      "args": "{\"query\":\"lysine riboswitch citrate synthase gltA Corynebacterium glutamicum metabolic flux repression\",\"max_records\":15,\"include_abstracts\":true}",
+      "result": "{\"query\":\"lysine riboswitch citrate synthase gltA Corynebacterium glutamicum metabolic flux repression\",\"filters\":{},\"sort\":\"relevance\",\"api_total\":21,\"n_records_returned\":15,\"records_truncated\":true,\"records\":[{\"openalex_id\":\"W4392908850\",\"doi\":\"10.3390/microorganisms12030606\",\"pmid\":\"38543657\",\"title\":\"Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum\",\"publication_year\":2024,\"publication_date\":\"2024-03-18\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5075150548\",\"name\":\"Qingwei Jiang\",\"orcid\":\"https://orcid.org/0000-0001-8693-4231\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5027460963\",\"name\":\"Feng Geng\",\"orcid\":\"https://orcid.org/0000-0002-1744-9096\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Shandong Medical and Pharmaceutical University\"]},{\"author_id\":\"A5101910274\",\"name\":\"Juan Shen\",\"orcid\":\"https://orcid.org/0000-0003-3015-4070\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5057037340\",\"name\":\"Zhu Ping\",\"orcid\":\"https://orcid.org/0000-0002-4393-7608\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5029027541\",\"name\":\"Zhaoxin Lu\",\"orcid\":\"https://orcid.org/0000-0001-9288-7419\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5067280625\",\"name\":\"Libang Zhou\",\"orcid\":\"https://orcid.org/0000-0002-2555-8073\",\"position\":\"middle\",\"is_corresponding\":true,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5101899493\",\"name\":\"Fengxia Lü\",\"orcid\":\"https://orcid.org/0000-0003-0934-7847\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Nanjing Agricultural University\"]}],\"source\":{\"source_id\":\"S4210222090\",\"display_name\":\"Microorganisms\",\"issn_l\":\"2076-2607\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"12\",\"issue\":\"3\",\"first_page\":\"606\",\"last_page\":null},\"cited_by_count\":17,\"fwci\":1.4718,\"referenced_works_count\":43,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.mdpi.com/2076-2607/12/3/606/pdf?version=1710767053\"},\"best_oa_pdf_url\":\"https://www.mdpi.com/2076-2607/12/3/606/pdf?version=1710767053\",\"primary_topic\":{\"id\":\"T10932\",\"display_name\":\"Microbial Metabolic Engineering and Bioproduction\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"Lactobacillus plantarum\",\"Corynebacterium glutamicum\",\"lysine production\",\"metabolic pathway control\",\"homoserine dehydrogenase\",\"threonine biosynthesis\",\"metabolic flux redirection\",\"gene expression regulation\"],\"abstract\":\"Knock-out of genes of metabolic pathways is conventionally used in the metabolic engineering of microorganisms, but it is not applicable for genes of essential pathways. In order to avoid undesirable effects caused by gene deletion, it is attractive to develop riboswitches to dynamically control the metabolic pathways of microbial cell factories. In this regard, the aim of this study is to utilize the lysine riboswitch to control gene expressions of the biosynthetic pathways and by-pathways and thus improve lysine production in Corynebacterium glutamicum. To achieve this, a natural lysine riboswitch from Lactobacillus plantarum (LPRS) was first detected and then fused with RFP to test its functionality. After that, engineered lysine-activated (Lys-A) and lysine-repressed (Lys-R) riboswitches were successfully screened by dual genetic selection. Furthermore, the optimized A263 and R152 were applied to control the expression of aspartate kinase III and homoserine dehydrogenase in the lysine-producing strain C. glutamicum QW45, respectively. In contrast with QW45, the growth of the resulting A263-lysC mutant QW48 was similar to that of QW45; however, the growth of th",
+      "ok": true,
+      "resultChars": 48496,
+      "ms": 1884
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_9S1fBIevXRWXvqv55nrf6525",
+      "args": "{\"url\":\"https://pmc.ncbi.nlm.nih.gov/articles/PMC5845142/\"}",
+      "result": "fetched https://pmc.ncbi.nlm.nih.gov/articles/PMC5845142/ — HTTP 200, text/html; charset=utf-8, 21448 bytes\n\nChecking your browser - reCAPTCHA Checking your browser before accessing pmc.ncbi.nlm.nih.gov ... Click here if you are not automatically redirected after 5 seconds.",
+      "ok": true,
+      "resultChars": 274,
+      "ms": 367
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_OxdnUsmtbgYC52QdH0133156",
+      "args": "{\"url\":\"https://pmc.ncbi.nlm.nih.gov/articles/PMC4629492/\"}",
+      "result": "fetched https://pmc.ncbi.nlm.nih.gov/articles/PMC4629492/ — HTTP 200, text/html; charset=utf-8, 21452 bytes\n\nChecking your browser - reCAPTCHA Checking your browser before accessing pmc.ncbi.nlm.nih.gov ... Click here if you are not automatically redirected after 5 seconds.",
+      "ok": true,
+      "resultChars": 274,
+      "ms": 462
+    }
+  ]
+}
