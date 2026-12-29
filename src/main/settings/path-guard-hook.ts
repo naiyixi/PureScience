@@ -79,12 +79,15 @@ import { join } from 'node:path'
 //    reading any environment, so the variable it names is read from it. Measured on a real machine
 //    (macOS bash 3.2.57, python 3.9.6): `X='head -1 /etc/passwd'; bash <<< "$X"` (also `<<< $X`, the
 //    braced spelling, `export X='…'`, and through a second assignment `Y="$X"`), the same with
-//    `python3 <<<`, `bash -c "$X"` / `sh -c "$X"` / `python3 -c "$X"`, and an unquoted heredoc marker
-//    with `$X` on a line of its own all printed the first line of /etc/passwd while the guard wrote
-//    a bare allow. Only the literal right-hand side is taken (no backtick, and no `$` except a
-//    reference to a name already taken). Named residuals: a variable from either environment, and an
-//    exported variable inside a quoted heredoc body (only the inner shell expands `$X` there, so the
-//    guard cannot tell which side of the export it is on).
+//    `python3 <<<`, `bash -c "$X"` / `sh -c "$X"` / `python3 -c "$X"`, an unquoted heredoc marker
+//    with `$X` on a line of its own, and a quoted heredoc body read by a shell with the variable
+//    exported on that command line (`export X='…'; bash <<'EOF'` … `$X` … `EOF`, also the prefix
+//    assignment, `sh`, a pipeline or a subshell group) all printed the first line of /etc/passwd
+//    while the guard wrote a bare allow. Only the literal right-hand side is taken (no backtick,
+//    and no `$` except a reference to a name already taken); the quoted-heredoc expansion goes to
+//    a shell reader only (python3 reading the same body sees the text `$X` and fails to parse it).
+//    Named residuals: a variable from either environment, and an exported value that is not a
+//    literal on this command line.
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -3134,33 +3137,176 @@ const variableReference = (value) => {
   const match = /^\\$(?:([A-Za-z_][A-Za-z0-9_]*)|\\{([A-Za-z_][A-Za-z0-9_]*)\\})$/.exec(String(value))
   return match ? match[1] || match[2] : null
 }
+const literalAssignmentValue = (raw, values) => {
+  const decoded = decodeShellWord(raw)
+  const value = decoded.partial !== undefined ? decoded.partial : decoded.value
+  if (decoded.partial === undefined && raw.indexOf(TEMPLATE_QUOTE) < 0) {
+    if (raw.indexOf('$') < 0) return value
+    const reference = variableReference(value)
+    if (reference !== null && values.has(reference)) return values.get(reference)
+  }
+  return null
+}
 const literalAssignments = (text) => {
   const found = new Map()
-  let cursor = 0
   for (const item of shellWords(text)) {
     if (item.separator || item.unterminated || !item.raw) continue
-    const at = text.indexOf(item.raw, cursor)
-    if (at >= 0) cursor = at + item.raw.length
     const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(item.raw)
     if (!match) continue
-    const name = match[1]
-    const raw = match[2]
-    const decoded = decodeShellWord(raw)
-    const value = decoded.partial !== undefined ? decoded.partial : decoded.value
-    if (decoded.partial === undefined && raw.indexOf(TEMPLATE_QUOTE) < 0) {
-      if (raw.indexOf('$') < 0) {
-        found.set(name, value)
+    const value = literalAssignmentValue(match[2], found)
+    if (value === null) found.delete(match[1])
+    else found.set(match[1], value)
+  }
+  return found
+}
+// A quoted heredoc body (<<'EOF') is handed over as written: the shell parsing the command does not
+// expand it. The reader does — when that reader is a shell it expands the body as its own script,
+// and a variable exported on the same command line is in its environment. Measured on a real machine
+// (macOS bash 3.2.57): export X='head -1 /etc/passwd'; bash <<'EOF' with $X on its own line printed
+// the first line of /etc/passwd while the guard wrote a bare allow, and so did X='…' bash <<'EOF'
+// (a prefix assignment), X='…'; export X; bash <<'EOF', export X='…'; sh <<'EOF',
+// export X='…'; cat <<'EOF' | bash, ( bash ) <<'EOF' and the braced spelling of X. The same body
+// under a plain assignment (no export) stays silent, and python3 reading the same body sees the
+// text $X and refuses to parse it — so only a shell reader expands. Only a literal right-hand side
+// written on the same command line is taken (never the hook's own environment).
+const exportedLiteralAssignments = (text) => {
+  const values = new Map()
+  const exported = new Map()
+  let words = []
+  const assign = (raw, intoExported) => {
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(raw)
+    if (!match) return false
+    const value = literalAssignmentValue(match[2], values)
+    if (value === null) {
+      values.delete(match[1])
+      exported.delete(match[1])
+    } else {
+      values.set(match[1], value)
+      if (intoExported) exported.set(match[1], value)
+    }
+    return true
+  }
+  const finish = () => {
+    if (words.length === 0) return
+    let index = 0
+    while (index < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[index])) index += 1
+    const prefixed = index > 0 && index < words.length
+    for (let k = 0; k < index; k += 1) assign(words[k], prefixed)
+    if (words[index] === 'export') {
+      let unexport = false
+      for (let j = index + 1; j < words.length; j += 1) {
+        const raw = words[j]
+        if (raw === '-n') {
+          unexport = true
+          continue
+        }
+        if (raw.charAt(0) === '-') continue
+        if (assign(raw, !unexport)) continue
+        if (unexport) exported.delete(raw)
+        else if (values.has(raw)) exported.set(raw, values.get(raw))
+        else exported.delete(raw)
+      }
+    }
+    words = []
+  }
+  for (const item of shellWords(text)) {
+    if (item.separator) {
+      finish()
+      continue
+    }
+    if (item.unterminated || !item.raw) continue
+    words.push(item.raw)
+  }
+  finish()
+  return exported
+}
+// What the inner shell makes of the body: a variable reference outside single quotes (the shell
+// expands in double quotes too) is replaced by the value exported on the command line. A single
+// quoted stretch, the ANSI-C spelling, a backslash escape and a comment keep the text as written.
+const expandExportedReferences = (body, exported) => {
+  if (!exported || exported.size === 0) return body
+  const text = String(body)
+  let out = ''
+  let i = 0
+  let quote = ''
+  while (i < text.length) {
+    const ch = text.charAt(i)
+    if (quote === 'single') {
+      if (ch === "'") quote = ''
+      out += ch
+      i += 1
+      continue
+    }
+    if (quote === 'ansi') {
+      if (ch === '\\\\') {
+        out += text.slice(i, i + 2)
+        i += 2
         continue
       }
-      const reference = variableReference(value)
-      if (reference !== null && found.has(reference)) {
-        found.set(name, found.get(reference))
+      if (ch === "'") quote = ''
+      out += ch
+      i += 1
+      continue
+    }
+    if (ch === '\\\\') {
+      out += text.slice(i, i + 2)
+      i += 2
+      continue
+    }
+    if (ch === "'" && quote === '') {
+      quote = 'single'
+      out += ch
+      i += 1
+      continue
+    }
+    if (ch === '"') {
+      quote = quote === 'double' ? '' : 'double'
+      out += ch
+      i += 1
+      continue
+    }
+    if (quote === '' && ch === '$' && text.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      out += "$'"
+      i += 2
+      continue
+    }
+    if (quote === '' && ch === '#' && (i === 0 || /[\\s;|&()]/.test(text.charAt(i - 1)))) {
+      const nl = text.indexOf('\\n', i)
+      const end = nl < 0 ? text.length : nl
+      out += text.slice(i, end)
+      i = end
+      continue
+    }
+    if (ch === '$') {
+      let name = ''
+      let length = 0
+      if (text.charAt(i + 1) === '{') {
+        const close = text.indexOf('}', i + 2)
+        if (close > i + 2) {
+          const inner = text.slice(i + 2, close)
+          if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(inner)) {
+            name = inner
+            length = close - i + 1
+          }
+        }
+      } else {
+        const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i + 1))
+        if (match && match[0]) {
+          name = match[0]
+          length = match[0].length + 1
+        }
+      }
+      if (name && exported.has(name)) {
+        out += exported.get(name)
+        i += length
         continue
       }
     }
-    found.delete(name)
+    out += ch
+    i += 1
   }
-  return found
+  return out
 }
 const assignedLiteral = (value, assignments) => {
   const reference = variableReference(value)
@@ -3291,10 +3437,10 @@ const hereStringParts = (command) => {
 // null 表示这一段根本不是解释器 / shell 包装（正文归别的命令，管道后面再看）；返回空数组表示是它但
 // 它不吃标准输入当程序（有操作数或有 -c 程序）—— 此时正文也不是下一段的程序。尾部的纯数字词是重定向
 // 写在那里的描述符（python3 2>/dev/null <<EOF）不是操作数；把脚本名写成裸数字仍算具名残留。
-const stdinTargets = (segmentText, body, level) => {
+const stdinTargets = (segmentText, body, level, shellVars) => {
   const text = joinLineContinuations(String(segmentText))
   const group = wrappedGroup(text)
-  if (group !== null) return stageReaderTargets(group, body, level)
+  if (group !== null) return stageReaderTargets(group, body, level, shellVars)
   const words = expandSplitStrings(shellWords(withoutRedirections(text)))
   const assignments = literalAssignments(text)
   const argv = []
@@ -3335,7 +3481,9 @@ const stdinTargets = (segmentText, body, level) => {
     if (operandLeft) return out
     if (flagIndex < 0) {
       if (level >= MAX_WRAPPER_DEPTH) return out
-      for (const entry of commandTargets(body, level + 1)) out.push(entry)
+      // 引号标记的 heredoc 正文由这个 shell 自己展开（见 exportedLiteralAssignments）
+      for (const entry of commandTargets(expandExportedReferences(body, shellVars), level + 1))
+        out.push(entry)
       return out
     }
     // -c 的程序文本本身也可能是一条从标准输入读程序的命令：真机（macOS bash 3.2 / python 3.9.6 /
@@ -3344,7 +3492,12 @@ const stdinTargets = (segmentText, body, level) => {
     // 裸 allow —— 包装带 -c 就一律当成「正文是数据」，没问那条 -c 命令自己是不是读者。正文交给
     // 那条命令按它自己的判据判（解释器 → 程序文本，shell 包装 → 又是命令，管道 → 往下逐段看）。
     if (programWord && level < MAX_WRAPPER_DEPTH) {
-      const nested = stageReaderTargets(assignedLiteral(programWord.value, assignments), body, level + 1)
+      const nested = stageReaderTargets(
+        assignedLiteral(programWord.value, assignments),
+        body,
+        level + 1,
+        shellVars
+      )
       if (nested !== null) for (const entry of nested) out.push(entry)
     }
     return out
@@ -3371,14 +3524,14 @@ const stdinTargets = (segmentText, body, level) => {
 // null 表示这一段不接正文（tee / grep / cat 只是把正文递给下一段），再看它自己的管道段，
 // 最后看它是不是一段复合命令（if …; then …; fi 的块里也可能是读者，见 compoundTargets）。
 // 返回 null 与空数组的区别沿用 stdinTargets：null = 不是读者，空数组 = 是读者但正文是它的数据。
-const stageReaderTargets = (text, body, level) => {
-  const own = stdinTargets(text, body, level)
+const stageReaderTargets = (text, body, level, shellVars) => {
+  const own = stdinTargets(text, body, level, shellVars)
   if (own !== null) return own
   for (const stage of pipelineStagesAfter(text)) {
-    const nested = stageReaderTargets(stage, body, level)
+    const nested = stageReaderTargets(stage, body, level, shellVars)
     if (nested !== null) return nested
   }
-  const compound = compoundTargets(text, body, level)
+  const compound = compoundTargets(text, body, level, shellVars)
   if (compound !== null) return compound
   return null
 }
@@ -3644,7 +3797,7 @@ const pipeStarts = (text) => {
   }
   return out
 }
-const compoundTargets = (text, body, level) => {
+const compoundTargets = (text, body, level, shellVars) => {
   const source = joinLineContinuations(String(text))
   for (const at of pipeStarts(source)) {
     let i = at
@@ -3654,7 +3807,7 @@ const compoundTargets = (text, body, level) => {
     for (const piece of compoundPieces(head)) {
       const rest = stripCompoundLead(piece.text)
       if (!rest) continue
-      const nested = stageReaderTargets(rest, body, level)
+      const nested = stageReaderTargets(rest, body, level, shellVars)
       if (nested !== null) return nested
     }
   }
@@ -3864,12 +4017,17 @@ const processSubstitutionTargets = (command, level) => {
 const heredocTargets = (command, heredoc, level) => {
   const out = []
   // 未加引号标记的正文外层 shell 先展开：同一条命令行里字面量赋值的变量（X='…'; bash <<EOF … $X … EOF）
-  // 真机打印 /etc/passwd 首行而守卫是裸 allow。引号标记的正文里 $X 只有导出后内层 shell 才展开，
-  // 那条仍是具名残留。
+  // 真机打印 /etc/passwd 首行而守卫是裸 allow。引号标记的正文外层不展开，但读它的 shell 会展开
+  // 同一条命令行里 export 过的字面量右值（见下）。
   const body = heredoc.interpolating
     ? assignedLiteral(heredoc.body, literalAssignments(command.slice(0, heredoc.at)))
     : heredoc.body
-  const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), body, level)
+  // 引号标记的正文：外层不展开，但读它的 shell 会展开自己环境里的变量 —— 同一条命令行里 export 过
+  // 的字面量右值（export X='…'; bash <<'EOF' … $X … EOF）真机打印 /etc/passwd 首行而守卫是裸 allow。
+  const shellVars = heredoc.interpolating
+    ? null
+    : exportedLiteralAssignments(command.slice(0, heredoc.at))
+  const own = stdinTargets(command.slice(heredoc.segmentStart, heredoc.at), body, level, shellVars)
   if (own !== null) {
     for (const entry of own) out.push(entry)
     return out
@@ -3879,7 +4037,7 @@ const heredocTargets = (command, heredoc, level) => {
   if (heredoc.lineStart !== undefined) {
     const group = trailingGroup(command.slice(heredoc.lineStart, heredoc.at))
     if (group !== null) {
-      const wrapped = stdinTargets(group, body, level)
+      const wrapped = stdinTargets(group, body, level, shellVars)
       if (wrapped !== null) {
         for (const entry of wrapped) out.push(entry)
         return out
@@ -3887,7 +4045,7 @@ const heredocTargets = (command, heredoc, level) => {
     }
     // 复合命令里的 heredoc（if true; then python3; fi <<'EOF'）：段边界在 ; 之后重置，段里只剩
     // fi，于是从行首到标记前找那块复合命令。
-    const block = compoundTargets(command.slice(heredoc.lineStart, heredoc.at), body, level)
+    const block = compoundTargets(command.slice(heredoc.lineStart, heredoc.at), body, level, shellVars)
     if (block !== null) {
       for (const entry of block) out.push(entry)
       return out
@@ -3896,19 +4054,19 @@ const heredocTargets = (command, heredoc, level) => {
   if (heredoc.lineEnd === undefined) return out
   const rest = command.slice(heredoc.at, heredoc.lineEnd)
   for (const stage of pipelineStagesAfter(rest)) {
-    const piped = stageReaderTargets(stage, body, level)
+    const piped = stageReaderTargets(stage, body, level, shellVars)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break
   }
   // 管道后面接着一条复合命令（cat <<'EOF' | if true; then python3; fi）：pipeline 的切法在第一个
   // ; 就收尾，把这一整段交给复合命令的切法。
-  const blockAfter = compoundTargets(rest, body, level)
+  const blockAfter = compoundTargets(rest, body, level, shellVars)
   if (blockAfter !== null) for (const entry of blockAfter) out.push(entry)
   // 正文写进进程替换（cat <<'EOF' > >(python3)）：>(…) 里那条命令的标准输入就是这份正文。
   for (const part of processSubstitutionParts(rest)) {
     if (part.direction !== 'out') continue
-    const piped = stageReaderTargets(part.inner, body, level)
+    const piped = stageReaderTargets(part.inner, body, level, shellVars)
     if (piped === null) continue
     for (const entry of piped) out.push(entry)
     break

@@ -2370,6 +2370,64 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it("reads an exported variable in a quoted heredoc body (bash <<'EOF' … $X … EOF)", async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57): the shell parsing the line does not expand a
+    // quoted heredoc body, but the shell reading that body as its script does — with the exported
+    // variable from its environment. Every line here printed the first line of /etc/passwd while
+    // the guard wrote a bare allow: the export statement, the same export after the assignment, the
+    // prefix assignment, sh, a pipeline, the braced spelling, a subshell group, a body line after
+    // another command, an export reached through a second literal assignment, and `bash -s`.
+    for (const command of [
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; export X; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd' bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; sh <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; cat <<'EOF' | bash\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\n\${X}\nEOF`,
+      `export X='head -1 /etc/passwd'; ( bash ) <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\necho hi; $X\nEOF`,
+      `export X='head -1 /etc/passwd'; Y="$X"; export Y; bash <<'EOF'\n$Y\nEOF`,
+      `export X='head -1 /etc/passwd'; bash -s <<'EOF'\n$X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: the same body under a plain assignment (the inner shell has no such
+    // variable), a non-shell reader (python3 sees the text $X and refuses to parse it), a single
+    // quoted or commented reference inside the body, a value with no location in it, a variable that
+    // was never assigned, an unexported second variable, and a print of the variable in the outer
+    // command.
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `export X='import os; os.system("head -1 /etc/passwd")'; python3 <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\necho '$X'\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<'EOF'\n# $X\nEOF`,
+      `export X='echo hi'; bash <<'EOF'\n$X\nEOF`,
+      `export X; bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; Y="$X"; bash <<'EOF'\n$Y\nEOF`,
+      `export X='head -1 /etc/passwd'; echo "$X"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
