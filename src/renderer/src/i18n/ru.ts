@@ -844,6 +844,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentCodeBuddyDesc':
     'Агент кодирования Tencent через совместимую с OpenAI конечную точку.',
   'home.searchSessionsAndArtifacts': 'Поиск сессий и артефактов…',
+  'home.filterProjects': 'Фильтр проектов…',
+  'home.sortProjects': 'Сортировка проектов',
+  'home.sortRecentActivity': 'Недавняя активность',
+  'home.sortNameAsc': 'Имя (A–Z)',
+  'home.sortNameDesc': 'Имя (Z–A)',
+  'home.noMatchingProjects': 'Нет проектов по запросу «{query}».',
   'settings.languageSystem': 'Следовать системе',
   'agentControls.clearGrants': 'Очистить все разрешения сессии',
   'agentControls.manageCompute': 'Управление вычислениями...',

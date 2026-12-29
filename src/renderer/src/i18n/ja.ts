@@ -846,6 +846,12 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.agentCodeBuddyDesc':
     'OpenAI 互換エンドポイント経由で接続する Tencent のコーディングエージェント。',
   'home.searchSessionsAndArtifacts': 'セッションと成果物を検索…',
+  'home.filterProjects': 'プロジェクトを絞り込む…',
+  'home.sortProjects': 'プロジェクトの並べ替え',
+  'home.sortRecentActivity': '最近のアクティビティ',
+  'home.sortNameAsc': '名前（A–Z）',
+  'home.sortNameDesc': '名前（Z–A）',
+  'home.noMatchingProjects': '「{query}」に一致するプロジェクトはありません。',
   'settings.languageSystem': 'システムに従う',
   'agentControls.clearGrants': 'すべてのセッション許可をクリア',
   'agentControls.manageCompute': 'コンピュートを管理…',

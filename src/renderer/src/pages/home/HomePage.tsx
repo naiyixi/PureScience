@@ -18,6 +18,7 @@ import { formatRelativeTime } from '@/lib/format-relative-time'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '@/i18n'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SessionPackageImportDialog } from '@/components/session-package/SessionPackageImportDialog'
 import { useNavigationStore } from '@/stores/navigation-store'
@@ -52,6 +53,10 @@ type ProjectSummary = {
 }
 
 type ProjectFormState = { mode: 'create' } | { mode: 'edit'; projectId: string }
+
+// How the Home project list is ordered. 'activity' is the historic default (most recent activity
+// first); the two name orders are what the reference home list offers as its sort choices.
+type ProjectSort = 'activity' | 'name-asc' | 'name-desc'
 
 type HomePageProps = {
   canDeleteProjects: boolean
@@ -160,6 +165,11 @@ const HomePage = ({
   const [archiveProjectError, setArchiveProjectError] = useState<string | undefined>(undefined)
   // projectId -> up-to-N distinct file-type chips (MD/DOCX/…) from the project Files catalog.
   const [projectFileKinds, setProjectFileKinds] = useState<Record<string, string[]>>({})
+  // Home project list narrowing: a text filter over name/description and an order over the same
+  // rows already in memory. View-only — nothing here reaches a store. Measured 2026-12-29 against
+  // the reference home list (in-page filter + sort; ours had neither), UI de-AI P2 follow-up.
+  const [projectQuery, setProjectQuery] = useState('')
+  const [projectSort, setProjectSort] = useState<ProjectSort>('activity')
 
   const activeProjects = useMemo(
     () => projects.filter((project) => project.archivedAt === undefined),
@@ -198,6 +208,30 @@ const HomePage = ({
 
     return summaries.sort((left, right) => right.lastActivityAt - left.lastActivityAt)
   }, [activeProjects, persistedSessions])
+
+  const normalizedProjectQuery = projectQuery.trim().toLowerCase()
+  // The rows the Projects card actually paints: filtered by name/description, then ordered. The
+  // default order stays the activity order computed above, so nothing changes for anyone who does
+  // not touch the controls.
+  const visibleProjectSummaries = useMemo<ProjectSummary[]>(() => {
+    const matched = normalizedProjectQuery
+      ? projectSummaries.filter(
+          ({ project }) =>
+            project.name.toLowerCase().includes(normalizedProjectQuery) ||
+            project.description.toLowerCase().includes(normalizedProjectQuery)
+        )
+      : projectSummaries
+
+    if (projectSort === 'activity') return matched
+
+    const direction = projectSort === 'name-asc' ? 1 : -1
+    // Sort a copy: projectSummaries itself is reused (identity is a memo dependency elsewhere).
+    return [...matched].sort(
+      (left, right) =>
+        direction *
+        left.project.name.localeCompare(right.project.name, lang, { sensitivity: 'base' })
+    )
+  }, [lang, normalizedProjectQuery, projectSort, projectSummaries])
 
   const recentSessions = useMemo(
     () =>
@@ -566,108 +600,171 @@ const HomePage = ({
                 {t('home.noProjects')}
               </div>
             ) : (
-              <div className={cn(listCardClassName, scrollableListClassName)}>
-                {projectSummaries.map(({ project, sessionCount, lastActivityAt }) => (
-                  <div
-                    key={project.id}
-                    className={rowClassName}
-                    title={project.description || project.name}
-                  >
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
-                      onClick={() => openProject(project.id, 'user')}
-                    >
-                      <span className="truncate font-semibold text-text-000">{project.name}</span>
-                      {project.isExample ? (
-                        <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-xs font-medium text-text-100">
-                          {t('home.example')}
-                        </span>
-                      ) : null}
-                    </button>
-                    {projectFileKinds[project.id]?.length ? (
-                      <span
-                        aria-hidden="true"
-                        className="hidden shrink-0 items-center gap-1 sm:flex"
+              <>
+                {/* In-page narrowing for the project list (measured gap: neither a filter nor an
+                    order control existed). Shown only once there is a list to narrow. */}
+                <div
+                  className="mb-2 flex flex-wrap items-center gap-2"
+                  data-testid="home-projects-toolbar"
+                >
+                  <div className="relative min-w-0 flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      type="search"
+                      value={projectQuery}
+                      onChange={(event) => setProjectQuery(event.target.value)}
+                      placeholder={t('home.filterProjects')}
+                      aria-label={t('home.filterProjects')}
+                      className="h-8 pl-8 text-sm"
+                    />
+                    {projectQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => setProjectQuery('')}
+                        aria-label={t('common.clear')}
+                        className="absolute right-2 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
                       >
-                        {projectFileKinds[project.id].map((kind) => (
-                          <span key={kind} className={fileKindChipClassName}>
-                            {kind}
-                          </span>
-                        ))}
-                      </span>
+                        <X className="size-3.5" aria-hidden="true" />
+                      </button>
                     ) : null}
-                    <span className="shrink-0 text-xs text-text-100">
-                      {hasCompleteSessionCatalog
-                        ? (sessionCount === 1
-                            ? t('home.sessionCountOne')
-                            : t('home.sessionCount')
-                          ).replace('{n}', String(sessionCount))
-                        : t('home.sessionCountUnavailable')}
-                    </span>
-                    <span className="hidden w-8 shrink-0 text-right text-xs text-text-300 sm:inline">
-                      {formatRelativeTime(lastActivityAt)}
-                    </span>
-                    <DropdownMenu.Root>
-                      <DropdownMenu.Trigger asChild>
+                  </div>
+                  <select
+                    aria-label={t('home.sortProjects')}
+                    data-testid="home-projects-sort"
+                    className="h-8 shrink-0 rounded-lg border border-border bg-card px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    value={projectSort}
+                    onChange={(event) => setProjectSort(event.target.value as ProjectSort)}
+                  >
+                    <option value="activity">{t('home.sortRecentActivity')}</option>
+                    <option value="name-asc">{t('home.sortNameAsc')}</option>
+                    <option value="name-desc">{t('home.sortNameDesc')}</option>
+                  </select>
+                </div>
+                {visibleProjectSummaries.length === 0 ? (
+                  <div
+                    className="rounded-xl border border-dashed border-border-200/70 px-4 py-10 text-center text-sm text-muted-foreground"
+                    data-testid="home-projects-no-match"
+                  >
+                    {t('home.noMatchingProjects', { query: projectQuery.trim() })}
+                  </div>
+                ) : (
+                  <div className={cn(listCardClassName, scrollableListClassName)}>
+                    {visibleProjectSummaries.map(({ project, sessionCount, lastActivityAt }) => (
+                      <div
+                        key={project.id}
+                        className={rowClassName}
+                        title={project.description || project.name}
+                        data-testid="home-project-row"
+                      >
                         <button
                           type="button"
-                          className={rowActionClassName}
-                          aria-label={t('aria.openActionsFor').replace('{name}', project.name)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
+                          onClick={() => openProject(project.id, 'user')}
                         >
-                          <MoreVertical className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                        </button>
-                      </DropdownMenu.Trigger>
-                      <DropdownMenu.Portal>
-                        <DropdownMenu.Content
-                          aria-label={t('home.projectActions')}
-                          className={menuContentClassName}
-                          align="end"
-                          sideOffset={6}
-                        >
-                          <DropdownMenu.Item
-                            className={menuItemClassName}
-                            onSelect={() => openEditDialog(project)}
+                          <span
+                            className="truncate font-semibold text-text-000"
+                            data-testid="home-project-name"
                           >
-                            <Pencil className="size-4" strokeWidth={2} aria-hidden="true" />
-                            {t('workspace.rename')}
-                          </DropdownMenu.Item>
-                          <DropdownMenu.Item
-                            className={menuItemClassName}
-                            disabled={
-                              !canArchiveProject(project) || archivingProjectIds.has(project.id)
-                            }
-                            onSelect={() => archiveProject(project)}
-                          >
-                            <Archive className="size-4" strokeWidth={2} aria-hidden="true" />
-                            {archivingProjectIds.has(project.id)
-                              ? t('home.archiving')
-                              : t('home.archive')}
-                          </DropdownMenu.Item>
-                          {canImportPackages ? (
-                            <DropdownMenu.Item
-                              className={menuItemClassName}
-                              onSelect={() => setImportTarget(project)}
-                            >
-                              <FileUp className="size-4" strokeWidth={2} aria-hidden="true" />
-                              {t('sessions.packageImport.title')}
-                            </DropdownMenu.Item>
+                            {project.name}
+                          </span>
+                          {project.isExample ? (
+                            <span className="shrink-0 rounded bg-bg-300 px-1.5 py-0.5 text-xs font-medium text-text-100">
+                              {t('home.example')}
+                            </span>
                           ) : null}
-                          <DropdownMenu.Separator className="mx-1 my-1 h-px bg-border-300" />
-                          <DropdownMenu.Item
-                            className={menuDangerItemClassName}
-                            disabled={!canDeleteProjects}
-                            onSelect={() => openDeleteDialog(project)}
+                        </button>
+                        {projectFileKinds[project.id]?.length ? (
+                          <span
+                            aria-hidden="true"
+                            className="hidden shrink-0 items-center gap-1 sm:flex"
                           >
-                            <Trash2 className="size-4" strokeWidth={2} aria-hidden="true" />
-                            {t('common.delete')}
-                          </DropdownMenu.Item>
-                        </DropdownMenu.Content>
-                      </DropdownMenu.Portal>
-                    </DropdownMenu.Root>
+                            {projectFileKinds[project.id].map((kind) => (
+                              <span key={kind} className={fileKindChipClassName}>
+                                {kind}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                        <span className="shrink-0 text-xs text-text-100">
+                          {hasCompleteSessionCatalog
+                            ? (sessionCount === 1
+                                ? t('home.sessionCountOne')
+                                : t('home.sessionCount')
+                              ).replace('{n}', String(sessionCount))
+                            : t('home.sessionCountUnavailable')}
+                        </span>
+                        <span className="hidden w-8 shrink-0 text-right text-xs text-text-300 sm:inline">
+                          {formatRelativeTime(lastActivityAt)}
+                        </span>
+                        <DropdownMenu.Root>
+                          <DropdownMenu.Trigger asChild>
+                            <button
+                              type="button"
+                              className={rowActionClassName}
+                              aria-label={t('aria.openActionsFor').replace('{name}', project.name)}
+                            >
+                              <MoreVertical
+                                className="size-3.5"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </DropdownMenu.Trigger>
+                          <DropdownMenu.Portal>
+                            <DropdownMenu.Content
+                              aria-label={t('home.projectActions')}
+                              className={menuContentClassName}
+                              align="end"
+                              sideOffset={6}
+                            >
+                              <DropdownMenu.Item
+                                className={menuItemClassName}
+                                onSelect={() => openEditDialog(project)}
+                              >
+                                <Pencil className="size-4" strokeWidth={2} aria-hidden="true" />
+                                {t('workspace.rename')}
+                              </DropdownMenu.Item>
+                              <DropdownMenu.Item
+                                className={menuItemClassName}
+                                disabled={
+                                  !canArchiveProject(project) || archivingProjectIds.has(project.id)
+                                }
+                                onSelect={() => archiveProject(project)}
+                              >
+                                <Archive className="size-4" strokeWidth={2} aria-hidden="true" />
+                                {archivingProjectIds.has(project.id)
+                                  ? t('home.archiving')
+                                  : t('home.archive')}
+                              </DropdownMenu.Item>
+                              {canImportPackages ? (
+                                <DropdownMenu.Item
+                                  className={menuItemClassName}
+                                  onSelect={() => setImportTarget(project)}
+                                >
+                                  <FileUp className="size-4" strokeWidth={2} aria-hidden="true" />
+                                  {t('sessions.packageImport.title')}
+                                </DropdownMenu.Item>
+                              ) : null}
+                              <DropdownMenu.Separator className="mx-1 my-1 h-px bg-border-300" />
+                              <DropdownMenu.Item
+                                className={menuDangerItemClassName}
+                                disabled={!canDeleteProjects}
+                                onSelect={() => openDeleteDialog(project)}
+                              >
+                                <Trash2 className="size-4" strokeWidth={2} aria-hidden="true" />
+                                {t('common.delete')}
+                              </DropdownMenu.Item>
+                            </DropdownMenu.Content>
+                          </DropdownMenu.Portal>
+                        </DropdownMenu.Root>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
           </section>
 

@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/home-project-list-filter-sort.spec.ts:27:5 › Home project list filters by text and sorts by name in the real window
+e2e/certification/home-project-list-filter-sort.spec.ts:27:5 › Home project list filters by text and sorts by name in the real window
+[e2e] app process output (17649 bytes): /Users/totota/ps-p13/test-results/app-process/002-certification-home-project-list-filter-sort-spec-ts-home-pro.log
+
+  1 passed (14.4s)

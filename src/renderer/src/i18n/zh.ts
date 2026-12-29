@@ -3825,6 +3825,12 @@ export const zh = {
   'settings.planStaleBanner': '此文件是较早的计划版本；当前会话已运行更新的计划。',
   'settings.planSnapshotBanner': '此文件是计划快照：步骤状态为只读。',
   'home.searchSessionsAndArtifacts': '搜索会话和产物…',
+  'home.filterProjects': '筛选项目…',
+  'home.sortProjects': '项目排序',
+  'home.sortRecentActivity': '最近活动',
+  'home.sortNameAsc': '名称（A–Z）',
+  'home.sortNameDesc': '名称（Z–A）',
+  'home.noMatchingProjects': '没有与「{query}」匹配的项目。',
   'settings.languageSystem': '跟随系统',
 
   'dataMove.currentHidden': '当前（隐藏）',

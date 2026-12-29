@@ -4108,6 +4108,12 @@ export const en: Record<ZhKey, string> = {
     'This file is an older plan version; the current session is running a newer plan.',
   'settings.planSnapshotBanner': 'This file is a plan snapshot, step status is read-only.',
   'home.searchSessionsAndArtifacts': 'Search sessions and artifacts…',
+  'home.filterProjects': 'Filter projects…',
+  'home.sortProjects': 'Sort projects',
+  'home.sortRecentActivity': 'Recent activity',
+  'home.sortNameAsc': 'Name (A–Z)',
+  'home.sortNameDesc': 'Name (Z–A)',
+  'home.noMatchingProjects': 'No projects match “{query}”.',
   'settings.languageSystem': 'Follow system',
 
   'dataMove.currentHidden': 'Current (hidden)',

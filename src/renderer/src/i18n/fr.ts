@@ -870,6 +870,12 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'settings.agentCodeBuddyDesc':
     'L’agent de codage de Tencent, connecté via un endpoint compatible OpenAI.',
   'home.searchSessionsAndArtifacts': 'Rechercher sessions et artefacts…',
+  'home.filterProjects': 'Filtrer les projets…',
+  'home.sortProjects': 'Trier les projets',
+  'home.sortRecentActivity': 'Activité récente',
+  'home.sortNameAsc': 'Nom (A–Z)',
+  'home.sortNameDesc': 'Nom (Z–A)',
+  'home.noMatchingProjects': 'Aucun projet ne correspond à « {query} ».',
   'settings.languageSystem': 'Suivre le système',
   'agentControls.clearGrants': 'Effacer toutes les autorisations de session',
   'agentControls.manageCompute': 'Gérer le calcul…',
