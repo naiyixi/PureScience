@@ -891,6 +891,12 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': '홈으로 이동',
   'fileBrowser.localFileBrowser': '로컬 파일 브라우저',
   'fileBrowser.refreshDirectory': '디렉터리 새로 고침',
+  'fileBrowser.sensitiveTitle': '민감한 위치를 여시겠습니까?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '"{name}"에 자격 증명이나 비밀이 포함되어 있을 수 있습니다. 이 폴더를 그래도 여시겠습니까?',
+  'fileBrowser.sensitiveFileConfirm':
+    '"{name}"에 자격 증명이나 비밀이 포함되어 있을 수 있습니다. 그래도 여시겠습니까?',
+  'fileBrowser.sensitiveConfirm': '그래도 열기',
   'fileHeader.moreActions': '추가 작업',
   'fileHeader.reload': '파일 다시 로드',
   'fileHeader.reloadFromDisk': '디스크에서 다시 로드',

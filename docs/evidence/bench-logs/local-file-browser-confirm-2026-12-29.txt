@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/local-file-browser-sensitive-confirm.spec.ts:22:5 › LocalFileBrowser confirms sensitive paths in an in-app dialog
+e2e/certification/local-file-browser-sensitive-confirm.spec.ts:22:5 › LocalFileBrowser confirms sensitive paths in an in-app dialog
+[e2e] app process output (16108 bytes): /Users/totota/ps-p13/test-results/app-process/002-certification-local-file-browser-sensitive-confirm-spec-ts-l.log
+
+  1 passed (12.1s)

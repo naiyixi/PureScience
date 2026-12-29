@@ -927,6 +927,12 @@ export const de: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': 'Zum Startordner gehen',
   'fileBrowser.localFileBrowser': 'Lokaler Dateibrowser',
   'fileBrowser.refreshDirectory': 'Verzeichnis aktualisieren',
+  'fileBrowser.sensitiveTitle': 'Sensiblen Ort öffnen?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '„{name}“ kann Anmeldedaten oder Geheimnisse enthalten. Diesen Ordner trotzdem öffnen?',
+  'fileBrowser.sensitiveFileConfirm':
+    '„{name}“ kann Anmeldedaten oder Geheimnisse enthalten. Trotzdem öffnen?',
+  'fileBrowser.sensitiveConfirm': 'Trotzdem öffnen',
   'fileHeader.moreActions': 'Weitere Aktionen',
   'fileHeader.reload': 'Datei neu laden',
   'fileHeader.reloadFromDisk': 'Von der Festplatte neu laden',

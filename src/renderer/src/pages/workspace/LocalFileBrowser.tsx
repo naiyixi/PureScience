@@ -8,6 +8,7 @@
 //     tab (source:'local') that renders through the shared preview pipeline with a dedicated header
 //   - bookmarks persist under the reserved LOCAL_BOOKMARKS_KEY in the compute bookmark store
 import { ArrowLeft, ChevronDown, Folder, File, Home, Pin, PinOff, RefreshCw } from 'lucide-react'
+import { AlertDialog } from 'radix-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/i18n'
 
@@ -32,6 +33,15 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { usePreviewWorkbenchStore } from '@/stores/preview-workbench-store'
+import {
+  dialogDescriptionClassName,
+  dialogFooterClassName,
+  dialogOverlayClassName,
+  dialogPanelClassName,
+  dialogTitleClassName
+} from '@/components/ui/dialog-chrome'
+import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
+import { useRetainedDialogValue } from '@/components/ui/use-retained-dialog-value'
 
 import { createPreviewFileItemFromLocal, LOCAL_PREVIEW_SESSION_ID } from './preview-file-item'
 
@@ -293,6 +303,9 @@ export const LocalFileBrowser = ({
   const [state, setState] = useState<BrowserState>({ kind: 'loading' })
   const [addressInput, setAddressInput] = useState('')
   const [bookmarks, setBookmarks] = useState<string[]>([])
+  const [pendingSensitive, setPendingSensitive] = useState<LocalDirEntry | null>(null)
+  const retainedSensitive = useRetainedDialogValue(pendingSensitive)
+  const sensitiveFocusRestore = useDialogFocusRestore(Boolean(pendingSensitive))
   const upsertAndActivateItem = usePreviewWorkbenchStore((s) => s.upsertAndActivateItem)
   // Latest count reporter, read through a ref so navigate() stays identity-stable even when the
   // parent passes a fresh closure.
@@ -377,15 +390,10 @@ export const LocalFileBrowser = ({
   }
 
   // Directory → navigate in; file → open a preview-workbench tab. Sensitive paths (credential dirs
-  // like .ssh, private keys, dotenv files) warn first, whether entering or opening.
-  const handleOpenEntry = (entry: LocalDirEntry): void => {
+  // like .ssh, private keys, dotenv files) warn first through the in-app confirmation dialog
+  // (never window.confirm: that renders browser chrome and cannot be localized or styled).
+  const openEntry = (entry: LocalDirEntry): void => {
     const path = resolveLocalPath(currentPath, entry.name, window.api.platform)
-    if (isSensitiveLocalPath(path, window.api.platform)) {
-      const prompt = entry.isDirectory
-        ? `"${entry.name}" may contain credentials or secrets. Open this folder anyway?`
-        : `"${entry.name}" may contain credentials or secrets. Open it anyway?`
-      if (!window.confirm(prompt)) return
-    }
     if (entry.isDirectory) {
       void navigate(path)
       return
@@ -399,6 +407,21 @@ export const LocalFileBrowser = ({
         mtimeMs: entry.mtimeMs
       })
     )
+  }
+
+  const handleOpenEntry = (entry: LocalDirEntry): void => {
+    const path = resolveLocalPath(currentPath, entry.name, window.api.platform)
+    if (isSensitiveLocalPath(path, window.api.platform)) {
+      setPendingSensitive(entry)
+      return
+    }
+    openEntry(entry)
+  }
+
+  const handleConfirmSensitive = (): void => {
+    const entry = pendingSensitive
+    setPendingSensitive(null)
+    if (entry) openEntry(entry)
   }
 
   const isBookmarked = bookmarks.includes(currentPath)
@@ -506,6 +529,51 @@ export const LocalFileBrowser = ({
 
       {/* Listing */}
       <LocalListing state={state} onOpenEntry={handleOpenEntry} />
+
+      {/* In-app confirmation for sensitive paths (replaces window.confirm). */}
+      <AlertDialog.Root
+        open={Boolean(pendingSensitive)}
+        onOpenChange={(open) => {
+          if (!open) setPendingSensitive(null)
+        }}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className={`${dialogOverlayClassName} z-[70]`} />
+          <AlertDialog.Content
+            className={dialogPanelClassName('z-[70] w-[min(420px,calc(100vw-2rem))]')}
+            onOpenAutoFocus={sensitiveFocusRestore.onOpenAutoFocus}
+            onCloseAutoFocus={sensitiveFocusRestore.onCloseAutoFocus}
+            data-testid="local-sensitive-confirm"
+          >
+            <AlertDialog.Title className={dialogTitleClassName}>
+              {t('fileBrowser.sensitiveTitle')}
+            </AlertDialog.Title>
+            <AlertDialog.Description className={dialogDescriptionClassName}>
+              {t(
+                retainedSensitive?.isDirectory
+                  ? 'fileBrowser.sensitiveFolderConfirm'
+                  : 'fileBrowser.sensitiveFileConfirm'
+              ).replace('{name}', retainedSensitive?.name ?? '')}
+            </AlertDialog.Description>
+            <div className={dialogFooterClassName}>
+              <AlertDialog.Cancel asChild>
+                <Button type="button" variant="outline" data-testid="local-sensitive-cancel">
+                  {t('common.cancel')}
+                </Button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <Button
+                  type="button"
+                  data-testid="local-sensitive-confirm-action"
+                  onClick={handleConfirmSensitive}
+                >
+                  {t('fileBrowser.sensitiveConfirm')}
+                </Button>
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </div>
   )
 }

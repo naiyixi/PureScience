@@ -921,6 +921,12 @@ export const es: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': 'Ir al inicio',
   'fileBrowser.localFileBrowser': 'Explorador de archivos local',
   'fileBrowser.refreshDirectory': 'Actualizar directorio',
+  'fileBrowser.sensitiveTitle': '¿Abrir una ubicación sensible?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '«{name}» puede contener credenciales o secretos. ¿Abrir esta carpeta de todos modos?',
+  'fileBrowser.sensitiveFileConfirm':
+    '«{name}» puede contener credenciales o secretos. ¿Abrirla de todos modos?',
+  'fileBrowser.sensitiveConfirm': 'Abrir de todos modos',
   'fileHeader.moreActions': 'Más acciones',
   'fileHeader.reload': 'Volver a cargar el archivo',
   'fileHeader.reloadFromDisk': 'Volver a cargar desde el disco',

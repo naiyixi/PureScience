@@ -2962,6 +2962,12 @@ export const en: Record<ZhKey, string> = {
   'fileBrowser.localFileBrowser': 'Local file browser',
   'fileBrowser.directoryPath': 'Directory path',
   'fileBrowser.refreshDirectory': 'Refresh directory',
+  'fileBrowser.sensitiveTitle': 'Open a sensitive location?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '"{name}" may contain credentials or secrets. Open this folder anyway?',
+  'fileBrowser.sensitiveFileConfirm':
+    '"{name}" may contain credentials or secrets. Open it anyway?',
+  'fileBrowser.sensitiveConfirm': 'Open anyway',
   'providerForm.apiKey': 'API key',
   'providerForm.getApiKey': 'Get an API key',
   'providerForm.providerType': 'Provider type',

@@ -928,6 +928,12 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': 'Aller à l’accueil',
   'fileBrowser.localFileBrowser': 'Navigateur de fichiers local',
   'fileBrowser.refreshDirectory': 'Actualiser le répertoire',
+  'fileBrowser.sensitiveTitle': 'Ouvrir un emplacement sensible ?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '« {name} » peut contenir des identifiants ou des secrets. Ouvrir ce dossier quand même ?',
+  'fileBrowser.sensitiveFileConfirm':
+    '« {name} » peut contenir des identifiants ou des secrets. L’ouvrir quand même ?',
+  'fileBrowser.sensitiveConfirm': 'Ouvrir quand même',
   'fileHeader.moreActions': 'Plus d’actions',
   'fileHeader.reload': 'Recharger le fichier',
   'fileHeader.reloadFromDisk': 'Recharger depuis le disque',

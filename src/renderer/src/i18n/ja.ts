@@ -900,6 +900,12 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': 'ホームへ移動',
   'fileBrowser.localFileBrowser': 'ローカルファイルブラウザ',
   'fileBrowser.refreshDirectory': 'ディレクトリを更新',
+  'fileBrowser.sensitiveTitle': '機密性の高い場所を開きますか？',
+  'fileBrowser.sensitiveFolderConfirm':
+    '「{name}」には認証情報やシークレットが含まれている可能性があります。このフォルダーを開きますか？',
+  'fileBrowser.sensitiveFileConfirm':
+    '「{name}」には認証情報やシークレットが含まれている可能性があります。開きますか？',
+  'fileBrowser.sensitiveConfirm': '開く',
   'fileHeader.moreActions': 'その他の操作',
   'fileHeader.reload': 'ファイルを再読み込み',
   'fileHeader.reloadFromDisk': 'ディスクから再読み込み',

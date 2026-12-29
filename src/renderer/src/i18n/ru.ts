@@ -902,6 +902,12 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'fileBrowser.goToHome': 'На главную',
   'fileBrowser.localFileBrowser': 'Локальный файловый браузер',
   'fileBrowser.refreshDirectory': 'Обновить каталог',
+  'fileBrowser.sensitiveTitle': 'Открыть конфиденциальное расположение?',
+  'fileBrowser.sensitiveFolderConfirm':
+    '«{name}» может содержать учётные данные или секреты. Всё равно открыть эту папку?',
+  'fileBrowser.sensitiveFileConfirm':
+    '«{name}» может содержать учётные данные или секреты. Всё равно открыть?',
+  'fileBrowser.sensitiveConfirm': 'Всё равно открыть',
   'fileHeader.moreActions': 'Другие действия',
   'fileHeader.reload': 'Перезагрузить файл',
   'fileHeader.reloadFromDisk': 'Перезагрузить с диска',
