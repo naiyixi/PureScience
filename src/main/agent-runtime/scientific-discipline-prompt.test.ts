@@ -79,6 +79,15 @@ describe('PureBio-agent scientific discipline prompt', () => {
     expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).not.toContain('代码研究 agent')
   })
 
+  it('bounds shell search scope before a filesystem-wide scan burns the tool budget', () => {
+    // Measured 2026-12-29 (PB-15): T10 in pb14-full ran two `find /` scans (114.7 s and 120.0 s, the
+    // second killed at the shell budget) looking for a file that a plain `ls` of the given directory
+    // would have answered. The prompt now names the scope rule.
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('不要 `find /`')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('120 秒')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('-maxdepth')
+  })
+
   it('bounds web retrieval and routes network access through fetch', () => {
     // Measured 2026-12-29 (PB-9): T6 spent 80 turns / 21 min / 4.3M input tokens probing ten search
     // engines and driving shell curl/python around the 4k fetch cap instead of answering. The prompt now

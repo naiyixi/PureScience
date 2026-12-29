@@ -166,7 +166,7 @@ export class ToolRegistry {
           timeoutMs,
           () =>
             new AgentRuntimeError('timeout', `tool "${call.name}" exceeded ${timeoutMs} ms`, {
-              detail: `arguments ${visibleArguments(call)}`,
+              detail: `arguments ${visibleArguments(call)} — cut off at its ${timeoutMs} ms budget; narrow or split the work instead of re-running the same call`,
               retryable: true
             })
         )

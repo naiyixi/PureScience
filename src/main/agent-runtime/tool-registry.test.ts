@@ -89,6 +89,9 @@ describe('ToolRegistry', () => {
     expect(result.ok).toBe(false)
     expect(result.failure?.kind).toBe('timeout')
     expect(result.text).toContain('10 ms')
+    // Measured 2026-12-29 (PB-15): T10 in pb14-full spent 114.7 s + 120.0 s on two `find /` scans that
+    // were killed at the budget with no advice; the timeout text now names the way out.
+    expect(result.text).toContain('narrow or split the work instead of re-running the same call')
   })
 
   it('surfaces a gate that cannot decide as a permission failure, not a crash', async () => {
