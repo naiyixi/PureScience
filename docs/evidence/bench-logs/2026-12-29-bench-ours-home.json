@@ -1,0 +1,85 @@
+{
+  "emptyText": "PureScience\nv3.2.6\nSearch sessions and artifacts…\n⌘K\nFollow system\nNew project\nProjects\nNo projects yet. Create one to get started.\nRecent sessions\nSessions you start will appear here.",
+  "homeMetrics": {
+    "mainText": "PureScience\nv3.2.6\nSearch sessions and artifacts…\n⌘K\nFollow system\nNew project\nProjects\nBeta study\n0 sessions\nnow\nAlpha study\n0 sessions\nnow\nRecent sessions\nSessions you start will appear here.",
+    "projectRows": [
+      {
+        "title": "Alpha study",
+        "w": 428,
+        "h": 43,
+        "text": "Alpha study0 sessionsnow"
+      },
+      {
+        "title": "Beta study",
+        "w": 428,
+        "h": 43,
+        "text": "Beta study0 sessionsnow"
+      }
+    ],
+    "searchButton": {
+      "w": 288,
+      "h": 36,
+      "text": "Search sessions and artifacts…⌘K"
+    },
+    "headings": [
+      {
+        "tag": "H2",
+        "text": "Projects",
+        "fontSize": "15px",
+        "h": 20,
+        "y": 117
+      },
+      {
+        "tag": "H2",
+        "text": "Recent sessions",
+        "fontSize": "15px",
+        "h": 20,
+        "y": 117
+      }
+    ]
+  },
+  "settingsMetrics": {
+    "dialog": {
+      "w": 960,
+      "h": 736,
+      "x": 160
+    },
+    "nav": {
+      "w": 224,
+      "h": 734
+    },
+    "navSearch": {
+      "w": 191,
+      "h": 32,
+      "placeholder": "Search settings…"
+    },
+    "navButtonCount": 23,
+    "navButtonHeights": [
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "panel": {
+      "w": 686,
+      "h": 1971
+    },
+    "panelFirstHeading": {
+      "text": "Settings",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "h": 1
+    },
+    "panelText": "Active model\n\nThe model that drives new agent sessions.\n\ne2e-model· Electron E2E provider\nScenario models\n\nDefault models used for derived work: conversation details, sub-agents and review. Each scenario inherits the active model unless overridden here.\n\nConversation details\nSame as active model\nSame as active model\nLow\nMedium\nHigh\nXHigh\nMax\nSub-agents\nSame as active model\nSame as active model\nLow\nMedium\nHigh\nXHigh\nMax\nReview\nSame as active model\nSame as active model\nLow\nMedium\nHigh\nXHigh\nMax\n\nN"
+  },
+  "focusAfterClose": {
+    "tag": "BUTTON",
+    "label": "Model settings"
+  }
+}

@@ -53,6 +53,10 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     })
 
     const address = browser.getByLabel('Directory path')
+    // Wait for the mount-time Home listing before typing: a still-pending home load would resolve
+    // after Enter and snap the field back to Home.
+    await expect(address).toHaveValue(os.homedir())
+    await expect(browser.getByRole('listbox', { name: 'Directory contents' })).toBeVisible()
     const realRoot = fs.realpathSync(fixtureRoot)
     await address.fill(fixtureRoot)
     await expect(address).toHaveValue(fixtureRoot)

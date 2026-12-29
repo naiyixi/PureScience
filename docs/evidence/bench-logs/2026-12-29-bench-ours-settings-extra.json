@@ -1,0 +1,9 @@
+{
+  "sectionTitle": {
+    "fontSize": "17px",
+    "fontWeight": "600",
+    "h": 24
+  },
+  "navCountAfterFilter": 2,
+  "navCountAfterClear": 23
+}

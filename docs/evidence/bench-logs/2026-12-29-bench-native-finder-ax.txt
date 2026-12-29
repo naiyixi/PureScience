@@ -1,0 +1,134 @@
+WINDOW pos=80,120 size=1010,680
+  AXSplitGroup | d=分离组 | n=null | v=null | p=80,120 | s=1010,680
+    AXScrollArea | d=滚动区 | n=null | v=null | p=80,172 | s=135,628
+      AXOutline | d=边栏 | n=null | v=null | p=79,171 | s=137,684
+        AXRow | d=外框行 | n=null | v=null | p=80,172 | s=135,32
+          AXCell | d=单元格 | n=最近使用 | v=null | p=90,172 | s=115,32
+            AXStaticText | d=文本 | n=最近使用 | v=最近使用 | p=125,179 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,204 | s=135,32
+          AXCell | d=单元格 | n=共享 | v=null | p=90,204 | s=115,32
+            AXStaticText | d=文本 | n=共享 | v=共享 | p=125,211 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,249 | s=135,19
+          AXCell | d=单元格 | n=null | v=null | p=90,249 | s=115,19
+            AXStaticText | d=文本 | n=个人收藏 | v=个人收藏 | p=95,248 | s=117,21
+        AXRow | d=外框行 | n=null | v=null | p=80,281 | s=135,19
+          AXCell | d=单元格 | n=null | v=null | p=90,281 | s=115,19
+            AXStaticText | d=文本 | n=位置 | v=位置 | p=95,280 | s=117,21
+        AXRow | d=外框行 | n=null | v=null | p=80,300 | s=135,32
+          AXCell | d=单元格 | n=iCloud云盘 | v=null | p=90,300 | s=115,32
+            AXStaticText | d=文本 | n=iCloud云盘 | v=iCloud云盘 | p=125,307 | s=54,18
+            AXButton | d=按钮 | n=null | v=null | p=179,306 | s=20,20
+        AXRow | d=外框行 | n=null | v=null | p=80,332 | s=135,32
+          AXCell | d=单元格 | n=totota | v=null | p=90,332 | s=115,32
+            AXStaticText | d=文本 | n=totota | v=totota | p=125,339 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,364 | s=135,32
+          AXCell | d=单元格 | n=Totota的MacBook Air | v=null | p=90,364 | s=115,32
+            AXStaticText | d=文本 | n=Totota的MacBook Air | v=Totota的MacBook Air | p=125,371 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,396 | s=135,32
+          AXCell | d=单元格 | n=Samsung_T5 | v=null | p=90,396 | s=115,32
+            AXStaticText | d=文本 | n=Samsung_T5 | v=Samsung_T5 | p=125,403 | s=54,18
+            AXButton | d=推出 | n=推出 | v=null | p=181,407 | s=14,11
+        AXRow | d=外框行 | n=null | v=null | p=80,428 | s=135,32
+          AXCell | d=单元格 | n=PureScience 3.2.0-arm64 | v=null | p=90,428 | s=115,32
+            AXStaticText | d=文本 | n=PureScience 3.2.0-arm64 | v=PureScience 3.2.0-arm64 | p=125,435 | s=54,18
+            AXButton | d=推出 | n=推出 | v=null | p=181,439 | s=14,11
+        AXRow | d=外框行 | n=null | v=null | p=80,460 | s=135,32
+          AXCell | d=单元格 | n=隔空投送 | v=null | p=90,460 | s=115,32
+            AXStaticText | d=文本 | n=隔空投送 | v=隔空投送 | p=125,467 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,492 | s=135,32
+          AXCell | d=单元格 | n=网络 | v=null | p=90,492 | s=115,32
+            AXStaticText | d=文本 | n=网络 | v=网络 | p=125,499 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,524 | s=135,32
+          AXCell | d=单元格 | n=废纸篓 | v=null | p=90,524 | s=115,32
+            AXStaticText | d=文本 | n=废纸篓 | v=废纸篓 | p=125,531 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,569 | s=135,19
+          AXCell | d=单元格 | n=null | v=null | p=90,569 | s=115,19
+            AXStaticText | d=文本 | n=标签 | v=标签 | p=95,568 | s=117,21
+        AXRow | d=外框行 | n=null | v=null | p=80,588 | s=135,32
+          AXCell | d=单元格 | n=红色 | v=null | p=90,588 | s=115,32
+            AXStaticText | d=文本 | n=红色 | v=红色 | p=125,595 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,620 | s=135,32
+          AXCell | d=单元格 | n=橙色 | v=null | p=90,620 | s=115,32
+            AXStaticText | d=文本 | n=橙色 | v=橙色 | p=125,627 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,652 | s=135,32
+          AXCell | d=单元格 | n=黄色 | v=null | p=90,652 | s=115,32
+            AXStaticText | d=文本 | n=黄色 | v=黄色 | p=125,659 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,684 | s=135,32
+          AXCell | d=单元格 | n=绿色 | v=null | p=90,684 | s=115,32
+            AXStaticText | d=文本 | n=绿色 | v=绿色 | p=125,691 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,716 | s=135,32
+          AXCell | d=单元格 | n=蓝色 | v=null | p=90,716 | s=115,32
+            AXStaticText | d=文本 | n=蓝色 | v=蓝色 | p=125,723 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,748 | s=135,32
+          AXCell | d=单元格 | n=紫色 | v=null | p=90,748 | s=115,32
+            AXStaticText | d=文本 | n=紫色 | v=紫色 | p=125,755 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,780 | s=135,32
+          AXCell | d=单元格 | n=灰色 | v=null | p=90,780 | s=115,32
+            AXStaticText | d=文本 | n=灰色 | v=灰色 | p=125,787 | s=73,18
+        AXRow | d=外框行 | n=null | v=null | p=80,812 | s=135,32
+          AXCell | d=单元格 | n=所有标签… | v=null | p=90,812 | s=115,32
+            AXStaticText | d=文本 | n=所有标签… | v=所有标签… | p=125,819 | s=73,18
+        AXColumn | d=栏 | n=null | v=null | p=90,172 | s=115,682
+        AXButton | d=增箭头按钮 | n=null | v=null | p=198,172 | s=0,0
+        AXButton | d=减箭头按钮 | n=null | v=null | p=198,172 | s=0,0
+        AXButton | d=增页面按钮 | n=null | v=null | p=206,751 | s=6,45
+        AXButton | d=减页面按钮 | n=null | v=null | p=206,175 | s=6,0
+    AXSplitGroup | d=分离组 | n=null | v=null | p=80,120 | s=1010,680
+      AXScrollArea | d=滚动区 | n=null | v=null | p=215,172 | s=875,628
+        AXOutline | d=列表视图 | n=null | v=null | p=214,199 | s=877,602
+          AXRow | d=外框行 | n=null | v=null | p=215,205 | s=875,20
+            AXCell | d=单元格 | n=null | v=null | p=241,205 | s=460,20
+              AXTextField | d=文本栏 | n=null | v=alpha-notes.txt | p=261,206 | s=99,18
+            AXCell | d=单元格 | n=今天 13:47 | v=null | p=701,205 | s=161,20
+              AXStaticText | d=文本 | n=今天 13:47 | v=今天 13:47 | p=707,206 | s=149,18
+            AXCell | d=单元格 | n=1 字节 | v=null | p=862,205 | s=97,20
+              AXStaticText | d=文本 | n=1 字节 | v=1 字节 | p=914,206 | s=40,18
+            AXCell | d=单元格 | n=纯文本文稿 | v=null | p=959,205 | s=115,20
+              AXStaticText | d=文本 | n=纯文本文稿 | v=纯文本文稿 | p=965,206 | s=71,18
+          AXRow | d=外框行 | n=null | v=null | p=215,225 | s=875,20
+            AXCell | d=单元格 | n=null | v=null | p=241,225 | s=460,20
+              AXTextField | d=文本栏 | n=null | v=beta-data.csv | p=261,226 | s=91,18
+            AXCell | d=单元格 | n=今天 13:47 | v=null | p=701,225 | s=161,20
+              AXStaticText | d=文本 | n=今天 13:47 | v=今天 13:47 | p=707,226 | s=149,18
+            AXCell | d=单元格 | n=1 字节 | v=null | p=862,225 | s=97,20
+              AXStaticText | d=文本 | n=1 字节 | v=1 字节 | p=914,226 | s=40,18
+            AXCell | d=单元格 | n=Comma Separated Spreadsheet (.csv) | v=null | p=959,225 | s=115,20
+              AXStaticText | d=文本 | n=Comma Separated Spreadsheet (.csv) | v=Comma Separated Spreadsheet (.csv) | p=965,226 | s=103,18
+          AXRow | d=外框行 | n=null | v=null | p=215,245 | s=875,20
+            AXCell | d=单元格 | n=null | v=null | p=241,245 | s=474,20
+              AXTextField | d=文本栏 | n=null | v=sub | p=261,246 | s=29,18
+            AXCell | d=单元格 | n=今天 13:47 | v=null | p=701,245 | s=161,20
+              AXStaticText | d=文本 | n=今天 13:47 | v=今天 13:47 | p=707,246 | s=149,18
+            AXCell | d=单元格 | n=-- | v=null | p=862,245 | s=97,20
+              AXStaticText | d=文本 | n=-- | v=-- | p=939,246 | s=15,18
+            AXCell | d=单元格 | n=文件夹 | v=null | p=959,245 | s=115,20
+              AXStaticText | d=文本 | n=文件夹 | v=文件夹 | p=965,246 | s=41,18
+          AXColumn | d=栏 | n=null | v=null | p=225,200 | s=476,600
+          AXColumn | d=栏 | n=null | v=null | p=701,200 | s=161,600
+          AXColumn | d=栏 | n=null | v=null | p=862,200 | s=97,600
+          AXColumn | d=栏 | n=null | v=null | p=959,200 | s=121,600
+          AXGroup | d=组 | n=null | v=null | p=215,172 | s=875,28
+            AXButton | d=名称 | n=null | v=AXAscendingSortDirection | p=225,172 | s=476,28
+            AXButton | d=修改日期 | n=null | v= | p=701,172 | s=161,28
+            AXButton | d=大小 | n=null | v= | p=862,172 | s=97,28
+            AXButton | d=种类 | n=null | v= | p=959,172 | s=121,28
+        AXStaticText | d=文本 | n=3个项目，9.31 GB可用 | v=3个项目，9.31 GB可用 | p=583,806 | s=128,16
+  AXToolbar | d=工具栏 | n=null | v=null | p=80,120 | s=1010,52
+    AXGroup | d=组 | n=null | v=null | p=219,120 | s=81,52
+      AXGroup | d=返回/前进 | n=null | v=null | p=222,127 | s=75,38
+        AXButton | d=返回 | n=null | v=null | p=224,129 | s=36,36
+        AXButton | d=前进 | n=null | v=null | p=260,129 | s=37,36
+    AXGroup | d=组 | n=null | v=null | p=552,120 | s=164,52
+    AXMenuButton | d=群组 | n=null | v=null | p=724,120 | s=47,52
+    AXButton | d=共享 | n=null | v=null | p=779,120 | s=36,52
+    AXButton | d=编辑标签 | n=null | v=null | p=815,120 | s=38,52
+    AXMenuButton | d=操作 | n=null | v=null | p=853,120 | s=37,52
+    AXGroup | d=组 | n=null | v=null | p=898,120 | s=187,52
+      AXTextField | d=搜索文本栏 | n=null | v=null | p=897,127 | s=185,38
+        AXButton | d=搜索 | n=null | v=null | p=901,128 | s=29,36
+  AXButton | d=关闭按钮 | n=null | v=null | p=98,138 | s=16,16
+  AXButton | d=全屏幕按钮 | n=null | v=null | p=144,138 | s=16,16
+    AXGroup | d=组 | n=null | v=null | p=145,139 | s=14,14
+      AXGroup | d=组 | n=null | v=null | p=145,139 | s=14,14
+  AXButton | d=最小化按钮 | n=null | v=null | p=121,138 | s=16,16
+  AXStaticText | d=文本 | n=audit-folder | v=audit-folder | p=300,120 | s=252,52

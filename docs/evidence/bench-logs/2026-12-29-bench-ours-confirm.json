@@ -1,0 +1,46 @@
+{
+  "confirmMetrics": {
+    "panel": {
+      "w": 420,
+      "h": 190,
+      "x": 430,
+      "y": 289,
+      "radius": "16px"
+    },
+    "title": {
+      "text": "Open a sensitive location?",
+      "fontSize": "18px",
+      "fontWeight": "600"
+    },
+    "desc": {
+      "text": "\".ssh\" may contain credentials or secrets. Open this folder anyway?",
+      "fontSize": "14px"
+    },
+    "buttons": [
+      {
+        "text": "Cancel",
+        "w": 75,
+        "h": 36,
+        "x": 621,
+        "bg": "rgb(255, 255, 255)",
+        "border": "1px rgba(60, 60, 67, 0.16)"
+      },
+      {
+        "text": "Open anyway",
+        "w": 119,
+        "h": 36,
+        "x": 706,
+        "bg": "rgb(63, 92, 240)",
+        "border": "1px rgba(0, 0, 0, 0)"
+      }
+    ],
+    "activeElement": "BUTTON",
+    "activeElementText": "Cancel",
+    "overlayZ": "alertdialog"
+  },
+  "afterEsc": {
+    "address": "/private/var/folders/2j/gdbnsc8d6hg9jhq34stph6g40000gn/T/ps-audit-nfto8S",
+    "listingStillShows": true
+  },
+  "expectedRoot": "/private/var/folders/2j/gdbnsc8d6hg9jhq34stph6g40000gn/T/ps-audit-nfto8S"
+}
