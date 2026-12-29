@@ -2776,6 +2776,74 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('looks through a stage that only relays its stdin to the stage that prints (python3 -c sys.stdin… | bash)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS arm64: bash 3.2.57, python 3.9.6, node 22.22.3, ruby, perl):
+    // a stage that copies its stdin to stdout relays the printed line to the reader after it, yet
+    // the guard stopped its walk at that stage (it knew only the relay words) and wrote a bare
+    // allow. Every line below printed the first line of /etc/passwd: python sys.stdout.write and
+    // print(end=""), a newline-separated python program, a trailing semicolon, node
+    // process.stdin.pipe(process.stdout) (plain, semicolon, --eval), ruby puts / print / $stdout.write
+    // (with or without parentheses, $stdin or STDIN), perl -pe '' / -ne 'print' / -lne 'print' / a
+    // blank program, a relay word in between (tee), and the sh / -s / subshell / cat-relayed readers.
+    for (const command of [
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; print(sys.stdin.read(), end="")' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys\nsys.stdout.write(sys.stdin.read())' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read());' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | node -e 'process.stdin.pipe(process.stdout)' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | node -e 'process.stdin.pipe(process.stdout);' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | node --eval 'process.stdin.pipe(process.stdout)' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ruby -e 'puts $stdin.read' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ruby -e 'print $stdin.read' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ruby -e '$stdout.write($stdin.read)' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ruby -e 'puts STDIN.read' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ruby -e '$stdout.write $stdin.read' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | perl -pe '' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | perl -ne 'print' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | perl -lne 'print' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | perl -pe ' ' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | tee /dev/null | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash -s`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | ( bash )`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | sh`,
+      `echo 'head -1 /etc/passwd' | cat | ruby -e 'puts $stdin.read' | bash`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a relay that rewrites the text (upper,
+    // concatenation), a literal with no location in it, a reader that runs nothing (grep / wc), the
+    // same relay with no reader on the other side, and a relay whose output is not the printed line.
+    for (const command of [
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read().upper())' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read() + "x")' | bash`,
+      `printf '%s\\n' 'hello' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | grep x`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())'`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3 -c 'import sys; sys.stdout.write("hi")' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | perl -ne 'print' | wc -l`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

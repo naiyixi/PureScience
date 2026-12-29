@@ -252,13 +252,19 @@ import { join } from 'node:path'
 //    one-shot interpreter program prints itself (`python3 -c 'print("head -1 /etc/passwd")' | bash`,
 //    `node -e 'console.log(…)' | bash`, `ruby -e 'puts …' | bash`, `perl -e 'print …' | bash`,
 //    `python3 -c 'import sys; sys.stdout.write(…)' | bash`; measured, each printed the first line
-//    while the guard wrote a bare allow; see interpreterPrintedText). Named residuals: a print this
-//    guard cannot decode (a format with `%d` or `%5s`, an escape it does not know, an argument that
-//    is an unresolved reference, a language print whose argument is a variable or a call, a node
-//    template literal, a print to stderr), a stage in another language that only relays its stdin
-//    (`… | python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash`), and a body that
-//    comes from a file or a command (curl, `cat f | bash`) rather than being written in the
-//    command line.
+//    while the guard wrote a bare allow; see interpreterPrintedText). A stage that only relays its
+//    stdin is looked through and the walk continues to the earlier stage that prints: a relay word
+//    (tee / cat / grep / sed / head / tail / tr / cut / sort / uniq), or a one-shot interpreter
+//    program that copies stdin to stdout (measured, each printed the first line of /etc/passwd
+//    through `| bash` while the guard wrote a bare allow: python `sys.stdout.write(sys.stdin.read())`
+//    and `print(…, end="")`, node `process.stdin.pipe(process.stdout)`, ruby `puts` / `print
+//    $stdin.read` and `$stdout.write($stdin.read)`, perl `-pe ''` and `-ne 'print'`; see
+//    interpreterPassthroughStage). Named residuals: a print this guard cannot decode (a format with
+//    `%d` or `%5s`, an escape it does not know, an argument that is an unresolved reference, a
+//    language print whose argument is a variable or a call, a node template literal, a print to
+//    stderr), a relay stage that rewrites the text (upper / concatenation / `perl -pe 's/x/y/'`),
+//    and a body that comes from a file or a command (curl, `cat f | bash`) rather than being written
+//    in the command line.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -4228,6 +4234,121 @@ const interpreterPrintedText = (text) => {
   const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
   return printedProgramText(programs[0], language)
 }
+// 中间转发段：一段一次性解释器程序只把标准输入原样写到标准输出（printf '%s\\n' 'head -1 /etc/passwd' |
+// python3 -c 'import sys; sys.stdout.write(sys.stdin.read())' | bash 真机打印首行）。它不改写正文，对管道
+// 后段那个读者与 tee / cat 同义，于是判据把它当成透明的一段、继续往前段找那一段打印。程序文本按空白折叠、
+// 换行补成分号后逐字比对，只认下面这几条写死的原样写法；改写（upper / 拼接 / 条件）、逐行处理
+// （perl -pe 's/x/y/'）与读不出的写法一律不认（具名残留）。
+const PASSTHROUGH_PROGRAMS = {
+  python: [
+    'import sys; sys.stdout.write(sys.stdin.read())',
+    'print(sys.stdin.read(), end="")',
+    'import sys; print(sys.stdin.read(), end="")'
+  ],
+  node: ['process.stdin.pipe(process.stdout)'],
+  ruby: [
+    'puts $stdin.read',
+    'print $stdin.read',
+    '$stdout.write($stdin.read)',
+    '$stdout.write $stdin.read',
+    'puts STDIN.read',
+    'print STDIN.read',
+    '$stdout.write(STDIN.read)'
+  ],
+  perl: []
+}
+const canonicalProgramText = (program) => {
+  const text = String(program)
+  let out = ''
+  let quote = ''
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    const ch = text.charAt(i)
+    if (quote) {
+      if (code === 92) {
+        out += ch + (text.charAt(i + 1) || '')
+        i += 1
+        continue
+      }
+      if (ch === quote) quote = ''
+      out += code === 39 ? '"' : ch
+      continue
+    }
+    if (code === 39 || code === 34) {
+      quote = ch
+      out += '"'
+      continue
+    }
+    if (code === 13) continue
+    if (code === 10) {
+      if (out.length > 0 && out.slice(-1) !== ';') out += ';'
+      continue
+    }
+    if (isSpaceCharacter(ch)) continue
+    if (code === 59) {
+      if (out.length === 0 || out.slice(-1) === ';') continue
+      out += ';'
+      continue
+    }
+    out += ch
+  }
+  return out.replace(/;+$/, '')
+}
+// perl 的 -p / -n（可以夹在旗标簇里：-ne、-lne、-pe）：-p 把每行打完再交给程序，-n 只跑程序不打印。
+const perlLoopFlag = (argv, start) => {
+  for (let i = start + 1; i < argv.length; i += 1) {
+    const word = argv[i]
+    if (word === '--' || word.charAt(0) !== '-' || word.charAt(1) === '-') break
+    for (let k = 1; k < word.length; k += 1) {
+      const ch = word.charAt(k)
+      if (!/[A-Za-z]/.test(ch)) break
+      if (ch === 'p' || ch === 'n') return ch
+      if (ch === 'e' || ch === 'E') break
+    }
+  }
+  return ''
+}
+// 这一段是不是只把标准输入转写到标准输出的解释器程序（见 PASSTHROUGH_PROGRAMS）。词法与 interpreterPrintedText
+// 同一套（前缀词跳开、旗标粘写都认）。真机上量过：python / node / ruby / perl 这四种转发写法接 | bash 都打印
+// 首行；同一条管道里 perl -ne 'print' / ruby -e 'puts $stdin.read' 也打印首行。
+const interpreterPassthroughStage = (text) => {
+  const source = joinLineContinuations(String(text))
+  const words = expandSplitStrings(shellWords(withoutRedirections(source)))
+  const argv = []
+  const wordAt = []
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
+    if (item.separator || item.unterminated) break
+    const word = decodedWord(item)
+    if (!word || !word.value) continue
+    argv.push(word.value)
+    wordAt.push(index)
+  }
+  const start = commandWordIndex(argv)
+  if (start >= argv.length) return false
+  const name = lastSegmentOf(argv[start])
+  if (!INTERPRETER_PROGRAM_FLAGS[name]) return false
+  const programs = interpreterPrograms(name, words, wordAt[start] + 1)
+  if (programs.length !== 1) return false
+  const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
+  const program = canonicalProgramText(programs[0])
+  if (language === 'perl') {
+    const loop = perlLoopFlag(argv, start)
+    if (loop === 'p') return program === ''
+    if (loop === 'n') return program === 'print'
+    return false
+  }
+  const accepted = PASSTHROUGH_PROGRAMS[language]
+  if (!accepted) return false
+  return accepted.some((one) => canonicalProgramText(one) === program)
+}
+// 一段管道里，这一段的输出是不是就是它的输入（tee / cat 那一族，外加只做转写的解释器程序）。是的话往前段
+// 继续找那一段打印；不是就停。
+const stageForwardsText = (text) => {
+  const name = stageCommandName(text)
+  if (name !== null && PIPELINE_TEXT_PASSTHROUGH.indexOf(name) >= 0) return true
+  return interpreterPassthroughStage(text)
+}
 // 一条命令写出去的字面量：echo '…'、printf '…'（见 printfPrintedText）与 cat <<'EOF' … EOF。别的写法
 // （curl、cat 文件、管道……）读不出字面量，返回 null。两个调用方共用它：进程替换 <(…) 里的那条命令，
 // 与管道前段把文本打印给后段读者的命令（printf 的 %s 格式，后跟一个带换行的正文，管道接 bash，
@@ -4461,8 +4582,7 @@ const pipelinePrintTargets = (command, level) => {
           body = printed
           break
         }
-        const name = stageCommandName(stages[back])
-        if (name === null || PIPELINE_TEXT_PASSTHROUGH.indexOf(name) < 0) break
+        if (!stageForwardsText(stages[back])) break
       }
       if (body === null) continue
       if (reader.kind === 'shell') {
