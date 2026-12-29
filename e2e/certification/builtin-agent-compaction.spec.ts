@@ -29,7 +29,13 @@ import { createProject } from './helpers'
 const FILE_CHARS = 23_000
 const FILES = 12
 const SENTINEL = (index: number): string => `SENTINEL-FILE-${index}-` + 'z'.repeat(24)
-const fileBody = (index: number): string => `${SENTINEL(index)}\n${'A'.repeat(FILE_CHARS)}\n`
+// The tail marker is what makes 'the bytes are gone' checkable now that an elide marker keeps a 200-character
+// preview: the preview carries the file's opening (SENTINEL), never its end.
+// Bracketed so file 1's marker cannot be found inside file 11's (`[END-OF-FILE-1]` is not a substring of
+// `[END-OF-FILE-11]`, while `END-OF-FILE-1` is).
+const endSentinel = (index: number): string => `[END-OF-FILE-${index}]`
+const fileBody = (index: number): string =>
+  `${SENTINEL(index)}\n${'A'.repeat(FILE_CHARS)}\n${endSentinel(index)}\n`
 const FIRST_PROMPT = 'Start by listing the workspace.'
 const QUESTION = 'Which files have you read so far?'
 
@@ -260,9 +266,14 @@ test('a transcript that outgrows the budget is compacted before it is sent', asy
     // The oldest results were replaced by a marker that says the tool can be called again.
     expect(text).toContain('[elided read output')
     expect(text).toContain('call read again to see it')
-    // ...and the bytes really are gone from the request, not just from the receipt.
-    expect(text).not.toContain(SENTINEL(1))
-    expect(text).not.toContain(SENTINEL(2))
+    // ...and the bytes really are gone from the request, not just from the receipt. The marker keeps a
+    // 200-character preview (PB-10), so the opening sentinel may appear once inside that preview; the end of
+    // the file must not appear at all.
+    expect(text.match(new RegExp(SENTINEL(1), 'g')) ?? []).toHaveLength(1)
+    expect(text.match(new RegExp(SENTINEL(2), 'g')) ?? []).toHaveLength(1)
+    expect(text).not.toContain(endSentinel(1))
+    expect(text).not.toContain(endSentinel(2))
+    expect(text).toContain(endSentinel(FILES))
     // The most recent result is still verbatim: recency is where the model's working state lives.
     expect(text).toContain(SENTINEL(FILES))
   } finally {

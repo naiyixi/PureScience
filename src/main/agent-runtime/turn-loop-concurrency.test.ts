@@ -403,3 +403,53 @@ describe('turn loop repeat-timeout short circuit (PB-14)', () => {
     expect(results[1]!.text).toContain(REPEAT_TIMEOUT_NOTICE)
   })
 })
+
+describe('turn loop message ids across runs (PB-16)', () => {
+  // The app assembles a runtime per turn and passes the previous run's messages back as `history`
+  // (builtin-conversations.ts). A per-instance counter restarted at rt-1 every turn, so twelve turns
+  // produced four distinct ids for 48 messages and the compactor's id-keyed lookup paired each tool result
+  // with the wrong assistant call (measured 2026-12-29 in the built-in compaction certification spec).
+  it('gives every message in a multi-turn session a distinct id even when each run builds its own runtime', async () => {
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'read',
+      description: 'reads',
+      reobtainable: true,
+      run: async (arguments_): Promise<string> => `contents of ${String(arguments_.path)}`
+    })
+    const messagesFor = async (
+      runtime: AgentRuntime,
+      prompt: string,
+      history: AgentMessage[]
+    ): Promise<AgentMessage[]> => {
+      let next: AgentMessage[] = history
+      for await (const event of runtime.run(prompt, {
+        history,
+        onMessages: (messages) => {
+          next = [...messages]
+        }
+      })) {
+        void event
+      }
+      return next
+    }
+
+    let history: AgentMessage[] = []
+    for (let turn = 1; turn <= 3; turn += 1) {
+      const runtime = new AgentRuntime({
+        provider: scripted([
+          toolTurn([
+            { id: `call-read-${turn}`, name: 'read', arguments: { path: `big-${turn}.txt` } }
+          ]),
+          answerTurn('read done')
+        ]),
+        registry
+      })
+      history = await messagesFor(runtime, `Read big-${turn}.txt`, history)
+    }
+
+    const ids = history.map((message) => message.id)
+    expect(ids.length).toBeGreaterThanOrEqual(12)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})

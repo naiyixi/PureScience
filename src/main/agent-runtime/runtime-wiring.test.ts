@@ -113,6 +113,54 @@ describe('transcript compactor adapter', () => {
     expect(result.messages).toHaveLength(2)
   })
 
+  // Measured 2026-12-29 (PB-16, real window): the app handed back ids that restarted every turn (48
+  // messages, 4 distinct ids). Eliding rewrites the entries and the adapter rebuilds messages from them; an
+  // id-keyed lookup paired every rebuilt entry with the last message of that id, so each assistant message
+  // left the window carrying the newest call's arguments. Elide-only (no fold) keeps every message, which is
+  // what makes the per-message pairing observable.
+  it('keeps each message paired with its own tool call when the caller repeats message ids', async () => {
+    const messages: AgentMessage[] = []
+    for (let turn = 1; turn <= 6; turn += 1) {
+      messages.push(
+        { id: 'u', role: 'user', text: `read ${turn}`, createdAt: 1 },
+        {
+          id: 'a',
+          role: 'assistant',
+          text: '',
+          toolCalls: [{ id: `call-${turn}`, name: 'read', arguments: { path: `big-${turn}.txt` } }],
+          createdAt: 1
+        },
+        {
+          id: 't',
+          role: 'tool',
+          text: `${'x'.repeat(700)}${turn}`,
+          toolCallId: `call-${turn}`,
+          toolName: 'read',
+          createdAt: 1
+        }
+      )
+    }
+    const reobtainable = (toolName: string): boolean => toolName === 'read'
+    const policy = { reobtainable }
+
+    const result = await createTranscriptCompactor({
+      maxCharacters: 3_000,
+      keepTailTurns: 1,
+      elideToolOutputCharacters: 40,
+      ...policy
+    }).compact(messages)
+
+    expect(result.compacted).toBe(true)
+    const assistants = result.messages.filter((message) => message.toolCalls !== undefined)
+    expect(assistants.map((message) => message.toolCalls?.[0]?.arguments)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((turn) => ({ path: `big-${turn}.txt` }))
+    )
+    const toolMessages = result.messages.filter((message) => message.role === 'tool')
+    expect(toolMessages.map((message) => message.toolCallId)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((turn) => `call-${turn}`)
+    )
+  })
+
   it('folds old turns into a system summary and keeps the recent ones', async () => {
     const compactor = createTranscriptCompactor({ maxCharacters: 400, keepTailTurns: 1 })
     const messages = [

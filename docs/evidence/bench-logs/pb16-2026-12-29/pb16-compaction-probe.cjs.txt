@@ -1,0 +1,125 @@
+// PB-16 probe: reproduce the compaction elide-marker argument mismatch at the runtime level, without the
+// window. Twelve 23k reads through the shipped runtime bundle, then inspect the last request body the
+// provider received: which `path=` each `[elided read output …]` marker names.
+const http = require('http')
+const { mkdtempSync, writeFileSync } = require('fs')
+const { tmpdir } = require('os')
+const { join } = require('path')
+
+const BUNDLE = process.argv[2] || '/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs'
+const { createPureBioAgent } = require(BUNDLE)
+
+const FILES = 12
+const BODY = (i) => `SENTINEL-FILE-${i}-${'z'.repeat(24)}\n${'A'.repeat(23_000)}\n`
+const sse = (obj) => `data: ${JSON.stringify(obj)}\n\n`
+
+let requests = []
+let promptIndex = 0
+let sawToolResult = false
+
+const server = http.createServer((req, res) => {
+  let raw = ''
+  req.on('data', (c) => (raw += c))
+  req.on('end', () => {
+    let body = {}
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      res.writeHead(400)
+      res.end()
+      return
+    }
+    requests.push(body)
+    const messages = body.messages ?? []
+    const last = messages[messages.length - 1]
+    const tools = body.tools ?? []
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const text = (t) => {
+      res.write(sse({ choices: [{ delta: { content: t } }] }))
+      res.write(sse({ choices: [{ delta: {}, finish_reason: 'stop' }] }))
+      res.write('data: [DONE]\n\n')
+      res.end()
+    }
+    const call = (id, name, args) => {
+      res.write(
+        sse({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  { index: 0, id, type: 'function', function: { name, arguments: JSON.stringify(args) } }
+                ]
+              }
+            }
+          ]
+        })
+      )
+      res.write(sse({ choices: [{ delta: {}, finish_reason: 'tool_calls' }] }))
+      res.write('data: [DONE]\n\n')
+      res.end()
+    }
+    if (tools.length === 0) return text('ok')
+    if (last?.role === 'tool') {
+      sawToolResult = true
+      return text('read done')
+    }
+    promptIndex += 1
+    if (promptIndex === 1) return call('call-list-1', 'list', { path: '.' })
+    const fileIndex = promptIndex - 1
+    if (fileIndex <= FILES) return call(`call-read-${fileIndex}`, 'read', { path: `big-${fileIndex}.txt` })
+    return text(`I read ${FILES} files.`)
+  })
+})
+
+const main = async () => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = server.address().port
+  const root = mkdtempSync(join(tmpdir(), 'pb16-'))
+  for (let i = 1; i <= FILES; i += 1) writeFileSync(join(root, `big-${i}.txt`), BODY(i))
+  const makeAgent = () =>
+    createPureBioAgent({
+      root,
+      provider: { name: 'fake', baseUrl: `http://127.0.0.1:${port}`, apiKey: 'x', model: 'fake' },
+      gate: { authorize: async () => ({ decision: 'allow' }) },
+      sandbox: { disabled: true },
+      maxTurns: 6
+    })
+  const agent = makeAgent()
+  // One run per prompt, history carried by onMessages (same as the app).
+  let history = []
+  for (let i = 0; i <= FILES; i += 1) {
+    const prompt = i === 0 ? 'Start by listing the workspace.' : `Read big-${i}.txt and tell me when you are done.`
+    let text = ''
+    let next = []
+    for await (const event of makeAgent().run(prompt, { history, onMessages: (m) => (next = m) })) {
+      if (event.kind === 'text-delta') text += event.text
+    }
+    history = next
+    const ids = history.filter((m) => m.role === 'assistant' && (m.toolCalls ?? []).length > 0)
+      .map((m) => m.toolCalls.map((c) => `${c.id}:${JSON.stringify(c.arguments)}`).join('|'))
+    console.log(`after turn ${i}: msgs=${history.length} uniqueIds=${new Set(history.map((m) => m.id)).size}`)
+    if (i === 11 || i === 12) {
+      for (const m of history) console.log(`   id=${m.id} role=${m.role} toolCallId=${m.toolCallId ?? '-'} text=${m.text.slice(0,45).replace(/\n/g,' ')}`)
+    }
+  }
+  let answer = ''
+  for await (const event of makeAgent().run('Which files have you read so far?', { history })) {
+    if (event.kind === 'text-delta') answer += event.text
+  }
+  const last = requests[requests.length - 1]
+  const joined = (last.messages ?? []).map((m) => (typeof m.content === 'string' ? m.content : '')).join('\n')
+  console.log('answer:', answer.slice(0, 60), '| bodyChars', joined.length)
+  const markers = joined.match(/\[elided read output[^\n]*/g) ?? []
+  for (const marker of markers) console.log('MARKER', marker.slice(0, 130))
+  const callsInBody = (last.messages ?? [])
+    .filter((m) => m.role === 'assistant' && (m.tool_calls ?? []).length > 0)
+    .map((m) => m.tool_calls.map((c) => [c.id, c.function && c.function.arguments].join(' ')).join('|'))
+  console.log('assistant calls ids:', callsInBody.join(' ; '))
+  console.log('sentinels present:', [...joined.matchAll(/SENTINEL-FILE-(\d+)-/g)].map((m) => m[1]).join(','))
+  server.close()
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

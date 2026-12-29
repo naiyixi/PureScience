@@ -36,7 +36,12 @@ const FILE_CHARS = 9_000
 const STEP_INPUT = 137
 const STEP_OUTPUT = 19
 const SENTINEL = (index: number): string => `SENTINEL-FILE-${index}-`
-const fileBody = (index: number): string => `${SENTINEL(index)}${'Q'.repeat(FILE_CHARS)}\n`
+// The tail marker makes 'the bytes are gone' checkable now that an elide marker keeps a 200-character
+// preview (PB-10): the preview carries the file's opening, never its end. Bracketed so file 1's marker is
+// not a substring of file 11's.
+const endSentinel = (index: number): string => `[END-OF-FILE-${index}]`
+const fileBody = (index: number): string =>
+  `${SENTINEL(index)}${'Q'.repeat(FILE_CHARS)}\n${endSentinel(index)}\n`
 
 type ProbeBody = {
   stream?: boolean
@@ -283,9 +288,15 @@ test('a thirty-turn built-in session compacts and keeps answering, and its usage
     expect(lastText.length).toBeLessThan(240_000)
     expect(lastText).toContain('[elided read output')
     expect(lastText).toContain('call read again to see it')
-    expect(lastText).not.toContain(SENTINEL(1))
-    expect(lastText).not.toContain(SENTINEL(2))
-    expect(lastText).toContain(SENTINEL(TURNS))
+    // The elided files' bytes are gone: their openings survive only inside the marker's preview, and their
+    // ends not at all. The newest file is still verbatim.
+    // A 30-turn session folds as well as elides, so the elided file's opening may be gone entirely; what
+    // must hold is that it never appears verbatim more than the marker's one preview can carry.
+    expect((lastText.match(new RegExp(SENTINEL(1), 'g')) ?? []).length).toBeLessThanOrEqual(1)
+    expect((lastText.match(new RegExp(SENTINEL(2), 'g')) ?? []).length).toBeLessThanOrEqual(1)
+    expect(lastText).not.toContain(endSentinel(1))
+    expect(lastText).not.toContain(endSentinel(2))
+    expect(lastText).toContain(endSentinel(TURNS))
     // What the compaction receipt said was elided: every step response carried a usage frame.
     console.log(
       `[long-session] lastRequest stream_options=${JSON.stringify(probe.requests().at(-1)?.stream)}`

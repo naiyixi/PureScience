@@ -98,6 +98,17 @@ const canonicalJson = (value: unknown): string => {
   return JSON.stringify(value) ?? 'null'
 }
 
+// Message ids have to be unique for the whole process, not per runtime: the app builds a runtime per turn
+// and hands the previous run's messages back as `history` (see builtin-conversations.ts), so a per-instance
+// counter restarts at `rt-1` every turn. Measured 2026-12-29 (PB-16, real window): twelve turns produced
+// four distinct ids for 48 messages, and the compactor's id-keyed lookup then paired each tool result with
+// the wrong assistant call — the twelve assistant messages all left the window carrying `call-read-12`.
+const nextMessageId = (): string => {
+  messageSequence += 1
+  return `rt-${messageSequence}`
+}
+let messageSequence = 0
+
 export class AgentRuntime {
   private readonly provider: ProviderAdapter
   private readonly registry: ToolRegistry
@@ -107,7 +118,6 @@ export class AgentRuntime {
   private readonly contextLimitCharacters: number | undefined
   private readonly now: () => number
   private readonly idFactory: () => string
-  private sequence = 0
   // Repeat-failure window (see applyRepeatFailureNotice): the last failed call's signature and how many
   // times in a row the identical call has failed.
   private lastFailureSignature: string | undefined
@@ -129,7 +139,7 @@ export class AgentRuntime {
     this.contextLimitMessages = options.contextLimitMessages ?? 200
     this.contextLimitCharacters = options.contextLimitCharacters
     this.now = options.now ?? (() => Date.now())
-    this.idFactory = options.idFactory ?? (() => `rt-${(this.sequence += 1)}`)
+    this.idFactory = options.idFactory ?? nextMessageId
   }
 
   async *run(input: string, options: RunOptions = {}): AsyncGenerator<TurnEvent> {

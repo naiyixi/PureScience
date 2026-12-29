@@ -1,0 +1,15 @@
+
+Running 1 test using 1 worker
+
+[long-session] cwd=/var/folders/2j/gdbnsc8d6hg9jhq34stph6g40000gn/T/purescience-electron-e2e-IiaN5E/storage/PureScience-DEV/workspaces/6d9a615e-2b4a-4115-8233-44cfae6672f7 turns=30 fileChars=9000
+[long-session] steps=61 firstElidedStep=54 lastBodyChars=239836 elidedMarkers=3
+[long-session] lastRequest stream_options=true
+[long-session] compactionNotice="Context compacted 4×, earlier messages were replaced by a summary. · Last compacted at 12/29/2026, 11:48:35 PM."
+[long-session] lastTurnPopover="Usage | 2 turns | Input | 274 | Cache | 0 | Output | 38 | Total | 312 | Agent: PureBio-agent | Model: probe-model"
+[long-session] persisted={"count":31,"inputTokens":8357,"outputTokens":1159,"models":["probe-model"],"title":"Say hello before we start.","compactionCount":4,"compactionLastAt":1798559315301}
+[long-session] settingsRow="probe-model	31	8,357	0	1,159	9,516"
+[long-session] reopenedNotice="Context compacted 4×, earlier messages were replaced by a summary. · Last compacted at 12/29/2026, 11:48:35 PM."
+[e2e] app process output (13938 bytes): /Users/totota/ps-p13/test-results/app-process/004-certification-builtin-agent-long-session-spec-ts-a-thirty-tu.log
+  ✓  1 e2e/certification/builtin-agent-long-session.spec.ts:194:5 › a thirty-turn built-in session compacts and keeps answering, and its usage adds up (46.3s)
+
+  1 passed (46.7s)

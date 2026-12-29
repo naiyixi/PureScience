@@ -1,0 +1,11 @@
+
+Running 1 test using 1 worker
+
+[compaction] cwd=/var/folders/2j/gdbnsc8d6hg9jhq34stph6g40000gn/T/purescience-electron-e2e-upMlZj/storage/PureScience-DEV/workspaces/77c2e067-7c40-4db7-b5b1-a36d0af35d55 files=12 chars=23000
+[compaction] third read body characters: 24980
+[compaction] question body characters: 233785
+[compaction] elided markers: 2
+[e2e] app process output (79425 bytes): /Users/totota/ps-p13/test-results/app-process/003-certification-builtin-agent-compaction-spec-ts-a-transcript.log
+  ✓  1 e2e/certification/builtin-agent-compaction.spec.ts:176:5 › a transcript that outgrows the budget is compacted before it is sent (35.3s)
+
+  1 passed (35.7s)

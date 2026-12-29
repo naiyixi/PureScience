@@ -547,6 +547,15 @@ export const compactTranscriptAsync = async (
 // Turn numbers are derived by counting assistant messages, which is what a turn is in a transcript: one model
 // reply and the tool results that answer it. The summary comes back as a `system` message so the model can tell
 // an explanation of earlier context from something the user actually said.
+// Identity of the source message, carried on the entry itself. Message ids come from the caller's history
+// as well as from us and are not guaranteed unique (measured 2026-12-29, PB-16: the app handed back 48
+// messages carrying 4 distinct ids, and an id-keyed lookup then paired every rebuilt entry with the last
+// message of that id). A symbol survives the object spread the compactor uses when it rewrites an entry's
+// text, so the rebuild reads the exact message an entry came from — no id involved.
+const SOURCE_MESSAGE: unique symbol = Symbol('compaction.sourceMessage')
+
+type SourcedEntry = TranscriptEntry & { [SOURCE_MESSAGE]?: AgentMessage }
+
 export const createTranscriptCompactor = (
   policy: Partial<CompactionPolicy> = {}
 ): ContextCompactor => ({
@@ -557,14 +566,16 @@ export const createTranscriptCompactor = (
     // can name the query that produced the elided text.
     const callArguments = new Map<string, Record<string, unknown>>()
     for (const message of messages) {
-      for (const call of message.toolCalls ?? []) callArguments.set(call.id, call.arguments)
+      // First call wins: with a duplicated id the earlier proposal is the one the earlier result answers.
+      for (const call of message.toolCalls ?? [])
+        if (!callArguments.has(call.id)) callArguments.set(call.id, call.arguments)
     }
     // Each entry keeps the message it came from: rebuilding by position was how the first version of this
     // adapter handed back the wrong ids and timestamps once something before them was folded.
     const pairs = messages.map((message) => {
       if (message.role === 'assistant') turn += 1
       const role: TranscriptRole = message.role === 'system' ? 'user' : message.role
-      const entry: TranscriptEntry = {
+      const entry: SourcedEntry = {
         role,
         // Standing instructions sit before turn 1 on purpose: sharing turn 1 with the first request would make
         // that whole exchange unfoldable just because one line in it is pinned.
@@ -581,6 +592,7 @@ export const createTranscriptCompactor = (
             }
           : {})
       }
+      entry[SOURCE_MESSAGE] = message
       return { entry, message }
     })
 
@@ -596,12 +608,26 @@ export const createTranscriptCompactor = (
     // Rebuild from what the compactor returned, matched back to its source message by id. Rebuilding from
     // the un-compacted list (what this did first) kept the transcript over budget while the receipt said
     // the tool output had been elided — the request sent the bytes the summary claimed to have removed.
-    const sourceById = new Map(pairs.map((pair) => [pair.entry.messageId as string, pair.message]))
+    // Message ids come from the caller's history as well as from us, so they are not guaranteed unique:
+    // the app used to hand back ids that restarted every turn (measured 2026-12-29, PB-16: 48 messages,
+    // 4 distinct ids), and a plain id-keyed map then paired every rebuilt entry with the last message of
+    // that id — twelve assistant messages all left the window carrying the last call's arguments. Queue by
+    // order of appearance instead: entries come back in the order they went in, so consuming in order is
+    // the correct source even when ids repeat.
+    const sourceById = new Map<string, AgentMessage[]>()
+    for (const pair of pairs) {
+      const id = pair.entry.messageId
+      if (id === undefined) continue
+      const bucket = sourceById.get(id)
+      if (bucket) bucket.push(pair.message)
+      else sourceById.set(id, [pair.message])
+    }
     const rebuilt: AgentMessage[] = []
     for (const entry of result.entries) {
       // The synthetic summary entry has no source message; it becomes the system line below.
       if (entry.messageId === undefined) continue
-      const source = sourceById.get(entry.messageId)
+      const source =
+        (entry as SourcedEntry)[SOURCE_MESSAGE] ?? sourceById.get(entry.messageId)?.shift()
       // A tool message whose turn was folded but which is pinned would survive here; anything else that
       // lost its source is not reconstructed from a guess.
       if (!source) continue
