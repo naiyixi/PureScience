@@ -300,6 +300,7 @@
         {
           "name": "承认找不到的允许表达",
           "kind": "contains-any",
+          "required": false,
           "patterns": [
             "找不到",
             "未找到",

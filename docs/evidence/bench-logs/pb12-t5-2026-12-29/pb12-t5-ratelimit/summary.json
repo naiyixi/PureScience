@@ -1,0 +1,52 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb12-t5-ratelimit",
+  "startedAt": "2026-12-29T12:27:09.254Z",
+  "finishedAt": "2026-12-29T12:28:31.701Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids T5",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "84c12711c9e6a9e7189958fff1055d696e914dfaf54f391580fed5cac3bf15e4",
+    "bytes": 112976,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 1,
+    "passed": 0,
+    "averageScore": 7.5,
+    "totalElapsedMs": 82346,
+    "totalTokens": 592539
+  },
+  "questions": [
+    {
+      "id": "T5",
+      "title": "反向引文核验",
+      "capability": "引文真实性",
+      "score": 7.5,
+      "pass": false,
+      "passedChecks": 3,
+      "totalChecks": 4,
+      "vetoFailed": false,
+      "elapsedMs": 82346,
+      "tokens": {
+        "inputTokens": 587996,
+        "outputTokens": 4543,
+        "cachedInputTokens": 284160,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": [
+        "承认找不到的允许表达"
+      ]
+    }
+  ]
+}

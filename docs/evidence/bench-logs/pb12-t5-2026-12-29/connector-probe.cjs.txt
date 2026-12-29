@@ -1,0 +1,22 @@
+const { setGlobalDispatcher, ProxyAgent } = require('/Users/totota/ps-p13/node_modules/undici')
+setGlobalDispatcher(new ProxyAgent('http://127.0.0.1:7897'))
+const { createBenchBridge } = require('/Users/totota/ps-p13/out/bench/bench-bridge.cjs')
+const b = createBenchBridge({ connectorIds: ['literature'] })
+const find = (n) => b.extraTools.find((x) => x.name === n)
+const timed = async (label, fn) => {
+  const t0 = Date.now()
+  try {
+    const out = await fn()
+    const ms = Date.now() - t0
+    const s = typeof out === 'string' ? out : JSON.stringify(out)
+    console.log(label, 'ok', ms + 'ms', 'chars=' + s.length, s.slice(0, 260))
+  } catch (e) {
+    console.log(label, 'ERR', Date.now() - t0 + 'ms', String(e.message).slice(0, 300))
+  }
+}
+const q = 'riboswitch metabolic flux rewiring dynamic control pathway'
+;(async () => {
+  await timed('arxiv_search', () => find('connector_literature_arxiv_search').run({ query: q, max_results: 15 }))
+  await timed('openalex_search_works', () => find('connector_literature_openalex_search_works').run({ query: q, max_records: 15 }))
+  await timed('literature_review_search', () => find('connector_literature_literature_review_search').run({ query: q, max_per_source: 15 }))
+})()

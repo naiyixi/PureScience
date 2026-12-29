@@ -92,6 +92,70 @@ describe('ParserEngine declarative path', () => {
     expect(dated).toHaveBeenCalledTimes(2)
   })
 
+  it('fails at once when a 429 asks for a wait no retry inside one call can reach', async () => {
+    // OpenAlex with its free daily budget spent (measured 2026-12-29): retry-after 42702 s and a body
+    // that names the budget. Sleeping the capped 5 s twice only delays the same 429.
+    const refusal = {
+      error: 'Rate limit exceeded',
+      message: 'Insufficient budget. The free daily budget of this IP is used up.'
+    }
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: { get: (name: string) => (name === 'retry-after' ? '42702' : null) },
+      text: async () => JSON.stringify(refusal)
+    } as unknown as Response)
+    const engine = new ParserEngine({ fetchImpl, retryBackoffMs: 0 })
+    const startedAt = Date.now()
+    await expect(
+      engine.call(
+        {
+          id: 't',
+          connector: 'c',
+          description: '',
+          input: {},
+          url: () => 'https://api.openalex.org/works',
+          parse: (r) => r
+        },
+        {},
+        {}
+      )
+    ).rejects.toThrow(
+      /HTTP 429 for https:\/\/api\.openalex\.org\/works — source asks to wait 42702s before the next request \(not retried\) — Insufficient budget/
+    )
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(Date.now() - startedAt).toBeLessThan(1000)
+  })
+
+  it('reports the wait but still fails fast on a long Retry-After HTTP-date', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: {
+        get: (name: string) => (name === 'retry-after' ? 'Tue, 29 Dec 2026 23:59:59 GMT' : null)
+      },
+      text: async () => ''
+    } as unknown as Response)
+    const engine = new ParserEngine({ fetchImpl, retryBackoffMs: 0 })
+    await expect(
+      engine.call(
+        {
+          id: 't',
+          connector: 'c',
+          description: '',
+          input: {},
+          url: () => 'https://x.test',
+          parse: (r) => r
+        },
+        {},
+        {}
+      )
+    ).rejects.toThrow(
+      /HTTP 503 for https:\/\/x\.test\/ — source asks to wait \d+s before the next request \(not retried\)/
+    )
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
   it('retries a transient 5xx then succeeds', async () => {
     const fetchImpl = vi
       .fn()

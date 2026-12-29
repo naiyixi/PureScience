@@ -1,0 +1,3 @@
+arxiv_search ok 1085ms chars=25070 {"text":"{\"search_query\":\"riboswitch metabolic flux rewiring dynamic control pathway\",\"api_total\":783431,\"start_index\":0,\"n_records_returned\":15,\"records_truncated\":true,\"s
+openalex_search_works ERR 879ms connector literature.openalex_search_works failed
+literature_review_search ok 847ms chars=26215 {"text":"{\"results\":[{\"query\":\"riboswitch metabolic flux rewiring dynamic control pathway\",\"sources\":{\"arxiv\":{\"status\":\"ok\",\"n_records_returned\":15,\"api_tot

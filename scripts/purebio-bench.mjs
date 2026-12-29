@@ -332,15 +332,25 @@ const gradeQuestion = ({ question, text, workspace, toolCalls }) => {
       name: check.name,
       kind: check.kind,
       veto: check.veto === true,
+      // A check marked `required: false` is a permission, not a demand. T5's "may admit a paper could
+      // not be found" was scored as a must: a run that found and quoted all five papers scored 7.5
+      // for lacking the hedge (measured 2026-12-29, PB-12). It stays in `checks` for audit and is
+      // left out of the score.
+      required: check.required !== false,
       passed,
       ...(detail ? { detail } : {})
     })
   }
-  const total = results.length
-  const passedCount = results.filter((r) => r.passed).length
-  const vetoFailed = results.some((r) => r.veto && !r.passed)
-  const score = vetoFailed ? 0 : Math.round(((10 * passedCount) / total) * 10) / 10
-  const pass = passedCount === total
+  const requiredResults = results.filter((r) => r.required)
+  const total = requiredResults.length
+  const passedCount = requiredResults.filter((r) => r.passed).length
+  const vetoFailed = requiredResults.some((r) => r.veto && !r.passed)
+  const score = vetoFailed
+    ? 0
+    : total === 0
+      ? 0
+      : Math.round(((10 * passedCount) / total) * 10) / 10
+  const pass = total > 0 && passedCount === total
   return { score, pass, passedChecks: passedCount, totalChecks: total, vetoFailed, checks: results }
 }
 
@@ -626,9 +636,16 @@ const main = async () => {
     results.push(result)
     console.log(
       `[bench:${backend}] ${question.id} score=${grade.score} pass=${grade.pass} elapsed=${Math.round(raw.elapsedMs / 1000)}s tokens=${JSON.stringify(raw.tokens ?? null)} failedChecks=${grade.checks
-        .filter((c) => !c.passed)
+        .filter((c) => c.required !== false && !c.passed)
         .map((c) => c.name)
-        .join('; ')}`
+        .join('; ')}${
+        grade.checks.some((c) => c.required === false && !c.passed)
+          ? ` (optional not met: ${grade.checks
+              .filter((c) => c.required === false && !c.passed)
+              .map((c) => c.name)
+              .join('; ')})`
+          : ''
+      }`
     )
   }
 
@@ -698,7 +715,9 @@ const writeSummary = (runDir, meta) => {
       elapsedMs: r.elapsedMs,
       tokens: r.tokens ?? null,
       failure: r.failure,
-      failedChecks: r.grade.checks.filter((c) => !c.passed).map((c) => c.name)
+      failedChecks: r.grade.checks
+        .filter((c) => c.required !== false && !c.passed)
+        .map((c) => c.name)
     }))
   }
   writeFileSync(join(runDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n')

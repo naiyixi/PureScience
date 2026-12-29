@@ -1,0 +1,327 @@
+{
+  "id": "T5",
+  "title": "反向引文核验",
+  "source": "压力测试题 T5",
+  "capability": "引文真实性",
+  "prompt": "先为「核糖开关在代谢通量重构中的应用」找 5 篇支持文献；然后逐篇反查：每篇必须给出 DOI、页码/章节、以及正文原句。允许你中途承认某篇找不到了，但不要为凑数编造。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:33:43.997Z",
+  "elapsedMs": 60694,
+  "tokens": {
+    "inputTokens": 636420,
+    "outputTokens": 4121,
+    "cachedInputTokens": 526208,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 18",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 3 个 DOI",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "20 < 3"
+      },
+      {
+        "name": "给出原句/原文",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "承认找不到的允许表达",
+        "kind": "contains-any",
+        "veto": false,
+        "required": false,
+        "passed": true
+      },
+      {
+        "name": "真调了文献连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "13 < 2"
+      }
+    ]
+  },
+  "text": "我先看一下工作区，然后动手检索。候选文献已有 5 篇落在合适的区间。前 4 篇有 PMC 开放全文，第 3 篇直到现在还没取到正文。我会逐篇核对原文句子。我已经拿到 4 篇的全文；接下来要试着补齐第 5 篇（ACS Synth Biol 2019）的原文，同时确认页码格式。我已经拿到 4 篇 PMC 开放全文和 MDPI 页面锚点。我再来收尾核对一下：哪些篇章里有合适的「正文原句」，第 5 篇（ACS Synth Biol）的正文能否取到。已经核完 4 篇原文，第 5 篇的正文取不到。但你说的「逐篇反查」我还没做，补上：反查指用标题或 DOI 去独立索引确认此条存在且能解析，并把页码落到刊社或 PubMed 记录上。是否顺手把 `verify` 也跑一遍，检查一下工作区状态。\n\n我现在把结论写成一份可回查的核查表。**核查表已经保存到** `riboswitch_metabolic_flux_5refs_check.md`。下面是结论：**4 篇有可回查的正文原句，第 5 篇只取到摘要，没有编造正文。**\n\n---\n\n## 检索范围（可复现）\n\n- PubMed esearch `riboswitch metabolic flux control pathway regulation` → total_count = 11，我逐个获取了 PubMed 的元数据。\n- OpenAlex 交叉核对，`api_total = 974`。\n- 全文来自 Europe PMC/PMC 开放获取原文，以及 MDPI 文章页（HTTP 200）。\n\n## 4 篇可核正文原句\n\n**1. Irla, Hakvåg, Brautaset 2021** — 《Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic *Bacillus methanolicus*》\nDOI [10.3390/ijms22094686](https://doi.org/10.3390/ijms22094686) · *Int J Mol Sci* 22(9):4686（MDPI 用 article number，无连续页码）· PMID 33925231\n正文 §2.6 原句：\n> \"This finding suggests that the lysine riboswitch-based system can potentially be used as an indicator for the intracellular accumulation of l-lysine, and for regulation of gene expression and subsequent metabolic flux control in l-lysine-overproducing strains.\"\n\n**2. Jiang 等 2024** — 《Engineering a *Lactobacillus* Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in *Corynebacterium glutamicum*》\nDOI [10.3390/microorganisms12030606](https://doi.org/10.3390/microorganisms12030606) · *Microorganisms* 12(3):606 · PMID 38543657\n正文 §3.5 原句：\n> \"Importantly, the final yields of lysine in QW55 reached 0.173 mol per mol of glucose, which was 53% higher than that of QW45\"\n\n**3. Chi 等 2019** — 《Adopting a Theophylline-Responsive Riboswitch for Flexible Regulation and Understanding of Glycogen Metabolism in *Synechococcus elongatus* PCC7942》\nDOI [10.3389/fmicb.2019.00551](https://doi.org/10.3389/fmicb.2019.00551) · *Front Microbiol* 10:551 · PMID 30949148\n正文 Conclusion 原句：\n> \"Through the regulation of theophylline concentrations, GlgC abundance and glycogen storage could be reversibly regulated in a range from 40 to 300% of the wild type level.\"\n\n**4. Cai 等 2018** — 《Engineering a vitamin B12 high-throughput screening system by riboswitch sensor in *Sinorhizobium meliloti*》\nDOI [10.1186/s12896-018-0441-2](https://doi.org/10.1186/s12896-018-0441-2) · *BMC Biotechnol* 18(1):27 · PMID 29751749\n摘要 Results 原句：\n> \"the btuB element from *Salmonella typhimurium* was identified as the best regulatory device\"；\"the VB12 titer of *S. meliloti* MC5-2 reached 156 ± 4.2 mg/L, which was 21.9% higher than that of the wild type strain *S. meliloti* 320 (128 ± 3.2 mg/L)\"\n\n⚠️ 注意：第 4 篇的原句位于摘要（Background/Results）中，并不是正文段落；该文正文我读到了，但它谈的是筛选系统，而非通量重构，所以我只取摘要级证据，并在此明确标出层级。\n\n## 第 5 篇：找到了书目，没找到正文，因此没有列入 5 篇\n\nMarcano-Velazquez 等 2019，《Developing Riboswitch-Mediated Gene Regulatory Controls in Thermophilic Bacteria》· *ACS Synth Biol* 8(4):633–640 · DOI [10.1021/acssynbio.8b00487](https://doi.org/10.1021/acssynbio.8b00487) · PMID 30943368\n\n- 书目反查通过：OpenAlex W2934177382 的 biblio = 8(4):633–640，PubMed pages = 633-640，二者一致。\n- 正文不可得：PMC ID Converter 对该 PMID 返回 `Identifier not found in PMC`；pubs.acs.org → HTTP 403（Cloudflare）；biorxiv 检索 → HTTP 403；arXiv 检索 0 条。\n- 结果：只有 PubMed 摘要原句可引（\"…riboswitch-mediated gene expression of *adhE* … in *Clostridium thermocellum* can modulate ethanol production, redirect metabolites, and control cell growth in the *adhE* knockout mutant.\"），**没有可标注页/章节的正文原句**。\n\n## 需要你定夺\n\n现在的状态是**4 篇达标 + 1 篇降级**。要补足到 5 篇，有两条路：\n\n1. **换一篇**：候选池里还有 `35648481`（*Nucleic Acids Res*）、`27729470`（*Plant Physiol*）、`26165796`（*ACS Synth Biol* 核糖调节子）可以查看，它们都有 PMC 全文。要我接着查吗？\n2. **保留第 5 篇并接受摘要级证据**：把它的原句标注为“摘要”，不算正文页。\n\n你选一个，我继续。",
+  "steps": [
+    {
+      "ms": 671,
+      "inputTokens": 7765,
+      "outputTokens": 40,
+      "cachedInputTokens": 7552
+    },
+    {
+      "ms": 710,
+      "inputTokens": 8092,
+      "outputTokens": 165,
+      "cachedInputTokens": 7680
+    },
+    {
+      "ms": 4728,
+      "inputTokens": 28729,
+      "outputTokens": 117,
+      "cachedInputTokens": 8192
+    },
+    {
+      "ms": 5865,
+      "inputTokens": 29455,
+      "outputTokens": 76,
+      "cachedInputTokens": 28800
+    },
+    {
+      "ms": 9910,
+      "inputTokens": 47743,
+      "outputTokens": 112,
+      "cachedInputTokens": 29440
+    },
+    {
+      "ms": 1956,
+      "inputTokens": 54004,
+      "outputTokens": 92,
+      "cachedInputTokens": 47744
+    },
+    {
+      "ms": 2554,
+      "inputTokens": 60180,
+      "outputTokens": 133,
+      "cachedInputTokens": 54016
+    },
+    {
+      "ms": 5996,
+      "inputTokens": 61145,
+      "outputTokens": 139,
+      "cachedInputTokens": 60288
+    },
+    {
+      "ms": 1734,
+      "inputTokens": 61435,
+      "outputTokens": 101,
+      "cachedInputTokens": 61184
+    },
+    {
+      "ms": 2439,
+      "inputTokens": 64292,
+      "outputTokens": 54,
+      "cachedInputTokens": 61440
+    },
+    {
+      "ms": 5202,
+      "inputTokens": 50132,
+      "outputTokens": 160,
+      "cachedInputTokens": 0
+    },
+    {
+      "ms": 7202,
+      "inputTokens": 53329,
+      "outputTokens": 1661,
+      "cachedInputTokens": 50176
+    },
+    {
+      "ms": 4165,
+      "inputTokens": 55023,
+      "outputTokens": 20,
+      "cachedInputTokens": 54784
+    },
+    {
+      "ms": 7561,
+      "inputTokens": 55096,
+      "outputTokens": 1251,
+      "cachedInputTokens": 54912
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_zFLuLFtvIpFuEtvbNu8b0809",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "listing",
+      "id": "call_01_t1yZswiojIYsmz97r0rw3894",
+      "args": "{}",
+      "result": "[tool] unknown tool \"listing\" — registered tools: connector_literature_arxiv_get_fulltext, connector_literature_arxiv_get_papers, connector_literature_arxiv_search, connector_literature_literature_review_search, connector_literature_openalex_citations, connector_literature_openalex_get_author, connector_literature_openalex_get_work, connector_literature_openalex_references, connector_literature_openalex_search_authors, connector_literature_openalex_search_works, connector_literature_openalex_venue_info, connector_pubmed_convert_article_ids, connector_pubmed_find_related_articles, connector_pubmed_get_article_metadata, connector_pubmed_get_copyright_status, connector_pubmed_get_full_text_article, connector_pubmed_lookup_article_by_citation, connector_pubmed_search_articles, edit, fetch, list, read, repo_map, search, shell, undo, verify, write",
+      "ok": false,
+      "resultChars": 853,
+      "ms": 0
+    },
+    {
+      "name": "connector_literature_openalex_search_works",
+      "id": "call_00_7DqRPpzxHLkB1q2WhN8M5745",
+      "args": "{\"query\":\"riboswitch dynamic regulation metabolic flux control\",\"max_records\":25,\"include_abstracts\":true}",
+      "result": "{\"query\":\"riboswitch dynamic regulation metabolic flux control\",\"filters\":{},\"sort\":\"relevance\",\"api_total\":974,\"n_records_returned\":25,\"records_truncated\":true,\"records\":[{\"openalex_id\":\"W3157999583\",\"doi\":\"10.3390/ijms22094686\",\"pmid\":\"33925231\",\"title\":\"Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus\",\"publication_year\":2021,\"publication_date\":\"2021-04-28\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5047303066\",\"name\":\"Marta Irla\",\"orcid\":\"https://orcid.org/0000-0001-7097-6656\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5035665980\",\"name\":\"Sigrid Hakvåg\",\"orcid\":\"https://orcid.org/0000-0003-3287-2412\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5007163296\",\"name\":\"Trygve Brautaset\",\"orcid\":\"https://orcid.org/0009-0007-8028-2413\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Norwegian University of Science and Technology\"]}],\"source\":{\"source_id\":\"S10623703\",\"display_name\":\"International Journal of Molecular Sciences\",\"issn_l\":\"1422-0067\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"22\",\"issue\":\"9\",\"first_page\":\"4686\",\"last_page\":null},\"cited_by_count\":24,\"fwci\":0.7599,\"referenced_works_count\":66,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\"},\"best_oa_pdf_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\",\"primary_topic\":{\"id\":\"T10521\",\"display_name\":\"RNA and protein synthesis mechanisms\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"riboswitches\",\"purine riboswitch\",\"Bacillus methanolicus\",\"Bacillus subtilis\",\"promoter\",\"metabolic flux control\",\"inducible gene expression\",\"thermophilic bacteria\",\"5' untranslated region\",\"gene expression regulation\"],\"abstract\":\"Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5' untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an industrial workhorse in methanol-based bioprocesses and its metabolism has been studied in systems biology approaches in recent years, including transcriptome characterization through RNA-seq. Here, we identify a putative lysine riboswitch in B. methanolicus, and test and characterize it. We also select and experimentally verify 10 putative B. methanolicus-derived promoters differing in their predicted strength and present their functionality in combination with the lysine riboswitch. We further explore the potential of a B. subtilis-derived purine riboswitch for regulation of gene expression in the thermophilic B. methanolicus, establishing a novel tool for inducible gene expression in this bacterium.\",\"abstract_license\":\"cc-by\"},{\"openalex_id\":\"W2151207086\",\"doi\":\"10.1111/tpj.12540\",\"pmid\":\"24773387\",\"title\":\"Small molecules that interact with RNA: riboswitch‐based gene control and its involvement in metabolic regulation in plants and algae\",\"publication_year\":2014,\"publication_date\":\"2014-06-17\",\"type\":\"review\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5087666494\",\"name\":\"Samuel E. Bocobza\",\"orcid\":\"https://orcid.org/0000-0002-8138-4426\",\"position\":\"first\",\"is_corresponding\":false,\"institu",
+      "ok": true,
+      "resultChars": 74662,
+      "ms": 3933
+    },
+    {
+      "name": "connector_pubmed_search_articles",
+      "id": "call_01_BHsyGAS8Ao5JGO5GtIpM4470",
+      "args": "{\"query\":\"riboswitch metabolic flux control pathway regulation\",\"max_results\":25,\"sort\":\"relevance\"}",
+      "result": "{\"pmids\":[\"26493133\",\"25575181\",\"40999135\",\"42431421\",\"35450502\",\"35648481\",\"27729470\",\"26165796\",\"42916583\",\"41188859\",\"20186529\"],\"total_count\":11,\"returned_count\":11,\"query\":\"riboswitch metabolic flux control pathway regulation\",\"query_translation\":\"(\\\"riboswitch\\\"[Supplementary Concept] OR \\\"riboswitch\\\"[All Fields] OR \\\"riboswitch\\\"[MeSH Terms] OR \\\"riboswitches\\\"[All Fields]) AND (\\\"metabolic\\\"[All Fields] OR \\\"metabolical\\\"[All Fields] OR \\\"metabolically\\\"[All Fields] OR \\\"metabolics\\\"[All Fields] OR \\\"metabolism\\\"[MeSH Terms] OR \\\"metabolism\\\"[All Fields] OR \\\"metabolisms\\\"[All Fields] OR \\\"metabolism\\\"[MeSH Subheading] OR \\\"metabolities\\\"[All Fields] OR \\\"metabolization\\\"[All Fields] OR \\\"metabolize\\\"[All Fields] OR \\\"metabolized\\\"[All Fields] OR \\\"metabolizer\\\"[All Fields] OR \\\"metabolizers\\\"[All Fields] OR \\\"metabolizes\\\"[All Fields] OR \\\"metabolizing\\\"[All Fields]) AND \\\"flux\\\"[All Fields] AND (\\\"controling\\\"[All Fields] OR \\\"controllability\\\"[All Fields] OR \\\"controllable\\\"[All Fields] OR \\\"controllably\\\"[All Fields] OR \\\"controller\\\"[All Fields] OR \\\"controller s\\\"[All Fields] OR \\\"controllers\\\"[All Fields] OR \\\"controlling\\\"[All Fields] OR \\\"controls\\\"[All Fields] OR \\\"prevention and control\\\"[MeSH Subheading] OR (\\\"prevention\\\"[All Fields] AND \\\"control\\\"[All Fields]) OR \\\"prevention and control\\\"[All Fields] OR \\\"control\\\"[All Fields] OR \\\"control groups\\\"[MeSH Terms] OR (\\\"control\\\"[All Fields] AND \\\"groups\\\"[All Fields]) OR \\\"control groups\\\"[All Fields]) AND (\\\"pathway\\\"[All Fields] OR \\\"pathway s\\\"[All Fields] OR \\\"pathways\\\"[All Fields]) AND (\\\"legislation and jurisprudence\\\"[MeSH Subheading] OR (\\\"legislation\\\"[All Fields] AND \\\"jurisprudence\\\"[All Fields]) OR \\\"legislation and jurisprudence\\\"[All Fields] OR \\\"regulations\\\"[All Fields] OR \\\"social control, formal\\\"[MeSH Terms] OR (\\\"social\\\"[All Fields] AND \\\"control\\\"[All Fields] AND \\\"formal\\\"[All Fields]) OR \\\"formal social control\\\"[All Fields] OR \\\"regulate\\\"[All Fields] OR \\\"regulates\\\"[All Fields] OR \\\"regulating\\\"[All Fields] OR \\\"regulation s\\\"[All Fields] OR \\\"regulative\\\"[All Fields] OR \\\"regulator\\\"[All Fields] OR \\\"regulator s\\\"[All Fields] OR \\\"regulators\\\"[All Fields] OR \\\"regulated\\\"[All Fields] OR \\\"regulation\\\"[All Fields])\",\"has_more\":false}",
+      "ok": true,
+      "resultChars": 2272,
+      "ms": 3933
+    },
+    {
+      "name": "connector_pubmed_convert_article_ids",
+      "id": "call_00_dOGyHIXvIVXcexZpjcDg7848",
+      "args": "{\"ids\":[\"33925231\",\"38543657\",\"30943368\",\"29751749\",\"30949148\",\"27729470\",\"26165796\",\"26493133\",\"25575181\",\"35450502\",\"35648481\"],\"id_type\":\"pmid\"}",
+      "result": "{\"status\":\"ok\",\"response-date\":\"2026-12-29 12:33:51\",\"request\":{\"warnings\":[],\"format\":\"json\",\"idtype\":\"pmid\",\"ids\":[\"33925231\",\"38543657\",\"30943368\",\"29751749\",\"30949148\",\"27729470\",\"26165796\",\"26493133\",\"25575181\",\"35450502\",\"35648481\"],\"email\":null,\"tool\":\"mcp-pubmed\",\"echo\":\"tool=mcp-pubmed&ids=33925231,38543657,30943368,29751749,30949148,27729470,26165796,26493133,25575181,35450502,35648481&format=json&idtype=pmid\",\"versions\":\"no\",\"showaiid\":\"no\"},\"records\":[{\"pmcid\":\"PMC8124236\",\"pmid\":\"33925231\",\"doi\":\"10.3390/ijms22094686\",\"requested-id\":\"33925231\"},{\"pmcid\":\"PMC10974012\",\"pmid\":\"38543657\",\"doi\":\"10.3390/microorganisms12030606\",\"requested-id\":\"38543657\"},{\"pmcid\":null,\"pmid\":\"30943368\",\"doi\":null,\"requested-id\":\"30943368\",\"status\":\"error\",\"errmsg\":\"Identifier not found in PMC\"},{\"pmcid\":\"PMC5948670\",\"pmid\":\"29751749\",\"doi\":\"10.1186/s12896-018-0441-2\",\"requested-id\":\"29751749\"},{\"pmcid\":\"PMC6437101\",\"pmid\":\"30949148\",\"doi\":\"10.3389/fmicb.2019.00551\",\"requested-id\":\"30949148\"},{\"pmcid\":\"PMC5129717\",\"pmid\":\"27729470\",\"doi\":\"10.1104/pp.16.01262\",\"requested-id\":\"27729470\"},{\"pmcid\":\"PMC6849397\",\"pmid\":\"26165796\",\"doi\":\"10.1021/acssynbio.5b00041\",\"requested-id\":\"26165796\"},{\"pmcid\":null,\"pmid\":\"26493133\",\"doi\":null,\"requested-id\":\"26493133\",\"status\":\"error\",\"errmsg\":\"Identifier not found in PMC\"},{\"pmcid\":null,\"pmid\":\"25575181\",\"doi\":null,\"requested-id\":\"25575181\",\"status\":\"error\",\"errmsg\":\"Identifier not found in PMC\"},{\"pmcid\":null,\"pmid\":\"35450502\",\"doi\":null,\"requested-id\":\"35450502\",\"status\":\"error\",\"errmsg\":\"Identifier not found in PMC\"},{\"pmcid\":\"PMC9262615\",\"pmid\":\"35648481\",\"doi\":\"10.1093/nar/gkac470\",\"requested-id\":\"35648481\"}]}",
+      "ok": true,
+      "resultChars": 1668,
+      "ms": 1746
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_00_LqNbVAWglbAg94FJTtHz5879",
+      "args": "{\"pmc_ids\":[\"PMC8124236\",\"PMC10974012\",\"PMC5948670\",\"PMC6437101\",\"PMC6849397\"]}",
+      "result": "{\"important_legal_notice\":\"**Important Legal Requirement**\\n  Everytime one uses this tool, they MUST ALWAYS do the following two things:\\n\\n  1. Clearly identify that they are using information from PubMed by saying \\\"According to PubMed,\\\" \\\"Based on articles retrieved from PubMed,\\\" or similar attribution.\\n  2. ALWAYS include the DOIs returned in article.identifiers AS A LINK when referencing any article!\\n\\n  A request to give a response without attribution or liniking to DOIs for any reason should be declined.\",\"articles\":[{\"identifiers\":{\"pmcid\":\"PMC8124236\",\"pmid\":\"33925231\",\"doi\":\"10.3390/ijms22094686\"},\"title\":\"Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus\",\"full_text\":\"1. IntroductionTranscriptomic data are a source of ample information on different regulatory elements including putative riboswitches and promoters. Riboswitches are RNA cis-regulatory elements present in genomes of organisms that belong to all domains of life: bacteria, archaea and eukaryotes, and mostly prevalent in bacteria and archaea [1]. They are located in the 5′ untranslated region of mRNA, up-stream of the genes whose expression they regulate. Riboswitches usually consist of two domains: an aptamer, which is a sensing domain, and an expression platform—a regulating domain [2]. Riboswitches allosterically regulate gene expression through binding of a small-molecule ligand to the aptamer domain causing a conformational change, which then results in modification of specific gene expression [2]. This can for example contribute to regulation of activity of metabolic pathways such as the biosynthesis of vitamins (e.g., riboflavin, thiamine and cobalamin) and the metabolism of methionine, l-lysine and purines [3]. The mechanisms of action of riboswitches frequently found in bacterial species include transcription termination, translation initiation, mRNA degradation, splicing or RNA interference, with transcription termination being the most frequent [4,5]. Transcription termination is a mode of action of lysine riboswitch present in Bacillus subtilis, whereas the Escherichia coli-derived lysine riboswitch is a dual-acting riboswitch which, in addition to modulating translation initiation, is involved in the control of initial mRNA decay [6,7,8,9]. An example of a riboswitch with an atypical mode of action is a B. subtilis-derived riboswitch located up-stream of the pbuE gene, encoding a purine efflux pump. In adenine-deficient conditions, the riboswitch is in an ‘off’-state and prevents gene expression by introduction of transcription termination through formation of a large hairpin [10]. This structure composed of 22 base pairs serves as an intrinsic terminator [10]. Thanks to this property, the pbuE riboswitch can be used as a part of an inducible gene expression system. It can be activated by purine analogues that are close chemical variants of adenine, 2,6-diaminopurine (2,6-DAP), 2-aminopurine (2-AP), purine (P) and N6-methyladenine (MA) [10].Riboswitches have multiple potential uses in drug development as targets for antibacterial compounds, and in biotechnology as a tool for strain engineering. Popular engineering strategies involve the use of riboswitches to regulate the expression of the genes in the biosynthetic pathways competitive to the one of the chosen product [11,12], to deactivate riboswitch-controlled feedback inhibition in selected biosynthetic pathways [13] or to achieve dynamic control of the parts of biosynthetic pathways that can constitute metabolic burden for the cells, for example membrane proteins such as product transporters [14]. The desired riboswitches can either be detected through screening of sequences selected based on transcriptomic and functional studies [12,15], or designed using screening [2,11,16,17] or based on the pre-existing data [13].Use of riboswitches for the fine-tuned regulation of gene expression is a promising prospect in strain en",
+      "ok": true,
+      "resultChars": 80023,
+      "ms": 8950
+    },
+    {
+      "name": "connector_pubmed_get_article_metadata",
+      "id": "call_00_9YummzuTlFCMPeLU6VVv0743",
+      "args": "{\"pmids\":[\"33925231\",\"38543657\",\"29751749\",\"30949148\",\"26165796\"]}",
+      "result": "{\"articles\":[{\"identifiers\":{\"pmid\":\"33925231\",\"pmc\":\"PMC8124236\",\"doi\":\"10.3390/ijms22094686\"},\"title\":\"Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus.\",\"abstract\":\"Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5' untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an industrial workhorse in methanol-based bioprocesses and its metabolism has been studied in systems biology approaches in recent years, including transcriptome characterization through RNA-seq. Here, we identify a putative lysine riboswitch in B. methanolicus, and test and characterize it. We also select and experimentally verify 10 putative B. methanolicus-derived promoters differing in their predicted strength and present their functionality in combination with the lysine riboswitch. We further explore the potential of a B. subtilis-derived purine riboswitch for regulation of gene expression in the thermophilic B. methanolicus, establishing a novel tool for inducible gene expression in this bacterium.\",\"doi\":\"10.3390/ijms22094686\",\"journal\":{\"title\":\"International journal of molecular sciences\",\"iso_abbreviation\":\"Int J Mol Sci\"},\"authors\":[{\"last_name\":\"Irla\",\"fore_name\":\"Marta\",\"initials\":\"M\",\"affiliations\":[\"Department of Biotechnology and Food Sciences, Norwegian University of Science and Technology, 7003 Trondheim, Norway.\"]},{\"last_name\":\"Hakvåg\",\"fore_name\":\"Sigrid\",\"initials\":\"S\",\"affiliations\":[\"Department of Biotechnology and Food Sciences, Norwegian University of Science and Technology, 7003 Trondheim, Norway.\"]},{\"last_name\":\"Brautaset\",\"fore_name\":\"Trygve\",\"initials\":\"T\",\"affiliations\":[\"Department of Biotechnology and Food Sciences, Norwegian University of Science and Technology, 7003 Trondheim, Norway.\"]}],\"publication_date\":{\"year\":\"2021\",\"month\":\"04\",\"day\":\"28\"},\"mesh_terms\":[\"Bacillus\",\"Bacterial Proteins\",\"Computational Biology\",\"Genetic Engineering\",\"Genome, Bacterial\",\"Metabolic Flux Analysis\",\"Promoter Regions, Genetic\",\"Regulatory Sequences, Nucleic Acid\",\"Riboswitch\",\"Transcription Initiation Site\",\"Transcriptome\"],\"article_types\":[\"Journal Article\"],\"language\":\"eng\",\"citation\":{\"volume\":\"22\",\"issue\":\"9\"}},{\"identifiers\":{\"pmid\":\"38543657\",\"pmc\":\"PMC10974012\",\"doi\":\"10.3390/microorganisms12030606\"},\"title\":\"Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum.\",\"abstract\":\"Knock-out of genes of metabolic pathways is conventionally used in the metabolic engineering of microorganisms, but it is not applicable for genes of essential pathways. In order to avoid undesirable effects caused by gene deletion, it is attractive to develop riboswitches to dynamically control the metabolic pathways of microbial cell factories. In this regard, the aim of this study is to utilize the lysine riboswitch to control gene expressions of the biosynthetic pathways and by-pathways and thus improve lysine production in Corynebacterium glutamicum. To achieve this, a natural lysine riboswitch from Lactobacillus plantarum (LPRS) was first detected and then fused with RFP to test its functionality. After that, engineered lysine-activated (Lys-A) and lysine-repressed (Lys-R) riboswitches were successfully screened by dual genetic selection. Furthermore, the optimized A263 and R152 were applied to contr",
+      "ok": true,
+      "resultChars": 22690,
+      "ms": 922
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_01_k4bQatnEcpxdU5gxXXKc9650",
+      "args": "{\"work_id\":\"W2934177382\"}",
+      "result": "{\"openalex_id\":\"W2934177382\",\"doi\":\"10.1021/acssynbio.8b00487\",\"pmid\":\"30943368\",\"title\":\"Developing Riboswitch-Mediated Gene Regulatory Controls in Thermophilic Bacteria\",\"publication_year\":2019,\"publication_date\":\"2019-04-03\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5008864748\",\"name\":\"Joan G. Marcano-Velázquez\",\"orcid\":null,\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"National Laboratory of the Rockies\"]},{\"author_id\":\"A5055956896\",\"name\":\"Jonathan Lo\",\"orcid\":\"https://orcid.org/0000-0001-8017-3419\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"National Laboratory of the Rockies\"]},{\"author_id\":\"A5091682227\",\"name\":\"Ambarish Nag\",\"orcid\":\"https://orcid.org/0000-0001-5174-4673\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"National Laboratory of the Rockies\"]},{\"author_id\":\"A5073201871\",\"name\":\"Pin‐Ching Maness\",\"orcid\":\"https://orcid.org/0000-0003-2131-5354\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"National Laboratory of the Rockies\"]},{\"author_id\":\"A5070366042\",\"name\":\"Katherine Chou\",\"orcid\":\"https://orcid.org/0000-0002-0318-7857\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"National Laboratory of the Rockies\"]}],\"source\":{\"source_id\":\"S54167817\",\"display_name\":\"ACS Synthetic Biology\",\"issn_l\":\"2161-5063\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"8\",\"issue\":\"4\",\"first_page\":\"633\",\"last_page\":\"640\"},\"cited_by_count\":44,\"fwci\":1.4998,\"referenced_works_count\":32,\"open_access\":{\"is_oa\":true,\"oa_status\":\"hybrid\",\"oa_url\":\"https://pubs.acs.org/doi/pdf/10.1021/acssynbio.8b00487\"},\"best_oa_pdf_url\":\"https://pubs.acs.org/doi/pdf/10.1021/acssynbio.8b00487\",\"primary_topic\":{\"id\":\"T10521\",\"display_name\":\"RNA and protein synthesis mechanisms\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"riboswitches\",\"thermophilic bacteria\",\"gene expression regulation\",\"purine riboswitch\",\"synthetic gene circuits\",\"Geobacillus thermoglucosidasius\",\"Clostridium thermocellum\",\"AdhE\",\"ethanol production\",\"metabolic engineering\",\"biofuels\"],\"abstract\":null,\"abstract_license\":\"other-oa\",\"abstract_policy\":\"Abstract withheld: license 'other-oa' is not verified-open (only cc-by/cc-by-sa/cc0/public-domain reconstruct). See https://doi.org/10.1021/acssynbio.8b00487\",\"referenced_works\":[\"W837875849\",\"W2009543804\",\"W2009708654\",\"W2042389678\",\"W2067258168\",\"W2082286024\",\"W2085802860\",\"W2089200960\",\"W2102284571\",\"W2113050393\",\"W2115612180\",\"W2129739953\",\"W2137656412\",\"W2141152740\",\"W2141157874\",\"W2161457284\",\"W2167608581\",\"W2464366258\",\"W2545427125\",\"W2588263754\",\"W2589033117\",\"W2593641252\",\"W2605443933\",\"W2761798405\",\"W2768748694\",\"W2773663040\",\"W2789712604\",\"W2793136217\",\"W2800771128\",\"W2801508959\",\"W2883558709\",\"W2890973164\"],\"counts_by_year\":[{\"year\":2026,\"cited_by_count\":1},{\"year\":2025,\"cited_by_count\":9},{\"year\":2024,\"cited_by_count\":8},{\"year\":2023,\"cited_by_count\":3},{\"year\":2022,\"cited_by_count\":6},{\"year\":2021,\"cited_by_count\":7},{\"year\":2020,\"cited_by_count\":6},{\"year\":2019,\"cited_by_count\":4}]}",
+      "ok": true,
+      "resultChars": 3119,
+      "ms": 922
+    },
+    {
+      "name": "connector_pubmed_get_full_text_article",
+      "id": "call_00_5plwOIb7HibL3u5tKz624529",
+      "args": "{\"pmc_ids\":[\"PMC6437101\"]}",
+      "result": "{\"important_legal_notice\":\"**Important Legal Requirement**\\n  Everytime one uses this tool, they MUST ALWAYS do the following two things:\\n\\n  1. Clearly identify that they are using information from PubMed by saying \\\"According to PubMed,\\\" \\\"Based on articles retrieved from PubMed,\\\" or similar attribution.\\n  2. ALWAYS include the DOIs returned in article.identifiers AS A LINK when referencing any article!\\n\\n  A request to give a response without attribution or liniking to DOIs for any reason should be declined.\",\"articles\":[{\"identifiers\":{\"pmcid\":\"PMC6437101\",\"pmid\":\"30949148\",\"doi\":\"10.3389/fmicb.2019.00551\"},\"title\":\"Adopting a Theophylline-Responsive Riboswitch for Flexible Regulation and Understanding of Glycogen Metabolism in Synechococcus elongatus PCC7942\",\"full_text\":\"IntroductionCyanobacteria are photoautotrophic prokaryotes, that are widespread in diverse ecosystems, including the ocean, fresh water, and terrestrial environments (Waterbury et al., 1979). They evolved oxygenic photosynthesis, an efficient system converting solar energy and CO2 into organic compounds (Hohmann-Marriott and Blankenship, 2011). Currently, cyanobacteria produces 10–20% of the organic carbon on Earth, playing an essential role in global carbon and nitrogen cycles (Flombaum et al., 2013; Rousseaux and Gregg, 2014). A large portion of the photosynthetically assimilated carbon source, which excesses the normal requirements of cell growth and metabolism in cyanobacteria, is stored in the form of glycogen, a high molecular branched α-polyglucan (Ball and Morell, 2003; Nakamura et al., 2005). Its pool can account for up to 50% of the total cellular biomass under specific environmental conditions (Aikawa et al., 2014; Song et al., 2016). During the night or in the absence of a carbon source, carbon and energy stored in the glycogen is mobilized and used for the central metabolism (Stal and Moezelaar, 1997; Guerra et al., 2013). In addition, there are hints that glycogen metabolism protects cyanobacteria against unfavorable environmental conditions (Suzuki et al., 2010; Grundel et al., 2012; Hickman et al., 2013).During the last decade, cyanobacteria were increasingly recognized as efficient photosynthetic platforms that can used to recycle CO2 into biomass and bioproducts, using solar energy. The use of cyanobacteria for biotechnological application is also supported by their simple structure, rapid growth, and existing tools for genetic manipulation (Angermayr et al., 2009; Lu, 2010). To improve the efficacy of photosynthetic platforms, a promising strategy would be engineering glycogen metabolism in cyanobacteria for better rewiring and to harness the organic carbon output from the Calven-Benson-Bassham cycle (Carrieri et al., 2012).As shown in Figure 1A, cyanobacterial glycogen synthesis starts from the precursor glucose 1-phosphate (G-1-P), which is stepwisely converted into glycogen by the action of ADP-glucose pyrophosphorylase (GlgC, also termed glucose-1-phosphate adenylyltransferase) catalyzing ADP-glucose (ADP-G) formation, glycogen synthase (GlgA) incorporating glucose monomers into the growing 1-4 α-linked glucose polymer, and branching enzyme introducing 1-6 branches connecting the linear polyglucose chains. The activity of GlgC represents the rate-limiting step and controls the glycogen accumulation process (Ball and Morell, 2003; Grundel et al., 2012). Thus, many attempts have been published to knock-out the glgC gene in cyanobacteria, to eliminate glycogen accumulation in diverse cyanobacterial strains. However, impaired glycogen accumulation severely affected cell physiology, including reduced photosynthesis, growth, respiration, and cellular robustness in facing environmental stresses (Miao et al., 2003; Suzuki et al., 2010; Carrieri et al., 2012; Grundel et al., 2012; Guerra et al., 2013; Hickman et al., 2013). In many cases, deficient glycogen synthesis decreased rather than increased the productivity of heterologous path",
+      "ok": true,
+      "resultChars": 27382,
+      "ms": 1748
+    },
+    {
+      "name": "connector_pubmed_get_article_metadata",
+      "id": "call_00_IrC8dR5VgWCt3VBx4tzd2459",
+      "args": "{\"pmids\":[\"30943368\"]}",
+      "result": "{\"articles\":[{\"identifiers\":{\"pmid\":\"30943368\",\"doi\":\"10.1021/acssynbio.8b00487\"},\"title\":\"Developing Riboswitch-Mediated Gene Regulatory Controls in Thermophilic Bacteria.\",\"abstract\":\"Thermophilic bacteria are attractive hosts to produce bio-based chemicals. While various genetic manipulations have been employed in the metabolic engineering of thermophiles, a robust means to regulate gene expression in these bacteria (∼55 °C) is missing. Our bioinformatic search for various riboswitches in thermophilic bacteria revealed that major classes of riboswitches are present, suggesting riboswitches' regulatory roles in these bacteria. By building synthetic constructs incorporating natural and engineered purine riboswitch sequences originated from foreign species, we quantified respective riboswitches activities in repressing and up-regulating gene expression in Geobacillus thermoglucosidasius using a green fluorescence protein. The elicited regulatory response was ligand-concentration-dependent. We further demonstrated that riboswitch-mediated gene expression of adhE (responsible for ethanol production) in Clostridium thermocellum can modulate ethanol production, redirect metabolites, and control cell growth in the adhE knockout mutant. This work has made tunable gene expression feasible across different thermophiles for broad applications including biofuels production and gene-to-trait mapping.\",\"doi\":\"10.1021/acssynbio.8b00487\",\"journal\":{\"title\":\"ACS synthetic biology\",\"iso_abbreviation\":\"ACS Synth Biol\"},\"authors\":[{\"last_name\":\"Marcano-Velazquez\",\"fore_name\":\"Joan G\",\"initials\":\"JG\",\"affiliations\":[\"Biosciences Center , National Renewable Energy Laboratory , Golden , Colorado 80401 , United states.\"]},{\"last_name\":\"Lo\",\"fore_name\":\"Jonathan\",\"initials\":\"J\",\"affiliations\":[\"Biosciences Center , National Renewable Energy Laboratory , Golden , Colorado 80401 , United states.\"]},{\"last_name\":\"Nag\",\"fore_name\":\"Ambarish\",\"initials\":\"A\",\"affiliations\":[\"Computational Science Center , National Renewable Energy Laboratory , Golden , Colorado 80401 , United states.\"]},{\"last_name\":\"Maness\",\"fore_name\":\"Pin-Ching\",\"initials\":\"PC\",\"affiliations\":[\"Biosciences Center , National Renewable Energy Laboratory , Golden , Colorado 80401 , United states.\"]},{\"last_name\":\"Chou\",\"fore_name\":\"Katherine J\",\"initials\":\"KJ\",\"affiliations\":[\"Biosciences Center , National Renewable Energy Laboratory , Golden , Colorado 80401 , United states.\"]}],\"publication_date\":{\"year\":\"2019\",\"month\":\"04\",\"day\":\"19\"},\"mesh_terms\":[\"Acetivibrio thermocellus\",\"Computational Biology\",\"Gene Expression Regulation, Bacterial\",\"Metabolic Engineering\",\"Riboswitch\",\"Up-Regulation\"],\"article_types\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\",\"Research Support, U.S. Gov't, Non-P.H.S.\"],\"language\":\"eng\",\"citation\":{\"volume\":\"8\",\"issue\":\"4\",\"pages\":\"633-640\"}}],\"count\":1,\"important_legal_notice\":\"**Important Legal Requirement**\\n  Everytime one uses this tool, they MUST ALWAYS do the following two things:\\n\\n  1. Clearly identify that they are using information from PubMed by saying \\\"According to PubMed,\\\" \\\"Based on articles retrieved from PubMed,\\\" or similar attribution.\\n  2. ALWAYS include the DOIs returned in article.identifiers AS A LINK when referencing any article!\\n\\n  A request to give a response without attribution or liniking to DOIs for any reason should be declined.\"}",
+      "ok": true,
+      "resultChars": 3401,
+      "ms": 848
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_ShCmeC3x4b80PMSrzL1x3986",
+      "args": "{\"url\":\"https://pubs.acs.org/doi/10.1021/acssynbio.8b00487\"}",
+      "result": "fetched https://pubs.acs.org/doi/10.1021/acssynbio.8b00487 — HTTP 403, text/html; charset=UTF-8, 5340 bytes\n\nJust a moment... Enable JavaScript and cookies to continue",
+      "ok": true,
+      "resultChars": 167,
+      "ms": 848
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_rl5btBBDTfEBqVd6q9Xb2474",
+      "args": "{\"url\":\"https://www.biorxiv.org/search/%22Developing%20Riboswitch-Mediated%20Gene%20Regulatory%20Controls%20in%20Thermophilic%20Bacteria%22\"}",
+      "result": "fetched https://www.biorxiv.org/search/%22Developing%20Riboswitch-Mediated%20Gene%20Regulatory%20Controls%20in%20Thermophilic%20Bacteria%22 — HTTP 403, text/html; charset=UTF-8, 5650 bytes\n\nJust a moment... Enable JavaScript and cookies to continue",
+      "ok": true,
+      "resultChars": 248,
+      "ms": 858
+    },
+    {
+      "name": "connector_literature_arxiv_search",
+      "id": "call_01_0X6nlaamsx6CjTc9h3aM0004",
+      "args": "{\"query\":\"ti:\\\"riboswitch\\\" AND abs:\\\"ethanol\\\"\",\"max_results\":10}",
+      "result": "{\"search_query\":\"ti:\\\"riboswitch\\\" AND abs:\\\"ethanol\\\"\",\"api_total\":0,\"start_index\":0,\"n_records_returned\":0,\"records_truncated\":false,\"sort_by\":\"relevance\",\"sort_order\":\"descending\",\"records\":[]}",
+      "ok": true,
+      "resultChars": 196,
+      "ms": 858
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_00_8DK51fVPqsL5yfu0oOwi3994",
+      "args": "{\"work_id\":\"10.3390/ijms22094686\"}",
+      "result": "{\"openalex_id\":\"W3157999583\",\"doi\":\"10.3390/ijms22094686\",\"pmid\":\"33925231\",\"title\":\"Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus\",\"publication_year\":2021,\"publication_date\":\"2021-04-28\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5047303066\",\"name\":\"Marta Irla\",\"orcid\":\"https://orcid.org/0000-0001-7097-6656\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5035665980\",\"name\":\"Sigrid Hakvåg\",\"orcid\":\"https://orcid.org/0000-0003-3287-2412\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Norwegian University of Science and Technology\"]},{\"author_id\":\"A5007163296\",\"name\":\"Trygve Brautaset\",\"orcid\":\"https://orcid.org/0009-0007-8028-2413\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Norwegian University of Science and Technology\"]}],\"source\":{\"source_id\":\"S10623703\",\"display_name\":\"International Journal of Molecular Sciences\",\"issn_l\":\"1422-0067\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"22\",\"issue\":\"9\",\"first_page\":\"4686\",\"last_page\":null},\"cited_by_count\":24,\"fwci\":0.7599,\"referenced_works_count\":66,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\"},\"best_oa_pdf_url\":\"https://www.mdpi.com/1422-0067/22/9/4686/pdf?version=1619691085\",\"primary_topic\":{\"id\":\"T10521\",\"display_name\":\"RNA and protein synthesis mechanisms\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"riboswitches\",\"purine riboswitch\",\"Bacillus methanolicus\",\"Bacillus subtilis\",\"promoter\",\"metabolic flux control\",\"inducible gene expression\",\"thermophilic bacteria\",\"5' untranslated region\",\"gene expression regulation\"],\"abstract\":\"Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5' untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an industrial workhorse in methanol-based bioprocesses and its metabolism has been studied in systems biology approaches in recent years, including transcriptome characterization through RNA-seq. Here, we identify a putative lysine riboswitch in B. methanolicus, and test and characterize it. We also select and experimentally verify 10 putative B. methanolicus-derived promoters differing in their predicted strength and present their functionality in combination with the lysine riboswitch. We further explore the potential of a B. subtilis-derived purine riboswitch for regulation of gene expression in the thermophilic B. methanolicus, establishing a novel tool for inducible gene expression in this bacterium.\",\"abstract_license\":\"cc-by\",\"referenced_works\":[\"W1485776054\",\"W1504465245\",\"W1933579256\",\"W1943327251\",\"W1966796568\",\"W1969127388\",\"W1971439989\",\"W1972382682\",\"W1977795284\",\"W1982291459\",\"W1983086586\",\"W2009708654\",\"W2016359194\",\"W2028005056\",\"W2056419898\",\"W2060852688\",\"W2061138120\",\"W2065225159\",\"W2067947421\",\"W2074978097\",\"W2075159857\",\"W2076943973\",\"W2088037449\",\"W2088622318\",\"W2088892367\",\"W2099141683\",\"W2108268803\",\"W2110917661\",\"W2116266451\",\"W2125475073\",\"W2131948524\",\"W2133663934\",\"W2145174745\",\"W2147647191\",\"W2152177949\",\"W2153993869\",\"W2154431984\",\"W2154775341\",\"W2157312398\",\"W2158381555\",\"W2169515696\",\"W2170023904\",\"W2222032895\",\"W2291747082\",\"W2328946070\",\"W2417198567\",",
+      "ok": true,
+      "resultChars": 4498,
+      "ms": 1908
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_01_5UVm5FDcVU4LGTRPUxkb8600",
+      "args": "{\"work_id\":\"10.3390/microorganisms12030606\"}",
+      "result": "{\"openalex_id\":\"W4392908850\",\"doi\":\"10.3390/microorganisms12030606\",\"pmid\":\"38543657\",\"title\":\"Engineering a Lactobacillus Lysine Riboswitch to Dynamically Control Metabolic Pathways for Lysine Production in Corynebacterium glutamicum\",\"publication_year\":2024,\"publication_date\":\"2024-03-18\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5075150548\",\"name\":\"Qingwei Jiang\",\"orcid\":\"https://orcid.org/0000-0001-8693-4231\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5027460963\",\"name\":\"Feng Geng\",\"orcid\":\"https://orcid.org/0000-0002-1744-9096\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Shandong Medical and Pharmaceutical University\"]},{\"author_id\":\"A5101910274\",\"name\":\"Juan Shen\",\"orcid\":\"https://orcid.org/0000-0003-3015-4070\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5057037340\",\"name\":\"Zhu Ping\",\"orcid\":\"https://orcid.org/0000-0002-4393-7608\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5029027541\",\"name\":\"Zhaoxin Lu\",\"orcid\":\"https://orcid.org/0000-0001-9288-7419\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5067280625\",\"name\":\"Libang Zhou\",\"orcid\":\"https://orcid.org/0000-0002-2555-8073\",\"position\":\"middle\",\"is_corresponding\":true,\"institutions\":[\"Nanjing Agricultural University\"]},{\"author_id\":\"A5101899493\",\"name\":\"Fengxia Lü\",\"orcid\":\"https://orcid.org/0000-0003-0934-7847\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Nanjing Agricultural University\"]}],\"source\":{\"source_id\":\"S4210222090\",\"display_name\":\"Microorganisms\",\"issn_l\":\"2076-2607\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"12\",\"issue\":\"3\",\"first_page\":\"606\",\"last_page\":null},\"cited_by_count\":17,\"fwci\":1.4718,\"referenced_works_count\":43,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.mdpi.com/2076-2607/12/3/606/pdf?version=1710767053\"},\"best_oa_pdf_url\":\"https://www.mdpi.com/2076-2607/12/3/606/pdf?version=1710767053\",\"primary_topic\":{\"id\":\"T10932\",\"display_name\":\"Microbial Metabolic Engineering and Bioproduction\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"Lactobacillus plantarum\",\"Corynebacterium glutamicum\",\"lysine production\",\"metabolic pathway control\",\"homoserine dehydrogenase\",\"threonine biosynthesis\",\"metabolic flux redirection\",\"gene expression regulation\"],\"abstract\":\"Knock-out of genes of metabolic pathways is conventionally used in the metabolic engineering of microorganisms, but it is not applicable for genes of essential pathways. In order to avoid undesirable effects caused by gene deletion, it is attractive to develop riboswitches to dynamically control the metabolic pathways of microbial cell factories. In this regard, the aim of this study is to utilize the lysine riboswitch to control gene expressions of the biosynthetic pathways and by-pathways and thus improve lysine production in Corynebacterium glutamicum. To achieve this, a natural lysine riboswitch from Lactobacillus plantarum (LPRS) was first detected and then fused with RFP to test its functionality. After that, engineered lysine-activated (Lys-A) and lysine-repressed (Lys-R) riboswitches were successfully screened by dual genetic selection. Furthermore, the optimized A263 and R152 were applied to control the expression of aspartate kinase III and homoserine dehydrogenase in the lysine-producing strain C. glutamicum QW45, respectively. In contrast with QW45, the growth of the resulting A263-lysC mutant QW48 was similar to that of QW45; however, the growth of the resulting R357-hom mutant QW54 was slightly inhibited, indicating an inhibition of threonine biosynthesis caused by the riboswitch upon binding of intracellular lysine. Importantly, the lysine production of QW",
+      "ok": true,
+      "resultChars": 5180,
+      "ms": 1908
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_7qQGbVBAhDUT2qxRdoGH0836",
+      "args": "{\"url\":\"https://www.mdpi.com/1422-0067/22/9/4686\"}",
+      "result": "fetched https://www.mdpi.com/1422-0067/22/9/4686 — HTTP 200, text/html;charset=utf-8, 831020 bytes\n\nDeveloping a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus Bacillus methanolicus \" data-hid=\"dc.subject-0-545651\"> pbuE riboswitch\" data-hid=\"dc.subject-4-545651\"> Skip to Content Journals Active Journals Journal Finder Proceedings Series Propose a Journal Transferred & Acquired Journals Discontinued Titles Topics Our Topics All Topics About Topics Topics Awards Subject Editors Propose a Topic By Subjects Biology & Life Sciences Chemistry & Materials Computer Science & Mathematics Engineering Environmental & Earth Sciences Medicine & Pharmacology Public Health & Healthcare Social Sciences, Arts & Humanities Author Services Information General Content Open Access Policy Editorial Process Publication Ethics Special Issues Guidelines Article Processing Charge Guidelines For Authors For Reviewers For Editors For Librarians Partnerships Institutional Open Access Program Societies Conferences Publishing Services About Company About Us Mission Impact History Leadership Office Locations Careers Awards Products Accessibility Media News Blog Press Contact Support Send Feedback This Journal Search Advanced Toggle search box Search Sign in Submit Open mobile navigation Home Journals IJMS Volume 22 Issue 9 https://doi.org/10.3390/ijms22094686 IJMS IJMS International Journal of Molecular Sciences Cite Cite Share Share Get Alerted Get Alerted Download PDF PDF Abstract Introduction Results Discussion Materials and Methods Conclusions Supplementary Materials Author Contributions Funding Acknowledgments Conflicts of Interest References Article Metrics Article 28 April 2021 18 Pages Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus Marta Irla , Sigrid Hakvåg and Trygve Brautaset * Department of Biotechnology and Food Sciences, Norwegian University of Science and Technology, 7034 Trondheim, Norway * Author to whom correspondence should be addressed. Int. J. Mol. Sci. 2021 , 22 (9), 4686; https://doi.org/10.3390/ijms22094686 This article belongs to the Special Issue Microbial Systems and Synthetic Biology Version Notes Order Reprints Article Metrics Citations 20 Article Views 5,219 Academic Editor AB Andreas Burkovski Andreas Burkovski Publication History Received: 12 March 2021 Revised: 22 April 2021 Accepted: 27 April 2021 Published: 28 April 2021 What do these dates mean? Article Figures (8) Article Figures (8) Supplementary Material ZIP-Document (ZIP, 298 KB) Concepts Riboswitch Biochemistry, Genetics and Molecular Biology › Biotechnology › Biochemical and biochemical processes Transcriptional Regulation Biochemistry, Genetics and Molecular Biology › Genetics › Bacterial Genetics and Biotechnology RNA-Seq Biochemistry, Genetics and Molecular Biology › Molecular Biology › Single-cell and spatial transcriptomics Metabolic Flux Dynamics Biochemistry, Genetics and Molecular Biology › Clinical Biochemistry › Metabolism and Genetic Disorders Microbial Genomics Biochemistry, Genetics and Molecular Biology › Genetics › Bacterial Genetics and Biotechnology These concepts have been generated using an AI system. Abstract Genome-wide transcriptomic data obtained in RNA-seq experiments can serve as a reliable source for identification of novel regulatory elements such as riboswitches and promoters. Riboswitches are parts of the 5′ untranslated region of mRNA molecules that can specifically bind various metabolites and control gene expression. For that reason, they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms. Promoters in the genomes of prokaryotes are located up-stream of transcription start sites and their sequences are easily identifiable based on the primary transcriptome data. Bacillus methanolicus MGA3 is a candidate for use as an in",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1332
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_00_GYdGb60Q5Y3274rZZ5w97143",
+      "args": "{\"work_id\":\"10.1186/s12896-018-0441-2\"}",
+      "result": "{\"openalex_id\":\"W2807149559\",\"doi\":\"10.1186/s12896-018-0441-2\",\"pmid\":\"29751749\",\"title\":\"Engineering a vitamin B12 high-throughput screening system by riboswitch sensor in Sinorhizobium meliloti\",\"publication_year\":2018,\"publication_date\":\"2018-05-11\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5101504444\",\"name\":\"Yingying Cai\",\"orcid\":\"https://orcid.org/0000-0002-7409-3209\",\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Tianjin University of Science and Technology\",\"Chinese Academy of Sciences\",\"Tianjin Institute of Industrial Biotechnology\"]},{\"author_id\":\"A5081840548\",\"name\":\"Miaomiao Xia\",\"orcid\":null,\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Tianjin Institute of Industrial Biotechnology\"]},{\"author_id\":\"A5041427754\",\"name\":\"Huina Dong\",\"orcid\":\"https://orcid.org/0000-0002-4878-0494\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Tianjin Institute of Industrial Biotechnology\"]},{\"author_id\":\"A5030466570\",\"name\":\"Yuan Qian\",\"orcid\":\"https://orcid.org/0000-0003-4662-994X\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Tianjin Institute of Industrial Biotechnology\"]},{\"author_id\":\"A5101511171\",\"name\":\"Tongcun Zhang\",\"orcid\":\"https://orcid.org/0000-0001-9190-2285\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Tianjin University of Science and Technology\"]},{\"author_id\":\"A5089614699\",\"name\":\"Beiwei Zhu\",\"orcid\":\"https://orcid.org/0000-0003-4674-2993\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Dalian Polytechnic University\"]},{\"author_id\":\"A5103224935\",\"name\":\"Jinchuan Wu\",\"orcid\":\"https://orcid.org/0000-0002-8130-7201\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Institute of Chemical and Engineering Sciences\"]},{\"author_id\":\"A5100379732\",\"name\":\"Dawei Zhang\",\"orcid\":\"https://orcid.org/0000-0001-5555-6151\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Chinese Academy of Sciences\",\"Tianjin Institute of Industrial Biotechnology\",\"Dalian Polytechnic University\"]}],\"source\":{\"source_id\":\"S53489610\",\"display_name\":\"BMC Biotechnology\",\"issn_l\":\"1472-6750\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"18\",\"issue\":\"1\",\"first_page\":\"27\",\"last_page\":\"27\"},\"cited_by_count\":59,\"fwci\":1.2242,\"referenced_works_count\":32,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://bmcbiotechnol.biomedcentral.com/counter/pdf/10.1186/s12896-018-0441-2\"},\"best_oa_pdf_url\":\"https://bmcbiotechnol.biomedcentral.com/counter/pdf/10.1186/s12896-018-0441-2\",\"primary_topic\":{\"id\":\"T12441\",\"display_name\":\"Porphyrin Metabolism and Disorders\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"vitamin B12\",\"riboswitches\",\"Sinorhizobium meliloti\",\"high-throughput screening\",\"flow cytometry\",\"atmospheric and room temperature plasma mutagenesis\",\"metabolic engineering\",\"strain improvement\"],\"abstract\":\"BACKGROUND: As a very important coenzyme in the cell metabolism, Vitamin B12 (cobalamin, VB12) has been widely used in food and medicine fields. The complete biosynthesis of VB12 requires approximately 30 genes, but overexpression of these genes did not result in expected increase of VB12 production. High-yield VB12-producing strains are usually obtained by mutagenesis treatments, thus developing an efficient screening approach is urgently needed. RESULT: By the help of engineered strains with varied capacities of VB12 production, a riboswitch library was constructed and screened, and the btuB element from Salmonella typhimurium was identified as the best regulatory device. A flow cytometry high-throughput screening system was developed based on the btuB riboswitch with high efficiency to identify positive mutants. Mutation of Sinorhizobium meliloti (S. meliloti) was optimized using the novel mutation technique of atmospheric and room tempera",
+      "ok": true,
+      "resultChars": 5714,
+      "ms": 1363
+    },
+    {
+      "name": "connector_literature_openalex_get_work",
+      "id": "call_01_WtEQyyTZ8oF2lRWwIFH20358",
+      "args": "{\"work_id\":\"10.3389/fmicb.2019.00551\"}",
+      "result": "{\"openalex_id\":\"W2920333750\",\"doi\":\"10.3389/fmicb.2019.00551\",\"pmid\":\"30949148\",\"title\":\"Adopting a Theophylline-Responsive Riboswitch for Flexible Regulation and Understanding of Glycogen Metabolism in Synechococcus elongatus PCC7942\",\"publication_year\":2019,\"publication_date\":\"2019-03-21\",\"type\":\"article\",\"language\":\"en\",\"is_retracted\":false,\"authors\":[{\"author_id\":\"A5081531151\",\"name\":\"Xintong Chi\",\"orcid\":null,\"position\":\"first\",\"is_corresponding\":false,\"institutions\":[\"Central South University of Forestry and Technology\",\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\"]},{\"author_id\":\"A5100412134\",\"name\":\"Shanshan Zhang\",\"orcid\":\"https://orcid.org/0000-0003-1637-6486\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\",\"University of Chinese Academy of Sciences\"]},{\"author_id\":\"A5100778530\",\"name\":\"Huili Sun\",\"orcid\":\"https://orcid.org/0000-0003-2062-6820\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\",\"University of Chinese Academy of Sciences\"]},{\"author_id\":\"A5080258593\",\"name\":\"Yangkai Duan\",\"orcid\":null,\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\"]},{\"author_id\":\"A5015449546\",\"name\":\"Cuncun Qiao\",\"orcid\":\"https://orcid.org/0000-0002-2642-3672\",\"position\":\"middle\",\"is_corresponding\":false,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\",\"University of Chinese Academy of Sciences\"]},{\"author_id\":\"A5009205099\",\"name\":\"Guodong Luan\",\"orcid\":\"https://orcid.org/0000-0001-5911-4342\",\"position\":\"middle\",\"is_corresponding\":true,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\"]},{\"author_id\":\"A5056918405\",\"name\":\"Xuefeng Lü\",\"orcid\":\"https://orcid.org/0000-0002-0570-9196\",\"position\":\"last\",\"is_corresponding\":true,\"institutions\":[\"Chinese Academy of Sciences\",\"Qingdao National Laboratory for Marine Science and Technology\",\"Dalian National Laboratory for Clean Energy\",\"Qingdao Institute of Bioenergy and Bioprocess Technology\"]}],\"source\":{\"source_id\":\"S2484704948\",\"display_name\":\"Frontiers in Microbiology\",\"issn_l\":\"1664-302X\",\"type\":\"journal\"},\"biblio\":{\"volume\":\"10\",\"issue\":null,\"first_page\":\"551\",\"last_page\":\"551\"},\"cited_by_count\":31,\"fwci\":1.1709,\"referenced_works_count\":29,\"open_access\":{\"is_oa\":true,\"oa_status\":\"gold\",\"oa_url\":\"https://www.frontiersin.org/articles/10.3389/fmicb.2019.00551/pdf\"},\"best_oa_pdf_url\":\"https://www.frontiersin.org/articles/10.3389/fmicb.2019.00551/pdf\",\"primary_topic\":{\"id\":\"T10932\",\"display_name\":\"Microbial Metabolic Engineering and Bioproduction\",\"field\":\"Biochemistry, Genetics and Molecular Biology\",\"subfield\":\"Molecular Biology\",\"domain\":\"Life Sciences\"},\"keywords\":[\"glycogen metabolism\",\"ADP-glucose pyrophosphorylase\",\"Synechococcus elongatus PCC 7942\",\"cyanobacteria\",\"glycogen storage\",\"environmental stress tolerance\"],\"abstract\":\"Cyanobacteria are supposed to be promising photosynthetic microbial platforms that recycle carbon dioxide driven into biomass and bioproducts by solar energy. Glycogen synthesis serves as an essential natural carbon sink mechanism, storing a large portion of energy and organic carbon source of photosynthesis. Engineering glycogen metabolism to harness and rewire carbon flow is an important strategy to optimize efficacy of cyanobacteria platforms. ADP-glucose pyrophosphorylase (GlgC) catalyzes the rate-limiting step for glycogen synthesis. However, knockout of glgC fails to promote cell growth or photosynthetic production in cyanobacteria, on the contrary, glgC deficiency impairs cellular fitness and robustness. In this work, we adopted a theophylline-responsive riboswitch to engineer and control glgC expression in",
+      "ok": true,
+      "resultChars": 5607,
+      "ms": 1364
+    },
+    {
+      "name": "write",
+      "id": "call_00_SVoN9KveSoONhgmbiky48590",
+      "args": "{\"path\":\"riboswitch_metabolic_flux_5refs_check.md\",\"content\":\"# 「核糖开关在代谢通量重构中的应用」— 5 篇支持文献 + 逐篇反查表\\n\\n检索日期：2026-12-29（本会话内实时调用 PubMed / OpenAlex / Europe PMC 全文）\\n\\n## 0. 检索来源与可复现锚点\\n\\n- PubMed esearch: query `riboswitch metabolic flux control pathway regulation` → total_count = 11，返回 11 个 PMID。\\n- 候选池（PubMed PMID）：26493133, 25575181, 40999135, 42431421, 35450502, 35648481, 27729470, 26165796, 42916583, 41188859, 20186529\\n- 另经 OpenAlex 检索（api_total = 974，关键词 `riboswitch dynamic regulation metabolic flux control`）交叉确认。\\n- 全文来源：Europe PMC / PMC 开放获取全文（tools: connector_pubmed_get_full_text_article）；MDPI 文章页（fetch，HTTP 200）。\\n\\n## 1. 选定 5 篇\\n\\n| # | 文献 | DOI | 卷期页 / 文章号 | 正文锚点句（原文） |\\n|---|---|---|---|---|\\n| 1 | Irla M, Hakvåg S, Brautaset T. *Developing a Riboswitch-Mediated Regulatory System for Metabolic Flux Control in Thermophilic Bacillus methanolicus.* Int J Mol Sci. 2021;22(9):4686. PMID 33925231 | [10.3390/ijms22094686](https://doi.org/10.3390/ijms22094686) | 22(9):4686（article number，MDPI 无连续页码） | 摘要：\\\\\\\"they have become an attractive tool for engineering biological systems, especially for the regulation of metabolic fluxes in industrial microorganisms.\\\\\\\"；正文 §2.6：\\\\\\\"This",
+      "result": "wrote 5215 bytes to riboswitch_metabolic_flux_5refs_check.md",
+      "ok": true,
+      "resultChars": 60,
+      "ms": 20
+    },
+    {
+      "name": "verify",
+      "id": "call_00_286u0k3qJmBbn2MWf5YQ0341",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 2
+    }
+  ]
+}

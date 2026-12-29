@@ -20,6 +20,44 @@ const DEFAULT_RETRIES = 2
 const DEFAULT_BACKOFF_MS = 400
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504])
 
+// A Retry-After longer than this is a "come back later today", not a blip: the retry sleeps below
+// cap at 5 s each with at most `retries` of them, so waiting cannot succeed inside one tool call.
+const LONG_RETRY_AFTER_MS = 15_000
+
+/** Retry-After as milliseconds (seconds form or HTTP-date), or null when absent/unparseable. */
+const retryAfterWaitMs = (header: string | null): number | null => {
+  if (!header) return null
+  const seconds = Number(header)
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000
+  const at = Date.parse(header)
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : null
+}
+
+// Public APIs explain refusals in the body (OpenAlex: "Insufficient budget… add an API key"; NCBI:
+// "API rate limit exceeded"). That sentence used to be thrown away with the body, leaving the agent
+// and the reader with a bare "HTTP 429". Kept to one short line so the message stays readable.
+const readFailureDetail = async (res: Response): Promise<string> => {
+  const raw = (res as { text?: () => Promise<string> }).text
+  if (typeof raw !== 'function') return ''
+  let text: string
+  try {
+    text = await (res as Response).text()
+  } catch {
+    return ''
+  }
+  if (!text) return ''
+  let message = text
+  try {
+    const parsed = JSON.parse(text) as { message?: unknown; error?: unknown; detail?: unknown }
+    const stated = parsed.message ?? parsed.error ?? parsed.detail
+    if (typeof stated === 'string' && stated.trim()) message = stated
+  } catch {
+    // Not JSON: keep the raw body.
+  }
+  const line = message.replace(/\s+/g, ' ').trim()
+  return line.length > 240 ? `${line.slice(0, 240)}…` : line
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Some public APIs (e.g. AlphaFold EBI) reject requests without a User-Agent; send a stable one.
@@ -261,13 +299,32 @@ export class ParserEngine {
           }
           return { res, body }
         }
-        // Retry only transient source statuses; client errors (4xx except 429) fail fast.
+        // Retry only transient source statuses; client errors (4xx except 429) fail fast. A 429 that
+        // names a wait longer than the whole retry budget is final: sleeping to it can only end in the
+        // same 429. Measured 2026-12-29 (PB-12): OpenAlex with its free daily budget spent answers
+        // `retry-after: 42702`, and every literature_review_search paid 12.8 s of capped 5 s sleeps
+        // for nothing before reporting the error.
         clearTimeout(timer)
-        if (attempt < this.retries && RETRYABLE_STATUS.has(res.status)) {
-          await sleep(nextDelay(attempt, res.headers?.get?.('retry-after') ?? null))
+        const retryAfter = res.headers?.get?.('retry-after') ?? null
+        const waitMs = retryAfterWaitMs(retryAfter)
+        if (
+          attempt < this.retries &&
+          RETRYABLE_STATUS.has(res.status) &&
+          !(waitMs !== null && waitMs > LONG_RETRY_AFTER_MS)
+        ) {
+          await sleep(nextDelay(attempt, retryAfter))
           continue
         }
-        throw new Error(`HTTP ${res.status} for ${redactUrl(url).url}`)
+        const detail = await readFailureDetail(res)
+        const waited =
+          waitMs !== null && waitMs > LONG_RETRY_AFTER_MS
+            ? ` — source asks to wait ${Math.round(waitMs / 1000)}s before the next request (not retried)`
+            : waitMs !== null && waitMs > 0
+              ? ` — source asks to wait ${Math.round(waitMs / 1000)}s before the next request`
+              : ''
+        throw new Error(
+          `HTTP ${res.status} for ${redactUrl(url).url}${waited}${detail ? ` — ${detail}` : ''}`
+        )
       }
     }
 
