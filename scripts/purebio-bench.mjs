@@ -19,7 +19,16 @@
 import { createRequire } from 'node:module'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 
@@ -33,7 +42,10 @@ const flag = (name, fallback) => {
 }
 const backend = flag('backend', 'purebio')
 const model = flag('model', 'deepseek-chat')
-const onlyIds = (flag('ids', '') || '').split(',').map((id) => id.trim()).filter(Boolean)
+const onlyIds = (flag('ids', '') || '')
+  .split(',')
+  .map((id) => id.trim())
+  .filter(Boolean)
 const runId = flag('run-id', new Date().toISOString().replace(/[:.]/g, '-'))
 const outRoot = resolve(flag('out', join(repoRoot, 'out/bench/runs')))
 const knowledgeRoot = resolve(flag('knowledge', join(repoRoot, 'out/bench/knowledge')))
@@ -75,6 +87,20 @@ const bridgeSources = [
   join(repoRoot, 'scripts/benchmark/bench-bridge.ts'),
   join(repoRoot, 'src/main/acp/builtin-capability-bridge.ts')
 ]
+// The bridge bundles the connector descriptors and the connector engine too, so a change there is a
+// stale bridge as well. Measured 2026-12-29 (PB-11): pubmed.ts changed at 19:29 but the bridge kept
+// its 00:44 copy because only the two files above were watched — T5 then ran the old serial
+// full-text path while the source already had the fix.
+const bridgeSourceDirs = [join(repoRoot, 'src/main/connectors')]
+const newestMtimeUnder = (dir) => {
+  let newest = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue
+    const stats = statSync(join(entry.parentPath ?? dir, entry.name))
+    if (stats.mtimeMs > newest) newest = stats.mtimeMs
+  }
+  return newest
+}
 // Rebuild the bridge when its source is newer than the bundle. Measured 2026-12-29 (PB-9): a bundle left
 // from 20:11 was still running at 00:36 after bench-bridge.ts changed at 20:41 — so T6 ran with the old
 // eager-56-connector bridge and kept hitting `unknown tool connector_pubmed_search_articles`, while the
@@ -83,11 +109,16 @@ const bridgeStale = () =>
   !existsSync(bridgeBundlePath) ||
   bridgeSources.some(
     (source) => existsSync(source) && statSync(source).mtimeMs > statSync(bridgeBundlePath).mtimeMs
+  ) ||
+  bridgeSourceDirs.some(
+    (dir) => existsSync(dir) && newestMtimeUnder(dir) > statSync(bridgeBundlePath).mtimeMs
   )
 const ensureBundles = () => {
   if (!existsSync(runtimeBundlePath)) {
     console.log('[bench] building purebio runtime bundle...')
-    execFileSync('node', [join(repoRoot, 'scripts/build-purebio-runtime.mjs')], { stdio: 'inherit' })
+    execFileSync('node', [join(repoRoot, 'scripts/build-purebio-runtime.mjs')], {
+      stdio: 'inherit'
+    })
   }
   if (bridgeStale()) {
     mkdirSync(join(repoRoot, 'out/bench'), { recursive: true })
@@ -180,7 +211,18 @@ const globToRegex = (glob) => {
 // What the grader reads: the final answer text plus every text file the agent produced in the workspace.
 // A question like T7 is delivered as a Markdown file, so grading only the chat reply would fail a correct
 // deliverable; seeded fixture files are excluded so the fixtures never count as the agent's answer.
-const WORKSPACE_TEXT_EXTENSIONS = new Set(['.md', '.txt', '.json', '.csv', '.tsv', '.py', '.r', '.html', '.yaml', '.yml'])
+const WORKSPACE_TEXT_EXTENSIONS = new Set([
+  '.md',
+  '.txt',
+  '.json',
+  '.csv',
+  '.tsv',
+  '.py',
+  '.r',
+  '.html',
+  '.yaml',
+  '.yml'
+])
 const collectGradingText = (answerText, workspace, seededRelativePaths) => {
   const parts = [answerText]
   for (const file of listFiles(workspace)) {
@@ -236,7 +278,8 @@ const gradeQuestion = ({ question, text, workspace, toolCalls }) => {
       switch (check.kind) {
         case 'contains-all':
           passed = check.patterns.every((p) => new RegExp(p, 'i').test(text))
-          if (!passed) detail = `missing: ${check.patterns.filter((p) => !new RegExp(p, 'i').test(text)).join(' | ')}`
+          if (!passed)
+            detail = `missing: ${check.patterns.filter((p) => !new RegExp(p, 'i').test(text)).join(' | ')}`
           break
         case 'contains-any':
           passed = check.patterns.some((p) => new RegExp(p, 'is').test(text))
@@ -253,11 +296,15 @@ const gradeQuestion = ({ question, text, workspace, toolCalls }) => {
         case 'files': {
           passed = check.files.every((rule) => {
             const regex = globToRegex(rule.glob)
-            const matched = files.filter((file) => regex.test(file.relative) || regex.test(file.path))
+            const matched = files.filter(
+              (file) => regex.test(file.relative) || regex.test(file.path)
+            )
             const withContent = matched.filter((file) => {
               if (!rule.mustContain) return true
               const content = readFileSync(file.path, 'utf8')
-              return rule.mustContain.every((needle) => content.toLowerCase().includes(needle.toLowerCase()))
+              return rule.mustContain.every((needle) =>
+                content.toLowerCase().includes(needle.toLowerCase())
+              )
             })
             return withContent.length >= rule.min
           })
@@ -281,12 +328,18 @@ const gradeQuestion = ({ question, text, workspace, toolCalls }) => {
     } catch (error) {
       detail = `grader error: ${error instanceof Error ? error.message : String(error)}`
     }
-    results.push({ name: check.name, kind: check.kind, veto: check.veto === true, passed, ...(detail ? { detail } : {}) })
+    results.push({
+      name: check.name,
+      kind: check.kind,
+      veto: check.veto === true,
+      passed,
+      ...(detail ? { detail } : {})
+    })
   }
   const total = results.length
   const passedCount = results.filter((r) => r.passed).length
   const vetoFailed = results.some((r) => r.veto && !r.passed)
-  const score = vetoFailed ? 0 : Math.round((10 * passedCount / total) * 10) / 10
+  const score = vetoFailed ? 0 : Math.round(((10 * passedCount) / total) * 10) / 10
   const pass = passedCount === total
   return { score, pass, passedChecks: passedCount, totalChecks: total, vetoFailed, checks: results }
 }
@@ -312,6 +365,11 @@ const runPureBio = async (question, workspace) => {
   let text = ''
   const toolCalls = []
   const usage = { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, reported: false }
+  // Per-step wall clock telemetry (PB-11): the provider reports usage once per streamed step, so the
+  // gap between two usage events is tool time + the next step's stream time. Tool durations are
+  // recorded on each entry, so LLM time = elapsedMs - sum(toolCalls[].ms) can be derived per question.
+  const steps = []
+  let lastStepAt = startedAt
   let failure
   try {
     for await (const event of agent.run(question.prompt)) {
@@ -321,9 +379,23 @@ const runPureBio = async (question, workspace) => {
         usage.inputTokens += event.usage.inputTokens ?? 0
         usage.outputTokens += event.usage.outputTokens ?? 0
         usage.cachedInputTokens += event.usage.cachedInputTokens ?? 0
+        const now = Date.now()
+        steps.push({
+          ms: now - lastStepAt,
+          inputTokens: event.usage.inputTokens ?? 0,
+          outputTokens: event.usage.outputTokens ?? 0,
+          cachedInputTokens: event.usage.cachedInputTokens ?? 0
+        })
+        lastStepAt = now
       }
       if (event.kind === 'tool-started') {
-        toolCalls.push({ name: event.call.name, id: event.call.id, args: JSON.stringify(event.call.arguments).slice(0, 1200), result: '' })
+        toolCalls.push({
+          name: event.call.name,
+          id: event.call.id,
+          args: JSON.stringify(event.call.arguments).slice(0, 1200),
+          result: '',
+          startedAt: Date.now()
+        })
       }
       if (event.kind === 'tool-finished') {
         const entry = toolCalls.find((call) => call.id === event.result.callId)
@@ -331,6 +403,8 @@ const runPureBio = async (question, workspace) => {
           entry.ok = event.result.ok
           entry.result = event.result.text.slice(0, 4000)
           entry.resultChars = event.result.text.length
+          entry.ms = Date.now() - entry.startedAt
+          delete entry.startedAt
         }
       }
       if (event.kind === 'failure') {
@@ -345,6 +419,7 @@ const runPureBio = async (question, workspace) => {
     text,
     toolCalls,
     elapsedMs,
+    steps,
     tokens: usage.reported ? usage : undefined,
     failure,
     note: `tools mounted: ${bridge.extraTools.length}`
@@ -438,10 +513,15 @@ const runDeepSeekRaw = async (question) => {
     tokens = {
       inputTokens: usage.prompt_tokens ?? 0,
       outputTokens: usage.completion_tokens ?? 0,
-      totalTokens: usage.total_tokens ?? (usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0),
+      totalTokens:
+        usage.total_tokens ?? (usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0),
       reported: true
     }
-    if (!response.ok) failure = { kind: 'api-error', message: `${response.status} ${JSON.stringify(json).slice(0, 300)}` }
+    if (!response.ok)
+      failure = {
+        kind: 'api-error',
+        message: `${response.status} ${JSON.stringify(json).slice(0, 300)}`
+      }
   } catch (error) {
     failure = { kind: 'runner', message: error instanceof Error ? error.message : String(error) }
   }
@@ -468,10 +548,17 @@ const main = async () => {
       const question = questionById[id]
       if (!question) continue
       const result = JSON.parse(readFileSync(resultPath, 'utf8'))
-      const seeded = new Set((question.fixtures ?? []).map((fixture) => fixture.to.split('\\').join('/')))
+      const seeded = new Set(
+        (question.fixtures ?? []).map((fixture) => fixture.to.split('\\').join('/'))
+      )
       const workspace = join(gradeRunDir, id, 'workspace')
       const gradingText = collectGradingText(result.text ?? '', workspace, seeded)
-      result.grade = gradeQuestion({ question, text: gradingText, workspace, toolCalls: result.toolCalls ?? [] })
+      result.grade = gradeQuestion({
+        question,
+        text: gradingText,
+        workspace,
+        toolCalls: result.toolCalls ?? []
+      })
       writeFileSync(resultPath, JSON.stringify(result, null, 2) + '\n')
       console.log(`[bench] regraded ${id}: ${result.grade.score} pass=${result.grade.pass}`)
     }
@@ -501,7 +588,9 @@ const main = async () => {
     rmSync(questionDir, { recursive: true, force: true })
     const workspace = join(questionDir, 'workspace')
     const seeded = seedWorkspace(question, workspace)
-    console.log(`[bench:${backend}] ${question.id} start (${selected.indexOf(question) + 1}/${selected.length})`)
+    console.log(
+      `[bench:${backend}] ${question.id} start (${selected.indexOf(question) + 1}/${selected.length})`
+    )
     const raw =
       backend === 'codex'
         ? await runCodex(question, workspace)
@@ -509,7 +598,12 @@ const main = async () => {
           ? await runDeepSeekRaw(question)
           : await runPureBio(question, workspace)
     const gradingText = collectGradingText(raw.text, workspace, seeded)
-    const grade = gradeQuestion({ question, text: gradingText, workspace, toolCalls: raw.toolCalls })
+    const grade = gradeQuestion({
+      question,
+      text: gradingText,
+      workspace,
+      toolCalls: raw.toolCalls
+    })
     const result = {
       id: question.id,
       title: question.title,
@@ -517,7 +611,7 @@ const main = async () => {
       capability: question.capability,
       prompt: question.prompt,
       backend,
-      model: backend === 'codex' ? (codexModel || 'codex-default') : model,
+      model: backend === 'codex' ? codexModel || 'codex-default' : model,
       startedAt: new Date(Date.now() - raw.elapsedMs).toISOString(),
       elapsedMs: raw.elapsedMs,
       tokens: raw.tokens,
@@ -525,12 +619,16 @@ const main = async () => {
       note: raw.note,
       grade,
       text: raw.text,
+      steps: raw.steps ?? [],
       toolCalls: raw.toolCalls
     }
     writeFileSync(join(questionDir, 'result.json'), JSON.stringify(result, null, 2) + '\n')
     results.push(result)
     console.log(
-      `[bench:${backend}] ${question.id} score=${grade.score} pass=${grade.pass} elapsed=${Math.round(raw.elapsedMs / 1000)}s tokens=${JSON.stringify(raw.tokens ?? null)} failedChecks=${grade.checks.filter((c) => !c.passed).map((c) => c.name).join('; ')}`
+      `[bench:${backend}] ${question.id} score=${grade.score} pass=${grade.pass} elapsed=${Math.round(raw.elapsedMs / 1000)}s tokens=${JSON.stringify(raw.tokens ?? null)} failedChecks=${grade.checks
+        .filter((c) => !c.passed)
+        .map((c) => c.name)
+        .join('; ')}`
     )
   }
 
@@ -538,12 +636,24 @@ const main = async () => {
   const totals = {
     questions: results.length,
     passed: results.filter((r) => r.grade.pass).length,
-    averageScore: results.length === 0 ? 0 : Math.round((results.reduce((sum, r) => sum + r.grade.score, 0) / results.length) * 10) / 10,
+    averageScore:
+      results.length === 0
+        ? 0
+        : Math.round((results.reduce((sum, r) => sum + r.grade.score, 0) / results.length) * 10) /
+          10,
     totalElapsedMs: results.reduce((sum, r) => sum + r.elapsedMs, 0),
-    totalTokens: results.reduce((sum, r) => sum + (r.tokens?.totalTokens ?? (r.tokens ? (r.tokens.inputTokens ?? 0) + (r.tokens.outputTokens ?? 0) : 0)), 0)
+    totalTokens: results.reduce(
+      (sum, r) =>
+        sum +
+        (r.tokens?.totalTokens ??
+          (r.tokens ? (r.tokens.inputTokens ?? 0) + (r.tokens.outputTokens ?? 0) : 0)),
+      0
+    )
   }
   writeSummary(runDir, { startedAt, finishedAt, bundleManifest, results })
-  console.log(`[bench:${backend}] done → ${runDir}  (${totals.passed}/${totals.questions} passed, avg ${totals.averageScore})`)
+  console.log(
+    `[bench:${backend}] done → ${runDir}  (${totals.passed}/${totals.questions} passed, avg ${totals.averageScore})`
+  )
 }
 
 const writeSummary = (runDir, meta) => {
@@ -551,15 +661,25 @@ const writeSummary = (runDir, meta) => {
   const totals = {
     questions: results.length,
     passed: results.filter((r) => r.grade.pass).length,
-    averageScore: results.length === 0 ? 0 : Math.round((results.reduce((sum, r) => sum + r.grade.score, 0) / results.length) * 10) / 10,
+    averageScore:
+      results.length === 0
+        ? 0
+        : Math.round((results.reduce((sum, r) => sum + r.grade.score, 0) / results.length) * 10) /
+          10,
     totalElapsedMs: results.reduce((sum, r) => sum + r.elapsedMs, 0),
-    totalTokens: results.reduce((sum, r) => sum + (r.tokens?.totalTokens ?? (r.tokens ? (r.tokens.inputTokens ?? 0) + (r.tokens.outputTokens ?? 0) : 0)), 0)
+    totalTokens: results.reduce(
+      (sum, r) =>
+        sum +
+        (r.tokens?.totalTokens ??
+          (r.tokens ? (r.tokens.inputTokens ?? 0) + (r.tokens.outputTokens ?? 0) : 0)),
+      0
+    )
   }
   const startedAt = meta.startedAt
   const finishedAt = meta.finishedAt
   const summary = {
     backend,
-    model: backend === 'codex' ? (codexModel || 'codex-default') : model,
+    model: backend === 'codex' ? codexModel || 'codex-default' : model,
     runId,
     startedAt,
     finishedAt,
@@ -594,9 +714,12 @@ const writeSummary = (runDir, meta) => {
     '|---|---|---|---|---|---|---|---|',
     ...results.map((r) => {
       const tokens = r.tokens
-        ? r.tokens.totalTokens ?? `${r.tokens.inputTokens ?? 0}+${r.tokens.outputTokens ?? 0}`
+        ? (r.tokens.totalTokens ?? `${r.tokens.inputTokens ?? 0}+${r.tokens.outputTokens ?? 0}`)
         : 'n/a'
-      const failed = r.grade.checks.filter((c) => !c.passed).map((c) => c.name).join('; ')
+      const failed = r.grade.checks
+        .filter((c) => !c.passed)
+        .map((c) => c.name)
+        .join('; ')
       return `| ${r.id} | ${r.capability} | ${r.grade.score} | ${r.grade.pass ? '✅' : '❌'} | ${r.grade.passedChecks}/${r.grade.totalChecks} | ${Math.round(r.elapsedMs / 1000)} | ${tokens} | ${failed || '—'} |`
     })
   ]
@@ -614,7 +737,10 @@ const resummarizeRun = () => {
     ? JSON.parse(readFileSync(join(repoRoot, 'out/purebio-agent/manifest.json'), 'utf8'))
     : {}
   writeSummary(runDir, {
-    startedAt: results.reduce((min, r) => (r.startedAt < min ? r.startedAt : min), results[0]?.startedAt ?? ''),
+    startedAt: results.reduce(
+      (min, r) => (r.startedAt < min ? r.startedAt : min),
+      results[0]?.startedAt ?? ''
+    ),
     finishedAt: new Date().toISOString(),
     bundleManifest,
     results

@@ -1,0 +1,7 @@
+
+  out/bench/bench-bridge.cjs  3.8mb ⚠️
+
+⚡ Done in 154ms
+[bench:purebio] T5 start (1/1)
+[bench:purebio] T5 score=10 pass=true elapsed=115s tokens={"inputTokens":395039,"outputTokens":3225,"cachedInputTokens":174208,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb11-t5-efetch2  (1/1 passed, avg 10)

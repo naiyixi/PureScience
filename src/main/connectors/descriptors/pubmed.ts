@@ -12,6 +12,15 @@ const TOOL = 'mcp-pubmed'
 
 // Bound the full-text fan-out: each PMC id costs an availability lookup plus a JATS fetch.
 const MAX_PMC_IDS = 20
+// Full-text XML fetches in flight at once inside one get_full_text_article call. Each fetch is
+// bounded by the connector HTTP budget (30 s), so serial fetches scaled the stall linearly: 3 ids
+// cost 90 s and hit the tool timeout (bench 2026-12-29, T5). Four in flight keeps a 20-id call at
+// 5 waves and, together with FULLTEXT_CALL_BUDGET_MS, inside the tool timeout.
+const FULLTEXT_CONCURRENCY = 4
+// Wall-clock budget for the per-article fetches of ONE get_full_text_article call (measured from
+// after the availability lookup). Articles not started when the budget is spent come back as
+// xml_not_available with the reason instead of the whole call being killed by the tool timeout.
+const FULLTEXT_CALL_BUDGET_MS = 70_000
 // PMC ID Converter documented max ids per request.
 const IDCONV_BATCH = 200
 // How many ids are OR-ed together in one Europe PMC availability query.
@@ -402,7 +411,11 @@ const checkAvailability = async (ctx: ToolContext, ids: string[]): Promise<Avail
 
 // Extract JATS title / abstract / top-level body sections from Europe PMC fullTextXML.
 const extractSections = (xml: string): { title: string; abstract: string; sections: string[] } => {
-  const root = parseXml(xml)
+  const parsed = parseXml(xml)
+  // Europe PMC's fullTextXML is rooted at <article>; NCBI efetch wraps the same article in
+  // <pmc-articleset>. Unwrap so the slash paths below find front/article-meta either way.
+  const root =
+    parsed.localName === 'pmc-articleset' ? (childEls(parsed, 'article')[0] ?? parsed) : parsed
   const title = textExcluding(
     pathFirst(root, ['front', 'article-meta', 'title-group', 'article-title']),
     new Set()
@@ -437,6 +450,26 @@ const extractSections = (xml: string): { title: string; abstract: string; sectio
   const exclude = new Set(['table-wrap', 'fig', 'ref-list'])
   const sections = childEls(body, 'sec').map((sec) => textExcluding(sec, exclude))
   return { title, abstract, sections }
+}
+
+// NCBI E-utilities efetch serves the same JATS XML as Europe PMC's fullTextXML and answers in
+// 1–3 s from this network where the Europe PMC REST endpoint routinely took 18–30 s or stalled
+// until the HTTP deadline (measured 2026-12-29 through the system proxy: efetch 1.2 / 1.6 / 2.6 s
+// for PMC5752869 / PMC8124236 / PMC10974012; EBI 17.7–20.5 s for PMC10974012 and 0 bytes in 40 s
+// for PMC5752869). Prefer efetch and fall back to Europe PMC so a slow EBI edge no longer decides
+// whether the agent gets the article.
+const fetchFullTextXml = async (ctx: ToolContext, pmcid: string): Promise<string> => {
+  const numeric = pmcid.replace(/^PMC/i, '')
+  try {
+    const viaNcbi = await ctx.fetchText(
+      `${EUTILS}/efetch.fcgi?db=pmc&retmode=xml&id=${encodeURIComponent(numeric)}` +
+        `&tool=${TOOL}${ncbiEtiquette(ctx.credentials)}`
+    )
+    if (/<body[\s>]/.test(viaNcbi)) return viaNcbi
+  } catch {
+    // fall through to Europe PMC
+  }
+  return ctx.fetchText(`${EUROPEPMC}/${encodeURIComponent(pmcid)}/fullTextXML`)
 }
 
 // ── copyright: PubMed CopyrightInformation + PMC <permissions> ──────────────
@@ -895,72 +928,108 @@ export const PUBMED_TOOLS: ToolDescriptor[] = [
         )
       }
       const availability = await checkAvailability(ctx, ids)
-      const articles: Json[] = []
-      for (const av of availability) {
+      const baseFor = (
+        av: Availability,
+        status: string | null,
+        detail: string | null,
+        extra?: Json
+      ): Json => {
         const identifiers: Json = {}
         if (av.pmcid) identifiers.pmcid = av.pmcid
         if (av.pmid) identifiers.pmid = av.pmid
         if (av.doi) identifiers.doi = av.doi
-        const base = (status: string | null, detail: string | null, extra?: Json): Json => {
-          const art: Json = { identifiers, title: av.title, full_text: '' }
-          if (av.license) art.license = av.license
-          if (av.doi) art.doi = av.doi
-          if (extra?.abstract) art.abstract = extra.abstract
-          if (status && status !== 'retrieved') {
-            art.fulltext_status = status
-            if (detail) art.detail = detail
-          }
-          return art
-        }
-        if (!av.found) {
-          articles.push(base('not_found', 'ID did not resolve via the Europe PMC search endpoint'))
-          continue
-        }
-        if (!av.is_open_access) {
-          articles.push(
-            base(
-              'not_open_access',
-              'isOpenAccess=N: not in the Europe PMC open-access full-text subset',
-              { abstract: av.search_abstract }
-            )
-          )
-          continue
-        }
-        if (!av.pmcid) {
-          articles.push(
-            base('no_pmcid', 'no PMCID assigned; fullTextXML requires a PMCID', {
-              abstract: av.search_abstract
-            })
-          )
-          continue
-        }
-        let xml: string | null = null
-        try {
-          xml = await ctx.fetchText(`${EUROPEPMC}/${encodeURIComponent(av.pmcid)}/fullTextXML`)
-        } catch (err) {
-          articles.push(
-            base(
-              'xml_not_available',
-              `fullTextXML unavailable for ${av.pmcid}: ${(err as Error).message}`,
-              { abstract: av.search_abstract }
-            )
-          )
-          continue
-        }
-        const extracted = extractSections(xml)
-        const art: Json = {
-          identifiers,
-          title: extracted.title || av.title,
-          full_text: extracted.sections
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .join('\n\n')
-        }
+        const art: Json = { identifiers, title: av.title, full_text: '' }
         if (av.license) art.license = av.license
         if (av.doi) art.doi = av.doi
-        if (extracted.abstract) art.abstract = extracted.abstract
-        articles.push(art)
+        if (extra?.abstract) art.abstract = extra.abstract
+        if (status && status !== 'retrieved') {
+          art.fulltext_status = status
+          if (detail) art.detail = detail
+        }
+        return art
       }
+      // Full-text XML is one request per article and each request is bounded by the connector HTTP
+      // budget. Done one after another a stalled Europe PMC endpoint cost the whole budget per
+      // article: in the 2026-12-29 benchmark (T5) a 3-id call ran 3 × 30 s, hit the 90 s tool
+      // timeout and came back as a bare timeout with nothing usable. Fetch the open-access articles
+      // concurrently (bounded) and stop issuing new fetches once this call's own budget is spent, so
+      // the worst case stays under the tool timeout and the answer states what was skipped.
+      const startedAt = Date.now()
+      const articles: Json[] = new Array(availability.length)
+      const pending: { index: number; av: Availability }[] = []
+      availability.forEach((av, index) => {
+        if (!av.found) {
+          articles[index] = baseFor(
+            av,
+            'not_found',
+            'ID did not resolve via the Europe PMC search endpoint'
+          )
+        } else if (!av.is_open_access) {
+          articles[index] = baseFor(
+            av,
+            'not_open_access',
+            'isOpenAccess=N: not in the Europe PMC open-access full-text subset',
+            { abstract: av.search_abstract }
+          )
+        } else if (!av.pmcid) {
+          articles[index] = baseFor(
+            av,
+            'no_pmcid',
+            'no PMCID assigned; fullTextXML requires a PMCID',
+            {
+              abstract: av.search_abstract
+            }
+          )
+        } else {
+          pending.push({ index, av })
+        }
+      })
+      let cursor = 0
+      const fetchOne = async (): Promise<void> => {
+        for (;;) {
+          const item = pending[cursor++]
+          if (!item) return
+          const { av, index } = item
+          const pmcid = av.pmcid as string
+          const spent = Date.now() - startedAt
+          if (spent > FULLTEXT_CALL_BUDGET_MS) {
+            articles[index] = baseFor(
+              av,
+              'xml_not_available',
+              `fullTextXML not requested for ${pmcid}: ${spent} ms of the ${FULLTEXT_CALL_BUDGET_MS} ms call budget was already spent on earlier articles`,
+              { abstract: av.search_abstract }
+            )
+            continue
+          }
+          try {
+            const xml = await fetchFullTextXml(ctx, pmcid)
+            const extracted = extractSections(xml)
+            const art = baseFor(av, null, null)
+            const out: Json = {
+              identifiers: art.identifiers,
+              title: extracted.title || av.title,
+              full_text: extracted.sections
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .join('\n\n')
+            }
+            if (av.license) out.license = av.license
+            if (av.doi) out.doi = av.doi
+            if (extracted.abstract) out.abstract = extracted.abstract
+            articles[index] = out
+          } catch (err) {
+            articles[index] = baseFor(
+              av,
+              'xml_not_available',
+              `fullTextXML unavailable for ${pmcid}: ${(err as Error).message}`,
+              { abstract: av.search_abstract }
+            )
+          }
+        }
+      }
+      await Promise.all(
+        Array.from({ length: Math.min(FULLTEXT_CONCURRENCY, pending.length) }, () => fetchOne())
+      )
       return { important_legal_notice: IMPORTANT_LEGAL_NOTICE, articles, count: articles.length }
     }
   },

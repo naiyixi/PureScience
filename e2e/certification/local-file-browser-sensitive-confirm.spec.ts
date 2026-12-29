@@ -76,18 +76,19 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     // from the layout box (offsetWidth/offsetHeight) so the open zoom-in transform cannot skew them.
     const icon = confirmDialog.getByTestId('local-sensitive-confirm-icon')
     const geometry = await icon.evaluate((element) => {
+      const box = element as HTMLElement
       const rect = element.getBoundingClientRect()
       const heading = element.nextElementSibling?.getBoundingClientRect()
       return {
-        w: element.offsetWidth,
-        h: element.offsetHeight,
+        w: box.offsetWidth,
+        h: box.offsetHeight,
         aboveTitle: heading ? rect.bottom <= heading.top : false
       }
     })
     expect(geometry).toEqual({ w: 40, h: 40, aboveTitle: true })
     const actionHeights = await Promise.all(
       ['local-sensitive-cancel', 'local-sensitive-confirm-action'].map((id) =>
-        page.getByTestId(id).evaluate((element) => element.offsetHeight)
+        page.getByTestId(id).evaluate((element) => (element as HTMLElement).offsetHeight)
       )
     )
     expect(actionHeights).toEqual([40, 40])

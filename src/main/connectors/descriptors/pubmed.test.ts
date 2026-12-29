@@ -294,11 +294,20 @@ describe('pubmed connector (7 tools)', () => {
       { pmc_ids: ['9046468'] },
       { ncbiEmail: 'x@y.org' }
     )) as { articles: Record<string, unknown>[]; count: number; important_legal_notice: string }
-    // Bare digit was prefixed to PMC in the availability query and the fullTextXML path.
+    // Bare digit was prefixed to PMC in the availability query and the full-text path.
     expect(decodeURIComponent(String(fetchImpl.mock.calls[0][0]))).toContain('PMCID:PMC9046468')
-    expect(fetchImpl.mock.calls.some((c) => String(c[0]).includes('/PMC9046468/fullTextXML'))).toBe(
-      true
-    )
+    // Full text comes from NCBI efetch first (1–3 s) rather than the Europe PMC REST endpoint
+    // (18–30 s or stalled; measured 2026-12-29, PB-11).
+    const urls = fetchImpl.mock.calls.map((c) => String(c[0]))
+    expect(
+      urls.some(
+        (u) =>
+          u.includes('eutils.ncbi.nlm.nih.gov') &&
+          u.includes('efetch.fcgi?db=pmc') &&
+          u.includes('id=9046468')
+      )
+    ).toBe(true)
+    expect(urls.some((u) => u.includes('/fullTextXML'))).toBe(false)
     expect(out.important_legal_notice).toContain('DOIs')
     expect(out.articles[0]).toEqual({
       identifiers: { pmcid: 'PMC9046468', pmid: '34713412', doi: '10.1/z' },
@@ -307,6 +316,65 @@ describe('pubmed connector (7 tools)', () => {
       license: 'cc by',
       doi: '10.1/z',
       abstract: 'An abstract.'
+    })
+  })
+
+  it('get_full_text_article: reads the pmc-articleset wrapper NCBI efetch returns', async () => {
+    const searchRes = jsonRes({
+      resultList: {
+        result: [
+          { id: '1', pmid: '1', pmcid: 'PMC1', title: 'T', isOpenAccess: 'Y', license: 'cc by' }
+        ]
+      }
+    })
+    const efetchXml =
+      '<pmc-articleset><article xml:lang="en"><front><article-meta><title-group>' +
+      '<article-title>Efetch Title</article-title></title-group>' +
+      '<abstract><p>Efetch abstract.</p></abstract></article-meta></front>' +
+      '<body><sec><title>Results</title> <p>Body from efetch.</p></sec></body></article></pmc-articleset>'
+    const fetchImpl = vi
+      .fn()
+      .mockImplementation((url: string) =>
+        Promise.resolve(url.includes('/search') ? searchRes : textRes(efetchXml))
+      )
+    const out = (await new ParserEngine({ fetchImpl }).call(
+      tool('get_full_text_article'),
+      { pmc_ids: ['PMC1'] },
+      {}
+    )) as { articles: Record<string, unknown>[] }
+    expect(out.articles[0]).toMatchObject({
+      title: 'Efetch Title',
+      abstract: 'Efetch abstract.',
+      full_text: 'Results Body from efetch.',
+      license: 'cc by'
+    })
+  })
+
+  it('get_full_text_article: falls back to Europe PMC when efetch has no article body', async () => {
+    const searchRes = jsonRes({
+      resultList: { result: [{ id: '1', pmid: '1', pmcid: 'PMC1', title: 'T', isOpenAccess: 'Y' }] }
+    })
+    const ebiXml =
+      '<article><front><article-meta><title-group><article-title>EBI Title</article-title>' +
+      '</title-group></article-meta></front><body><sec><title>Intro</title> ' +
+      '<p>EBI text.</p></sec></body></article>'
+    const fetchImpl = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/search')) return Promise.resolve(searchRes)
+      if (url.includes('efetch.fcgi?db=pmc')) {
+        return Promise.resolve(textRes('<pmc-articleset><article/></pmc-articleset>'))
+      }
+      return Promise.resolve(textRes(ebiXml))
+    })
+    const out = (await new ParserEngine({ fetchImpl }).call(
+      tool('get_full_text_article'),
+      { pmc_ids: ['PMC1'] },
+      {}
+    )) as { articles: Record<string, unknown>[] }
+    const urls = fetchImpl.mock.calls.map((c) => String(c[0]))
+    expect(urls.some((u) => u.includes('/PMC1/fullTextXML'))).toBe(true)
+    expect(out.articles[0]).toMatchObject({
+      title: 'EBI Title',
+      full_text: 'Intro EBI text.'
     })
   })
 
@@ -330,6 +398,95 @@ describe('pubmed connector (7 tools)', () => {
     })
     // Only the availability search runs; no fullTextXML fetch for non-OA.
     expect(fetchImpl.mock.calls.length).toBe(1)
+  })
+
+  it('get_full_text_article: fetches open-access articles concurrently and keeps input order', async () => {
+    // Measured 2026-12-29 (PB-11, T5): the fullTextXML fetches ran one after another, so a stalled
+    // endpoint cost the 30 s HTTP budget per article and a 3-id call hit the 90 s tool timeout.
+    // Three 80 ms articles now run in one wave (serial would need 3 × 80 ms) and keep input order.
+    const searchRes = jsonRes({
+      resultList: {
+        result: ['PMC1', 'PMC2', 'PMC3'].map((pmcid, i) => ({
+          id: String(i + 1),
+          pmid: String(i + 1),
+          pmcid,
+          title: `T${i + 1}`,
+          isOpenAccess: 'Y',
+          license: 'cc by'
+        }))
+      }
+    })
+    const delayedXml = (pmcid: string): Response =>
+      ({
+        ok: true,
+        status: 200,
+        text: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 80))
+          return (
+            '<article><front><article-meta><title-group>' +
+            `<article-title>Full ${pmcid}</article-title></title-group></article-meta></front>` +
+            `<body><sec><title>Body</title><p>P ${pmcid}</p></sec></body></article>`
+          )
+        }
+      }) as Response
+    const fetchImpl = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/search')) return Promise.resolve(searchRes)
+      // efetch carries the numeric id; the Europe PMC fallback carries PMC<id> in the path.
+      const efetchId = /efetch\.fcgi\?db=pmc.*?id=(\d+)/.exec(url)?.[1]
+      const pmcid = efetchId ? `PMC${efetchId}` : (/(PMC\d+)\/fullTextXML/.exec(url)?.[1] ?? '')
+      return Promise.resolve(delayedXml(pmcid))
+    })
+    const startedAt = Date.now()
+    const out = (await new ParserEngine({ fetchImpl }).call(
+      tool('get_full_text_article'),
+      { pmc_ids: ['PMC1', 'PMC2', 'PMC3'] },
+      { ncbiEmail: 'x@y.org' }
+    )) as { articles: { title: string; full_text: string }[] }
+    expect(Date.now() - startedAt).toBeLessThan(200)
+    expect(out.articles.map((a) => a.title)).toEqual(['Full PMC1', 'Full PMC2', 'Full PMC3'])
+    expect(out.articles[0].full_text).toContain('P PMC1')
+    expect(out.articles[2].full_text).toContain('P PMC3')
+  })
+
+  it('get_full_text_article: stops issuing fetches once the call budget is spent', async () => {
+    vi.useFakeTimers()
+    try {
+      const pmcids = ['PMC1', 'PMC2', 'PMC3', 'PMC4', 'PMC5']
+      const searchRes = jsonRes({
+        resultList: {
+          result: pmcids.map((pmcid, i) => ({
+            id: String(i + 1),
+            pmid: String(i + 1),
+            pmcid,
+            title: `T${i + 1}`,
+            isOpenAccess: 'Y'
+          }))
+        }
+      })
+      const xml =
+        '<article><front><article-meta><title-group><article-title>X</article-title>' +
+        '</title-group></article-meta></front><body><sec><title>B</title>' +
+        '<p>Body</p></sec></body></article>'
+      const fetchImpl = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('/search')) return Promise.resolve(searchRes)
+        return new Promise((resolve) => setTimeout(() => resolve(textRes(xml)), 75_000))
+      })
+      const pending = new ParserEngine({ fetchImpl, timeoutMs: 120_000, retries: 0 }).call(
+        tool('get_full_text_article'),
+        { pmc_ids: pmcids },
+        {}
+      )
+      // First wave of four finishes at 75 s, past the 70 s call budget, so the fifth is not started.
+      await vi.advanceTimersByTimeAsync(80_000)
+      const out = (await pending) as {
+        articles: { full_text: string; fulltext_status?: string; detail?: string }[]
+      }
+      expect(out.articles.slice(0, 4).every((a) => a.full_text.length > 0)).toBe(true)
+      expect(out.articles[4]).toMatchObject({ fulltext_status: 'xml_not_available', full_text: '' })
+      expect(out.articles[4].detail).toContain('call budget')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('get_copyright_status: combines idconv + pubmed CI + pmc permissions', async () => {
