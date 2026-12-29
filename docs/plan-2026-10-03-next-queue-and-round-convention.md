@@ -1,3 +1,56 @@
+## 五百一十三、本轮追加（执行器，2026-12-29 11:3x–）—— 同族下一格：导出进引号 heredoc 正文的变量（`export X='…'; bash <<'EOF'` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`）工作树干净，`HEAD` = `198e9bc85`（§五百一十二 docs 笔）。
+- `origin/main` 仍 `cc89b2640`（PB-9），本分支 **79 笔未推**，merge-base `1ebc864a2`、非 fast-forward；cron 下
+  `git push` 仍被 `approvals.cron_mode=deny` 拦。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。B 段（A7 ✅ / S3 ✅ /
+  M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十二 §三① 的候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+引号标记 heredoc（`<<'EOF'`）正文外层不展开，但**读它的 shell 会展开**（`bash <<'EOF'` 走 `SHELL_WRAPPER_NAMES`
+无 `-c` 那一支，正文被当成它自己的脚本）；同一条命令行里 `export` 过的变量在它环境里 ⇒ 正文 `$X` 在真机上
+变成 `head -1 /etc/passwd` 被执行，守卫只看到 `$X`。§五百一十二 的 `literalAssignments` 取到了字面量右值
+却**没区分导出过没有**（未导出的对照组真机是空的）。
+
+修法：抽 `literalAssignmentValue`（右值解码，`literalAssignments` 共用）；新增
+`exportedLiteralAssignments(text)`（只收导出过的：`export X='…'`、`X='…'; export X`、以及**前缀赋值**
+`X='…' bash …`；`X='…'; bash …` 单独一段的普通赋值**不算**）；新增 `expandExportedReferences(body, exported)`
+（按 shell 引号规则扫正文：单引号 / ANSI-C / 反斜杠 / `#` 注释保持原样，其余含双引号内把 `$NAME`/`${NAME}`
+换成值）。`heredocTargets` 对引号正文算 `shellVars` 并把它传给 `stdinTargets` / `stageReaderTargets` /
+`compoundTargets`（末尾可选参数，六个调用点），只在 shell 包装无 `-c` 那一支
+`commandTargets(expandExportedReferences(body, shellVars), level + 1)` 展开 —— `python3 <<'EOF'` 不做展开
+（真机 python 读到文本 `$X`、语法错，不执行）。模块头条 bullet 与 `heredocTargets` 注释改写；新用例 1 个
+`it`（**10 deny + 8 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/tmp/ps-exec-1232-*`、`/tmp/ps-exec-1233-*`）
+
+- 真机（bash 3.2.57）复量：`export X='…'; bash <<'EOF'` + `$X`、`X='…'; export X`、前缀赋值
+  `X='…' bash`、`sh`、`cat <<'EOF' | bash`、`${X}`、`( bash )`、`echo hi; $X`、`Y="$X"; export Y`、
+  `bash -x` / `-s`、子 shell 组、`env bash`、缩进两格、`$X arg` 共 **17 条打印 `##`**；对照组
+  （未导出、Y 未导出、python、`echo '$X'`、`# $X`、`export X` 无值、`export -n`）真机无输出 / 只打印文本。
+- 探针三组 32 条：**18 allow→deny**（17 条真机 `##` + 1 条 `echo $X` 只打印文本，见 §三）、14 不变、
+  **0 deny→allow**；回归 142 条：**1 allow→deny**（正是上一轮登记的那条残留）、141 不变、**0 deny→allow**，
+  deny 98 / allow 44 → **deny 99 / allow 43**。
+- 门禁：`vitest path-guard-hook.test.ts` **45 passed**；`vitest src/main/settings` 105 passed + 1 skipped
+  files / **1593 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node`（`NODE_OPTIONS=--max-old-space-size=8192`）
+  **EXIT=0**、`tsc web` **EXIT=0**；变异 3 次（`shellVars = null` / `exportedLiteralAssignments` 返回空 `Map` /
+  shell 读者不过 `expandExportedReferences`）**3 killed**；`scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-29-path-guard-exported-quoted-heredoc.md`。
+
+### 三 边界与下一轮第一步
+
+- ① **`echo $X` 成了 deny 假阳性**（真机只打印文本）：展开后是 `echo head -1 /etc/passwd`，而 `echo /etc/passwd`
+  本来就是既有 deny（读源现取）；与未加引号 heredoc 同族，本轮没有扩既有假阳性面（`printf '%s\n' "$X"` 仍 allow）。
+- ② **未加引号标记 heredoc 正文里的嵌入变量**（`export X='…'; bash <<EOF` + `echo $X`）修前修后都 allow：
+  `assignedLiteral` 只在整份正文恰为 `$X` 时替换，这句是另一格。
+- ③ 环境变量、非本命令行字面量的导出值（`X=$(…)` / `X="$Y"` 导出）、`${X:-…}` 带操作符展开仍是具名残留；
+  `cat <<< '/etc/passwd'` 的既有假阳性未动。
+- ④ 本分支再增 2 笔（fix + docs），仍未推（`origin/main` `cc89b2640`）⇒ 用户 rebase 后按 40 位 SHA 读 CI。
+- ⑤ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百一十二、本轮追加（执行器，2026-12-29 07:2x–09:4x）—— 同族下一格：同一条命令行里写下的字面量赋值（`X='head -1 /etc/passwd'; bash <<< "$X"` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
