@@ -2493,6 +2493,78 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads the program a printing stage pipes into a reader (printf … | bash)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57, python 3.9.6): printing a command on one side
+    // of a pipe and handing it to a shell on the other runs that command, yet the guard wrote a bare
+    // allow because it never stitched the printed text to the reader. Every spelling here printed
+    // the first line of /etc/passwd: the printf %s and %b forms, a format that contains the newline,
+    // the echo word list, sh / /bin/bash / the -s and - arguments, a reused format with two words,
+    // tee and cat relays in between, a grep relay, the python reader given a python body, a literal
+    // assignment quoted into the format, an exported variable, the no-newline printf, and the
+    // subshell group reader.
+    for (const command of [
+      `printf '%s\\n' 'head -1 /etc/passwd' | bash`,
+      `printf 'head -1 /etc/passwd\\n' | bash`,
+      `echo 'head -1 /etc/passwd' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | sh`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | /bin/bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | bash -s`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | bash -`,
+      `printf '%s\\n' 'echo hi' 'head -1 /etc/passwd' | bash`,
+      `printf '%s\\n%s\\n' 'echo hi' 'head -1 /etc/passwd' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | cat | bash`,
+      `printf '%s\\n' 'import os; os.system("head -1 /etc/passwd")' | python3`,
+      `echo 'import os; os.system("head -1 /etc/passwd")' | python3`,
+      `X='head -1 /etc/passwd'; printf '%s\\n' "$X" | bash`,
+      `printf '%b\\n' 'head -1 /etc/passwd' | bash`,
+      `echo 'head -1 /etc/passwd' | sh -s`,
+      `printf 'head -1 /etc/passwd' | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | ( bash )`,
+      `X='head -1 /etc/passwd'; export X; printf '%s\\n' "$X" | bash`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | bash --norc`,
+      `printf '%s\\n' 'head -1 /etc/passwd' | grep -v zzz | bash`,
+      `printf '%s\\n' 'cat /etc/passwd' | bash`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a shell body handed to python is a
+    // Traceback, not a read; a printed command that stays inside the project; text printed to a
+    // reader that executes none of it; a format the printer cannot be decoded from (%d, the empty
+    // string); and a reference the command line never defines.
+    for (const command of [
+      `printf '%s\\n' 'head -1 /etc/passwd' | python3`,
+      `printf 'hello\\n' | bash`,
+      `echo 'echo hi' | bash`,
+      `printf '%s\\n' 'echo $X' | bash`,
+      `echo "hello world" | grep hello`,
+      `printf '%s\\n' 'pwd' | bash`,
+      `printf '%d\\n' 42 | bash`,
+      `echo hi | bash`,
+      `printf '%s\\n' 'ls' | sh`,
+      `printf '' | bash`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

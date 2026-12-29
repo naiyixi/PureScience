@@ -89,8 +89,8 @@ import { join } from 'node:path'
 //    expansion goes to a shell reader only (python3 reading the same body sees the text `$X` and
 //    fails to parse it). Named residuals: a variable from either environment, an exported value
 //    that is not a literal on this command line, a backslash-escaped reference whose name was
-//    exported, program text piped from a print (`printf … | bash`), and a body that expands into
-//    an echo line (refused, though the shell would only print the text).
+//    exported, and a body that expands into an echo line (refused, though the shell would only
+//    print the text).
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -233,6 +233,20 @@ import { join } from 'node:path'
 //    substitution in the word that is itself the program (`bash <<< "$(head -1 /etc/passwd)"`) is
 //    judged as another command line — measured, denied. A variable in the word is taken from a
 //    literal assignment on the same command line, as the assignment bullet above says.
+//  - Text printed on one side of a pipe and handed to a reader on the other is that reader's
+//    program: `printf '%s\n' 'head -1 /etc/passwd' | bash` runs the printed line. Measured on a
+//    real machine (bash 3.2.57 / python 3.9.6) before this rule, the printf `%s` and `%b` forms,
+//    a format that itself contains the newline, the echo word list, `sh` / `/bin/bash` / `-s` /
+//    `-`, a reused format with two words, `tee` / `cat` / `grep` relays in between, a python body
+//    read by `python3`, a literal assignment quoted into the format, an exported variable, the
+//    no-newline printf and the subshell group reader (`| ( bash )`) all printed the first line of
+//    /etc/passwd while the guard wrote a bare allow. A pipe is read as the whole group (split off
+//    at `;`, newline, `&&`, `||`, `&`), a reader is the same test as everywhere else (a shell by
+//    its command name, an interpreter by its program text), and the printed text is the literal a
+//    printing stage writes (echo / printf, decoded by the format; see printfPrintedText). Named
+//    residuals: a print this guard cannot decode (a format with `%d` or `%5s`, an escape it does
+//    not know, an argument that is an unresolved reference), and a body that comes from a file or
+//    a command (curl, `cat f | bash`) rather than being written in the command line.
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -3928,9 +3942,78 @@ const stdinProgramReader = (text) => {
   if (interpreterPrograms(name, words, wordAt[start] + 1).length > 0) return null
   return { kind: 'interpreter', name, language: INTERPRETER_LANGUAGE_ALIASES[name] || name }
 }
-// 进程替换里那条命令写出去的字面量：echo '…'、printf '…'（格式里没有 % 才算字面量）与
-// cat <<'EOF' … EOF。别的写法（curl、cat 文件、管道……）读不出字面量，返回 null。
-const processSubstitutionLiteral = (inner) => {
+// printf 写出去的字面量：格式里只出现 %s / %b / %% 与换行、制表符、回车、反斜杠转义（反斜杠后跟
+// n / t / r / 反斜杠），每个参数都是已解析的字面量时，按格式把参数拼成输出文本（参数比格式多时按
+// POSIX 语义复用格式）。别的转换说明符（%d、%5s）、看不懂的转义、带未解析引用（$X 没赋过值）的格式
+// 或参数都返回 null —— 具名残留。
+const printfEscaped = (text) => {
+  let out = ''
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    if (code !== 92) {
+      out += text.charAt(i)
+      continue
+    }
+    const next = text.charCodeAt(i + 1)
+    if (next === 110) out += String.fromCharCode(10)
+    else if (next === 116) out += String.fromCharCode(9)
+    else if (next === 114) out += String.fromCharCode(13)
+    else if (next === 92) out += String.fromCharCode(92)
+    else return null
+    i += 1
+  }
+  return out
+}
+const printfPrintedText = (argv) => {
+  const format = argv[0]
+  const args = argv.slice(1)
+  let out = ''
+  let argIndex = 0
+  let reused = true
+  while (reused) {
+    reused = false
+    for (let i = 0; i < format.length; i += 1) {
+      const ch = format.charAt(i)
+      if (format.charCodeAt(i) === 92) {
+        const decoded = printfEscaped(format.slice(i, i + 2))
+        if (decoded === null) return null
+        out += decoded
+        i += 1
+        continue
+      }
+      if (ch !== '%') {
+        out += ch
+        continue
+      }
+      const spec = format.charAt(i + 1)
+      if (spec === '%') {
+        out += '%'
+        i += 1
+        continue
+      }
+      if (spec !== 's' && spec !== 'b') return null
+      const raw = argIndex < args.length ? args[argIndex] : ''
+      if (argIndex < args.length) {
+        argIndex += 1
+        reused = true
+      }
+      if (spec === 'b') {
+        const decoded = printfEscaped(raw)
+        if (decoded === null) return null
+        out += decoded
+      } else out += raw
+      i += 1
+    }
+  }
+  return out
+}
+// 一条命令写出去的字面量：echo '…'、printf '…'（见 printfPrintedText）与 cat <<'EOF' … EOF。别的写法
+// （curl、cat 文件、管道……）读不出字面量，返回 null。两个调用方共用它：进程替换 <(…) 里的那条命令，
+// 与管道前段把文本打印给后段读者的命令（printf 的 %s 格式，后跟一个带换行的正文，管道接 bash，
+// 见 pipelinePrintTargets）。
+// variables 是写法所在命令行里写下的字面量赋值（X='head -1 /etc/passwd'; printf 的 %s 格式接 "$X" 再
+// 管道接 bash 真机打印 /etc/passwd 首行）：不传就只看到 $X 这个文本。
+const processSubstitutionLiteral = (inner, variables) => {
   const source = joinLineContinuations(String(inner))
   const wordsOf = (text) => {
     const words = expandSplitStrings(shellWords(withoutRedirections(text)))
@@ -3939,7 +4022,7 @@ const processSubstitutionLiteral = (inner) => {
       if (item.separator || item.unterminated) break
       const word = decodedWord(item)
       if (!word || !word.value) continue
-      argv.push(word.value)
+      argv.push(variables ? assignedLiteral(word.value, variables) : word.value)
     }
     return argv
   }
@@ -3965,8 +4048,8 @@ const processSubstitutionLiteral = (inner) => {
     return values.join(' ')
   }
   if (name === 'printf') {
-    if (rest.length !== 1 || rest[0].indexOf('%') >= 0) return null
-    return rest[0]
+    if (rest.length === 0 || rest[0].charAt(0) === '-') return null
+    return printfPrintedText(rest)
   }
   return null
 }
@@ -4014,6 +4097,157 @@ const processSubstitutionTargets = (command, level) => {
       }
       const bodies = sourceCommandBodies(text, reader.language)
       for (const entry of programTargets(text, reader.language, level, bodies)) out.push(entry)
+    }
+  }
+  return out
+}
+// 管道把打印出来的文本喂给后段读者：printf 的 %s 格式接 'head -1 /etc/passwd' 再管道接 bash 真机打印
+// /etc/passwd 首行而守卫修前是裸 allow —— 守卫只看命令行上写出来的词，打印出来的那份正文（echo / printf 的字面量）
+// 不在命令行里，于是后段 shell 拿它当脚本跑、后段解释器拿它当程序读，没人判。前段不是打印（curl、cat
+// 文件、读命令）就读不出正文，返回 null 留给具名残留。中间隔着只把文本递给下一段的命令（tee / cat /
+// grep / sed / head / tail / sort / tr / cut / uniq，真机：printf 输出经 tee f 再 | bash 与
+// | cat | bash 与 | grep -v zzz | bash 都打印首行）时往前段继续找那一段打印；隔着别的命令就停（它的
+// 输出不再是那份文本）。读者判据与这里其它地方同一份（stdinProgramReader）：shell 按命令读，解释器按
+// 程序文本读。正文里同一命令行写下的字面量赋值已按值展开（见 processSubstitutionLiteral 的 variables）。
+const PIPELINE_TEXT_PASSTHROUGH = [
+  'tee',
+  'cat',
+  'grep',
+  'egrep',
+  'fgrep',
+  'sed',
+  'head',
+  'tail',
+  'tr',
+  'cut',
+  'sort',
+  'uniq'
+]
+// 顶层竖线之外的分隔（分号 / 换行 / && / || / &）把一条命令行切成若干条管道组：管道要整组看，
+// 前段那段与后段读者得在同一组里。组内再按顶层竖线切段（pipeStarts，括号里的竖线不算）。
+const pipelineGroups = (text) => {
+  const source = joinLineContinuations(String(text))
+  const groups = []
+  let quote = ''
+  let depth = 0
+  let start = 0
+  const push = (end) => {
+    const group = source.slice(start, end)
+    if (group.trim()) groups.push(group)
+    start = end + 1
+  }
+  for (let i = 0; i < source.length; i += 1) {
+    const code = source.charCodeAt(i)
+    const ch = source.charAt(i)
+    if (quote) {
+      if (code === 92 && quote !== 'single') i += 1
+      else if (ch === "'" && (quote === 'single' || quote === 'ansi')) quote = ''
+      else if (ch === '"' && quote === 'double') quote = ''
+      continue
+    }
+    if (code === 92) {
+      i += 1
+      continue
+    }
+    if (ch === '$' && source.charAt(i + 1) === "'") {
+      quote = 'ansi'
+      i += 1
+      continue
+    }
+    if (ch === "'") {
+      quote = 'single'
+      continue
+    }
+    if (ch === '"') {
+      quote = 'double'
+      continue
+    }
+    if (code === 40 || code === 123) {
+      depth += 1
+      continue
+    }
+    if (code === 41 || code === 125) {
+      if (depth > 0) depth -= 1
+      continue
+    }
+    if (depth > 0) continue
+    if (code === 59 || code === 10) {
+      push(i)
+      continue
+    }
+    if (code === 38) {
+      if (source.charAt(i - 1) === '>' || source.charAt(i - 1) === '<') continue
+      if (source.charAt(i + 1) === '&') {
+        push(i)
+        i += 1
+        continue
+      }
+      push(i)
+      continue
+    }
+    if (code === 124 && source.charAt(i + 1) === 124) {
+      push(i)
+      i += 1
+      continue
+    }
+  }
+  const tail = source.slice(start)
+  if (tail.trim()) groups.push(tail)
+  return groups
+}
+const pipelineStageTexts = (group) => {
+  const starts = pipeStarts(group)
+  const stages = []
+  for (let k = 0; k < starts.length; k += 1) {
+    const end = k + 1 < starts.length ? starts[k + 1] - 1 : group.length
+    const stage = group.slice(starts[k], end)
+    if (stage.trim()) stages.push(stage)
+  }
+  return stages
+}
+const stageCommandName = (text) => {
+  const words = expandSplitStrings(shellWords(withoutRedirections(text)))
+  const argv = []
+  for (const item of words) {
+    if (item.separator || item.unterminated) break
+    const word = decodedWord(item)
+    if (!word || !word.value) continue
+    argv.push(word.value)
+  }
+  const start = commandWordIndex(argv)
+  return start < argv.length ? lastSegmentOf(argv[start]) : null
+}
+const pipelinePrintTargets = (command, level) => {
+  const out = []
+  const source = joinLineContinuations(String(command))
+  const variables = literalAssignments(source)
+  for (const group of pipelineGroups(source)) {
+    const stages = pipelineStageTexts(group)
+    if (stages.length < 2) continue
+    for (let index = 1; index < stages.length; index += 1) {
+      // 后段那段可能还包着一层组（| ( bash )、| { bash; }）：剥掉外层再问它是不是读者。
+      const inner = wrappedGroup(stages[index])
+      const reader =
+        stdinProgramReader(stages[index]) ?? (inner === null ? null : stdinProgramReader(inner))
+      if (reader === null) continue
+      let body = null
+      for (let back = index - 1; back >= 0; back -= 1) {
+        const printed = processSubstitutionLiteral(stages[back], variables)
+        if (printed !== null) {
+          body = printed
+          break
+        }
+        const name = stageCommandName(stages[back])
+        if (name === null || PIPELINE_TEXT_PASSTHROUGH.indexOf(name) < 0) break
+      }
+      if (body === null) continue
+      if (reader.kind === 'shell') {
+        if (level >= MAX_WRAPPER_DEPTH) continue
+        for (const entry of commandTargets(body, level + 1)) out.push(entry)
+        continue
+      }
+      const bodies = sourceCommandBodies(body, reader.language)
+      for (const entry of programTargets(body, reader.language, level, bodies)) out.push(entry)
     }
   }
   return out
@@ -4188,6 +4422,10 @@ const commandTargets = (command, depth) => {
   }
   // A program handed to an interpreter through a process substitution (python3 <(echo '...')).
   for (const entry of processSubstitutionTargets(command, level)) out.push(entry)
+  // Text printed on the earlier side of a pipeline and handed to a reader on the later side
+  // (a printf line whose argument is 'head -1 /etc/passwd', piped into bash): the printed text is the
+  // program, and it is not a word on the command line, so nothing above saw it.
+  for (const entry of pipelinePrintTargets(command, level)) out.push(entry)
   return out
 }
 
