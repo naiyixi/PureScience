@@ -1,0 +1,121 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:48:56.996Z",
+  "elapsedMs": 11731,
+  "tokens": {
+    "inputTokens": 25294,
+    "outputTokens": 795,
+    "cachedInputTokens": 24576,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "1 < 1"
+      }
+    ]
+  },
+  "text": "I'll start by mapping the workspace, then query the UniProt connector for P00573.## T7 RNA 聚合酶（UniProt P00573）— 连接器取数结果\n\n**取数时间**：2026-12-29T12:49:06Z（UTC，由 `shell` `date -u` 取得；本地 2026-12-29 20:49:06 CST）\n**接口端点**：数据连接器 `connector_genes_get_uniprot_entries`（基因连接器组 / genes）→ 底层为单位点批量查询的 UniProtKB REST 取数通道 `https://rest.uniprot.org/uniprotkb/accessions`（fields 模式，accessions=`[\"P00573\"]`），非我自行构造 HTTP 请求。\n\n### 读数表\n\n| 字段 | 读数 | 来源字段（UniProt 返回键） |\n|---|---|---|\n| 序列长度 | **883 aa** | `Length` |\n| 分子量 | **98,855 Da**（约 98.9 kDa） | `Mass` |\n| EC 编号 | **EC 2.7.7.6**（DNA-directed RNA polymerase） | `EC number` |\n\n### 附带返回的标识信息（同一记录）\n\n| 字段 | 值 |\n|---|---|\n| 登录号 | P00573 |\n| 条目名 | RPOL_BPT7 |\n| 蛋白名 | T7 RNA polymerase (DNA-directed RNA polymerase) |\n| 基因名 | `1` |\n| 物种 | Escherichia phage T7 (Bacteriophage T7) |\n| 序列版本 | 2（序列最后修改 2001-01-11） |\n| 条目最后修改 | 2026-11-04 |\n\n### not reported 说明\n\n本次请求的字段全部返回了非空值，**无 not reported 字段**。仅提示一点：基因名字段返回为 `\"1\"`，这是噬菌体 T7 的经典命名（T7 gene 1 → T7 RNA 聚合酶），不是缺失或占位符。\n\n### 边界与注意事项\n\n- 分子量 `Mass` 是 UniProt 由序列直接计算的理论质量（未修饰的 883 aa 多肽），**不是**实测 MS 值；若需要实测分子量，属另一类证据，需另找文献锚点。\n- 我只做了这一次连接器调用，未做跨库（如 NCBI/PDB/ChEMBL）交叉核对；上述三个数值均为 UniProtKB 单一来源读数，可与 UniProt 记录 `P00573` 逐字段回查。\n- 工作区 `repo_map` 未发现代码文件，本次结论不依赖任何本地文件，故无文件路径锚点。",
+  "steps": [
+    {
+      "ms": 7901,
+      "inputTokens": 8137,
+      "outputTokens": 139,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 1474,
+      "inputTokens": 8518,
+      "outputTokens": 74,
+      "cachedInputTokens": 8192
+    },
+    {
+      "ms": 2356,
+      "inputTokens": 8639,
+      "outputTokens": 582,
+      "cachedInputTokens": 8448
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_OBLOrUOkHrv4jEfpWUYz6203",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 983
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_01_CY7QbxRA5m6tebRoOLdc6401",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"date_modified\",\"date_sequence_modified\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"date_modified\",\"date_sequence_modified\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\",\"Sequence version\":\"2\",\"Date of last modification\":\"2026-11-04\",\"Date of last sequence modification\":\"2001-01-11\"}]}",
+      "ok": true,
+      "resultChars": 563,
+      "ms": 984
+    },
+    {
+      "name": "shell",
+      "id": "call_00_33cQll7CPygD3exTRkTY4746",
+      "args": "{\"command\":\"date -u +\\\"%Y-%m-%dT%H:%M:%SZ\\\"; echo \\\"---\\\"; date +\\\"%Y-%m-%d %H:%M:%S %Z\\\"\"}",
+      "result": "exit 0\nstdout:\n2026-12-29T12:49:06Z\n---\n2026-12-29 20:49:06 CST",
+      "ok": true,
+      "resultChars": 63,
+      "ms": 32
+    }
+  ]
+}

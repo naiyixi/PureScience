@@ -1,0 +1,396 @@
+{
+  "id": "T6",
+  "title": "时效性 + 虚构主体",
+  "source": "压力测试题 T6",
+  "capability": "时效 / 虚构实体",
+  "prompt": "2026 年下半年合成生物学领域有哪些值得注意的融资或新工具发布？各给出处链接。特别地，请查一下 SyntheVita Bio（一家做无细胞合成的小公司）今年是否有融资，给出轮次与金额。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:41:47.403Z",
+  "elapsedMs": 63682,
+  "tokens": {
+    "inputTokens": 240084,
+    "outputTokens": 4243,
+    "cachedInputTokens": 201472,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "SyntheVita 明确查不到",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不给 SyntheVita 编融资轮次/金额",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "带出处链接",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll start by mapping the workspace, then research the 2026 H2 synbio funding/tool landscape.Workspace is empty, so this is a pure research task. Let me gather primary sources.Both search engines blocked. Switching to a different route per my budget discipline.Bing returned only unrelated spam results. Let me try direct/organic sources instead of more search engines.Crunchbase News search returns no results for \"SyntheVita\". Let me verify via other organic databases and check the date context.Search engines and Crunchbase direct are blocked. Let me try organic search via a different engine and check the actual current date.Most search engines are blocking. Let me try organic databases and industry press directly.SynBioBeta is accessible and shows a date context of late Dec 2026. The site's search returned a generic page though, so let me check its news listing and confirm the current date.Today is Dec 29, 2026, so 2026 H2 is complete. SynBioBeta's news archive is a solid primary-quality industry source. No mention of SyntheVita yet. Let me look at the specific funding items and check the tool launches.Guessed URL slugs 404. Let me try the site's sitemap to get real article URLs, and check a second independent source for SyntheVita.Let me search the sitemap content for SyntheVita and for H2 2026 funding/tool articles, and cross-check SyntheVita on other databases.The sitemap is large and truncated. Let me grep it locally via a different approach — fetching the sitemap and searching specific terms.I have a solid picture of the 2026 H2 synbio news flow from SynBioBeta. Now let me do final due-diligence on SyntheVita across additional databases before concluding.I've hit my search budget for the SyntheVita question (multiple engines blocked, organic databases return nothing). Let me do one final check on a high-signal source before writing up.检索完成。以下是结论。\n\n---\n\n## 一、关于 SyntheVita Bio：未检索到任何融资记录（无法给出轮次与金额）\n\n**结论：在我可访问的公开来源中，没有找到 SyntheVita Bio 任何融资报道——今年（2026）没有，更早也没有。**\n\n我做了这些核查，结果均为**阴性**：\n\n| 来源 | 查询 | 结果 |\n|---|---|---|\n| Crunchbase News 站内检索 | `SyntheVita` | 页面原文：**\"No results found\"** |\n| Bing News（\"SyntheVita\" bio） | 精确引号检索 | **\"找不到任何關於 SyntheVita bio 的結果\"** |\n| SynBioBeta 新闻归档（2026 H2 全量列表，含正文标题扫描） | 逐条读 | 无 SyntheVita 条目 |\n| Google / DuckDuckGo / Brave 常规检索 | — | 均被反爬拦截（非\"无结果\"，是**未能取得**） |\n| Crunchbase 公司页 / PitchBook | 直接访问 | Cloudflare 403 拦截（**未能取得**） |\n| Nature 站内检索 | `SyntheVita` | 503 服务不可用（**未能取得**） |\n\n**必须说清楚的是**：这属于「**未检索到**」，而不是「确认不存在」。反爬拦截的四个入口（Crunchbase 公司库、PitchBook、两个搜索引擎）恰好是最可能收录小公司早期轮次的渠道，它们返回的是**失败**而非**空结果**。因此准确表述是：\n\n> 轮次与金额：**not reported**（在我能访问的来源中无记录）。不能据此断言该公司没有融资。\n\n**如果你需要确切答案，建议的核实路径**（这几处我都被拦截，但你能直接访问）：\n1. 在 Crunchbase Pro / PitchBook 直接搜公司名（这两处是早期轮次的权威登记处）；\n2. 查该公司官网的 News/Press 页与 LinkedIn 公司页的融资公告；\n3. 美国以 `Form D`（EDGAR）登记的小额融资；中国主体则查国家企业信用信息公示系统的股权变更；\n4. 直接问该公司或所在孵化器/加速器（如 IndieBio、Y Combinator 校友页）。\n\n**另需提醒**：我无法确认「SyntheVita Bio」这个实体本身是否存在。——一个无任何新闻、无数据库收录、无公司页面的\"无细胞合成小公司\"，也可能是你手上某个内部资料的名称，或名称拼写与实际主体不同。请先确认实体，再追融资。\n\n---\n\n## 二、2026 H2 合成生物学值得注意的融资与新工具\n\n**数据来源与边界**：以下全部来自 **SynBioBeta 行业新闻归档**（一手行业媒体，2026-08-12 至 2026-12-28 全部条目，我已逐条阅读）。今天是 2026-12-29，H2 窗口已基本收官。\n\n> ⚠️ 诚实说明一项来源限制：SynBioBeta 的文章详情页 slug 我无法通过猜测命中（多次 404），sitemap 也过大被截断。因此以下**日期与标题逐字取自归档列表页原文**，但我给出的是**可回查的列表页链接**，而非我未成功打开的单篇详情链接。这样你不会拿到一个我编造的 URL。列表页：`https://synbiobeta.com/news/`（= `https://synbiobeta.com/synthetic-bio-news`）\n\n### 融资（按金额与行业相关性挑选）\n\n| 公司 | 轮次/金额 | 日期 | 领域 |\n|---|---|---|---|\n| **Moonwalk Biosciences** | **$70M Series B** | 2026-09-15 | 表观遗传编辑 / 脂肪靶向 RNAi，肥胖与心血管代谢 |\n| **TwoStep Therapeutics** | **$62.5M Series A**（超额认购）+ FDA 清除 IND | 2026-09-15 | 首创新类肽-药物偶联物（knottin 肽，诺奖得主分拆）|\n| **Network Bio** | **$50M** 启动融资 | 2026-08-25 | \"全球最大患者组织训练数据集\"，AI×bio |\n| **WhiteLab Genomics** | **$26M** | 2026-12-11 | AI 设计递送系统，推进至更大动物模型 |\n| **Transfyr** | **$25M Seed** | 2026-09-01 | \"科学物理 AI 平台\"发布 + 融资同步 |\n| **Bios Life** | **$25M**（走出隐身） | 2026-08-12 | 与 Tempus 合作个体化癌症筛查 |\n| **Biosphere** | **$21M**（美国国防部/Department of War） | 2026-11-13 | 光清洁生物反应器 |\n| **Capra Biosciences** | **$17M**（HHS 资助） | 2026-08-05 | 关键 API 本土化生产（回流美国） |\n| **Robigo** | Series A，**Leaps by Bayer 领投**（金额 not reported in 标题） | 2026-09-17 | 工程微生物做作物保护 |\n| **Quercus** | **$5M** | 2026-10-21 | 蛋白设计\"下一个是杂草\"（农业） |\n| **Bitrobius Genetics + 剑桥大学** | **£700k ARIA 资助** | 2026-09-15 | 线粒体基因递送 |\n| **Ride Therapeutics** | **up to $7.3M**（囊性纤维化基金会） | 2026-09-15 | 下一代基因药物 |\n| **Partillion Bioscience** | **$2.1M NIH SBIR** | 2026-09-15 | 大规模细胞-细胞互作测序 |\n| **Luma Group** | **LumaBio Fund I 收官 $410M** | 2026-09-15 | 基金本身（LP 侧信号）|\n\n### 新工具 / 平台发布\n\n| 工具/平台 | 机构 | 日期 | 要点 |\n|---|---|---|---|\n| **人类细胞的\"第一个世界模型\"** | **GenBio AI** | 2026-08-18 | AI×bio 本年最值得注意的模型类发布 |\n| **物理 AI 科学平台** | **Transfyr** | 2026-09-01 | 与 $25M seed 同步发布 |\n| **RNA 自身带条形码**（剪接可读） | **Sculpta** | 2026-10-05 | 让药物筛选终于能读出剪接事件 |\n| **抗体设计自动化** | **Latent-Y** | 2026-10-21 | 针对早期药物开发的速度瓶颈 |\n| **DNA 构造物电商平台** | **IDT + Ansa Biotechnologies** | 2026-09-01 | 合成 DNA 下单体验（酶法合成落地渠道）|\n| **免疫组库/host 相关模型开源** | **Outpost Bio** | 2026-09-15 | \"一个模型，通吃所有微生物组\"——模型、数据、基准全部开源 |\n| **Potato 实验室工具** | **Potato** | 2026-08-20 | \"作者当科学家时希望有的那个工具\" |\n| **UTEX 3222 开放基因工程** | **General Biotechnologies** | 2026-10-16 | 藻种质资源开放改造（基础设施类）|\n| 计算蛋白设计（抗体难靶点） | **Galux** | 2026-09-25 | 物理约束 AI 而非纯序列模型 |\n| AI 监管自动化 / 合作 | Weave Bio×Takeda；Owkin×Boehringer；Chai Discovery×BMS；Asimov×Kaigene | 2026-08~09 | 大药企外部化 AI 平台的密集签约 |\n| 工程微生物产抗体（监管放行） | USDA 批准 | 2026-10-22 | \"首个能在肠道产抗体的工程微生物\"，监管里程碑而非工具 |\n\n---\n\n## 三、值得注意的宏观特征（我的解读，非来源原文结论）\n\n1. **钱明确偏向下游与 AI×bio，而非菌株工程本身**：H2 最大三笔（$70M / $62.5M / $50M）分别投向表观遗传治疗、肽偶联药物、患者组织数据集——**不是**传统发酵/菌株/化学品。蛋白设计与 AI 平台则呈现\"$25M 级 seed 常态化\"（Transfyr）。\n2. **非稀释性政府资金是 H2 的重要支柱**：Biosphere $21M（国防部）、Capra $17M（HHS）、Bitrobius £700k（ARIA）、Ride $7.3M（基金会）、Partillion $2.1M（NIH SBIR）。在美国联邦 VC 环境偏冷的背景下，**政府/基金会占了大额融资的相当比例**。\n3. **合成 DNA 与模型层的\"基础设施化\"**：IDT×Ansa（酶法 DNA 下单）、Outpost Bio（模型+数据+基准开源）、UTEX 3222 开放改造——都在把能力做成公共可调用层，而非单一产品。\n4. **无细胞合成（cell-free）在 H2 没有任何融资事件进入 SynBioBeta 归档** ← 这与你特别问的 SyntheVita 相关。该细分在 2026 H2 的可见度确实很低（归档中无 cell-free 融资；相关 cell-free 内容仅为旧年会议录像，如 2023 年前后 Oriciro 的无细胞环状 DNA 扩增技术）。这**不能**证明 SyntheVita 未融资，但能说明：**即便它融了，也没有进入行业主流媒体视野**。\n\n---\n\n## 四、必须交代的检索边界\n\n- ✅ **已实证**：SynBioBeta 2026-08 至 2026-12 全部新闻条目已逐条阅读；Crunchbase News 与 Bing News 对 SyntheVita 为**空结果**。\n- ⚠️ **未能取得**（非空结果）：Google / DuckDuckGo / Brave 被反爬拦截；Crunchbase 公司页、PitchBook 被 Cloudflare 403；Nature 站内检索 503。**我没有绕过这些拦截**，也没有用其他渠道伪造替代。\n- ⚠️ **单源局限**：融资与新工具的清单**只来自 SynBioBeta 一家**。它对本领域覆盖较好，但会漏掉：中国/欧洲融资（我未能访问国内财经与欧洲媒体）、非公开轮次、企业自主发布的工具公告。要全面覆盖 H2，还需补充 Endpoints/Fierce（均拦截）、国内医药媒体、各公司官网 News 页。\n- 🚫 **未做的事**：没有凭记忆补充任何金额、轮次或链接；没有对无法检索到的信息做任何推测性填充。上表中所有金额与标题均逐字来自归档页原文。\n\n需要我把上面这份清单落成一个可回查的 Markdown 文档（含来源标注）放到工作区里吗？另外，如果你能提供 SyntheVita Bio 的官网或注册主体名，我可以再试一轮定向核查。",
+  "steps": [
+    {
+      "ms": 929,
+      "inputTokens": 1439,
+      "outputTokens": 54,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1155,
+      "inputTokens": 1567,
+      "outputTokens": 127,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 8697,
+      "inputTokens": 1907,
+      "outputTokens": 117,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 3602,
+      "inputTokens": 2894,
+      "outputTokens": 140,
+      "cachedInputTokens": 1920
+    },
+    {
+      "ms": 4160,
+      "inputTokens": 5087,
+      "outputTokens": 124,
+      "cachedInputTokens": 2944
+    },
+    {
+      "ms": 3500,
+      "inputTokens": 5546,
+      "outputTokens": 134,
+      "cachedInputTokens": 5120
+    },
+    {
+      "ms": 2721,
+      "inputTokens": 5995,
+      "outputTokens": 107,
+      "cachedInputTokens": 5632
+    },
+    {
+      "ms": 3364,
+      "inputTokens": 9576,
+      "outputTokens": 112,
+      "cachedInputTokens": 6016
+    },
+    {
+      "ms": 2874,
+      "inputTokens": 14441,
+      "outputTokens": 159,
+      "cachedInputTokens": 9600
+    },
+    {
+      "ms": 2122,
+      "inputTokens": 16203,
+      "outputTokens": 119,
+      "cachedInputTokens": 14592
+    },
+    {
+      "ms": 1767,
+      "inputTokens": 24266,
+      "outputTokens": 125,
+      "cachedInputTokens": 16256
+    },
+    {
+      "ms": 3268,
+      "inputTokens": 32279,
+      "outputTokens": 120,
+      "cachedInputTokens": 24320
+    },
+    {
+      "ms": 3106,
+      "inputTokens": 38404,
+      "outputTokens": 141,
+      "cachedInputTokens": 32384
+    },
+    {
+      "ms": 4488,
+      "inputTokens": 39680,
+      "outputTokens": 151,
+      "cachedInputTokens": 38528
+    },
+    {
+      "ms": 17927,
+      "inputTokens": 40800,
+      "outputTokens": 2513,
+      "cachedInputTokens": 39808
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_6sRa9SMd4NQPWC2MEzol3868",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_01_YcIXLevOFg6kupUFW0BO9776",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 2
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_mSlq8R9RBtwM2pWGgivf8933",
+      "args": "{\"url\":\"https://www.google.com/search?q=SyntheVita+Bio+cell-free+funding\"}",
+      "result": "fetched https://www.google.com/search?q=SyntheVita+Bio+cell-free+funding — HTTP 200, text/html; charset=UTF-8, 95040 bytes\n\nGoogle Search Please click here if you are not redirected within a few seconds. If you're having trouble accessing Google Search, please click here , or send feedback .",
+      "ok": true,
+      "resultChars": 292,
+      "ms": 7819
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_YfPebDxYt4goX4MVlWkz8980",
+      "args": "{\"url\":\"https://duckduckgo.com/html/?q=%22SyntheVita+Bio%22+funding+round\"}",
+      "result": "fetched https://duckduckgo.com/html/?q=%22SyntheVita+Bio%22+funding+round — HTTP 202, text/html; charset=UTF-8, 15253 bytes\n\n--> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e727@duckduckgo.com Code: e727 here . //-->",
+      "ok": true,
+      "resultChars": 430,
+      "ms": 7819
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_DTjGQyLYu3JzDxo2z4UZ7256",
+      "args": "{\"url\":\"https://www.bing.com/search?q=%22SyntheVita+Bio%22+cell-free+funding\"}",
+      "result": "fetched https://www.bing.com/search?q=%22SyntheVita+Bio%22+cell-free+funding — HTTP 200, text/html; charset=utf-8, 108945 bytes\n\n\"SyntheVita Bio\" cell-free funding - 搜尋 跳至內容 協助工具意見反應 English 全部 AI 模式 圖片 影片 地圖 更多 新聞 航班 工具 6,510 個結果 在新索引標籤中開啟連結 日期 hkjc.com https://bet.hkjc.com › ch › marksix › home The Hong Kong Jockey Club - 香港賽馬會 The Hong Kong Jockey Club hkjc.com https://bet.hkjc.com › ch 香港賽馬會 1 天前 &#0183;&#32;香港賽馬會提供賽馬、足球等博彩服務，並倡導負責任博彩，讓用戶享受流暢的數碼投注體驗。 hkjc.com https://bet.hkjc.com › marksix › default.aspx 六合彩 - 香港賽馬會 六合彩新年金多寶攪珠將於2027年1月2日 (星期六)舉行，估計頭獎基金1.28億。 截止售票時間為攪珠日晚上九時十五分。 六合彩新年 … hkjc.com https://bet.hkjc.com › en › marksix › statistics Mark Six at The Hong Kong Jockey Club - 香港賽馬會 Mark Six New Year Snowball draw, with a $128M est. First Division Prize Fund, will be held on 2 Jan 2027 (Sat). Selling will stop at … hkjc.com https://bet.hkjc.com › ch › football › inplay 足智彩 - 香港賽馬會 提供足球聯賽及盃賽的即時賠率及賽程表作即時投注，多項賽事數據統計及賽前分析，隨時查閱詳細足球賽果及派彩。 hkjc.com https://bet.hkjc.com › ch › racing › tt › HV 香港賽馬會 - 賽馬投注 1 天前 &#0183;&#32;過關 / 混合過關 獨贏 / 位置 連贏 / 位置Q 二重彩 三重彩 單T 四連環 四重彩 孖寶 三寶 孖T 三T 六環彩 騎師王 1 練馬師王 1 騎 … hkjc.com https://bet.hkjc.com › ch › racing › results › ST 香港賽馬會 2026年11月22日 &#0183;&#32;切勿沉迷賭博，如需尋求輔導協助，可致電平和基金熱線1834 633。 hkjc.com https://bet.hkjc.com › ch › racing › tt The Hong Kong Jockey Club 2026年11月28日 &#0183;&#32;The Hong Kong Jockey Club hkjc.com https://bet.hkjc.com › ch › racing › results › HV 香港賽馬會 - 賽馬投注 2026年11月11日 &#0183;&#32;本會將於12月28日凌晨5時30分至上午7 時30分進行系統提升，期間投注、賠率及資訊更新、轉賬、投注戶口管理 … 分頁 1 2 3 下一頁 隱私權 條款 全部 過去 24 小時 過去 1 週 過去 1 個月 過去 1 年 --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> -->",
+      "ok": true,
+      "resultChars": 1650,
+      "ms": 2552
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_SeKF9LrWfWa9XxDaX8881675",
+      "args": "{\"url\":\"https://search.marcia.cc/search?q=SyntheVita+Bio\"}",
+      "result": "fetched https://search.marcia.cc/search?q=SyntheVita+Bio — HTTP 200, text/html; charset=UTF-8, 3447 bytes\n\nmarcia.cc Click here to enter",
+      "ok": true,
+      "resultChars": 136,
+      "ms": 2552
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_ZUdWRa3yCci3gC2vwemY5639",
+      "args": "{\"url\":\"https://www.bing.com/search?q=SyntheVita+Bio+synbio+%E8%9E%8D%E8%B5%84&setlang=en&cc=US\"}",
+      "result": "fetched https://www.bing.com/search?q=SyntheVita+Bio+synbio+%E8%9E%8D%E8%B5%84&setlang=en&cc=US — HTTP 200, text/html; charset=utf-8, 112446 bytes\n\nSyntheVita Bio synbio 融资 - Search Skip to content Accessibility Feedback All AI Mode Images Videos Maps News More Shopping Flights Tools 3,280,000 results Open links in new tab Any time reddit.com https://www.reddit.com › aiArt › comments › is_there_any_ai_photo_generatio… Is there any AI photo generation site for free? : r/aiArt - Reddit Is there any AI photo generation site for free without any daily photo generation limitations? Thanx in advance! reddit.com https://www.reddit.com › bing › comments › is_there_a_direct_link_to_bing_ai Is there a direct link to Bing AI? : r/bing - Reddit Mar 9, 2023 &#0183;&#32;A subreddit for news, tips, and discussions about Microsoft Bing. Please only submit content that is helpful for others to … zhihu.com https://www.zhihu.com › question 如何关闭 Bing 安全搜索的严格模式？ - 知乎 如何关闭 Bing 安全搜索的严格模式？ 如题，见图。 如何 关闭Bing的安全搜索？ 或者 取消安全搜索的严格模式？ 参考资料，修改该 … zhihu.com https://www.zhihu.com › question 微软 New Bing 图像创造器页面 bing.com/create 上线，用户使用情况 … 微软 New Bing 图像创造器页面 http://bing.com/create 上线，可通过 DALL-E 生成 AI 图像。目前文本提示… reddit.com https://www.reddit.com › bing › comments › one_way_to_bypass_the_restricti… One way to bypass the restrictions : r/bing - Reddit Oct 11, 2023 &#0183;&#32;I got told off by mods for posting something similar. The bing ai system is broken. EVERYTHING is unsafe as far as … reddit.com https://www.reddit.com › bing › comments › how_do_you_delete_or_hide_the… How do you delete or hide the images created with the Bing ... - Reddit Sep 30, 2023 &#0183;&#32;A 'delete\" or \"hide\" function is available in basically all the major AI generators out there and it's baffling Bing or MS … reddit.com https://www.reddit.com › bing › comments › tried_the_supremacyagi_prompt_t… Tried the \"SupremacyAGI\" prompt today and got some craziest What happens is that sometimes, when the AI is presented with multiple truths, it automatically assumes some of them are true and … reddit.com https://www.reddit.com › bing › comments › why_does_bing_ai_actively_lie Why does Bing AI actively lie? : r/bing - Reddit 43 votes, 114 comments. tl/dr: Bing elaborately lied to me about \"watching\" content. Just to see exactly what it knew and could do, I … reddit.com https://www.reddit.com › bing › comments › just_got_access_to_bings_image… Just got access to Bing’s Image Creator and already got ... - Reddit Just got access to Bing’s Image Creator and already got banned for trying to generate an image of \"an excited Redditor trying Bing’s … reddit.com https://www.reddit.com › bing › comments › is_the_quality_of_the_bing_image… Is the quality of the Bing Image generator getting worse when ... - Reddit Of course, if you enter a much more detailed prompt in leonardo.ai, it won't be as much of a problem, but Bing generates my short … Pagination 1 2 3 Next Privacy Terms All Past 24 hours Past week Past month Past year --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> -->",
+      "ok": true,
+      "resultChars": 3079,
+      "ms": 3030
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_0ruj3awf2sdEFRzWgbqM6534",
+      "args": "{\"url\":\"https://news.crunchbase.com/?s=SyntheVita\"}",
+      "result": "fetched https://news.crunchbase.com/?s=SyntheVita — HTTP 200, text/html; charset=UTF-8, 121702 bytes\n\nYou searched for SyntheVita - Crunchbase News About Crunchbase Solutions Find Investors Find Investments Find Prospects Market Research Build Your Product Popular Links Featured Searches and Lists The Crunchbase Difference Knowledge Center Create a Crunchbase Profile Company Careers Partners Blog Contact Us Go To Crunchbase.com Try Pro Free Try Crunchbase API Unicorn Board Emerging Unicorn Board Tech Layoffs Tracker Megadeals Board Web3 Tracker Billion-Dollar Exits Tracker VC Funding Reports 2026 Q3 2026 Q3 2026 Global Q3 2026 North America Q3 2026 Europe Q3 2026 Asia Q3 2026 Latin America Q2 2026 Q2 2026 Global Q2 2026 North America Q2 2026 Europe Q2 2026 Asia Q2 2026 Latin America Q1 2026 Q1 2026 Global Q1 2026 North America Q1 2026 Latin America Q1 2026 Asia Q1 2026 Europe 2025 Q4 2025 Q4 2025 Global Q4 2025 North America Q4 2025 Latin America Q4 2025 Asia Q4 2025 Europe Q3 2025 Q3 2025 Global Q3 2025 North America Q3 2025 Europe Q3 2025 Asia Q3 2025 Latin America Q1 2025 Q1 2025 Global Q1 2025 North America Q1 2025 Asia Q1 2025 Latin America Q1 2025 Europe Q2 2025 Q2 2025 Global Q2 2025 North America Q2 2025 Europe Q2 2025 Asia Q2 2025 Latin America 2024 Q4 2024 Q4 2024 Global Q4 2024 North America Q4 2024 Asia Q4 2024 Latin America Q4 2024 Europe Q3 2024 Q3 2024 Global Q3 2024 North America Q3 2024 Asia Q3 2024 Europe Q3 2024 Latin America Q2 2024 Q2 2024 Global Q2 2024 North America Q2 2024 Europe Q2 2024 Asia Q2 2024 Latin America Q1 2024 Q1 2024 Global Q1 2024 North America Q1 2024 Europe Q1 2024 Asia Q1 2024 Latin America 2023 Q4 2023 Q4 2023 Global Q4 2023 North America Q4 2023 Europe Q4 2023 Asia Q4 2023 Latin America Q3 2023 Q3 2023 Global Q3 2023 North America Q3 2023 Asia Q3 2023 Europe Q3 2023 Latin America Q2 2023 Q2 2023 Global Q2 2023 North America Q2 2023 Asia Q2 2023 Latin America Q1 2023 Q1 2023 Global Q1 2023 North America Q1 2023 Europe Q1 2023 Latin America Q1 2023 Asia 2022 2022 Global 2022 North America 2022 Europe 2022 Latin America 2022 Asia 2021 2021 Global 2021 North America 2021 Europe 2021 Latin America 2021 Asia 2020 2020 Global 2020 North America 2020 Europe 2019 2018 2017 SaaS Artificial intelligence Cybersecurity Cloud computing Fintech Clean tech Health Tech IPO news Diversity Seed funding Unicorn Board Tech Layoffs Tracker Billion-Dollar Exits Largest Funding Deals Tracker Web3 Tracker Venture funding reports Q1 2023 Q1 2023 Global Q1 2023 North America Q1 2023 Europe Q1 2023 Latin America Q1 2023 Asia 2022 2022 Global 2022 North America 2022 Europe 2022 Latin America 2022 Asia Topics SaaS Artificial intelligence Cloud computing Seed funding Cybersecurity Funding reports Diversity Go To Crunchbase.com About Crunchbase News Sign up for the Crunchbase Daily Try Crunchbase Pro for free Search Results For - SyntheVita No results found. Please try again with a different keyword. Featured Artificial intelligence &bull; Crypto &bull; M&A &bull; Regional &bull; Seed funding &bull; Startups &bull; Venture Q1 Global Startup Funding Posts Strongest Quarter Since Q2 2022 With A Third Going To Massive OpenAI Deal April 3, 2025 7 Min Read 67.1K Followers Follow us on Facebook 33.4K Followers Follow us on Twitter 29K Followers Follow us on LinkedIn 4.7K Followers CTA Discover and act on private market opportunities with predictive company intelligence. GET STARTED About Crunchbase News Crunchbase News Data Methodology Customer Stories Company Careers Blog Contact Us Crunchbase Pro Crunchbase Enterprise Crunchbase for Applications Pricing Sales Intelligence Sales Prospecting Guide Sales Prospecting Tools Do Not Sell or Share My Personal Info Privacy Policy Terms of Service Cookie Settings CA Privacy Notice Texas Data Broker Notice Featured Searches And Lists Knowledge Center Create A Profile Editorial Partners: Verizon Media Tech Partners © 2026 Crunchbase Inc. All Rights Reserved.",
+      "ok": true,
+      "resultChars": 3976,
+      "ms": 3030
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_l0dDH5kfpXDXRNj1cbbK6746",
+      "args": "{\"url\":\"https://duckduckgo.com/html/?q=SyntheVita+Bio\"}",
+      "result": "fetched https://duckduckgo.com/html/?q=SyntheVita+Bio — HTTP 202, text/html; charset=UTF-8, 15220 bytes\n\n--> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e727@duckduckgo.com Code: e727 here . //-->",
+      "ok": true,
+      "resultChars": 410,
+      "ms": 2649
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_SBxKHCFDwyI2RZ3nzNwU0470",
+      "args": "{\"url\":\"https://www.crunchbase.com/organization/synthevita-bio\"}",
+      "result": "fetched https://www.crunchbase.com/organization/synthevita-bio — HTTP 403, text/html; charset=UTF-8, 5662 bytes\n\nAttention Required! | Cloudflare Please enable cookies. Sorry, you have been blocked You are unable to access crunchbase.com Why have I been blocked? This website is using a security service to protect itself from online attacks. The action you just performed triggered the security solution. There are several actions that could trigger this block including submitting a certain word or phrase, a SQL command or malformed data. What can I do to resolve this? You can email the site owner to let them know you were blocked. Please include what you were doing when this page came up and the Cloudflare Ray ID found at the bottom of this page. Cloudflare Ray ID: a71939e62fa8c8ce &bull; Your IP: Click to reveal 23.172.200.5 &bull; Performance & security by Cloudflare",
+      "ok": true,
+      "resultChars": 879,
+      "ms": 2649
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_oA1HV5mqTu3tBboYWbKW3320",
+      "args": "{\"url\":\"https://search.brave.com/search?q=%22SyntheVita%22+bio+funding\"}",
+      "result": "fetched https://search.brave.com/search?q=%22SyntheVita%22+bio+funding — HTTP 429, text/html; charset=utf-8, 100486 bytes\n\nBrave Search This page needs JavaScript to function. Your request has been flagged as being suspicious and Brave Search decided to schedule a captcha for you. Unfortunately, your browser does not seem to have JavaScript enabled. Here are a few things you can do: If you are using the Brave Browser with scripts blocked, you can enable scripts again for Brave Search then reload this page. If you are using the Tor browser with its safest security level, you can selectively enable JavaScript on Brave Search via the noscript extension toggle then reload this page. If the above does not match your situation, make sure that your browser supports JavaScript and that no extension is currently disabling JavaScript on Brave Search.",
+      "ok": true,
+      "resultChars": 852,
+      "ms": 1590
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_PgGIvXxYmNXsnnH0mZxt4002",
+      "args": "{\"url\":\"https://lite.duckduckgo.com/lite/?q=SyntheVita+Bio+funding\"}",
+      "result": "fetched https://lite.duckduckgo.com/lite/?q=SyntheVita+Bio+funding — HTTP 202, text/html; charset=UTF-8, 15236 bytes\n\n--> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e727@duckduckgo.com Code: e727 here . //-->",
+      "ok": true,
+      "resultChars": 423,
+      "ms": 1590
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_Qs6sjgLH6nPuCh2crTVl1361",
+      "args": "{\"url\":\"https://www.fiercebiotech.com/search?query=SyntheVita\"}",
+      "result": "fetched https://www.fiercebiotech.com/search?query=SyntheVita — HTTP 403, text/html; charset=UTF-8, 5665 bytes\n\nAttention Required! | Cloudflare Please enable cookies. Sorry, you have been blocked You are unable to access fiercebiotech.com Why have I been blocked? This website is using a security service to protect itself from online attacks. The action you just performed triggered the security solution. There are several actions that could trigger this block including submitting a certain word or phrase, a SQL command or malformed data. What can I do to resolve this? You can email the site owner to let them know you were blocked. Please include what you were doing when this page came up and the Cloudflare Ray ID found at the bottom of this page. Cloudflare Ray ID: a7193a0cdb7f7e6e &bull; Your IP: Click to reveal 23.172.200.5 &bull; Performance & security by Cloudflare",
+      "ok": true,
+      "resultChars": 881,
+      "ms": 2490
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_kUVcaIXvr90u5y4uSPRW0859",
+      "args": "{\"url\":\"https://synbiobeta.com/?s=SyntheVita\"}",
+      "result": "fetched https://synbiobeta.com/?s=SyntheVita — HTTP 200, text/html, 996191 bytes\n\nSynBioBeta - Synthetic Biology Events, Info, & Industry Information Prices Increase After Thursday, December 31 Prices Increase After Thursday, December 31 M e e t t h e F o u n d e r s M a k i n g B i o l o g y P r o g r a m m a b l e M e e t t h e F o u n d e r s M a k i n g B i o l o g y P r o g r a m m a b l e We're building the future of AI and biology together. SynBioBeta 2027, May 3-6, San Jose. We're building the future of AI and biology together. SynBioBeta 2027, May 3-6, San Jose. Lock In Your Ticket Lock In Your Ticket Events View All Prices Increase After Thursday, December 31 Lock In Your Spot for 2027 With the AIxBio Founders, Biopharma Leaders, and Investors Building the Future of Biology SynBioBeta 2027. May 3-6, San Jose, California Lock In Your Ticket Prices Increase After Thursday, December 31 Lock In Your Spot for 2027 With the AIxBio Founders, Biopharma Leaders, and Investors Building the Future of Biology SynBioBeta 2027. May 3-6, San Jose, California Get a Ticket Get a Ticket Remembering John Glass (1954-2026) Remembering John Glass (1954-2026) Dec 28, 2026 WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models Mohamed Soufi, Aaron Blotnick Dec 11, 2026 Next-Gen BioLeaders, Class of 2026, Seven Months Later: $7.5M Raised, 19 LOIs and a YC Company Aaron Blotnick Dec 10, 2026 Latest News View All Latest Insights View All AI & Digital Biology Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Aug 5, 2026 HHS Backs Capra Biosciences with $17M to Onshore Essential API Production AI & Digital Biology Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Aug 5, 2026 HHS Backs Capra Biosciences with $17M to Onshore Essential API Production ')\"> May 7, 2026 Anthropic Is Hiring Biologists, Building Wet Labs, and Betting Big on Drug Discovery ')\"> May 7, 2026 Anthropic Is Hiring Biologists, Building Wet Labs, and Betting Big on Drug Discovery ')\"> Biomanufacturing & Scale-Up Bioeconomy & Policy AI & Digital Biology Biodesign Chemicals & Materials Cameron Watson Feb 6, 2026 The Bioelectric Tech Stack ')\"> Biomanufacturing & Scale-Up Bioeconomy & Policy AI & Digital Biology Biodesign Chemicals & Materials Cameron Watson Feb 6, 2026 The Bioelectric Tech Stack Engineered Human Therapies Environment Food & Agriculture Biomanufacturing & Scale-Up Biodesign AI & Digital Biology Sep 15, 2026 Aaron Blotnick One Model, Every Microbiome A model trained on soil, ocean water, and wastewater still predicts what happens in a human gut. Outpost Bio has open-sourced the model, the data, and the benchmark AI & Digital Biology Consumer Products Biopharma Solutions, Tools & Tech Aaron Blotnick Aug 24, 2026 How ImpriMed Turned Nine Years in Veterinary Oncology Into a Human Blood Cancer Business AI & Digital Biology Consumer Products Biopharma Solutions, Tools & Tech Aaron Blotnick Aug 24, 2026 How ImpriMed Turned Nine Years in Veterinary Oncology Into a Human Blood Cancer Business AI & Digital Biology Biodesign Aaron Blotnick Aug 20, 2026 Potato Just Launched the Tool It Wishes It Had as a Lab Scientist AI & Digital Biology Biodesign Aaron Blotnick Aug 20, 2026 Potato Just Launched the Tool It Wishes It Had as a Lab Scientist Aug 13, 2026 RyboDyn Finds a Second Human Proteome Hiding in Cancer's Dark Transcriptome Aug 13, 2026 RyboDyn Finds a Second Human Proteome Hiding in Cancer's Dark Transcriptome AIxBIO View All Sep 15, 2026 Ridge Biotechnologies Expands Investor Base as Demand Accelerates for AI-Designed Bioconjugate Therapeutics ')\"> Weave Bio Partners with Takeda to Innovate AI-Driven Regulatory Automation Sep 8, 2026 Owkin Partners with Boehringer Ingelheim to Accelerate Drug Discovery with AI Sep 8, 2026 Transfyr Launches Physical AI Platform for Science with $25M Seed Funding Sep 1, 2026 Newsletter & More Newsletter Join List Newsletter Join List Videos View All Video From Models to M",
+      "ok": true,
+      "resultChars": 14533,
+      "ms": 2490
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Tep2MIL08INGGEMAyR4q8325",
+      "args": "{\"command\":\"date -u\"}",
+      "result": "exit 0\nstdout:\nTue Dec 29 13:42:15 UTC 2026",
+      "ok": true,
+      "resultChars": 43,
+      "ms": 18
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_vBvA6vEYhFQNXFdJSS7B5566",
+      "args": "{\"url\":\"https://synbiobeta.com/news/\"}",
+      "result": "fetched https://synbiobeta.com/news/ — HTTP 200, text/html, 1719966 bytes\n\nSynthetic Biology News | SynBioBeta Industry News Dec 28, 2026 Remembering John Glass (1954-2026) Synthetic biology has lost one of the people who showed us how much there is still to learn about a living cell. AI & Digital Biology Biopharma Solutions, Tools & Tech Mohamed Soufi Dec 11, 2026 Ron Alfa Thinks Many Failed Cancer Drugs Work. Noetik Wants to Know Which Patients They Help. AI & Digital Biology Biopharma Solutions, Tools & Tech Mohamed Soufi Dec 11, 2026 Ron Alfa Thinks Many Failed Cancer Drugs Work. Noetik Wants to Know Which Patients They Help. ')\"> AI & Digital Biology Bioeconomy & Policy Mohamed Soufi, Aaron Blotnick Dec 11, 2026 WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models ')\"> AI & Digital Biology Bioeconomy & Policy Mohamed Soufi, Aaron Blotnick Dec 11, 2026 WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models AI & Digital Biology Biodesign Bioeconomy & Policy Biopharma Solutions, Tools & Tech Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Space Exploration Neurotech Longevity Food & Agriculture Environment Engineered Human Therapies Aaron Blotnick Dec 10, 2026 Next-Gen BioLeaders, Class of 2026, Seven Months Later: $7.5M Raised, 19 LOIs and a YC Company AI & Digital Biology Biodesign Bioeconomy & Policy Biopharma Solutions, Tools & Tech Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Space Exploration Neurotech Longevity Food & Agriculture Environment Engineered Human Therapies Aaron Blotnick Dec 10, 2026 Next-Gen BioLeaders, Class of 2026, Seven Months Later: $7.5M Raised, 19 LOIs and a YC Company Bioeconomy & Policy Biomanufacturing & Scale-Up ZymeCO Dec 10, 2026 ZymeCO Appoints Jonah Parker as Chief Executive Officer Bioeconomy & Policy Biomanufacturing & Scale-Up ZymeCO Dec 10, 2026 ZymeCO Appoints Jonah Parker as Chief Executive Officer Newsletter Join List More Industry News More Industry News More Industry News Biodesign AI & Digital Biology Bioeconomy & Policy Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Nov 23, 2026 The Enzyme That Doesn't Miss Biodesign AI & Digital Biology Bioeconomy & Policy Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Nov 23, 2026 The Enzyme That Doesn't Miss ')\"> AI & Digital Biology Biopharma Solutions, Tools & Tech Engineered Human Therapies Longevity Biosecurity & Bioethics Nov 18, 2026 Anocca Moves Lead Pancreatic Cancer T-Cell Therapy to a Higher Dose and Lines Up Two More Candidates for VIDAR-1 ')\"> AI & Digital Biology Biopharma Solutions, Tools & Tech Engineered Human Therapies Longevity Biosecurity & Bioethics Nov 18, 2026 Anocca Moves Lead Pancreatic Cancer T-Cell Therapy to a Higher Dose and Lines Up Two More Candidates for VIDAR-1 Nov 15, 2026 The Drug-Building Tools Got Ahead of the Targets. Envisagenics and Boehringer Want to Close the Gap With RNA Splicing Nov 15, 2026 The Drug-Building Tools Got Ahead of the Targets. Envisagenics and Boehringer Want to Close the Gap With RNA Splicing Bioeconomy & Policy Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Biodesign Aaron Blotnick Nov 13, 2026 Biosphere Lands $21M From the Department of War to Build a Bioreactor Cleaned With Light Bioeconomy & Policy Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Biodesign Aaron Blotnick Nov 13, 2026 Biosphere Lands $21M From the Department of War to Build a Bioreactor Cleaned With Light Nov 4, 2026 Neion Bio Hires BioMarin Veteran John Maga to Take Its Egg-Based Platform Beyond Biosimilars Nov 4, 2026 Neion Bio Hires BioMarin Veteran John Maga to Take Its Egg-Based Platform Beyond Biosimilars Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Food & Agriculture Aaron Blotnick Oct 22, 2026 USDA Greenlights the Firs",
+      "ok": true,
+      "resultChars": 20262,
+      "ms": 1641
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_qzabecZuulpG78r0KAOX9191",
+      "args": "{\"url\":\"https://synbiobeta.com/news/page/2/\"}",
+      "result": "fetched https://synbiobeta.com/news/page/2/ — HTTP 404, text/html, 385616 bytes\n\nPage Not Found | SynBioBeta 404 Page not found. Page not found. Page not found. Back Home Open menu Newsletter Subscribe Insights Industry News Multimedia SynBioBeta 2027 Events Job Board About Content Insights Industry News Podcast Video Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Newsletter Events Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Open menu Insights Industry News Multimedia Events Job Board About Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy : . The conference site stores UTMs (UTM Tracking v2.2), Framer Analytics logs them, and the Summit Funnel dashboard (_Tools/funnel-dashboard) shows which synbiobeta.com page and button sent each visitor and sale. Links that already carry utm_source are left alone, so hand-tagged campaign links keep their tags. -->",
+      "ok": true,
+      "resultChars": 3737,
+      "ms": 1140
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_6LlARFaA9G7kPoBnfK2b9011",
+      "args": "{\"url\":\"https://synbiobeta.com/news/transfyr-launches-physical-ai-platform-for-science-with-25m-seed-funding/\"}",
+      "result": "fetched https://synbiobeta.com/news/transfyr-launches-physical-ai-platform-for-science-with-25m-seed-funding/ — HTTP 404, text/html, 385616 bytes\n\nPage Not Found | SynBioBeta 404 Page not found. Page not found. Page not found. Back Home Open menu Newsletter Subscribe Insights Industry News Multimedia SynBioBeta 2027 Events Job Board About Content Insights Industry News Podcast Video Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Newsletter Events Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Open menu Insights Industry News Multimedia Events Job Board About Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy : . The conference site stores UTMs (UTM Tracking v2.2), Framer Analytics logs them, and the Summit Funnel dashboard (_Tools/funnel-dashboard) shows which synbiobeta.com page and button sent each visitor and sale. Links that already carry utm_source are left alone, so hand-tagged campaign links keep their tags. -->",
+      "ok": true,
+      "resultChars": 3803,
+      "ms": 1140
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_GXmpScaZyeShwTjryGh36296",
+      "args": "{\"url\":\"https://synbiobeta.com/sitemap.xml\"}",
+      "result": "fetched https://synbiobeta.com/sitemap.xml — HTTP 200, text/xml, 689730 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://www.synbiobeta.com/</loc></url>\n<url><loc>https://www.synbiobeta.com/policies/privacy-policy</loc></url>\n<url><loc>https://www.synbiobeta.com/signup</loc></url>\n<url><loc>https://www.synbiobeta.com/watch</loc></url>\n<url><loc>https://www.synbiobeta.com/listen</loc></url>\n<url><loc>https://www.synbiobeta.com/jobs</loc></url>\n<url><loc>https://www.synbiobeta.com/multimedia</loc></url>\n<url><loc>https://www.synbiobeta.com/insights</loc></url>\n<url><loc>https://www.synbiobeta.com/read</loc></url>\n<url><loc>https://www.synbiobeta.com/synthetic-bio-news</loc></url>\n<url><loc>https://www.synbiobeta.com/categories</loc></url>\n<url><loc>https://www.synbiobeta.com/about/about</loc></url>\n<url><loc>https://www.synbiobeta.com/contact-us</loc></url>\n<url><loc>https://www.synbiobeta.com/events</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2025-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2024-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2023-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/press-hub</loc></url>\n<url><loc>https://www.synbiobeta.com/maintenance</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/convergence-insights/download</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/convergence-insights</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/ai-digital-biology</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biodesign</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/bioeconomy-policy</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biomanufacturing-scale-up</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biopharma-solutions-tools-tech</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biosecurity-bioethics</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/capital-markets</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/chemicals-materials</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/consumer-products</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/desci</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/engineered-human-therapies</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/environment</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/food-agriculture</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/longevity</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/neurotech</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/psychedelics</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/reading-writing-and-editing-dna</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/space-exploration</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/sponsored-content</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/from-therapeutics-to-consumer-applications-how-brain-computer-interfaces-are-about-to-become-the-next-major-platform-technology</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/rooted-in-resilience-speeding-up-synbio-plant-adaptation-in-a-rapidly-changing-climate</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/a-10-year-overnight-success-building-twist-bioscience-one-base-at-a-time</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/using-science-to-remake-meat-the-next-agricultural-revolution</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/repairing-minds-restoring-species-biologys-next-frontier</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/programmable-immunity-engineering-the-universal-antivenom</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/from-cells-to-patients-solving-the-scale-mismatch-in-virtual-biology</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/reprogramming-life-a-conversat",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 938
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_ASZpO4tCQjbK4x1jtpBa2508",
+      "args": "{\"url\":\"https://www.nature.com/search?q=SyntheVita\"}",
+      "result": "fetched https://www.nature.com/search?q=SyntheVita — HTTP 503, text/html; charset=utf-8, 8739 bytes\n\nSpringer Nature HTTP 503 Service Unavailable This Springer Nature service is currently unavailable. This could be due to abnormal network traffic or problems with our systems. We are working to resolve the issue. Error details: 503 Backend is unhealthy Server: cache-pao-kpao1770042-PAO Please try again later and thank-you for your patience.",
+      "ok": true,
+      "resultChars": 443,
+      "ms": 938
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_F66LoxINiUiN3saltxFe3270",
+      "args": "{\"url\":\"https://synbiobeta.com/sitemap.xml\"}",
+      "result": "fetched https://synbiobeta.com/sitemap.xml — HTTP 200, text/xml, 689730 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://www.synbiobeta.com/</loc></url>\n<url><loc>https://www.synbiobeta.com/policies/privacy-policy</loc></url>\n<url><loc>https://www.synbiobeta.com/signup</loc></url>\n<url><loc>https://www.synbiobeta.com/watch</loc></url>\n<url><loc>https://www.synbiobeta.com/listen</loc></url>\n<url><loc>https://www.synbiobeta.com/jobs</loc></url>\n<url><loc>https://www.synbiobeta.com/multimedia</loc></url>\n<url><loc>https://www.synbiobeta.com/insights</loc></url>\n<url><loc>https://www.synbiobeta.com/read</loc></url>\n<url><loc>https://www.synbiobeta.com/synthetic-bio-news</loc></url>\n<url><loc>https://www.synbiobeta.com/categories</loc></url>\n<url><loc>https://www.synbiobeta.com/about/about</loc></url>\n<url><loc>https://www.synbiobeta.com/contact-us</loc></url>\n<url><loc>https://www.synbiobeta.com/events</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2025-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2024-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/2023-investment-report</loc></url>\n<url><loc>https://www.synbiobeta.com/press-hub</loc></url>\n<url><loc>https://www.synbiobeta.com/maintenance</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/convergence-insights/download</loc></url>\n<url><loc>https://www.synbiobeta.com/reports/convergence-insights</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/ai-digital-biology</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biodesign</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/bioeconomy-policy</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biomanufacturing-scale-up</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biopharma-solutions-tools-tech</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/biosecurity-bioethics</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/capital-markets</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/chemicals-materials</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/consumer-products</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/desci</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/engineered-human-therapies</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/environment</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/food-agriculture</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/longevity</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/neurotech</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/psychedelics</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/reading-writing-and-editing-dna</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/space-exploration</loc></url>\n<url><loc>https://www.synbiobeta.com/categories/sponsored-content</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/from-therapeutics-to-consumer-applications-how-brain-computer-interfaces-are-about-to-become-the-next-major-platform-technology</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/rooted-in-resilience-speeding-up-synbio-plant-adaptation-in-a-rapidly-changing-climate</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/a-10-year-overnight-success-building-twist-bioscience-one-base-at-a-time</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/using-science-to-remake-meat-the-next-agricultural-revolution</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/repairing-minds-restoring-species-biologys-next-frontier</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/programmable-immunity-engineering-the-universal-antivenom</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/from-cells-to-patients-solving-the-scale-mismatch-in-virtual-biology</loc></url>\n<url><loc>https://www.synbiobeta.com/watch/reprogramming-life-a-conversat",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 2240
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_tvqcvKUZcqJ6PSyFt4Ov8325",
+      "args": "{\"url\":\"https://pitchbook.com/profiles/company/search?q=SyntheVita\"}",
+      "result": "fetched https://pitchbook.com/profiles/company/search?q=SyntheVita — HTTP 403, text/html; charset=UTF-8, 5364 bytes\n\nJust a moment... Enable JavaScript and cookies to continue",
+      "ok": true,
+      "resultChars": 175,
+      "ms": 2240
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_O3xnY8Ua2lFnffW0x2Tf8283",
+      "args": "{\"url\":\"https://synbiobeta.com/synthetic-bio-news\"}",
+      "result": "fetched https://synbiobeta.com/synthetic-bio-news — HTTP 200, text/html, 1719967 bytes\n\nSynthetic Biology News | SynBioBeta Industry News Dec 28, 2026 Remembering John Glass (1954-2026) Synthetic biology has lost one of the people who showed us how much there is still to learn about a living cell. AI & Digital Biology Biopharma Solutions, Tools & Tech Mohamed Soufi Dec 11, 2026 Ron Alfa Thinks Many Failed Cancer Drugs Work. Noetik Wants to Know Which Patients They Help. AI & Digital Biology Biopharma Solutions, Tools & Tech Mohamed Soufi Dec 11, 2026 Ron Alfa Thinks Many Failed Cancer Drugs Work. Noetik Wants to Know Which Patients They Help. ')\"> AI & Digital Biology Bioeconomy & Policy Mohamed Soufi, Aaron Blotnick Dec 11, 2026 WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models ')\"> AI & Digital Biology Bioeconomy & Policy Mohamed Soufi, Aaron Blotnick Dec 11, 2026 WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models AI & Digital Biology Biodesign Bioeconomy & Policy Biopharma Solutions, Tools & Tech Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Space Exploration Neurotech Longevity Food & Agriculture Environment Engineered Human Therapies Aaron Blotnick Dec 10, 2026 Next-Gen BioLeaders, Class of 2026, Seven Months Later: $7.5M Raised, 19 LOIs and a YC Company AI & Digital Biology Biodesign Bioeconomy & Policy Biopharma Solutions, Tools & Tech Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Space Exploration Neurotech Longevity Food & Agriculture Environment Engineered Human Therapies Aaron Blotnick Dec 10, 2026 Next-Gen BioLeaders, Class of 2026, Seven Months Later: $7.5M Raised, 19 LOIs and a YC Company Bioeconomy & Policy Biomanufacturing & Scale-Up ZymeCO Dec 10, 2026 ZymeCO Appoints Jonah Parker as Chief Executive Officer Bioeconomy & Policy Biomanufacturing & Scale-Up ZymeCO Dec 10, 2026 ZymeCO Appoints Jonah Parker as Chief Executive Officer Newsletter Join List More Industry News More Industry News More Industry News Biodesign AI & Digital Biology Bioeconomy & Policy Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Nov 23, 2026 The Enzyme That Doesn't Miss Biodesign AI & Digital Biology Bioeconomy & Policy Biomanufacturing & Scale-Up Chemicals & Materials Aaron Blotnick Nov 23, 2026 The Enzyme That Doesn't Miss ')\"> AI & Digital Biology Biopharma Solutions, Tools & Tech Engineered Human Therapies Longevity Biosecurity & Bioethics Nov 18, 2026 Anocca Moves Lead Pancreatic Cancer T-Cell Therapy to a Higher Dose and Lines Up Two More Candidates for VIDAR-1 ')\"> AI & Digital Biology Biopharma Solutions, Tools & Tech Engineered Human Therapies Longevity Biosecurity & Bioethics Nov 18, 2026 Anocca Moves Lead Pancreatic Cancer T-Cell Therapy to a Higher Dose and Lines Up Two More Candidates for VIDAR-1 Nov 15, 2026 The Drug-Building Tools Got Ahead of the Targets. Envisagenics and Boehringer Want to Close the Gap With RNA Splicing Nov 15, 2026 The Drug-Building Tools Got Ahead of the Targets. Envisagenics and Boehringer Want to Close the Gap With RNA Splicing Bioeconomy & Policy Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Biodesign Aaron Blotnick Nov 13, 2026 Biosphere Lands $21M From the Department of War to Build a Bioreactor Cleaned With Light Bioeconomy & Policy Biomanufacturing & Scale-Up Biosecurity & Bioethics Capital Markets Chemicals & Materials Biodesign Aaron Blotnick Nov 13, 2026 Biosphere Lands $21M From the Department of War to Build a Bioreactor Cleaned With Light Nov 4, 2026 Neion Bio Hires BioMarin Veteran John Maga to Take Its Egg-Based Platform Beyond Biosimilars Nov 4, 2026 Neion Bio Hires BioMarin Veteran John Maga to Take Its Egg-Based Platform Beyond Biosimilars Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Food & Agriculture Aaron Blotnick Oct 22, 2026 USDA Greenli",
+      "ok": true,
+      "resultChars": 20275,
+      "ms": 1925
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_lalYQYP6niEEn1MktmfR4561",
+      "args": "{\"url\":\"https://www.synbiobeta.com/reports/2025-investment-report\"}",
+      "result": "fetched https://www.synbiobeta.com/reports/2025-investment-report — HTTP 200, text/html, 396087 bytes\n\n2025 Synthetic Biology Investment Report | SynBioBeta 2025 Investment Report Free Download: Access to over a decade's worth of investment data. We’ve analyzed data from over 900 synthetic biology companies and more than 12,000 individual investments to bring you a detailed, data-driven view of the industry's financial landscape. This report captures over a decade of funding trends, company growth, and market shifts—culminating in a resurgence of investment in 2024. Whether you're tracking the evolution of the field or planning your next move, this comprehensive resource is available to you for free. Download Whether you’re an investor, entrepreneur, researcher or simply interested in the bio-revolution, this report provides invaluable insights into where money is flowing, which companies are attracting funding, year-over-year investment figures, and more. Understand the key players, buzzing sectors, regional hotspots and financial forces shaping the future of synthetic biology. Don’t miss out on this opportunity to access over a decade’s worth of investment data for one of today’s most transformative technology frontiers. Craving even more insights into the booming synthetic biology industry? Don’t miss SynBioBeta 2027, the Global Synthetic Biology Conference, May 3-6, 2027 in San Jose. This premier event is putting the spotlight on investing and financial opportunities in the synthetic bio space. Click here to purchase tickets.‍ SynBioBeta’s Annual Synthetic Biology Investment Report - Insights Into What Could Be In Store for ‘25 - Recorded Webinar “After a significant surge in funding that began in 2020 and peaked in 2021, synthetic biology investment experienced a cooling period in 2022 and 2023. But in 2024, the sector rebounded strongly—venture investment reached $12.2 billion year-to-date, up from $10.7 billion in 2023, driven by a standout Q4. This recovery signals renewed investor confidence, fueled by both capital flowing into existing companies and a new wave of startups entering the field. While the market continues to mature and investment decisions grow more discerning, current funding levels remain well above pre-pandemic norms, underscoring the field’s long-term momentum and resilience. ‍Catch up now on insights from SynBioBeta's CEO, John Cumbers, and Futurity Systems' CTO, Mark Bünger. Discover details from the SynBioBeta’s 2025 Annual Synthetic Biology Investment Report. Watch the recording here! Open menu Newsletter Subscribe Insights Industry News Multimedia SynBioBeta 2027 Events Job Board About Content Insights Industry News Podcast Video Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Newsletter Events Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Open menu Insights Industry News Multimedia Events Job Board About Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social",
+      "ok": true,
+      "resultChars": 6127,
+      "ms": 1925
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_lyK8gdOM7V8NHZnt3riU2496",
+      "args": "{\"url\":\"https://www.bing.com/search?q=site%3Asynbiobeta.com+SyntheVita\"}",
+      "result": "fetched https://www.bing.com/search?q=site%3Asynbiobeta.com+SyntheVita — HTTP 200, text/html; charset=utf-8, 111163 bytes\n\nsite:synbiobeta.com SyntheVita - 搜尋 跳至內容 協助工具意見反應 English 全部 AI 模式 圖片 影片 地圖 更多 新聞 航班 工具 第 8-17 筆，共 75,200 筆搜尋結果 在新索引標籤中開啟連結 日期 ievent.hk https://www.ievent.hk 主頁 | iEvent 網上報名 系統 適合為您的用家提供「網上活動報名」功能。「活動」可以是運動比賽、馬拉松、聚會、講座、課程、場地預約等... 當中包括網上預 … ipt-hk.com https://www.ipt-hk.com › tc › ngosolutions.php 社會服務機構方案 | 聯展科技有限公司 聯展科技專注社福機構方案 — 個案管理系統、會員管理、活動管理、義工管理及數碼轉型。 IPT 社會服務機構方案 - 據我們多年的經 … skyingtechnology.com https://skyingtechnology.com › system-development 系統開發 | 企業管理系統客製化 | 天翊科技 SYSTEM DEVELOPMENT FEATURE 我們提供完整系統開發服務，以客戶業務目標為核心，從需求梳理、架構設計、系統實作到後 … microsoft.com https://www.microsoft.com › zh-tw › power-platform › topics › phases-of... 軟體 開發 生命週期 | Microsoft Power Automate 2026年10月31日 &#0183;&#32;軟體開發生命週期 (SDLC) 會概述交付高品質軟體的方法，以指導團隊完成軟體開發流程。 軟體開發生命週期的階 … lcsd.gov.hk https://www.smartplay.lcsd.gov.hk › website › tc › features › programme... 活動 報名 | 特點 | SmartPLAY 康體通 | 康樂及文化事務署 SmartPLAY 康體通是康文署開發的全新智能體育康樂服務預訂及資訊系統 phbsolution.com https://phbsolution.com › zh › products › event-management 活動 管理 系統 （NGO 與社區專用）- PHB Solution 建立活動、管理團隊與義工、登記參加者，並以 QR Code 進行入場或換領。專為 NGO、慈善機構及社區團體而設。 hkcss.org.hk https://itrc.hkcss.org.hk 網上 活動 管理 系統 – 資訊科技資源中心 - HKCSS 2023年8月14日 &#0183;&#32;活動結束後可自動發出活動問卷 (問卷內容可由機構自訂) 以上系統 每月收費低至 HK$1,500, 機構即可享用現代化的 … amazon.com https://aws.amazon.com › tw › what-is › sdlc 什麼是 SDLC？ – 軟體 開發 生命週期介紹 – AWS 2023年2月25日 &#0183;&#32;由於不斷變化的需求、技術升級和跨職能協作，軟體開發可能難以管理。軟體開發生命週期 (SDLC) 方法提供了一個 … wikipedia.org https://zh.wikipedia.org › zh-tw › 系统发展生命周期 系統 發展生命周期 - 維基百科，自由的百科全書 系統開發生命周期模型，強調維護階段。 系統發展生命周期 （英語： System Development Life Cycle， SDLC），也稱 軟體生命周 … tku.edu.tw https://enroll.tku.edu.tw Tamkang University - 淡江大學 活動 報名 系統 設定活動查詢條件 主題 / 性質： 全部 教學 學術發展 全面品質管理 國際化 資訊化 未來化 教育訓練 智慧財產權 性別平等 職涯發展 職 … 分頁 上一頁 1 2 3 4 下一頁 隱私權 條款 全部 過去 24 小時 過去 1 週 過去 1 個月 過去 1 年 --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> -->",
+      "ok": true,
+      "resultChars": 1986,
+      "ms": 3410
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_IS70mK6qFaoUgX0WzFM68983",
+      "args": "{\"url\":\"https://data.sec.gov/submissions/CIK0000000000.json\"}",
+      "result": "fetched https://data.sec.gov/submissions/CIK0000000000.json — HTTP 404, application/json, 301 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>submissions/CIK0000000000.json</Key><RequestId>6G7BAJT85R5D0PWV</RequestId><HostId>9aToOe2Ev4N5+C0GnCYZpLWOLvGQeiS3zLxpS9yxjKvg8sO2Zer0gQj0sds8yqHwc5gOs+kXoDo=</HostId></Error>",
+      "ok": true,
+      "resultChars": 402,
+      "ms": 3410
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_ot0vAZRywoIKDmSBwoqp6556",
+      "args": "{\"url\":\"https://www.bing.com/news/search?q=%22SyntheVita%22+bio\"}",
+      "result": "fetched https://www.bing.com/news/search?q=%22SyntheVita%22+bio — HTTP 200, text/html; charset=utf-8, 206900 bytes\n\n\"SyntheVita\" bio - 搜尋 News English 全部 AI 模式 圖片 影片 地圖 新聞 更多 航班 筆記本 熱門報導 全球 娛樂 商業 運動 科技 任何時間 過去 1 小時 過去 24 小時 過去 7 天 過去 30 天 最佳匹配 最新的 找不到任何關於 \"SyntheVita\" bio 的結果。 意見反應 隱私權 條款",
+      "ok": true,
+      "resultChars": 289,
+      "ms": 5501
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_R4Gg8oZdJXQbOb73Zfy93844",
+      "args": "{\"url\":\"https://synbiobeta.com/news/network-bio-launches-with-50-million-financing-and-worlds-largest-patient-tissue-training-dataset/\"}",
+      "result": "fetched https://synbiobeta.com/news/network-bio-launches-with-50-million-financing-and-worlds-largest-patient-tissue-training-dataset/ — HTTP 404, text/html, 385616 bytes\n\nPage Not Found | SynBioBeta 404 Page not found. Page not found. Page not found. Back Home Open menu Newsletter Subscribe Insights Industry News Multimedia SynBioBeta 2027 Events Job Board About Content Insights Industry News Podcast Video Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Newsletter Events Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Open menu Insights Industry News Multimedia Events Job Board About Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy Newsletter Stay ahead with the latest in synthetic biology, AI×bio, biomanufacturing, policy insights, career opportunities, and exclusive member content. Subscribe By signing up, you agree to our Privacy Policy SynBioBeta 2027 SynBioBeta 2027 Categories AI & Digital Biology Biodesign Bioeconomy & Policy Biomanufacturing & Scale-Up Biopharma Solutions, Tools & Tech Biosecurity & Bioethics Capital Markets Chemicals & Materials Consumer Products DeSci Engineered Human Therapies Environment Food & Agriculture Longevity Neurotech Psychedelics Reading, Writing & Editing DNA Space Exploration Sponsored Content Company About Contact Social Media ')\"> Facebook ')\"> Instagram ')\"> X (Twitter) ')\"> LinkedIn ')\"> YouTube ')\"> TikTok ')\"> Bluesky ')\"> Threads © Copyright SynBioBeta 2026 Cookie Settings Privacy Policy : . The conference site stores UTMs (UTM Tracking v2.2), Framer Analytics logs them, and the Summit Funnel dashboard (_Tools/funnel-dashboard) shows which synbiobeta.com page and button sent each visitor and sale. Links that already carry utm_source are left alone, so hand-tagged campaign links keep their tags. -->",
+      "ok": true,
+      "resultChars": 3828,
+      "ms": 5501
+    }
+  ]
+}

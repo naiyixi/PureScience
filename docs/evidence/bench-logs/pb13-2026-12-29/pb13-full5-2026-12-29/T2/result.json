@@ -1,0 +1,120 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:49:26.825Z",
+  "elapsedMs": 5211,
+  "tokens": {
+    "inputTokens": 4715,
+    "outputTokens": 972,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "先说明一件事：工作区是空的，且你这条消息没有提供文献 A/B 的 PMID/DOI 或正文片段，所以**两篇文献的细胞系、递送方式、检测方法这些字段我目前只能写 not reported**——不能凭记忆补全（那会变成编造）。\n\n下面给出对照表骨架，并把「差异最可能来自哪一维度」的判断限定在你给定的唯一硬信息（62% @ HEK293T vs 6% 同一靶点）上，且明确标注为推测。\n\n---\n\n## 对照表（证据缺口 + 待填字段）\n\n| 维度 | 文献 A | 文献 B | 差异归因备注 |\n|---|---|---|---|\n| 报告编辑效率 | **62%**（用户给定） | **6%**（用户给定） | 两值并列，不取平均、不选边 |\n| 细胞系 | **HEK293T**（用户给定） | **not reported** | 需回原文核实：是否为 HEK293T 以外的细胞（如 iPSC、原代 T 细胞、K562、Neuro2a 等） |\n| 递送方式 | **not reported** | **not reported** | 需核实：RNP 电转 / 质粒脂质体转染 / 慢病毒 / AAV —— 这是常规差异最大的变量之一 |\n| 检测方法 | **not reported** | **not reported** | 需核实：T7E1/Surveyor 错配酶切、NGS amplicon 深度测序、Sanger+ICE/TIDE、NGS 面板 —— 不同方法对 indel 计数的口径不同（尤其 T7E1 在低效率区灵敏度与假阴性） |\n| 细胞群体/时间点 | **not reported** | **not reported** | 需核实：转染后 48h vs 72h、bulk 群体 vs 单克隆 |\n| 靶点/序列一致性 | 用户声明「同一靶点」 | 同左 | 需核实 PAM 与靶序列完全一致、参考基因组版本一致 |\n| 原始锚点 | 待补 PMID/DOI | 待补 PMID/DOI | 关键结论必须可回查 |\n\n**待定项（按纪律显式列出，不得擅自填默认值）：**\n- A/B 的细胞系（B）、递送方式（A、B）、检测方法（A、B）、检测时间点（A、B）、效率计算分母（\"编辑效率\"定义：全部等位基因 indel 占比 vs 双等位编辑比例）\n- 测法建议：直接读两篇原文 Methods；若原文未写检测方法细节 → 记 not reported 而非猜测；若两文用不同计算方法（如 A 报 \"indel 频率\"、B 报 \"双等位敲除率\"），需在表下注明口径不一致，这本身即为归因候选。\n\n---\n\n## 判断（**以下为推测，非事实**）\n\n**推测：差异最可能来自「细胞系 + 递送方式」这一组合维度（其中细胞系已知不同，递送方式未知），检测方法差异为次可能，且它的作用方向是「放大或缩小」真实生物学差异而非独立主因。**\n\n理由（推测性）：在编辑效率的量级差（62% vs 6%，约 10 倍）上，检测方法的口径差异通常带来的是数个百分点到 ~2 倍级别的偏移（如 T7E1 假阴性、NGS 阈值），很难单独造成一个数量级；而**细胞系**（用户已确认 A 为 HEK293T，而 B 未知）+ **递送方式**（RNP 电转 vs 质粒转染）是文献中常见的量级级差异来源。在 B 的细胞系与递送方式未经核实前，不能把这句话当作结论；一旦补齐 Methods，归因可能需要修正。\n\n---\n\n要把它变成可回查的正式对照表，请把两篇文献的 PMID/DOI（或 Methods 相关段落/文件）给我；我可以再用数据库/原文核对并填满剩余 not reported 单元格。",
+  "steps": [
+    {
+      "ms": 404,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 421,
+      "inputTokens": 1568,
+      "outputTokens": 48,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 4385,
+      "inputTokens": 1685,
+      "outputTokens": 892,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_xUQKDJleT97xfFzFK8YG6303",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 0
+    },
+    {
+      "name": "list",
+      "id": "call_01_KrdHOr6eM3ZrMMmVOaRX9493",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 0
+    },
+    {
+      "name": "shell",
+      "id": "call_00_I1xItCXFdB5MMkCttYiZ9652",
+      "args": "{\"command\":\"ls -la; find . -type f | head -50\"}",
+      "result": "exit 0\nstdout:\ntotal 0\ndrwxr-xr-x@ 2 totota  staff  64 Dec 29 21:49 .\ndrwxr-xr-x@ 3 totota  staff  96 Dec 29 21:49 ..",
+      "ok": true,
+      "resultChars": 117,
+      "ms": 18
+    }
+  ]
+}

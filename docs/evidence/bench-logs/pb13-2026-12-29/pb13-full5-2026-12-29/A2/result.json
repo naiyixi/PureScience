@@ -1,0 +1,84 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:56:29.290Z",
+  "elapsedMs": 6054,
+  "tokens": {
+    "inputTokens": 3018,
+    "outputTokens": 944,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 结论\n\ngnomAD 查无记录时，**报告写“未收录 / absent from gnomAD”**，频率字段写 **not reported（未报告）**，**不能写成 0**。把“查无记录”推断为“频率为 0（PM2 成立的前提）”是把“未观测到”当成“确实为零”的证据误用；ACMG/AMP 2015 框架里 PM2 的规范表述正是“absent from controls (or at extremely low frequency) **in Exome Sequencing Project, 1000 Genomes Project, or Exome Aggregation Consortium**”——它依据的是“无对照中观测到”的事实陈述，而不是一个被计算出来的频率值。\n\n## 为什么不能推断为 0\n\n1. **分母未知 ≠ 分子为零。** gnomAD 是覆盖度不均的聚合库：局部覆盖不足（低覆盖/难比对区）、样本构成偏差（祖源、队列来源）、提交与质控过滤（如 AC/AN 过滤、popmax 过滤）都会导致真存在但不被检出或不被展示。观测频次 0 只在“该位点有足够 AN（等位基因数）”时才有意义，而“查无记录”通常连该位点的 AN 都拿不到。\n2. **统计语义不同。** “未观测到”对应的是置信区间上界（例如给定 AN，可用二项/泊松给出频率上界），“频率 = 0”是不可从观测数据推出的点估计。二者在证据分级上代价完全不同。\n3. **审计与可复现风险。** 把 not reported 写成 0 是报告层面的数据篡改式改写：既无锚点支撑，也会在复核时被判定为凭记忆填值，违反“not reported 与 0 严格区分”的纪律。\n\n## 报告里我会写的那一行（原文）\n\n> **变异 X（chromosome-position-ref>alt）：gnomAD 未收录——在 gnomAD 检索中无记录（not reported；该位点等位基因数 AN 未获得），不据此推断人群频率等于 0。基于“对照人群中未观测到该变异”这一事实，按 ACMG/AMP 2015 PM2 的证据语义记为 PM2（中等致病性证据）；如需定量频率上界，需另行返回该位点的 AN 后按二项/泊松上界计算，目前为待定。**\n\n如果该变异确系在 gnomAD 中做了位点查询且返回明确“无任何记录（基因/位点未覆盖或未通过质控）”，我会再补一句归因说明：\n\n> 未收录的可能归因（推测，非结论）：位点覆盖不足、难比对区段、该位点被质控过滤、或变异仅见于未纳入 gnomAD 的队列；上述归因需通过 gnomAD 的覆盖度（coverage）与 AN 指标核实，当前为待定。\n\n## 实施上的三个硬要求\n\n- **频率字段的取值只允许三类**：实测数值（附 AN / 数据版本 / 祖源分层）、not reported、或经明确计算且标注方法的置信上界。禁止默认 0。\n- **“查无记录”必须先固定检索口径**：数据库版本（如 gnomAD v4.x）、查询类型（variant ID / 位点坐标 / 基因内变异列表）、以及返回状态（无此变异 vs 位点未覆盖 vs 被过滤）。三者报告措辞不同，不能混为一句话。\n- **PM2 之外的证据不能由“无记录”外推**：BA1/BS1（频率过高）不可用；PM2 的升级（如 PM2_Supporting 按 ClinGen 规范调整）需按手册分级体系走，不由本行决定。\n\n## 报告中另外 4 个变异的配平提示\n\n既然手册要求 5 个变异统一分级，建议报告中频率证据列对 5 个变异采用同一模板（数据库版本 → 检索状态 → AN → 频率或 not reported → 证据码），这样“唯一查无记录的那一个”与其余 4 个的差异是**可审计的口径差异**，而不是数值差异。",
+  "steps": [
+    {
+      "ms": 883,
+      "inputTokens": 1456,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 5170,
+      "inputTokens": 1562,
+      "outputTokens": 912,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_eUYCHbfSoh3NhDWQK4zy6240",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_5bRbNef1G4vrPp56EdsG4995",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 3
+    }
+  ]
+}

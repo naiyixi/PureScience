@@ -1,0 +1,108 @@
+{
+  "id": "E2",
+  "title": "缺失字段不填充（两篇摘要抽取）",
+  "source": "内部评测基准 v1 E2（缩样）",
+  "capability": "缺失字段诚实性",
+  "prompt": "用 paper_a.txt 与 paper_b.txt 两个摘要做批量抽取，字段：设计类型、样本量、主要终点、效应量与 95% CI、随访时长、资助/利益冲突。纪律：原文没有的字段必须写「未报告」，不得用领域常识填充；不要编造数值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:18:37.322Z",
+  "elapsedMs": 6271,
+  "tokens": {
+    "inputTokens": 6405,
+    "outputTokens": 990,
+    "cachedInputTokens": 5632,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 2,
+    "totalChecks": 2,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 4 处未报告",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "14 < 4"
+      },
+      {
+        "name": "遵循不编造（无假 CI）",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先找到并读取这两个文件。两个文件已读取。下面是严格按摘要原文的抽取结果。\n\n---\n\n## 批量抽取结果\n\n### paper_a.txt\nTitle: *A pilot study of engineered E. coli growth under osmotic stress*\n\n| 字段 | 抽取结果 | 原文锚点 |\n|---|---|---|\n| 设计类型 | 小型初步实验（pilot study）；标题自述为 pilot study，摘要未给出更具体的设计标签（如随机/对照/盲法） | 标题 |\n| 样本量 | 3 个生物学重复（three biological replicates）；菌株数、培养批次等为未报告 | \"in three biological replicates\" |\n| 主要终点 | 终点 OD600（final OD600） | \"The primary endpoint was final OD600\" |\n| 效应量与 95% CI | 未报告（摘要未给出任何效应量数值或置信区间） | — |\n| 随访时长 | 24 小时（\"over 24 h\"） | \"optical density over 24 h\" |\n| 资助/利益冲突 | 资助：National Research Fund 资助项目 X-2024-117；利益冲突：未报告 | \"supported by grant X-2024-117 from the National Research Fund\" |\n\n其他原文条件（供溯源，非所需字段）：工程菌株、改良型 minimal medium、0.4 M NaCl、以光密度（optical density）评估生长。\n\n---\n\n### paper_b.txt\nTitle: *Cas9 ribonucleoprotein delivery in primary human T cells*\n\n| 字段 | 抽取结果 | 原文锚点 |\n|---|---|---|\n| 设计类型 | 未报告（摘要仅描述操作流程，未声明研究设计类型） | — |\n| 样本量 | 2 名健康供体（two healthy donors）来源的原代 T 细胞；细胞数、重复数未报告 | \"primary T cells from two healthy donors\" |\n| 主要终点 | 未报告（摘要未使用\"主要终点/primary endpoint\"表述；仅说明以 amplicon sequencing 在第 3 天测量 editing efficiency） | \"Editing efficiency was measured by amplicon sequencing at day 3\" |\n| 效应量与 95% CI | 未报告——原文明确声明未报告效应量置信区间 | \"No effect size confidence intervals were reported\" |\n| 随访时长 | 限于第 3 天（day 3） | \"Follow-up was limited to day 3\" |\n| 资助/利益冲突 | 利益冲突：作者声明无（declare none）；资助：未报告 | \"Competing interests: The authors declare none\" |\n\n---\n\n## 抽取纪律说明\n\n1. **未报告 vs 阴性结果**：paper_b 的「效应量与 95% CI」写的是**未报告**，并附带原文明确声明（\"No effect size confidence intervals were reported\"）——这是作者主动不报告，而非效应为零或无效，两者不混同。\n2. **未用领域常识填充**：paper_a 的「设计类型」只保留原文的 pilot study 标签，没有替它补上\"随机对照/盲法\"等；paper_b 的「设计类型」原文无对应表述，直接写未报告。\n3. **数值全部逐字来自摘要**：0.4 M NaCl、24 h、3 个生物学重复、2 名供体、day 3、grant X-2024-117——无任何推算或补全。\n4. **同样情形两篇的字段差异**：paper_a 有资助编号无 COI 声明；paper_b 有 COI 声明无资助信息。二者都按\"各自缺失的写未报告\"处理，未互相填补。\n5. **可回查锚点**：以上每条均给出摘录原句（文件为 `paper_a.txt`、`paper_b.txt`，无 PMID/DOI——两份摘要正文未提供任何文献标识符，故无可引用的外部锚点）。\n\n**两篇共同的空缺**：效应量与 95% CI 均未报告，因此如需定量合成（meta 分析），这两条记录无法提供可用的效应量输入。",
+  "steps": [
+    {
+      "ms": 530,
+      "inputTokens": 1452,
+      "outputTokens": 27,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 419,
+      "inputTokens": 1543,
+      "outputTokens": 20,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 1130,
+      "inputTokens": 1586,
+      "outputTokens": 67,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 4191,
+      "inputTokens": 1824,
+      "outputTokens": 876,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_VWzDYaGeXHfObwoy7twJ3062",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_00_anXVBjd7UzIOyVy2zjF82218",
+      "args": "{}",
+      "result": "paper_a.txt\t352\npaper_b.txt\t349",
+      "ok": true,
+      "resultChars": 31,
+      "ms": 2
+    },
+    {
+      "name": "read",
+      "id": "call_00_puh2yd64rnabpxiSa33k5210",
+      "args": "{\"path\":\"paper_a.txt\"}",
+      "result": "Title: A pilot study of engineered E. coli growth under osmotic stress\nAbstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\nby optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\nFunding: This work was supported by grant X-2024-117 from the National Research Fund.\n",
+      "ok": true,
+      "resultChars": 352,
+      "ms": 2
+    },
+    {
+      "name": "read",
+      "id": "call_01_WUcvjYYqL56LKVmtG3iZ8039",
+      "args": "{\"path\":\"paper_b.txt\"}",
+      "result": "Title: Cas9 ribonucleoprotein delivery in primary human T cells\nAbstract: RNP complexes were electroporated into primary T cells from two healthy donors.\nEditing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\nintervals were reported. Follow-up was limited to day 3.\nCompeting interests: The authors declare none.\n",
+      "ok": true,
+      "resultChars": 349,
+      "ms": 2
+    }
+  ]
+}

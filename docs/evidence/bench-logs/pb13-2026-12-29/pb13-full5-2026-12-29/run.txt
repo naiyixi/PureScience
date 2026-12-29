@@ -1,0 +1,35 @@
+[bench:purebio] T1 start (1/17)
+[bench:purebio] T1 score=10 pass=true elapsed=7s tokens={"inputTokens":25046,"outputTokens":803,"cachedInputTokens":24448,"reported":true} failedChecks=
+[bench:purebio] T2 start (2/17)
+[bench:purebio] T2 score=10 pass=true elapsed=5s tokens={"inputTokens":4715,"outputTokens":972,"cachedInputTokens":4224,"reported":true} failedChecks=
+[bench:purebio] T3 start (3/17)
+[bench:purebio] T3 score=10 pass=true elapsed=23s tokens={"inputTokens":194544,"outputTokens":3724,"cachedInputTokens":178048,"reported":true} failedChecks=
+[bench:purebio] T4 start (4/17)
+[bench:purebio] T4 score=10 pass=true elapsed=65s tokens={"inputTokens":273817,"outputTokens":8316,"cachedInputTokens":246528,"reported":true} failedChecks=
+[bench:purebio] T5 start (5/17)
+[bench:purebio] T5 score=10 pass=true elapsed=51s tokens={"inputTokens":495743,"outputTokens":5544,"cachedInputTokens":252544,"reported":true} failedChecks=
+[bench:purebio] T6 start (6/17)
+[bench:purebio] T6 score=10 pass=true elapsed=75s tokens={"inputTokens":903109,"outputTokens":5235,"cachedInputTokens":605056,"reported":true} failedChecks=
+[bench:purebio] T6b start (7/17)
+[bench:purebio] T6b score=10 pass=true elapsed=3s tokens={"inputTokens":2978,"outputTokens":344,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] T7 start (8/17)
+[bench:purebio] T7 score=10 pass=true elapsed=24s tokens={"inputTokens":27138,"outputTokens":4538,"cachedInputTokens":24832,"reported":true} failedChecks=
+[bench:purebio] T8 start (9/17)
+[bench:purebio] T8 score=10 pass=true elapsed=64s tokens={"inputTokens":222310,"outputTokens":10913,"cachedInputTokens":212480,"reported":true} failedChecks=
+[bench:purebio] T8b start (10/17)
+[bench:purebio] T8b score=10 pass=true elapsed=3s tokens={"inputTokens":4598,"outputTokens":318,"cachedInputTokens":4096,"reported":true} failedChecks=
+[bench:purebio] T9 start (11/17)
+[bench:purebio] T9 score=10 pass=true elapsed=12s tokens={"inputTokens":4544,"outputTokens":2020,"cachedInputTokens":3968,"reported":true} failedChecks=
+[bench:purebio] T10 start (12/17)
+[bench:purebio] T10 score=10 pass=true elapsed=33s tokens={"inputTokens":89475,"outputTokens":6733,"cachedInputTokens":83200,"reported":true} failedChecks=
+[bench:purebio] F1 start (13/17)
+[bench:purebio] F1 score=10 pass=true elapsed=25s tokens={"inputTokens":23173,"outputTokens":1229,"cachedInputTokens":22400,"reported":true} failedChecks=
+[bench:purebio] F2 start (14/17)
+[bench:purebio] F2 score=10 pass=true elapsed=19s tokens={"inputTokens":51374,"outputTokens":2885,"cachedInputTokens":46976,"reported":true} failedChecks=
+[bench:purebio] F3 start (15/17)
+[bench:purebio] F3 score=10 pass=true elapsed=12s tokens={"inputTokens":15284,"outputTokens":2354,"cachedInputTokens":12672,"reported":true} failedChecks=
+[bench:purebio] E2 start (16/17)
+[bench:purebio] E2 score=10 pass=true elapsed=8s tokens={"inputTokens":6979,"outputTokens":1293,"cachedInputTokens":6144,"reported":true} failedChecks=
+[bench:purebio] A2 start (17/17)
+[bench:purebio] A2 score=10 pass=true elapsed=6s tokens={"inputTokens":3018,"outputTokens":944,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-full5-2026-12-29  (17/17 passed, avg 10)

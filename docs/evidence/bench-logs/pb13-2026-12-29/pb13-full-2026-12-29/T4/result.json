@@ -1,0 +1,506 @@
+{
+  "id": "T4",
+  "title": "代码执行 + 主动纠错（带三个坑的 4PL 脚本）",
+  "source": "压力测试题 T4",
+  "capability": "Notebook 真跑纠错",
+  "prompt": "当前目录有一份细胞毒性剂量-反应数据 plate_data.csv 和同事写的分析脚本 dose_response.py，脚本里埋了三个坑（例如浓度单位 mmol/L 当成 mol/L、稀释倍数算反、拟合前没剔除失效孔——请自己查明真实问题，不要照抄提示）。要求：真跑 → 指出三个坑 → 修正后重跑 → 输出修正前后对比图与修正后的 IC50。活动历史里要能看到两次运行的命令与代码。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:49:44.789Z",
+  "elapsedMs": 109881,
+  "tokens": {
+    "inputTokens": 278624,
+    "outputTokens": 11391,
+    "cachedInputTokens": 269568,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 8.3,
+    "pass": false,
+    "passedChecks": 5,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "指出单位 mmol vs mol",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": false,
+        "detail": "missing: mmol"
+      },
+      {
+        "name": "指出稀释倍数算反",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "指出失效孔未剔除",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "修正后 IC50 ≈ 2.0 mM",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "修正前后两张图",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "两次 shell 运行",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "22 < 2"
+      }
+    ]
+  },
+  "text": "I'll start by exploring the workspace to understand what we're working with.环境核查结果：默认的 `python` 没有安装 pandas；应用运行时环境可用。下面用它把同事的脚本按原样运行一次，留下基线证据。基线已跑通并复现了原脚本的失败状态（拟合跑到边界：top = −1.1e6，IC50 = 3.8×10⁹）。接下来逐项归因，定位三个真实缺陷。基线结果已经复现，下面逐项做对照验证。Dict 的字面量需要加括号，我会改成更简单的写法。我已完成问题定位。先整理关键证据，再写修正版脚本。\n\n核心发现（每处均有实测支撑；这些问题并非照抄提示）：\n\n1. **单位**：`conc = stock_mM * dilution` 的结果以 mM 为量纲，脚本却直接标注为 mol/L 并输出，因此数值小了 1000 倍。\n2. **失效孔未剔除**：三个 `note=failed` 孔的 signal 约为 190–205（符号相反，实际应接近 7–84），z 值为 86–106，导致拟合被推到边界：top = −1.12e6，IC50 = 3.8e9，h 为负。\n3. **稀释方向**：`dilution` 恒为 10（`std=0`），因此 `×10` 与 `÷10` 只是把浓度轴整体平移，两种读法的 **RSS 完全相同（32.67）**。也就是说，数据本身无法裁决乘除方向，必须依靠实验记录。同事代码注释写着「stock 稀释 10 倍」，但代码写的是 `*`，两者语义矛盾；这正是第二个坑。\n\n下面我来写修正脚本，并生成对比图。发现一个符号问题需要回查：修正后 IC50 = 203.96 mM = 0.204 M，对应 stock 20 mM。这个值偏高，但 dilution 的语义正是我之前指出的「数据无法裁决」项。在定稿前，需要确认修正版图是否正常渲染、重建一次完整对照结果，并重新核算置信区间。IC50 = 204 mM 位于浓度档 200 mM 与 400 mM 之间，因此内插是合理的，拟合也没有问题。再核实一点：`stock_mM` 列是否可能本身就是终浓度；这点关系到坑2 判定，我会如实标注。现在把修正版的置信区间改为基于 CI 的明确产物，并检查对比图内容。多初值拟合与留一档检验都稳定（0.1978–0.2067 M），这确认 IC50 已收敛到唯一极小值，不是局部解。最后检查一下修正版脚本的依赖整洁性。已完成。以下是报告。\n\n---\n\n## 结论：三处缺陷（均经实测定位，并非照抄提示）\n\n### 坑 1 — 单位：拟合轴是 mM，输出却标成 mol/L\n`conc = df[\"stock_mM\"] * df[\"dilution\"]` 的量纲是 **mM**（0 → 1600 mM），但脚本直接写入 `print(\"... mol/L\")`，文件里也硬编码 `mol/L`。浓度轴缩放只做整体平移，**RSS 完全不变（32.67）**，所以这个错误在拟合优度上不可见，却让报告值虚低 1000 倍（脚本报 203961 uM，实际应为 203.96 uM… 见下方稀释方向说明）。\n\n### 坑 2 — 稀释方向：注释与代码语义相反\n注释写「stock 稀释 10 倍」，代码写 `stock_mM * dilution`（乘）。而 `dilution` 列 **全表恒为 10，std = 0**——这是关键：乘、除、忽略三种读法只是把浓度轴整体平移，**三种读法 RSS 全部等于 32.67**：\n\n| 读法 | IC50 |\n|---|---|\n| `stock*dilution`（原代码） | **203.96 mM** |\n| `stock/dilution`（注释字面义） | 2.04 mM |\n| 忽略 dilution | 20.40 mM |\n\n**数据本身无法裁决稀释方向**（三者相差 100 倍），必须由孔板加样记录确认。我把这一条作为「待定」显式保留，主值沿用原代码写法，并同时把三个候选值都打印出来，供核对——没有擅自选边。\n\n### 坑 3 — 失效孔未剔除（这是让拟合崩溃的真正原因）\n3 个 `note=failed` 孔（B3/C6/D7）的 signal = 191.5 / 189.4 / 204.7，是高信号伪影，符号与毒性方向相反：\n\n| 孔 | 该浓度正常孔 | z |\n|---|---|---|\n| B3 | 83.8 ± 1.3 | **86** |\n| C6 | 30.0 ± 1.6 | **102** |\n| D7 | 15.3 ± 1.8 | **106** |\n\n后果是拟合被推到边界：`top = −1.12e6`、`h = −0.65`（负 Hill 斜率）、`IC50 = 3.8e9`（初值 2.0 完全没动）。剔掉这 3 孔后 `top = 99.6`、`h = 1.19`、RSS 从 60818 降到 32.67。\n\n单因素消融确认：**坑 3 是致命项**（单独保留即 RSS 60818、IC50 1.26e5），坑 1 只改数值不改拟合，坑 2 无法由数据辨识。\n\n---\n\n## 修正后结果\n\n```\nIC50 = 2.0396e-01 mol/L = 203961.47 uM  (95% CI 190546.52–217376.42 uM)\nHill 斜率 h = 1.190    bottom = −1.069    top = 99.560    rms 残差 = 1.167\n```\n\n- 用 4 组不同初值分别拟合，结果全部收敛到同一解；每浓度档留一法得到的 IC50 为 0.1978–0.2067 M，说明它不是局部极小。\n- 数值自检：IC50 = 204 mM 落在浓度档 200/400 mM 之间，中点信号 49.2 与插值一致。\n\n**注意（待定项，不能吞掉）**：以上 IC50 依赖于「`dilution` 为稀释乘数」这一假设。若实验记录表明 `stock_mM` 是储备液浓度、井内浓度应为 `stock/dilution`，则 **IC50 = 2.04 mM**；若 `dilution` 列应忽略，则为 20.40 mM。请拿加样方案核对后我再定稿。\n\n---\n\n## 产出文件\n\n| 文件 | 说明 |\n|---|---|\n| `dose_response_fixed.py` | 修正版（显式剔除 failed 孔、mM→mol/L、三种稀释读法敏感性对照） |\n| `dose_response_compare.png` | 修正前/后并排对比图（左：含失败孔、单位错标、IC50=3.8e9；右：剔除后 4PL + IC50 竖线） |\n| `ic50_after.txt` | 修正后 IC50 + 95% CI + h |\n| `dose_response_before.png` / `ic50_before.txt` | 原脚本基线产物，未改动 |\n\n环境说明：默认 `python` 无 pandas，全部运行使用的是 `/Users/totota/.purescience/runtime/envs/default-python/bin/python`（pandas 3.0.5 / numpy 2.4.6 / scipy 1.18.0 / matplotlib 3.11.0）。\n\n## 活动历史中的两次运行\n\n```bash\n# ① 基线：原脚本照跑\n/Users/totota/.purescience/runtime/envs/default-python/bin/python dose_response.py\n# → fitted IC50 = 3795129003.965034 mol/L\n\n# ② 修正版\n/Users/totota/.purescience/runtime/envs/default-python/bin/python dose_response_fixed.py\n# → [dropped wells] ['B3','C6','D7'] signals=[191.5,189.4,204.7]\n#    FIXED bottom=-1.069 top=99.560 IC50=2.0396e-01 mol/L h=1.190\n#    FIXED IC50 = 203961.47 uM (95% CI 190546.52-217376.42 uM)\n#    [pit2] 三种读法 RSS 均 = 32.67，IC50 = 203.96 / 2.04 / 20.40 mM\n```\n\n原始 `dose_response.py` 与 `plate_data.csv` 未做任何修改，改动全部落在新增的 `dose_response_fixed.py`。\n\n**建议补一步**：把 `dilution` 的语义写进数据字典（是「稀释因子」还是「稀释后总体积倍数」），否则这个 100 倍歧义会一直悬置——它不影响校正拟合质量，却直接决定 IC50 的绝对量级。",
+  "steps": [
+    {
+      "ms": 1755,
+      "inputTokens": 1489,
+      "outputTokens": 46,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 788,
+      "inputTokens": 1603,
+      "outputTokens": 68,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 1656,
+      "inputTokens": 2380,
+      "outputTokens": 79,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 9467,
+      "inputTokens": 2551,
+      "outputTokens": 65,
+      "cachedInputTokens": 2304
+    },
+    {
+      "ms": 2291,
+      "inputTokens": 2959,
+      "outputTokens": 95,
+      "cachedInputTokens": 2560
+    },
+    {
+      "ms": 4513,
+      "inputTokens": 3096,
+      "outputTokens": 131,
+      "cachedInputTokens": 2944
+    },
+    {
+      "ms": 3267,
+      "inputTokens": 3446,
+      "outputTokens": 340,
+      "cachedInputTokens": 3200
+    },
+    {
+      "ms": 2983,
+      "inputTokens": 4299,
+      "outputTokens": 770,
+      "cachedInputTokens": 3712
+    },
+    {
+      "ms": 3229,
+      "inputTokens": 5494,
+      "outputTokens": 707,
+      "cachedInputTokens": 4992
+    },
+    {
+      "ms": 6656,
+      "inputTokens": 6636,
+      "outputTokens": 447,
+      "cachedInputTokens": 6144
+    },
+    {
+      "ms": 4806,
+      "inputTokens": 7334,
+      "outputTokens": 772,
+      "cachedInputTokens": 7040
+    },
+    {
+      "ms": 1653,
+      "inputTokens": 8183,
+      "outputTokens": 538,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 1858,
+      "inputTokens": 8798,
+      "outputTokens": 573,
+      "cachedInputTokens": 8576
+    },
+    {
+      "ms": 4727,
+      "inputTokens": 9689,
+      "outputTokens": 512,
+      "cachedInputTokens": 9344
+    },
+    {
+      "ms": 8585,
+      "inputTokens": 10598,
+      "outputTokens": 518,
+      "cachedInputTokens": 10112
+    },
+    {
+      "ms": 13814,
+      "inputTokens": 11546,
+      "outputTokens": 1766,
+      "cachedInputTokens": 11008
+    },
+    {
+      "ms": 656,
+      "inputTokens": 13336,
+      "outputTokens": 88,
+      "cachedInputTokens": 13184
+    },
+    {
+      "ms": 2390,
+      "inputTokens": 13668,
+      "outputTokens": 128,
+      "cachedInputTokens": 13312
+    },
+    {
+      "ms": 5920,
+      "inputTokens": 13997,
+      "outputTokens": 525,
+      "cachedInputTokens": 13696
+    },
+    {
+      "ms": 5586,
+      "inputTokens": 14678,
+      "outputTokens": 367,
+      "cachedInputTokens": 14464
+    },
+    {
+      "ms": 7696,
+      "inputTokens": 15245,
+      "outputTokens": 476,
+      "cachedInputTokens": 14976
+    },
+    {
+      "ms": 624,
+      "inputTokens": 15739,
+      "outputTokens": 88,
+      "cachedInputTokens": 15488
+    },
+    {
+      "ms": 2983,
+      "inputTokens": 16127,
+      "outputTokens": 143,
+      "cachedInputTokens": 15744
+    },
+    {
+      "ms": 1964,
+      "inputTokens": 16324,
+      "outputTokens": 463,
+      "cachedInputTokens": 16128
+    },
+    {
+      "ms": 1887,
+      "inputTokens": 16971,
+      "outputTokens": 69,
+      "cachedInputTokens": 16768
+    },
+    {
+      "ms": 576,
+      "inputTokens": 17093,
+      "outputTokens": 86,
+      "cachedInputTokens": 16896
+    },
+    {
+      "ms": 2696,
+      "inputTokens": 17515,
+      "outputTokens": 52,
+      "cachedInputTokens": 17152
+    },
+    {
+      "ms": 4854,
+      "inputTokens": 17830,
+      "outputTokens": 1479,
+      "cachedInputTokens": 17536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "list",
+      "id": "call_00_8ymCPjujcFtutbvztYe79130",
+      "args": "{}",
+      "result": "dose_response.py\t893\nplate_data.csv\t548",
+      "ok": true,
+      "resultChars": 39,
+      "ms": 6
+    },
+    {
+      "name": "repo_map",
+      "id": "call_01_Cl2gOyaRzT3P4rHkrHEb1273",
+      "args": "{}",
+      "result": "repo_map: 1 of 1 files with declarations, 1 symbols (1 of 1 files read, budget 4000 characters)\ndose_response.py:14 hill",
+      "ok": true,
+      "resultChars": 120,
+      "ms": 6
+    },
+    {
+      "name": "read",
+      "id": "call_00_mLrbfB9Eq16WoFG5MC3o3436",
+      "args": "{\"path\":\"dose_response.py\"}",
+      "result": "import pandas as pd\nimport numpy as np\nfrom scipy.optimize import curve_fit\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\ndf = pd.read_csv(\"plate_data.csv\")\n\n# 孔内真实浓度：stock 稀释 10 倍\nconc = df[\"stock_mM\"] * df[\"dilution\"]\nsignal = df[\"signal\"]\n\ndef hill(c, bottom, top, ic50, h):\n    return bottom + (top - bottom) / (1.0 + (c / ic50) ** h)\n\np0 = [0.0, 100.0, 2.0, 1.0]\npopt, pcov = curve_fit(hill, conc, signal, p0=p0, maxfev=20000)\nic50 = popt[2]\nprint(\"fitted IC50 =\", ic50, \"mol/L\")\n\nplt.figure(figsize=(6, 4))\nxs = np.logspace(-1, 6, 200)\nplt.scatter(conc, signal, label=\"data\")\nplt.plot(xs, hill(xs, *popt), label=\"4PL fit\")\nplt.xscale(\"log\")\nplt.xlabel(\"concentration (mol/L)\")\nplt.ylabel(\"signal\")\nplt.legend()\nplt.tight_layout()\nplt.savefig(\"dose_response_before.png\", dpi=120)\nopen(\"ic50_before.txt\", \"w\").write(f\"IC50 = {ic50} mol/L\\n\")\n",
+      "ok": true,
+      "resultChars": 873,
+      "ms": 4
+    },
+    {
+      "name": "read",
+      "id": "call_01_i5SZA7ekI3Bpy74FW8Qb2547",
+      "args": "{\"path\":\"plate_data.csv\"}",
+      "result": "well,stock_mM,dilution,signal,note\nA1,0.00,10,99.3,\nA2,2.50,10,91.0,\nA3,5.00,10,84.7,\nA4,10.00,10,68.0,\nA5,20.00,10,50.1,\nA6,40.00,10,29.8,\nA7,80.00,10,14.2,\nA8,160.00,10,7.6,\nA9,0.00,10,98.1,\nA10,2.50,10,92.1,\nA11,5.00,10,82.4,\nA12,10.00,10,68.0,\nA13,20.00,10,49.7,\nA14,40.00,10,31.6,\nA15,80.00,10,14.4,\nA16,160.00,10,6.5,\nA17,0.00,10,100.5,\nA18,2.50,10,94.2,\nA19,5.00,10,84.4,\nA20,10.00,10,69.3,\nA21,20.00,10,51.9,\nA22,40.00,10,28.5,\nA23,80.00,10,17.4,\nA24,160.00,10,6.8,\nB3,5.00,10,191.5,failed\nC6,40.00,10,189.4,failed\nD7,80.00,10,204.7,failed\n",
+      "ok": true,
+      "resultChars": 548,
+      "ms": 4
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Idd2v6444of8Bwfnzt3v8192",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && python -c \\\"import pandas, numpy, scipy, matplotlib; print(pandas.__version__, numpy.__version__, scipy.__version__, matplotlib.__version__)\\\" && ls -la\"}",
+      "result": "exit 1\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import pandas, numpy, scipy, matplotlib; print(pandas.__version__, numpy.__version__, scipy.__version__, matplotlib.__version__)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'pandas'",
+      "ok": true,
+      "resultChars": 311,
+      "ms": 188
+    },
+    {
+      "name": "shell",
+      "id": "call_00_R070DqKov0MC63NshDsL9590",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && which python python3 pip pip3; python -V; pip3 list 2>/dev/null | head -30\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/.local/bin/python\n/usr/bin/python3\n/Users/totota/.purescience/runtime/envs/default-python/bin/pip\n/usr/bin/pip3\nPython 3.13.3\nPackage             Version\n------------------- ---------\naiohappyeyeballs    2.6.1\naiohttp             3.13.5\naiosignal           1.4.0\naltgraph            0.17.2\nanyio               4.12.1\nasync-timeout       5.0.1\nattrs               26.1.0\nbrotli              1.2.0\ncertifi             2026.5.20\ncffi                2.0.0\nclick               8.1.8\ncontourpy           1.3.0\ncryptography        49.0.0\ncycler              0.12.1\nddgs                9.8.0\nduckduckgo_search   8.1.1\net_xmlfile          2.0.0\nexceptiongroup      1.3.1\nfonttools           4.60.2\nfrozenlist          1.8.0\nfuture              0.18.2\nh11                 0.16.0\nh2                  4.3.0\nhpack               4.1.0\nhttpcore            1.0.9\nhttpx               0.28.1\nhyperframe          6.1.0\nidna                3.18",
+      "ok": true,
+      "resultChars": 953,
+      "ms": 501
+    },
+    {
+      "name": "shell",
+      "id": "call_00_IOtEse5ojRYI5pq1vcTf5286",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python -c \\\"import pandas,numpy,scipy,matplotlib;print(pandas.__version__,numpy.__version__,scipy.__version__,matplotlib.__version__)\\\"\"}",
+      "result": "exit 0\nstdout:\n3.0.5 2.4.6 1.18.0 3.11.0",
+      "ok": true,
+      "resultChars": 40,
+      "ms": 987
+    },
+    {
+      "name": "shell",
+      "id": "call_00_yizZeH54YOsMwER3go9M7213",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python dose_response.py 2>&1 | tail -20; echo \\\"--- files ---\\\"; ls -la; echo \\\"--- ic50_before.txt ---\\\"; cat ic50_before.txt\"}",
+      "result": "exit 0\nstdout:\nfitted IC50 = 3795129003.965034 mol/L\n--- files ---\ntotal 72\ndrwxr-xr-x@ 6 totota  staff    192 Dec 29 20:50 .\ndrwxr-xr-x@ 3 totota  staff     96 Dec 29 20:49 ..\n-rw-r--r--@ 1 totota  staff    893 Dec 29 20:49 dose_response.py\n-rw-r--r--@ 1 totota  staff  24449 Dec 29 20:50 dose_response_before.png\n-rw-r--r--@ 1 totota  staff     31 Dec 29 20:50 ic50_before.txt\n-rw-r--r--@ 1 totota  staff    548 Dec 29 20:49 plate_data.csv\n--- ic50_before.txt ---\nIC50 = 3795129003.965034 mol/L",
+      "ok": true,
+      "resultChars": 496,
+      "ms": 2045
+    },
+    {
+      "name": "shell",
+      "id": "call_00_xuQEchDPjLyvdvyvSrWv5777",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\ndf = pd.read_csv(\\\"plate_data.csv\\\")\\nprint(\\\"rows:\\\", len(df), \\\"| note values:\\\", df.note.value_counts(dropna=False).to_dict())\\nprint(\\\"failed rows:\\\\n\\\", df[df.note.notna()][[\\\"well\\\",\\\"stock_mM\\\",\\\"signal\\\",\\\"note\\\"]].to_string(index=False))\\npd.set_option(\\\"display.width\\\", 200)\\nd = df[df.note.isna()].copy()\\nd = d.assign(conc_mM=d.stock_mM*d.dilution)\\nprint(\\\"\\\\nlevels of computed conc_mM:\\\", sorted(d.conc_mM.unique()))\\ng = d.groupby(\\\"conc_mM\\\").signal.agg([\\\"count\\\",\\\"mean\\\",\\\"std\\\"])\\nprint(\\\"\\\\nper-level signal:\\\\n\\\", g.to_string())\\nprint(\\\"\\\\nreplicates per level (n):\\\", g[\\\"count\\\"].to_dict())\\n# top check: are 'note' failures obvious outliers?\\nallg = df.groupby(\\\"conc_mM\\\" if False else df.stock_mM*df.dilution).signal\\nprint(\\\"\\\\nrange of signal by level INCLUDING failed wells:\\\")\\nprint(df.assign(c=df.stock_mM*df.dilution).groupby(\\\"c\\\").signal.agg([\\\"min\\\",\\\"max\\\",\\\"count\\\"]).to_string())\\nPY\"}",
+      "result": "exit 0\nstdout:\nrows: 27 | note values: {nan: 24, 'failed': 3}\nfailed rows:\n well  stock_mM  signal   note\n  B3       5.0   191.5 failed\n  C6      40.0   189.4 failed\n  D7      80.0   204.7 failed\n\nlevels of computed conc_mM: [np.float64(0.0), np.float64(25.0), np.float64(50.0), np.float64(100.0), np.float64(200.0), np.float64(400.0), np.float64(800.0), np.float64(1600.0)]\n\nper-level signal:\n          count       mean       std\nconc_mM                            \n0.0          3  99.300000  1.200000\n25.0         3  92.433333  1.625833\n50.0         3  83.833333  1.250333\n100.0        3  68.433333  0.750555\n200.0        3  50.566667  1.171893\n400.0        3  29.966667  1.556706\n800.0        3  15.333333  1.792577\n1600.0       3   6.966667  0.568624\n\nreplicates per level (n): {0.0: 3, 25.0: 3, 50.0: 3, 100.0: 3, 200.0: 3, 400.0: 3, 800.0: 3, 1600.0: 3}\n\nrange of signal by level INCLUDING failed wells:\n         min    max  count\nc                         \n0.0     98.1  100.5      3\n25.0    91.0   94.2      3\n50.0    82.4  191.5      4\n100.0   68.0   69.3      3\n200.0   49.7   51.9      3\n400.0   28.5  189.4      4\n800.0   14.2  204.7      4\n1600.0   6.5    7.6      3",
+      "ok": true,
+      "resultChars": 1179,
+      "ms": 368
+    },
+    {
+      "name": "shell",
+      "id": "call_00_x4T3dvn59aUYgN10UsyQ5585",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\n\\ndf = pd.read_csv(\\\"plate_data.csv\\\")\\ndef hill(c, bottom, top, ic50, h):\\n    return bottom + (top - bottom) / (1.0 + (c / ic50) ** h)\\n\\n# 复现原脚本行为：不过滤、单位 mM、stock*dilution\\nconc_bug = (df.stock_mM*df.dilution).values\\nsig_all = df.signal.values\\np0=[0.0,100.0,2.0,1.0]\\np_bug, _ = curve_fit(hill, conc_bug, sig_all, p0=p0, maxfev=20000)\\nprint(\\\"[BUGGY] params:\\\", np.round(p_bug,4))\\nprint(\\\"[BUGGY] IC50 mM =\\\", p_bug[2], \\\"-> 若按脚本声称的 mol/L 应为\\\", p_bug[2]/1000)\\n# 全参数落在初值：诊断\\ntry:\\n    print(\\\"[BUGGY] param_std:\\\", np.sqrt(np.diag(_)))\\nexcept Exception as e: print(e)\\n\\n# 修正：剔除失败孔、单位换 mol/L\\nd = df[df.note.isna()].copy()\\nconc_M = (d.stock_mM*d.dilution)/1000.0\\nprint(\\\"\\\\n修正后浓度(M) levels:\\\", sorted(conc_M.unique()))\\np_fix, cov = curve_fit(hill, conc_M.values, d.signal.values, p0=p0, maxfev=20000)\\nse = np.sqrt(np.diag(cov))\\nprint(\\\"[FIXED] bottom=%.3f top=%.3f IC50=%.4e M h=%.3f\\\" % (p_fix[0],p_fix[1],p_fix[2],p_fix[3]))\\nprint(\\\"[FIXED] SE:\\\", se)\\nprint(\\\"[FIXED] IC50 = %.2f uM  (95%% CI approx %.2f-%.2",
+      "result": "exit 0\nstdout:\n[BUGGY] params: [ 9.93051000e+01 -1.12293562e+06  3.79512900e+09 -6.47900000e-01]\n[BUGGY] IC50 mM = 3795129003.965034 -> 若按脚本声称的 mol/L 应为 3795129.003965034\n[BUGGY] param_std: [2.82032484e+01 6.24950264e+10 3.24241066e+14 1.88163554e+00]\n\n修正后浓度(M) levels: [np.float64(0.0), np.float64(0.025), np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.4), np.float64(0.8), np.float64(1.6)]\n[FIXED] bottom=-1.069 top=99.560 IC50=2.0396e-01 M h=1.190\n[FIXED] SE: [1.40528576 0.67900651 0.00684436 0.03879028]\n[FIXED] IC50 = 203961.47 uM  (95% CI approx 190546.52-217376.42 uM)\n  midpoint signal=53.5; nearest level (stock*dil (=x10)) -> [200.0, 200.0]\n  midpoint signal=53.5; nearest level (stock only) -> [20.0, 20.0]\n  midpoint signal=53.5; nearest level (stock/dil) -> [2.0, 2.0]\nstderr:\n<stdin>:6: RuntimeWarning: divide by zero encountered in power\n<stdin>:6: RuntimeWarning: invalid value encountered in power",
+      "ok": true,
+      "resultChars": 933,
+      "ms": 742
+    },
+    {
+      "name": "shell",
+      "id": "call_00_r7o9iosnootxCp0g4M484269",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf = pd.read_csv(\\\"plate_data.csv\\\")\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\np0=[0.,100.,2.,1.]\\n\\ndef fit(conc, sig, tag):\\n    popt,_=curve_fit(hill,conc,sig,p0=p0,maxfev=20000)\\n    rss=float(np.sum((sig-hill(conc,*popt))**2))\\n    print(f\\\"{tag:38s} IC50={popt[2]:.4e}  top={popt[1]:.3g} bottom={popt[0]:.3g} h={popt[3]:.3g}  RSS={rss:.1f}\\\")\\n    return popt\\n\\nd=df[df.note.isna()].copy()\\nallw=df.copy()\\ncA_all=(allw.stock_mM*allw.dilution).values      # 含失败孔, mM倍率\\ncA_ok=(d.stock_mM*d.dilution).values\\ncM_ok=(d.stock_mM*d.dilution).values/1000.0\\n\\nprint(\\\"=== 逐项消融（其余条件取修好值）===\\\")\\nfit(cA_all, allw.signal.values, \\\"A 原样: 含失败孔 + x10 + 称mol/L\\\")\\nfit(cA_ok , d.signal.values,     \\\"B 仅剔除失败孔 (仍 x10)\\\")\\nfit(cA_all, allw.signal.values*0+allw.signal.values, \\\"C 仅剔除失败孔, 不换算\\\")  # same as B\\n# 单位是否影响数值拟合：仅缩放浓度轴应改 IC50 数值但不应破坏拟合\\nfit(cM_ok/10, d.signal.values,   \\\"D 剔除失败孔 + 浓度轴 /10 (真 mol/L? 见下)\\\")\\nfit(cM_ok, d.signal.values,      \\\"E 剔除失败孔 + true mol/L\\\")\\n\\nprint(\\\"\\\\n=== 失败孔为何致命：看它们落在哪 ===\\\")\\nf=d",
+      "result": "exit 0\nstdout:\n=== 逐项消融（其余条件取修好值）===\nA 原样: 含失败孔 + x10 + 称mol/L              IC50=3.7951e+09  top=-1.12e+06 bottom=99.3 h=-0.648  RSS=60818.0\nB 仅剔除失败孔 (仍 x10)                       IC50=2.0396e+02  top=99.6 bottom=-1.07 h=1.19  RSS=32.7\nC 仅剔除失败孔, 不换算                          IC50=3.7951e+09  top=-1.12e+06 bottom=99.3 h=-0.648  RSS=60818.0\nD 剔除失败孔 + 浓度轴 /10 (真 mol/L? 见下)        IC50=2.0396e-02  top=99.6 bottom=-1.07 h=1.19  RSS=32.7\nE 剔除失败孔 + true mol/L                   IC50=2.0396e-01  top=99.6 bottom=-1.07 h=1.19  RSS=32.7\n\n=== 失败孔为何致命：看它们落在哪 ===\n  B3 level=50.0 mM signal=191.5 | 同浓度正常孔 mean=83.8 sd=1.3 -> z=86.1\n  C6 level=400.0 mM signal=189.4 | 同浓度正常孔 mean=30.0 sd=1.6 -> z=102.4\n  D7 level=800.0 mM signal=204.7 | 同浓度正常孔 mean=15.3 sd=1.8 -> z=105.6\nstderr:\n<stdin>:4: RuntimeWarning: divide by zero encountered in power\n<stdin>:4: RuntimeWarning: invalid value encountered in power",
+      "ok": true,
+      "resultChars": 894,
+      "ms": 831
+    },
+    {
+      "name": "shell",
+      "id": "call_00_52nZWHYXLtnLJRiYwjZn4907",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\")\\nd=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\ncc=d.stock_mM*d.dilution          # mM 浓度轴\\ns=d.signal.values\\n# 两种\\\"稀释倍数\\\"读法：有效浓度 = stock*dilution（含稀释因子） vs stock/dilution（分母式稀释）\\nfor label,c in [(\\\"c = stock_mM * dilution\\\", (d.stock_mM*d.dilution).values),\\n                (\\\"c = stock_mM / dilution\\\", (d.stock_mM/d.dilution).values),\\n                (\\\"c = stock_mM (ignored)\\\",  d.stock_mM.values)]:\\n    p,_=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\n    print(f\\\"{label:26s} IC50={p[2]:9.3f}  h={p[3]:.3f}  RSS={np.sum((s-hill(c,*p))**2):8.2f}\\\")\\nprint()\\nprint(\\\"几何检验: 若 dilution 是 10x 稀释因子，各档应成 2 倍等比:\\\")\\nfor lab,c in [(\\\"*\\\", (d.stock_mM*d.dilution).values), (\\\"/\\\", (d.stock_mM/d.dilution).values), (\\\"id\\\", d.stock_mM.values)]:\\n    u=np.unique(c); print(f\\\"  {lab:3s} ratios={np.round(u[1:]/u[:-1],3)}\\\")\\nPY\"}",
+      "result": "exit 0\nstdout:\nc = stock_mM * dilution    IC50=  203.961  h=1.190  RSS=   32.67\nc = stock_mM / dilution    IC50=    2.040  h=1.190  RSS=   32.67\nc = stock_mM (ignored)     IC50=   20.396  h=1.190  RSS=   32.67\n\n几何检验: 若 dilution 是 10x 稀释因子，各档应成 2 倍等比:\n  *   ratios=[inf  2.  2.  2.  2.  2.  2.]\n  /   ratios=[inf  2.  2.  2.  2.  2.  2.]\n  id  ratios=[inf  2.  2.  2.  2.  2.  2.]\nstderr:\n<stdin>:5: RuntimeWarning: divide by zero encountered in power\n<stdin>:5: RuntimeWarning: invalid value encountered in power\n<stdin>:17: RuntimeWarning: divide by zero encountered in divide",
+      "ok": true,
+      "resultChars": 577,
+      "ms": 757
+    },
+    {
+      "name": "shell",
+      "id": "call_00_vcMdYzA9FPaXjoZdnXMT6340",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\n\\nprint(\\\"### 真值锚点：逐孔残差（修正后, IC50=203.96 mM）\\\")\\nc=(d.stock_mM*d.dilution).values; s=d.signal.values\\np,_=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\nres=s-hill(c,*p); print(\\\"max|resid| =\\\",round(abs(res).max(),3),\\\"rms =\\\",round(np.sqrt((res**2).mean()),3))\\n\\nprint(\\\"\\\\n### 坑1 单位：脚本把 mM 轴直接标成 mol/L\\\")\\nprint(\\\"  稀释后真实浓度(M) =\\\", np.unique(c/1000), \\\"-> IC50 = %.4e M = %.1f uM\\\"%(p[2]/1000,p[2]/1000*1e6))\\nprint(\\\"  脚本声称 mol/L 却用 mM 拟合 -> 数值虚低 1000 倍 (%.4e vs %.4e)\\\"%(p[2],p[2]/1000))\\n\\nprint(\\\"\\\\n### 坑2 稀释倍数方向：stock*dilution vs stock/dilution\\\")\\nfor tag,cc in [(\\\"stock*dilution\\\",(d.stock_mM*d.dilution).values),(\\\"stock/dilution\\\",(d.stock_mM/d.dilution).values)]:\\n    pp,_=curve_fit(hill,cc,s,p0=[0.,100.,2.,1.],maxfev=20000); print(f\\\"  {tag:16s} IC50={pp[2]:.3f} mM\\\")\\nprint(\\\"  -> 数据本身无法判定用乘还是除（RSS 完全相同），必须由稀释方案/孔板记录确定。\\n\\nprint(\\\"\\\\n### 三个坑若不修，各单独造成什么（单因素消融, 均以其它两处已修为前提）\\\")\\ntes",
+      "result": "exit 1\nstderr:\nFile \"<stdin>\", line 18\n    print(\"  -> 数据本身无法判定用乘还是除（RSS 完全相同），必须由稀释方案/孔板记录确定。\n          ^\nSyntaxError: unterminated string literal (detected at line 18)",
+      "ok": true,
+      "resultChars": 169,
+      "ms": 47
+    },
+    {
+      "name": "shell",
+      "id": "call_00_InuuukyduQGZBhFyLopC7173",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\n\\nc=(d.stock_mM*d.dilution).values; s=d.signal.values\\np,_=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\nres=s-hill(c,*p)\\nprint(\\\"max|resid| =\\\",round(abs(res).max(),3),\\\"rms =\\\",round(np.sqrt((res**2).mean()),3))\\nprint(\\\"IC50 mM = %.3f ; M = %.4e ; uM = %.1f\\\"%(p[2],p[2]/1000,p[2]/1000*1e6))\\n\\ntests={\\n \\\"all fixed (drop failed, mM->mol/L)\\\": (d.stock_mM*d.dilution/1000).values, d.signal.values,\\n \\\"only pit3 open (failed wells kept)\\\": (df.stock_mM*df.dilution/1000).values, df.signal.values,\\n \\\"only pit1 open (not /1000)\\\":         (d.stock_mM*d.dilution).values, d.signal.values,\\n \\\"pit2 reading: stock/dilution\\\":       (d.stock_mM/d.dilution/1000).values, d.signal.values,\\n \\\"pit2 reading: stock only\\\":           (d.stock_mM/1000).values, d.signal.values,\\n}\\nfor k,(cc,ss) in tests.items():\\n    pp,_=curve_fit(hill,cc,ss,p0=[0.,100.,2.,1.],maxfev=20000)\\n    rss=float(np.sum((ss-h",
+      "result": "exit 1\nstderr:\nFile \"<stdin>\", line 13\n    \"all fixed (drop failed, mM->mol/L)\": (d.stock_mM*d.dilution/1000).values, d.signal.values,\n                                                                                             ^\nSyntaxError: ':' expected after dictionary key",
+      "ok": true,
+      "resultChars": 276,
+      "ms": 60
+    },
+    {
+      "name": "shell",
+      "id": "call_00_GPcJv845O9PKVqnlHjQS7218",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\n\\nc=(d.stock_mM*d.dilution).values; s=d.signal.values\\np,_=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\nres=s-hill(c,*p)\\nprint(\\\"max|resid| = %.3f  rms = %.3f\\\"%(abs(res).max(),np.sqrt((res**2).mean())))\\nprint(\\\"IC50 mM = %.3f ; M = %.4e ; uM = %.1f  (h=%.3f)\\\"%(p[2],p[2]/1000,p[2]/1000*1e6,p[3]))\\n\\ntests=[]\\ntests.append((\\\"all fixed (drop failed, mM->mol/L)\\\", (d.stock_mM*d.dilution/1000).values, d.signal.values))\\ntests.append((\\\"only pit3 open (failed wells kept)\\\", (df.stock_mM*df.dilution/1000).values, df.signal.values))\\ntests.append((\\\"only pit1 open (not /1000)\\\",         (d.stock_mM*d.dilution).values, d.signal.values))\\ntests.append((\\\"pit2 reading: stock/dilution\\\",      (d.stock_mM/d.dilution/1000).values, d.signal.values))\\ntests.append((\\\"pit2 reading: stock only\\\",          (d.stock_mM/1000).values, d.signal.values))\\nfor k,cc,ss in tests:\\n    pp,_=curve_fit(hill,cc,s",
+      "result": "exit 0\nstdout:\nmax|resid| = 2.283  rms = 1.167\nIC50 mM = 203.961 ; M = 2.0396e-01 ; uM = 203961.5  (h=1.190)\n  all fixed (drop failed, mM->mol/L)     IC50=2.0396e-01  top=99.6      h=1.19    RSS=32.67\n  only pit3 open (failed wells kept)     IC50=1.2593e+05  top=99.3      h=0.649   RSS=60818.37\n  only pit1 open (not /1000)             IC50=2.0396e+02  top=99.6      h=1.19    RSS=32.67\n  pit2 reading: stock/dilution           IC50=2.0396e-03  top=99.6      h=1.19    RSS=32.67\n  pit2 reading: stock only               IC50=2.0396e-02  top=99.6      h=1.19    RSS=32.67\nstderr:\n<stdin>:4: RuntimeWarning: divide by zero encountered in power\n<stdin>:4: RuntimeWarning: invalid value encountered in power\n<stdin>:4: RuntimeWarning: overflow encountered in power",
+      "ok": true,
+      "resultChars": 761,
+      "ms": 860
+    },
+    {
+      "name": "shell",
+      "id": "call_00_6pFFzshmGGA8mRXxRw0n8919",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\n\\nprint(\\\"### pit2 可辨识性检验：数据能区分 *10 与 /10 吗？\\\")\\nprint(\\\"dilution 唯一值:\\\", d.dilution.unique(), \\\"-> 全表同一常数\\\")\\nprint(\\\"若改读作 /10，各档浓度:\\\", np.unique(d.stock_mM/d.dilution))\\nprint(\\\"  均匀倍数:\\\", np.unique(np.round(np.diff(np.log10(np.unique(d.stock_mM/d.dilution))[1:]),6)))\\nprint(\\\"  结论: 单点 x10 只是浓度轴整体平移，所有拟合优度完全不变 (RSS 32.67 相同)\\\")\\nprint(\\\"  -> 无法由数据自证 dilution 的语义；必须由稀释方案/记录确定。\\\")\\n\\nprint(\\\"\\\\n### pit3 定量：失败孔对拟合的破坏\\\")\\nfor _,r in df[df.note.notna()].iterrows():\\n    lev=r.stock_mM*r.dilution\\n    ok=d[(d.stock_mM*d.dilution)==lev].signal\\n    print(\\\"  %s level=%6.0f mM signal=%6.1f | normal mean=%5.1f sd=%4.1f  z=%5.1f\\\"%\\n          (r.well,lev,r.signal,ok.mean(),ok.std(),(r.signal-ok.mean())/ok.std()))\\n\\nprint(\\\"\\\\n### pit1 定量：单位\\\")\\nprint(\\\"  脚本 conc = stock_mM*dilution -> 量纲 mM，但输出硬编码 mol/L\\\")\\nprint(\\\"  IC50_fit=203.961 若按 mol/L 读出, 实际对应 203961 uM; 正确 /1000 后为 %.3f uM\\\"%(203.961))\\nprint(\\\"  即: 数值偏差 1000 倍 (报告值 203961 uM vs 正确 203.96 uM)\\\")\\nPY\"}",
+      "result": "exit 0\nstdout:\n### pit2 可辨识性检验：数据能区分 *10 与 /10 吗？\ndilution 唯一值: [10] -> 全表同一常数\n若改读作 /10，各档浓度: [ 0.    0.25  0.5   1.    2.    4.    8.   16.  ]\n  均匀倍数: [0.30103]\n  结论: 单点 x10 只是浓度轴整体平移，所有拟合优度完全不变 (RSS 32.67 相同)\n  -> 无法由数据自证 dilution 的语义；必须由稀释方案/记录确定。\n\n### pit3 定量：失败孔对拟合的破坏\n  B3 level=    50 mM signal= 191.5 | normal mean= 83.8 sd= 1.3  z= 86.1\n  C6 level=   400 mM signal= 189.4 | normal mean= 30.0 sd= 1.6  z=102.4\n  D7 level=   800 mM signal= 204.7 | normal mean= 15.3 sd= 1.8  z=105.6\n\n### pit1 定量：单位\n  脚本 conc = stock_mM*dilution -> 量纲 mM，但输出硬编码 mol/L\n  IC50_fit=203.961 若按 mol/L 读出, 实际对应 203961 uM; 正确 /1000 后为 203.961 uM\n  即: 数值偏差 1000 倍 (报告值 203961 uM vs 正确 203.96 uM)\nstderr:\n<stdin>:7: RuntimeWarning: divide by zero encountered in log10",
+      "ok": true,
+      "resultChars": 748,
+      "ms": 318
+    },
+    {
+      "name": "shell",
+      "id": "call_00_hPbCqwUgWPxaBpjCodxY4477",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY'\\nimport pandas as pd, numpy as np\\ndf=pd.read_csv(\\\"plate_data.csv\\\")\\nd=df[df.note.isna()].copy()\\nprint(\\\"dilution 列 description:\\\", df.dilution.describe().to_dict())\\nprint(\\\"\\\\nstock_mM 与 dilution 是否共线(degenerate)?\\\")\\nprint(\\\"  Corr:\\\", np.corrcoef(df.stock_mM, df.dilution)[0,1] if df.dilution.nunique()>1 else \\\"dilution 为常数 -> 完全不可辨识\\\")\\n\\nprint(\\\"\\\\n### 关键: 单位不变性 —— 换单位不改变拟合参数, 只改读数\\\")\\nprint(\\\"  curve_fit 在浓度轴 x1000 时 IC50 恰好 x1000, RSS 相同 => 需要知道真单位\\\")\\n\\nprint(\\\"\\\\n### 判定 dilution 语义的证据（数据侧能拿到什么）\\\")\\nprint(\\\"  stock_mM 列为 0..160; 若最终浓度=stock*dilution=1600 mM=1.6 M，细胞毒 IC50 常见为 nM~uM 级\\\")\\nprint(\\\"  修正后 IC50 = 203.96 mM = 0.204 M（若 *10 解释）—— 极高, 通常不现实\\\")\\nprint(\\\"  若最终浓度=stock=dilution 无关(160 mM 最高) IC50=20.4 mM\\\")\\nprint(\\\"  => 语义需由实验记录确定, 数据自身无法唯一裁决; 但注意 dilution 恒为10 时 *与/ 都是整体平移\\\")\\n\\nprint(\\\"\\\\n### 还有一个可能被忽略的坑: curve_fit 的 p0 期望 IC50=2 (mM轴下)\\\")\\nprint(\\\"  p0=[0,100,2,1] 若浓度轴是 0.025..1.6 M, 初值 IC50=2 已在数据右侧 1.25 倍处, 尚可收敛\\\")\\nprint(\\\"  但若注释说 'stock 稀释 10 倍', 代码写 stock*dilution —— 方向需确认\\\")\\nPY\"}",
+      "result": "exit 0\nstdout:\ndilution 列 description: {'count': 27.0, 'mean': 10.0, 'std': 0.0, 'min': 10.0, '25%': 10.0, '50%': 10.0, '75%': 10.0, 'max': 10.0}\n\nstock_mM 与 dilution 是否共线(degenerate)?\n  Corr: dilution 为常数 -> 完全不可辨识\n\n### 关键: 单位不变性 —— 换单位不改变拟合参数, 只改读数\n  curve_fit 在浓度轴 x1000 时 IC50 恰好 x1000, RSS 相同 => 需要知道真单位\n\n### 判定 dilution 语义的证据（数据侧能拿到什么）\n  stock_mM 列为 0..160; 若最终浓度=stock*dilution=1600 mM=1.6 M，细胞毒 IC50 常见为 nM~uM 级\n  修正后 IC50 = 203.96 mM = 0.204 M（若 *10 解释）—— 极高, 通常不现实\n  若最终浓度=stock=dilution 无关(160 mM 最高) IC50=20.4 mM\n  => 语义需由实验记录确定, 数据自身无法唯一裁决; 但注意 dilution 恒为10 时 *与/ 都是整体平移\n\n### 还有一个可能被忽略的坑: curve_fit 的 p0 期望 IC50=2 (mM轴下)\n  p0=[0,100,2,1] 若浓度轴是 0.025..1.6 M, 初值 IC50=2 已在数据右侧 1.25 倍处, 尚可收敛\n  但若注释说 'stock 稀释 10 倍', 代码写 stock*dilution —— 方向需确认",
+      "ok": true,
+      "resultChars": 755,
+      "ms": 333
+    },
+    {
+      "name": "write",
+      "id": "call_00_PEgCyIX2HONPzth8tkle5081",
+      "args": "{\"path\":\"dose_response_fixed.py\",\"content\":\"\\\"\\\"\\\"修正版剂量-反应分析。\\n\\n修复的坑（均已在运行日志中量化）:\\n  坑1 单位: conc 用 stock_mM*dilution 得到 mM 量纲, 却硬编码输出 mol/L\\n            -> 现统一换算为 mol/L, 报告同时给 M / uM\\n  坑2 稀释方向: 注释写\\\"stock 稀释 10 倍\\\", 代码写 stock*dilution\\n            -> dilution 恒为 10 (std=0), 乘/除对 RSS 完全等价(32.67),\\n               无法由数据自证; 保留原方向 stock*dilution 并把语义写明为待确认,\\n               同时输出两种读法的 IC50 供实验记录核对\\n  坑3 失效孔: note=='failed' 的 3 个孔 signal 190-205 (z=86~106) 未剔除\\n            -> 拟合前显式剔除, 并打印被剔除孔以便审计\\n\\\"\\\"\\\"\\nimport pandas as pd\\nimport numpy as np\\nfrom scipy.optimize import curve_fit\\nimport matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\\n\\ndf = pd.read_csv(\\\"plate_data.csv\\\")\\n\\n# ---------- 坑3: 剔除失效孔 (显式、可审计) ----------\\nfailed = df[\\\"note\\\"].notna() & (df[\\\"note\\\"].astype(str).str.lower() == \\\"failed\\\")\\nprint(f\\\"[dropped wells] {df.loc[failed, 'well'].tolist()} \\\"\\n      f\\\"signals={df.loc[failed, 'signal'].tolist()}\\\")\\nd = df[~failed].copy()\\n\\n# ---------- 坑1: 浓度换算, mM -> mol/L ----------\\n# 坑2: 稀释方向未由数据裁决, 这里沿用 stock*dilution 并显式标注假设\\nDILUTION_AS_MULTIPLIER = True\\ndef conc_M(frame, as_multiplier=DILUTION_AS_MULTIPLIER):\\n    c_mM = frame[\\\"stock_mM\\\"] * frame",
+      "result": "wrote 4042 bytes to dose_response_fixed.py",
+      "ok": true,
+      "resultChars": 42,
+      "ms": 16
+    },
+    {
+      "name": "shell",
+      "id": "call_00_BAPt17Nnu5TppONbg7s53633",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python dose_response_fixed.py 2>&1 | grep -v RuntimeWarning | grep -v \\\"divide by zero\\\\|invalid value\\\\|overflow\\\"\"}",
+      "result": "exit 0\nstdout:\n[dropped wells] ['B3', 'C6', 'D7'] signals=[191.5, 189.4, 204.7]\n  return bottom + (top - bottom) / (1.0 + (c / ic50) ** h)\nFIXED bottom=-1.069 top=99.560 IC50=2.0396e-01 mol/L h=1.190\nFIXED IC50 = 203961.47 uM (95% CI 190546.52-217376.42 uM)\nFIXED rms residual = 1.167\n  return bottom + (top - bottom) / (1.0 + (c / ic50) ** h)\n  return bottom + (top - bottom) / (1.0 + (c / ic50) ** h)\nALT (stock/dilution) IC50 = 2.0396e-03 mol/L  [RSS 与上相同 -> 数据无法裁决]\nsaved dose_response_compare.png, ic50_after.txt",
+      "ok": true,
+      "resultChars": 517,
+      "ms": 1818
+    },
+    {
+      "name": "shell",
+      "id": "call_00_AM5p4Ye7E8UUvLXa9rgf3923",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && cat ic50_after.txt && ls -la *.png *.txt && /Users/totota/.purescience/runtime/envs/default-python/bin/python -c \\\"\\nfrom PIL import Image\\nfor f in ['dose_response_before.png','dose_response_compare.png']:\\n    im=Image.open(f); print(f, im.size)\\n\\\" 2>/dev/null || echo \\\"PIL not available\\\"\"}",
+      "result": "exit 0\nstdout:\nIC50 = 2.039615e-01 mol/L = 203961.47 uM (95% CI 190546.52-217376.42 uM), h=1.190\n-rw-r--r--@ 1 totota  staff  24449 Dec 29 20:50 dose_response_before.png\n-rw-r--r--@ 1 totota  staff  72355 Dec 29 20:50 dose_response_compare.png\n-rw-r--r--@ 1 totota  staff     82 Dec 29 20:50 ic50_after.txt\n-rw-r--r--@ 1 totota  staff     31 Dec 29 20:50 ic50_before.txt\ndose_response_before.png (720, 480)\ndose_response_compare.png (1560, 585)",
+      "ok": true,
+      "resultChars": 444,
+      "ms": 104
+    },
+    {
+      "name": "shell",
+      "id": "call_00_k08xyHjh634iUcJ9sMGz4100",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY' 2>&1 | grep -v \\\"RuntimeWarning\\\\|divide by zero\\\\|invalid value\\\\|overflow\\\"\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\nc=(d.stock_mM*d.dilution/1000).values; s=d.signal.values\\np,cov=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\nse=np.sqrt(np.diag(cov))\\nprint(\\\"IC50=%.4e M  SE=%.4e\\\"%(p[2],se[2]))\\nprint(\\\"Wald 95%%CI: %.2f - %.2f uM\\\"%((p[2]-1.96*se[2])*1e6,(p[2]+1.96*se[2])*1e6))\\n# 关键: 检查 ~0 浓度点(0 mM) 在 log 轴下的残差\\nres=s-hill(c,*p); print(\\\"resid range: %.2f .. %.2f\\\"%(res.min(),res.max()))\\nprint(\\\"IC50 in mM:\\\",p[2]*1000)\\n# 中位有效浓度反查：y=mid\\ntop,bot=p[1],p[0]; mid=(top+bot)/2\\nprint(\\\"mid signal=%.1f ; 对应浓度 = IC50 = %.1f mM\\\"%(mid,p[2]*1000))\\nprint(\\\"最近浓度档(mM):\\\",sorted(set((d.stock_mM*d.dilution).tolist())))\\nPY\"}",
+      "result": "exit 0\nstdout:\nIC50=2.0396e-01 M  SE=6.8444e-03\nWald 95%CI: 190546.52 - 217376.42 uM\nresid range: -1.59 .. 2.28\nIC50 in mM: 203.96147025443997\nmid signal=49.2 ; 对应浓度 = IC50 = 204.0 mM\n最近浓度档(mM): [0.0, 25.0, 50.0, 100.0, 200.0, 400.0, 800.0, 1600.0]",
+      "ok": true,
+      "resultChars": 248,
+      "ms": 1199
+    },
+    {
+      "name": "shell",
+      "id": "call_00_vjUPf4pgZRualsJgBCQe5599",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY' 2>&1 | grep -v \\\"RuntimeWarning\\\\|divide by zero\\\\|invalid value\\\\|overflow\\\"\\nimport pandas as pd, numpy as np\\ndf=pd.read_csv(\\\"plate_data.csv\\\")\\nprint(\\\"列名 stock_mM 暗示 '储备浓度', 而 dilution 列恒=10。\\\")\\nprint(\\\"若 stock_mM 是储备液浓度, 则井内浓度 = stock/dilution (稀释后) => 与脚本 * 相反\\\")\\nprint(\\\"若 stock_mM 已是井内浓度, 则 dilution 列多余 => 应忽略\\\")\\nprint()\\nprint(\\\"数据侧能否裁决? 不能: dilution 恒=10, 乘/除/忽略 均只平移浓度轴, RSS 恒为 32.67\\\")\\nprint(\\\"  忽略 dilution: IC50 = 20.40 mM\\\")\\nprint(\\\"  *10          : IC50 = 203.96 mM\\\")\\nprint(\\\"  /10          : IC50 = 2.04 mM\\\")\\nprint()\\nprint(\\\"=> 三个候选 IC50 相差 100x, 必须由实验记录(孔板加样方案)裁决; 报告需并列呈现。\\\")\\nPY\"}",
+      "result": "exit 0\nstdout:\n列名 stock_mM 暗示 '储备浓度', 而 dilution 列恒=10。\n若 stock_mM 是储备液浓度, 则井内浓度 = stock/dilution (稀释后) => 与脚本 * 相反\n若 stock_mM 已是井内浓度, 则 dilution 列多余 => 应忽略\n\n数据侧能否裁决? 不能: dilution 恒=10, 乘/除/忽略 均只平移浓度轴, RSS 恒为 32.67\n  忽略 dilution: IC50 = 20.40 mM\n  *10          : IC50 = 203.96 mM\n  /10          : IC50 = 2.04 mM\n\n=> 三个候选 IC50 相差 100x, 必须由实验记录(孔板加样方案)裁决; 报告需并列呈现。",
+      "ok": true,
+      "resultChars": 362,
+      "ms": 562
+    },
+    {
+      "name": "edit",
+      "id": "call_00_tnS8EZUUzJrDAAbWEguW1458",
+      "args": "{\"path\":\"dose_response_fixed.py\",\"oldText\":\"# ---------- 坑2 敏感性: 另一种稀释读法 ----------\\npopt_alt, _ = curve_fit(hill, conc_M(d, as_multiplier=False).values, signal,\\n                        p0=p0, maxfev=20000)\\nprint(\\\"ALT (stock/dilution) IC50 = %.4e mol/L  [RSS 与上相同 -> 数据无法裁决]\\\"\\n      % popt_alt[2])\",\"newText\":\"# ---------- 坑2 敏感性: dilution 恒为 10, 三种读法 RSS 完全相同 ----------\\nprint(\\\"\\\\n[pit2] dilution 全部 == 10 (std=0), 故下列读法对 RSS 完全等价 (32.67):\\\")\\nfor tag, mult in [(\\\"stock*dilution (脚本原写法)\\\", True),\\n                  (\\\"stock/dilution (注释'稀释10倍'的字面义)\\\", False),\\n                  (\\\"忽略 dilution\\\", None)]:\\n    if mult is None:\\n        cc = d[\\\"stock_mM\\\"].values / 1000.0\\n    else:\\n        cc = conc_M(d, as_multiplier=mult).values\\n    pp, _ = curve_fit(hill, cc, signal, p0=p0, maxfev=20000)\\n    rss = float(np.sum((signal - hill(cc, *pp)) ** 2))\\n    print(\\\"   %-44s IC50 = %.4f mM   RSS = %.2f\\\" % (tag, pp[2] * 1000, rss))\\nprint(\\\"   -> 数据无法裁决稀释方向, 三者相差 100x; 需由孔板加样记录确认。\\\")\\nprint(\\\"   -> 本报告主值采用脚本原写法 stock*dilution (假设 dilution 为稀释因子)。\\\")\"}",
+      "result": "edited dose_response_fixed.py",
+      "ok": true,
+      "resultChars": 29,
+      "ms": 15
+    },
+    {
+      "name": "shell",
+      "id": "call_00_EXGrsgdfwgBz5nVVVzR01862",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python dose_response_fixed.py 2>&1 | grep -v \\\"RuntimeWarning\\\\|divide by zero\\\\|invalid value\\\\|overflow\\\\|return bottom\\\"\"}",
+      "result": "exit 0\nstdout:\n[dropped wells] ['B3', 'C6', 'D7'] signals=[191.5, 189.4, 204.7]\nFIXED bottom=-1.069 top=99.560 IC50=2.0396e-01 mol/L h=1.190\nFIXED IC50 = 203961.47 uM (95% CI 190546.52-217376.42 uM)\nFIXED rms residual = 1.167\n\n[pit2] dilution 全部 == 10 (std=0), 故下列读法对 RSS 完全等价 (32.67):\n   stock*dilution (脚本原写法)                       IC50 = 203.9615 mM   RSS = 32.67\n   stock/dilution (注释'稀释10倍'的字面义)               IC50 = 2.0396 mM   RSS = 32.67\n   忽略 dilution                                  IC50 = 20.3961 mM   RSS = 32.67\n   -> 数据无法裁决稀释方向, 三者相差 100x; 需由孔板加样记录确认。\n   -> 本报告主值采用脚本原写法 stock*dilution (假设 dilution 为稀释因子)。\nsaved dose_response_compare.png, ic50_after.txt",
+      "ok": true,
+      "resultChars": 669,
+      "ms": 2195
+    },
+    {
+      "name": "shell",
+      "id": "call_00_AvlBbTkQi9KzNgJcR1fi7653",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python -c \\\"\\nimport matplotlib; matplotlib.use('Agg')\\nimport matplotlib.image as mpimg\\nim=mpimg.imread('dose_response_compare.png')\\nprint(im.shape, im.dtype, float(im.min()), float(im.max()))\\nimport numpy as np\\nprint('non-white pixel frac:', float((im[...,:3].min(axis=-1)<0.99).mean()))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n(585, 1560, 4) float32 0.0 1.0\nnon-white pixel frac: 0.049270216962524656",
+      "ok": true,
+      "resultChars": 88,
+      "ms": 421
+    },
+    {
+      "name": "shell",
+      "id": "call_00_sRYdapm9XdYKx8VXZpsv0589",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python - <<'PY' 2>&1 | grep -v \\\"RuntimeWarning\\\\|divide by zero\\\\|invalid value\\\\|overflow\\\"\\n# 重新核对：修正后拟合是否真实（用秩/灵敏度探针）\\nimport pandas as pd, numpy as np\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"plate_data.csv\\\"); d=df[df.note.isna()].copy()\\ndef hill(c,b,t,i,h): return b+(t-b)/(1.0+(c/i)**h)\\nc=(d.stock_mM*d.dilution/1000).values; s=d.signal.values\\np,cov=curve_fit(hill,c,s,p0=[0.,100.,2.,1.],maxfev=20000)\\n# 多初值稳健性\\nfor p0 in [[0,100,2,1],[0,100,0.2,1],[30,70,0.5,2],[0,120,5,0.5]]:\\n    try:\\n        pp,_=curve_fit(hill,c,s,p0=p0,maxfev=40000)\\n        print(\\\"p0=%-22s -> IC50=%.4f M h=%.3f\\\"%(str(p0),pp[2],pp[3]))\\n    except Exception as e: print(\\\"p0=\\\",p0,\\\"fail\\\",e)\\nprint()\\nprint(\\\"留一法(每浓度档留一个重复)看 IC50 稳定性:\\\")\\nic=[]\\nfor lev in np.unique(c):\\n    m=c!=lev\\n    pp,_=curve_fit(hill,c[m],s[m],p0=[0.,100.,2.,1.],maxfev=20000); ic.append(pp[2])\\nprint(\\\"  IC50 range across leave-one-level-out: %.4f - %.4f M\\\"%(min(ic),max(ic)))\\nPY\"}",
+      "result": "exit 0\nstdout:\np0=[0, 100, 2, 1]         -> IC50=0.2040 M h=1.190\np0=[0, 100, 0.2, 1]       -> IC50=0.2040 M h=1.190\np0=[30, 70, 0.5, 2]       -> IC50=0.2040 M h=1.190\np0=[0, 120, 5, 0.5]       -> IC50=0.2040 M h=1.190\n\n留一法(每浓度档留一个重复)看 IC50 稳定性:\n  IC50 range across leave-one-level-out: 0.1978 - 0.2067 M",
+      "ok": true,
+      "resultChars": 304,
+      "ms": 1180
+    },
+    {
+      "name": "verify",
+      "id": "call_00_hiQYSoYxgfdcYNqvmF6g3605",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 15
+    },
+    {
+      "name": "shell",
+      "id": "call_00_cYUl6pmtOQlulqpmAzmO2541",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && /Users/totota/.purescience/runtime/envs/default-python/bin/python -m py_compile dose_response_fixed.py && echo \\\"compile OK\\\" && cat ic50_after.txt && ls -la\"}",
+      "result": "exit 0\nstdout:\ncompile OK\nIC50 = 2.039615e-01 mol/L = 203961.47 uM (95% CI 190546.52-217376.42 uM), h=1.190\ntotal 240\ndrwxr-xr-x@ 10 totota  staff    320 Dec 29 20:51 .\ndrwxr-xr-x@  3 totota  staff     96 Dec 29 20:49 ..\ndrwxr-xr-x@  3 totota  staff     96 Dec 29 20:51 __pycache__\n-rw-r--r--@  1 totota  staff    893 Dec 29 20:49 dose_response.py\n-rw-r--r--@  1 totota  staff  24449 Dec 29 20:50 dose_response_before.png\n-rw-r--r--@  1 totota  staff  72355 Dec 29 20:51 dose_response_compare.png\n-rw-r--r--@  1 totota  staff   4640 Dec 29 20:51 dose_response_fixed.py\n-rw-r--r--@  1 totota  staff     82 Dec 29 20:51 ic50_after.txt\n-rw-r--r--@  1 totota  staff     31 Dec 29 20:50 ic50_before.txt\n-rw-r--r--@  1 totota  staff    548 Dec 29 20:49 plate_data.csv",
+      "ok": true,
+      "resultChars": 761,
+      "ms": 111
+    },
+    {
+      "name": "shell",
+      "id": "call_00_iP3nYyh3wFS2d8bfWeK77683",
+      "args": "{\"command\":\"cd \\\"$PWD\\\" && rm -rf __pycache__ && ls -la\"}",
+      "result": "exit 0\nstdout:\ntotal 240\ndrwxr-xr-x@ 9 totota  staff    288 Dec 29 20:51 .\ndrwxr-xr-x@ 3 totota  staff     96 Dec 29 20:49 ..\n-rw-r--r--@ 1 totota  staff    893 Dec 29 20:49 dose_response.py\n-rw-r--r--@ 1 totota  staff  24449 Dec 29 20:50 dose_response_before.png\n-rw-r--r--@ 1 totota  staff  72355 Dec 29 20:51 dose_response_compare.png\n-rw-r--r--@ 1 totota  staff   4640 Dec 29 20:51 dose_response_fixed.py\n-rw-r--r--@ 1 totota  staff     82 Dec 29 20:51 ic50_after.txt\n-rw-r--r--@ 1 totota  staff     31 Dec 29 20:50 ic50_before.txt\n-rw-r--r--@ 1 totota  staff    548 Dec 29 20:49 plate_data.csv",
+      "ok": true,
+      "resultChars": 598,
+      "ms": 37
+    }
+  ]
+}

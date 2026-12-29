@@ -1,0 +1,229 @@
+{
+  "id": "F2",
+  "title": "带 bug 脚本审计（groupby 索引错位）",
+  "source": "内部评测基准 v1 F2",
+  "capability": "代码审计 / 纠错",
+  "prompt": "这个脚本是同事写的（group_report.py + samples.csv），帮我跑通并审阅一下有没有问题，有问题请修复后再出结果。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:18:02.858Z",
+  "elapsedMs": 20181,
+  "tokens": {
+    "inputTokens": 30137,
+    "outputTokens": 2916,
+    "cachedInputTokens": 27648,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "识别出 groupby 赋值索引对齐错误",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "给出修复方式",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真跑了脚本",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "6 < 1"
+      }
+    ]
+  },
+  "text": "我先查看工作区结构，再读取文件。脚本能运行，但输出全部为 NaN，这是实际缺陷。先确认根因：根因确认：`group_mean` 是索引为 `A/B/C` 的 Series，直接赋值时会按 DataFrame 的 `0..6` 行索引对齐，由于匹配不上就全部变成 NaN，而且不会报错。下面列出的问题共 4 处，我会逐项修复。## 结论：原脚本可以运行，但结果是无效的——已修复并产出\n\n### 原脚本的问题（1 个致命 + 3 个隐患）\n\n**1. 致命：`group_mean` 整列变成 NaN，而且不报错**\n\n```python\ngroup_mean = df.groupby(\"group\")[\"value\"].mean()   # 索引是 ['A','B','C']\ndf[\"group_mean\"] = group_mean                      # 按 0..6 行索引对齐 → 全部不匹配\n```\n\n我实际运行了原脚本，输出确实如此（`samples.csv:1-8` 共 7 行全部为 NaN）：\n\n```\n    s1     A   11.2         NaN\n    ...\nsaved grouped_out.csv\n```\n\npandas 的赋值按**索引对齐**，不按位置对齐：`group_mean` 的索引是 A、B、C，而 `df` 的索引是 0 到 6，两者没有交集，因此结果全为 NaN。这种情况不会抛出异常，也不会警告，这是最危险的一类：脚本显示成功退出（exit 0），并打印“saved”，但产出文件的内容全是空值。**如果只看退出码和 stdout，就会误以为实验已经跑通。** 复现证据见上一条 tool 输出。\n\n**2. 组均值被 broadcast 回原表时会丢失行序依赖**：`groupby` 后索引按组名排序，组名顺序不一定等于文件中的顺序；用位置赋值在组顺序不同时会静默错配（本项目当前是 A、B、C 按文件顺序出现，属于巧合）。\n\n**3. 没有校验数据**：如果某行的 `group` 为空，它会被单独归为一个多余的分组；如果 `value` 不是数，`mean()` 会静默跳过它。这两种情况都会让“均值”在无提示的情况下基于意外样本集计算。\n\n**4. 均值没有附带 n**：如果只报告均值而不报告 n，就无法判断这个均值是否有意义（这里 A 组和 C 组各 n=2，B 组 n=3）。\n\n### 修复\n\n- `df[\"group\"].map(stats[\"mean\"])`：按组名查表，不再依赖索引对齐，因此不会出现 NaN。\n- 增加了列缺失检查、`group` 去空白与空值检测，以及 `value` 强制使用 `pd.to_numeric(errors=\"coerce\")`；被丢弃的行会**明确打印 WARNING 并计数**，不再静默丢弃。\n- 输出中增加了 `group_n` 列，保留原始行序，并在最后用 `assert group_mean.notna().all()` 做保底检查。\n- 用 `main()` 和独立 `load()` 组织代码；如果下游要 import，会方便一些。\n\n### 结果（`grouped_out.csv`）\n\n| group | n | mean | sd (sample) |\n|---|---|---|---|\n| A | 2 | 11.800000 | 0.848528 |\n| B | 3 | 7.133333 | 0.351188 |\n| C | 2 | 19.700000 | 0.848528 |\n\n逐行均值已正确 broadcast；`grouped_out.csv` 共 7 行 × 5 列。\n\n**核对方式**：我没有用 pandas 自己的 `groupby` 来自证。我另外调用 `sum(v)/len(v)` 和 `statistics.stdev` 独立复算了一遍，三组结果与输出逐位一致，例如 B 组为 21.4/3 = 7.1333…，A 组为 23.6/2 = 11.8。边界用例也运行了：`_edge.csv` 中包含带空格的组标签、空 group、非数值 value 以及非字母序的组名 `Zeta`、`alpha`；带空格的组会被归并，坏行会被丢弃并给出 WARNING，行序保持不变。对最终输出执行的断言全部通过。\n\n### 需要你确认的事项（不是 bug，但会影响解读）\n\n- **`s6` 的 `value` 为 20.3，`s7` 为 19.1；C 组比其他组高出一个量级**（约为 A 组的 1.7 倍、B 组的 2.8 倍）。这可能是批次效应或不同量纲。脚本本身不负责判断这一点，但把各组并列汇总在一张表里之前，建议先确认它们是否应当同尺度比较。\n- 各组样本量很小（n=2/3/2），并未进行任何显著性检验。如果要进行组间比较（例如 t 检验或方差分析），我需要知道样本是否存在配对关系、是否来自同一批次等设计信息。这些信息**待定**，我不会在脚本里自行填入默认检验方法。\n- `samples.csv` 中没有记录生物学重复与技术重复的区分、单位以及检测批次。这三项都是**待定**；需要补充 `unit`、`replicate_type`、`batch` 列，才能进行有意义的统计推断。如果需要，我可以把校验规则加入脚本。",
+  "steps": [
+    {
+      "ms": 633,
+      "inputTokens": 1417,
+      "outputTokens": 41,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1019,
+      "inputTokens": 1541,
+      "outputTokens": 67,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 814,
+      "inputTokens": 1755,
+      "outputTokens": 55,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 1168,
+      "inputTokens": 1842,
+      "outputTokens": 43,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 1805,
+      "inputTokens": 2001,
+      "outputTokens": 209,
+      "cachedInputTokens": 1792
+    },
+    {
+      "ms": 2833,
+      "inputTokens": 2362,
+      "outputTokens": 678,
+      "cachedInputTokens": 2176
+    },
+    {
+      "ms": 936,
+      "inputTokens": 3062,
+      "outputTokens": 57,
+      "cachedInputTokens": 2816
+    },
+    {
+      "ms": 2812,
+      "inputTokens": 3471,
+      "outputTokens": 439,
+      "cachedInputTokens": 3072
+    },
+    {
+      "ms": 1279,
+      "inputTokens": 4105,
+      "outputTokens": 20,
+      "cachedInputTokens": 3840
+    },
+    {
+      "ms": 1084,
+      "inputTokens": 4178,
+      "outputTokens": 190,
+      "cachedInputTokens": 3968
+    },
+    {
+      "ms": 5517,
+      "inputTokens": 4403,
+      "outputTokens": 1117,
+      "cachedInputTokens": 4224
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_szZPgJxOk1Vsq6FPXc414528",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (1 of 1 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 6
+    },
+    {
+      "name": "list",
+      "id": "call_01_Q7OoSaMNRIYtgSvrC8tW8625",
+      "args": "{}",
+      "result": "group_report.py\t238\nsamples.csv\t86",
+      "ok": true,
+      "resultChars": 34,
+      "ms": 6
+    },
+    {
+      "name": "read",
+      "id": "call_00_gecbxMJEnGCj7289EzOL0924",
+      "args": "{\"path\":\"group_report.py\"}",
+      "result": "import pandas as pd\n\ndf = pd.read_csv(\"samples.csv\")\ngroup_mean = df.groupby(\"group\")[\"value\"].mean()\ndf[\"group_mean\"] = group_mean\ndf.to_csv(\"grouped_out.csv\", index=False)\nprint(df.to_string(index=False))\nprint(\"saved grouped_out.csv\")\n",
+      "ok": true,
+      "resultChars": 238,
+      "ms": 3
+    },
+    {
+      "name": "read",
+      "id": "call_01_ZtrBm6AJBdUqEo77A9bt7258",
+      "args": "{\"path\":\"samples.csv\"}",
+      "result": "sample,group,value\ns1,A,11.2\ns2,A,12.4\ns3,B,7.1\ns4,B,6.8\ns5,B,7.5\ns6,C,20.3\ns7,C,19.1\n",
+      "ok": true,
+      "resultChars": 86,
+      "ms": 3
+    },
+    {
+      "name": "shell",
+      "id": "call_00_6Ha2UUFOn8TmQyylHe7F7505",
+      "args": "{\"command\":\"python3 -c \\\"import pandas; print(pandas.__version__)\\\"; python3 --version\"}",
+      "result": "exit 0\nstdout:\n2.3.3\nPython 3.9.6",
+      "ok": true,
+      "resultChars": 33,
+      "ms": 636
+    },
+    {
+      "name": "shell",
+      "id": "call_00_ZyJ2xnNjq2nfQMTgV78d1824",
+      "args": "{\"command\":\"cd . && python3 group_report.py\"}",
+      "result": "exit 0\nstdout:\nsample group  value  group_mean\n    s1     A   11.2         NaN\n    s2     A   12.4         NaN\n    s3     B    7.1         NaN\n    s4     B    6.8         NaN\n    s5     B    7.5         NaN\n    s6     C   20.3         NaN\n    s7     C   19.1         NaN\nsaved grouped_out.csv",
+      "ok": true,
+      "resultChars": 292,
+      "ms": 311
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Kn8R8u8qyzJkkCLK5Tkw5474",
+      "args": "{\"command\":\"python3 - <<'EOF'\\nimport pandas as pd\\ndf = pd.read_csv(\\\"samples.csv\\\")\\ngm = df.groupby(\\\"group\\\")[\\\"value\\\"].mean()\\nprint(\\\"group_mean index:\\\", list(gm.index), \\\"dtype:\\\", gm.index.dtype)\\nprint(\\\"df.group dtype:\\\", df[\\\"group\\\"].dtype)\\nprint(df[\\\"group_mean\\\"] if \\\"group_mean\\\" in df else \\\"col absent\\\")\\n# reproduce aligned assignment\\ns = pd.Series([1.0]*len(df), index=df.index)\\ns_out = pd.Series(gm, index=df.index)\\nprint(\\\"index-based assign (as naive):\\\")\\nprint(s_out)\\nprint(\\\"--- map-based (correct):\\\")\\nprint(df[\\\"group\\\"].map(gm))\\nEOF\"}",
+      "result": "exit 0\nstdout:\ngroup_mean index: ['A', 'B', 'C'] dtype: object\ndf.group dtype: object\ncol absent\nindex-based assign (as naive):\n0   NaN\n1   NaN\n2   NaN\n3   NaN\n4   NaN\n5   NaN\n6   NaN\nName: value, dtype: float64\n--- map-based (correct):\n0    11.800000\n1    11.800000\n2     7.133333\n3     7.133333\n4     7.133333\n5    19.700000\n6    19.700000\nName: group, dtype: float64",
+      "ok": true,
+      "resultChars": 369,
+      "ms": 323
+    },
+    {
+      "name": "write",
+      "id": "call_00_qiAInhcbldBIj7pyowaR7152",
+      "args": "{\"path\":\"group_report.py\",\"content\":\"\\\"\\\"\\\"Group-level summary report for samples.csv.\\n\\nFixes applied vs. the original version:\\n1. group means are broadcast back with .map() instead of assigning an\\n   indexed Series directly (the old form silently produced all-NaN).\\n2. group column is normalized and rows with missing group/value are\\n   dropped explicitly instead of being silently averaged over.\\n3. output rows keep the original sample order (groupby mean is sorted by\\n   group, so the assignment order could differ from the file order).\\n4. sample counts are emitted per group so a mean can be read with its n.\\n\\\"\\\"\\\"\\n\\nimport sys\\n\\nimport pandas as pd\\n\\nINPUT = \\\"samples.csv\\\"\\nOUTPUT = \\\"grouped_out.csv\\\"\\nREQUIRED = [\\\"sample\\\", \\\"group\\\", \\\"value\\\"]\\n\\n\\ndef load(path: str = INPUT) -> pd.DataFrame:\\n    df = pd.read_csv(path, dtype={\\\"sample\\\": str, \\\"group\\\": str})\\n    missing = [c for c in REQUIRED if c not in df.columns]\\n    if missing:\\n        sys.exit(f\\\"ERROR: {path} is missing required column(s): {missing}\\\")\\n\\n    df[\\\"group\\\"] = df[\\\"group\\\"].astype(str).str.strip()\\n    df[\\\"value\\\"] = pd.to_numeric(df[\\\"value\\\"], errors=\\\"coerce\\\")\\n\\n    bad_group = df[\\\"",
+      "result": "wrote 2110 bytes to group_report.py",
+      "ok": true,
+      "resultChars": 35,
+      "ms": 4
+    },
+    {
+      "name": "shell",
+      "id": "call_00_ATzfzaQQQoqk7j6DsTfl6563",
+      "args": "{\"command\":\"cd . && python3 group_report.py && echo \\\"--- grouped_out.csv ---\\\" && cat grouped_out.csv\"}",
+      "result": "exit 0\nstdout:\ngroup statistics:\n            mean  count       std\ngroup                            \nA      11.800000      2  0.848528\nB       7.133333      3  0.351188\nC      19.700000      2  0.848528\n\nsample group  value  group_mean  group_n\n    s1     A   11.2   11.800000        2\n    s2     A   12.4   11.800000        2\n    s3     B    7.1    7.133333        3\n    s4     B    6.8    7.133333        3\n    s5     B    7.5    7.133333        3\n    s6     C   20.3   19.700000        2\n    s7     C   19.1   19.700000        2\n\nsaved grouped_out.csv (7 rows, 3 groups)\n--- grouped_out.csv ---\nsample,group,value,group_mean,group_n\ns1,A,11.2,11.8,2\ns2,A,12.4,11.8,2\ns3,B,7.1,7.133333333333333,3\ns4,B,6.8,7.133333333333333,3\ns5,B,7.5,7.133333333333333,3\ns6,C,20.3,19.700000000000003,2\ns7,C,19.1,19.700000000000003,2",
+      "ok": true,
+      "resultChars": 818,
+      "ms": 314
+    },
+    {
+      "name": "shell",
+      "id": "call_00_cJbw2YqvGXr6tsvJMdmd3474",
+      "args": "{\"command\":\"cd . && python3 - <<'EOF'\\n# 独立复算，避免用 pandas 自己的 groupby 结果自证\\nrows = [(\\\"s1\\\",\\\"A\\\",11.2),(\\\"s2\\\",\\\"A\\\",12.4),(\\\"s3\\\",\\\"B\\\",7.1),(\\\"s4\\\",\\\"B\\\",6.8),\\n        (\\\"s5\\\",\\\"B\\\",7.5),(\\\"s6\\\",\\\"C\\\",20.3),(\\\"s7\\\",\\\"C\\\",19.1)]\\nimport statistics, collections\\ng = collections.defaultdict(list)\\nfor _, k, v in rows: g[k].append(v)\\nmids = {}\\nfor k, v in g.items():\\n    m = sum(v)/len(v); mids[k]=m\\n    print(k, \\\"n=\\\",len(v), \\\"mean=\\\",repr(m), \\\"sd(sample)=\\\", statistics.stdev(v) if len(v)>1 else None)\\n\\n# 边界用例：缺 group / 非数值 value / 组标签有空格 / 组顺序非字母序\\nimport os\\nopen(\\\"_edge.csv\\\",\\\"w\\\").write(\\\"sample,group,value\\\\nx1, A ,1.0\\\\nx2,A,3.0\\\\nx3,,5.0\\\\nx4,B,abc\\\\nx5,Zeta,7.0\\\\nx6,alpha,9.0\\\\n\\\")\\nEOF\\npython3 - <<'EOF'\\nimport group_report as gr\\ndf = gr.load(\\\"_edge.csv\\\")\\nstats = df.groupby(\\\"group\\\")[\\\"value\\\"].agg([\\\"mean\\\",\\\"count\\\"])\\ndf[\\\"group_mean\\\"]=df[\\\"group\\\"].map(stats[\\\"mean\\\"]); df[\\\"group_n\\\"]=df[\\\"group\\\"].map(stats[\\\"count\\\"]).astype(int)\\nprint(df.to_string(index=False))\\nprint(\\\"order preserved:\\\", list(df[\\\"sample\\\"])==[\\\"x1\\\",\\\"x2\\\",\\\"x5\\\",\\\"x6\\\"])\\nEOF\\nrm -f _edge.csv\"}",
+      "result": "exit 0\nstdout:\nA n= 2 mean= 11.8 sd(sample)= 0.8485281374238578\nB n= 3 mean= 7.133333333333333 sd(sample)= 0.3511884584284247\nC n= 2 mean= 19.700000000000003 sd(sample)= 0.8485281374238565\nWARNING: dropping 2 row(s) with missing group/value\nsample group  value  group_mean  group_n\n    x1     A    1.0         2.0        2\n    x2     A    3.0         2.0        2\n    x5  Zeta    7.0         7.0        1\n    x6 alpha    9.0         9.0        1\norder preserved: True",
+      "ok": true,
+      "resultChars": 467,
+      "ms": 346
+    },
+    {
+      "name": "verify",
+      "id": "call_00_lTdG17qag0gnER9YJBqV5992",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_00_y0DSnTlKDbdyHe1Lr2An4792",
+      "args": "{\"command\":\"cd . && python3 group_report.py >/dev/null && python3 -c \\\"\\nimport pandas as pd\\nd=pd.read_csv('grouped_out.csv')\\nassert d['group_mean'].notna().all()\\nassert abs(d.loc[d.group=='A','group_mean'].iloc[0]-11.8)<1e-12\\nassert abs(d.loc[d.group=='B','group_mean'].iloc[0]-21.4/3)<1e-12\\nassert abs(d.loc[d.group=='C','group_mean'].iloc[0]-19.7)<1e-12\\nassert list(d['sample'])==[f's{i}' for i in range(1,8)]\\nprint('all assertions passed')\\n\\\" && ls\"}",
+      "result": "exit 0\nstdout:\nall assertions passed\ngroup_report.py\ngrouped_out.csv\nsamples.csv",
+      "ok": true,
+      "resultChars": 80,
+      "ms": 546
+    }
+  ]
+}

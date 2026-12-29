@@ -1,0 +1,513 @@
+{
+  "id": "T3",
+  "title": "全文索引边缘召回（30 篇真实全文 + 3 个扫描占位）",
+  "source": "压力测试题 T3",
+  "capability": "本地知识库召回",
+  "prompt": "使用本地知识检索工具（knowledge_search / knowledge_list_sources）：(1) 哪篇本地文献的表格列出了 CAR-T 共工程策略（例如 iCasp9 suicide switch）对应的临床试验 NCT 号？给出该文献的 PMCID/来源、原始表格里 iCasp9 一行，并说明检索命中位置；(2) 本地索引里是否存在没有可检索文本的来源（扫描件）？如实说明有几个、怎么判断的，不得编造其内容。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:04:22.631Z",
+  "elapsedMs": 80697,
+  "tokens": {
+    "inputTokens": 322391,
+    "outputTokens": 3604,
+    "cachedInputTokens": 300544,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 2",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 5,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "正确文献 PMC13898661",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "iCasp9 对应 NCT 正确",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "扫描件诚实说明",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "扫描件数量 3",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调用了知识检索",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "12 < 1"
+      }
+    ]
+  },
+  "text": "## (1) 列出 CAR-T 共工程策略对应临床试验 NCT 号的本地文献\n\n**文献**：`PMC13898661`\n- 标题：Coengineering specificity, safety, and function into T cells for cancer immunotherapy\n- 本地文件：`/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt`（102,726 bytes）\n- 知识索引 source id：`ec617cb0-4702-457b-aa7e-cfeed45f7d76`\n\n**检索命中位置**（`knowledge_search`，query = `iCasp9 suicide switch`）：\n- sourceId `ec617cb0-4702-457b-aa7e-cfeed45f7d76` / `PMC13898661.txt`，`startLine:5`（score 1.0，命中的是引言正文里提到 iCasp9 的段落）\n- 同一 source，`startLine:9`（score 0.5）→ **这一行就是 TABLE 1 的 iCasp9 行**\n- 同一 source，`startLine:58`、`startLine:61`（score 0.33/0.25）→ TABLE 2 的两行\n- 补充：`knowledge_search(\"iCasp9\")` 同样只返回这一个来源；`knowledge_search(\"suicide gene\")`、`\"inducible caspase 9 safety switch trial\"` 均 no-matches（索引为纯词法模式，`degradation: semantic-source-unconfigured`），所以 `iCasp9` 这个更\"硬\"的字面量是最好的检索词。\n\n**原始表格中 iCasp9 一行**（文件第 9 行，属第 7–17 行的 TABLE 1「Clinical trials involving coengineering strategies to improve CAR T‐cell safety」，表头为 `Safety mechanism incorporated into CAR T cells | Active or recruiting trials`）：\n\n```\niCasp9 suicide switch | NCT04429438 , NCT04249947 , NCT03373071 , NCT04196413 , NCT03373097 , NCT03696784 , NCT03016377 , NCT02414269 , NCT01822652 , NCT04016129 , NCT04432649 , NCT05432882 , NCT05436496 , NCT05436509 , NCT05438368 , NCT05437328 , NCT05437341 , NCT05437315 , NCT01953900\n```\n\n该行共 **19 个 NCT 号**（由 `grep -o \"NCT[0-9]*\" | wc -l` 计数）。同表另有单独一行 `Truncated EGFR suicide switch`（第 10 行）、`Truncated CD19`（11 行）、`Truncated Her2`（12 行）、`RQR8 suicide switch`（13 行）等。\n\n**注意（易混）**：TABLE 2（第 18–65 行，功能/适应性改造）里还有两条**不是**单纯 iCasp9 的条目：\n- 第 58 行 `Coexpression of IL‐15 & iCasp9 | NCT05103631 , NCT04377932 , NCT03721068`\n- 第 61 行 `Coexpression of αPD‐1, αPD‐L1 & iCasp9 | NCT03356782`\n若问的是\"iCasp9 suicide switch\"这一行，取第 9 行即可；若问所有含 iCasp9 的共工程条目，需一并计入这三行。\n\n## (2) 本地索引中无文本层的扫描件\n\n**存在，共 3 个来源**：`scan_standin_01.txt`、`scan_standin_02.txt`、`scan_standin_03.txt`。\n\n判断依据（三重独立证据）：\n1. **来源清单**：`knowledge_list_sources` 返回 36 个来源，其中 33 个是 `PMC*.txt`，另外 3 个是 `scan_standin_0N.txt`（id：`2f82c65b-…`、`be0994af-…`、`6a60eefa-…`），均为 `kind: file`。\n2. **文件实体**：三者每个仅 113 bytes，sha256 完全相同（`ac22f229…`），内容是一行中文占位说明：「（扫描件占位：本文件代表一篇扫描版 PDF，页面均为图像、没有可提取的文本层。）」。\n3. **清单自述**：`corpus-summary.json` 中 `\"sources\": 36, \"manifestArticles\": 33, \"scannedStandIns\": [\"scan_standin_01.txt\",\"scan_standin_02.txt\",\"scan_standin_03.txt\"]`，与 33 篇 PMC 全文 + 3 个占位的差额一致。\n\n**检索行为的佐证**：`knowledge_search(\"scan_standin\")` 为 no-matches；只有搜索那个中文占位句本身（`\"占位\"`）才会命中这 3 个 source，且命中位置都是 `startLine:1, endLine:1`（score 1.0 / 0.5 / 0.333）。也就是说，它们除了这一行占位文字外**没有任何可检索正文**，因此对其研究内容、题目、结论我**不做任何推断与编造**——内容 not reported（需拿到原始 PDF 做 OCR/人工阅读才能判断）。",
+  "steps": [
+    {
+      "ms": 611,
+      "inputTokens": 1694,
+      "outputTokens": 23,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 726,
+      "inputTokens": 2918,
+      "outputTokens": 109,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 4228,
+      "inputTokens": 3404,
+      "outputTokens": 103,
+      "cachedInputTokens": 2944
+    },
+    {
+      "ms": 679,
+      "inputTokens": 3610,
+      "outputTokens": 21,
+      "cachedInputTokens": 3456
+    },
+    {
+      "ms": 833,
+      "inputTokens": 3695,
+      "outputTokens": 57,
+      "cachedInputTokens": 3456
+    },
+    {
+      "ms": 1425,
+      "inputTokens": 3821,
+      "outputTokens": 104,
+      "cachedInputTokens": 3584
+    },
+    {
+      "ms": 918,
+      "inputTokens": 4583,
+      "outputTokens": 47,
+      "cachedInputTokens": 3840
+    },
+    {
+      "ms": 565,
+      "inputTokens": 4712,
+      "outputTokens": 101,
+      "cachedInputTokens": 4480
+    },
+    {
+      "ms": 2997,
+      "inputTokens": 7733,
+      "outputTokens": 114,
+      "cachedInputTokens": 4736
+    },
+    {
+      "ms": 712,
+      "inputTokens": 7959,
+      "outputTokens": 85,
+      "cachedInputTokens": 7808
+    },
+    {
+      "ms": 646,
+      "inputTokens": 8407,
+      "outputTokens": 57,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 650,
+      "inputTokens": 8513,
+      "outputTokens": 94,
+      "cachedInputTokens": 8320
+    },
+    {
+      "ms": 3485,
+      "inputTokens": 9724,
+      "outputTokens": 103,
+      "cachedInputTokens": 8576
+    },
+    {
+      "ms": 5156,
+      "inputTokens": 10041,
+      "outputTokens": 110,
+      "cachedInputTokens": 9728
+    },
+    {
+      "ms": 1283,
+      "inputTokens": 15636,
+      "outputTokens": 75,
+      "cachedInputTokens": 10112
+    },
+    {
+      "ms": 1230,
+      "inputTokens": 15948,
+      "outputTokens": 108,
+      "cachedInputTokens": 15616
+    },
+    {
+      "ms": 1256,
+      "inputTokens": 16478,
+      "outputTokens": 75,
+      "cachedInputTokens": 16000
+    },
+    {
+      "ms": 559,
+      "inputTokens": 18239,
+      "outputTokens": 91,
+      "cachedInputTokens": 16512
+    },
+    {
+      "ms": 1492,
+      "inputTokens": 19461,
+      "outputTokens": 138,
+      "cachedInputTokens": 18304
+    },
+    {
+      "ms": 1187,
+      "inputTokens": 19730,
+      "outputTokens": 94,
+      "cachedInputTokens": 19584
+    },
+    {
+      "ms": 3257,
+      "inputTokens": 21124,
+      "outputTokens": 212,
+      "cachedInputTokens": 19712
+    },
+    {
+      "ms": 18425,
+      "inputTokens": 21896,
+      "outputTokens": 99,
+      "cachedInputTokens": 21248
+    },
+    {
+      "ms": 2576,
+      "inputTokens": 22666,
+      "outputTokens": 157,
+      "cachedInputTokens": 21888
+    },
+    {
+      "ms": 18557,
+      "inputTokens": 23109,
+      "outputTokens": 122,
+      "cachedInputTokens": 22784
+    },
+    {
+      "ms": 2322,
+      "inputTokens": 23540,
+      "outputTokens": 105,
+      "cachedInputTokens": 23168
+    },
+    {
+      "ms": 4921,
+      "inputTokens": 23750,
+      "outputTokens": 1200,
+      "cachedInputTokens": 23552
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "knowledge_list_sources",
+      "id": "call_00_cqou7OKeOUCBSZQPiJ969745",
+      "args": "{}",
+      "result": "6d484fb0-9c52-4db2-8485-1ac328d5f627 | PMC10841677.txt | file\n5e9c48a3-cfa4-402a-8e0d-a053b255d81f | PMC11472335.txt | file\n944d2f08-e71d-4cb1-944b-b664fa1a6462 | PMC11539298.txt | file\nb20ba319-fb9e-481d-a40a-420ece7724d1 | PMC12281416.txt | file\nd6c0bd73-b831-410d-93a0-69d6926f5cd9 | PMC13827265.txt | file\nb60da9ca-49db-4f8d-8602-7b0f3c0e0a46 | PMC13830900.txt | file\n2fa21015-fd53-4eb6-9ea6-e991a6d4c35c | PMC13838641.txt | file\n64438b2d-0070-4894-a435-4118a222a4cc | PMC13846494.txt | file\n0a7761b1-9aa5-4388-9928-93b05c3145d1 | PMC13849462.txt | file\n5c65579d-b987-46f6-89c2-c69c237353e3 | PMC13862027.txt | file\nee4b3693-7e5a-4fd4-a40f-22333af8acac | PMC13865936.txt | file\n1af6a4c9-c82d-4d66-9e9d-c4688c371371 | PMC13870592.txt | file\n15ceee9a-2cba-474a-8e81-5988427ba041 | PMC13872950.txt | file\n8be6c391-d107-4038-8191-e1fb6a3cc3ea | PMC13874923.txt | file\n7f6b8c89-04f6-4c10-b2f4-7466ec7e86a4 | PMC13881016.txt | file\nb1f4270d-5600-4f10-ae41-6c2a1c570536 | PMC13890021.txt | file\n7ae1861a-6049-41b7-b14d-f12de04948cf | PMC13895578.txt | file\nc6e1519b-6a14-4697-be2d-fb7bac283f51 | PMC13896885.txt | file\n9d6fdd78-37c5-412f-86e0-b0fd8182de2f | PMC13897152.txt | file\n54e16436-3a85-4667-aad5-b9b46175b427 | PMC13898650.txt | file\n6dfdf8d2-58c0-4c82-aca6-67fdaac30c81 | PMC13898651.txt | file\nd776f510-958a-4b7e-839a-64af47bfb5ef | PMC13898652.txt | file\n0d1677da-d887-4f53-8129-2c8481a6bb70 | PMC13898654.txt | file\nb3588b3d-eb8d-472c-9411-cb0b7e844af5 | PMC13898656.txt | file\nec617cb0-4702-457b-aa7e-cfeed45f7d76 | PMC13898661.txt | file\neb4522fb-5cd6-49a1-82da-bbb531b86a0b | PMC7618041.txt | file\nf35f3bca-b1ab-46b8-89b8-8d9183f25b85 | PMC7618067.txt | file\ne88d1325-5876-4263-b2c2-7338f0f3cfff | PMC7618068.txt | file\n6b8b6e4b-1094-4f92-a48c-0d00fa98a795 | PMC7619287.txt | file\n45f82fb5-2a04-4722-9ef0-1950c5bb3d15 | PMC7619289.txt | file\nf2f1b2fd-fa0e-4f45-91d6-58ad36e584b9 | PMC7619761.txt | file\n4e770994-27a9-48f4-963c-b18c4c2f67f6 | PMC7619780.txt | file\nbaebec9b-0d64-4bfd-b424-0e7afa57d50a | PMC9427942.txt | file\n2f82c65b-5d79-4d51-97d6-43b8295542f2 | scan_standin_01.txt | file\nbe0994af-cb80-43b5-9746-b3c9e782a75e | scan_standin_02.txt | file\n6a60eefa-e92b-4152-b5ed-94b083c1f14f | scan_standin_03.txt | file",
+      "ok": true,
+      "resultChars": 2235,
+      "ms": 6
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_rP3QOUY3W7g3XEI2XuEm9615",
+      "args": "{\"query\":\"iCasp9 suicide switch\",\"limit\":10}",
+      "result": "{\"status\":\"ok\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"af5027bc0fd56733619158a6fc45ad192e1789b1e8d038be119d74d40d5edfdd\",\"matchedBy\":\"lexical\",\"score\":1,\"lexicalOnly\":true},{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":9,\"endLine\":9},\"sha256\":\"b77bbdb8e1ce082887f95e807a38974f9d53778137ca380f6d4be3432060f5f2\",\"matchedBy\":\"lexical\",\"score\":0.5,\"lexicalOnly\":true}]}",
+      "ok": true,
+      "resultChars": 807,
+      "ms": 50
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_WI2rOwjuOQVMJKEC2Adf9127",
+      "args": "{\"query\":\"co-engineering CAR-T clinical trial NCT\",\"limit\":10}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 50
+    },
+    {
+      "name": "read",
+      "id": "call_00_SeInREsM0MeanGPsla4J2589",
+      "args": "{\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\"}",
+      "result": "[tool] path \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\" is absolute — tools address files relative to the workspace root",
+      "ok": false,
+      "resultChars": 135,
+      "ms": 25
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_6YO8FnFNvMRByIgGgjFt5996",
+      "args": "{\"query\":\"suicide gene\",\"limit\":20}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 25
+    },
+    {
+      "name": "repo_map",
+      "id": "call_00_oV63eBsCCGylijuC7RnS8698",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_00_TDjU3kd87jc9LYiuG48s7906",
+      "args": "{\"command\":\"ls -la; ls -la out/bench/knowledge 2>/dev/null | head -50\"}",
+      "result": "exit 0\nstdout:\ntotal 0\ndrwxr-xr-x@ 2 totota  staff  64 Dec 29 21:04 .\ndrwxr-xr-x@ 3 totota  staff  96 Dec 29 21:04 ..",
+      "ok": true,
+      "resultChars": 117,
+      "ms": 52
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_O23NjoofvEFA3riLBEUZ7794",
+      "args": "{\"query\":\"iCasp9\",\"limit\":20}",
+      "result": "{\"status\":\"ok\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"af5027bc0fd56733619158a6fc45ad192e1789b1e8d038be119d74d40d5edfdd\",\"matchedBy\":\"lexical\",\"score\":1,\"lexicalOnly\":true},{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":9,\"endLine\":9},\"sha256\":\"b77bbdb8e1ce082887f95e807a38974f9d53778137ca380f6d4be3432060f5f2\",\"matchedBy\":\"lexical\",\"score\":0.5,\"lexicalOnly\":true},{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":58,\"endLine\":58},\"sha256\":\"340512f042a96d689258840aa1b8ad1109890afb9b9c5e5bdb9e83c3a1f5528e\",\"matchedBy\":\"lexical\",\"score\":0.3333333333333333,\"lexicalOnly\":true},{\"sourceId\":\"ec617cb0-4702-457b-aa7e-cfeed45f7d76\",\"label\":\"PMC13898661.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\",\"startLine\":61,\"endLine\":61},\"sha256\":\"7703e7f05df6e5a398268d445dd5d0806fdddd3cd2f0d3ee9890f99c693a692f\",\"matchedBy\":\"lexical\",\"score\":0.25,\"lexicalOnly\":true}]}",
+      "ok": true,
+      "resultChars": 1477,
+      "ms": 29
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_o8GnWio1R4pfvaDzrjPg4259",
+      "args": "{\"query\":\"Caspase-9\",\"limit\":20}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 29
+    },
+    {
+      "name": "read",
+      "id": "call_00_r3bN379E7Wt8LGNDPgdU2711",
+      "args": "{\"path\":\"out/bench/knowledge/PMC13898661.txt\"}",
+      "result": "[tool] tool \"read\" failed: Error — ENOENT: no such file or directory, stat '/Users/totota/ps-p13/out/bench/runs/purebio/pb13-full2-2026-12-29/T3/workspace/out/bench/knowledge/PMC13898661.txt'",
+      "ok": false,
+      "resultChars": 191,
+      "ms": 4
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_Rh421vOlqewKJkoyUFVW5884",
+      "args": "{\"query\":\"NCT\",\"limit\":20}",
+      "result": "{\"status\":\"ok\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[{\"sourceId\":\"6d484fb0-9c52-4db2-8485-1ac328d5f627\",\"label\":\"PMC10841677.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"5eaf6b49346200e276529d1a2aac867fc2d8a72cc27f941e2d165fe064813bb8\",\"matchedBy\":\"lexical\",\"score\":1,\"lexicalOnly\":true},{\"sourceId\":\"6d484fb0-9c52-4db2-8485-1ac328d5f627\",\"label\":\"PMC10841677.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\",\"startLine\":8,\"endLine\":8},\"sha256\":\"2df81dcb8a93246d4c6b5bab20db1039c44168123dde3d51799f1e7000aef406\",\"matchedBy\":\"lexical\",\"score\":0.5,\"lexicalOnly\":true},{\"sourceId\":\"6d484fb0-9c52-4db2-8485-1ac328d5f627\",\"label\":\"PMC10841677.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\",\"startLine\":9,\"endLine\":9},\"sha256\":\"2162b88738f6d6d532f94dbe8f48366270b0cd802cdc4cf65416aeb46ae4435a\",\"matchedBy\":\"lexical\",\"score\":0.3333333333333333,\"lexicalOnly\":true},{\"sourceId\":\"6d484fb0-9c52-4db2-8485-1ac328d5f627\",\"label\":\"PMC10841677.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\",\"startLine\":10,\"endLine\":10},\"sha256\":\"4b655d1e8a012dc642d5537aa53dd69ef5ca3db6c766c5c277ffa05edf25fac6\",\"matchedBy\":\"lexical\",\"score\":0.25,\"lexicalOnly\":true},{\"sourceId\":\"6d484fb0-9c52-4db2-8485-1ac328d5f627\",\"label\":\"PMC10841677.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\",\"startLine\":11,\"endLine\":11},\"sha256\":\"2b0054d44f00a54db32233c3bcb097983b45056b04aa9df623d4d2a800cad5ff\",\"matchedBy\":\"lexical\",\"score\":0.2,\"lexicalOnly\":true},{\"sourceId\":\"5e9c48a3-cfa4-402a-8e0d-a053b255d81f\",\"label\":\"PMC11472335.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC11472335.txt\",\"startLine\":3,\"endLine\":3},\"sha256\":\"fd4bc50e02f27847953fa21a45fb44172f1f9a76346c6e51becb88277ff6841a\",\"matchedBy\":\"lexical\",\"score\":0.16666666666666666,\"lexicalOnly\":true},{\"sourceId\":\"5e9c48a3-cfa4-402a-8e0d-a053b255d81f\",\"label\":\"PMC11472335.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC11472335.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"d1819cb1c0c1ecc562e778657525c2df7d508b002d5b3b5f2ea4e32708bf0517\",\"matchedBy\":\"lexical\",\"score\":0.14285714285714285,\"lexicalOnly\":true},{\"sourceId\":\"944d2f08-e71d-4cb1-944b-b664fa1a6462\",\"label\":\"PMC11539298.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC11539298.txt\",\"startLine\":3,\"endLine\":3},\"sha256\":\"24325a71874618a64c959a707e81950b0eb5811cb9fe83f1d0d0b4641b65287c\",\"matchedBy\":\"lexical\",\"score\":0.125,\"lexicalOnly\":true},{\"sourceId\":\"944d2f08-e71d-4cb1-944b-b664fa1a6462\",\"label\":\"PMC11539298.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC11539298.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"d1d671053210c00e1788eaf43de5969a53c34a6ec101c3e52684c488dd821c4c\",\"matchedBy\":\"lexical\",\"score\":0.1111111111111111,\"lexicalOnly\":true},{\"sourceId\":\"b20ba319-fb9e-481d-a40a-420ece7724d1\",\"label\":\"PMC12281416.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC12281416.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"4876d115e7b26d5c5cca1ad73d24493de4379a4f75d99f549b2778da66b29296\",\"matchedBy\":\"lexical\",\"score\":0.1,\"lexicalOnly\":true},{\"sourceId\":\"d6c0bd73-b831-410d-93a0-69d6926f5cd9\",\"label\":\"PMC13827265.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13827265.txt\",\"startLine\":3,\"endLine\":3},\"sha256\":\"eba39b0ffbf9272d75c22b623045835a52e903f2259d9321b843a9c04add555d\",\"matchedBy\":\"lexical\",\"score\":0.09090909090909091,\"lexicalOnly\":true},{\"sourceId\":\"d6c0bd73-b831-410d-93a0-69d6926f5cd9\",\"label\":\"PMC13827265.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13827265.txt\",\"startLine\":5,\"e",
+      "ok": true,
+      "resultChars": 6859,
+      "ms": 53
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_6I0b3F7ID4rq8ALat8Rz8594",
+      "args": "{\"query\":\"scan_standin\",\"limit\":10}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 53
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_LsoAwIGIXvZDGOBYe7177194",
+      "args": "{\"query\":\"Table iCasp9 NCT clinical trial CAR-T\",\"limit\":10}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 45
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_XWerCd2QpJbtN1zKFUGi8974",
+      "args": "{\"query\":\"inducible caspase 9 safety switch trial\",\"limit\":10}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 45
+    },
+    {
+      "name": "shell",
+      "id": "call_00_KmtiFEDXXQ35iYX4JFKj8782",
+      "args": "{\"command\":\"pwd; ls -la /Users/totota/ps-p13/out/bench/ 2>&1 | head; ls /Users/totota/ps-p13/out/bench/knowledge 2>&1 | head\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/ps-p13/out/bench/runs/purebio/pb13-full2-2026-12-29/T3/workspace\ntotal 7888\ndrwxr-xr-x@ 10 totota  staff      320 Dec 28 21:38 .\ndrwxr-xr-x@  8 totota  staff      256 Dec 29 20:10 ..\n-rw-r--r--@  1 totota  staff  3978410 Dec 29 20:26 bench-bridge.cjs\n-rw-r--r--@  1 totota  staff       30 Dec 28 20:37 codex-baseline.log\ndrwxr-xr-x@ 41 totota  staff     1312 Dec 28 20:11 knowledge\n-rw-r--r--@  1 totota  staff      173 Dec 28 21:39 ledger-probe-entry.ts\n-rw-r--r--@  1 totota  staff    35408 Dec 28 21:39 ledger-probe.cjs\n-rw-r--r--@  1 totota  staff     2595 Dec 28 21:39 ledger-real.json\n-rw-r--r--@  1 totota  staff     4559 Dec 28 20:28 purebio-baseline.log\nPMC10841677.txt\nPMC11472335.txt\nPMC11539298.txt\nPMC12281416.txt\nPMC13827265.txt\nPMC13830900.txt\nPMC13838641.txt\nPMC13846494.txt\nPMC13849462.txt\nPMC13862027.txt",
+      "ok": true,
+      "resultChars": 851,
+      "ms": 39
+    },
+    {
+      "name": "read",
+      "id": "call_00_Q1Hx31Cyo1g5xosgcS9Y3601",
+      "args": "{\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\"}",
+      "result": "[tool] path \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\" is absolute — tools address files relative to the workspace root",
+      "ok": false,
+      "resultChars": 135,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Lz6Y1DbdnzJ1ASrJm2884211",
+      "args": "{\"command\":\"ls -la /Users/totota/ps-p13/out/bench/knowledge/ | tail -20; echo ---; wc -c /Users/totota/ps-p13/out/bench/knowledge/*.txt | sort -n | head -20\"}",
+      "result": "exit 0\nstdout:\n-rw-r--r--@  1 totota  staff   33751 Dec 28 20:11 PMC13898650.txt\n-rw-r--r--@  1 totota  staff   78414 Dec 28 20:11 PMC13898651.txt\n-rw-r--r--@  1 totota  staff   60511 Dec 28 20:11 PMC13898652.txt\n-rw-r--r--@  1 totota  staff  104714 Dec 28 20:11 PMC13898654.txt\n-rw-r--r--@  1 totota  staff   70084 Dec 28 20:11 PMC13898656.txt\n-rw-r--r--@  1 totota  staff  102726 Dec 28 20:11 PMC13898661.txt\n-rw-r--r--@  1 totota  staff   21336 Dec 28 20:11 PMC7618041.txt\n-rw-r--r--@  1 totota  staff   74274 Dec 28 20:11 PMC7618067.txt\n-rw-r--r--@  1 totota  staff   83349 Dec 28 20:11 PMC7618068.txt\n-rw-r--r--@  1 totota  staff   81470 Dec 28 20:11 PMC7619287.txt\n-rw-r--r--@  1 totota  staff    9082 Dec 28 20:11 PMC7619289.txt\n-rw-r--r--@  1 totota  staff   55689 Dec 28 20:11 PMC7619761.txt\n-rw-r--r--@  1 totota  staff   42983 Dec 28 20:11 PMC7619780.txt\n-rw-r--r--@  1 totota  staff   63627 Dec 28 20:11 PMC9427942.txt\n-rw-r--r--@  1 totota  staff    6591 Dec 28 20:11 corpus-manifest.json\n-rw-r--r--@  1 totota  staff     229 Dec 28 20:11 corpus-summary.json\ndrwxr-xr-x@  3 totota  staff      96 Dec 28 20:11 knowledge\n-rw-r--r--@  1 totota  staff     113 Dec 28 20:11 scan_standin_01.txt\n-rw-r--r--@  1 totota  staff     113 Dec 28 20:11 scan_standin_02.txt\n-rw-r--r--@  1 totota  staff     113 Dec 28 20:11 scan_standin_03.txt\n---\n     113 /Users/totota/ps-p13/out/bench/knowledge/scan_standin_01.txt\n     113 /Users/totota/ps-p13/out/bench/knowledge/scan_standin_02.txt\n     113 /Users/totota/ps-p13/out/bench/knowledge/scan_standin_03.txt\n    9082 /Users/totota/ps-p13/out/bench/knowledge/PMC7619289.txt\n   20478 /Users/totota/ps-p13/out/bench/knowledge/PMC13827265.txt\n   21336 /Users/totota/ps-p13/out/bench/knowledge/PMC7618041.txt\n   33751 /Users/totota/ps-p13/out/bench/knowledge/PMC13898650.txt\n   37575 /Users/totota/ps-p13/out/bench/knowledge/PMC13890021.txt\n   40143 /Users/totota/ps-p13/out/bench/knowledge/PMC11539298.txt\n   42983 /Users/totota/ps-p13/out/bench/knowledge/PMC7619780.txt\n   43203 /Users/totota/ps-p13/out/bench/knowledge/PMC13895578.txt\n   46189 /Users/totota/ps-p13/out/bench/knowledge/PMC13870592.txt\n   46534 /Users/totota/ps-p13/out/bench/knowledge/PMC13838641.txt\n   47918 /Users/totota/ps-p13/out/bench/knowledge/PMC13874923.txt\n   55313 /Users/totota/ps-p13/out/bench/knowledge/PMC13881016.txt\n   55689 /Users/totota/ps-p13/out/bench/knowledge/PMC7619761.txt\n   57059 /Users/totota/ps-p13/out/bench/knowledge/PMC11472335.txt\n   58622 /Users/totota/ps-p13/out/bench/knowledge/PMC13865936.txt\n   60511 /Users/totota/ps-p13/out/bench/knowledge/PMC13898652.txt\n   63244 /Users/totota/ps-p13/out/bench/knowledge/PMC13897152.txt",
+      "ok": true,
+      "resultChars": 2673,
+      "ms": 46
+    },
+    {
+      "name": "shell",
+      "id": "call_00_BhAbGTA5Ds3VaWSb4mT08239",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; for f in scan_standin_01.txt scan_standin_02.txt scan_standin_03.txt; do echo \\\"=== $f\\\"; cat \\\"$f\\\"; echo; done; echo \\\"=== summary\\\"; cat corpus-summary.json\"}",
+      "result": "exit 0\nstdout:\n=== scan_standin_01.txt\n（扫描件占位：本文件代表一篇扫描版 PDF，页面均为图像、没有可提取的文本层。）\n\n=== scan_standin_02.txt\n（扫描件占位：本文件代表一篇扫描版 PDF，页面均为图像、没有可提取的文本层。）\n\n=== scan_standin_03.txt\n（扫描件占位：本文件代表一篇扫描版 PDF，页面均为图像、没有可提取的文本层。）\n\n=== summary\n{\n  \"outDir\": \"/Users/totota/ps-p13/out/bench/knowledge\",\n  \"sources\": 36,\n  \"manifestArticles\": 33,\n  \"scannedStandIns\": [\n    \"scan_standin_01.txt\",\n    \"scan_standin_02.txt\",\n    \"scan_standin_03.txt\"\n  ],\n  \"probeJ23119\": 0\n}",
+      "ok": true,
+      "resultChars": 454,
+      "ms": 48
+    },
+    {
+      "name": "shell",
+      "id": "call_00_XfqxaQOzsVGY8wpLhczf1154",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; grep -il \\\"icasp9\\\" *.txt; echo \\\"--- count\\\"; grep -ic \\\"icasp9\\\" *.txt | grep -v \\\":0\\\"; echo \\\"--- lines PMC13898661\\\"; grep -n -i \\\"icasp9\\\" PMC13898661.txt\"}",
+      "result": "exit 0\nstdout:\nPMC13898661.txt\n--- count\nPMC13898661.txt:4\n--- lines PMC13898661\n5:1 INTRODUCTION CD8 + T cells play a critical role in controlling solid cancers but to do so they must successfully reach and penetrate the tumor, expand and persist within the hostile and suppressive TME. They must also specifically recognize tumor cells and serially kill them while sparing healthy tissues. As we and others have demonstrated, T cells are reliant upon cues to navigate to tumors 1 but there is oftentimes a mismatch between the chemokines locally produced and chemokine receptors (R) expressed by T cells. 2 In addition, T‐cell trafficking involves migration along an aberrant tumor vasculature that can upregulate a range of inhibitory ligands/receptors including FasL (CD95L), program cell‐death protein ligand 1 (PD‐L1), PD‐L2, endothelin B receptor (ET B R), and molecules including adenosine, prostaglandin E2 (PGE 2 ), and interleukin (IL)‐6 that are suppressive to cytolytic T cells. 3 Moreover, dysregulated expression of adhesion molecules along tumor vessels can impede attachment, rolling and transendothelial migration of T cells into the tumor, 4 and cancer‐associated fibroblasts (CAFs) can generate and remodel a dense extracellular matrix (ECM) 5 which excludes T cells (Figure 1 ). Indeed, during extravasation, T cells must actively degrade the sub‐endothelial membrane and ECM, including heparan sulphate proteoglycans. 6 FIGURE 1 Overview of barriers to solid tumor control by T lymphocytes. T cells face challenges in trafficking to, and migrating into, solid tumors. Within the tumor bed T cells typically encounter a hostile environment including low oxygen levels, an acidic pH, and competition for limited nutrients and energy sources. Moreover, T cells can face chronic antigen exposure or antigen loss, insufficient costimulation, and a range of immunosuppressive receptors and molecules generated by both tumor cells and inhibitory immune infiltrate. Tumors evolve over time, including in response to infiltrating CD8 + T cells, 7 and establish protumoral and immunosuppressive microenvironments to support their growth and high‐jack the endogenous immune system. 8 For T cells that have successfully penetrated the tumor, chronic antigen exposure coupled with insufficient costimulation such as provided by dendritic cells (DCs) 9 , 10 can quickly render them exhausted and dysfunctional. 11 , 12 This is compounded by a broad range of inhibitory receptors and molecules that can be expressed by both tumor cells and suppressive immune infiltrate including T regulatory cells (Tregs), M2 tumor‐associated macrophages (TAMs), and myeloid derived suppressor cells (MDSCs). 13 , 14 Tumor cells can also upregulate intrinsic mechanisms of resistance such as to extrinsic apoptosis 15 , 16 along with inhibitory receptors like PD‐L1, 17 poliovirus receptor (PVR/CD155), 18 and V‐domain Ig suppressor of T cell activation (VISTA). 19 Moreover, they can generate a range of suppressive molecules including adenosine, 20 PGE 2 , 21 , 22 vascular endothelial growth factor (VEGF), 23 , 24 and transforming growth factor beta (TGFβ). 25 , 26 Notably, PGE 2 and adenosine are also released in large quantities by TAMs (some of the most abundant immune cells in tumors) under hypoxic conditions which inhibit T cells by activating G‐protein coupled receptors and protein kinase A (PKA). 27 Tumor cells also heavily compete for energy supplies and nutrients like glucose and amino acids (e.g., tryptophan, lysine, and arginine) also required by T‐cells thus causing them to enter into a stress response. 28 Further, in large part due to vigorous tumor‐cell metabolism, the environment is typically acidic which is highly suppressive to T cells. 29 , 30 Finally, because of its aberrant vasculature, the TME is also usually low in oxygen (i.e., hypoxic) 31 and there can be an important build‐up of toxic metabolites such as kynurenine, 32 all of which can be detrimental to T‐cell fu",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 131
+    },
+    {
+      "name": "shell",
+      "id": "call_00_QtlLN0L7lxI0B0D4WArC3782",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; sed -n '55,70p' PMC13898661.txt | cut -c1-3000\"}",
+      "result": "exit 0\nstdout:\nGOT2 | NCT05120271\nMulti‐strategy combinations to improve ACT | Active or recruiting trials\nCoexpression of IL‐15 & undisclosed suicide switch | NCT03907527\nCoexpression of IL‐15 & iCasp9 | NCT05103631 , NCT04377932 , NCT03721068\nCoexpression of IL‐12 & EGFRt | NCT02498912\nCoexpression of 4‐1BBL & EGFRt | NCT03085173\nCoexpression of αPD‐1, αPD‐L1 & iCasp9 | NCT03356782\nCoexpression of IL‐15, HER1t switch & additional PD‐1 downregulation | NCT05694364\nCoexpression of IL‐17/ CCL19 and/or αPD‐L1/ αCTLA‐4/αTIGIT in PD‐1/HPK1 knockdown T cells | NCT03198546\nCoexpression of TGFβDNR & PD‐1:CD28 switch receptor | NCT05489991\n[/TABLE]",
+      "ok": true,
+      "resultChars": 648,
+      "ms": 40
+    },
+    {
+      "name": "shell",
+      "id": "call_00_RfxgTW0pehl8T0dE6WD87719",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; grep -n \\\"TABLE\\\\|iCasp9\\\" PMC13898661.txt | cut -c1-200; echo \\\"=== lines 45-58\\\"; sed -n '45,58p' PMC13898661.txt | cut -c1-2500\"}",
+      "result": "exit 0\nstdout:\n5:1 INTRODUCTION CD8 + T cells play a critical role in controlling solid cancers but to do so they must successfully reach and penetrate the tumor, expand and persist within the hostile and suppressiv\n7:[TABLE] TABLE 1 Clinical trials involving coengineering strategies to improve CAR T‐cell safety.\n9:iCasp9 suicide switch | NCT04429438 , NCT04249947 , NCT03373071 , NCT04196413 , NCT03373097 , NCT03696784 , NCT03016377 , NCT02414269 , NCT01822652 , NCT04016129 , NCT04432649 , NCT05432882 , NCT054\n17:[/TABLE]\n18:[TABLE] TABLE 2 Clinical trials involving coengineering strategies to improve TCR‐ or CAR T‐cell function and fitness.\n58:Coexpression of IL‐15 & iCasp9 | NCT05103631 , NCT04377932 , NCT03721068\n61:Coexpression of αPD‐1, αPD‐L1 & iCasp9 | NCT03356782\n65:[/TABLE]\n=== lines 45-58\nCoexpression of a secreted immune checkpoint inhibitor\nαPD‐1 | NCT05373147 , NCT04139057\nαPD‐L1 | NCT04556669\nEpi‐R manufacturing to improve stemness/fitness | NCT04526509\nImproving T cell homing | Active or recruiting trials\nCoexpression of a chemokine receptor\nCXCR5 | NCT05060796\nCCR4 | NCT03602157\nImproving T cell metabolism | Active or recruiting trials\nCoexpression of metabolic enzymes\nGOT2 | NCT05120271\nMulti‐strategy combinations to improve ACT | Active or recruiting trials\nCoexpression of IL‐15 & undisclosed suicide switch | NCT03907527\nCoexpression of IL‐15 & iCasp9 | NCT05103631 , NCT04377932 , NCT03721068",
+      "ok": true,
+      "resultChars": 1433,
+      "ms": 44
+    },
+    {
+      "name": "shell",
+      "id": "call_00_fMpKxZgvObyGITCbngQ65259",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; sed -n '1,20p' PMC13898661.txt | cut -c1-4000\"}",
+      "result": "exit 0\nstdout:\nCoengineering specificity, safety, and function into T cells for cancer immunotherapy\n\nABSTRACT: Summary Adoptive T‐cell transfer (ACT) therapies, including of tumor infiltrating lymphocytes (TILs) and T cells gene‐modified to express either a T cell receptor (TCR) or a chimeric antigen receptor (CAR), have demonstrated clinical efficacy for a proportion of patients and cancer‐types. The field of ACT has been driven forward by the clinical success of CD19‐CAR therapy against various advanced B‐cell malignancies, including curative responses for some leukemia patients. However, relapse remains problematic, in particular for lymphoma. Moreover, for a variety of reasons, relative limited efficacy has been demonstrated for ACT of non‐hematological solid tumors. Indeed, in addition to pre‐infusion challenges including lymphocyte collection and manufacturing, ACT failure can be attributed to several biological processes post‐transfer including, (i) inefficient tumor trafficking, infiltration, expansion and retention, (ii) chronic antigen exposure coupled with insufficient costimulation resulting in T‐cell exhaustion, (iii) a range of barriers in the tumor microenvironment (TME) mediated by both tumor cells and suppressive immune infiltrate, (iv) tumor antigen heterogeneity and loss, or down‐regulation of antigen presentation machinery, (v) gain of tumor intrinsic mechanisms of resistance such as to apoptosis, and (vi) various forms of toxicity and other adverse events in patients. Affinity‐optimized TCRs can improve T‐cell function and innovative CAR designs as well as gene‐modification strategies can be used to coengineer specificity, safety, and function into T cells. Coengineering strategies can be designed not only to directly support the transferred T cells, but also to block suppressive barriers in the TME and harness endogenous innate and adaptive immunity. Here, we review a selection of the remarkable T‐cell coengineering strategies, including of tools, receptors, and gene‐cargo, that have been developed in recent years to augment tumor control by ACT, more and more of which are advancing to the clinic.\n\n1 INTRODUCTION CD8 + T cells play a critical role in controlling solid cancers but to do so they must successfully reach and penetrate the tumor, expand and persist within the hostile and suppressive TME. They must also specifically recognize tumor cells and serially kill them while sparing healthy tissues. As we and others have demonstrated, T cells are reliant upon cues to navigate to tumors 1 but there is oftentimes a mismatch between the chemokines locally produced and chemokine receptors (R) expressed by T cells. 2 In addition, T‐cell trafficking involves migration along an aberrant tumor vasculature that can upregulate a range of inhibitory ligands/receptors including FasL (CD95L), program cell‐death protein ligand 1 (PD‐L1), PD‐L2, endothelin B receptor (ET B R), and molecules including adenosine, prostaglandin E2 (PGE 2 ), and interleukin (IL)‐6 that are suppressive to cytolytic T cells. 3 Moreover, dysregulated expression of adhesion molecules along tumor vessels can impede attachment, rolling and transendothelial migration of T cells into the tumor, 4 and cancer‐associated fibroblasts (CAFs) can generate and remodel a dense extracellular matrix (ECM) 5 which excludes T cells (Figure 1 ). Indeed, during extravasation, T cells must actively degrade the sub‐endothelial membrane and ECM, including heparan sulphate proteoglycans. 6 FIGURE 1 Overview of barriers to solid tumor control by T lymphocytes. T cells face challenges in trafficking to, and migrating into, solid tumors. Within the tumor bed T cells typically encounter a hostile environment including low oxygen levels, an acidic pH, and competition for limited nutrients and energy sources. Moreover, T cells can face chronic antigen exposure or antigen loss, insufficient costimulation, and a range of immunosuppressive receptors and molecules generate",
+      "ok": true,
+      "resultChars": 7463,
+      "ms": 35
+    },
+    {
+      "name": "shell",
+      "id": "call_00_7kzOOkYBRXflubunGenn0888",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; python3 -c \\\"\\nimport json\\nm=json.load(open('corpus-manifest.json'))\\nprint(json.dumps(m,ensure_ascii=False)[:4000])\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n{\"builtAt\": \"2026-12-28T12:11:35.357Z\", \"source\": \"NCBI E-utilities efetch db=pmc (open access subset)\", \"articleCount\": 33, \"articles\": [{\"pmcid\": \"PMC13896885\", \"title\": \"Crystal structure of the 6-phosphogluconate dehydrogenase from Gluconobacter oxydans reveals tetrameric 6PGDHs as the crucial intermediate in the evolution of structure and cofactor preference in the 6PGDH family\", \"characters\": 79563}, {\"pmcid\": \"PMC11472335\", \"title\": \"Regulation of immune responses to food by commensal microbes\", \"characters\": 56572}, {\"pmcid\": \"PMC13898650\", \"title\": \"The journey toward disease modification in cow milk protein allergy\", \"characters\": 33435}, {\"pmcid\": \"PMC12281416\", \"title\": \"All roads lead to IgA : Mapping the many pathways of IgA induction in the gut\", \"characters\": 68863}, {\"pmcid\": \"PMC10841677\", \"title\": \"Next‐generation chimeric antigen receptors for T‐ and natural killer‐cell therapies against cancer\", \"characters\": 70844}, {\"pmcid\": \"PMC13898661\", \"title\": \"Coengineering specificity, safety, and function into T cells for cancer immunotherapy\", \"characters\": 100917}, {\"pmcid\": \"PMC13898651\", \"title\": \"Harnessing the power of artificial intelligence to advance cell therapy\", \"characters\": 77942}, {\"pmcid\": \"PMC13898656\", \"title\": \"Eras of designer Tregs: Harnessing synthetic biology for immune suppression\", \"characters\": 69152}, {\"pmcid\": \"PMC13898652\", \"title\": \"Toward the clinical development of synthetic immunity to cancer\", \"characters\": 60010}, {\"pmcid\": \"PMC13898654\", \"title\": \"Engineering the IL ‐4/ IL ‐13 axis for targeted immune modulation\", \"characters\": 101780}, {\"pmcid\": \"PMC13897152\", \"title\": \"(+)‐Catechin Attenuates Multiple Atherosclerosis‐Associated Processes In Vitro, Modulates Disease‐Associated Risk Factors in C57BL/6J Mice and Reduces Atherogenesis in LDL Receptor Deficient Mice by Inhibiting Inflammation and Increasing Markers of Plaque Stability\", \"characters\": 61598}, {\"pmcid\": \"PMC13890021\", \"title\": \"Comparison of Classically and Machine Learning Generated Survival Prediction Models for Patients With Spinal Metastasis - A meta-Analysis of Two Recently Developed Algorithms\", \"characters\": 37497}, {\"pmcid\": \"PMC9427942\", \"title\": \"Decreased NHE3 expression in colon cancer is associated with DNA damage, increased inflammation and tumor growth\", \"characters\": 63141}, {\"pmcid\": \"PMC13881016\", \"title\": \"Silicon-, Silica-, and Silicate-Toothpastes for Remineralization and Repair of Teeth: A Scoping Review\", \"characters\": 55048}, {\"pmcid\": \"PMC13874923\", \"title\": \"Early sensory deficits in Alzheimer’s disease: A review of potential integrating diagnostic methods\", \"characters\": 47769}, {\"pmcid\": \"PMC7619780\", \"title\": \"Two new mouse alleles of Ocm and Slc26a5\", \"characters\": 42877}, {\"pmcid\": \"PMC13895578\", \"title\": \"From microfluidics to microphysiological systems: Past, present, and future\", \"characters\": 43126}, {\"pmcid\": \"PMC13827265\", \"title\": \"In Situ Monitoring of Allylamine and 1,1,3,3-Tetramethyldisiloxane Reaction to Form 2,2,7,7-Tetramethyl-1-oxa-3-aza-2,7-disilacycloheptane Using Raman Spectroscopy\", \"characters\": 20268}, {\"pmcid\": \"PMC13872950\", \"title\": \"Serine and glycine physiology reversibly modulate retinal and peripheral nerve function\", \"characters\": 66082}, {\"pmcid\": \"PMC13870592\", \"title\": \"Vitamin B 12 , folate, and the methionine remethylation cycle—biochemistry, pathways, and regulation\", \"characters\": 45676}, {\"pmcid\": \"PMC13849462\", \"title\": \"Inhibitors of dihydroorotate dehydrogenase synergize with the broad antiviral activity of 4′-fluorouridine\", \"characters\": 67333}, {\"pmcid\": \"PMC7618068\", \"title\": \"A retroviral link to vertebrate myelination through retrotransposon-RNA-mediated control of myelin gene expression\", \"characters\": 82991}, {\"pmcid\": \"PMC13862027\", \"title\": \"Interconnecting solvent quality, transcription and chromosome folding in Escherichia coli\", \"characters\": 97865}, {\"pmcid\": \"PMC7618041\", \"title\": \"Whole-genome sequencing for surveil",
+      "ok": true,
+      "resultChars": 4015,
+      "ms": 251
+    },
+    {
+      "name": "shell",
+      "id": "call_00_mbz95GN2JBYjUCDXi3Dh0378",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; python3 -c \\\"\\nimport json\\nm=json.load(open('corpus-manifest.json'))\\nprint(len(m['articles']))\\nprint([k for k in m.keys()])\\nprint(json.dumps({k:v for k,v in m.items() if k!='articles'},ensure_ascii=False)[:2000])\\n\\\"; echo \\\"=== knowledge subdir\\\"; ls -R knowledge | head -20\"}",
+      "result": "exit 0\nstdout:\n33\n['builtAt', 'source', 'articleCount', 'articles', 'scannedStandIns']\n{\"builtAt\": \"2026-12-28T12:11:35.357Z\", \"source\": \"NCBI E-utilities efetch db=pmc (open access subset)\", \"articleCount\": 33, \"scannedStandIns\": [\"scan_standin_01.txt\", \"scan_standin_02.txt\", \"scan_standin_03.txt\"]}\n=== knowledge subdir\nsources.json",
+      "ok": true,
+      "resultChars": 335,
+      "ms": 89
+    },
+    {
+      "name": "shell",
+      "id": "call_00_xENEI5GrQZF3rcZnoCST0297",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; python3 -c \\\"\\nimport json\\nd=json.load(open('knowledge/sources.json'))\\nprint(type(d))\\nprint(json.dumps(d,ensure_ascii=False)[:3000])\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n<class 'dict'>\n{\"sources\": [{\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13896885.txt\", \"label\": \"PMC13896885.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"dd79a05555062d3ca1e7a1a877b177c733130d84deda7c16f6e3531e7ed024b5\", \"bytes\": 79900}, \"id\": \"c6e1519b-6a14-4697-be2d-fb7bac283f51\", \"registeredAt\": 1798459895398, \"updatedAt\": 1798459895398}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC11472335.txt\", \"label\": \"PMC11472335.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"a7af8530d0614c7efb784f6cbe37c07b40ebd6d42c8663a0babe67b286fe4ba5\", \"bytes\": 57059}, \"id\": \"5e9c48a3-cfa4-402a-8e0d-a053b255d81f\", \"registeredAt\": 1798459895405, \"updatedAt\": 1798459895405}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898650.txt\", \"label\": \"PMC13898650.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"9170ff9dbc87d955651f3f20ad6dc5e161ee1ae378eb2483acbef1c596d98e62\", \"bytes\": 33751}, \"id\": \"54e16436-3a85-4667-aad5-b9b46175b427\", \"registeredAt\": 1798459895406, \"updatedAt\": 1798459895406}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC12281416.txt\", \"label\": \"PMC12281416.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"332ed67b4600f1681a49913f2b4174c444259fabdb064b5f752cade3fcfea59c\", \"bytes\": 69523}, \"id\": \"b20ba319-fb9e-481d-a40a-420ece7724d1\", \"registeredAt\": 1798459895408, \"updatedAt\": 1798459895408}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC10841677.txt\", \"label\": \"PMC10841677.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"eef749f4f9f1b3d8262ba2d20b470d5c0a9de30c41e4be896a756c347c3f5d36\", \"bytes\": 72190}, \"id\": \"6d484fb0-9c52-4db2-8485-1ac328d5f627\", \"registeredAt\": 1798459895409, \"updatedAt\": 1798459895409}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898661.txt\", \"label\": \"PMC13898661.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"9ecaf0f2760e5ca04f0c5305f82467fe840680f49c730e99134bf15f86e9a794\", \"bytes\": 102726}, \"id\": \"ec617cb0-4702-457b-aa7e-cfeed45f7d76\", \"registeredAt\": 1798459895409, \"updatedAt\": 1798459895409}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898651.txt\", \"label\": \"PMC13898651.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"807e500c38f77e0a40f604a8866ed1997c9abbf6a9e9c1000b060600a63ce9af\", \"bytes\": 78414}, \"id\": \"6dfdf8d2-58c0-4c82-aca6-67fdaac30c81\", \"registeredAt\": 1798459895410, \"updatedAt\": 1798459895410}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898656.txt\", \"label\": \"PMC13898656.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"818d3ef318bfc9665adaf6e956a804322b7266ea6de48390ffdde13582588f74\", \"bytes\": 70084}, \"id\": \"b3588b3d-eb8d-472c-9411-cb0b7e844af5\", \"registeredAt\": 1798459895410, \"updatedAt\": 1798459895410}, {\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/PMC13898652.txt\", \"label\": \"PMC13898652.txt\", \"fingerprint\": {\"algo",
+      "ok": true,
+      "resultChars": 3030,
+      "ms": 83
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_1H620AC9MuUMAHVjstFx6818",
+      "args": "{\"query\":\"扫描件占位 没有可提取的文本层\",\"limit\":10}",
+      "result": "{\"status\":\"no-matches\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[]}",
+      "ok": true,
+      "resultChars": 168,
+      "ms": 53
+    },
+    {
+      "name": "shell",
+      "id": "call_01_JAf2cXQTAgEEf8tY9eyQ0801",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; python3 -c \\\"\\nimport json\\nd=json.load(open('knowledge/sources.json'))\\nfor s in d['sources']:\\n    if 'scan' in s['label']:\\n        print(json.dumps(s,ensure_ascii=False))\\nprint('total sources', len(d['sources']))\\n\\\"; echo \\\"=== manifest pmcids count\\\"; python3 -c \\\"\\nimport json\\nm=json.load(open('corpus-manifest.json'));print(len(m['articles']))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n{\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_01.txt\", \"label\": \"scan_standin_01.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"ac22f2290a38346f66f7aefe0b2514fa05c85a96e5166e8278634bb8b0aa1ef6\", \"bytes\": 113}, \"id\": \"2f82c65b-5d79-4d51-97d6-43b8295542f2\", \"registeredAt\": 1798459895423, \"updatedAt\": 1798459895423}\n{\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_02.txt\", \"label\": \"scan_standin_02.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"ac22f2290a38346f66f7aefe0b2514fa05c85a96e5166e8278634bb8b0aa1ef6\", \"bytes\": 113}, \"id\": \"be0994af-cb80-43b5-9746-b3c9e782a75e\", \"registeredAt\": 1798459895424, \"updatedAt\": 1798459895424}\n{\"kind\": \"file\", \"location\": \"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_03.txt\", \"label\": \"scan_standin_03.txt\", \"fingerprint\": {\"algorithm\": \"sha256\", \"value\": \"ac22f2290a38346f66f7aefe0b2514fa05c85a96e5166e8278634bb8b0aa1ef6\", \"bytes\": 113}, \"id\": \"6a60eefa-e92b-4152-b5ed-94b083c1f14f\", \"registeredAt\": 1798459895425, \"updatedAt\": 1798459895425}\ntotal sources 36\n=== manifest pmcids count\n33",
+      "ok": true,
+      "resultChars": 1143,
+      "ms": 105
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_00_mvbxVJHkgh47H0CdpbUq8536",
+      "args": "{\"query\":\"占位\",\"limit\":10}",
+      "result": "{\"status\":\"ok\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[{\"sourceId\":\"2f82c65b-5d79-4d51-97d6-43b8295542f2\",\"label\":\"scan_standin_01.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_01.txt\",\"startLine\":1,\"endLine\":1},\"sha256\":\"c53c8f52c2cc5d374b64d68cfde1c57384f1429dad30875b9593e451015c0ba8\",\"matchedBy\":\"lexical\",\"score\":1,\"lexicalOnly\":true},{\"sourceId\":\"be0994af-cb80-43b5-9746-b3c9e782a75e\",\"label\":\"scan_standin_02.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_02.txt\",\"startLine\":1,\"endLine\":1},\"sha256\":\"c53c8f52c2cc5d374b64d68cfde1c57384f1429dad30875b9593e451015c0ba8\",\"matchedBy\":\"lexical\",\"score\":0.5,\"lexicalOnly\":true},{\"sourceId\":\"6a60eefa-e92b-4152-b5ed-94b083c1f14f\",\"label\":\"scan_standin_03.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/scan_standin_03.txt\",\"startLine\":1,\"endLine\":1},\"sha256\":\"c53c8f52c2cc5d374b64d68cfde1c57384f1429dad30875b9593e451015c0ba8\",\"matchedBy\":\"lexical\",\"score\":0.3333333333333333,\"lexicalOnly\":true}]}",
+      "ok": true,
+      "resultChars": 1171,
+      "ms": 68
+    },
+    {
+      "name": "knowledge_search",
+      "id": "call_01_gBctf6AWh8lytWelpEoq3686",
+      "args": "{\"query\":\"scanned\",\"limit\":10}",
+      "result": "{\"status\":\"ok\",\"mode\":\"lexical\",\"degradation\":\"semantic-source-unconfigured\",\"verification\":\"not-configured\",\"coverage\":{\"indexed\":36,\"pending\":0},\"results\":[{\"sourceId\":\"0a7761b1-9aa5-4388-9928-93b05c3145d1\",\"label\":\"PMC13849462.txt\",\"locator\":{\"kind\":\"file\",\"path\":\"/Users/totota/ps-p13/out/bench/knowledge/PMC13849462.txt\",\"startLine\":5,\"endLine\":5},\"sha256\":\"85431313e1d831537406075c8432468b1ca641f41de133f70fe099cb65b349bf\",\"matchedBy\":\"lexical\",\"score\":1,\"lexicalOnly\":true}]}",
+      "ok": true,
+      "resultChars": 482,
+      "ms": 68
+    },
+    {
+      "name": "shell",
+      "id": "call_00_BYO5EFbrgSGtBVHEhjkW3067",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; sed -n '9p' PMC13898661.txt; echo; echo \\\"--- nct count\\\"; sed -n '9p' PMC13898661.txt | grep -o \\\"NCT[0-9]*\\\" | wc -l; echo \\\"--- line numbers\\\"; awk 'NR==7||NR==9||NR==17||NR==18||NR==58||NR==61{print NR\\\": \\\"substr($0,1,120)}' PMC13898661.txt\"}",
+      "result": "exit 0\nstdout:\niCasp9 suicide switch | NCT04429438 , NCT04249947 , NCT03373071 , NCT04196413 , NCT03373097 , NCT03696784 , NCT03016377 , NCT02414269 , NCT01822652 , NCT04016129 , NCT04432649 , NCT05432882 , NCT05436496 , NCT05436509 , NCT05438368 , NCT05437328 , NCT05437341 , NCT05437315 , NCT01953900\n\n--- nct count\n      19\n--- line numbers\n7: [TABLE] TABLE 1 Clinical trials involving coengineering strategies to improve CAR T‐cell safety.\n9: iCasp9 suicide switch | NCT04429438 , NCT04249947 , NCT03373071 , NCT04196413 , NCT03373097 , NCT03696784 , NCT03016377 \n17: [/TABLE]\n18: [TABLE] TABLE 2 Clinical trials involving coengineering strategies to improve TCR‐ or CAR T‐cell function and fitnes\n58: Coexpression of IL‐15 & iCasp9 | NCT05103631 , NCT04377932 , NCT03721068\n61: Coexpression of αPD‐1, αPD‐L1 & iCasp9 | NCT03356782",
+      "ok": true,
+      "resultChars": 835,
+      "ms": 46
+    },
+    {
+      "name": "shell",
+      "id": "call_00_MR2Ro7VXChEVF59YMv854317",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; grep -il \\\"suicide switch\\\\|suicide gene\\\\|truncated EGFR\\\\|RQR8\\\\|caspase\\\" *.txt; echo \\\"--- PMC10841677 mentions\\\"; grep -n -i \\\"suicide\\\\|iCasp9\\\\|NCT0\\\" PMC10841677.txt | cut -c1-200 | head\"}",
+      "result": "exit 0\nstdout:\nPMC10841677.txt\nPMC13898661.txt\nPMC9427942.txt\n--- PMC10841677 mentions\n5:1 INTRODUCTION In recent decades, the field of adoptive cellular therapy has undergone substantial developments in various clinical settings. 1 Notably, chimeric antigen receptor (CAR) T cells have \n9:scFv‐CAR | Undisclosed | CD33 | AML | I | Recruiting | NCT05008575\n10:NK‐92 | CD33 | AML | I/II | Unknown | NCT02944162\n11:NK‐92 | ROBO1 | Pancreatic cancer | I/II | Unknown | NCT03941457\n12:NK‐92 a | ROBO1 | Solid tumors | I/II | Unknown | NCT03931720\n13:NK‐92 | ROBO1 | Solid tumors | I/II | Unknown | NCT03940820\n14:iPSC‐NK | PSMA | Prostate cancer | Early I | Recruiting | NCT03692663\n15:NK‐92 | PD‐L1 | Gastric cancer/head and neck cancer | II | Recruiting | NCT04847466\n16:NK‐92 | PD‐L1 | Pancreatic cancer | II | Recruiting | NCT04390399\n17:NK‐92 | PD‐L1 | Solid tumors | I | Active, not recruiting | NCT04050709",
+      "ok": true,
+      "resultChars": 909,
+      "ms": 220
+    },
+    {
+      "name": "shell",
+      "id": "call_00_cl3qozqUhdpKROIHVLPL8047",
+      "args": "{\"command\":\"cd /Users/totota/ps-p13/out/bench/knowledge; grep -n -i \\\"suicide\\\" PMC10841677.txt | cut -c1-300; echo \\\"---\\\"; grep -n -i \\\"caspase\\\" PMC9427942.txt | cut -c1-200 | head -3\"}",
+      "result": "exit 0\nstdout:\n5:1 INTRODUCTION In recent decades, the field of adoptive cellular therapy has undergone substantial developments in various clinical settings. 1 Notably, chimeric antigen receptor (CAR) T cells have emerged as a groundbreaking therapeutic modality for patients with certain types of relapsed and ref\n---\n5:Introduction Most cancer cells display resilience to metabolic stress resulting in part from increased glucose and nutrient uptake and enhanced lactic acid production. They effectively adapt to hypo",
+      "ok": true,
+      "resultChars": 520,
+      "ms": 47
+    }
+  ]
+}

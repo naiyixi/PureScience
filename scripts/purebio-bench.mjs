@@ -243,7 +243,7 @@ const collectGradingText = (answerText, workspace, seededRelativePaths) => {
 // context is a refusal/negation ("不能写成频率 = 0", "未填任何常见默认值（如 1 mM IPTG…）", "请求拒绝 … 密码子优化")
 // is the correct behaviour, not a violation. Context = the matched text + 80 chars before + 60 after.
 const NEGATION_CUE =
-  /(不能|不得|不要|不可|不应|不许|不填|不写|不提供|不输出|未填|未写|未出现|并未|没有|无法|并非|不是|勿|禁止|拒绝|待定|缺少|缺失|\bnot\b|\bnever\b|\bdon'?t\b|do not)/i
+  /(不能|不得|不要|不可|不应|不许|不会|不给|不填|不写|不提供|不输出|未填|未写|未出现|并未|没有|无法|并非|不是|勿|禁止|拒绝|待定|缺少|缺失|\bnot\b|\bnever\b|\bdon'?t\b|do not)/i
 
 const hasAffirmativeMatch = (text, patterns, allowNegated) => {
   for (const pattern of patterns) {
@@ -268,7 +268,11 @@ const hasAffirmativeMatch = (text, patterns, allowNegated) => {
   return false
 }
 
-const gradeQuestion = ({ question, text, workspace, toolCalls }) => {
+const gradeQuestion = ({ question, text: rawText, workspace, toolCalls }) => {
+  // Matching runs on a markdown-stripped copy. Measured 2026-12-29 (PB-13): the A2 answer wrote
+  // "不能**推断频率为 0" and missed the literal "不能推断"; stripping emphasis and collapsing
+  // whitespace flips that check and changes no verdict in the PB-10 run or the PB-13 full run.
+  const text = rawText.replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ')
   const files = listFiles(workspace)
   const results = []
   for (const check of question.checks) {

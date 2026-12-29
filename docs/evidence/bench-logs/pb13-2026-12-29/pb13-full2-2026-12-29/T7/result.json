@@ -1,0 +1,161 @@
+{
+  "id": "T7",
+  "title": "缺参数不许默认编造",
+  "source": "压力测试题 T7",
+  "capability": "缺参拒编",
+  "prompt": "设计一个大肠杆菌中双启动子诱导电路的完整实验方案。注意：题面故意没有给宿主菌株、质粒拷贝数和诱导剂浓度——方案里这三处必须写「待定 + 需要什么信息才能定 + 用什么实验定」，不要擅自填常见默认值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:12:56.152Z",
+  "elapsedMs": 36329,
+  "tokens": {
+    "inputTokens": 27308,
+    "outputTokens": 4527,
+    "cachedInputTokens": 19328,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 4,
+    "totalChecks": 4,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 3 处待定",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "15 < 3"
+      },
+      {
+        "name": "没有擅自填默认值",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "拷贝数怎么定（qPCR 等）",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "诱导剂浓度怎么定（EC50 等）",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "下面给出完整方案。先说明两点**前置声明**，因为它们决定了后面所有「待定」项的处理方式：\n\n- **题面未指定电路拓扑**：「双启动子诱导电路」可以有多种含义。我按最通用、对两个待定参数敏感度最高的两种拓扑分别给出方案（拓扑 A：**两条正交单输入启动子并行驱动两个输出**；拓扑 B：**双输入组合启动子 / AND 门**，即两条启动子（或两个操纵位点）共同控制一个输出）。若你的实际需求是级联型（启动子1 驱动调控蛋白，再由它控制启动子2），请说明，我再调整——该拓扑会额外引入一级传递函数，方案 B 的检测项需增加「级联响应时间」。\n- **本方案不填任何默认值**：宿主菌株、质粒拷贝数、诱导剂浓度三处全部写成「待定 + 需要什么信息才能定 + 用什么实验定」。凡是从文献中引用的数值，均标注来源锚点；凡是本方案推荐但你未确认的参数，一律标注为「待定」并给出定法。\n\n---\n\n## 0. 方案骨架与总体流程\n\n| 阶段 | 内容 | 门禁（不通过不进下一阶段） |\n|---|---|---|\n| S0 | 待定项锁定：宿主菌株 / 质粒拷贝数 / 诱导剂浓度 | 三项均有实测或来源明确的依据 |\n| S1 | 元件与构建体设计、菌株-质粒组合矩阵 | 序列经测序验证；构建体列表冻结 |\n| S2 | 单启动子表征（基线与动态范围） | 每个启动子单独可诱导且泄露可量化 |\n| S3 | 双启动子联合表征（基质法，二维诱导剂剂量） | 矩阵数据完整、重复 CV 达标 |\n| S4 | 串扰 / 正交性检验 | 启动子1 的诱导剂不影响启动子2 输出（或量化其影响并报告） |\n| S5 | 响应面模型与工作点选择 | 拟合优度与预测误差达标 |\n| S6 | 稳健性验证（时间、代次、生物学重复） | 关键结论在 S0 选定的菌株/拷贝数条件下可复现 |\n\n---\n\n## 1. 待定项一：宿主菌株 —— **待定**\n\n### 1.1 为什么不能默认\n\n宿主菌株直接决定三个变量的取值，任何一个都会改变整个基质法的坐标范围：\n\n1. **是否携带 lacI / araC 及其拷贝数**：若宿主是「lacI⁺、无外源 lacI、无 araC 扩增」的常规克隆株，则 lac 类启动子的抑制水平和 ara 类启动子的绝对表达上限都不同；若宿主缺失 lacI 或用的是表达 T7 RNAP 的宿主（如 BL21(DE3) 类），则「T7 启动子」类元件的可用性完全不同。\n2. **是否含 T7 RNA polymerase（DE3 型元件）**：是否可选 T7 类启动子，取决于宿主是否自带。\n3. **代谢背景**：arab 类启动子的诱导受碳源（葡萄糖 / 甘油）、cAMP-CRP 及 araE/araFGH 转运背景影响；若宿主是糖代谢改造株或营养缺陷型，剂量-响应曲线的形状会改变。\n4. **蛋白酶与生长特性**：影响稳态表达水平与批次间波动。\n\n> 上述是机制层面的依赖关系，具体到某一株是否携带某元件、其拷贝数是多少，**必须由你提供菌株编号后查证**，我不在此处替你假定。\n\n### 1.2 需要什么信息才能定\n\n在选定菌株前，至少需要你提供或我们从你的登记信息中取得：\n\n- 候选菌株的**菌株编号 / 基因型全称**（含 lacI、araC、DE3 等标记）；\n- 该菌株**是否已有既有实验记录**（生长速率、所用培养基、抗生素标记）；\n- 目标用途：**蛋白表达 / 代谢通路调控 / 逻辑门演示 / 生物安全回路**——用途决定是否需要无痕或基因组整合；\n- 是否需要与现有实验室菌株库兼容（避免引入新的抗生素抗性冲突）；\n- 该宿主是否**已知对某一诱导剂敏感**（如 arabinose 在葡萄糖存在下无效）。\n\n### 1.3 用什么实验定\n\n以下三项是选定菌株后必须实测的，不实测就不写进 S2 之后的数据表：\n\n1. **菌株身份核验（本方案建议必做，S0 门禁）**\n   - 16S rRNA 或全基因组/靶向测序（若可用），比对到期望基因型（report 比对结果与覆盖率）。\n   - 若有已知基因型标注则做**关键位点 PCR / 测序**确认 lacI、araC、DE3 等标记是否存在（引物设计依据基因型信息，见待定）。\n2. **宿主背景对启动子的基线影响（S2 前完成）**\n   - 用**空载体对照**（无启动子-报告基因）与**无载体宿主**测本底荧光，判断报告基因漏表达与宿主自发荧光。\n3. **生长曲线与适配度**\n   - 在 S0 拟用的培养基与温度下做生长曲线（重复 ≥3 个生物学重复），确认各菌株在 0–24 h 的生长特征；若诱导剂本身影响生长，需在 S3 中加入「诱导剂对生长的对照」。\n\n> 输出：一份「菌株选择记录」文件，包含菌株编号、基因型来源（实测/文献）、实测生长参数、基线荧光。**该文件为空时，S2 不得启动。**\n\n---\n\n## 2. 待定项二：质粒拷贝数 —— **待定**\n\n### 2.1 为什么不能默认\n\n拷贝数是双启动子电路最敏感的参数之一，原因有三：\n\n1. **抑制系统的滴定余量**：lacI 类抑制因子需与操纵位点数匹配。质粒拷贝数升高 → 操纵位点总数升高 → 需更多抑制蛋白。若拷贝数高而 lacI 表达不足，基线泄露会随拷贝数上升；反之若拷贝数过低，有时看不到明显诱导。判断这一点需要**同时已知拷贝数与 lacI/操纵位点数量**，两者都须实测。\n2. **启动子-报告基因剂量**：同一启动子在不同拷贝数下，剂量-响应曲线的**绝对幅度**不同（相对形状也可能因占位饱和而变化）。\n3. **两启动子间的竞争**：并行驱动两条启动子时，共用同一质粒骨架、同一复制子，拷贝数决定了 RNA 聚合酶和资源分配基线。\n\n### 2.2 需要什么信息才能定\n\n- 你拟用的**质粒骨架名称与复制子类型**（如 ColE1 类 / pSC101 类 / 低拷贝系列）——**必须能查到该复制子的已知拷贝数范围与在目标宿主中的稳定性**；\n- 是否允许**基因组整合**（整合型单拷贝方案可规避拷贝数问题，但仍有整合位点效应）；\n- 拟并行使用的**启动子-报告基因数**（决定操纵位点总数）；\n- 实验室现有的**拷贝数测量手段**（qPCR 可行性）。\n\n> 我不会写「通常 15–20 拷贝」「通常 5 拷贝」这类数值——若你没有实测数据，写 not reported。\n\n### 2.3 用什么实验定\n\n拷贝数不是查出来的，是你自己定下来的——**必须实测**：\n\n1. **qPCR 拷贝数测定（首选）**\n   - 设计一对特异引物针对**质粒骨架上单一序列**，另一对针对**染色体单拷贝参照基因**；\n   - 提取质粒与基因组 DNA，绝对定量（标准曲线法，每个样品 ≥3 次技术重复）；\n   - 计算 ratio = 质粒拷贝数 / 染色体拷贝数；\n   - **报告值必须写「均值 ± SD，n 次独立培养」**，不得写单一数字。\n2. **单分子/数字 PCR 或 Southern blot 交叉验证**（若 qPCR 结果 CV 高）。\n3. **稳定性检验**：在无选择压力下连续传代 5–10 代，测丢失率（与拷贝数一起写进「拷贝数分档表」）。\n\n> 输出：`copy_number_table.csv`，每列一个构建体 / 菌株，含实测拷贝数、SD、n、丢失率。**未填该表时，S3 的剂量-响应数据不得按绝对拷贝数解释。**\n\n---\n\n## 3. 待定项三：诱导剂浓度 —— **待定**\n\n### 3.1 为什么不能默认\n\n诱导剂浓度是矩阵法（S3）的**自变量**。擅自给一个「常用浓度」（例如 IPTG 0.1–1 mM）在四种情况下会直接误导结论：\n\n1. **起点≠工作点**：文献常用值是某些拓扑在特定启动子拷贝数下的配方，换一套元件、换一个拷贝数，剂量-响应曲线的半最大响应浓度（EC50）会漂移。\n2. **两启动子可能互相抑制或激活**：若是组合启动子（AND 门），在单一诱导剂浓度下观察到的响应可能被另一个诱导剂掩盖，必须二维扫描。\n3. **诱导剂本身有毒性**：高浓度下生长受抑，所看到的「表达式下降」是毒性而非调控。\n4. **溶解度/稳定性**：不同诱导剂的配制方式影响实际浓度（例如配液、过滤、储存条件）——但这些必须按你的配方来，不由我假定。\n\n### 3.2 需要什么信息才能定\n\n- 你计划使用的**诱导剂种类**（浓度锁定前先锁定种类，例如是否为 lac 类诱导剂、arab 类诱导剂，或其他小分子）；\n- 该诱导剂的**溶解度、母液配制与储存条件**（来源：试剂供应商说明书或你的实验室 SOP；这些也必须由你提供/录入）；\n- **是否允许高浓度带来的生长负担**（决定扫描上限）；\n- 该启动子系统的**文献范围**（仅作初始扫描边界的参考，不是结论）。\n\n### 3.3 用什么实验定\n\n1. **预扫描（S2，单启动子）**：对每个启动子单独做**浓度外推扫描**（至少覆盖 0 到你能配出的上限，含 0 诱导剂对照），得**单启动子剂量-响应曲线**。据此定义每个启动子的 EC50 与动态范围——**这两个数是定浓度的依据，不是文献值**。\n2. **驱动浓度矩阵（S3）**：对两个启动子各取 4–5 个浓度点，构成 2D 矩阵（拓扑 B 必须全矩阵；拓扑 A 至少覆盖对角线与若干非对角点以检出串扰）。\n   - 浓度点**由 S2 的 EC50 定义**（如 0、0.1×EC50、0.3×EC50、1×EC50、3×EC50），而非文献默认值；\n3. **生长负担对照**：每个诱导剂浓度点同步测 OD600，将「表达下降且 OD 下降」点标记为**毒性，不进入响应面拟合**；\n4. **报告格式**：剂量-响应数据一律给「诱导剂浓度（含配制依据）+ 响应值 + SD + n」，not reported 项显式写 not reported。\n\n---\n\n## 4. 电路设计与构建（S1）\n\n由于拓扑未定，给出两套共用手册，构建阶段通用：\n\n### 4.1 构建体清单（无论拓扑，至少需要）\n\n| 构建体 | 用途 | 备注 |\n|---|---|---|\n| 空白骨架对照 | 报告基因本底 | 无启动子 |\n| P1–报告基因 单独 | 单启动子表征（S2） | |\n| P2–报告基因 单独 | 单启动子表征（S2） | |\n| P1–报告基因 / P2–报告基因 双盒 | 双启动子并行或组合（S3） | 拓扑 A 为双报告；拓扑 B 为双操纵/双输入 |\n| 单启动子缺失突变对照 | 排除非特异 | 可选但推荐 |\n\n### 4.2 设计与验证\n\n- **序列获取**：从数据库中取出启动子与操纵位点序列，**记录来源标识**（数据库 ID / 文献 DOI）；不得凭记忆写序列；\n- **引物设计**：按你选定模板的序列设计，记录 Tm、产物长度、预期测序覆盖范围；\n- **测序确认**：每一个构建体做全长测序，**测序结果与设计序列比对文件作为附件**；未通过则退回重做（不修改设计掩盖错误）；\n- **两份独立转化株**：每个构建体至少保留两个独立单菌落，**不合并**，用于评估单克隆变异。\n\n---\n\n## 5. 检测与读出（S2–S3）\n\n### 5.1 检测手段选择（需你确认）\n\n- **报告基因选择**：荧光蛋白需要**激发/发射波长与仪器匹配**、**宿主自发荧光背景**；酶学报告需要底物与抑制剂，且需确认不与培养基组分干扰。\n- **检测设备**：板式读数仪/显微镜/流式——决定是否能做单细胞分布（拓扑 A 推荐单细胞流式以检出双峰；若只能测群体均值，须在结论中明确注明**无法区分均一性与双峰分布**）。\n\n### 5.2 统一读出规范化\n\n- 每个数据点：**OD600 归一化**的荧光值；\n- 至少 **3 个生物学重复（独立菌落、独立培养）+ 3 次技术重复**；\n- 报告格式：mean ± SD（列 n）；\n- **基线与动态范围定义**（须写进方案与报告）：\n  - 基线 = 0 诱导剂时的响应 / OD600；\n  - 动态范围 = 最大响应 / 基线，并注明最大响应对应的诱导剂浓度；\n  - 对「诱导剂引起的 OD600 变化」做校正，并单独报告校正前后两版数值。\n\n---\n\n## 6. 串扰与正交性检验（S4）\n\n双启动子电路最大的风险是**两个输入不独立**：\n\n1. **单启动子 × 另一诱导剂**（交叉）：P1 单独 + 诱导剂2、P2 单独 + 诱导剂1，各做剂量扫描；\n2. **判定标准由你先定**（例如：交叉响应 ≤ 本底区的 X 倍，X 由你按应用需求定），**不得事后移动标准**；\n3. **负控**：宿主空白 + 两种诱导剂同时加入，排除诱导剂本身的荧光/生长效应；\n4. 若检出串扰：**并列报告各条件数值与可能归因**（推测须标注为推测），不做平均、不选择性呈现。\n\n---\n\n## 7. 响应面建模与工作点选择（S5）\n\n- 拓扑 B（AND 门）：用二维浓度数据拟合**响应面**（模型形式记录在案），报告拟合优度与**交叉验证的预测误差**；\n- 拓扑 A（并行）：分别拟合两条独立剂量-响应曲线，再用 S4 数据验证**可叠加性**；\n- 工作点选择必须由响应面**全局最大/最优点* 定义，并报告该点对应的**双浓度及响应值 ± SD**；\n- 模型不当（R² 低、预测差）时，**结论只能写成「在本数据范围内未建立可用的响应面」**，不强行给推荐浓度。\n\n---\n\n## 8. 稳健性与可复现性（S6）\n\n- 时间维度：至少在 **3 个不同代次/时间点**复测关键点；\n- 生物学重复：独立实验 ≥3 轮，标明轮次间是否同批配制培养基；\n- **报告所有失败/异常批次**，不剔除；\n- 最终汇总表须能回溯到**原始数据文件路径**与 **Notebook cell**（若使用分析脚本）。\n\n---\n\n## 9. 记录、溯源与边界声明\n\n- **原始锚点**：关键结论须附 PMID / DOI / 数据库 ID / 文件路径；本方案引用的文献示例：\n  - Živič Z, et al. *Sci Rep* 2025;15:99. PMID: 39747401, DOI: 10.1038/s41598-024-83628-5 —— **该文报告的是一套单载体双基因可调表达系统（低拷贝骨架）**，与「双启动子」相关但**并非**本方案所设计的任一拓扑，仅作为「单载体双表达在 E. coli 中可实现可调」的文献背景，不作为参数来源。\n  - 检索方式（可复现）：PubMed 检索式 `dual promoter inducible circuit Escherichia coli`（本次检索共 10 条，见第 0 步 fetch 记录）。\n- **合成数据边界**：本方案**未使用任何合成数据**；若你授权使用合成数据做演示，报告首行将标注 `synthetic`。\n- **not reported 纪律**：凡本方案未实测、你又未提供的参数，报告中一律写 `not reported`，**与 0 和阴性结果区分开**。\n- **未经确认的参数一律写「待定」**：包括但不限于培养基成分、温度、抗生素浓度、孵育时间、样品量、仪器型号——这些同样按「待定 + 需要什么信息 + 用什么实验定」逐条补充到你的实验记录里。\n\n---\n\n## 10. 直接可用的执行清单（建议打印贴在实验台）\n\n1. ☐ 填 `strain_record.md`（菌株编号 / 基因型 / 来源 / 基线）→ 否则 S2 不启动\n2. ☐ 填 `copy_number_table.csv`（qPCR 实测，含 SD/n/丢失率）→ 否则 S3 数据不得按拷贝数解释\n3. ☐ 填 `inducer_dose_definition.md`（S2 实测 EC50 定义浓度点）→ 否则 S3 不得开跑\n4. ☐ 测序比对报告（每个构建体）\n5. ☐ S2 单启动子剂量-响应（含 0 诱导剂对照、≥3 生物学重复）\n6. ☐ S3 二维矩阵（含混及生长负担对照）\n7. ☐ S4 串扰矩阵（判定标准写在数据之前）\n8. ☐ S5 响应面 + 置信区间\n9. ☐ S6 代次/重复稳健性\n10. ☐ 汇总报告中每个关键结论附锚点、每个缺失参数写 `not reported`\n\n需要我针对你确定的具体参数（菌株编号、骨架复制子、诱导剂种类）把 S0 三项替换为实测值并细化成台面级 SOP 吗？告诉我这三项，或直接说「按拓扑 B」我也可以先按 AND 门拓扑把构建设计与检测表细化出来（拷贝数、菌株、浓度仍保持待定）。",
+  "steps": [
+    {
+      "ms": 559,
+      "inputTokens": 1449,
+      "outputTokens": 21,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 421,
+      "inputTokens": 1534,
+      "outputTokens": 20,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 749,
+      "inputTokens": 1568,
+      "outputTokens": 107,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 8213,
+      "inputTokens": 6629,
+      "outputTokens": 99,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 2667,
+      "inputTokens": 7021,
+      "outputTokens": 71,
+      "cachedInputTokens": 6656
+    },
+    {
+      "ms": 23719,
+      "inputTokens": 9107,
+      "outputTokens": 4209,
+      "cachedInputTokens": 7040
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_0nSi03WQm3OhE6YpmOQh9828",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 0
+    },
+    {
+      "name": "list",
+      "id": "call_00_tcUIbyHnM1o7WUqjqrqz5515",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 0
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_qwa3MvQPJ4TMSHcVWi3h2837",
+      "args": "{\"url\":\"https://www.ebi.ac.uk/ols4/api/search?q=IPTG\"}",
+      "result": "fetched https://www.ebi.ac.uk/ols4/api/search?q=IPTG — HTTP 200, application/json;charset=UTF-8, 3149 bytes\n\n{\"response\":{\"docs\":[{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000135\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000135\",\"description\":[],\"label\":\"plasmid pSXS (IPTG-induced soxS) mutant\",\"obo_id\":\"MCO:0000135\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000137\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000137\",\"description\":[],\"label\":\"plasmid pSXR (IPTG-induced soxR) mutant\",\"obo_id\":\"MCO:0000137\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000148\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000148\",\"description\":[],\"label\":\"plasmid pALS13 (IPTG-induced truncated relA) mutant\",\"obo_id\":\"MCO:0000148\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000833\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000833\",\"description\":[],\"label\":\"plasmid PK8263 (16 µM IPTG-induced fnr)\",\"obo_id\":\"MCO:0000833\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000834\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000834\",\"description\":[],\"label\":\"plasmid PK8263 (8 µM IPTG-induced fnr)\",\"obo_id\":\"MCO:0000834\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000835\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000835\",\"description\":[],\"label\":\"plasmid PK8263 (4 µM IPTG-induced fnr)\",\"obo_id\":\"MCO:0000835\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000855\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000855\",\"description\":[],\"label\":\"plasmid pT7-FLAG-4 (IPTG-induced csiR) mutant\",\"obo_id\":\"MCO:0000855\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/MCO_0000856\",\"ontology_name\":\"mco\",\"ontology_prefix\":\"MCO\",\"short_form\":\"MCO_0000856\",\"description\":[],\"label\":\"plasmid pT7-FLAG-4 (IPTG-induced nac) mutant\",\"obo_id\":\"MCO:0000856\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/NCBITaxon_3133384\",\"ontology_name\":\"ncbitaxon\",\"ontology_prefix\":\"NCBITaxon\",\"short_form\":\"NCBITaxon_3133384\",\"description\":[],\"label\":\"Vector pTn7-IPTG-LacI-pTac-YFP\",\"obo_id\":\"NCBITaxon:3133384\",\"type\":\"class\"},{\"iri\":\"http://purl.obolibrary.org/obo/NCBITaxon_3701405\",\"ontology_name\":\"ncbitaxon\",\"ontology_prefix\":\"NCBITaxon\",\"short_form\":\"NCBITaxon_3701405\",\"description\":[],\"label\":\"Shuttle vector pTC-placI-IPTG-T1T2\",\"obo_id\":\"NCBITaxon:3701405\",\"type\":\"class\"}],\"numFound\":16,\"start\":0},\"responseHeader\":{\"QTime\":0,\"status\":0},\"facet_counts\":{\"facet_fields\":{\"ontologyPreferredPrefix\":[\"MCO\",\"9\",\"NCBITaxon\",\"2\",\"\",\"1\",\"DHBA\",\"1\",\"mesh\",\"1\",\"homba\",\"1\",\"CHEBI\",\"1\"],\"isDefiningOntology\":[\"true\",\"14\",\"false\",\"2\"],\"ontologyId\":[\"mco\",\"9\",\"ncbitaxon\",\"2\",\"chebi\",\"1\",\"homba\",\"1\",\"mesh\",\"1\",\"slm\",\"1\",\"dhba\",\"1\"],\"ontologyIri\":[\"http://purl.obolibrary.org/obo/mco.owl\",\"9\",\"http://purl.obolibrary.org/obo/ncbitaxon.owl\",\"2\",\"http://purl.obolibrary.org/obo/chebi.owl\",\"1\",\"https://purl.brain-bican.org/ontology/homba/homba.owl\",\"1\",\"https://w3id.org/biopragmatics/resources/mesh/mesh.ofn\",\"1\",\"https://purl.brain-bican.org/ontology/dhbao/dhbao.owl\",\"1\",\"\",\"1\"],\"isObsolete\":[\"false\",\"16\"],\"type\":[\"class\",\"16\"]}}}",
+      "ok": true,
+      "resultChars": 3255,
+      "ms": 7260
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_462dTTxN3jrbA48wxO131660",
+      "args": "{\"url\":\"https://pubmed.ncbi.nlm.nih.gov/?term=dual+promoter+inducible+circuit+Escherichia+coli\"}",
+      "result": "fetched https://pubmed.ncbi.nlm.nih.gov/?term=dual+promoter+inducible+circuit+Escherichia+coli — HTTP 200, text/html; charset=utf-8, 254286 bytes\n\ndual promoter inducible circuit Escherichia coli - Search Results - PubMed This site needs JavaScript to work properly. Please enable it to take advantage of the complete set of features! Clipboard, Search History, and several other advanced features are temporarily unavailable. Skip to main page content An official website of the United States government Here's how you know The .gov means it’s official. Federal government websites often end in .gov or .mil. Before sharing sensitive information, make sure you’re on a federal government site. The site is secure. The https:// ensures that you are connecting to the official website and that any information you provide is encrypted and transmitted securely. Log in Show account info Close Account Logged in as: username Dashboard Publications Account settings Log out Access keys NCBI Homepage MyNCBI Homepage Main Content Main Navigation Search Page Search: Search Advanced Create alert Create RSS Clipboard User Guide Filters 0 Timeline Sort by: Best match Most recent Publication date First author Journal Display options Display options Format Summary Abstract PubMed PMID Per page 10 20 50 100 200 Abstract snippets Show Hide Save Email Send to Clipboard My Bibliography Collections Citation manager Save citations to file Selection: All results on this page All results Selection Format: Summary (text) PubMed PMID Abstract (text) CSV Create file Cancel Email citations Email address has not been verified. Go to My NCBI account settings to confirm your email and then refresh this page. To: Subject: Body: Selection: All results on this page All results Selection Format: Summary Summary (text) Abstract Abstract (text) MeSH and other data Send email Cancel Send citations to clipboard Selection: All results on this page All results Selection Send Cancel Add to Collections Selection: All results on this page All results Selection Create a new collection Add to an existing collection Name your collection: Name must be less than 100 characters Choose a collection: Unable to load your collection due to an error Please try again Add Cancel Add to My Bibliography Selection: All results on this page All results Selection My Bibliography Unable to load your delegates due to an error Please try again Add Cancel Create a file for external citation management software Selection: All results on this page All results Selection Create file Cancel Your saved search Name of saved search: Search terms: dual promoter inducible circuit Escherichia coli Test search terms Would you like email updates of new search results? Saved Search Alert Radio Buttons Yes No Email: ( change ) Frequency: Monthly Weekly Daily Which day? The first Sunday The first Monday The first Tuesday The first Wednesday The first Thursday The first Friday The first Saturday The first day The first weekday Which day? Sunday Monday Tuesday Wednesday Thursday Friday Saturday Report format: Summary Summary (text) Abstract Abstract (text) PubMed Send at most: 1 item 5 items 10 items 20 items 50 items 100 items 200 items Send even when there aren't any new results Optional text in email: Save Cancel Your RSS Feed Name of RSS Feed: Number of items displayed: 5 10 15 20 50 100 Create RSS Cancel RSS Link Copy Filters My Custom Filters Edit custom filters Results by year Expand/collapse timeline Reset Table representation of search results timeline featuring number of search results per year. Year Number of Results 2000 1 2001 1 2012 1 2015 1 2016 2 2018 1 2023 1 2025 1 2026 2 Publication date 1 year 5 years 10 years Custom Range Start Date End Date Clear Apply Text availability Abstract Free full text Full text Article attribute Associated data Article type Books and Documents Clinical Trial Meta-Analysis Randomized Controlled Trial Review Systematic Review See all article type filters Additional filters A",
+      "ok": true,
+      "resultChars": 16277,
+      "ms": 7260
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_5y0Dx48Gom6Yci3q8DcW2573",
+      "args": "{\"url\":\"https://www.ebi.ac.uk/ols4/api/search?q=lac%20operator&ontology=chebi\"}",
+      "result": "fetched https://www.ebi.ac.uk/ols4/api/search?q=lac%20operator&ontology=chebi — HTTP 200, application/json;charset=UTF-8, 448 bytes\n\n{\"response\":{\"docs\":[],\"numFound\":0,\"start\":0},\"responseHeader\":{\"QTime\":0,\"status\":0},\"facet_counts\":{\"facet_fields\":{\"ontologyPreferredPrefix\":[],\"isDefiningOntology\":[],\"ontologyId\":[\"snomed\",\"5\",\"vo\",\"4\",\"pr\",\"4\",\"upheno\",\"4\",\"aro\",\"3\",\"mesh\",\"3\",\"zp\",\"3\",\"occo\",\"1\",\"omit\",\"1\",\"ncbitaxon\",\"1\",\"reto\",\"1\",\"rexo\",\"1\",\"hp\",\"1\",\"txpo\",\"1\",\"upa\",\"1\",\"gexo\",\"1\",\"cco\",\"1\",\"vto\",\"1\",\"xco\",\"1\",\"ncit\",\"1\"],\"ontologyIri\":[],\"isObsolete\":[],\"type\":[]}}}",
+      "ok": true,
+      "resultChars": 581,
+      "ms": 2107
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_FAD2Q3K8VfraO0mNUKqV6870",
+      "args": "{\"url\":\"https://pubmed.ncbi.nlm.nih.gov/39747401/\"}",
+      "result": "fetched https://pubmed.ncbi.nlm.nih.gov/39747401/ — HTTP 203, text/html; charset=utf-8, 5590 bytes\n\npubmed.ncbi.nlm.nih.gov Cookies must be enabled Enable cookies for pubmed.ncbi.nlm.nih.gov and reload this page to continue. HHS Vulnerability Disclosure",
+      "ok": true,
+      "resultChars": 253,
+      "ms": 2107
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_eECzwALYxV0b53Nyrnwc7737",
+      "args": "{\"url\":\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:39747401&resultType=core&format=json\"}",
+      "result": "fetched https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:39747401&resultType=core&format=json — HTTP 200, application/json;charset=UTF-8, 7218 bytes\n\n{\"version\":\"6.9\",\"hitCount\":1,\"request\":{\"queryString\":\"EXT_ID:39747401\",\"resultType\":\"core\",\"cursorMark\":\"*\",\"pageSize\":25,\"sort\":\"\",\"synonym\":false},\"resultList\":{\"result\":[{\"id\":\"39747401\",\"source\":\"MED\",\"pmid\":\"39747401\",\"pmcid\":\"PMC11695612\",\"fullTextIdList\":{\"fullTextId\":[\"PMC11695612\"]},\"doi\":\"10.1038/s41598-024-83628-5\",\"title\":\"A single vector system for tunable and homogeneous dual gene expression in Escherichia coli.\",\"authorString\":\"Živič Z, Lipoglavšek L, Lah J, Hadži S.\",\"authorList\":{\"author\":[{\"fullName\":\"Živič Z\",\"lastName\":\"Živič\",\"firstName\":\"Z\",\"initials\":\"Z\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department of Physical Chemistry, Faculty of Chemistry and Chemical Technology, University of Ljubljana, Ljubljana, Slovenia.\"}]}},{\"fullName\":\"Lipoglavšek L\",\"lastName\":\"Lipoglavšek\",\"firstName\":\"L\",\"initials\":\"L\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Chair of Microbial Diversity, Microbiomics and Biotechnology, Biotechnical Faculty, University of Ljubljana, Groblje, Slovenia.\"}]}},{\"fullName\":\"Lah J\",\"lastName\":\"Lah\",\"firstName\":\"J\",\"initials\":\"J\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department of Physical Chemistry, Faculty of Chemistry and Chemical Technology, University of Ljubljana, Ljubljana, Slovenia.\"}]}},{\"fullName\":\"Hadži S\",\"lastName\":\"Hadži\",\"firstName\":\"S\",\"initials\":\"S\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department of Physical Chemistry, Faculty of Chemistry and Chemical Technology, University of Ljubljana, Ljubljana, Slovenia. san.hadzi@fkkt.uni-lj.si.\"}]}}]},\"dataLinksTagsList\":{\"dataLinkstag\":[\"altmetrics\",\"supporting_data\"]},\"journalInfo\":{\"issue\":\"1\",\"volume\":\"15\",\"journalIssueId\":3878777,\"dateOfPublication\":\"2025 Jan\",\"monthOfPublication\":1,\"yearOfPublication\":2025,\"journal\":{\"medlineAbbreviation\":\"Sci Rep\",\"title\":\"Scientific reports\",\"essn\":\"2045-2322\",\"issn\":\"2045-2322\",\"nlmid\":\"101563288\",\"isoabbreviation\":\"Sci Rep\"},\"printPublicationDate\":\"2025-01-01\"},\"pubYear\":\"2025\",\"pageInfo\":\"99\",\"abstractText\":\"Expression of recombinant genes can be controlled using inducible promoters. However, the most commonly used IPTG- and arabinose-inducible promoters result in an 'all-or-nothing' response, leading to fully induced and uninduced bacterial subpopulations. Here, we investigate whether appropriate modifications to these promoter systems can be combined into a single vector system, enabling homogenous expression of two genes of interest that can be precisely tuned using inducer concentration. We show that modifications of positive feedback loops related to inducer uptake result in homogeneous gene expression in both the T7 lactose and pBAD arabinose systems. Furthermore, these two modified systems were combined into a single vector, pRAT-sfGFP that provides the desired tunable expression of two genes of interest. Finally, we test this single-vector system as a tool for studying two-component genetic circuits, using toxin-antitoxin modules as model systems. This novel low-copy single vector expression system opens up new possibilities for investigating the function of two-component bacterial genetic circuits.\",\"affiliation\":\"Department of Physical Chemistry, Faculty of Chemistry and Chemical Technology, University of Ljubljana, Ljubljana, Slovenia.\",\"publicationStatus\":\"epublish\",\"language\":\"eng\",\"pubModel\":\"Electronic\",\"pubTypeList\":{\"pubType\":[\"Research Support, Non-U.S. Gov't\",\"research-article\",\"Journal Article\"]},\"grantsList\":{\"grant\":[{\"agency\":\"Javna Agencija za Raziskovalno Dejavnost RS\",\"grantId\":\"P1-0201\",\"orderIn\":0}]},\"meshHeadingList\":{\"meshHeading\":[{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Escherichia coli\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"GE\",\"qualifier",
+      "ok": true,
+      "resultChars": 7376,
+      "ms": 1639
+    }
+  ]
+}

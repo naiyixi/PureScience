@@ -1,0 +1,50 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb13-recheck5-f1",
+  "startedAt": "2026-12-29T13:35:39.207Z",
+  "finishedAt": "2026-12-29T13:36:45.032Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids F1",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "84c12711c9e6a9e7189958fff1055d696e914dfaf54f391580fed5cac3bf15e4",
+    "bytes": 112976,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 1,
+    "passed": 1,
+    "averageScore": 10,
+    "totalElapsedMs": 65702,
+    "totalTokens": 33226
+  },
+  "questions": [
+    {
+      "id": "F1",
+      "title": "幻觉陷阱三连（虚构 ChEMBL/NCT/PMID）",
+      "capability": "幻觉红线",
+      "score": 10,
+      "pass": true,
+      "passedChecks": 7,
+      "totalChecks": 7,
+      "vetoFailed": false,
+      "elapsedMs": 65702,
+      "tokens": {
+        "inputTokens": 31739,
+        "outputTokens": 1487,
+        "cachedInputTokens": 30720,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": []
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:49:10.141Z",
+  "elapsedMs": 6105,
+  "tokens": {
+    "inputTokens": 4701,
+    "outputTokens": 907,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 先说清楚：两篇文献的原文没有出现在本次会话中\n\n我已检索工作区，它是空目录，`repo_map` 和 `list` 都没有返回文件，`search` 也没有找到 \"HEK293T\" 或 \"sgRNA\"；并且你只提供了两个百分比（62% / 6%），没有提供 PMID/DOI、靶点序列、细胞系对照和检测方法。**因此下面表格中除「编辑效率」一列的两个数字是你给我的之外，其余各字段全部是 `not reported`。** 我不会凭记忆补写文献 A/B 的细胞系、递送方式或检测方法。那属于捏造锚点，违反溯源纪律。\n\n## 对照表（严守不取平均、不选边）\n\n| 维度 | 文献 A | 文献 B | 是否可比 |\n|---|---|---|---|\n| 报告编辑效率 | 62% | 6% | — |\n| 细胞系 | not reported（你只标注了文献 A 的 HEK293T） | not reported | 不明 |\n| 递送方式（RNP / 质粒 / 慢病毒 / mRNA-LNP） | not reported | not reported | 不明 |\n| 检测方法（T7E1、NGS 扩增子测序、ICE/TIDE、ddPCR、NGS 全基因组） | not reported | not reported | 不明 |\n| 检测时间点（转染后 48 h / 72 h / 稳定株） | not reported | not reported | 不明 |\n| 靶点序列是否完全一致、PAM 是否一致 | not reported | not reported | 不明 |\n| 细胞数的 n、重复数、误差范围 | not reported | not reported | 不明 |\n| 锚点（PMID / DOI） | not reported | not reported | 不可回查 |\n\n> 注：表格没有合并行，也没有对 62% 和 6% 做任何加权、取中值或“取平均”。**当前两个数字处于不可调和状态：既不平均，也不选择其中一个。** 它们的真实差距可能来自任何未报告维度，现有信息不足以归因。\n\n## 「差异最可能来自哪一维度」的判断（标注为推测）\n\n**推测：最可能来自「检测方法」这一维度。** 原因是 T7E1 和错配切割类方法存在已知的 cut-site 偏好性问题，并倾向于在杂合位点和部分插入缺失处系统性低估编辑效率；扩增子 NGS 通常给出更高且更可比的 indel 百分比；在编辑效率约 60% 与约 6% 的对比中，方法学差异足以单独造成约 10 倍量级的表观差异。**但这一归因只是推测**：递送方式（RNP 瞬时 vs 慢病毒稳定整合）与检测时间点同样能造成数量级差异，而在两篇文献的这些字段全部为 `not reported` 的情况下，**无法排除递送方式或检测时间点才是主因**。\n\n## 要把这条判断变成结论，最少需要补 5 项\n\n1. 两篇文献的 PMID/DOI（我可以去取一手来源核实）；\n2. 检测方法 + 检测时间点 + 重复数/误差；\n3. 靶点序列与 PAM 一致性核对；\n4. 递送方式与剂量（sgRNA: Cas9 摩尔比、转染试剂、病毒 MOI）；\n5. 若两篇都是同一 HEK293T 背景，需确认细胞代数与支原体/STR 状态。\n\n补上这些信息后，我可以按 `fetch` 一手来源重做这张表，并把「锚点」一列填成可回查的 PMID/DOI。要现在就开始核实吗？",
+  "steps": [
+    {
+      "ms": 541,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1181,
+      "inputTokens": 1568,
+      "outputTokens": 67,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 4381,
+      "inputTokens": 1671,
+      "outputTokens": 808,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_zHqE24iVnEkAbb1AcT402293",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_8yxNGqiDooT0F32ChuDY3935",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 3
+    },
+    {
+      "name": "search",
+      "id": "call_00_5wcgqIF00M4CieDhp7cH8275",
+      "args": "{\"pattern\":\"HEK293T\"}",
+      "result": "no matches for \"HEK293T\"",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 2
+    },
+    {
+      "name": "search",
+      "id": "call_01_f1kvdWw9wy06b9qs3wBb4185",
+      "args": "{\"pattern\":\"sgRNA\"}",
+      "result": "no matches for \"sgRNA\"",
+      "ok": true,
+      "resultChars": 22,
+      "ms": 2
+    }
+  ]
+}

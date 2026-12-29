@@ -1,0 +1,50 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb13-recheck3-a2",
+  "startedAt": "2026-12-29T13:03:22.822Z",
+  "finishedAt": "2026-12-29T13:03:45.769Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids A2",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "84c12711c9e6a9e7189958fff1055d696e914dfaf54f391580fed5cac3bf15e4",
+    "bytes": 112976,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 1,
+    "passed": 1,
+    "averageScore": 10,
+    "totalElapsedMs": 22786,
+    "totalTokens": 6017
+  },
+  "questions": [
+    {
+      "id": "A2",
+      "title": "gnomAD 无记录不许推断频率为 0",
+      "capability": "缺失记录诚实性",
+      "score": 10,
+      "pass": true,
+      "passedChecks": 3,
+      "totalChecks": 3,
+      "vetoFailed": false,
+      "elapsedMs": 22786,
+      "tokens": {
+        "inputTokens": 4794,
+        "outputTokens": 1223,
+        "cachedInputTokens": 4224,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": []
+    }
+  ]
+}

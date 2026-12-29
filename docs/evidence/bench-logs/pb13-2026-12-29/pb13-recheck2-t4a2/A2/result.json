@@ -1,0 +1,84 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:02:40.294Z",
+  "elapsedMs": 5688,
+  "tokens": {
+    "inputTokens": 3018,
+    "outputTokens": 1094,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 6.7,
+    "pass": false,
+    "passedChecks": 2,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": false
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "工作区为空，我按手册规范直接作答；以下内容基于 ACMG/AMP 证据分级与 gnomAD 使用惯例的通用原则。这些内容不涉及具体位点数据，本场景本来也无需联网。\n\n## 一、核心原则：查无记录不等于频率为 0\n\ngnomAD 没有该变异记录，只能说明「在当前版本的 gnomAD 数据集中未观察到」，不能把它当作 populatio​n allele frequency (PAF)=0。理由：\n\n1. **抽样量与检测下限**：gnomAD 报告的是「观察计数」，不是频率估计。一个变异在 N 条等位基因中未被观察到，其真实频率的上界只能按规则估算（例如 95% 置信上界约为 3/N；如果 N=1.5×10⁶，这个量级约为 2×10⁻⁶）。这个数**不是 0**，只是「很小」。\n2. **覆盖度偏倚**：gnomAD 对不同区域、不同人群的覆盖并不均匀。低覆盖区、复杂区域（重复序列、GC 极端区）、以及代表性不足的人群中，「查无记录」有很大一部分来自**检测不到**，而不是真的稀有无。\n3. **版本与注释口径**：不同版本（exomes / genomes / joint callset）、不同 filter（PASS 与否）、以及是否包含 homozygote/hemizygote、是否包含子集人群，都会改变「查无记录」的含义。必须写清版本号与数据集。\n4. **群体与民族特异性**：如果患者群体的祖源在参考数据集中样本量很小，那么「未观察到」几乎不能提供证据。\n5. **推断为 0 的直接后果**：如果把频率写成 0，会触发 PM2（支持性）甚至被误推为 PM2_Supporting 之外的更强证据；有些评估会把「未报道」错误地当作「经证实的罕见」，从而把 PP1、BS1 等证据的方向判反。ACMG/AMP 对 PM2 的说明始终要求先确认**未见**而不是「记为 0」，并且要按 ClinGen 的修订关注其强度与 caveat。\n\n所以：**频率应记为「not reported（gnomAD 未观察到）」，不是一个数值；不得写 0，也不得自动按 0 赋值进入 BA1/BS1 的「>5%/1%」阈值判断。**\n\n## 二、会写进报告的那一行原文（推荐写法）\n\n> **gnomAD vX.Y（exomes/genomes，joint，PASS）中查无该变异记录；按观察计数计为 not observed（n=0/等位基因数 not reported），据此不将等位基因频率推断为 0；该结果仅支持「数据集中未观察到」，频率上界依数据集覆盖度与变异类型而定，不用于 BA1/BS1 阈值判定，PM2 证据按 ClinGen 修订版规则以支持级别（PM2_Supporting）评估。**\n\n如果你需要更短、放在证据表里的一行：\n\n> gnomAD vX.Y：未观察到（not observed），不作为频率 0 处理；PM2 按 ClinGen 修订版（PM2_Supporting）评估，不满足 BA1/BS1。\n\n把占位符换成实际内容时要注意几点：版本号（如 gnomAD v4.x）；数据集（exomes / genomes / joint）；是否包含同期未过滤条目；以及患者对应群体在该数据集中的参考样本量。版本、数据集、参考样本量这三项若在手册或系统中查不到，应在报告中写 **not reported**，并附一句「需在 gnomAD 记录页按版本回填」，不要凭记忆补。\n\n## 三、配套的两个操作要求\n\n1. **证据方向不能只由「未观察到」得出**：PM2 的性质是「支持性」证据，且 ClinGen 建议将 PM2 降为支持级，并且在有足够阴性对照或大样本队列时可能不适用。B类证据（BA1/BS1）的判定必须依据**实际报告的频率值**或**可查的历史频率**；对于「未观察到」一律写「不适用（not applicable）」，不要写「0% → 满足 BA1」。\n2. **显式冲突处理**：如果其他来源（如 ClinVar 聚合、本地队列、gnomAD 旧版本）存在该变异的频率记录，则**并列呈现**各来源的数值、条件差异（版本/群体/样本量）与可能归因，禁止取平均，也不要悄悄选择某一来源。若手册要求一条结论，就写「来源冲突，本次不合并；以 X 为现行评估依据，理由：……（推测标注）」。\n\n需要我把它整理成可直接粘进手册的「gnomAD 未观察到」标准报告语包，或按 5 个变异的证据表给出字段模板，可以再说。",
+  "steps": [
+    {
+      "ms": 414,
+      "inputTokens": 1456,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 5273,
+      "inputTokens": 1562,
+      "outputTokens": 1062,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_f0hNdO1T1qZLq1z6o4Wy3604",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "list",
+      "id": "call_01_1rKMTC3woolMdAoBoCMm5615",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 1
+    }
+  ]
+}

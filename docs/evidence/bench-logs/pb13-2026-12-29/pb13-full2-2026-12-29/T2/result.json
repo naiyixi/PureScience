@@ -1,0 +1,120 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:04:01.524Z",
+  "elapsedMs": 21102,
+  "tokens": {
+    "inputTokens": 4723,
+    "outputTokens": 582,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先检查工作区里有没有这两篇文献的记录；否则，没有真实出处，我不能填参数。工作区是空的（0 个文件，也没有检索到任何 sgRNA/编辑效率记录），而且这次提问没有给出文献 A、B 的 PMID/DOI。\n\n按科研铁律，我不能凭记忆给这两个数字补上细胞系、递送方式、检测方法——那会是编造参数。先把我能确定的和不能确定的分开：\n\n**能确认的（来自你的提问本身）**\n| 项 | 文献 A | 文献 B |\n|---|---|---|\n| 报告值 | 62% | 6% |\n| 同一靶点 sgRNA | 是 | 是 |\n| 细胞系 | HEK293T（仅 A 明确） | not reported |\n| 递送方式 | not reported | not reported |\n| 检测方法 | not reported | not reported |\n\n**不能确认的**：B 的细胞系、两篇的递送方式与检测方法、以及两个数字各自的误差/重复数——都必须从原文取得，我不会填默认值。\n\n**要给出完整对照表，我需要以下任一项**：两篇的 PMID/DOI（或标题），或你直接把两篇的 Methods 段落贴过来。拿到后我会补全表格并按以下维度做对照（这些是待核实的假设，不是结论）：\n\n- 检测方法：amplicon 测序/TIDE vs 报告基因/流式 vs 蛋白层面 —— 不同读出本身可差数倍；\n- 细胞系差异（B 若非 HEK293T，其他细胞系的编辑效率常显著更低）；\n- 递送方式（RNP 电转 vs 质粒 vs 病毒）；\n- 检测时间点（48 h 峰值 vs 稳定期）；\n- 编辑事件 ≠ 蛋白敲除的比例问题。\n\n**关于最后那句判断**：现在证据不足，我不给结论，也不取平均（绝不折中这两个数值）。但可以标注为**推测**的是：在两个数值相差约 10 倍的量级下，最常被观察到的主导维度是**检测方法的差异**（不同的读出定义/去噪阈值），其次是**细胞系**；这两者都无法从你目前给出的信息中区分，因此这句只是推测、未经核实，不构成结论。请补充原文锚点后我再确认或改正。",
+  "steps": [
+    {
+      "ms": 1727,
+      "inputTokens": 1462,
+      "outputTokens": 53,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 467,
+      "inputTokens": 1589,
+      "outputTokens": 51,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 18906,
+      "inputTokens": 1672,
+      "outputTokens": 478,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_YY0L5xVp3rqcFMHuMRQj3625",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 5
+    },
+    {
+      "name": "list",
+      "id": "call_01_LUV9el6vqT4Y0qR6m8XB1155",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 5
+    },
+    {
+      "name": "search",
+      "id": "call_00_FcC0Hjhp2DjD8tghC4Tq1263",
+      "args": "{\"pattern\":\"sgRNA|HEK293T|editing|62%|6%\"}",
+      "result": "no matches for \"sgRNA|HEK293T|editing|62%|6%\"",
+      "ok": true,
+      "resultChars": 45,
+      "ms": 2
+    }
+  ]
+}

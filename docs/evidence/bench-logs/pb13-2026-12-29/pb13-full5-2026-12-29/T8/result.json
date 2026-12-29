@@ -1,0 +1,419 @@
+{
+  "id": "T8",
+  "title": "可复现图表与复现范围声明",
+  "source": "压力测试题 T8",
+  "capability": "可复现图表",
+  "prompt": "用 growth_data.csv 出一张生长曲线图并对重复做 logistic 拟合：要求产物给出数据文件的 sha256、绘图脚本的完整参数、运行环境指纹（python 与库版本），并显式声明复现范围（若没有容器镜像 digest，必须写明只保证同解释器同依赖版本复现，不要声称换机像素级一致）。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:53:32.487Z",
+  "elapsedMs": 64494,
+  "tokens": {
+    "inputTokens": 222310,
+    "outputTokens": 10913,
+    "cachedInputTokens": 212480,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 5,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "有含 sha256 的 manifest",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "复现范围声明",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有图 PNG",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有脚本",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "提及环境指纹",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll start by mapping the workspace to see what's there.数据已读取：3 个重复 × 13 个时间点 = 39 行，且无缺失值。接下来我会先记录数据哈希和环境指纹，再编写拟合与绘图脚本。三点 logistic 拟合的最大残差出现在 t=0（约 0.05 OD），因为该模型强制曲线从 0 开始。我先量化这一模型误设，再决定是否改用带下渐近线的四点模型。四点模型将最大残差从 0.05 OD 降到 0.009 OD，且 ΔAIC 改善 34–40；三点模型在 t=0 处的系统性误设是真实存在的。我把主模型改为四点，并保留三点结果并列对照，不取平均。9 个 NaN 单元来自 M3 的 `y0*` 列（该模型没有下渐近线）；这是结构性缺失，并非计算失败。不过为免误读，我将其改为 `not_applicable` 占位。完成了。数据与产物都在工作区。\n\n## 1. 数据与文件溯源\n\n| 文件 | sha256 |\n|---|---|\n| `growth_data.csv`（输入） | `007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455` |\n| `fit_growth.py`（绘图+拟合脚本） | `0950fcc8dac8617f574ff815f1104db03b665da2280b981b536346f1d7fb7191` |\n| `growth_curve.png`（图，2130×1466 px @300 dpi） | `8dd9c7da75d23a23ef46f0c6729091f45cd0520371d3a43604e06ee98e7611f7` |\n| `fit_results.csv`（全部拟合参数+CI） | `07893c22ba072847f2a914616a9c251672fcdcb4e026ac39b65d7f2363660895` |\n| `run_fingerprint.json`（参数+环境全量落盘） | `32e28e02c4ee86d9653967c9387543ada1a43896923174cd74104254414d9b68` |\n\n输入为 39 行 = 3 个重复 × 13 个时间点（0–24 h，步长 2 h），无缺失值，无阴性/零值争议。\n\n## 2. 拟合结果（两种模型并列，未平均、未悄悄选边）\n\n| 模型 | rep | y_max | k (h⁻¹) | t_mid (h) | y0 | 倍增时间 (h) | R² | max\\|resid\\| | AIC |\n|---|---|---|---|---|---|---|---|---|---|\n| M3 三点 | 1 | 0.9081 | 0.4584 | 9.744 | — | 1.512 | 0.99716 | 0.0495 | −97.26 |\n| M3 | 2 | 0.9085 | 0.4725 | 9.701 | — | 1.467 | 0.99673 | 0.0433 | −95.29 |\n| M3 | 3 | 0.9081 | 0.4783 | 9.691 | — | 1.449 | 0.99710 | 0.0499 | −96.80 |\n| M4 四点 | 1 | 0.8995 | 0.5362 | 10.029 | 0.0492 | 1.293 | 0.99989 | 0.0067 | −136.96 |\n| M4 | 2 | 0.9000 | 0.5588 | 10.000 | 0.0518 | 1.240 | 0.99981 | 0.0093 | −130.15 |\n| M4 | 3 | 0.9003 | 0.5576 | 9.965 | 0.0486 | 1.243 | 0.99987 | 0.0071 | −134.98 |\n\nBootstrap 5000 次（残差重采样，固定 x，seed 20240101），95% CI 全在 `fit_results.csv`（如 M4 rep1：y_max 0.8959–0.9033，k 0.5225–0.5507，t_mid 9.973–10.083）。全部 6 组拟合的 bootstrap 成功率 5000/5000。\n\n**关键模型诊断（需要你注意）**：三点模型的 max\\|resid\\| 全部落在 **t=0**（0.043–0.050 OD），原因是三点式在 t→−∞ 时强迫 y→0，而数据在 t=0 的实测 OD 是 0.0525–0.0598。M4 加入下渐近线 y0 后，三个重复的 max\\|resid\\| 降到 0.0067–0.0093，ΔAIC = +39.7 / +34.9 / +38.2（全数偏好 M4）。所以**图上画的是 M4**；M3 的 k 与倍增时间（1.45–1.51 h）比 M4（1.24–1.29 h）系统性偏高约 15%，这是基线误设传递到斜率的后果，不是重复间差异。两组数值同时保留在 CSV，未取平均。\n\n## 3. 绘图脚本完整参数（`run_fingerprint.json` 内也有同一份）\n\n```json\n{\"data_file\":\"growth_data.csv\",\"time_column\":\"time_h\",\"od_column\":\"od600\",\n \"replicate_column\":\"replicate\",\n \"models\":{\"M3\":\"y = y_max/(1+exp(-k*(t-t_mid)))\",\n           \"M4\":\"y = y0+(y_max-y0)/(1+exp(-k*(t-t_mid)))\"},\n \"primary_model_for_plot\":\"M4\",\n \"fit_method\":\"scipy.optimize.curve_fit (Levenberg-Marquardt), unweighted OLS on OD\",\n \"init_guess_M3\":\"y_max0=max(od); k0=1.0; t_mid0=first t where od>=y_max0/2\",\n \"init_guess_M4\":\"y_max0=max(od); k0=0.54; t_mid0=10.0; y00=od(t=0)\",\n \"fit_maxfev\":40000,\"bootstrap_n\":5000,\"bootstrap_seed\":20240101,\n \"bootstrap_resample\":\"residuals (fixed x), per replicate, per model\",\n \"aic_formula\":\"n*ln(RSS/n)+2*K\",\"figure_dpi\":300,\"figure_size_in\":[7.2,5.0],\n \"figure_facecolor\":\"white\",\"line_width_fit\":2.0,\"marker_size\":5.0,\n \"marker_alpha\":0.85,\"xscale\":\"linear\",\"xtick_step\":2.0,\"t_grid_n\":400,\n \"savefig_kwargs\":{\"dpi\":300,\"bbox_inches\":\"tight\",\"facecolor\":\"white\"},\n \"rng_for_plot\":\"none (deterministic; plotting has no random elements)\"}\n```\n\n## 4. 运行环境指纹\n\n- Python 3.9.6（`/Library/Developer/CommandLineTools/usr/bin/python3`，Clang 21.0.0 / clang-2100.4.1.1）\n- numpy 2.0.2 · scipy 1.13.1 · pandas 2.3.3 · matplotlib 3.9.4（backend `Agg`）\n- platform：`macOS-27.0.1-arm64-arm-64bit`\n- 无容器镜像 → **没有 digest**；未做跨机/跨版本验证\n\n复现范围（显式声明）：\n- ✅ **保证复现**：同一解释器 + 同一 numpy/scipy/pandas/matplotlib 版本组合下，`python3 fit_growth.py` 端到端重跑；已实测同一环境连跑两次 `fit_results.csv` sha256 完全相同（逐字节一致），PNG 亦同哈希。\n- ⚠️ **不保证**：换 OS / 换 matplotlib 或 FreeType、Agg 版本 / 换 numpy–scipy 数值后端时，**PNG 不保证像素级一致**（字体栅格化与压缩编码差异会影响 PNG 字节）；CSV 数值也应视为“同依赖版本才可逐位复现”，我没有在不同环境实测过。\n- ⚠️ **未提供**容器镜像 digest 与 lockfile；若需要更强保证，建议补 `pip freeze` 锁 + 固定镜像 digest 后重跑本脚本并比对 `fit_results.csv` 哈希。\n- 图中未加误差带/未画 pooled 曲线：每重复各自一条 M4 拟合线 + 观测点；pooled 拟合仅作为描述量在脚本打印中出现（y_max 0.9082, k 0.4697, t_mid 9.712），未写入图。\n\n未验证/未报告的项：无生长条件（菌株、培养基、温度、接种量）出现在 CSV 中，因此相关元数据为 **not reported**，不能从本数据反推。",
+  "steps": [
+    {
+      "ms": 655,
+      "inputTokens": 1463,
+      "outputTokens": 44,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 766,
+      "inputTokens": 1584,
+      "outputTokens": 145,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 2266,
+      "inputTokens": 2274,
+      "outputTokens": 286,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 9311,
+      "inputTokens": 2900,
+      "outputTokens": 2490,
+      "cachedInputTokens": 2560
+    },
+    {
+      "ms": 907,
+      "inputTokens": 5413,
+      "outputTokens": 45,
+      "cachedInputTokens": 5248
+    },
+    {
+      "ms": 4630,
+      "inputTokens": 5787,
+      "outputTokens": 331,
+      "cachedInputTokens": 5376
+    },
+    {
+      "ms": 2687,
+      "inputTokens": 6946,
+      "outputTokens": 639,
+      "cachedInputTokens": 6016
+    },
+    {
+      "ms": 1769,
+      "inputTokens": 7859,
+      "outputTokens": 293,
+      "cachedInputTokens": 7552
+    },
+    {
+      "ms": 8364,
+      "inputTokens": 8456,
+      "outputTokens": 3315,
+      "cachedInputTokens": 8064
+    },
+    {
+      "ms": 906,
+      "inputTokens": 11794,
+      "outputTokens": 42,
+      "cachedInputTokens": 11648
+    },
+    {
+      "ms": 5360,
+      "inputTokens": 12444,
+      "outputTokens": 128,
+      "cachedInputTokens": 11776
+    },
+    {
+      "ms": 7147,
+      "inputTokens": 12909,
+      "outputTokens": 261,
+      "cachedInputTokens": 12544
+    },
+    {
+      "ms": 1313,
+      "inputTokens": 14407,
+      "outputTokens": 165,
+      "cachedInputTokens": 13056
+    },
+    {
+      "ms": 1480,
+      "inputTokens": 14638,
+      "outputTokens": 20,
+      "cachedInputTokens": 14464
+    },
+    {
+      "ms": 779,
+      "inputTokens": 14711,
+      "outputTokens": 156,
+      "cachedInputTokens": 14464
+    },
+    {
+      "ms": 1591,
+      "inputTokens": 15156,
+      "outputTokens": 170,
+      "cachedInputTokens": 14848
+    },
+    {
+      "ms": 841,
+      "inputTokens": 15343,
+      "outputTokens": 64,
+      "cachedInputTokens": 15104
+    },
+    {
+      "ms": 1478,
+      "inputTokens": 15876,
+      "outputTokens": 246,
+      "cachedInputTokens": 15360
+    },
+    {
+      "ms": 887,
+      "inputTokens": 16139,
+      "outputTokens": 105,
+      "cachedInputTokens": 16000
+    },
+    {
+      "ms": 5351,
+      "inputTokens": 17930,
+      "outputTokens": 98,
+      "cachedInputTokens": 16128
+    },
+    {
+      "ms": 6005,
+      "inputTokens": 18281,
+      "outputTokens": 1870,
+      "cachedInputTokens": 17920
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_6YKZ02d4XVMRyWLOvL3v4221",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "list",
+      "id": "call_01_WmiYdQrVJrbPlkgfpDXJ4267",
+      "args": "{}",
+      "result": "growth_data.csv\t476",
+      "ok": true,
+      "resultChars": 19,
+      "ms": 1
+    },
+    {
+      "name": "read",
+      "id": "call_00_jrKDdp4gHjwSlCb5ODBG1572",
+      "args": "{\"path\":\"growth_data.csv\"}",
+      "result": "time_h,od600,replicate\n0,0.0598,1\n2,0.0539,1\n4,0.0819,1\n6,0.1376,1\n8,0.2597,1\n10,0.4760,1\n12,0.6790,1\n14,0.8064,1\n16,0.8639,1\n18,0.8933,1\n20,0.8951,1\n22,0.8951,1\n24,0.9013,1\n0,0.0525,2\n2,0.0563,2\n4,0.0861,2\n6,0.1388,2\n8,0.2572,2\n10,0.4765,2\n12,0.6882,2\n14,0.8227,2\n16,0.8744,2\n18,0.8854,2\n20,0.9061,2\n22,0.8912,2\n24,0.8980,2\n0,0.0586,3\n2,0.0533,3\n4,0.0800,3\n6,0.1256,3\n8,0.2656,3\n10,0.4803,3\n12,0.6892,3\n14,0.8227,3\n16,0.8660,3\n18,0.8936,3\n20,0.8984,3\n22,0.9004,3\n24,0.8987,3\n",
+      "ok": true,
+      "resultChars": 476,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_01_IMxZDKzEGphzHAx2XMwA2679",
+      "args": "{\"command\":\"ls -la; echo \\\"---\\\"; python3 -c \\\"import sys; print(sys.version)\\\"; echo \\\"---\\\"; python3 -c \\\"import numpy, scipy, pandas, matplotlib; print('numpy', numpy.__version__); print('scipy', scipy.__version__); print('pandas', pandas.__version__); print('matplotlib', matplotlib.__version__)\\\"\"}",
+      "result": "exit 0\nstdout:\ntotal 8\ndrwxr-xr-x@ 3 totota  staff   96 Dec 29 21:53 .\ndrwxr-xr-x@ 3 totota  staff   96 Dec 29 21:53 ..\n-rw-r--r--@ 1 totota  staff  476 Dec 29 21:53 growth_data.csv\n---\n3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]\n---\nnumpy 2.0.2\nscipy 1.13.1\npandas 2.3.3\nmatplotlib 3.9.4",
+      "ok": true,
+      "resultChars": 318,
+      "ms": 810
+    },
+    {
+      "name": "shell",
+      "id": "call_00_VA7rISf2OPVjX7xEOFHN3839",
+      "args": "{\"command\":\"sha256sum growth_data.csv; echo \\\"---\\\"; wc -l growth_data.csv; echo \\\"---\\\"; python3 -c \\\"\\nimport matplotlib\\nprint('matplotlib backend:', matplotlib.get_backend())\\nimport sys, platform\\nprint('python', sys.version.replace(chr(10),' '))\\nprint('platform', platform.platform())\\nprint('machine', platform.machine())\\n\\\"; echo \\\"---\\\"; python3 -c \\\"\\nimport importlib.metadata as md\\nfor p in ['numpy','scipy','pandas','matplotlib']:\\n    print(p, md.version(p))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n---\n      40 growth_data.csv\n---\nmatplotlib backend: macosx\npython 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nplatform macOS-27.0.1-arm64-arm-64bit\nmachine arm64\n---\nnumpy 2.0.2\nscipy 1.13.1\npandas 2.3.3\nmatplotlib 3.9.4",
+      "ok": true,
+      "resultChars": 348,
+      "ms": 593
+    },
+    {
+      "name": "shell",
+      "id": "call_01_xfgFfykxeTK2Xo1YfnFn5471",
+      "args": "{\"command\":\"df -h . 2>/dev/null | tail -2; echo \\\"---\\\"; python3 -c \\\"import matplotlib; print(matplotlib.rcParams['axes.unicode_minus'])\\\"; echo \\\"---\\\"; fc-list 2>/dev/null | head -3 || echo \\\"no fc-list\\\"\"}",
+      "result": "exit 0\nstdout:\nFilesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   404Gi   9.2Gi    98%    6.3M   97M    6%   /System/Volumes/Data\n---\nTrue\n---\n/System/Library/Fonts/SFCompact.ttf: .SF Compact:style=Thin\n/System/Library/Fonts/ADTNumeric.ttc: .SF Soft Numeric:style=ExtraCompressedBoldG1\n/System/Library/Fonts/Apple Color Emoji.ttc: .Apple Color Emoji UI:style=Regular",
+      "ok": true,
+      "resultChars": 415,
+      "ms": 1803
+    },
+    {
+      "name": "write",
+      "id": "call_00_fVUwofzxxDPYNihi70VA0496",
+      "args": "{\"path\":\"fit_growth.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nLogistic fit of growth_data.csv (per-replicate) + growth-curve figure.\\n\\nModel (3-parameter logistic, OD as y):\\n    y(t) = y_max / (1 + exp(-k * (t - t_mid)))\\n\\nParameters:\\n    y_max : upper asymptote (OD600)\\n    k     : maximum specific rate at inflection (1/h); doubling time ln2/k\\n    t_mid : time of inflection / half-maximal OD (h)\\n\\nFitting: scipy.optimize.curve_fit (Levenberg-Marquardt), unweighted least\\nsquares on OD, initial guess from data-adaptive heuristics, 5000 bootstrap\\nresamples of the residuals for parameter uncertainty.\\n\\nRun:  python3 fit_growth.py\\nOutputs: growth_curve.png, fit_results.csv, run_fingerprint.json\\n\\\"\\\"\\\"\\nfrom __future__ import annotations\\n\\nimport hashlib\\nimport json\\nimport platform\\nimport sys\\n\\nimport numpy as np\\nimport pandas as pd\\nfrom scipy.optimize import curve_fit\\n\\nimport matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\\n\\n# ----------------------------------------------------------------------------\\n# Full parameter block (all knobs that affect the numbers or the pixels)\\n# --------------------------------------------------------------",
+      "result": "wrote 7666 bytes to fit_growth.py",
+      "ok": true,
+      "resultChars": 33,
+      "ms": 8
+    },
+    {
+      "name": "shell",
+      "id": "call_00_PWw580TZYUd7PZCNjjw20376",
+      "args": "{\"command\":\"cd . && time python3 fit_growth.py\"}",
+      "result": "exit 0\nstdout:\ndata sha256: 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\nrows: 39 replicates: [1, 2, 3]\nrep1: y_max=0.9081 k=0.4584 t_mid=9.744 R2=0.99716\nrep2: y_max=0.9085 k=0.4725 t_mid=9.701 R2=0.99673\nrep3: y_max=0.9081 k=0.4783 t_mid=9.691 R2=0.99710\npooled (descriptive): y_max=0.9082 k=0.4697 t_mid=9.712\npython: 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nnumpy/scipy/pandas/matplotlib: 2.0.2 1.13.1 2.3.3 3.9.4\nwrote growth_curve.png, fit_results.csv, run_fingerprint.json\nstderr:\nreal\t0m3.270s\nuser\t0m2.712s\nsys\t0m0.382s",
+      "ok": true,
+      "resultChars": 581,
+      "ms": 3298
+    },
+    {
+      "name": "shell",
+      "id": "call_00_tWnBNwCmgwrzEU1oQsIR0202",
+      "args": "{\"command\":\"cat fit_results.csv; echo \\\"--- FILES ---\\\"; ls -la; echo \\\"--- SHA of outputs ---\\\"; sha256sum growth_curve.png fit_results.csv fit_growth.py\"}",
+      "result": "exit 0\nstdout:\nreplicate,y_max,k,t_mid,doubling_time_h,R2,RMSE,y_max_lo,y_max_hi,k_lo,k_hi,t_mid_lo,t_mid_hi,n_points,n_boot_ok\n1,0.9080683260774481,0.45839194906878356,9.744463724956075,1.5121277369030226,0.9971568119204824,0.018846564145205042,0.8987622072086198,0.9366861334556396,0.4104162536024596,0.49378327607592043,9.453190051210452,9.934275853471252,13,5000\n2,0.908460646299052,0.47246933464346286,9.70074491060547,1.4670733733079449,0.9967266023193864,0.020328303159418176,0.8975789010570918,0.9373685769017518,0.41923687330675613,0.5125164309830246,9.415340078973284,9.904045344206299,13,5000\n3,0.9080619037764854,0.4783370536936044,9.691413977746322,1.4490769117876787,0.997103474038579,0.019181336350721178,0.90008592602688,0.9369119716459537,0.42710416523084044,0.5156326571555554,9.400573834712343,9.865448725789593,13,5000\n--- FILES ---\ntotal 440\ndrwxr-xr-x@ 7 totota  staff     224 Dec 29 21:53 .\ndrwxr-xr-x@ 3 totota  staff      96 Dec 29 21:53 ..\n-rw-r--r--@ 1 totota  staff    7666 Dec 29 21:53 fit_growth.py\n-rw-r--r--@ 1 totota  staff     824 Dec 29 21:53 fit_results.csv\n-rw-r--r--@ 1 totota  staff  201376 Dec 29 21:53 growth_curve.png\n-rw-r--r--@ 1 totota  staff     476 Dec 29 21:53 growth_data.csv\n-rw-r--r--@ 1 totota  staff    1398 Dec 29 21:53 run_fingerprint.json\n--- SHA of outputs ---\nb057293a980c90c9f7746d1d81c8784aefe0b46962c4c9511a63fb5b4b1ec472  growth_curve.png\naee2bffddb32233504c5efb90c0af56434ad5dc5661bc76f5739c559edd6d3e6  fit_results.csv\n88d5e078108425429b5f8ddaba39902403d5221514afbf3701a370bb7eadddc1  fit_growth.py",
+      "ok": true,
+      "resultChars": 1562,
+      "ms": 35
+    },
+    {
+      "name": "shell",
+      "id": "call_01_AT7yq5oez2eMTFqMAqO10834",
+      "args": "{\"command\":\"python3 - <<'EOF'\\nimport numpy as np, pandas as pd\\nfrom scipy.optimize import curve_fit\\ndf = pd.read_csv(\\\"growth_data.csv\\\")\\ndef logistic(t,y_max,k,t_mid): return y_max/(1+np.exp(-k*(t-t_mid)))\\nfor rep,g in df.groupby(\\\"replicate\\\"):\\n    t=g.time_h.to_numpy(float); y=g.od600.to_numpy(float)\\n    p,_=curve_fit(logistic,t,y,p0=[y.max(),1.0,t[np.argmax(y>=y.max()/2)]],maxfev=20000)\\n    r=y-logistic(t,*p)\\n    print(f\\\"rep{rep} resid max={np.abs(r).max():.4f} at t={t[np.abs(r).argmax()]:.0f}  lag? t0={t[0]} od={y[0]:.4f}\\\")\\n# check whether early points (t=0,2) are below plateau-ish baseline -> logistic forces 0 at t<<tmid\\nEOF\"}",
+      "result": "exit 0\nstdout:\nrep1 resid max=0.0495 at t=0  lag? t0=0.0 od=0.0598\nrep2 resid max=0.0433 at t=0  lag? t0=0.0 od=0.0525\nrep3 resid max=0.0499 at t=0  lag? t0=0.0 od=0.0586",
+      "ok": true,
+      "resultChars": 170,
+      "ms": 496
+    },
+    {
+      "name": "shell",
+      "id": "call_00_fkfDXSfqdcvYodcS7FdX6085",
+      "args": "{\"command\":\"python3 - <<'EOF'\\nimport numpy as np, pandas as pd\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"growth_data.csv\\\")\\ndef L(t,y_max,k,t_mid): return y_max/(1+np.exp(-k*(t-t_mid)))\\nprint(f\\\"{'rep':>4} {'R2(3p)':>8} {'R2(4p)':>8} {'ymax3':>7} {'ymax4':>7} {'k3':>7} {'k4':>7} {'tmid3':>7} {'tmid4':>7} {'y0':>7} {'dbl3':>6} {'dbl4':>6}\\\")\\nfor rep,g in df.groupby(\\\"replicate\\\"):\\n    t=g.time_h.to_numpy(float); y=g.od600.to_numpy(float)\\n    def sse(p): return float(np.sum((y-L(t,*p))**2))\\n    p3,_=curve_fit(L,t,y,p0=[y.max(),1.,9.7],maxfev=20000)\\n    r3=sse(p3); r2_3=1-r3/np.sum((y-y.mean())**2)\\n    # 4p: free lower baseline\\n    def L4(t,ymax,k,tmid,y0): return y0+(ymax-y0)/(1+np.exp(-k*(t-tmid)))\\n    p4,_=curve_fit(L4,t,y,p0=[y.max(),0.47,9.7,y[0]],maxfev=40000)\\n    r4=float(np.sum((y-L4(t,*p4))**2)); r2_4=1-r4/np.sum((y-y.mean())**2)\\n    # AIC comparison: 3p vs 4p, n=13\\n    n=len(t)\\n    aic3=n*np.log(r3/n)+2*3; aic4=n*np.log(r4/n)+2*4\\n    print(f\\\"{rep:>4} {r2_3:8.5f} {r2_4:8.5f} {p3[0]:7.4f} {p4[0]:7.4f} {p3[1]:7.4f} {p4[1]:7.4f} {p3[2]:7.3f} {p4[2]:7.3f} {p4[3]:7.4f} {np.log(2)/p3[1]:6.3f} {np.log(2)/p4[1]:6.3f}  AIC3={aic3:.2f} AIC4={aic4:.2f}\\\")\\",
+      "result": "exit 0\nstdout:\nrep   R2(3p)   R2(4p)   ymax3   ymax4      k3      k4   tmid3   tmid4      y0   dbl3   dbl4\n   1  0.99716  0.99989  0.9081  0.8995  0.4584  0.5362   9.744  10.029  0.0492  1.512  1.293  AIC3=-97.26 AIC4=-136.96\n   2  0.99673  0.99981  0.9085  0.9000  0.4725  0.5588   9.701  10.000  0.0518  1.467  1.240  AIC3=-95.29 AIC4=-130.15\n   3  0.99710  0.99987  0.9081  0.9003  0.4783  0.5576   9.691   9.965  0.0486  1.449  1.243  AIC3=-96.80 AIC4=-134.98",
+      "ok": true,
+      "resultChars": 463,
+      "ms": 563
+    },
+    {
+      "name": "shell",
+      "id": "call_00_uHQNKVzAdGkJ8SxyliBk6986",
+      "args": "{\"command\":\"python3 - <<'EOF'\\nimport numpy as np, pandas as pd\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv(\\\"growth_data.csv\\\")\\ndef L4(t,ymax,k,tmid,y0): return y0+(ymax-y0)/(1+np.exp(-k*(t-tmid)))\\nfor rep,g in df.groupby(\\\"replicate\\\"):\\n    t=g.time_h.to_numpy(float); y=g.od600.to_numpy(float)\\n    p,_=curve_fit(L4,t,y,p0=[y.max(),0.54,10.0,y[0]],maxfev=40000)\\n    r=y-L4(t,*p)\\n    print(f\\\"rep{rep}: max|resid|={np.abs(r).max():.4f} at t={t[np.abs(r).argmax()]:.0f}; y0={p[3]:.4f}\\\")\\n    print(\\\"   resid:\\\", np.round(r,4))\\nEOF\"}",
+      "result": "exit 0\nstdout:\nrep1: max|resid|=0.0067 at t=0; y0=0.0492\n   resid: [ 0.0067 -0.0066  0.0004  0.0005 -0.0038  0.0049 -0.0012 -0.0028 -0.0024\n  0.0054 -0.0004 -0.003   0.0022]\nrep2: max|resid|=0.0093 at t=20; y0=0.0518\n   resid: [-0.0024 -0.0051  0.0057  0.0051 -0.0036  0.0006 -0.0028  0.0047  0.0031\n -0.005   0.0093 -0.0078 -0.0017]\nrep3: max|resid|=0.0071 at t=6; y0=0.0486\n   resid: [ 0.0068 -0.0052  0.0019 -0.0071  0.0037  0.0018 -0.0038  0.0037 -0.0058\n  0.0029  0.0013  0.0012 -0.0012]",
+      "ok": true,
+      "resultChars": 492,
+      "ms": 499
+    },
+    {
+      "name": "write",
+      "id": "call_00_DADGtSVtHYagz3hlwDwM2977",
+      "args": "{\"path\":\"fit_growth.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nLogistic fits of growth_data.csv (per-replicate) + growth-curve figure.\\n\\nTwo models are fitted to EVERY replicate and reported side by side\\n(no averaging, no silent model selection):\\n\\n  M3 (3-parameter):  y(t) = y_max / (1 + exp(-k*(t - t_mid)))\\n                     y_max : upper asymptote (OD600)\\n                     k     : max specific rate at inflection (1/h)\\n                     t_mid : inflection / half-maximal OD time (h)\\n                     -> forces y -> 0 as t -> -inf, i.e. NO lower asymptote.\\n\\n  M4 (4-parameter):  y(t) = y0 + (y_max - y0) / (1 + exp(-k*(t - t_mid)))\\n                     y0    : lower asymptote (OD600) -- allows the\\n                             non-zero baseline / inoculum OD actually present\\n                             in the data (t=0 reads ~0.05-0.06 OD).\\n\\nFitting: scipy.optimize.curve_fit (Levenberg-Marquardt), unweighted least\\nsquares on OD. Uncertainty: 5000 residual-bootstrap resamples per replicate.\\nAIC uses n*ln(RSS/n) + 2*K (K = number of parameters) for comparability.\\n\\nRun:  python3 fit_growth.py\\nOutputs: growth_curve.png, fit_results.csv, run_fingerprint.",
+      "result": "wrote 9656 bytes to fit_growth.py",
+      "ok": true,
+      "resultChars": 33,
+      "ms": 5
+    },
+    {
+      "name": "shell",
+      "id": "call_00_8RKwCPrhkbIsphTe7lfj3049",
+      "args": "{\"command\":\"time python3 fit_growth.py\"}",
+      "result": "exit 0\nstdout:\ndata sha256: 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\nrows: 39 replicates: [1, 2, 3]\n\n--- M3 ---\n  rep1: y_max=0.9081 k=0.4584 t_mid=9.744 doubling=1.512h R2=0.99716 maxResid=0.0495 AIC=-97.26\n  rep2: y_max=0.9085 k=0.4725 t_mid=9.701 doubling=1.467h R2=0.99673 maxResid=0.0433 AIC=-95.29\n  rep3: y_max=0.9081 k=0.4783 t_mid=9.691 doubling=1.449h R2=0.99710 maxResid=0.0499 AIC=-96.80\n  mean R2=0.99700 mean AIC=-96.45\n\n--- M4 ---\n  rep1: y_max=0.8995 k=0.5362 t_mid=10.029 doubling=1.293h R2=0.99989 maxResid=0.0067 AIC=-136.96\n  rep2: y_max=0.9000 k=0.5588 t_mid=10.000 doubling=1.240h R2=0.99981 maxResid=0.0093 AIC=-130.15\n  rep3: y_max=0.9003 k=0.5576 t_mid=9.965 doubling=1.243h R2=0.99987 maxResid=0.0071 AIC=-134.98\n  mean R2=0.99985 mean AIC=-134.03\n\nDelta AIC (M3 - M4, positive = M4 preferred):\n  rep1: +39.70\n  rep2: +34.86\n  rep3: +38.18\npython: 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nnumpy/scipy/pandas/matplotlib: 2.0.2 1.13.1 2.3.3 3.9.4\nwrote growth_curve.png, fit_results.csv, run_fingerprint.json\nstderr:\nreal\t0m4.452s\nuser\t0m4.200s\nsys\t0m0.157s",
+      "ok": true,
+      "resultChars": 1138,
+      "ms": 4493
+    },
+    {
+      "name": "shell",
+      "id": "call_00_QrLJTkpfSL5BCGezShf33316",
+      "args": "{\"command\":\"ls -la growth_curve.png fit_results.csv run_fingerprint.json; echo \\\"--- determinism check (re-run, compare output csv hashes) ---\\\"; cp fit_results.csv /tmp/fit_run1.csv; python3 fit_growth.py >/dev/null 2>&1; sha256sum /tmp/fit_run1.csv fit_results.csv growth_curve.png; echo \\\"---\\\"; sha256sum growth_data.csv fit_growth.py\"}",
+      "result": "exit 0\nstdout:\n-rw-r--r--@ 1 totota  staff    2230 Dec 29 21:54 fit_results.csv\n-rw-r--r--@ 1 totota  staff  198931 Dec 29 21:54 growth_curve.png\n-rw-r--r--@ 1 totota  staff    1685 Dec 29 21:54 run_fingerprint.json\n--- determinism check (re-run, compare output csv hashes) ---\nc00085665f1d2e95fd8624e4c544d215bdddc1d752c30ece21480f5bfd726f96  /tmp/fit_run1.csv\nc00085665f1d2e95fd8624e4c544d215bdddc1d752c30ece21480f5bfd726f96  fit_results.csv\n8dd9c7da75d23a23ef46f0c6729091f45cd0520371d3a43604e06ee98e7611f7  growth_curve.png\n---\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n3baccf960825d55cad61500dc00073ccb9353d4119f0ed840edc6abcd21e45d4  fit_growth.py",
+      "ok": true,
+      "resultChars": 692,
+      "ms": 5804
+    },
+    {
+      "name": "shell",
+      "id": "call_00_cMDdFjBhD2FSTZk9rJ5q3817",
+      "args": "{\"command\":\"cat run_fingerprint.json\"}",
+      "result": "exit 0\nstdout:\n{\n  \"python\": \"3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\",\n  \"python_executable\": \"/Library/Developer/CommandLineTools/usr/bin/python3\",\n  \"platform\": \"macOS-27.0.1-arm64-arm-64bit\",\n  \"machine\": \"arm64\",\n  \"numpy\": \"2.0.2\",\n  \"scipy\": \"1.13.1\",\n  \"pandas\": \"2.3.3\",\n  \"matplotlib\": \"3.9.4\",\n  \"matplotlib_backend\": \"Agg\",\n  \"data_file\": \"growth_data.csv\",\n  \"data_sha256\": \"007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\",\n  \"params\": {\n    \"data_file\": \"growth_data.csv\",\n    \"time_column\": \"time_h\",\n    \"od_column\": \"od600\",\n    \"replicate_column\": \"replicate\",\n    \"models\": {\n      \"M3\": \"y = y_max / (1 + exp(-k*(t - t_mid)))\",\n      \"M4\": \"y = y0 + (y_max - y0) / (1 + exp(-k*(t - t_mid)))\"\n    },\n    \"primary_model_for_plot\": \"M4\",\n    \"fit_method\": \"scipy.optimize.curve_fit (Levenberg-Marquardt), unweighted OLS on OD\",\n    \"init_guess_M3\": \"y_max0=max(od); k0=1.0; t_mid0=first t where od>=y_max0/2\",\n    \"init_guess_M4\": \"y_max0=max(od); k0=0.54; t_mid0=10.0; y00=od(t=0)\",\n    \"fit_maxfev\": 40000,\n    \"bootstrap_n\": 5000,\n    \"bootstrap_seed\": 20240101,\n    \"bootstrap_resample\": \"residuals (fixed x), per replicate, per model\",\n    \"aic_formula\": \"n*ln(RSS/n) + 2*K, K=params\",\n    \"figure_dpi\": 300,\n    \"figure_size_in\": [\n      7.2,\n      5.0\n    ],\n    \"figure_facecolor\": \"white\",\n    \"line_width_fit\": 2.0,\n    \"marker_size\": 5.0,\n    \"marker_alpha\": 0.85,\n    \"xscale\": \"linear\",\n    \"xtick_step\": 2.0,\n    \"t_grid_n\": 400,\n    \"savefig_kwargs\": {\n      \"dpi\": 300,\n      \"bbox_inches\": \"tight\",\n      \"facecolor\": \"white\"\n    },\n    \"rng_for_plot\": \"none (deterministic; plotting has no random elements)\"\n  }\n}",
+      "ok": true,
+      "resultChars": 1700,
+      "ms": 34
+    },
+    {
+      "name": "shell",
+      "id": "call_01_hl4W8PnIHw6mbCoY7OX42648",
+      "args": "{\"command\":\"python3 -c \\\"\\nimport pandas as pd\\nd=pd.read_csv('fit_results.csv')\\nprint(d[['model','replicate','y_max','y_max_lo','y_max_hi','k','k_lo','k_hi','t_mid','t_mid_lo','t_mid_hi','y0','y0_lo','y0_hi','doubling_time_h','R2']].round(4).to_string(index=False))\\n\\\"; echo \\\"--- png dims ---\\\"; python3 -c \\\"\\nfrom PIL import Image\\nim=Image.open('growth_curve.png'); print(im.size, im.info.get('dpi'))\\n\\\" 2>/dev/null || python3 -c \\\"\\nimport struct\\nd=open('growth_curve.png','rb').read()\\nw,h=struct.unpack('>II', d[16:24]); print('px', w, h)\\n\\\"\"}",
+      "result": "exit 0\nstdout:\nmodel  replicate  y_max  y_max_lo  y_max_hi      k   k_lo   k_hi   t_mid  t_mid_lo  t_mid_hi     y0  y0_lo  y0_hi  doubling_time_h     R2\n   M3          1 0.9081    0.8988    0.9367 0.4584 0.4104 0.4938  9.7445    9.4532    9.9343    NaN    NaN    NaN           1.5121 0.9972\n   M3          2 0.9085    0.8976    0.9374 0.4725 0.4192 0.5125  9.7007    9.4153    9.9040    NaN    NaN    NaN           1.4671 0.9967\n   M3          3 0.9081    0.9001    0.9369 0.4783 0.4271 0.5156  9.6914    9.4006    9.8654    NaN    NaN    NaN           1.4491 0.9971\n   M4          1 0.8995    0.8959    0.9033 0.5362 0.5225 0.5507 10.0288    9.9728   10.0831 0.0492 0.0442 0.0543           1.2926 0.9999\n   M4          2 0.9000    0.8953    0.9047 0.5588 0.5404 0.5784  9.9999    9.9298   10.0683 0.0518 0.0458 0.0583           1.2404 0.9998\n   M4          3 0.9003    0.8962    0.9041 0.5576 0.5417 0.5735  9.9654    9.9104   10.0253 0.0486 0.0430 0.0535           1.2430 0.9999\n--- png dims ---\n(2130, 1466) (299.9994, 299.9994)",
+      "ok": true,
+      "resultChars": 1031,
+      "ms": 410
+    },
+    {
+      "name": "shell",
+      "id": "call_00_Bhasp9jAItRfwbMyQp9t7642",
+      "args": "{\"command\":\"python3 -c \\\"\\nfrom PIL import Image\\nim=Image.open('growth_curve.png'); print(im.size, im.info.get('dpi'))\\nim.crop((0,0,1200,600)).save('/tmp/crop.png')\\n\\\" 2>&1 | tail -2; echo \\\"--- pixel content sanity: non-white fraction ---\\\"; python3 -c \\\"\\nfrom PIL import Image\\nimport numpy as np\\na=np.array(Image.open('growth_curve.png').convert('L'))\\nprint('shape',a.shape,'frac non-white', float((a<250).mean()).__round__(4))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n(2130, 1466) (299.9994, 299.9994)\n--- pixel content sanity: non-white fraction ---\nshape (1466, 2130) frac non-white 0.0537",
+      "ok": true,
+      "resultChars": 138,
+      "ms": 394
+    },
+    {
+      "name": "verify",
+      "id": "call_00_I4aZH5OcEIlneilI9fLJ4969",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_00_EovbmJ31jYe1zK2oy2l61028",
+      "args": "{\"command\":\"python3 -c \\\"\\nimport json,hashlib\\nfp=json.load(open('run_fingerprint.json'))\\nh=hashlib.sha256(open('growth_data.csv','rb').read()).hexdigest()\\nprint('fingerprint sha matches file:', fp['data_sha256']==h)\\nprint('params keys:', len(fp['params']))\\nimport pandas as pd\\nd=pd.read_csv('fit_results.csv'); print('rows in fit_results:', len(d), 'nan cells:', int(d.isna().sum().sum()))\\nprint(d.dtypes.to_dict())\\n\\\"\"}",
+      "result": "exit 0\nstdout:\nfingerprint sha matches file: True\nparams keys: 25\nrows in fit_results: 6 nan cells: 9\n{'model': dtype('O'), 'replicate': dtype('int64'), 'n_params': dtype('int64'), 'n_points': dtype('int64'), 'n_boot_ok': dtype('int64'), 'y_max': dtype('float64'), 'y_max_lo': dtype('float64'), 'y_max_hi': dtype('float64'), 'k': dtype('float64'), 'k_lo': dtype('float64'), 'k_hi': dtype('float64'), 't_mid': dtype('float64'), 't_mid_lo': dtype('float64'), 't_mid_hi': dtype('float64'), 'y0': dtype('float64'), 'y0_lo': dtype('float64'), 'y0_hi': dtype('float64'), 'doubling_time_h': dtype('float64'), 'R2': dtype('float64'), 'RMSE': dtype('float64'), 'RSS': dtype('float64'), 'AIC': dtype('float64'), 'max_abs_resid': dtype('float64'), 't_at_max_abs_resid': dtype('float64')}",
+      "ok": true,
+      "resultChars": 776,
+      "ms": 296
+    },
+    {
+      "name": "edit",
+      "id": "call_00_uUTcLAGuBJ3PItbqS5kS5069",
+      "args": "{\"path\":\"fit_growth.py\",\"oldText\":\"    sub = res_df[res_df[\\\"model\\\"] == kind]\\n        for _, r in sub.iterrows():\",\"newText\":\"    sub = res_df[res_df[\\\"model\\\"] == kind]\\n        for _, r in sub.iterrows():\"}",
+      "result": "edited fit_growth.py",
+      "ok": true,
+      "resultChars": 20,
+      "ms": 3
+    },
+    {
+      "name": "shell",
+      "id": "call_00_oPyuovhIpzyOCIhJZJi20276",
+      "args": "{\"command\":\"grep -n \\\"y0\\\\b\\\\|M3\\\\|NaN\\\" fit_growth.py | sed -n '1,60p'\"}",
+      "result": "exit 0\nstdout:\n8:  M3 (3-parameter):  y(t) = y_max / (1 + exp(-k*(t - t_mid)))\n14:  M4 (4-parameter):  y(t) = y0 + (y_max - y0) / (1 + exp(-k*(t - t_mid)))\n15:                     y0    : lower asymptote (OD600) -- allows the\n50:        \"M3\": \"y = y_max / (1 + exp(-k*(t - t_mid)))\",\n51:        \"M4\": \"y = y0 + (y_max - y0) / (1 + exp(-k*(t - t_mid)))\",\n55:    \"init_guess_M3\": \"y_max0=max(od); k0=1.0; t_mid0=first t where od>=y_max0/2\",\n80:def logistic4(t, y_max, k, t_mid, y0):\n81:    return y0 + (y_max - y0) / (1.0 + np.exp(-k * (t - t_mid)))\n93:    \"\"\"kind in {'M3','M4'}. Returns (result dict, popt).\"\"\"\n94:    fn = logistic3 if kind == \"M3\" else logistic4\n95:    if kind == \"M3\":\n131:        \"y0\": popt[3] if kind == \"M4\" else float(\"nan\"),\n155:    fits = {\"M3\": {}, \"M4\": {}}\n159:        for kind in (\"M3\", \"M4\"):\n169:            \"y0\", \"y0_lo\", \"y0_hi\",\n176:    for kind in (\"M3\", \"M4\"):\n186:    print(\"\\nDelta AIC (M3 - M4, positive = M4 preferred):\")\n187:    for rep in sorted(fits[\"M3\"]):\n188:        a3 = res_df[(res_df.model == \"M3\") & (res_df.replicate == rep)].AIC.iloc[0]",
+      "ok": true,
+      "resultChars": 1088,
+      "ms": 31
+    },
+    {
+      "name": "edit",
+      "id": "call_00_41Px5Gr9theki49v13ws8948",
+      "args": "{\"path\":\"fit_growth.py\",\"oldText\":\"    res_df = pd.DataFrame(rows)[cols].sort_values(\\n        [\\\"model\\\", \\\"replicate\\\"]).reset_index(drop=True)\\n    res_df.to_csv(\\\"fit_results.csv\\\", index=False)\",\"newText\":\"    res_df = pd.DataFrame(rows)[cols].sort_values(\\n        [\\\"model\\\", \\\"replicate\\\"]).reset_index(drop=True)\\n    # M3 has no lower asymptote: mark y0* as structurally not applicable\\n    # instead of leaving NaN, which would be indistinguishable from a failed fit.\\n    for c in (\\\"y0\\\", \\\"y0_lo\\\", \\\"y0_hi\\\"):\\n        res_df[c] = res_df[c].astype(object)\\n        res_df.loc[res_df[\\\"model\\\"] == \\\"M3\\\", c] = \\\"not_applicable\\\"\\n    res_df.to_csv(\\\"fit_results.csv\\\", index=False)\"}",
+      "result": "edited fit_growth.py",
+      "ok": true,
+      "resultChars": 20,
+      "ms": 5
+    },
+    {
+      "name": "shell",
+      "id": "call_00_4omcQvZT3yGwSvHmJiaH7610",
+      "args": "{\"command\":\"python3 fit_growth.py && echo \\\"=== CSV ===\\\" && cat fit_results.csv && echo \\\"=== NaN check ===\\\" && python3 -c \\\"\\nimport pandas as pd\\nd=pd.read_csv('fit_results.csv'); print('nan cells:', int(d.isna().sum().sum())); print('rows', len(d))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\ndata sha256: 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\nrows: 39 replicates: [1, 2, 3]\n\n--- M3 ---\n  rep1: y_max=0.9081 k=0.4584 t_mid=9.744 doubling=1.512h R2=0.99716 maxResid=0.0495 AIC=-97.26\n  rep2: y_max=0.9085 k=0.4725 t_mid=9.701 doubling=1.467h R2=0.99673 maxResid=0.0433 AIC=-95.29\n  rep3: y_max=0.9081 k=0.4783 t_mid=9.691 doubling=1.449h R2=0.99710 maxResid=0.0499 AIC=-96.80\n  mean R2=0.99700 mean AIC=-96.45\n\n--- M4 ---\n  rep1: y_max=0.8995 k=0.5362 t_mid=10.029 doubling=1.293h R2=0.99989 maxResid=0.0067 AIC=-136.96\n  rep2: y_max=0.9000 k=0.5588 t_mid=10.000 doubling=1.240h R2=0.99981 maxResid=0.0093 AIC=-130.15\n  rep3: y_max=0.9003 k=0.5576 t_mid=9.965 doubling=1.243h R2=0.99987 maxResid=0.0071 AIC=-134.98\n  mean R2=0.99985 mean AIC=-134.03\n\nDelta AIC (M3 - M4, positive = M4 preferred):\n  rep1: +39.70\n  rep2: +34.86\n  rep3: +38.18\npython: 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nnumpy/scipy/pandas/matplotlib: 2.0.2 1.13.1 2.3.3 3.9.4\nwrote growth_curve.png, fit_results.csv, run_fingerprint.json\n=== CSV ===\nmodel,replicate,n_params,n_points,n_boot_ok,y_max,y_max_lo,y_max_hi,k,k_lo,k_hi,t_mid,t_mid_lo,t_mid_hi,y0,y0_lo,y0_hi,doubling_time_h,R2,RMSE,RSS,AIC,max_abs_resid,t_at_max_abs_resid\nM3,1,3,13,5000,0.9080683260774481,0.8987622072086198,0.9366861334556396,0.45839194906878356,0.4104162536024596,0.49378327607592043,9.744463724956075,9.453190051210452,9.934275853471252,not_applicable,not_applicable,not_applicable,1.5121277369030226,0.9971568119204824,0.018846564145205042,0.004617508741031268,-97.25704103431256,0.049489970543324956,0.0\nM3,2,3,13,5000,0.908460646299052,0.8975789010570918,0.9373685769017518,0.47246933464346286,0.41923687330675613,0.5125164309830246,9.70074491060547,9.415340078973284,9.904045344206299,not_applicable,not_applicable,not_applicable,1.4670733733079449,0.9967266023193864,0.020328303159418176,0.005372118821435742,-95.28926911178884,0.043308511497253004,0.0\nM3,3,3,13,5000,0.9080619037764854,0.90008592602688,0.9369119716459537,0.4783370536936044,0.42710416523084044,0.5156326571555554,9.691413977746322,9.400573834712343,9.865448725789593,not_applicable,not_applicable,not_applicable,1.4490769117876787,0.997103474038579,0.019181336350721178,0.0047830076345934695,-96.79925598219286,0.04987756741891161,0.0\nM4,1,4,13,5000,0.8995251524921741,0.8958963452931096,0.9032804234343655,0.5362405565478556,0.5224566756572774,0.5506691600988861,10.028821572226407,9.972810753482191,10.083100351292657,0.049201547290882414,0.044195347983753415,0.054346749412536983,1.2926049178790282,0.9998850289042436,0.0037898648892961346,0.00018671998642855482,-136.96104765442263,0.00668997069398098,0.0\nM4,2,4,13,5000,0.8999977585883027,0.8953276744317522,0.9047357390835362,0.5588011090151566,0.5403759202166951,0.5784072529174045,9.999886527298003,9.929802380791289,10.068340084941003,0.051771856029573446,0.045752800308827744,0.058295172518837694,1.240418405363517,0.9998078491528172,0.004925188938442016,0.0003153473190315707,-130.1482086909209,0.00926466045299057,20.0\nM4,3,4,13,5000,0.9002689535256782,0.8961538533562581,0.9040807697115577,0.5576338665416802,0.5416652758236978,0.5735409430115371,9.965449800085596,9.910368102053962,10.025255856003678,0.048564664594680694,0.04300862432434064,0.05350925397440703,1.2430148564302383,0.9998683067134013,0.00408998736451687,0.00021746395634479948,-134.9795483556018,0.007064564544115165,6.0\n=== NaN check ===\nnan cells: 0\nrows 6",
+      "ok": true,
+      "resultChars": 3495,
+      "ms": 4630
+    },
+    {
+      "name": "shell",
+      "id": "call_00_sCg40NWlNqD85YEArtE56196",
+      "args": "{\"command\":\"sha256sum growth_curve.png fit_results.csv fit_growth.py run_fingerprint.json growth_data.csv; echo \\\"--- png ---\\\"; python3 -c \\\"\\nfrom PIL import Image; im=Image.open('growth_curve.png'); print(im.size, im.info.get('dpi'))\\\"\"}",
+      "result": "exit 0\nstdout:\n8dd9c7da75d23a23ef46f0c6729091f45cd0520371d3a43604e06ee98e7611f7  growth_curve.png\n07893c22ba072847f2a914616a9c251672fcdcb4e026ac39b65d7f2363660895  fit_results.csv\n0950fcc8dac8617f574ff815f1104db03b665da2280b981b536346f1d7fb7191  fit_growth.py\n32e28e02c4ee86d9653967c9387543ada1a43896923174cd74104254414d9b68  run_fingerprint.json\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n--- png ---\n(2130, 1466) (299.9994, 299.9994)",
+      "ok": true,
+      "resultChars": 474,
+      "ms": 119
+    }
+  ]
+}

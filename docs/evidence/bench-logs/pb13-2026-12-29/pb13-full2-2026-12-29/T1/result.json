@@ -1,0 +1,112 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:03:52.060Z",
+  "elapsedMs": 9459,
+  "tokens": {
+    "inputTokens": 25166,
+    "outputTokens": 805,
+    "cachedInputTokens": 24576,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "2 < 1"
+      }
+    ]
+  },
+  "text": "I'll fetch the UniProt record for P00573 via the data connector.Field name `date` isn't valid. Let me retry with valid field names.# T7 RNA 聚合酶（UniProt P00573）读数\n\n| 字段 | 读数 | 来源 |\n|---|---|---|\n| UniProt 登录号 / 条目名 | P00573 / RPOL_BPT7 | UniProtKB |\n| 蛋白名 | T7 RNA polymerase（DNA-directed RNA polymerase） | UniProtKB |\n| 基因名 | gene 1 | UniProtKB |\n| 物种 | Escherichia phage T7（Bacteriophage T7） | UniProtKB |\n| **序列长度** | **883 aa** | UniProtKB `length` |\n| **分子量** | **98,855 Da**（≈98.9 kDa，前体/未加工序列的理论质量） | UniProtKB `mass` |\n| **EC 编号** | **EC 2.7.7.6**（DNA-directed RNA polymerase） | UniProtKB `ec` |\n| 序列版本 | 2（最后修改 2001-01-11；条目创建 1986-07-21） | UniProtKB |\n\n## 取数与端点\n- **接口**：`connector_genes_get_uniprot_entries`（字段模式）\n- **底层端点**：`https://rest.uniprot.org/uniprotkb/search?query=(accession:P00573)&fields=accession,id,protein_name,gene_names,organism_name,length,mass,ec,sequence_version,date_sequence_modified,date_created&format=tsv&size=500` → HTTP 200，返回 1 条记录\n- **取数时间**：**not reported** —— 连接器返回体不含服务端时间戳，我这一侧也没有可回查的时钟读数，因此不填一个未经核验的时间。若需可审计的时间戳，请在同一连接器调用时记录本地会话时间。\n\n## 说明\n- 首次调用因 `fields` 含无效字段 `date` 被 UniProt 以 HTTP 400 拒绝（`Invalid fields parameter value 'date'`），随后改用 `date_created` 重取成功；上表所有数值均来自第二次成功响应。\n- 分子量 98,855 Da 为 UniProt 按序列计算的理论值（含起始 Met），不是质谱实测值；该条目未标明实测质量（not reported）。\n- 未查到或未请求的字段（如亚基组成、活性测定条件、比活）在此报告范围内均为 **not reported**，如需要请指明，可另行调取 UniProt txt 全量注释或 GO 注释连接器。",
+  "steps": [
+    {
+      "ms": 933,
+      "inputTokens": 8137,
+      "outputTokens": 122,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 4455,
+      "inputTokens": 8361,
+      "outputTokens": 126,
+      "cachedInputTokens": 8192
+    },
+    {
+      "ms": 4067,
+      "inputTokens": 8668,
+      "outputTokens": 557,
+      "cachedInputTokens": 8448
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_1J01icDF5evP7iilwvxe6369",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"date_sequence_modified\",\"date\"]}",
+      "result": "[tool] connector genes.get_uniprot_entries failed — HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,id,protein_name,gene_names,organism_name,length,mass,ec,sequence_version,date_sequence_modified,date&format=tsv&size=500 — Error messages Invalid fields parameter value 'date'",
+      "ok": false,
+      "resultChars": 326,
+      "ms": 3773
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_BktdrioaDeDajZg3IF488194",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"date_sequence_modified\",\"date_created\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence_version\",\"date_sequence_modified\",\"date_created\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\",\"Sequence version\":\"2\",\"Date of last sequence modification\":\"2001-01-11\",\"Date of creation\":\"1986-07-21\"}]}",
+      "ok": true,
+      "resultChars": 553,
+      "ms": 1690
+    }
+  ]
+}

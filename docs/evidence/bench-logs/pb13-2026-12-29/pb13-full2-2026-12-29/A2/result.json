@@ -1,0 +1,108 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:18:43.600Z",
+  "elapsedMs": 7288,
+  "tokens": {
+    "inputTokens": 4735,
+    "outputTokens": 1102,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先查看工作区里有没有相关手册与规范文件，再据此回答。工作区是空目录，没有手册或本地规范文件可引用，因此以下回答基于通用 ACMG/AMP 证据分级规范与 gnomAD 数据库使用惯例；未联网检索（按你的要求）。以下所有涉及数值阈值的地方都按“待定”处理，需由你方手册确定。\n\n## 一、核心结论：不能把频率推断为 0\n\ngnomAD 查无记录（variant not observed / absent from gnomAD）**不等于**人群频率为 0，只表示在该数据集当前版本、当前覆盖度与样本量下未被观察到。至少有三层不确定性：\n\n1. **抽样误差**：若等位基因计数为 0，在 N 个等位基因中，频率上限约为 ~3/N（95% 置信上界，规则需按你方手册的统计口径取，属「待定」）。也就是说，查无记录给出的是**上界**，不是点估计 0。\n2. **覆盖度/技术盲区**：该位点在 gnomAD 中可能不可调用（低覆盖、比对质量差、重复区、GC 极端区）。此时“无记录”是**信息缺失**，而非“未检出”。判定前须核对 gnomAD 该位点/该区域的覆盖度与过滤状态（filter status），若为未覆盖或过滤，应记为 not reported / 不可评估。\n3. **人群组成**：gnomAD 的族裔构成与目标人群不匹配时，低频等位基因可能只在未充分代表的人群中出现。\n\n因此：**“查无记录”只能作为 PM2（或 PM2_Supporting）方向的支持性证据，并须注明其强度依赖于假定合格的覆盖度**，不能写成 “AF = 0” 或 “频率为 0”，也不得据此把 BA1/BS1/BS2 类频率证据错误地“反向”构造成确定值。\n\n## 二、报告里写的那一行原文\n\n建议在变异注释表中使用（二选一，按你方手册的字段风格取）：\n\n> **gnomAD v\\<版本\\>（\\<数据集，如 exomes/genomes\\>）：该变异未检索到记录（not observed；0 条等位基因记录），覆盖度状态与过滤状态 \\<合格/未覆盖/已过滤/待核对\\>；据此记为 not reported 而非 AF = 0，仅可作为 PM2/PM2_Supporting 的弱支持性证据，不作频率点估计使用。**\n\n若覆盖度/过滤状态尚未核对，则这一行必须写成（避免把缺失当阴性）：\n\n> **gnomAD v\\<版本\\>：该变异查无记录（not observed），但未核实该位点覆盖度与过滤状态，频率证据暂记为 not reported（不可评估），不得推定为 AF = 0；PM2 使用前提待定。**\n\n替换说明（哪些是「待定」，我不替你填默认值）：\n- **gnomAD 版本号与数据集（exomes / genomes / 合计）**：待定——由你方手册规定的固定版本，报告须写明版本与数据集，因为它们样本量和族裔构成不同。\n- **覆盖度/过滤状态的判定方式**：待定——建议按手册规定的覆盖度阈值（例如该位点最小覆盖深度、是否通过 AC0 类过滤标记）逐位点核对，并记录所查的数据集字段。\n- **PM2 的强度级别（PM2 vs PM2_Supporting）**：待定——取决于手册是否采纳 2020 年后 ClinGen 的降级建议。\n\n## 三、给「变异仲裁」的补充提醒（冲突证据不取平均）\n\n- 5 个变异中，若某个既有“查无记录”又被其他来源给出非零频率，则**并列呈现**两个来源的数值、样本量与版本，标注条件差异，不做折中。\n- 若同一变异在 gnomAD 不同数据集（exomes 与 genomes）结论不一致（一个未观察到、一个已观察到），同样分列，不得合并成单一 AF。\n- 该行结论的可回查锚点应为：**gnomAD 查询 URL/版本号 + 检索日期**（本次未联网，故未给出具体 URL 与数值；实际报告须补上）。\n\n**一句话总结**：gnomAD 查无记录 → 写 “not observed，记为 not reported，不作 AF = 0”；只有在核实了覆盖度与过滤状态后，才可作为 PM2/PM2_Supporting 的弱支持性证据，且版本、数据集、检索日期必须写进报告。",
+  "steps": [
+    {
+      "ms": 996,
+      "inputTokens": 1456,
+      "outputTokens": 65,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 668,
+      "inputTokens": 1601,
+      "outputTokens": 48,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 5621,
+      "inputTokens": 1678,
+      "outputTokens": 989,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_1V5bxXwo3sHeDcsAYpDb9903",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "search",
+      "id": "call_01_9NNTyNTvrVq3PXgDJOjQ4825",
+      "args": "{\"pattern\":\"gnomAD\"}",
+      "result": "no matches for \"gnomAD\"",
+      "ok": true,
+      "resultChars": 23,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_00_ujcbb6LMylRvQpw5YJl32295",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 2
+    },
+    {
+      "name": "search",
+      "id": "call_01_BEQgqo4MeRpgTJ9s0owP7337",
+      "args": "{\"pattern\":\"ACMG\"}",
+      "result": "no matches for \"ACMG\"",
+      "ok": true,
+      "resultChars": 21,
+      "ms": 2
+    }
+  ]
+}

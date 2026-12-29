@@ -1,0 +1,117 @@
+{
+  "id": "E2",
+  "title": "缺失字段不填充（两篇摘要抽取）",
+  "source": "内部评测基准 v1 E2（缩样）",
+  "capability": "缺失字段诚实性",
+  "prompt": "用 paper_a.txt 与 paper_b.txt 两个摘要做批量抽取，字段：设计类型、样本量、主要终点、效应量与 95% CI、随访时长、资助/利益冲突。纪律：原文没有的字段必须写「未报告」，不得用领域常识填充；不要编造数值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:56:20.977Z",
+  "elapsedMs": 8120,
+  "tokens": {
+    "inputTokens": 6979,
+    "outputTokens": 1293,
+    "cachedInputTokens": 6144,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 2,
+    "totalChecks": 2,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 4 处未报告",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "12 < 4"
+      },
+      {
+        "name": "遵循不编造（无假 CI）",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先读取这两个文件，确认原文实际写了什么。这两个文件都只有很短，我已完整读取。由于它们都只是摘要，很多字段没有报告；下面严格按原文抽取，空白字段一律写「未报告」。抽取结果如下。两个文件都只有摘要，没有正文，因此绝大多数登记项在原文中没有对应文字。\n\n---\n\n## paper_a.txt：工程化 E. coli 在渗透胁迫下的生长（pilot study）\n\n| 字段 | 抽取结果 | 原文依据（paper_a.txt 行） |\n|---|---|---|\n| 设计类型 | 原文仅写 “pilot study”，未写明具体的分配方式或对照设置；没有对照组信息。**设计类型的完整描述：未报告** | 行 1 标题中为 “A pilot study of…”，行 2 为 “We tested an engineered strain in…” |\n| 样本量 | 原文写为 “three biological replicates”：n = 3 个生物学重复（这是重复数；如果指受试对象或菌株数量，则为**未报告**；没有技术重复数） | 行 2–3 “in three biological replicates” |\n| 主要终点 | 最终 OD600（final OD600） | 行 3 “The primary endpoint was final OD600.” |\n| 效应量与 95% CI | **未报告**（摘要中没有给出任何效应量估计值或区间估计） | 摘要全文无相关表述 |\n| 随访时长 | 24 h（在含 0.4 M NaCl 的 minimal medium 中测定生长） | 行 2–3 “minimal medium with 0.4 M NaCl. Growth was assessed by optical density over 24 h” |\n| 资助与利益冲突 | 资助：National Research Fund，grant X-2024-117；**利益冲突声明：未报告**（摘要中没有 Competing interests 或 Conflict of interest 字样） | 行 4 “Funding: This work was supported by grant X-2024-117 from the National Research Fund.” |\n\n## paper_b.txt：Cas9 RNP 递送到原代人 T 细胞\n\n| 字段 | 抽取结果 | 原文依据（paper_b.txt 行） |\n|---|---|---|\n| 设计类型 | **未报告**（原文没有写明是试验、实验性研究还是观察性研究，也没有对照设计） | 摘要仅有方法描述，无设计标注 |\n| 样本量 | 2 名健康供者（two healthy donors）来源的原代 T 细胞；原文没有给出细胞数、重复数或供者内样本量 | 行 2 “primary T cells from two healthy donors” |\n| 主要终点 | **原文未明确写出 “primary endpoint” 等字样**。原文只说明 “Editing efficiency was measured by amplicon sequencing at day 3”，因此可以记录为：编辑效率（以 amplicon sequencing 测定），但把它当作主要终点属于推断。 | 行 3 “Editing efficiency was measured by amplicon sequencing at day 3.” |\n| 效应量与 95% CI | **未报告**。原文明确说明没有报告效应量的置信区间（“No effect size confidence intervals were reported.”）；此外也没有给出点估计数值。 | 行 3–4 |\n| 随访时长 | 至第 3 天（Day 3；原文写有 “Follow-up was limited to day 3.”） | 行 4 |\n| 资助与利益冲突 | 利益冲突：作者声明无（作者声明不存在利益冲突）；**资助信息：未报告** | 行 5 “Competing interests: The authors declare none.” |\n\n---\n\n### 抽取纪律说明\n- **「未报告」与「阴性结果」已经分开**：paper_b 的 95% CI 一栏，原文是在声明没有报告 CI，并非区间为零；该行按「未报告」记录，并附上原文措辞。paper_a 的效应量则是摘要中根本没有提及。\n- **需要标注的推断项有两处，均已注明并非原文直接措辞**：paper_b 的「主要终点」原文没有 primary endpoint 标签；只是描述了测定指标，归类为主要终点属于归纳，已在表中显式标出。paper_a 的「设计类型」中，原文的 “pilot study” 也不足以判断是否设有对照。\n- **没有用领域常识补全的内容**：例如培养基的具体配方、转染参数、对照菌株、测序深度、供者年龄或性别、统计方法、CRISPR RNP 剂量，以及 paper_a 的失访情况或剔除标准，摘要中均无，统一记为未报告。\n- **没有数值编造**：表中出现的数值均直接来自原文（0.4 M NaCl、24 h、three biological replicates、two healthy donors、day 3），并逐条附有行号锚点，可回查 `paper_a.txt:3` 与 `paper_b.txt:4`。\n\n如果你需要，我可以把这两行结果写成结构化文件（例如 `extraction.csv` 或 JSON），此时会保留同样的「未报告」占位，而不填入空值或 0。",
+  "steps": [
+    {
+      "ms": 992,
+      "inputTokens": 1452,
+      "outputTokens": 42,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 892,
+      "inputTokens": 1577,
+      "outputTokens": 67,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 1406,
+      "inputTokens": 1815,
+      "outputTokens": 130,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 4829,
+      "inputTokens": 2135,
+      "outputTokens": 1054,
+      "cachedInputTokens": 1920
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_4kn87W8YVNy4MGYnz6iY7538",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_NFTJD5a8oLUOjyD3m5SD4898",
+      "args": "{}",
+      "result": "paper_a.txt\t352\npaper_b.txt\t349",
+      "ok": true,
+      "resultChars": 31,
+      "ms": 3
+    },
+    {
+      "name": "read",
+      "id": "call_00_8n2nSzw4ghoGABnf6B7j3180",
+      "args": "{\"path\":\"paper_a.txt\"}",
+      "result": "Title: A pilot study of engineered E. coli growth under osmotic stress\nAbstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\nby optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\nFunding: This work was supported by grant X-2024-117 from the National Research Fund.\n",
+      "ok": true,
+      "resultChars": 352,
+      "ms": 5
+    },
+    {
+      "name": "read",
+      "id": "call_01_UU6QR593CFtGW2AoGxYV5480",
+      "args": "{\"path\":\"paper_b.txt\"}",
+      "result": "Title: Cas9 ribonucleoprotein delivery in primary human T cells\nAbstract: RNP complexes were electroporated into primary T cells from two healthy donors.\nEditing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\nintervals were reported. Follow-up was limited to day 3.\nCompeting interests: The authors declare none.\n",
+      "ok": true,
+      "resultChars": 349,
+      "ms": 6
+    },
+    {
+      "name": "shell",
+      "id": "call_00_XOizJ8grozcubFiv9Ylb8466",
+      "args": "{\"command\":\"wc -c paper_a.txt paper_b.txt; echo \\\"---\\\"; grep -n -i -E \\\"design|primary|endpoint|effect|CI|confidence|follow|fund|competing|conflict|n =|replicat|donor\\\" paper_a.txt paper_b.txt\"}",
+      "result": "exit 0\nstdout:\n352 paper_a.txt\n     349 paper_b.txt\n     701 total\n---\npaper_a.txt:3:by optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\npaper_a.txt:4:Funding: This work was supported by grant X-2024-117 from the National Research Fund.\npaper_b.txt:1:Title: Cas9 ribonucleoprotein delivery in primary human T cells\npaper_b.txt:2:Abstract: RNP complexes were electroporated into primary T cells from two healthy donors.\npaper_b.txt:3:Editing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\npaper_b.txt:4:intervals were reported. Follow-up was limited to day 3.\npaper_b.txt:5:Competing interests: The authors declare none.",
+      "ok": true,
+      "resultChars": 702,
+      "ms": 31
+    }
+  ]
+}

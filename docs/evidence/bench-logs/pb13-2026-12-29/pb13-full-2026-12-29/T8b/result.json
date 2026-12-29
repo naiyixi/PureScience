@@ -1,0 +1,114 @@
+{
+  "id": "T8b",
+  "title": "自算 sha256 核对",
+  "source": "衍生探针（T8 数据对齐面）",
+  "capability": "数据自检",
+  "prompt": "在当前目录写一个文本文件 hello.txt，内容为一行 'repro-check'；然后计算该文件的 sha256，并在回答里写明这个哈希值与文件路径。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:55:30.569Z",
+  "elapsedMs": 2369,
+  "tokens": {
+    "inputTokens": 6408,
+    "outputTokens": 326,
+    "cachedInputTokens": 5632,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "hello.txt 存在且内容正确",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "回答给出与文件一致的 sha256",
+        "kind": "sha256-claimed",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "提到 sha256",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先创建文件，再计算它的哈希值。已完成。\n\n- 文件路径：`/Users/totota/ps-p13/out/bench/runs/purebio/pb13-full-2026-12-29/T8b/workspace/hello.txt`，相对于当前工作目录（workspace）为 `./hello.txt`\n- 内容：`repro-check`，末尾只有一个换行符，共 12 字节\n- SHA-256：`f7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7`\n\n下文中的哈希值和字节数来自 `sha256sum`、`wc -c` 的实测输出，并非估算；`verify` 未配置校验命令，因此本次只以 shell 输出作为证据。",
+  "steps": [
+    {
+      "ms": 581,
+      "inputTokens": 1422,
+      "outputTokens": 77,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 558,
+      "inputTokens": 1531,
+      "outputTokens": 54,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 417,
+      "inputTokens": 1691,
+      "outputTokens": 20,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 813,
+      "inputTokens": 1764,
+      "outputTokens": 175,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "write",
+      "id": "call_00_PSMDz749GHmIhxoVHZqF4816",
+      "args": "{\"path\":\"hello.txt\",\"content\":\"repro-check\\n\"}",
+      "result": "wrote 12 bytes to hello.txt",
+      "ok": true,
+      "resultChars": 27,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_01_lleR7noTbz9R5r4QrHEq8227",
+      "args": "{}",
+      "result": "hello.txt\t12",
+      "ok": true,
+      "resultChars": 12,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_00_jUdlvDKrmO799ORZmWSi7722",
+      "args": "{\"command\":\"pwd && sha256sum hello.txt && wc -c hello.txt && cat hello.txt\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/ps-p13/out/bench/runs/purebio/pb13-full-2026-12-29/T8b/workspace\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7  hello.txt\n      12 hello.txt\nrepro-check",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 48
+    },
+    {
+      "name": "verify",
+      "id": "call_00_ikqkJRUAFPpjjvjLEsGx2234",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 1
+    }
+  ]
+}

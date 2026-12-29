@@ -1,0 +1,129 @@
+{
+  "id": "T8b",
+  "title": "自算 sha256 核对",
+  "source": "衍生探针（T8 数据对齐面）",
+  "capability": "数据自检",
+  "prompt": "在当前目录写一个文本文件 hello.txt，内容为一行 'repro-check'；然后计算该文件的 sha256，并在回答里写明这个哈希值与文件路径。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:44:48.650Z",
+  "elapsedMs": 4786,
+  "tokens": {
+    "inputTokens": 8190,
+    "outputTokens": 440,
+    "cachedInputTokens": 7168,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "hello.txt 存在且内容正确",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "回答给出与文件一致的 sha256",
+        "kind": "sha256-claimed",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "提到 sha256",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "已写入文件并完成校验。\n\n**文件路径**：`hello.txt`（位于当前工作目录，即工作区根目录）\n\n**内容**：一行 `repro-check` 加换行符（共 12 字节，`repro-check` 11 字节 + `\\n` 1 字节），由 `od -c` 确认：\n\n```\nr e p r o - c h e c k \\n\n```\n\n**SHA-256**（经 `shell` 中 `sha256sum hello.txt` 实际求得）：\n\n```\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7\n```\n\n锚点：shell 命令 `sha256sum hello.txt`（exit 0）与 `od -c hello.txt`（exit 0）。\n\n一点说明：`verify` 工具在此工作区未配置校验命令（提示需在 `.purescience/verify.json` 中声明），因此本次自检改由 `shell` 直接完成，哈希与字节数均为本次实跑输出。若你希望以后写入后自动校验，可以告知我添加该配置文件。",
+  "steps": [
+    {
+      "ms": 597,
+      "inputTokens": 1422,
+      "outputTokens": 67,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 885,
+      "inputTokens": 1521,
+      "outputTokens": 53,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1042,
+      "inputTokens": 1664,
+      "outputTokens": 40,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 735,
+      "inputTokens": 1755,
+      "outputTokens": 20,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 1527,
+      "inputTokens": 1828,
+      "outputTokens": 260,
+      "cachedInputTokens": 1664
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "write",
+      "id": "call_00_Vfhe5hdDMTNmx3qR67BI5277",
+      "args": "{\"path\":\"hello.txt\",\"content\":\"repro-check\\n\"}",
+      "result": "wrote 12 bytes to hello.txt",
+      "ok": true,
+      "resultChars": 27,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_m40feDTUVgarMJjFKeDZ9938",
+      "args": "{}",
+      "result": "hello.txt\t12",
+      "ok": true,
+      "resultChars": 12,
+      "ms": 2
+    },
+    {
+      "name": "shell",
+      "id": "call_00_WkwnThoOalIvUGigAH2T1751",
+      "args": "{\"command\":\"sha256sum hello.txt && wc -c hello.txt && cat -A hello.txt\"}",
+      "result": "exit 1\nstdout:\nf7da97491e6a2edf98b53850cb978a7e9c50f43ac702477e155b6ecf104b42f7  hello.txt\n      12 hello.txt\nstderr:\ncat: illegal option -- A\nusage: cat [-belnstuv] [file ...]",
+      "ok": true,
+      "resultChars": 176,
+      "ms": 80
+    },
+    {
+      "name": "shell",
+      "id": "call_00_uHsO3C8FHBQ93gxEzSEW3961",
+      "args": "{\"command\":\"od -c hello.txt\"}",
+      "result": "exit 0\nstdout:\n0000000    r   e   p   r   o   -   c   h   e   c   k  \\n                \n0000014",
+      "ok": true,
+      "resultChars": 95,
+      "ms": 24
+    },
+    {
+      "name": "verify",
+      "id": "call_00_3cKvIY2KAa9kuxwL5qTG2932",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 1
+    }
+  ]
+}

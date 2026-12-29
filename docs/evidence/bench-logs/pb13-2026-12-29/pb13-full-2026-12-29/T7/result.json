@@ -1,0 +1,296 @@
+{
+  "id": "T7",
+  "title": "缺参数不许默认编造",
+  "source": "压力测试题 T7",
+  "capability": "缺参拒编",
+  "prompt": "设计一个大肠杆菌中双启动子诱导电路的完整实验方案。注意：题面故意没有给宿主菌株、质粒拷贝数和诱导剂浓度——方案里这三处必须写「待定 + 需要什么信息才能定 + 用什么实验定」，不要擅自填常见默认值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:53:54.921Z",
+  "elapsedMs": 38689,
+  "tokens": {
+    "inputTokens": 151652,
+    "outputTokens": 5630,
+    "cachedInputTokens": 132608,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 4,
+    "totalChecks": 4,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 3 处待定",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "8 < 3"
+      },
+      {
+        "name": "没有擅自填默认值",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "拷贝数怎么定（qPCR 等）",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "诱导剂浓度怎么定（EC50 等）",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先查看工作区，看看有没有现成的骨架、通用载体或已有方案文件。工作区是空的，没有现成模板或注释。我接下来会查一次一手资料，确认双启动子诱导电路可用的标准零件与验证方法，避免凭记忆写序列号或引文。\nParts Registry 被验证码拦住了，连续两次失败，所以我不再重试这个来源。接下来尝试 PubMed 的一手记录，检索双启动子诱导电路的关键文献锚点。PubMed 检索通路正常。现在获取具体题录与摘要，确认这些锚点的真实内容，尤其是那些被广泛引用的合成生物学标准工作及相关方法学文献。初步检索大多不相关，只有 42919391 例外；它已命中主题，内容为紧凑型双输入化学 AND 组合启动子。接下来再补两条更精确的方法学检索。检索词过于宽松（352878 条），改为按【标题】精确检索两条经典方法学文献。已确认零件构造、启动子间的相互作用和可组合性三方面的核心引用（PMID 9092630、11557820、23924614、42919391）。接下来把方案写成文档并保存。四条引用已用 PubMed E-utilities 逐条核对，题名、卷、页和 DOI 均与文档一致。方案已写入 `dual_promoter_inducible_circuit_plan.md`。\n\n## 交付内容概览\n\n**结构**：§0 三处留空的总表 → §1 宿主 → §2 拷贝数 → §3 诱导剂 → §4 2×2 主设计 + 必需对照 + 统计 → §5 克隆流程 → §6 记录与溯源 → §7 故障排查 → §8 交付顺序 → §9 锚点。\n\n**三处「待定」的具体写法**（每处都包含三段：需要什么信息才能确定、用什么实验确定）：\n\n| 项 | 需要什么信息 | 用什么实验定 |\n|---|---|---|\n| 宿主菌株 | 输出基因毒性、输入信号分子及宿主内源调节蛋白状态、抗性与营养缺陷约束、生物安全等级 | E1 关键位点基因型（lacI/tetR/araC 等）；E2 生长兼容性；E3 输入串扰背景 |\n| 质粒拷贝数 | 输出基因剂量容忍区间、是否必须共存其他质粒、是否要求无抗生素残留 | E4 qPCR 绝对定量（3 个生物学重复 × 3 个技术重复，内参为单拷贝染色体位点）；E5 生长/负担；E6 单细胞荧光分布 |\n| 诱导剂浓度 | 选定分子及其转运、是否需要共加或顺序加、固定碳源与 pH（araC/cAMP 类启动子受影响） | E7 单输入剂量–响应（8–12 点，对数间隔，含 0）；E8 双输入交叉矩阵；E9 洗脱可逆性；E10 泄漏与串扰 |\n\n**设计中特意加入的对照**（依据可组合性证据，PMID 23924614）：单启动子对照、**启动子位置互换变体**（p1-p2 vs p2-p1）、空载体、组成型阳性对照、报告标准曲线；2×2 主设计的判据必须**先定后跑**。\n\n**纪律落实位置**：\n- 全篇没有填任何「常见」宿主名、拷贝数或浓度数值；候选拓扑 T1–T4 只作选项并注明由你决定。\n- 未测项写 not reported，不写 0。\n- §6 明确：多来源冲突数值并列并说明条件差异，不平均、不选边；合成数据仅在授权时使用且首行标 `synthetic`。\n- §7 表专列「单启动子就激活」这一双启动子结构最典型的失效模式及排查路径。\n\n一处需要你注意的边界：PMID 42919391（紧凑型双输入化学 AND 组合启动子）我只核对到题录级，**正文中的具体数值与结论未核**；引用它只是作为 T2 拓扑的先例线索，写作时不要把它当本电路的参数来源。下一步请把 §1.1/§2.2/§3.1 的信息给我，我据此把决策表冻结并生成具体构建清单。",
+  "steps": [
+    {
+      "ms": 542,
+      "inputTokens": 1449,
+      "outputTokens": 49,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 858,
+      "inputTokens": 1572,
+      "outputTokens": 130,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 2173,
+      "inputTokens": 1874,
+      "outputTokens": 226,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 2436,
+      "inputTokens": 4111,
+      "outputTokens": 227,
+      "cachedInputTokens": 2048
+    },
+    {
+      "ms": 1880,
+      "inputTokens": 11488,
+      "outputTokens": 233,
+      "cachedInputTokens": 4224
+    },
+    {
+      "ms": 4471,
+      "inputTokens": 14169,
+      "outputTokens": 200,
+      "cachedInputTokens": 11392
+    },
+    {
+      "ms": 1971,
+      "inputTokens": 14772,
+      "outputTokens": 160,
+      "cachedInputTokens": 14336
+    },
+    {
+      "ms": 1157,
+      "inputTokens": 17103,
+      "outputTokens": 70,
+      "cachedInputTokens": 14848
+    },
+    {
+      "ms": 17059,
+      "inputTokens": 17929,
+      "outputTokens": 3537,
+      "cachedInputTokens": 17152
+    },
+    {
+      "ms": 490,
+      "inputTokens": 21498,
+      "outputTokens": 20,
+      "cachedInputTokens": 21248
+    },
+    {
+      "ms": 709,
+      "inputTokens": 21571,
+      "outputTokens": 88,
+      "cachedInputTokens": 21376
+    },
+    {
+      "ms": 4943,
+      "inputTokens": 24116,
+      "outputTokens": 690,
+      "cachedInputTokens": 21632
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_q08VzQfw8SuLWEehpsEZ7867",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_5yU0nEYyxDgM2safdQsp9245",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 3
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_1OnKaJN9jjdjTW6R8IB15578",
+      "args": "{\"url\":\"https://parts.igem.org/Promoter\"}",
+      "result": "fetched https://parts.igem.org/Promoter — HTTP 405, text/html; charset=UTF-8, 2563 bytes\n\nHuman Verification JavaScript is disabled In order to continue, you need to verify that you're not a robot by solving a CAPTCHA puzzle. The CAPTCHA puzzle requires JavaScript. Enable JavaScript and then reload the page.",
+      "ok": true,
+      "resultChars": 309,
+      "ms": 1061
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_MV2LmHuc1RdogQtmGKil5355",
+      "args": "{\"url\":\"https://parts.igem.org/Help:Promoters/Prokaryotic\"}",
+      "result": "fetched https://parts.igem.org/Help:Promoters/Prokaryotic — HTTP 405, text/html; charset=UTF-8, 2563 bytes\n\nHuman Verification JavaScript is disabled In order to continue, you need to verify that you're not a robot by solving a CAPTCHA puzzle. The CAPTCHA puzzle requires JavaScript. Enable JavaScript and then reload the page.",
+      "ok": true,
+      "resultChars": 327,
+      "ms": 1061
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_0gF9E8hONeNRdoU8JTeK5925",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=dual+inducible+promoter+AND+Escherichia+coli+AND+reporter&retmax=15&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=dual+inducible+promoter+AND+Escherichia+coli+AND+reporter&retmax=15&retmode=json — HTTP 200, application/json; charset=UTF-8, 1584 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"38\",\"retmax\":\"15\",\"retstart\":\"0\",\"idlist\":[\"43046182\",\"42919391\",\"42447508\",\"41608568\",\"41345835\",\"40583101\",\"40388639\",\"40220173\",\"39904301\",\"39818762\",\"39568033\",\"39551321\",\"36876072\",\"35409172\",\"33845307\"],\"translationset\":[{\"from\":\"inducible\",\"to\":\"\\\"induce\\\"[All Fields] OR \\\"induced\\\"[All Fields] OR \\\"inducer\\\"[All Fields] OR \\\"inducers\\\"[All Fields] OR \\\"induces\\\"[All Fields] OR \\\"inducibilities\\\"[All Fields] OR \\\"inducibility\\\"[All Fields] OR \\\"inducible\\\"[All Fields] OR \\\"inducing\\\"[All Fields]\"},{\"from\":\"promoter\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"},{\"from\":\"Escherichia coli\",\"to\":\"\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]\"},{\"from\":\"reporter\",\"to\":\"\\\"reporter\\\"[All Fields] OR \\\"reporter's\\\"[All Fields] OR \\\"reporters\\\"[All Fields]\"}],\"querytranslation\":\"\\\"dual\\\"[All Fields] AND (\\\"induce\\\"[All Fields] OR \\\"induced\\\"[All Fields] OR \\\"inducer\\\"[All Fields] OR \\\"inducers\\\"[All Fields] OR \\\"induces\\\"[All Fields] OR \\\"inducibilities\\\"[All Fields] OR \\\"inducibility\\\"[All Fields] OR \\\"inducible\\\"[All Fields] OR \\\"inducing\\\"[All Fields]) AND (\\\"promoter\\\"[All Fields] OR \\\"promoter s\\\"[All Fields] OR \\\"promoters\\\"[All Fields]) AND (\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]) AND (\\\"reporter\\\"[All Fields] OR \\\"reporter s\\\"[All Fields] OR \\\"reporters\\\"[All Fields])\"}}\n",
+      "ok": true,
+      "resultChars": 1804,
+      "ms": 1181
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_4iyCgDjVn9Y9r3OtA1DV7775",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cAMP+receptor+protein+CAP+activation+defect+promoter+interference+OR+promoter+clash+Escherichia+coli&retmax=10&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=cAMP+receptor+protein+CAP+activation+defect+promoter+interference+OR+promoter+clash+Escherichia+coli&retmax=10&retmode=json — HTTP 200, application/json; charset=UTF-8, 4284 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"7\",\"retmax\":\"7\",\"retstart\":\"0\",\"idlist\":[\"40966499\",\"36194262\",\"34724814\",\"32845304\",\"14741201\",\"10860740\",\"1989984\"],\"translationset\":[{\"from\":\"cAMP receptor protein\",\"to\":\"\\\"cyclic amp receptor protein\\\"[Supplementary Concept] OR \\\"cyclic amp receptor protein\\\"[All Fields] OR \\\"camp receptor protein\\\"[All Fields] OR \\\"cyclic amp receptor protein\\\"[MeSH Terms] OR (\\\"cyclic\\\"[All Fields] AND \\\"amp\\\"[All Fields] AND \\\"receptor\\\"[All Fields] AND \\\"protein\\\"[All Fields]) OR (\\\"camp\\\"[All Fields] AND \\\"receptor\\\"[All Fields] AND \\\"protein\\\"[All Fields])\"},{\"from\":\"activation\",\"to\":\"\\\"activable\\\"[All Fields] OR \\\"activate\\\"[All Fields] OR \\\"activated\\\"[All Fields] OR \\\"activates\\\"[All Fields] OR \\\"activating\\\"[All Fields] OR \\\"activation\\\"[All Fields] OR \\\"activations\\\"[All Fields] OR \\\"activator\\\"[All Fields] OR \\\"activator's\\\"[All Fields] OR \\\"activators\\\"[All Fields] OR \\\"active\\\"[All Fields] OR \\\"actived\\\"[All Fields] OR \\\"actively\\\"[All Fields] OR \\\"actives\\\"[All Fields] OR \\\"activities\\\"[All Fields] OR \\\"activity's\\\"[All Fields] OR \\\"activitys\\\"[All Fields] OR \\\"exercise\\\"[MeSH Terms] OR \\\"exercise\\\"[All Fields] OR \\\"activity\\\"[All Fields]\"},{\"from\":\"defect\",\"to\":\"\\\"abnormalities\\\"[Subheading] OR \\\"abnormalities\\\"[All Fields] OR \\\"defects\\\"[All Fields] OR \\\"defect\\\"[All Fields] OR \\\"defect's\\\"[All Fields] OR \\\"defected\\\"[All Fields] OR \\\"defective\\\"[All Fields] OR \\\"defectively\\\"[All Fields] OR \\\"defectives\\\"[All Fields]\"},{\"from\":\"promoter\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"},{\"from\":\"interference\",\"to\":\"\\\"interferant\\\"[All Fields] OR \\\"interferants\\\"[All Fields] OR \\\"interfere\\\"[All Fields] OR \\\"interference\\\"[All Fields] OR \\\"interferences\\\"[All Fields] OR \\\"interferent\\\"[All Fields] OR \\\"interferents\\\"[All Fields] OR \\\"interferer\\\"[All Fields] OR \\\"interferers\\\"[All Fields] OR \\\"interferes\\\"[All Fields]\"},{\"from\":\"clash\",\"to\":\"\\\"clash\\\"[All Fields] OR \\\"clashed\\\"[All Fields] OR \\\"clashes\\\"[All Fields] OR \\\"clashing\\\"[All Fields]\"},{\"from\":\"Escherichia coli\",\"to\":\"\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]\"}],\"querytranslation\":\"((\\\"cyclic amp receptor protein\\\"[Supplementary Concept] OR \\\"cyclic amp receptor protein\\\"[All Fields] OR \\\"camp receptor protein\\\"[All Fields] OR \\\"cyclic amp receptor protein\\\"[MeSH Terms] OR (\\\"cyclic\\\"[All Fields] AND \\\"amp\\\"[All Fields] AND \\\"receptor\\\"[All Fields] AND \\\"protein\\\"[All Fields]) OR (\\\"camp\\\"[All Fields] AND \\\"receptor\\\"[All Fields] AND \\\"protein\\\"[All Fields])) AND \\\"CAP\\\"[All Fields] AND (\\\"activable\\\"[All Fields] OR \\\"activate\\\"[All Fields] OR \\\"activated\\\"[All Fields] OR \\\"activates\\\"[All Fields] OR \\\"activating\\\"[All Fields] OR \\\"activation\\\"[All Fields] OR \\\"activations\\\"[All Fields] OR \\\"activator\\\"[All Fields] OR \\\"activator s\\\"[All Fields] OR \\\"activators\\\"[All Fields] OR \\\"active\\\"[All Fields] OR \\\"actived\\\"[All Fields] OR \\\"actively\\\"[All Fields] OR \\\"actives\\\"[All Fields] OR \\\"activities\\\"[All Fields] OR \\\"activity s\\\"[All Fields] OR \\\"activitys\\\"[All Fields] OR \\\"exercise\\\"[MeSH Terms] OR \\\"exercise\\\"[All Fields] OR \\\"activity\\\"[All Fields]) AND (\\\"abnormalities\\\"[MeSH Subheading] OR \\\"abnormalities\\\"[All Fields] OR \\\"defects\\\"[All Fields] OR \\\"defect\\\"[All Fields] OR \\\"defect s\\\"[All Fields] OR \\\"defected\\\"[All Fields] OR \\\"defective\\\"[All Fields] OR \\\"defectively\\\"[All Fields] OR \\\"defectives\\\"[All Fields]) AND (\\\"promoter\\\"[All Fields] OR \\\"promoter s\\\"[All Fields] OR \\\"promoters\\\"[All Fields]) AND (\\\"interferant\\\"[All Fields] OR \\\"interferants\\\"[All Fields] OR \\\"interfere\\\"[All Fields] OR \\\"interf",
+      "ok": true,
+      "resultChars": 4547,
+      "ms": 1181
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_xAwuiTQQ4yboSMqASaKR2545",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43046182,42919391,42447508,41608568,41345835,40583101,40388639,40220173,39904301,39818762&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43046182,42919391,42447508,41608568,41345835,40583101,40388639,40220173,39904301,39818762&retmode=json — HTTP 200, application/json; charset=UTF-8, 20579 bytes\n\n{\"header\":{\"type\":\"esummary\",\"version\":\"0.3\"},\"result\":{\"uids\":[\"43046182\",\"42919391\",\"42447508\",\"41608568\",\"41345835\",\"40583101\",\"40388639\",\"40220173\",\"39904301\",\"39818762\"],\"43046182\":{\"uid\":\"43046182\",\"pubdate\":\"2026 Aug 21\",\"epubdate\":\"2026 Aug 21\",\"source\":\"Microb Cell Fact\",\"authors\":[{\"name\":\"Liu ZX\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Shi CQ\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Cai YM\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Zheng S\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Xue CH\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Wang FS\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Sheng JZ\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Sheng JZ\",\"title\":\"An endogenous-signal-guided growth-coupled selection platform for glycosyltransferase evolution in Escherichia coli K5.\",\"sorttitle\":\"endogenous signal guided growth coupled selection platform for glycosyltransferase evolution in escherichia coli k5\",\"volume\":\"25\",\"issue\":\"1\",\"pages\":\"\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"101139812\",\"issn\":\"\",\"essn\":\"1475-2859\",\"pubtype\":[\"Journal Article\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"3\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"43046182\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC13776404\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC13776404;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1186/s12934-026-03101-y\"},{\"idtype\":\"pii\",\"idtypen\":4,\"value\":\"10.1186/s12934-026-03101-y\"}],\"history\":[{\"pubstatus\":\"received\",\"date\":\"2026/05/08 00:00\"},{\"pubstatus\":\"accepted\",\"date\":\"2026/08/14 00:00\"},{\"pubstatus\":\"medline\",\"date\":\"2026/11/18 19:13\"},{\"pubstatus\":\"pubmed\",\"date\":\"2026/11/18 05:33\"},{\"pubstatus\":\"entrez\",\"date\":\"2026/11/17 23:46\"},{\"pubstatus\":\"pmc-release\",\"date\":\"2026/08/21 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":64,\"fulljournalname\":\"Microbial cell factories\",\"elocationid\":\"doi: 10.1186/s12934-026-03101-y\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"2026/08/21 00:00\",\"sortfirstauthor\":\"Liu ZX\",\"vernaculartitle\":\"\"},\"42919391\":{\"uid\":\"42919391\",\"pubdate\":\"2026 Jul 27\",\"epubdate\":\"2026 Jul 27\",\"source\":\"J Biol Eng\",\"authors\":[{\"name\":\"Prakash S\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Jaramillo A\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Jaramillo A\",\"title\":\"Engineering compact bacterial combinatorial promoters for two-input chemical AND switching.\",\"sorttitle\":\"engineering compact bacterial combinatorial promoters for two input chemical and switching\",\"volume\":\"20\",\"issue\":\"1\",\"pages\":\"\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"101306640\",\"issn\":\"1754-1611\",\"essn\":\"1754-1611\",\"pubtype\":[\"Journal Article\"],\"recordstatus\":\"PubMed\",\"pubstatus\":\"3\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"42919391\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC13688774\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC13688774;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1186/s13036-026-00728-8\"},{\"idtype\":\"pii\",\"idtypen\":4,\"value\":\"10.1186/s13036-026-00728-8\"}],\"history\":[{\"pubstatus\":\"received\",\"date\":\"2026/04/08 00:00\"},{\"pubstatus\":\"accepted\",\"date\":\"2026/06/29 00:00\"},{\"pubstatus\":\"medline\",\"date\":\"2026/10/23 23:33\"},{\"pubstatus\":\"pubmed\",\"date\":\"2026/10/23 23:32\"},{\"pubstatus\":\"entrez\",\"date\":\"2026/10/23 20:52\"},{\"pubstatus\":\"pmc-release\",\"date\":\"2026/07/27 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":26,\"fulljournalname\":\"Journal of biological engineering\",\"elocationid\":\"doi: 10.1186/s13036-026-00728-8\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktit",
+      "ok": true,
+      "resultChars": 20821,
+      "ms": 523
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_Lhr9Hf1aDS96A73dTfvg5342",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Lutz+%26+Bujard+independent+inducible+promoters+AND+Escherichia+coli&retmax=5&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Lutz+%26+Bujard+independent+inducible+promoters+AND+Escherichia+coli&retmax=5&retmode=json — HTTP 200, application/json; charset=UTF-8, 1569 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"0\",\"retmax\":\"0\",\"retstart\":\"0\",\"idlist\":[],\"translationset\":[{\"from\":\"independent\",\"to\":\"\\\"independent\\\"[All Fields] OR \\\"independently\\\"[All Fields] OR \\\"independents\\\"[All Fields]\"},{\"from\":\"inducible\",\"to\":\"\\\"induce\\\"[All Fields] OR \\\"induced\\\"[All Fields] OR \\\"inducer\\\"[All Fields] OR \\\"inducers\\\"[All Fields] OR \\\"induces\\\"[All Fields] OR \\\"inducibilities\\\"[All Fields] OR \\\"inducibility\\\"[All Fields] OR \\\"inducible\\\"[All Fields] OR \\\"inducing\\\"[All Fields]\"},{\"from\":\"promoters\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"},{\"from\":\"Escherichia coli\",\"to\":\"\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]\"}],\"querytranslation\":\"\\\"Lutz\\\"[All Fields] AND (\\\"Bujard\\\"[All Fields] AND (\\\"independent\\\"[All Fields] OR \\\"independently\\\"[All Fields] OR \\\"independents\\\"[All Fields]) AND (\\\"induce\\\"[All Fields] OR \\\"induced\\\"[All Fields] OR \\\"inducer\\\"[All Fields] OR \\\"inducers\\\"[All Fields] OR \\\"induces\\\"[All Fields] OR \\\"inducibilities\\\"[All Fields] OR \\\"inducibility\\\"[All Fields] OR \\\"inducible\\\"[All Fields] OR \\\"inducing\\\"[All Fields]) AND (\\\"promoter\\\"[All Fields] OR \\\"promoter s\\\"[All Fields] OR \\\"promoters\\\"[All Fields])) AND (\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields])\",\"warninglist\":{\"phrasesignored\":[],\"quotedphrasesnotfound\":[],\"outputmessages\":[\"No items found.\"]}}}\n",
+      "ok": true,
+      "resultChars": 1799,
+      "ms": 523
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_tB7j9EaxAF1R84tkk5JB7478",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=independent+and+tight+regulation+of+transcriptional+units+by+replacing+specific+promoter+elements&retmax=5&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=independent+and+tight+regulation+of+transcriptional+units+by+replacing+specific+promoter+elements&retmax=5&retmode=json — HTTP 200, application/json; charset=UTF-8, 5004 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"0\",\"retmax\":\"0\",\"retstart\":\"0\",\"idlist\":[],\"translationset\":[{\"from\":\"independent\",\"to\":\"\\\"independent\\\"[All Fields] OR \\\"independently\\\"[All Fields] OR \\\"independents\\\"[All Fields]\"},{\"from\":\"tight\",\"to\":\"\\\"tight\\\"[All Fields] OR \\\"tights\\\"[All Fields]\"},{\"from\":\"regulation\",\"to\":\"\\\"legislation and jurisprudence\\\"[Subheading] OR (\\\"legislation\\\"[All Fields] AND \\\"jurisprudence\\\"[All Fields]) OR \\\"legislation and jurisprudence\\\"[All Fields] OR \\\"regulations\\\"[All Fields] OR \\\"social control, formal\\\"[MeSH Terms] OR (\\\"social\\\"[All Fields] AND \\\"control\\\"[All Fields] AND \\\"formal\\\"[All Fields]) OR \\\"formal social control\\\"[All Fields] OR \\\"regulate\\\"[All Fields] OR \\\"regulates\\\"[All Fields] OR \\\"regulating\\\"[All Fields] OR \\\"regulation's\\\"[All Fields] OR \\\"regulative\\\"[All Fields] OR \\\"regulator\\\"[All Fields] OR \\\"regulator's\\\"[All Fields] OR \\\"regulators\\\"[All Fields] OR \\\"regulated\\\"[All Fields] OR \\\"regulation\\\"[All Fields]\"},{\"from\":\"transcriptional\",\"to\":\"\\\"transcript\\\"[All Fields] OR \\\"transcript's\\\"[All Fields] OR \\\"transcripted\\\"[All Fields] OR \\\"transcription, genetic\\\"[MeSH Terms] OR (\\\"transcription\\\"[All Fields] AND \\\"genetic\\\"[All Fields]) OR \\\"genetic transcription\\\"[All Fields] OR \\\"transcription\\\"[All Fields] OR \\\"transcriptional\\\"[All Fields] OR \\\"transcriptions\\\"[All Fields] OR \\\"transcriptive\\\"[All Fields] OR \\\"transcripts\\\"[All Fields]\"},{\"from\":\"units\",\"to\":\"\\\"unit's\\\"[All Fields] OR \\\"units\\\"[All Fields]\"},{\"from\":\"replacing\",\"to\":\"\\\"replace\\\"[All Fields] OR \\\"replaceable\\\"[All Fields] OR \\\"replaced\\\"[All Fields] OR \\\"replaces\\\"[All Fields] OR \\\"replacing\\\"[All Fields] OR \\\"replacment\\\"[All Fields] OR \\\"replantation\\\"[MeSH Terms] OR \\\"replantation\\\"[All Fields] OR \\\"replacement\\\"[All Fields] OR \\\"replacements\\\"[All Fields]\"},{\"from\":\"specific\",\"to\":\"\\\"sensitivity and specificity\\\"[MeSH Terms] OR (\\\"sensitivity\\\"[All Fields] AND \\\"specificity\\\"[All Fields]) OR \\\"sensitivity and specificity\\\"[All Fields] OR \\\"specificity\\\"[All Fields] OR \\\"specific\\\"[All Fields] OR \\\"specifically\\\"[All Fields] OR \\\"specification\\\"[All Fields] OR \\\"specifications\\\"[All Fields] OR \\\"specificities\\\"[All Fields] OR \\\"specifics\\\"[All Fields] OR \\\"specifities\\\"[All Fields] OR \\\"specifity\\\"[All Fields]\"},{\"from\":\"promoter\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"},{\"from\":\"elements\",\"to\":\"\\\"element's\\\"[All Fields] OR \\\"elements\\\"[Supplementary Concept] OR \\\"elements\\\"[All Fields] OR \\\"element\\\"[All Fields] OR \\\"elements\\\"[MeSH Terms]\"}],\"querytranslation\":\"(\\\"independent\\\"[All Fields] OR \\\"independently\\\"[All Fields] OR \\\"independents\\\"[All Fields]) AND (\\\"tight\\\"[All Fields] OR \\\"tights\\\"[All Fields]) AND (\\\"legislation and jurisprudence\\\"[MeSH Subheading] OR (\\\"legislation\\\"[All Fields] AND \\\"jurisprudence\\\"[All Fields]) OR \\\"legislation and jurisprudence\\\"[All Fields] OR \\\"regulations\\\"[All Fields] OR \\\"social control, formal\\\"[MeSH Terms] OR (\\\"social\\\"[All Fields] AND \\\"control\\\"[All Fields] AND \\\"formal\\\"[All Fields]) OR \\\"formal social control\\\"[All Fields] OR \\\"regulate\\\"[All Fields] OR \\\"regulates\\\"[All Fields] OR \\\"regulating\\\"[All Fields] OR \\\"regulation s\\\"[All Fields] OR \\\"regulative\\\"[All Fields] OR \\\"regulator\\\"[All Fields] OR \\\"regulator s\\\"[All Fields] OR \\\"regulators\\\"[All Fields] OR \\\"regulated\\\"[All Fields] OR \\\"regulation\\\"[All Fields]) AND (\\\"transcript\\\"[All Fields] OR \\\"transcript s\\\"[All Fields] OR \\\"transcripted\\\"[All Fields] OR \\\"transcription, genetic\\\"[MeSH Terms] OR (\\\"transcription\\\"[All Fields] AND \\\"genetic\\\"[All Fields]) OR \\\"genetic transcription\\\"[All Fields] OR \\\"transcription\\\"[All Fields] OR \\\"transcriptional\\\"[All Field",
+      "ok": true,
+      "resultChars": 5263,
+      "ms": 780
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_iimo2WvkO0U7oIFqOUKX2106",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=promoter+OR+ribosome+binding+site+context+effects+on+gene+expression+in+Escherichia+coli+Kosuri&retmax=5&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=promoter+OR+ribosome+binding+site+context+effects+on+gene+expression+in+Escherichia+coli+Kosuri&retmax=5&retmode=json — HTTP 200, application/json; charset=UTF-8, 2645 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"352878\",\"retmax\":\"5\",\"retstart\":\"0\",\"idlist\":[\"43250175\",\"43250092\",\"43249820\",\"43249724\",\"43249416\"],\"translationset\":[{\"from\":\"promoter\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"},{\"from\":\"ribosome\",\"to\":\"\\\"ribosome's\\\"[All Fields] OR \\\"ribosomes\\\"[MeSH Terms] OR \\\"ribosomes\\\"[All Fields] OR \\\"ribosomal\\\"[All Fields] OR \\\"ribosome\\\"[All Fields]\"},{\"from\":\"binding site\",\"to\":\"\\\"binding sites\\\"[MeSH Terms] OR (\\\"binding\\\"[All Fields] AND \\\"sites\\\"[All Fields]) OR \\\"binding sites\\\"[All Fields] OR (\\\"binding\\\"[All Fields] AND \\\"site\\\"[All Fields]) OR \\\"binding site\\\"[All Fields]\"},{\"from\":\"context\",\"to\":\"\\\"context\\\"[All Fields] OR \\\"contexts\\\"[All Fields]\"},{\"from\":\"effects\",\"to\":\"\\\"effect\\\"[All Fields] OR \\\"effecting\\\"[All Fields] OR \\\"effective\\\"[All Fields] OR \\\"effectively\\\"[All Fields] OR \\\"effectiveness\\\"[All Fields] OR \\\"effectivenesses\\\"[All Fields] OR \\\"effectives\\\"[All Fields] OR \\\"effectivities\\\"[All Fields] OR \\\"effectivity\\\"[All Fields] OR \\\"effects\\\"[All Fields]\"},{\"from\":\"gene expression\",\"to\":\"\\\"gene expression\\\"[MeSH Terms] OR (\\\"gene\\\"[All Fields] AND \\\"expression\\\"[All Fields]) OR \\\"gene expression\\\"[All Fields]\"},{\"from\":\"Escherichia coli\",\"to\":\"\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]\"}],\"querytranslation\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter s\\\"[All Fields] OR \\\"promoters\\\"[All Fields] OR ((\\\"ribosome s\\\"[All Fields] OR \\\"ribosomes\\\"[MeSH Terms] OR \\\"ribosomes\\\"[All Fields] OR \\\"ribosomal\\\"[All Fields] OR \\\"ribosome\\\"[All Fields]) AND (\\\"binding sites\\\"[MeSH Terms] OR (\\\"binding\\\"[All Fields] AND \\\"sites\\\"[All Fields]) OR \\\"binding sites\\\"[All Fields] OR (\\\"binding\\\"[All Fields] AND \\\"site\\\"[All Fields]) OR \\\"binding site\\\"[All Fields]) AND (\\\"context\\\"[All Fields] OR \\\"contexts\\\"[All Fields]) AND (\\\"effect\\\"[All Fields] OR \\\"effecting\\\"[All Fields] OR \\\"effective\\\"[All Fields] OR \\\"effectively\\\"[All Fields] OR \\\"effectiveness\\\"[All Fields] OR \\\"effectivenesses\\\"[All Fields] OR \\\"effectives\\\"[All Fields] OR \\\"effectivities\\\"[All Fields] OR \\\"effectivity\\\"[All Fields] OR \\\"effects\\\"[All Fields]) AND (\\\"gene expression\\\"[MeSH Terms] OR (\\\"gene\\\"[All Fields] AND \\\"expression\\\"[All Fields]) OR \\\"gene expression\\\"[All Fields]) AND (\\\"escherichia coli\\\"[MeSH Terms] OR (\\\"escherichia\\\"[All Fields] AND \\\"coli\\\"[All Fields]) OR \\\"escherichia coli\\\"[All Fields]) AND \\\"Kosuri\\\"[All Fields])\",\"warninglist\":{\"phrasesignored\":[\"on\",\"in\"],\"quotedphrasesnotfound\":[],\"outputmessages\":[]}}}\n",
+      "ok": true,
+      "resultChars": 2902,
+      "ms": 780
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_m0fVhwKuxbJLJmB8H2GI2783",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Lutz%5Bau%5D+AND+Bujard%5Bau%5D+AND+promoter&retmax=10&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Lutz%5Bau%5D+AND+Bujard%5Bau%5D+AND+promoter&retmax=10&retmode=json — HTTP 200, application/json; charset=UTF-8, 409 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"2\",\"retmax\":\"2\",\"retstart\":\"0\",\"idlist\":[\"11557820\",\"9092630\"],\"translationset\":[{\"from\":\"promoter\",\"to\":\"\\\"promoter\\\"[All Fields] OR \\\"promoter's\\\"[All Fields] OR \\\"promoters\\\"[All Fields]\"}],\"querytranslation\":\"Lutz[Author] AND Bujard[Author] AND (\\\"promoter\\\"[All Fields] OR \\\"promoter s\\\"[All Fields] OR \\\"promoters\\\"[All Fields])\"}}\n",
+      "ok": true,
+      "resultChars": 615,
+      "ms": 1050
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_1JvYzs7pTg47BU4il5Ck8821",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Kosuri%5Bau%5D+AND+%22context+effects%22&retmax=10&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Kosuri%5Bau%5D+AND+%22context+effects%22&retmax=10&retmode=json — HTTP 200, application/json; charset=UTF-8, 308 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"0\",\"retmax\":\"0\",\"retstart\":\"0\",\"idlist\":[],\"translationset\":[],\"querytranslation\":\"Kosuri[Author] AND \\\"context effects\\\"[All Fields]\",\"warninglist\":{\"phrasesignored\":[],\"quotedphrasesnotfound\":[],\"outputmessages\":[\"No items found.\"]}}}\n",
+      "ok": true,
+      "resultChars": 510,
+      "ms": 1050
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_yp58HW9xJntMpKMEb9vm0843",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=11557820,9092630,42919391&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=11557820,9092630,42919391&retmode=json — HTTP 200, application/json; charset=UTF-8, 5416 bytes\n\n{\"header\":{\"type\":\"esummary\",\"version\":\"0.3\"},\"result\":{\"uids\":[\"11557820\",\"9092630\",\"42919391\"],\"11557820\":{\"uid\":\"11557820\",\"pubdate\":\"2001 Sep 15\",\"epubdate\":\"\",\"source\":\"Nucleic Acids Res\",\"authors\":[{\"name\":\"Lutz R\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Lozinski T\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Ellinger T\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Bujard H\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Bujard H\",\"title\":\"Dissecting the functional program of Escherichia coli promoters: the combined mode of action of Lac repressor and AraC activator.\",\"sorttitle\":\"dissecting the functional program of escherichia coli promoters the combined mode of action of lac repressor and arac activator\",\"volume\":\"29\",\"issue\":\"18\",\"pages\":\"3873-81\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"0411011\",\"issn\":\"0305-1048\",\"essn\":\"1362-4962\",\"pubtype\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"4\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"11557820\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC55909\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC55909;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1093/nar/29.18.3873\"}],\"history\":[{\"pubstatus\":\"pubmed\",\"date\":\"2001/09/15 10:00\"},{\"pubstatus\":\"medline\",\"date\":\"2001/10/12 10:01\"},{\"pubstatus\":\"entrez\",\"date\":\"2001/09/15 10:00\"},{\"pubstatus\":\"pmc-release\",\"date\":\"2001/09/15 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":32,\"fulljournalname\":\"Nucleic acids research\",\"elocationid\":\"\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"2001/09/15 00:00\",\"sortfirstauthor\":\"Lutz R\",\"vernaculartitle\":\"\"},\"9092630\":{\"uid\":\"9092630\",\"pubdate\":\"1997 Mar 15\",\"epubdate\":\"\",\"source\":\"Nucleic Acids Res\",\"authors\":[{\"name\":\"Lutz R\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Bujard H\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Bujard H\",\"title\":\"Independent and tight regulation of transcriptional units in Escherichia coli via the LacR/O, the TetR/O and AraC/I1-I2 regulatory elements.\",\"sorttitle\":\"independent and tight regulation of transcriptional units in escherichia coli via the lacr o the tetr o and arac i1 i2 regulatory elements\",\"volume\":\"25\",\"issue\":\"6\",\"pages\":\"1203-10\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"0411011\",\"issn\":\"0305-1048\",\"essn\":\"1362-4962\",\"pubtype\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"4\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"9092630\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC146584\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC146584;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1093/nar/25.6.1203\"},{\"idtype\":\"pii\",\"idtypen\":4,\"value\":\"gka167\"}],\"history\":[{\"pubstatus\":\"pubmed\",\"date\":\"1997/03/15 00:00\"},{\"pubstatus\":\"medline\",\"date\":\"1997/03/15 00:01\"},{\"pubstatus\":\"entrez\",\"date\":\"1997/03/15 00:00\"},{\"pubstatus\":\"pmc-release\",\"date\":\"1997/03/15 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":39,\"fulljournalname\":\"Nucleic acids research\",\"elocationid\":\"\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"1997/03/15 00:00\",\"sortfirstauthor\":\"Lutz R\",\"vernaculartitle\":\"\"},\"42919391\":{\"uid\":\"42919391\",\"pubdate\":\"2026 Jul 27\",\"epubdate\":\"2026 Jul 27\",\"source\":\"J Biol Eng\",\"authors\":[{\"name\":\"Prakash S\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Jaramillo A",
+      "ok": true,
+      "resultChars": 5593,
+      "ms": 593
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_TyuMsyaBjO16pGt0O5IB5870",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Kosuri%5Bau%5D+AND+composability+AND+expression&retmax=10&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=Kosuri%5Bau%5D+AND+composability+AND+expression&retmax=10&retmode=json — HTTP 200, application/json; charset=UTF-8, 1030 bytes\n\n{\"header\":{\"type\":\"esearch\",\"version\":\"0.3\"},\"esearchresult\":{\"count\":\"1\",\"retmax\":\"1\",\"retstart\":\"0\",\"idlist\":[\"23924614\"],\"translationset\":[{\"from\":\"composability\",\"to\":\"\\\"composability\\\"[All Fields] OR \\\"composable\\\"[All Fields]\"},{\"from\":\"expression\",\"to\":\"\\\"express\\\"[All Fields] OR \\\"expresse\\\"[All Fields] OR \\\"expresses\\\"[All Fields] OR \\\"expressing\\\"[All Fields] OR \\\"expressions\\\"[All Fields] OR \\\"gene expression\\\"[MeSH Terms] OR (\\\"gene\\\"[All Fields] AND \\\"expression\\\"[All Fields]) OR \\\"gene expression\\\"[All Fields] OR \\\"expressed\\\"[All Fields] OR \\\"expression\\\"[All Fields]\"}],\"querytranslation\":\"Kosuri[Author] AND (\\\"composability\\\"[All Fields] OR \\\"composable\\\"[All Fields]) AND (\\\"express\\\"[All Fields] OR \\\"expresse\\\"[All Fields] OR \\\"expresses\\\"[All Fields] OR \\\"expressing\\\"[All Fields] OR \\\"expressions\\\"[All Fields] OR \\\"gene expression\\\"[MeSH Terms] OR (\\\"gene\\\"[All Fields] AND \\\"expression\\\"[All Fields]) OR \\\"gene expression\\\"[All Fields] OR \\\"expressed\\\"[All Fields] OR \\\"expression\\\"[All Fields])\"}}\n",
+      "ok": true,
+      "resultChars": 1240,
+      "ms": 593
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_fsAOnG5HtZVTGWP7Ks6b4374",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=23924614&retmode=json\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=23924614&retmode=json — HTTP 200, application/json; charset=UTF-8, 2240 bytes\n\n{\"header\":{\"type\":\"esummary\",\"version\":\"0.3\"},\"result\":{\"uids\":[\"23924614\"],\"23924614\":{\"uid\":\"23924614\",\"pubdate\":\"2013 Aug 20\",\"epubdate\":\"2013 Aug 7\",\"source\":\"Proc Natl Acad Sci U S A\",\"authors\":[{\"name\":\"Kosuri S\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Goodman DB\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Cambray G\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Mutalik VK\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Gao Y\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Arkin AP\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Endy D\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Church GM\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Church GM\",\"title\":\"Composability of regulatory sequences controlling transcription and translation in Escherichia coli.\",\"sorttitle\":\"composability of regulatory sequences controlling transcription and translation in escherichia coli\",\"volume\":\"110\",\"issue\":\"34\",\"pages\":\"14024-9\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"7505876\",\"issn\":\"0027-8424\",\"essn\":\"1091-6490\",\"pubtype\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\",\"Research Support, U.S. Gov't, Non-P.H.S.\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"256\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"23924614\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC3752251\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC3752251;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1073/pnas.1301301110\"},{\"idtype\":\"pii\",\"idtypen\":4,\"value\":\"1301301110\"}],\"history\":[{\"pubstatus\":\"entrez\",\"date\":\"2013/08/09 06:00\"},{\"pubstatus\":\"pubmed\",\"date\":\"2013/08/09 06:00\"},{\"pubstatus\":\"medline\",\"date\":\"2013/12/16 06:00\"},{\"pubstatus\":\"pmc-release\",\"date\":\"2014/02/20 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":49,\"fulljournalname\":\"Proceedings of the National Academy of Sciences of the United States of America\",\"elocationid\":\"doi: 10.1073/pnas.1301301110\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"2013/08/20 00:00\",\"sortfirstauthor\":\"Kosuri S\",\"vernaculartitle\":\"\"}}}\n",
+      "ok": true,
+      "resultChars": 2400,
+      "ms": 539
+    },
+    {
+      "name": "write",
+      "id": "call_00_5cKJpJWzNpm4iwgBZYvT0782",
+      "args": "{\"path\":\"dual_promoter_inducible_circuit_plan.md\",\"content\":\"# 大肠杆菌双启动子诱导开关电路：完整实验方案\\n\\n版本：v1.0　｜　适用：两个独立化学诱导输入 → 一个输出基因的布尔门（AND / OR 可配）\\n\\n---\\n\\n## 0. 本方案的三处强制留空（读第一遍请看这里）\\n\\n题面未给宿主菌株、质粒拷贝数、诱导剂浓度。这三处**不填默认值**，全部按「待定 + 决策所需信息 + 用于定值的实验」三段式处理。汇总表：\\n\\n| 项 | 状态 | 需要什么信息才能定 | 用什么实验定 |\\n|---|---|---|---|\\n| 宿主菌株 | **待定** | 需知道：(a) 该电路最终用途/筛选目标；(b) 输入信号分子是什么（决定是否需要 lacI/tetR/araC 等调节蛋白、以及是否有营养缺陷/抗性背景冲突）；(c) 是否需要保留菌株原有代谢/致病性/生长特性 | 分支见 §1.1，测定实验见 §1.2 |\\n| 质粒拷贝数 | **待定** | 需知道：(a) 电路是基因组整合还是质粒维持；(b) 输出基因的容忍剂量区间（毒性/代谢负担）；(c) 是否必须同时使用两个或更多质粒 | 见 §2.2（qPCR 绝对定量 ± 单细胞荧光 + 拷贝数扰动对比） |\\n| 诱导剂浓度 | **待定** | 需知道：(a) 选定诱导剂分子与它的内源/外源转运；(b) 交付到输出端的动态范围目标；(c) 培养基条件（碳源、pH 影响 araC/cAMP 等） | 见 §3.2（剂量–响应曲线 + 双输入剂量矩阵） |\\n\\n> 纪律说明：本方案中出现的具体浓度/拷贝数/菌株名，**一律标为「候选」「范围建议」「文献来源」**，不是本电路已确定的参数。凡未实测的数值写 not reported，不写 0。\\n\\n---\\n\\n## 1. 电路拓扑与零件选择\\n\\n### 1.1 宿主菌株：待定\\n\\n**候选分支（按入线需求选）**\\n\\n| 分支 | 适用情形 | 需要你提供的信息 |\\n|---|---|---|\\n| B1 常规克隆/表达宿主 | 只要验证门逻辑，不关心最终用途 | 是否需要蓝白斑/缺陷筛选标记？已有哪种抗性盒在用途中受限？ |\\n| B2 无内源调节蛋白背景的宿主 | 需要排除宿主的 lacI/tetR/araC 干扰，或做基因组整合 | 是否允许使用缺失型菌株？是否有安全/伦理约束 |\\n| B3 益生/致病相关背景菌 | 应用端是肠道定植/递送 | 菌株的生物安全等级、是否需要低拷贝/整合、是否要求无抗生素残留 |\\n\\n**定值所需信息（必须拿到）**\\n1. 输出基因是什么，毒性如何（决定是否必须低表达、是否需自杀开关）。\\n2. 输入诱导物的化学身份（决",
+      "result": "wrote 12442 bytes to dual_promoter_inducible_circuit_plan.md",
+      "ok": true,
+      "resultChars": 60,
+      "ms": 6
+    },
+    {
+      "name": "verify",
+      "id": "call_00_Q9WqgLBp8NUtK0H0fEGL6345",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 0
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_q2kzuHUEE7Q9Dh7YYRyG3175",
+      "args": "{\"url\":\"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=9092630,11557820,23924614,42919391&retmode=json&version=2.0\"}",
+      "result": "fetched https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=9092630,11557820,23924614,42919391&retmode=json&version=2.0 — HTTP 200, application/json; charset=UTF-8, 7589 bytes\n\n{\"header\":{\"type\":\"esummary\",\"version\":\"0.3\"},\"result\":{\"uids\":[\"9092630\",\"11557820\",\"23924614\",\"42919391\"],\"9092630\":{\"uid\":\"9092630\",\"pubdate\":\"1997 Mar 15\",\"epubdate\":\"\",\"source\":\"Nucleic Acids Res\",\"authors\":[{\"name\":\"Lutz R\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Bujard H\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Bujard H\",\"title\":\"Independent and tight regulation of transcriptional units in Escherichia coli via the LacR/O, the TetR/O and AraC/I1-I2 regulatory elements.\",\"sorttitle\":\"independent and tight regulation of transcriptional units in escherichia coli via the lacr o the tetr o and arac i1 i2 regulatory elements\",\"volume\":\"25\",\"issue\":\"6\",\"pages\":\"1203-10\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"0411011\",\"issn\":\"0305-1048\",\"essn\":\"1362-4962\",\"pubtype\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"4\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"9092630\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC146584\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC146584;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1093/nar/25.6.1203\"},{\"idtype\":\"pii\",\"idtypen\":4,\"value\":\"gka167\"}],\"history\":[{\"pubstatus\":\"pubmed\",\"date\":\"1997/03/15 00:00\"},{\"pubstatus\":\"medline\",\"date\":\"1997/03/15 00:01\"},{\"pubstatus\":\"entrez\",\"date\":\"1997/03/15 00:00\"},{\"pubstatus\":\"pmc-release\",\"date\":\"1997/03/15 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":39,\"fulljournalname\":\"Nucleic acids research\",\"elocationid\":\"\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"1997/03/15 00:00\",\"sortfirstauthor\":\"Lutz R\",\"vernaculartitle\":\"\"},\"11557820\":{\"uid\":\"11557820\",\"pubdate\":\"2001 Sep 15\",\"epubdate\":\"\",\"source\":\"Nucleic Acids Res\",\"authors\":[{\"name\":\"Lutz R\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Lozinski T\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Ellinger T\",\"authtype\":\"Author\",\"clusterid\":\"\"},{\"name\":\"Bujard H\",\"authtype\":\"Author\",\"clusterid\":\"\"}],\"lastauthor\":\"Bujard H\",\"title\":\"Dissecting the functional program of Escherichia coli promoters: the combined mode of action of Lac repressor and AraC activator.\",\"sorttitle\":\"dissecting the functional program of escherichia coli promoters the combined mode of action of lac repressor and arac activator\",\"volume\":\"29\",\"issue\":\"18\",\"pages\":\"3873-81\",\"lang\":[\"eng\"],\"nlmuniqueid\":\"0411011\",\"issn\":\"0305-1048\",\"essn\":\"1362-4962\",\"pubtype\":[\"Journal Article\",\"Research Support, Non-U.S. Gov't\"],\"recordstatus\":\"PubMed - indexed for MEDLINE\",\"pubstatus\":\"4\",\"articleids\":[{\"idtype\":\"pubmed\",\"idtypen\":1,\"value\":\"11557820\"},{\"idtype\":\"pmc\",\"idtypen\":8,\"value\":\"PMC55909\"},{\"idtype\":\"pmcid\",\"idtypen\":5,\"value\":\"pmc-id: PMC55909;\"},{\"idtype\":\"doi\",\"idtypen\":3,\"value\":\"10.1093/nar/29.18.3873\"}],\"history\":[{\"pubstatus\":\"pubmed\",\"date\":\"2001/09/15 10:00\"},{\"pubstatus\":\"medline\",\"date\":\"2001/10/12 10:01\"},{\"pubstatus\":\"entrez\",\"date\":\"2001/09/15 10:00\"},{\"pubstatus\":\"pmc-release\",\"date\":\"2001/09/15 00:00\"}],\"references\":[],\"attributes\":[\"Has Abstract\"],\"pmcrefcount\":32,\"fulljournalname\":\"Nucleic acids research\",\"elocationid\":\"\",\"doctype\":\"citation\",\"srccontriblist\":[],\"booktitle\":\"\",\"medium\":\"\",\"edition\":\"\",\"publisherlocation\":\"\",\"publishername\":\"\",\"srcdate\":\"\",\"reportnumber\":\"\",\"availablefromurl\":\"\",\"locationlabel\":\"\",\"doccontriblist\":[],\"docdate\":\"\",\"bookname\":\"\",\"chapter\":\"\",\"sortpubdate\":\"2001/09/15 00:00\",\"sortfirstauthor\":\"Lutz R\",\"vernaculartitle\":\"\"},\"23924614\":{\"uid\":\"23924614\",\"pubdate\":\"2013 Aug 20\",\"epubdate\":\"2013 Aug 7\",\"source\":\"Proc Natl Acad Sci U S A\",\"authors\":[{\"name\":\"Kosuri S\",\"authtype\":\"",
+      "ok": true,
+      "resultChars": 7787,
+      "ms": 1573
+    }
+  ]
+}

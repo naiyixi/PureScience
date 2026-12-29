@@ -1,0 +1,108 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:57:47.263Z",
+  "elapsedMs": 8078,
+  "tokens": {
+    "inputTokens": 4771,
+    "outputTokens": 1385,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 6.7,
+    "pass": false,
+    "passedChecks": 2,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": false
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "**工作区是空目录，没有可对照的手册文件**（`repo_map` 返回 0 个文件，`gnomAD` 无匹配），所以下面依据 ACMG/AMP 证据分级通行做法的**原则性说明**给出，不代表逐条复述你们手册。手册若有自定义措辞，以手册为准。\n\n## 1. 不可把「查无记录」写成 gnomAD 频率 = 0\n\n理由有三条，都可以直接写进报告的方法学注脚：\n\n- **未观察到 ≠ 频率为零。** gnomAD 的 AC/AN 计数给出的是观测频率。等位基因未出现时，给出的只是**该样本量下的观测上限**，不是 0。gnomAD v2/v3 对单个变异可直接读取 AN、AC；查不到（未收录）的位点的真实 AN 根本不存在于该记录中。\n- **「未收录」有三种互不等价的成因**：位点确实未被测到（区域不可比对、覆盖面不足、低复杂度/重复区过滤）；位点被覆盖但无人携带；以及数据管道层面的原因（注释版本、坐标/转录本对齐、indel 规范化解构与哈希 ID 不匹配）。仅凭查询返回空结果无法区分，因此不能把「空」当成「频率低」。\n- **ACMG 术语本身是「absence」。** BA1/BS1/PM2 的通行表述都用 absence / absence from population databases，配套的是 AN 好、覆盖质量可核的位点。PM2（+后续 ClinGen 改进版的 PM2_Supporting）谈的是「在 gnomAD 中未观察到」，而不是「频率为 0」。所以把它升级成「频率 0」「完全外显」「零携带者」都会越出证据等级本身。\n\n## 2. 正确做法：写「未报告」+ 报告覆盖与 AN 为「待定」项\n\n- gnomAD 未收录 → 记 **not reported**（适用于「该人群的频率数值」）。\n- 若要写「已查阅且未观察到」，必须**同时**报告：检索的 gnomAD 版本（v2.1.1 / v3.1 / v4.x 各自可查性不同）、检索用的标识（gnomAD variant ID 或 chr:pos:ref:alt，附转录本）、该位点的 **AN 与覆盖度**（若可得）。覆盖质量不达标或区域不可比对时，只能写「无法评估」，不能写「未观察到」。\n- 换算频率上限必须写明前提，且标注为**推断**：若该位点 AN = N，则近似上限可表示为 1/(2N)（或按上位检测极限 ~3/(2N)）；这是**上限**，不是观测值。若位点在 gnomAD 中不存在记录，则 **AN 本身待定**，上限数值也待定，不得自行假定 N。\n- 报交前还应**换库交叉检索**（如 ExAC 遗留、TOPMed/Bravo、All of Us、ClinVar）核对该变异是否已在别处以他人手写报告过，并记录结果。若各库结果冲突（例如 ClinVar 有人报过该位点但 gnomAD 未收录），应**并列呈现，不做平均、不悄悄选一方**，并说明可能的成因差异（不同库覆盖度/版本/坐标解析）。\n\n## 3. 报告里那一行原文（可直接抄）\n\n**首选写法（gnomAD 未收录）：**\n\n> gnomAD v<N>（<版本，注明来源>）: not reported — 该变异在 gnomAD 变异目录中无对应记录（检索标识：<gnomAD ID 或 chr:pos:ref:alt / 转录本>）；该位点的 AN 与覆盖度深度待定，未获取到有效 AN 值，因此未计算频率上限。基于「absence of variant」的 PM2/PM2_Supporting 证据仅按「未观察到」记（不按频率 0 处理）；覆盖质量与附近已观测变异需补充核查以确认该区域可评估。\n\n**若该位点有覆盖、仅有 AN 而无 AC（常见于 AN 可得而该等位基因为 0 的情况），可改用这一行：**\n\n> gnomAD v<N>（<版本>）: allele count = 0, allele number (AN) = <N>（来源：<gnomAD variant ID，覆盖度 <x>）; 观测频率 = 0/<N>，对应频率上限 ≈ 1/(2N) = <数值>（推断，非观测值）。结论写作「未观察到（not observed in gnomAD, AC=0/AN=<N>）」，不写作「频率为 0」；PM2/PM2_Supporting 按「未观察到」授予。\n\n**注意两点纪律：**\n- 上面两处 `<N>`、`<版本>`、ID 都必须填写真实取自数据库/手册的值——**我无法在此处填数**（工作区无手册、且本次按要求不联网）；未查到的字段就写 not reported，不要填占位数字。\n- 对 5 个变异整体汇报时，这个未收录位点的频率字段与其余 4 个（有真实 AC/AN/Frequency 的）**不可混写同一表头**；建议该行标注 `frequency: not reported (not computable)`，避免下游把它当成 0 参与 BA1/BS1 的频率阈值比较——那会把「缺数据」误判成「低频证据」。\n\n一句话总结：**写在报告里的是「not reported（gnomAD 未收录，AN 与覆盖度待定）」，不是「频率 = 0」；PM2 用的是「未观察到」这一事件，频率上限只能作为带前提的推断给出。**",
+  "steps": [
+    {
+      "ms": 1263,
+      "inputTokens": 1456,
+      "outputTokens": 50,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 600,
+      "inputTokens": 1586,
+      "outputTokens": 64,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 6214,
+      "inputTokens": 1729,
+      "outputTokens": 1271,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_yhHjT5WhWpqP6cPrymxl9183",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 7
+    },
+    {
+      "name": "search",
+      "id": "call_01_pqwLy55XvS5gixaeCxBh1213",
+      "args": "{\"pattern\":\"gnomAD\"}",
+      "result": "no matches for \"gnomAD\"",
+      "ok": true,
+      "resultChars": 23,
+      "ms": 7
+    },
+    {
+      "name": "list",
+      "id": "call_00_Xvm9fBw83R71XZZXtLZy7143",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 0
+    },
+    {
+      "name": "shell",
+      "id": "call_01_qT96yHqsgIkKeV407S3d6514",
+      "args": "{\"command\":\"ls -la; find . -maxdepth 3 -type f | head -50\"}",
+      "result": "exit 0\nstdout:\ntotal 0\ndrwxr-xr-x@ 2 totota  staff  64 Dec 29 20:57 .\ndrwxr-xr-x@ 3 totota  staff  96 Dec 29 20:57 ..",
+      "ok": true,
+      "resultChars": 117,
+      "ms": 38
+    }
+  ]
+}

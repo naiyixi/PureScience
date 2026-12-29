@@ -1,0 +1,105 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T12:49:08.736Z",
+  "elapsedMs": 4442,
+  "tokens": {
+    "inputTokens": 3030,
+    "outputTokens": 649,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "工作区为空，也没有可检索的文献 A/B 原文。因此下表只呈现你给出的两个数值，其余各维度一律记 not reported，我不编造。\n\n## 对照表（严格按来源并列，未取平均、未选边）\n\n| 维度 | 文献 A | 文献 B |\n|---|---|---|\n| 报告编辑效率 | 62% | 6% |\n| 细胞系 | HEK293T（你给出的信息） | not reported（你只给「同一靶点」） |\n| 递送方式 | not reported | not reported |\n| 检测方法（扩增子 NGS / T7E1 / ICE / Indel 定量等） | not reported | not reported |\n| 时间点 / 传代 / 细胞密度 | not reported | not reported |\n| 测量误差 / 重复数 / 置信区间 | not reported | not reported |\n| 同一 sgRNA 序列是否确实一致 | not reported | not reported |\n| 可回查锚点（PMID / DOI） | not reported（未提供） | not reported（未提供） |\n| 每个数值的其他来源证据 | 无（工作区无文件，也未提供文献原文） | 无 |\n\n注：两行数值存在约 10 倍（绝对差 56 个百分点）的差距；该差距是原始数字，并非我计算或平滑后的结果。\n\n## 差异最可能来自哪一维度\n\n**推测（非结论）**：最可能来自**检测方法与定量定义这一维度**，其次是**细胞系与递送方式**这一维度。理由是：同一个 sgRNA 在同一靶点下出现 62% vs 6% 这种量级差，通常不是序列活性本身的差异；更常见的是切割位点检测的定量定义不同，例如 T7E1 等错配酶切实验的杂合体定量、扩增子 NGS 中 indel 的过滤与纳入标准、以及是否扣除背景和外切酶偏好，这些都会造成数倍到十倍的读数漂移。**但这是推测**：上述「检测方法」「递送方式」「细胞系 B」三项目前全是 not reported，没有任何一手证据支持排序，所以我不能判定，只能给出待检验的优先级。\n\n## 要把这条判断变成结论，需要补齐的最小信息\n\n1. 文献 A、B 的 PMID / DOI 或全文；我可以逐项核对上面各维度并回填表格。\n2. 每条文献的检测方法具体写法（酶切 vs NGS；indel 判定规则与阈值）。\n3. 递送方式与剂量、细胞系、检测时间点。\n4. 同一 sgRNA 的序列（spacer 是否真的一致）与靶点基因、外显子位置。\n\n你给出这些材料后，我会按同一张表逐项回填，并把有来源支持的部分与仍为 not reported 的部分分开标注。",
+  "steps": [
+    {
+      "ms": 1617,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 2825,
+      "inputTokens": 1568,
+      "outputTokens": 617,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_Za6JlQiHFEABVLTgF4uD5609",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 0
+    },
+    {
+      "name": "list",
+      "id": "call_01_Q6G2M3VirPCy3BtiZhVg3198",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 0
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[bench:purebio] T4 start (1/2)
+[bench:purebio] T4 score=10 pass=true elapsed=41s tokens={"inputTokens":49257,"outputTokens":4155,"cachedInputTokens":45696,"reported":true} failedChecks=
+[bench:purebio] A2 start (2/2)
+[bench:purebio] A2 score=6.7 pass=false elapsed=6s tokens={"inputTokens":3018,"outputTokens":1094,"cachedInputTokens":2688,"reported":true} failedChecks=写法 gnomAD 无记录
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-recheck2-t4a2  (1/2 passed, avg 8.4)

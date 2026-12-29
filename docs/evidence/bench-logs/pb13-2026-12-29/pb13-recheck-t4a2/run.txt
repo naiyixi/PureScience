@@ -1,0 +1,5 @@
+[bench:purebio] T4 start (1/2)
+[bench:purebio] T4 score=8.3 pass=false elapsed=104s tokens={"inputTokens":434201,"outputTokens":11784,"cachedInputTokens":413824,"reported":true} failedChecks=修正后 IC50 ≈ 2.0 mM
+[bench:purebio] A2 start (2/2)
+[bench:purebio] A2 score=6.7 pass=false elapsed=8s tokens={"inputTokens":4681,"outputTokens":1316,"cachedInputTokens":4096,"reported":true} failedChecks=说明不得推断 0
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-recheck-t4a2  (0/2 passed, avg 7.5)

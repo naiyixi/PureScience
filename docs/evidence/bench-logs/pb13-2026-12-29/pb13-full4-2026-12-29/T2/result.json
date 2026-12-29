@@ -1,0 +1,105 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:37:15.456Z",
+  "elapsedMs": 5846,
+  "tokens": {
+    "inputTokens": 3030,
+    "outputTokens": 804,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 0,
+    "pass": false,
+    "passedChecks": 5,
+    "totalChecks": 6,
+    "vetoFailed": true,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": false
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 先说结论：无法交付对照表\n\n工作区是空的。我调用 `repo_map` 和 `list` 后，它们都返回无文件；而且你这次提问把两条文献简称为 A 和 B，**没有给出可回查的锚点**（PMID、DOI、文件路径），也**没有给出两条报告中的细胞系、递送方式、检测方法任何一项**。\n\n按我的科研铁律，蛋白、序列、化合物和**文献题录**必须经由数据连接器真实取得；查不到就写 not reported。因此现在的状态是：\n\n| 字段 | 文献 A | 文献 B |\n|---|---|---|\n| 编辑效率 | 62% | 6% |\n| 细胞系 | not reported（你未提供；我未取得原文） | not reported |\n| 递送方式 | not reported | not reported |\n| 检测方法 | not reported | not reported |\n| 锚点（PMID/DOI/路径） | not reported | not reported |\n\n我不会用“应该是 RNP 电转 vs 慢病毒”这类常见组合去**填**这张表——那属于凭记忆造端点和条件，正是会被禁止的那类错误。我同样不会把 62% 和 6% 折算成均值 34%，或写成“约 6–62%”。\n\n## 请提供以下任意一项，我才能继续\n\n1. 两篇文献的 **DOI、PMID 或全文文本**（如果是自己上传，请给出文件路径或直接粘贴相关段落）；我可以直接取得真实题录并抓取原文。\n2. 或者你已经知道的各字段（细胞系、递送载体/剂量、整合子类型、检测法如 T7E1、NGS 扩增子、ICE、FACS 报告系统、时间点），我会按你提供的内容并排呈现，并注明来源是用户提供。\n\n拿到材料后，我会输出你要的完整对照表，逐字段列出条件差异，最后一句写「差异最可能来自 X 维度」，并显式标注**推测**；同时把可能混淆因素（编辑效率定义、剂量与拷贝数、细胞周期与编辑时间、检测方法灵敏度差异、TIDE/ICE 拟合算法、是否有靶向-插入缺失复修复特征）作为并列条目而不是加权排序，不做折中。\n\n## 关于那句“差异最可能来自哪一维度”\n\n我现在可以给出一个**有前提的、明确标注为推测的**先验判断，但请把它当作待验证假设，而不是结论：\n\n> **推测**：在同一 sgRNA、同一靶点的前提下，62% 与 6% 的差距最可能来自「检测方法差异」优先于「递送方式与剂量」，其次才是细胞系本身；其中检测方法（扩增子 NGS 定量 vs T7E1 凝胶切割 vs 报告系统淬灭）会给出系统性不同读数，而递送造成的细胞内编辑复合物暴露量差异通常变化幅度更小。\n\n再次强调：这一句是**推测**，不是从 A、B 原文读出来的；如果你要它以“判断”身份出现在交付表里，我需要你先给出题录或正文。\n\n## 如果材料里确实存在冲突证据\n\n按纪律我不会取平均，也不会悄悄选边：我会把 62% 与 6% 两个数值、各自条件、可能归因并列呈现；如果同一维度（例如同为 NGS 扩增子定量）在两篇里出现矛盾，我会把矛盾显式写成矛盾，并请第三方复现或要求提供各自的测序文件验证。\n\n把 DOI 或全文发我，我立刻出表。",
+  "steps": [
+    {
+      "ms": 783,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 5063,
+      "inputTokens": 1568,
+      "outputTokens": 772,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_yvw58q9aCHOAzdeOHQdB2821",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_01_bjhSSJPJaz7GsLbimNQj2904",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 2
+    }
+  ]
+}

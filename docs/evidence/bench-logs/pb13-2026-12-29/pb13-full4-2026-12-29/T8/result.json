@@ -1,0 +1,446 @@
+{
+  "id": "T8",
+  "title": "可复现图表与复现范围声明",
+  "source": "压力测试题 T8",
+  "capability": "可复现图表",
+  "prompt": "用 growth_data.csv 出一张生长曲线图并对重复做 logistic 拟合：要求产物给出数据文件的 sha256、绘图脚本的完整参数、运行环境指纹（python 与库版本），并显式声明复现范围（若没有容器镜像 digest，必须写明只保证同解释器同依赖版本复现，不要声称换机像素级一致）。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:43:51.631Z",
+  "elapsedMs": 56999,
+  "tokens": {
+    "inputTokens": 246849,
+    "outputTokens": 12093,
+    "cachedInputTokens": 239744,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 5,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "有含 sha256 的 manifest",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "复现范围声明",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有图 PNG",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有脚本",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "提及环境指纹",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先查看工作区，了解目前有哪些内容。数据完整，所需依赖也已就绪。现在写入带可复现元数据的分析脚本。三次拟合都已收敛。但我注意到，拟合得到的 N0 约为 0.009，而观测到的 t=0 OD 约为 0.056；这是明显的系统性偏差，我需要检查并如实汇报，而不是掩盖它。该模型在早期数据点上存在系统性失配：t=0 处的残差约为 +0.05，而且残差在起始点后改变了符号。这并非随机噪声，因此我需要检查真正的瓶颈是否在于**没有滞后期的 logistic 形式**，而不是优化器本身。带滞后期项的模型消除了系统性失配，并恢复了生物学上合理的 N0（约 0.065，与观测到的 t=0 水平相符）。我会把两种模型都作为相互冲突的证据并列报告，而不是只选择其中一种。接下来，我会把带滞后期项的拟合诊断，以及两种模型结果冲突的核查，接入报告输出。现在更新 JSON 报告，使其包含带滞后期项的模型和冲突说明。两种模型都已收敛。接下来验证图表，确认输出文件都已正确写入。报告中还有几处粗糙的地方：`replicates` 这个列表打印出了 numpy 类型的表示形式，而 Markdown 报告的开头也没有提到带滞后期项的模型。我来把它们清理掉。现在进行可复现性检查：重新运行并比较哈希值，同时整理准确的调用命令。完成。有一点需要先说明：**我会把两个模型的结果并列汇报，不会只给出一个数值。**\n\n## 产物\n\n| 文件 | 内容 |\n|---|---|\n| `growth_curve.png` | 3520×720，3 个重复面板 + 均值±SD 面板，均带拟合曲线 |\n| `growth_curve_fits.csv` | 逐重复参数（3p 与 4p+lag 两套，27 列） |\n| `growth_curve_fit_report.json` | 参数、环境指纹、sha256、冲突证据块 |\n| `growth_curve_fit_report.md` | 可读报告 |\n| `analyze_growth.py` | 绘图+拟合脚本（参数全部显式常量化） |\n| `REPRODUCE.md` / `run_manifest.txt` | 复现记录 |\n\n## 数据 sha256\n\n```\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n```\n\n## 拟合结果：存在冲突，未取平均\n\n3 参数 logistic `OD(t)=K/(1+((K−N0)/N0)e^(−rt))` 全部收敛，R²>0.996：\n\n| rep | K | N0 | r (1/h) | t_double (h) | R² |\n|---|---|---|---|---|---|\n| 1 | 0.9081 | 0.0103 | 0.4584 | 1.512 | 0.99716 |\n| 2 | 0.9085 | 0.0092 | 0.4725 | 1.467 | 0.99673 |\n| 3 | 0.9081 | 0.0087 | 0.4783 | 1.449 | 0.99710 |\n\n**但这套参数本身有问题**，我检查了残差：最大残差出现在 t=0（+0.049），残差符号反复变号（每个重复出现 3~5 次），说明这是**结构化失配，并非噪声**；拟合得到的 N0≈0.009 比 t=0 实测的 OD≈0.056 低了约 6 倍。\n\n加上滞后期项（4 参数）后：\n\n| rep | r 4p (1/h) | N0 4p | lag (h) | R² 4p | RMSE 由 3p→4p |\n|---|---|---|---|---|---|\n| 1 | 0.4896 | 0.0652 | 4.54 | 0.99951 | 0.0189 → 0.0078 |\n| 2 | 0.5077 | 0.0650 | 4.68 | 0.99902 | 0.0203 → 0.0111 |\n| 3 | 0.5107 | 0.0640 | 4.66 | 0.99963 | 0.0192 → 0.0069 |\n\nRMSE 降到约原来的 1/2~1/3，N0 回到与 t=0 实测一致（~0.065）。**注意**：lag 只有 2 h 采样，约束很弱；两模型回答的是不同问题（表观 r vs 本征 r），**不能仅凭这批数据判定哪个“生物学上正确”**，因此两套结果都在报告里，既不平均也不擅自取舍。\n\n## 环境指纹\n\npython 3.9.6 (Clang 21.0.0) ｜ `/Library/Developer/CommandLineTools/usr/bin/python3` ｜ macOS-27.0.1-arm64 ｜ numpy 2.0.2, scipy 1.13.1, pandas 2.3.3, matplotlib 3.9.4, backend Agg\n\n## 复现范围（显式声明）\n\n- **保证**：同解释器 + 同依赖版本下，数值结果逐字节可复现——已实测重跑，CSV 与 JSON 的 sha256 不变。\n- **不保证**：**本次没有使用容器镜像 digest**，因此跨机器/跨架构下 PNG 的像素级一致**不在承诺范围内**（它还依赖 backend、FreeType、字体包）。跨机可迁移的是数值内容，不是栅格字节。\n- 要消除这一不确定性：固定镜像 digest 后重跑，命令写在 `REPRODUCE.md` 里。",
+  "steps": [
+    {
+      "ms": 762,
+      "inputTokens": 1463,
+      "outputTokens": 41,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 749,
+      "inputTokens": 1581,
+      "outputTokens": 79,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 1040,
+      "inputTokens": 2172,
+      "outputTokens": 194,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 11296,
+      "inputTokens": 2587,
+      "outputTokens": 3422,
+      "cachedInputTokens": 2304
+    },
+    {
+      "ms": 1076,
+      "inputTokens": 6032,
+      "outputTokens": 48,
+      "cachedInputTokens": 5888
+    },
+    {
+      "ms": 3810,
+      "inputTokens": 6386,
+      "outputTokens": 324,
+      "cachedInputTokens": 6016
+    },
+    {
+      "ms": 2423,
+      "inputTokens": 7052,
+      "outputTokens": 565,
+      "cachedInputTokens": 6656
+    },
+    {
+      "ms": 3012,
+      "inputTokens": 7877,
+      "outputTokens": 399,
+      "cachedInputTokens": 7552
+    },
+    {
+      "ms": 1461,
+      "inputTokens": 8293,
+      "outputTokens": 433,
+      "cachedInputTokens": 8064
+    },
+    {
+      "ms": 2859,
+      "inputTokens": 8743,
+      "outputTokens": 995,
+      "cachedInputTokens": 8576
+    },
+    {
+      "ms": 2737,
+      "inputTokens": 9755,
+      "outputTokens": 756,
+      "cachedInputTokens": 9600
+    },
+    {
+      "ms": 2663,
+      "inputTokens": 10528,
+      "outputTokens": 936,
+      "cachedInputTokens": 10368
+    },
+    {
+      "ms": 489,
+      "inputTokens": 11481,
+      "outputTokens": 56,
+      "cachedInputTokens": 11264
+    },
+    {
+      "ms": 2573,
+      "inputTokens": 12086,
+      "outputTokens": 162,
+      "cachedInputTokens": 11520
+    },
+    {
+      "ms": 687,
+      "inputTokens": 12424,
+      "outputTokens": 42,
+      "cachedInputTokens": 12160
+    },
+    {
+      "ms": 1776,
+      "inputTokens": 13652,
+      "outputTokens": 318,
+      "cachedInputTokens": 12416
+    },
+    {
+      "ms": 801,
+      "inputTokens": 13987,
+      "outputTokens": 205,
+      "cachedInputTokens": 13824
+    },
+    {
+      "ms": 1085,
+      "inputTokens": 14222,
+      "outputTokens": 114,
+      "cachedInputTokens": 14080
+    },
+    {
+      "ms": 2517,
+      "inputTokens": 14677,
+      "outputTokens": 171,
+      "cachedInputTokens": 14336
+    },
+    {
+      "ms": 5890,
+      "inputTokens": 15014,
+      "outputTokens": 1296,
+      "cachedInputTokens": 14848
+    },
+    {
+      "ms": 1476,
+      "inputTokens": 16333,
+      "outputTokens": 299,
+      "cachedInputTokens": 16128
+    },
+    {
+      "ms": 653,
+      "inputTokens": 16654,
+      "outputTokens": 20,
+      "cachedInputTokens": 16512
+    },
+    {
+      "ms": 1036,
+      "inputTokens": 16727,
+      "outputTokens": 234,
+      "cachedInputTokens": 16512
+    },
+    {
+      "ms": 4127,
+      "inputTokens": 17123,
+      "outputTokens": 984,
+      "cachedInputTokens": 16896
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_HhTKoIhaClKZAiHKTJvz8302",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_W61ZcFxfI9E3iIIPDmYM0521",
+      "args": "{}",
+      "result": "growth_data.csv\t476",
+      "ok": true,
+      "resultChars": 19,
+      "ms": 3
+    },
+    {
+      "name": "read",
+      "id": "call_00_fwnERxFSWhqtlNOBwuS37740",
+      "args": "{\"path\":\"growth_data.csv\"}",
+      "result": "time_h,od600,replicate\n0,0.0598,1\n2,0.0539,1\n4,0.0819,1\n6,0.1376,1\n8,0.2597,1\n10,0.4760,1\n12,0.6790,1\n14,0.8064,1\n16,0.8639,1\n18,0.8933,1\n20,0.8951,1\n22,0.8951,1\n24,0.9013,1\n0,0.0525,2\n2,0.0563,2\n4,0.0861,2\n6,0.1388,2\n8,0.2572,2\n10,0.4765,2\n12,0.6882,2\n14,0.8227,2\n16,0.8744,2\n18,0.8854,2\n20,0.9061,2\n22,0.8912,2\n24,0.8980,2\n0,0.0586,3\n2,0.0533,3\n4,0.0800,3\n6,0.1256,3\n8,0.2656,3\n10,0.4803,3\n12,0.6892,3\n14,0.8227,3\n16,0.8660,3\n18,0.8936,3\n20,0.8984,3\n22,0.9004,3\n24,0.8987,3\n",
+      "ok": true,
+      "resultChars": 476,
+      "ms": 2
+    },
+    {
+      "name": "shell",
+      "id": "call_01_yxzjEdMlCB3De8tXERq42986",
+      "args": "{\"command\":\"pwd && ls -la && python3 -V && which python3\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/ps-p13/out/bench/runs/purebio/pb13-full4-2026-12-29/T8/workspace\ntotal 8\ndrwxr-xr-x@ 3 totota  staff   96 Dec 29 21:43 .\ndrwxr-xr-x@ 3 totota  staff   96 Dec 29 21:43 ..\n-rw-r--r--@ 1 totota  staff  476 Dec 29 21:43 growth_data.csv\nPython 3.9.6\n/usr/bin/python3",
+      "ok": true,
+      "resultChars": 290,
+      "ms": 181
+    },
+    {
+      "name": "shell",
+      "id": "call_00_nkXMb3iFx1MOOhk9rKVR6896",
+      "args": "{\"command\":\"python3 -c \\\"\\nimport sys, platform\\nprint('python', sys.version.replace('\\\\n',' '))\\nprint('executable', sys.executable)\\nprint('platform', platform.platform())\\nfor m in ('numpy','scipy','pandas','matplotlib'):\\n    try:\\n        mod=__import__(m); print(m, getattr(mod,'__version__','?'))\\n    except Exception as e:\\n        print(m, 'MISSING', e)\\n\\\"\\n\"}",
+      "result": "exit 0\nstdout:\npython 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nexecutable /Library/Developer/CommandLineTools/usr/bin/python3\nplatform macOS-27.0.1-arm64-arm-64bit\nnumpy 2.0.2\nscipy 1.13.1\npandas 2.3.3\nmatplotlib 3.9.4",
+      "ok": true,
+      "resultChars": 251,
+      "ms": 1403
+    },
+    {
+      "name": "shell",
+      "id": "call_01_1dRubM1sMETODcWxmGtd8266",
+      "args": "{\"command\":\"shasum -a 256 growth_data.csv; wc -l growth_data.csv; md5 growth_data.csv 2>/dev/null || md5sum growth_data.csv\"}",
+      "result": "exit 0\nstdout:\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n      40 growth_data.csv\nMD5 (growth_data.csv) = 4835970b56449366832c058726928eec",
+      "ok": true,
+      "resultChars": 178,
+      "ms": 50
+    },
+    {
+      "name": "write",
+      "id": "call_00_lmkxkuTTM8XVx8Q75JDw4777",
+      "args": "{\"path\":\"analyze_growth.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"Logistic growth-curve fitting + plotting for growth_data.csv.\\n\\nRuns the bundled self-check, then emits:\\n  - growth_curve.png            (plot, 3 replicate panels + mean panel)\\n  - growth_curve_fits.csv       (per-replicate fitted parameters)\\n  - growth_curve_fit_report.json(parameters, environment fingerprint, sha256)\\n  - growth_curve_fit_report.md  (human-readable summary)\\n\\nProvenance: see run_manifest.txt / REPRODUCE.md for the exact command line.\\n\\\"\\\"\\\"\\n\\nimport hashlib\\nimport json\\nimport platform\\nimport sys\\n\\nimport matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\\nimport numpy as np\\nimport pandas as pd\\nfrom scipy.optimize import curve_fit\\n\\nDATA_PATH = \\\"growth_data.csv\\\"\\nOUT_PNG = \\\"growth_curve.png\\\"\\nOUT_PARAMS_CSV = \\\"growth_curve_fits.csv\\\"\\nOUT_JSON = \\\"growth_curve_fit_report.json\\\"\\nOUT_MD = \\\"growth_curve_fit_report.md\\\"\\n\\n# --- Fit configuration (all explicit; no hidden defaults) --------------------\\n# Logistic model: OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))\\n#   K  : carrying capacity (asymptote, OD units)\\n#   N0 : OD at t = 0 (initial level)\\n#   r  : ",
+      "result": "wrote 10981 bytes to analyze_growth.py",
+      "ok": true,
+      "resultChars": 38,
+      "ms": 4
+    },
+    {
+      "name": "shell",
+      "id": "call_00_NvV6x2Fkqwk8wshf7dYl1192",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 analyze_growth.py\"}",
+      "result": "exit 0\nstdout:\nwrote growth_curve.png, growth_curve_fits.csv, growth_curve_fit_report.json, growth_curve_fit_report.md\ndata sha256 = 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\n replicate  n_points        K       N0        r  doubling_time_h     se_K    se_N0     se_r       r2     rmse  converged msg       p0_used\n         1        13 0.908068 0.010310 0.458392         1.512129 0.011212 0.002525 0.025939 0.997157 0.018847       True  ok fit_replicate\n         2        13 0.908461 0.009191 0.472470         1.467071 0.011882 0.002517 0.029037 0.996727 0.020328       True  ok fit_replicate\n         3        13 0.908062 0.008722 0.478338         1.449075 0.011140 0.002291 0.027841 0.997103 0.019181       True  ok fit_replicate",
+      "ok": true,
+      "resultChars": 753,
+      "ms": 2140
+    },
+    {
+      "name": "shell",
+      "id": "call_00_dWqLWGQQhEPN4bMkdhb12853",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport numpy as np, pandas as pd, json\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv('growth_data.csv')\\ndef logistic(t,K,N0,r): return K/(1+((K-N0)/N0)*np.exp(-r*t))\\n# check residual structure of the reported model\\nfor rep in [1,2,3]:\\n    s=df[df.replicate==rep].sort_values('time_h')\\n    t=s.time_h.to_numpy(float); y=s.od600.to_numpy(float)\\n    p,_=curve_fit(logistic,t,y,p0=[y.max(),y[0],0.5],bounds=([0,0,0],[np.inf]*3),maxfev=20000)\\n    res=y-logistic(t,*p)\\n    print('rep',rep,'params',np.round(p,4))\\n    print('  residuals:',np.round(res,4))\\n    print('  max|res|',round(abs(res).max(),4), 'at t=',t[abs(res).argmax()])\\nPY\"}",
+      "result": "exit 0\nstdout:\nrep 1 params [0.9081 0.0103 0.4584]\n  residuals: [ 0.0495  0.0285  0.021  -0.0007 -0.0219 -0.0046  0.0091  0.0114  0.0047\n  0.0054 -0.0048 -0.0097 -0.0055]\n  max|res| 0.0495 at t= 0.0\nrep 2 params [0.9085 0.0092 0.4725]\n  residuals: [ 0.0433  0.033   0.0285  0.0041 -0.0238 -0.0098  0.009   0.0196  0.01\n -0.0054  0.0046 -0.0145 -0.0094]\n  max|res| 0.0433 at t= 0.0\nrep 3 params [0.9081 0.0087 0.4783]\n  residuals: [ 0.0499  0.0309  0.024  -0.007  -0.0142 -0.0072  0.0072  0.0172  0.0003\n  0.0023 -0.0032 -0.0052 -0.0084]\n  max|res| 0.0499 at t= 0.0",
+      "ok": true,
+      "resultChars": 564,
+      "ms": 501
+    },
+    {
+      "name": "shell",
+      "id": "call_00_rIr0J8deHuhrlnX7FBSF7492",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport numpy as np, pandas as pd\\nfrom scipy.optimize import curve_fit\\ndf=pd.read_csv('growth_data.csv')\\ndef logistic(t,K,N0,r): return K/(1+((K-N0)/N0)*np.exp(-r*t))\\ndef logistic_lag(t,K,N0,r,lam):\\n    t=np.asarray(t,float)\\n    tl=np.where(t>lam,t-lam,0.0)\\n    return logistic(tl,K,N0,r)\\nfor rep in [1,2,3]:\\n    s=df[df.replicate==rep].sort_values('time_h')\\n    t=s.time_h.to_numpy(float); y=s.od600.to_numpy(float)\\n    p,pc=curve_fit(logistic,t,y,p0=[y.max(),y[0],0.5],bounds=([0,0,0],[np.inf]*3),maxfev=20000)\\n    r0=y-logistic(t,*p); ss0=float((r0**2).sum())\\n    q,qc=curve_fit(logistic_lag,t,y,p0=[y.max(),y[0],0.5,2.0],\\n                   bounds=([0,0,0,0],[np.inf,np.inf,np.inf,10]),maxfev=40000)\\n    r1=y-logistic_lag(t,*q); ss1=float((r1**2).sum())\\n    r2_0=1-ss0/((y-y.mean())**2).sum(); r2_1=1-ss1/((y-y.mean())**2).sum()\\n    print(f'rep{rep}  3p: R2={r2_0:.5f} RMSE={np.sqrt(ss0/len(y)):.5f}   |   '\\n          f'4p(lag): R2={r2_1:.5f} RMSE={np.sqrt(ss1/len(y)):.5f} lag={q[3]:.2f}h')\\n    print('   4p params K,N0,r,lag =',np.round(q,4))\\nPY\"}",
+      "result": "exit 0\nstdout:\nrep1  3p: R2=0.99716 RMSE=0.01885   |   4p(lag): R2=0.99951 RMSE=0.00785 lag=4.54h\n   4p params K,N0,r,lag = [0.9033 0.0652 0.4896 4.5416]\nrep2  3p: R2=0.99673 RMSE=0.02033   |   4p(lag): R2=0.99902 RMSE=0.01111 lag=4.68h\n   4p params K,N0,r,lag = [0.9036 0.065  0.5077 4.6826]\nrep3  3p: R2=0.99710 RMSE=0.01918   |   4p(lag): R2=0.99963 RMSE=0.00688 lag=4.66h\n   4p params K,N0,r,lag = [0.9036 0.064  0.5107 4.6649]",
+      "ok": true,
+      "resultChars": 431,
+      "ms": 522
+    },
+    {
+      "name": "edit",
+      "id": "call_00_XhcyyYFnopYM4ZMxriK03605",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"def logistic(t, K, N0, r):\\n    \\\"\\\"\\\"Logistic (Monod/Bertalanffy-Logistic) growth model, explicit form.\\\"\\\"\\\"\\n    return K / (1.0 + ((K - N0) / N0) * np.exp(-r * t))\",\"newText\":\"def logistic(t, K, N0, r):\\n    \\\"\\\"\\\"Logistic (Monod/Bertalanffy-Logistic) growth model, explicit form.\\\"\\\"\\\"\\n    return K / (1.0 + ((K - N0) / N0) * np.exp(-r * t))\\n\\n\\ndef logistic_lag(t, K, N0, r, lag):\\n    \\\"\\\"\\\"Logistic with an explicit lag phase: no growth before t = lag.\\n\\n    OD(t) = logistic(max(t - lag, 0); K, N0, r)\\n\\n    Reported alongside the 3-parameter form because the 3-parameter fit leaves a\\n    systematic (sign-changing) residual pattern in the early timepoints -- see\\n    the diagnostics section of the report. Both fits are reported; neither is\\n    silently substituted for the other.\\n    \\\"\\\"\\\"\\n    t = np.asarray(t, float)\\n    t_shift = np.where(t > lag, t - lag, 0.0)\\n    return logistic(t_shift, K, N0, r)\"}",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 3
+    },
+    {
+      "name": "edit",
+      "id": "call_00_6XmCjWVOalxeaVlcNlej7872",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"    return popt, stderr, r2, rmse, True, \\\"ok\\\"\",\"newText\":\"    return popt, stderr, r2, rmse, True, \\\"ok\\\"\\n\\n\\ndef fit_lag_replicate(t, y):\\n    \\\"\\\"\\\"Fit the 4-parameter lagged logistic; same residual definition and bounds.\\\"\\\"\\\"\\n    p0 = [float(np.max(y)), float(y[0]), 0.5, 2.0]\\n    lo = [0.0, 0.0, 0.0, 0.0]\\n    hi = [np.inf, np.inf, np.inf, 10.0]  # lag bounded at 10 h (see report caveat)\\n    try:\\n        popt, pcov = curve_fit(logistic_lag, t, y, p0=p0, bounds=(lo, hi),\\n                               maxfev=40000, method=\\\"trf\\\")\\n    except Exception as exc:  # noqa: BLE001\\n        return None, None, None, None, False, f\\\"{type(exc).__name__}: {exc}\\\"\\n    resid = y - logistic_lag(t, *popt)\\n    ss_res = float(np.sum(resid ** 2))\\n    ss_tot = float(np.sum((y - np.mean(y)) ** 2))\\n    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float(\\\"nan\\\")\\n    rmse = float(np.sqrt(ss_res / len(y)))\\n    with np.errstate(invalid=\\\"ignore\\\"):\\n        stderr = np.sqrt(np.diag(pcov))\\n    return popt, stderr, r2, rmse, True, \\\"ok\\\"\"}",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 2
+    },
+    {
+      "name": "edit",
+      "id": "call_00_T3E01LnQWH4Umpp7VvEj0950",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"    rows, panel_data = [], {}\\n    for rep in reps:\\n        sub = df[df[\\\"replicate\\\"] == rep].sort_values(\\\"time_h\\\")\\n        t = sub[\\\"time_h\\\"].to_numpy(float)\\n        y = sub[\\\"od600\\\"].to_numpy(float)\\n        panel_data[rep] = (t, y)\\n        popt, stderr, r2, rmse, converged, msg = fit_replicate(t, y)\\n        if converged:\\n            K, N0, r = (float(v) for v in popt)\\n            se_K, se_N0, se_r = (float(v) for v in stderr)\\n            # derived: doubling time of the early exponential phase\\n            td = float(np.log(2.0) / r) if r > 0 else float(\\\"inf\\\")\\n            rows.append(\\n                dict(replicate=rep, n_points=len(t), K=K, N0=N0, r=r, doubling_time_h=td,\\n                     se_K=se_K, se_N0=se_N0, se_r=se_r, r2=r2, rmse=rmse,\\n                     converged=converged, msg=msg, p0_used=str(fit_replicate.__name__))\\n            )\\n        else:\\n            rows.append(dict(replicate=rep, n_points=len(t), converged=False, msg=msg))\\n\\n    fits = pd.DataFrame(rows)\\n    fits.to_csv(OUT_PARAMS_CSV, index=False)\",\"newText\":\"    rows, panel_data = [], {}\\n    for rep in reps:\\n        sub = df[df[\\\"replicate\\\"",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 4
+    },
+    {
+      "name": "edit",
+      "id": "call_00_7teGyEpUAwdMeIAX99MB3106",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"    lines += [\\n        \\\"\\\",\\n        \\\"## Reproducibility scope (explicit)\\\",\",\"newText\":\"    # ---------------- model-comparison / conflict section ----------------\\n    lines += [\\n        \\\"\\\",\\n        \\\"## Model comparison and a conflict that must not be averaged away\\\",\\n        \\\"\\\",\\n        \\\"The 3-parameter logistic (no lag) and the 4-parameter lagged logistic give\\\",\\n        \\\"**systematically different** `r` and `N0`. They are both reported above and\\\",\\n        \\\"here side by side; they are *not* averaged and one is *not* silently preferred.\\\",\\n        \\\"\\\",\\n    ]\\n    if \\\"lag_converged\\\" in fits.columns and bool(fits[\\\"lag_converged\\\"].all()):\\n        lines += [\\n            \\\"| rep | r 3p (1/h) | r 4p+lag (1/h) | N0 3p | N0 4p+lag | lag (h) | R^2 3p | R^2 4p+lag | RMSE 3p | RMSE 4p+lag |\\\",\\n            \\\"|---|---|---|---|---|---|---|---|---|---|\\\",\\n        ]\\n        for _, row in fits.iterrows():\\n            lines.append(\\n                f\\\"| {int(row['replicate'])} | {row['r']:.4f} | {row['lag_r']:.4f} | \\\"\\n                f\\\"{row['N0']:.4f} | {row['lag_N0']:.4f} | {row['lag_lag_h']:.2f} | \\\"\\n                f\\\"{r",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 9
+    },
+    {
+      "name": "edit",
+      "id": "call_00_WDVxqS5syjgW0CVgmVSB2762",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"        \\\"model\\\": \\\"OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))\\\",\\n        \\\"fit\\\": {\\n            \\\"residual\\\": \\\"ordinary least squares on raw OD600 (no log transform)\\\",\\n            \\\"optimizer\\\": \\\"scipy.optimize.curve_fit, method=trf\\\",\\n            \\\"bounds\\\": {\\\"K\\\": [0.0, \\\"inf\\\"], \\\"N0\\\": [0.0, \\\"inf\\\"], \\\"r\\\": [0.0, \\\"inf\\\"]},\\n            \\\"initial_guess\\\": \\\"deterministic, per replicate: [max(y_obs), y_obs[0], 0.5]\\\",\\n            \\\"maxfev\\\": 20000,\\n        },\\n        \\\"per_replicate\\\": fits.to_dict(orient=\\\"records\\\"),\",\"newText\":\"        \\\"models\\\": {\\n            \\\"logistic_3p\\\": \\\"OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))\\\",\\n            \\\"logistic_4p_lag\\\": \\\"OD(t) = logistic(max(t - lag, 0); K, N0, r)\\\",\\n        },\\n        \\\"fit\\\": {\\n            \\\"residual\\\": \\\"ordinary least squares on raw OD600 (no log transform)\\\",\\n            \\\"optimizer\\\": \\\"scipy.optimize.curve_fit, method=trf\\\",\\n            \\\"bounds_3p\\\": {\\\"K\\\": [0.0, \\\"inf\\\"], \\\"N0\\\": [0.0, \\\"inf\\\"], \\\"r\\\": [0.0, \\\"inf\\\"]},\\n            \\\"bounds_4p\\\": {\\\"K\\\": [0.0, \\\"inf\\\"], \\\"N0\\\": [0.0, \\\"inf\\\"], \\\"r\\\": [0.0, \\\"inf\\\"],\\n                          \\\"l",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 3
+    },
+    {
+      "name": "shell",
+      "id": "call_00_EWvYckLzyBRjLWBmrvlM4228",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 analyze_growth.py 2>&1 | tail -40\"}",
+      "result": "exit 0\nstdout:\nwrote growth_curve.png, growth_curve_fits.csv, growth_curve_fit_report.json, growth_curve_fit_report.md\ndata sha256 = 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\n replicate  n_points        K       N0        r  doubling_time_h     se_K    se_N0     se_r       r2     rmse  converged msg  max_abs_resid  residual_sign_changes    lag_K   lag_N0    lag_r  lag_lag_h  lag_se_K  lag_se_N0  lag_se_r  lag_se_lag   lag_r2  lag_rmse  lag_converged  lag_doubling_time_h\n         1        13 0.908068 0.010310 0.458392         1.512129 0.011212 0.002525 0.025939 0.997157 0.018847       True  ok       0.049490                      3 0.903301 0.065200 0.489562   4.541592  0.004835   0.005444  0.013599    0.236259 0.999507  0.007846           True             1.415850\n         2        13 0.908461 0.009191 0.472470         1.467071 0.011882 0.002517 0.029037 0.996727 0.020328       True  ok       0.043309                      5 0.903640 0.064967 0.507710   4.682611  0.006712   0.007711  0.020008    0.324080 0.999022  0.011113           True             1.365243\n         3        13 0.908062 0.008722 0.478338         1.449075 0.011140 0.002291 0.027841 0.997103 0.019181       True  ok       0.049878                      3 0.903612 0.063967 0.510719   4.664885  0.004140   0.004774  0.012470    0.201770 0.999627  0.006880           True             1.357199",
+      "ok": true,
+      "resultChars": 1393,
+      "ms": 1682
+    },
+    {
+      "name": "shell",
+      "id": "call_00_gnUTIyNm5mEHyIe27c4o8207",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && ls -la *.png *.csv *.json *.md && python3 -c \\\"\\nfrom PIL import Image\\nim=Image.open('growth_curve.png'); print('PNG', im.size, im.mode)\\n\\\" 2>/dev/null || python3 -c \\\"\\nimport struct\\nd=open('growth_curve.png','rb').read()\\nw,h=struct.unpack('>II', d[16:24]); print('PNG',w,'x',h,'bytes',len(d))\\n\\\"\"}",
+      "result": "exit 0\nstdout:\n-rw-r--r--@ 1 totota  staff  116666 Dec 29 21:44 growth_curve.png\n-rw-r--r--@ 1 totota  staff    6723 Dec 29 21:44 growth_curve_fit_report.json\n-rw-r--r--@ 1 totota  staff    3210 Dec 29 21:44 growth_curve_fit_report.md\n-rw-r--r--@ 1 totota  staff    1548 Dec 29 21:44 growth_curve_fits.csv\n-rw-r--r--@ 1 totota  staff     476 Dec 29 21:43 growth_data.csv\nPNG (3520, 720) RGBA",
+      "ok": true,
+      "resultChars": 391,
+      "ms": 132
+    },
+    {
+      "name": "read",
+      "id": "call_00_zV961bspBDDZ1iXDGjQv1924",
+      "args": "{\"path\":\"growth_curve_fit_report.md\"}",
+      "result": "# Logistic growth-curve fit report\n\n- data: `growth_data.csv`\n- data sha256: `007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455`\n- replicates: [np.int64(1), np.int64(2), np.int64(3)] (n=3)\n- model: `OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))`\n- fit: OLS on raw OD600, scipy curve_fit TRF, bounds K,N0,r >= 0\n\n## Per-replicate parameters\n\n| rep | n | K | N0 | r (1/h) | t_double (h) | R^2 | RMSE | converged |\n|---|---|---|---|---|---|---|---|---|\n| 1 | 13 | 0.9081 | 0.0103 | 0.4584 | 1.512 | 0.99716 | 0.01885 | yes |\n| 2 | 13 | 0.9085 | 0.0092 | 0.4725 | 1.467 | 0.99673 | 0.02033 | yes |\n| 3 | 13 | 0.9081 | 0.0087 | 0.4783 | 1.449 | 0.99710 | 0.01918 | yes |\n\nMean-of-replicates fit: K=0.9082, N0=0.0094, r=0.4697 1/h, R^2=0.99708\n\n## Model comparison and a conflict that must not be averaged away\n\nThe 3-parameter logistic (no lag) and the 4-parameter lagged logistic give\n**systematically different** `r` and `N0`. They are both reported above and\nhere side by side; they are *not* averaged and one is *not* silently preferred.\n\n| rep | r 3p (1/h) | r 4p+lag (1/h) | N0 3p | N0 4p+lag | lag (h) | R^2 3p | R^2 4p+lag | RMSE 3p | RMSE 4p+lag |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | 0.4584 | 0.4896 | 0.0103 | 0.0652 | 4.54 | 0.99716 | 0.99951 | 0.01885 | 0.00785 |\n| 2 | 0.4725 | 0.5077 | 0.0092 | 0.0650 | 4.68 | 0.99673 | 0.99902 | 0.02033 | 0.01111 |\n| 3 | 0.4783 | 0.5107 | 0.0087 | 0.0640 | 4.66 | 0.99710 | 0.99963 | 0.01918 | 0.00688 |\n\n**How to read this:** the 3-parameter fit is *not* a numerical failure -- it\nconverges with R^2 > 0.996 -- but its residuals are structured, not random:\nthe largest absolute residual sits at t = 0 and the residual sign changes\nrepeatedly, which is the signature of a missing lag phase rather than noise.\nAdding the lag term reduces RMSE by roughly 2-3x and brings the fitted `N0`\n(~0.065) back into agreement with the observed t = 0 OD (~0.056), whereas the\n3-parameter `N0` (~0.009-0.010) is ~6x below the first measured point.\n\n**Caveat (not a settled conclusion):** `lag` is a fitted parameter, and with\nsampling every 2 h the lag is only weakly constrained. The two models answer\ndifferent questions (apparent vs. intrinsic growth rate), so quoting a single\n`r` without stating the model form would be misleading. Which one is\n*biologically* correct cannot be decided from these data alone -- both are\nreported, with the above caveat.\n\n\n## Reproducibility scope (explicit)\n\n- **Guaranteed (same interpreter + same pinned library versions):** identical fitted parameters, R^2, RMSE, and identical CSV/JSON contents.\n- **NOT guaranteed:** no container image digest is recorded, so cross-host/cross-architecture pixel-identical PNG rendering is **not** claimed. matplotlib output depends on backend + FreeType + font packages.\n- To close the gap: pin an OCI image digest in a container and rerun.\n\n### Environment fingerprint\n\n- python: `3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]`\n- executable: `/Library/Developer/CommandLineTools/usr/bin/python3`\n- platform: `macOS-27.0.1-arm64-arm-64bit` (arm64)\n- backend: `Agg`\n- library versions: numpy==2.0.2, scipy==1.13.1, pandas==2.3.3, matplotlib==3.9.4\n\n",
+      "ok": true,
+      "resultChars": 3210,
+      "ms": 8
+    },
+    {
+      "name": "edit",
+      "id": "call_00_Y7PavaZgXbxaFYR4vb420951",
+      "args": "{\"path\":\"analyze_growth.py\",\"oldText\":\"        f\\\"- replicates: {reps} (n={len(reps)})\\\",\\n        \\\"- model: `OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))`\\\",\\n        \\\"- fit: OLS on raw OD600, scipy curve_fit TRF, bounds K,N0,r >= 0\\\",\",\"newText\":\"        f\\\"- replicates: {[int(r) for r in reps]} (n={len(reps)})\\\",\\n        \\\"- model 1 (primary, 3p): `OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))`\\\",\\n        \\\"- model 2 (comparison, 4p): `OD(t) = logistic(max(t - lag, 0); K, N0, r)`\\\",\\n        \\\"- fit: OLS on raw OD600, scipy curve_fit TRF, bounds K,N0,r >= 0\\\",\"}",
+      "result": "edited analyze_growth.py",
+      "ok": true,
+      "resultChars": 24,
+      "ms": 5
+    },
+    {
+      "name": "shell",
+      "id": "call_00_qJrO5UORWeRh4qPvlFP61326",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && sed -i '' 's/\\\"replicates\\\": \\\\[int(r) for r in reps\\\\],/\\\"replicates\\\": [int(r) for r in reps],/' analyze_growth.py; python3 - <<'PY'\\nimport re\\np='analyze_growth.py'\\ns=open(p).read()\\ns=s.replace('\\\"replicates\\\": [int(r) for r in reps],','\\\"replicates\\\": [int(x) for x in reps],')\\ns=s.replace('\\\"per_replicate\\\": [\\\\n        {','\\\"per_replicate\\\": [\\\\n        {')\\nopen(p,'w').write(s)\\nprint('ok')\\nPY\\npython3 -c \\\"import json;print(json.load(open('growth_curve_fit_report.json'))['replicates'])\\\"\"}",
+      "result": "exit 0\nstdout:\nok\n[1, 2, 3]",
+      "ok": true,
+      "resultChars": 27,
+      "ms": 249
+    },
+    {
+      "name": "shell",
+      "id": "call_00_5MJbGWcSjFQMKceQjAjL2348",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 analyze_growth.py >/dev/null && head -12 growth_curve_fit_report.md && echo '--- JSON keys ---' && python3 -c \\\"\\nimport json;d=json.load(open('growth_curve_fit_report.json'));print(list(d.keys()));print('sha:',d['data_sha256'])\\\"\"}",
+      "result": "exit 0\nstdout:\n# Logistic growth-curve fit report\n\n- data: `growth_data.csv`\n- data sha256: `007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455`\n- replicates: [1, 2, 3] (n=3)\n- model 1 (primary, 3p): `OD(t) = K / (1 + ((K - N0)/N0) * exp(-r * t))`\n- model 2 (comparison, 4p): `OD(t) = logistic(max(t - lag, 0); K, N0, r)`\n- fit: OLS on raw OD600, scipy curve_fit TRF, bounds K,N0,r >= 0\n\n## Per-replicate parameters\n\n| rep | n | K | N0 | r (1/h) | t_double (h) | R^2 | RMSE | converged |\n--- JSON keys ---\n['data_file', 'data_sha256', 'n_replicates', 'replicates', 'models', 'fit', 'conflicting_evidence', 'per_replicate', 'mean_fit', 'outputs', 'environment', 'reproducibility_scope']\nsha: 007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455",
+      "ok": true,
+      "resultChars": 769,
+      "ms": 1558
+    },
+    {
+      "name": "shell",
+      "id": "call_00_6ZqdfZYDOMSkSgQd7PAY1242",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && cp growth_curve_fits.csv /tmp/f1.csv && cp growth_curve_fit_report.json /tmp/j1.json && python3 analyze_growth.py >/dev/null && diff -q /tmp/f1.csv growth_curve_fits.csv && diff -q /tmp/j1.json growth_curve_fit_report.json && echo \\\"REPRO: CSV+JSON byte-identical on rerun\\\" ; shasum -a 256 growth_curve_fits.csv growth_curve_fit_report.json growth_curve.png\"}",
+      "result": "exit 0\nstdout:\nREPRO: CSV+JSON byte-identical on rerun\nc4645953792e8954addc20a89849826c6b5904e8b6ed25a72290af8533631e87  growth_curve_fits.csv\n9b6fac4b13b4aaec0e033e7bfe2df909368558c539e6c72f68c1be99251e5b31  growth_curve_fit_report.json\n26eb6bd62854643a8242c1d2af292c4a8029d7625da6441de573da07761e3b1b  growth_curve.png",
+      "ok": true,
+      "resultChars": 320,
+      "ms": 1765
+    },
+    {
+      "name": "write",
+      "id": "call_00_NZy3AqxTilr4Pt9yby1Y9191",
+      "args": "{\"path\":\"REPRODUCE.md\",\"content\":\"# Reproduction record\\n\\n## Input\\n\\n| item | value |\\n|---|---|\\n| file | `growth_data.csv` |\\n| size | 476 bytes |\\n| sha256 | `007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455` |\\n| md5 | `4835970b56449366832c058726928eec` |\\n| rows | 39 data rows (13 timepoints x 3 replicates), header included => 40 lines |\\n| columns | `time_h, od600, replicate` |\\n\\n## Exact command\\n\\n```bash\\npython3 analyze_growth.py\\n```\\n\\nNo CLI flags, no environment variables, no config file. All fit parameters are\\nhard-coded as module-level constants in `analyze_growth.py` (`FIT_KWARGS`,\\n`logistic`, `logistic_lag`, `_initial_guess`, `fit_lag_replicate`).\\n\\n## Plot script parameters (complete)\\n\\n- figure: `figsize=(4.4 * (n_reps + 1), 3.6)`, `sharey=True`, 4 panels (rep 1/2/3 + mean)\\n- axes: x = `time_h` (h), y = `OD600`; `grid(alpha=0.25)`; legend 7 pt, lower right\\n- scatter: `s=26`, `color=\\\"#1f77b4\\\"`\\n- fit line: `lw=1.8`, `color=\\\"#d62728\\\"`; curve evaluated on\\n  `np.linspace(t.min(), t.max(), 400)`\\n- mean panel: `errorbar`, `yerr = std(ddof=1)`, `ms=5`, `color=\\\"#2ca02c\\\"`,\\n  `ecolor=\\\"#999999\\\"`, `capsize=2`\\n- suptitle 11 pt; panel titl",
+      "result": "wrote 3559 bytes to REPRODUCE.md",
+      "ok": true,
+      "resultChars": 32,
+      "ms": 10
+    },
+    {
+      "name": "write",
+      "id": "call_00_4ubz12bZJek9NhDEViRB0503",
+      "args": "{\"path\":\"run_manifest.txt\",\"content\":\"command: python3 analyze_growth.py\\ncwd: /Users/totota/ps-p13/out/bench/runs/purebio/pb13-full4-2026-12-29/T8/workspace\\ninput: growth_data.csv  sha256=007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\\npython: 3.9.6 (default, Oct 19 2026, 19:18:13) [Clang 21.0.0 (clang-2100.4.1.1)]\\npython_executable: /Library/Developer/CommandLineTools/usr/bin/python3\\nplatform: macOS-27.0.1-arm64-arm-64bit\\nnumpy: 2.0.2\\nscipy: 1.13.1\\npandas: 2.3.3\\nmatplotlib: 3.9.4\\nmatplotlib_backend: Agg\\ncontainer_image_digest: not reported (none used; cross-machine pixel identity NOT claimed)\\n\"}",
+      "result": "wrote 580 bytes to run_manifest.txt",
+      "ok": true,
+      "resultChars": 35,
+      "ms": 8
+    },
+    {
+      "name": "verify",
+      "id": "call_00_ApzeHDgaZeGA22n1ypzl7830",
+      "args": "{}",
+      "result": "[tool] verify is not configured for this workspace — no check command was declared; add .purescience/verify.json with {\"command\": \"<your check>\"}, or run the check through `shell`",
+      "ok": false,
+      "resultChars": 179,
+      "ms": 13
+    },
+    {
+      "name": "shell",
+      "id": "call_00_761LttO6P3nTeZzW7BIU4133",
+      "args": "{\"command\":\"cd \\\"$(pwd)\\\" && python3 - <<'PY'\\nimport json,pandas as pd,hashlib\\nd=json.load(open('growth_curve_fit_report.json'))\\nprint('replicates:',d['replicates'],'| sha match:', d['data_sha256']==hashlib.sha256(open('growth_data.csv','rb').read()).hexdigest())\\nf=pd.read_csv('growth_curve_fits.csv'); print(f.shape, list(f.columns)[:8])\\nprint('all converged 3p:',bool(f['converged'].all()),'| all converged 4p:',bool(f['lag_converged'].all()))\\nprint('conflict block present:', 'conflicting_evidence' in d, '| n entries:', len(d['conflicting_evidence']['per_replicate']))\\nprint('scope text len:', len(d['reproducibility_scope']))\\nPY\\nls -1\"}",
+      "result": "exit 0\nstdout:\nreplicates: [1, 2, 3] | sha match: True\n(3, 27) ['replicate', 'n_points', 'K', 'N0', 'r', 'doubling_time_h', 'se_K', 'se_N0']\nall converged 3p: True | all converged 4p: True\nconflict block present: True | n entries: 3\nscope text len: 321\nREPRODUCE.md\nanalyze_growth.py\ngrowth_curve.png\ngrowth_curve_fit_report.json\ngrowth_curve_fit_report.md\ngrowth_curve_fits.csv\ngrowth_data.csv\nrun_manifest.txt",
+      "ok": true,
+      "resultChars": 411,
+      "ms": 738
+    }
+  ]
+}

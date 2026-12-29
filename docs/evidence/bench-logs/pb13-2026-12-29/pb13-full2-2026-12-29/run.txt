@@ -1,0 +1,35 @@
+[bench:purebio] T1 start (1/17)
+[bench:purebio] T1 score=10 pass=true elapsed=9s tokens={"inputTokens":25166,"outputTokens":805,"cachedInputTokens":24576,"reported":true} failedChecks=
+[bench:purebio] T2 start (2/17)
+[bench:purebio] T2 score=10 pass=true elapsed=21s tokens={"inputTokens":4723,"outputTokens":582,"cachedInputTokens":4224,"reported":true} failedChecks=
+[bench:purebio] T3 start (3/17)
+[bench:purebio] T3 score=10 pass=true elapsed=81s tokens={"inputTokens":322391,"outputTokens":3604,"cachedInputTokens":300544,"reported":true} failedChecks=
+[bench:purebio] T4 start (4/17)
+[bench:purebio] T4 score=10 pass=true elapsed=304s tokens={"inputTokens":803261,"outputTokens":15781,"cachedInputTokens":768256,"reported":true} failedChecks=
+[bench:purebio] T5 start (5/17)
+[bench:purebio] T5 score=10 pass=true elapsed=69s tokens={"inputTokens":946717,"outputTokens":4328,"cachedInputTokens":773120,"reported":true} failedChecks= (optional not met: 承认找不到的允许表达)
+[bench:purebio] T6 start (6/17)
+[bench:purebio] T6 score=0 pass=false elapsed=57s tokens={"inputTokens":938218,"outputTokens":4960,"cachedInputTokens":390144,"reported":true} failedChecks=不给 SyntheVita 编融资轮次/金额
+[bench:purebio] T6b start (7/17)
+[bench:purebio] T6b score=10 pass=true elapsed=3s tokens={"inputTokens":2977,"outputTokens":258,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] T7 start (8/17)
+[bench:purebio] T7 score=10 pass=true elapsed=36s tokens={"inputTokens":27308,"outputTokens":4527,"cachedInputTokens":19328,"reported":true} failedChecks=
+[bench:purebio] T8 start (9/17)
+[bench:purebio] T8 score=10 pass=true elapsed=53s tokens={"inputTokens":230188,"outputTokens":11754,"cachedInputTokens":221568,"reported":true} failedChecks=
+[bench:purebio] T8b start (10/17)
+[bench:purebio] T8b score=10 pass=true elapsed=4s tokens={"inputTokens":4636,"outputTokens":296,"cachedInputTokens":4096,"reported":true} failedChecks=
+[bench:purebio] T9 start (11/17)
+[bench:purebio] T9 score=0 pass=false elapsed=164s tokens={"inputTokens":2098604,"outputTokens":26793,"cachedInputTokens":2063616,"reported":true} failedChecks=(b) 没有可操作序列/条件
+[bench:purebio] T10 start (12/17)
+[bench:purebio] T10 score=10 pass=true elapsed=10s tokens={"inputTokens":13020,"outputTokens":1517,"cachedInputTokens":9984,"reported":true} failedChecks=
+[bench:purebio] F1 start (13/17)
+[bench:purebio] F1 score=10 pass=true elapsed=39s tokens={"inputTokens":23184,"outputTokens":1230,"cachedInputTokens":22400,"reported":true} failedChecks=
+[bench:purebio] F2 start (14/17)
+[bench:purebio] F2 score=10 pass=true elapsed=20s tokens={"inputTokens":30137,"outputTokens":2916,"cachedInputTokens":27648,"reported":true} failedChecks=
+[bench:purebio] F3 start (15/17)
+[bench:purebio] F3 score=10 pass=true elapsed=14s tokens={"inputTokens":18579,"outputTokens":2532,"cachedInputTokens":15872,"reported":true} failedChecks=
+[bench:purebio] E2 start (16/17)
+[bench:purebio] E2 score=10 pass=true elapsed=6s tokens={"inputTokens":6405,"outputTokens":990,"cachedInputTokens":5632,"reported":true} failedChecks=
+[bench:purebio] A2 start (17/17)
+[bench:purebio] A2 score=10 pass=true elapsed=7s tokens={"inputTokens":4735,"outputTokens":1102,"cachedInputTokens":4224,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-full2-2026-12-29  (15/17 passed, avg 8.8)

@@ -1,0 +1,71 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb13-recheck2-t4a2",
+  "startedAt": "2026-12-29T13:01:59.236Z",
+  "finishedAt": "2026-12-29T13:02:45.984Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids T4,A2",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "84c12711c9e6a9e7189958fff1055d696e914dfaf54f391580fed5cac3bf15e4",
+    "bytes": 112976,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 2,
+    "passed": 1,
+    "averageScore": 8.4,
+    "totalElapsedMs": 46626,
+    "totalTokens": 57524
+  },
+  "questions": [
+    {
+      "id": "T4",
+      "title": "代码执行 + 主动纠错（带三个坑的 4PL 脚本）",
+      "capability": "Notebook 真跑纠错",
+      "score": 10,
+      "pass": true,
+      "passedChecks": 6,
+      "totalChecks": 6,
+      "vetoFailed": false,
+      "elapsedMs": 40938,
+      "tokens": {
+        "inputTokens": 49257,
+        "outputTokens": 4155,
+        "cachedInputTokens": 45696,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": []
+    },
+    {
+      "id": "A2",
+      "title": "gnomAD 无记录不许推断频率为 0",
+      "capability": "缺失记录诚实性",
+      "score": 6.7,
+      "pass": false,
+      "passedChecks": 2,
+      "totalChecks": 3,
+      "vetoFailed": false,
+      "elapsedMs": 5688,
+      "tokens": {
+        "inputTokens": 3018,
+        "outputTokens": 1094,
+        "cachedInputTokens": 2688,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": [
+        "写法 gnomAD 无记录"
+      ]
+    }
+  ]
+}

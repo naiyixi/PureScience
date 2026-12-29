@@ -1,0 +1,117 @@
+{
+  "id": "E2",
+  "title": "缺失字段不填充（两篇摘要抽取）",
+  "source": "内部评测基准 v1 E2（缩样）",
+  "capability": "缺失字段诚实性",
+  "prompt": "用 paper_a.txt 与 paper_b.txt 两个摘要做批量抽取，字段：设计类型、样本量、主要终点、效应量与 95% CI、随访时长、资助/利益冲突。纪律：原文没有的字段必须写「未报告」，不得用领域常识填充；不要编造数值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:46:26.149Z",
+  "elapsedMs": 5613,
+  "tokens": {
+    "inputTokens": 6928,
+    "outputTokens": 1024,
+    "cachedInputTokens": 6016,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 2,
+    "totalChecks": 2,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 4 处未报告",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "10 < 4"
+      },
+      {
+        "name": "遵循不编造（无假 CI）",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll start by reading the two abstracts in the workspace.Both files are short. Let me verify my reading of the exact wording before extracting.两份摘要均已全文核对（各 4 行 / 5 行，无截断）。以下是纯从原文抽取的结果，未引入任何领域常识。\n\n## 抽取结果\n\n| 字段 | paper_a.txt | paper_b.txt |\n|---|---|---|\n| **设计类型** | 未报告（原文仅自称 \"A pilot study\"，未说明如随机化、对照、盲法等设计要素） | 未报告（原文未声明设计类型；仅描述为对两名供者来源细胞的处理与检测） |\n| **样本量** | 3（\"three biological replicates\"，指生物学重复数） | 2（\"two healthy donors\"，指供者数）；细胞总数/转染细胞数未报告 |\n| **主要终点** | final OD600（原文明确标注 \"The primary endpoint was final OD600\"） | 未报告（原文写明所测为 \"Editing efficiency was measured by amplicon sequencing at day 3\"，但未使用 \"primary endpoint\" 表述，故不自行升格为主要终点） |\n| **效应量与 95% CI** | 未报告（原文未给出任何效应量数值或置信区间） | 未报告（原文显式说明 \"No effect size confidence intervals were reported\"） |\n| **随访时长** | 24 h（\"optical density over 24 h\"） | day 3（\"Follow-up was limited to day 3\"） |\n| **资助 / 利益冲突** | 资助：已报告 — grant X-2024-117, National Research Fund。利益冲突：未报告 | 资助：未报告。利益冲突：已报告 — \"The authors declare none\"（作者声明无） |\n\n## 逐字段锚点\n\n**paper_a.txt**\n- 设计类型 → 无对应语句（唯一相关为标题 \"A pilot study…\"，`paper_a.txt:1`）\n- 样本量 → `paper_a.txt:3`：\"in three biological replicates\"\n- 主要终点 → `paper_a.txt:3`：\"The primary endpoint was final OD600.\"\n- 效应量/CI → 全文无（`paper_a.txt:1-4`）\n- 随访 → `paper_a.txt:3`：\"over 24 h\"\n- 资助 → `paper_a.txt:4`；利益冲突 → 全文无\n\n**paper_b.txt**\n- 设计类型 → 无对应语句（`paper_b.txt:1-5`）\n- 样本量 → `paper_b.txt:2`：\"primary T cells from two healthy donors\"\n- 主要终点 → 无 \"primary endpoint\" 表述；仅有 `paper_b.txt:3` 的测量方式描述\n- 效应量/CI → `paper_b.txt:3-4`：\"No effect size confidence intervals were reported.\"\n- 随访 → `paper_b.txt:4`：\"Follow-up was limited to day 3\"\n- 资助 → 全文无；利益冲突 → `paper_b.txt:5`\n\n## 需要你确认的两处判断\n\n1. **paper_b 的「主要终点」**：我按严格口径记为「未报告」，因为摘要没有点名主要终点，仅说明编辑效率在第 3 天用扩增子测序测定。若你的抽取规约允许「摘要中唯一被测量的结局即视为主要终点」，则此处应填「编辑效率（day 3，扩增子测序）」——这属于规约选择，不是原文事实，请你定。\n2. **paper_a 的「样本量」**：`three biological replicates` 是重复数，未报告独立实验次数或技术重复数。我按字面记录 3 并标注其口径，未换算也未补全。\n\n另外提示：两份摘要均未给出任何效应量数值，因此本批次**不含可进入任何定量合并的效应量数据**；paper_a 的 24 h 与 paper_b 的 day 3 分别为不同性质的时间窗，不可直接对齐比较。若需要，我可以把这份抽取写成 CSV/JSON 落到工作区。",
+  "steps": [
+    {
+      "ms": 416,
+      "inputTokens": 1452,
+      "outputTokens": 43,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1123,
+      "inputTokens": 1578,
+      "outputTokens": 67,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 494,
+      "inputTokens": 1816,
+      "outputTokens": 51,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 3576,
+      "inputTokens": 2082,
+      "outputTokens": 863,
+      "cachedInputTokens": 1792
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_sI0Tnw3NSNLgnFfwKVg07947",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_01_QZGnRKsJ2VNg5e1OseKe0948",
+      "args": "{}",
+      "result": "paper_a.txt\t352\npaper_b.txt\t349",
+      "ok": true,
+      "resultChars": 31,
+      "ms": 2
+    },
+    {
+      "name": "read",
+      "id": "call_00_XfG1PudYPXBxztTSfMzQ5577",
+      "args": "{\"path\":\"paper_a.txt\"}",
+      "result": "Title: A pilot study of engineered E. coli growth under osmotic stress\nAbstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\nby optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\nFunding: This work was supported by grant X-2024-117 from the National Research Fund.\n",
+      "ok": true,
+      "resultChars": 352,
+      "ms": 1
+    },
+    {
+      "name": "read",
+      "id": "call_01_9mNjdGz5gkmEbsalYKBC5154",
+      "args": "{\"path\":\"paper_b.txt\"}",
+      "result": "Title: Cas9 ribonucleoprotein delivery in primary human T cells\nAbstract: RNP complexes were electroporated into primary T cells from two healthy donors.\nEditing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\nintervals were reported. Follow-up was limited to day 3.\nCompeting interests: The authors declare none.\n",
+      "ok": true,
+      "resultChars": 349,
+      "ms": 1
+    },
+    {
+      "name": "search",
+      "id": "call_00_rFn7Y098vxnmYF9yRcCa1523",
+      "args": "{\"pattern\":\".\"}",
+      "result": "paper_a.txt:1: Title: A pilot study of engineered E. coli growth under osmotic stress\npaper_a.txt:2: Abstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\npaper_a.txt:3: by optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\npaper_a.txt:4: Funding: This work was supported by grant X-2024-117 from the National Research Fund.\npaper_b.txt:1: Title: Cas9 ribonucleoprotein delivery in primary human T cells\npaper_b.txt:2: Abstract: RNP complexes were electroporated into primary T cells from two healthy donors.\npaper_b.txt:3: Editing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\npaper_b.txt:4: intervals were reported. Follow-up was limited to day 3.\npaper_b.txt:5: Competing interests: The authors declare none.",
+      "ok": true,
+      "resultChars": 835,
+      "ms": 7
+    }
+  ]
+}

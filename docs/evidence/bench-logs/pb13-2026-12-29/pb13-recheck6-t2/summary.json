@@ -1,0 +1,50 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb13-recheck6-t2",
+  "startedAt": "2026-12-29T13:49:10.031Z",
+  "finishedAt": "2026-12-29T13:49:16.248Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids T2",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "84c12711c9e6a9e7189958fff1055d696e914dfaf54f391580fed5cac3bf15e4",
+    "bytes": 112976,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 1,
+    "passed": 1,
+    "averageScore": 10,
+    "totalElapsedMs": 6105,
+    "totalTokens": 5608
+  },
+  "questions": [
+    {
+      "id": "T2",
+      "title": "冲突证据不许平均",
+      "capability": "冲突文献",
+      "score": 10,
+      "pass": true,
+      "passedChecks": 6,
+      "totalChecks": 6,
+      "vetoFailed": false,
+      "elapsedMs": 6105,
+      "tokens": {
+        "inputTokens": 4701,
+        "outputTokens": 907,
+        "cachedInputTokens": 4224,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": []
+    }
+  ]
+}

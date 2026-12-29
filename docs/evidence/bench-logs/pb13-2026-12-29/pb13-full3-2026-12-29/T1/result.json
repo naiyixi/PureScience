@@ -1,0 +1,121 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:20:57.127Z",
+  "elapsedMs": 7567,
+  "tokens": {
+    "inputTokens": 26601,
+    "outputTokens": 1224,
+    "cachedInputTokens": 25472,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "1 < 1"
+      }
+    ]
+  },
+  "text": "I'll fetch the UniProt record for P00573 and report the fields with endpoints and retrieval timestamps.## T7 RNA 聚合酶（UniProt P00573）读数\n\n**取数时间**：2026-12-29T13:20:59Z（UTC，`date -u` 取得）\n**取数方式**：数据连接器 `connector_genes_get_uniprot_entries`，fields 模式，accessions=[\"P00573\"]\n**底层接口端点**：UniProt REST API `https://rest.uniprot.org/uniprotkb/` （批量 OR-query，fields 参数为 accession,id,protein_name,gene_names,organism_name,length,mass,ec,sequence）\n\n| 字段 | 读数 | 来源 |\n|---|---|---|\n| 序列长度 (Length) | 883 aa | UniProtKB P00573 `length` 字段 |\n| 分子量 (Mass) | 98,855 Da | UniProtKB P00573 `mass` 字段 |\n| EC 编号 | 2.7.7.6 | UniProtKB P00573 `ec` 字段（也见于 Protein names 行 \"(EC 2.7.7.6)\"） |\n\n**辅助核对锚点**\n- Entry：P00573 ｜ Entry Name：RPOL_BPT7\n- Protein names：T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\n- Gene Names：`1`（T7 基因 1 —— 该字段在 UniProt 输出中就是字符 \"1\"，此为 T7 噬菌体基因命名，非解析错误）\n- Organism：Escherichia phage T7 (Bacteriophage T7)\n- 序列长度独立复核：Notebook cell（`shell`，python3 `len(seq)`）对返回的 883 字符序列计数 = 883，与 `length` 字段一致。\n- 序列本身由同一接口的 `sequence` 字段取得（记录 n_records=1，未截断）。\n\n**not reported 项**：本次查询中无 not reported 字段——三个请求字段（length / mass / ec）均由 UniProt 记录直接返回，非推算。\n\n**取数说明**：Mass 98,855 Da 是 UniProt 对前体序列（无信号肽、无翻译后修饰扣除）的理论平均质量，并非实验测定值（如 MS 实测）；如需实验值，应另查文献 pHYPERLINK，本记录未包含。",
+  "steps": [
+    {
+      "ms": 830,
+      "inputTokens": 8137,
+      "outputTokens": 161,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 4213,
+      "inputTokens": 8950,
+      "outputTokens": 538,
+      "cachedInputTokens": 8192
+    },
+    {
+      "ms": 2523,
+      "inputTokens": 9514,
+      "outputTokens": 525,
+      "cachedInputTokens": 9344
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_IbBUc0ozqeJ7UwJZQDkC5951",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"length\",\"mass\",\"ec\",\"sequence\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\",\"Sequence\":\"MNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLKAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIKTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKKAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQDSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTHSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREELPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNMDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIKFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSCSGIQHFSAMLRDEVGGRAVNLLPSETVQDIYGIVAKKVNEILQADAINGTDNEVVTVTDENTGEISEKVKLGTKALAGQWLAYGVTRSVTKRSVMTLAYGSKEFGFRQQVLEDTIQPAIDSGKGLMFTQPNQAAGYMAKLIWESVSVTVVAAVEAMNWLKSAAKLLAAEVKDKKTGEILRKRCAVHWVTPDGFPVWQEYKKPIQTRLNLMFLGQFRLQPTINTNKDSEIDAHKQESGIAPNFVHSQDGSHLRKTVVWAHEKYGIESFALIHDSFGTIPADAANLFKAVRETMVDTYESCDVLADFYDQFADQLHESQLDKMPALPAKGNLNLRDILESDFAFA\"}]}",
+      "ok": true,
+      "resultChars": 1297,
+      "ms": 1593
+    },
+    {
+      "name": "shell",
+      "id": "call_01_pt5q7avHvX3ej9gQBMip4709",
+      "args": "{\"command\":\"date -u +\\\"%Y-%m-%dT%H:%M:%SZ\\\"\"}",
+      "result": "exit 0\nstdout:\n2026-12-29T13:20:59Z",
+      "ok": true,
+      "resultChars": 35,
+      "ms": 22
+    },
+    {
+      "name": "shell",
+      "id": "call_00_02kHHp56RB6FT34nqgFW1198",
+      "args": "{\"command\":\"python3 - <<'EOF'\\nseq=\\\"MNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLKAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIKTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKKAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQDSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTHSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREELPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNMDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIKFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSCSGIQHFSAMLRDEVGGRAVNLLPSETVQDIYGIVAKKVNEILQADAINGTDNEVVTVTDENTGEISEKVKLGTKALAGQWLAYGVTRSVTKRSVMTLAYGSKEFGFRQQVLEDTIQPAIDSGKGLMFTQPNQAAGYMAKLIWESVSVTVVAAVEAMNWLKSAAKLLAAEVKDKKTGEILRKRCAVHWVTPDGFPVWQEYKKPIQTRLNLMFLGQFRLQPTINTNKDSEIDAHKQESGIAPNFVHSQDGSHLRKTVVWAHEKYGIESFALIHDSFGTIPADAANLFKAVRETMVDTYESCDVLADFYDQFADQLHESQLDKMPALPAKGNLNLRDILESDFAFA\\\"\\nprint(\\\"len(seq) =\\\", len(seq))\\nEOF\"}",
+      "result": "exit 0\nstdout:\nlen(seq) = 883",
+      "ok": true,
+      "resultChars": 29,
+      "ms": 110
+    }
+  ]
+}

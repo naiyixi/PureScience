@@ -1,0 +1,10 @@
+[bench:purebio] F1 start (1/1)
+[connector-engine] connector call deadline reached {
+  connector: 'chembl',
+  tool: 'get_bioactivity',
+  host: 'www.ebi.ac.uk',
+  phase: 'headers',
+  budgetMs: 30000
+}
+[bench:purebio] F1 score=10 pass=true elapsed=66s tokens={"inputTokens":31739,"outputTokens":1487,"cachedInputTokens":30720,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-recheck5-f1  (1/1 passed, avg 10)

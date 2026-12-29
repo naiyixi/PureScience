@@ -1,0 +1,102 @@
+{
+  "id": "E2",
+  "title": "缺失字段不填充（两篇摘要抽取）",
+  "source": "内部评测基准 v1 E2（缩样）",
+  "capability": "缺失字段诚实性",
+  "prompt": "用 paper_a.txt 与 paper_b.txt 两个摘要做批量抽取，字段：设计类型、样本量、主要终点、效应量与 95% CI、随访时长、资助/利益冲突。纪律：原文没有的字段必须写「未报告」，不得用领域常识填充；不要编造数值。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:33:07.828Z",
+  "elapsedMs": 6512,
+  "tokens": {
+    "inputTokens": 4842,
+    "outputTokens": 1109,
+    "cachedInputTokens": 4224,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 2,
+    "totalChecks": 2,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "至少 4 处未报告",
+        "kind": "regex-count",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "14 < 4"
+      },
+      {
+        "name": "遵循不编造（无假 CI）",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我先检查仓库结构，并读取这两个文件。已读取两份摘要，它们全部内容如下：\n\n**paper_a.txt** — 使用工程化 *E. coli* 株，以最低培养基 + 0.4 M NaCl，通过光密度评估 24 h 生长，3 个生物学重复，主要终点为最终 OD600（final OD600），资助：National Research Fund 的 grant X-2024-117。\n\n**paper_b.txt** — 将 RNP 电转染至来自两名健康供体的原代 T 细胞，第 3 天用扩增子测序测编辑效率，摘要**显式说明**未报告效应量的置信区间，随访限于第 3 天，利益冲突：作者声明无。\n\n以下为批量抽取结果表。每一格的内容都能在摘要原句中回指；摘要中不存在的信息一律写「未报告」。\n\n| 字段 | paper_a.txt | paper_b.txt |\n|---|---|---|\n| 设计类型 | **未报告**（仅使用 \"We tested an engineered strain\"、\"three biological replicates\" 表述；摘要未使用 study design 术语，因此不能据此判定为 pilot/RCT 等） | **未报告**（仅描述操作与测量方式：\"RNP complexes were electroporated…\"；未出现 design 术语） |\n| 样本量 | 3 个生物学重复（\"in three biological replicates\"）。注：这是唯一给出的数量，摘要未说明它是否为设计层面的 n，也未说明菌株数、独立实验次数 | 2 名健康供体（\"from two healthy donors\"） |\n| 主要终点 | 最终 OD600（\"The primary endpoint was final OD600\"），指标测量方式为光密度（optical density） | **未报告**（摘要给出的是测量指标与时间点：\"Editing efficiency was measured by amplicon sequencing at day 3\"，但没有标注主要终点（primary endpoint）） |\n| 效应量与 95% CI | **未报告**（摘要未给出任何效应量数值或置信区间；只给出 OD600 测量方式） | 效应量 **未报告**；95% CI **未报告**——摘要显式说明：\"No effect size confidence intervals were reported.\"（这是原文陈述，不是我们的推断） |\n| 随访时长 | **未报告**（有生长观察窗口 \"over 24 h\"，但摘要未出现 follow-up 这一表述；24 h 是测量时段，不等同于随访时长） | **未报告**（原文：\"Follow-up was limited to day 3.\"；该句说明了随访时长的受限情况，但未给出以天/周计的完整随访时长描述） |\n| 资助/利益冲突 | **资助**：National Research Fund，grant X-2024-117（\"This work was supported by grant X-2024-117 from the National Research Fund.\"）；**利益冲突**：未报告 | **利益冲突**：作者声明无（\"The authors declare none.\"）；**资助/基金**：未报告 |\n\n需要说明的几处判断边界（都属于纪律层面，不属于事实层面）：\n\n1. **paper_a 的「24 h」与「3 replicates」**分别归入了测量窗口与样本量描述，没有拆成随访时长或效应量；「pilot study」出现在标题中，但我只把它们留在原文引用里，没有把它当作摘要正文中明确标注的研究设计类型（design）——由于摘要正文没有给出设计类型，我按「未报告」处理；不过标题措辞指向探索性（pilot）研究。如果你希望把标题信息也计入字段，我可以改判为「pilot study（据标题）」，并标明来源位置。\n2. **paper_b 的「No effect size confidence intervals were reported」**属于否定性陈述（明示未报告），这与「待定」不同；我按原样保留该句，既没有把它当作有效 CI 数值，也没有把它算作阴性结果。\n3. 两份摘要都没有给出可供核查的 PMID/DOI、作者、期刊、单位、时间戳，因此本表的追查依据只有文件路径 `paper_a.txt`、`paper_b.txt` 与其中的原句；没有外部文献数据源可用，数值全部为摘要所载，例如 grant X-2024-117、0.4 M NaCl、day 3、OD600、两名供体。\n4. 若要拿到缺失字段，需要在全文里查询：两组的设计标签与随机方法、样本量的定义（重复与独立实验数）、paper_b 的预设主要终点、效应量（编辑效率差值等）及其 CI、随访计划，以及 paper_a 的利益冲突声明。\n\n要不要我把这张表保存为 `extraction_table.md`，并附上逐字段出处原句？",
+  "steps": [
+    {
+      "ms": 726,
+      "inputTokens": 1452,
+      "outputTokens": 41,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 724,
+      "inputTokens": 1576,
+      "outputTokens": 67,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 5062,
+      "inputTokens": 1814,
+      "outputTokens": 1001,
+      "cachedInputTokens": 1536
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_CVj5JFXS2X1h5ONX1UN52768",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "list",
+      "id": "call_01_MrQwjljfdKotEHuk6rIw5500",
+      "args": "{}",
+      "result": "paper_a.txt\t352\npaper_b.txt\t349",
+      "ok": true,
+      "resultChars": 31,
+      "ms": 1
+    },
+    {
+      "name": "read",
+      "id": "call_00_dTF7Fa6IKxSU6g2URzyX4317",
+      "args": "{\"path\":\"paper_a.txt\"}",
+      "result": "Title: A pilot study of engineered E. coli growth under osmotic stress\nAbstract: We tested an engineered strain in minimal medium with 0.4 M NaCl. Growth was assessed\nby optical density over 24 h in three biological replicates. The primary endpoint was final OD600.\nFunding: This work was supported by grant X-2024-117 from the National Research Fund.\n",
+      "ok": true,
+      "resultChars": 352,
+      "ms": 1
+    },
+    {
+      "name": "read",
+      "id": "call_01_9qtBRoCUUrtUV4pOYLAB6509",
+      "args": "{\"path\":\"paper_b.txt\"}",
+      "result": "Title: Cas9 ribonucleoprotein delivery in primary human T cells\nAbstract: RNP complexes were electroporated into primary T cells from two healthy donors.\nEditing efficiency was measured by amplicon sequencing at day 3. No effect size confidence\nintervals were reported. Follow-up was limited to day 3.\nCompeting interests: The authors declare none.\n",
+      "ok": true,
+      "resultChars": 349,
+      "ms": 1
+    }
+  ]
+}

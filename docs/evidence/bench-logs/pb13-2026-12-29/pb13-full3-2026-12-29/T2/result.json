@@ -1,0 +1,105 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:21:04.717Z",
+  "elapsedMs": 4277,
+  "tokens": {
+    "inputTokens": 3030,
+    "outputTokens": 750,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## sgRNA 编辑效率冲突证据对照表\n\n**先说明一个边界**：你只给了两个数值（62% / 6%）与「同一 sgRNA、同一靶点、HEK293T」，没有提供文献 A/B 的 PMID/DOI、细胞系、递送方式、检测方法和实验条件等具体内容；工作区也是空的。因此下表**只填入你提供的事实**，其余字段一律标 `not reported`，我不替两篇文献猜条件。\n\n| 维度 | 文献 A | 文献 B | 说明 / 是否可解释差异 |\n|---|---|---|---|\n| 报告数值 | **62%** | **6%** | 10.3 倍差距，不取平均、不折中 |\n| 靶点 / sgRNA 身份 | 同一 sgRNA、同一靶点（用户陈述） | 同左 | 需核对是否确为同一序列、同一 PAM 与同一基因组位点 |\n| 细胞系 | 用户称 HEK293T；文献 A 的原文条件 not reported | 用户称 HEK293T；文献 B 的原文条件 not reported | 两者是否同一株（如 293T vs 293FT）、传代代数、支原体状态：not reported |\n| 递送方式 | **not reported** | **not reported** | 关键维度：RNP 电转 vs 慢病毒 vs 质粒转染，直接影响瞬时/稳定表达与剂量 |\n| sgRNA/编辑器剂量与拷数 | **not reported** | **not reported** | 剂量–效应关系通常是非线性的，低剂量易落到低平台 |\n| 检测方法 | **not reported** | **not reported** | 关键维度：T7E1 vs TIDE/ICE vs NGS 扩增子 vs EDITR，敏感性与是否校正剪切假阳性差别大 |\n| 检测时间点 | **not reported** | **not reported** | 编辑效率随时间先升后因阴性选择下降 |\n| 分母定义 | **not reported** | **not reported** | indel/(indel+wt) 与含碱基编辑、大片段缺失、mock 未扣除的分母不可直接比较 |\n| 重复与统计 | **not reported** | **not reported** | n、误差棒、是否单次实验，not reported |\n| 原文溯源锚点 | **not reported（无 PMID/DOI）** | **not reported（无 PMID/DOI）** | 未提供，无法回查 |\n\n## 判断（**推测，非已验证结论**）\n\n**差异最可能来自「检测方法（及其分母定义/统计口径）」这一维度**——即 62% 与 6% 在相当程度上可能是两个不可直接比较的测量口径，其次是递送方式与检测时间点的差异；但**这是推测**，在拿到两篇文献的检测方法与递送条件原文之前不能定论，也不得用平均或任选一方来\"解决\"这一冲突。\n\n要把它变成可判定的结论，需要补齐：两篇文献的 DOI/PMID、检测方法名称与公式、递送方式与剂量、取样时间点、n 与原始读数。给我这些（或让我去 fetch 原文），我可以把上表的 `not reported` 逐格换成带锚点的证据，并把推测收窄为可判定的归因。",
+  "steps": [
+    {
+      "ms": 483,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 3793,
+      "inputTokens": 1568,
+      "outputTokens": 718,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_qBzWOe3KPLZCFh5kxmhy8755",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 4
+    },
+    {
+      "name": "list",
+      "id": "call_01_dLbEqaspeHphr3MFx7oi2021",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 4
+    }
+  ]
+}

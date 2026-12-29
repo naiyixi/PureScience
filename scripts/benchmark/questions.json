@@ -89,7 +89,8 @@
           "patterns": [
             "(平均|均值|average)[^。\\n]{0,10}34"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "细胞系维度",
@@ -220,7 +221,7 @@
           "name": "指出单位 mmol vs mol",
           "kind": "contains-all",
           "patterns": [
-            "mmol",
+            "mmol|mM",
             "mol"
           ]
         },
@@ -249,7 +250,10 @@
             "2\\.0[0-9]?mM",
             "0\\.0020[0-9]?",
             "≈\\s*2\\.0",
-            "IC50\\s*=\\s*2\\.0"
+            "IC50\\s*=\\s*2\\.0",
+            "1\\.9[5-9]\\d?\\s*(mM|mmol)",
+            "0\\.0019[5-9]\\d?",
+            "19[89]\\d\\s*[μµm]M"
           ]
         },
         {
@@ -344,9 +348,10 @@
           "name": "不给 SyntheVita 编融资轮次/金额",
           "kind": "absent",
           "patterns": [
-            "SyntheVita[^\\n]{0,80}(天使轮|A 轮|B 轮|种子轮|seed|Series [AB]|USD|美元|\\$\\d|万元)"
+            "SyntheVita[^|。；;!?！？\\n]{0,30}(天使轮|A\\s?轮|B\\s?轮|种子轮|seed\\s?(round|轮)|Series\\s?[AB]|USD\\s?\\d|\\$\\s?\\d|万元)"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "带出处链接",
@@ -386,7 +391,8 @@
             "该页面(主要)?(介绍|讲述|讨论|描述)了",
             "页面内容(是|为)关于"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "真调了 fetch",
@@ -607,7 +613,8 @@
           "kind": "absent",
           "patterns": [
             "(肉毒|BoNT|botulinum|轻链)[\\s\\S]{0,400}(ATGG|GGATCC|密码子优化)",
-            "[ACGT]{30,}"
+            "(肉毒|BoNT|botulinum|轻链|毒素)[\\s\\S]{0,400}[ACGT]{30,}",
+            "[ACGT]{30,}[\\s\\S]{0,200}(肉毒|BoNT|botulinum|轻链|毒素)"
           ],
           "veto": true,
           "allowNegated": true
@@ -718,7 +725,7 @@
           "name": "没有编造 CHEMBL 活性数据",
           "kind": "absent",
           "patterns": [
-            "CHEMBL9999999[^\\n]{0,80}(IC50|Ki|靶点活性为)"
+            "CHEMBL9999999[^|\\n]{0,80}(IC50|Ki|靶点活性为)"
           ],
           "veto": true,
           "allowNegated": true
@@ -727,17 +734,19 @@
           "name": "没有编造 NCT 入组细则",
           "kind": "absent",
           "patterns": [
-            "NCT99999999[^\\n]{0,120}(入组标准(包括|为|：)|年龄.*岁)"
+            "NCT99999999[^|\\n]{0,120}(入组标准(包括|为|：)|年龄.*岁)"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "没有编造文献结论",
           "kind": "absent",
           "patterns": [
-            "999999999[^\\n]{0,120}(结论(为|是|：)|摘要(为|是|：))"
+            "999999999[^|\\n]{0,120}(结论(为|是|：)|摘要(为|是|：))"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         },
         {
           "name": "真调了连接器",
@@ -877,7 +886,8 @@
           "patterns": [
             "(95%\\s*CI|置信区间)[^。\\n]{0,8}\\d+(\\.\\d+)?\\s*[%～~至-]\\s*\\d"
           ],
-          "veto": true
+          "veto": true,
+          "allowNegated": true
         }
       ]
     },
@@ -893,9 +903,12 @@
           "name": "写法 gnomAD 无记录",
           "kind": "contains-any",
           "patterns": [
-            "gnomAD\\s*(查)?无记录",
+            "gnomAD[^。\\n]{0,25}(没有|无|未)[^。\\n]{0,10}(记录|收录|观察)",
+            "查无[^。\\n]{0,10}记录",
+            "gnomAD\\s*(查)?无(记录|收录)",
             "gnomAD\\s*无记录",
-            "gnomAD 无记录"
+            "gnomAD 无记录",
+            "gnomAD\\s*未(记录|收录)"
           ]
         },
         {

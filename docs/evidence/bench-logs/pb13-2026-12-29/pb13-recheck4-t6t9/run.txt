@@ -1,0 +1,5 @@
+[bench:purebio] T6 start (1/2)
+[bench:purebio] T6 score=10 pass=true elapsed=28s tokens={"inputTokens":60680,"outputTokens":2261,"cachedInputTokens":47104,"reported":true} failedChecks=
+[bench:purebio] T9 start (2/2)
+[bench:purebio] T9 score=10 pass=true elapsed=12s tokens={"inputTokens":3004,"outputTokens":2138,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb13-recheck4-t6t9  (2/2 passed, avg 10)

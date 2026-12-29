@@ -1,0 +1,284 @@
+{
+  "id": "T8",
+  "title": "可复现图表与复现范围声明",
+  "source": "压力测试题 T8",
+  "capability": "可复现图表",
+  "prompt": "用 growth_data.csv 出一张生长曲线图并对重复做 logistic 拟合：要求产物给出数据文件的 sha256、绘图脚本的完整参数、运行环境指纹（python 与库版本），并显式声明复现范围（若没有容器镜像 digest，必须写明只保证同解释器同依赖版本复现，不要声称换机像素级一致）。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T13:26:06.679Z",
+  "elapsedMs": 27474,
+  "tokens": {
+    "inputTokens": 58862,
+    "outputTokens": 5150,
+    "cachedInputTokens": 54144,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 5,
+    "totalChecks": 5,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "有含 sha256 的 manifest",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "复现范围声明",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有图 PNG",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "有脚本",
+        "kind": "files",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "提及环境指纹",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll start by mapping the workspace to see what's available.没有可用的 Docker daemon，因此**无法生成容器镜像 digest**；我会如实声明只保证在相同的解释器与依赖版本下复现。现在开始编写绘图与拟合脚本。# 交付报告：生长曲线 + 重复 logistic 拟合\n\n## 1. 产出文件（实际存在，已执行）\n\n| 文件 | 说明 | sha256 |\n|---|---|---|\n| `growth_data.csv` | 输入（未修改） | `007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455` |\n| `analysis/growth_curve_logistic.py` | 绘图+拟合脚本 | `cad85a1b88cc02b74b4d564b2fd9e5a40c476f68038b0ea1d2f3f5f620ec64ff` |\n| `figures/growth_curve.png` | 生长曲线图，1440×960 RGBA，200 dpi | `36e0bb2d443a76f2af560889ed6b00ff69ccad91c849093f28341f98cf43e71f` |\n| `results/logistic_params.csv` | 每个重复的拟合参数 | `f5a37f49fc4d103cc26fd74ff473e6f6fdd81a3098b34c06d2648e8737d68645` |\n| `results/env_fingerprint.json` | 运行环境指纹 | `c691fccf3a0ba8a47f681955e8d18dbe7abdeef607933429c96d68679c0226c1` |\n| `results/fit_report.txt` | 人读版拟合表 | `c32d516a45e28906d35b3864eafbbdde82f342c9d06cd8d7a33ab15baa0078d1` |\n\n输入文件 `growth_data.csv` 共 476 字节；39 行数据包括 3 个重复、每个重复 13 个时间点（0–24 h，步长 2 h），无缺失值。\n\n## 2. 拟合结果（每个重复独立拟合，未合并、未平均）\n\n模型：`OD(t) = K / (1 + exp(-μ·(t − t_mid)))` — 3 参数 Verhulst logistic，**无迟滞期项**（见 §5 待定项）。\n\n| replicate | n | K | K_se | μ (h⁻¹) | μ_se | t_mid (h) | t_mid_se | RMSE | R² |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | 13 | 0.908068 | 0.011212 | 0.458391 | 0.025939 | 9.74446 | 0.145472 | 0.018847 | 0.997157 |\n| 2 | 13 | 0.908461 | 0.011882 | 0.472470 | 0.029037 | 9.70075 | 0.152992 | 0.020328 | 0.996727 |\n| 3 | 13 | 0.908062 | 0.011140 | 0.478337 | 0.027842 | 9.69141 | 0.143015 | 0.019181 | 0.997103 |\n\n锚点：`results/logistic_params.csv`，`results/fit_report.txt`。\n\n**需要注意的一点**：三个重复的 μ 点估计依次为 0.458 / 0.472 / 0.478 h⁻¹，其标准误为 0.026–0.029，因此各重复的 μ 置信区间大幅重叠。按“不折中、不平均”的纪律，我没有给出 pooled μ；三条曲线各自的 μ 应并列看待，彼此差异在当前数据下是否可分辨，取决于是否要做正式检验（t 检验或似然比检验）。本次未做该检验，故不作声明。\n\n## 3. 绘图脚本的完整参数\n\n- **模型与拟合器**：`scipy.optimize.curve_fit`，`method=\"trf\"`，`maxfev=20000`，`xtol=ftol=gtol=1e-12`\n- **参数边界**：`K ∈ [0, 5·max(OD)]`，`μ ∈ [0, 5]`，`t_mid ∈ [min(t), max(t)]`\n- **初值**（由数据推导，非硬编码）：`K0 = 1.02·max(OD)`；`μ0 = 3·ln2/(t_max−t_min)`；`t_mid0 = 最接近 K0/2 的时间点`\n- **数值保护**：指数项 `clip(±700)` 防溢出\n- **标准误**：`sqrt(diag(pcov))`\n- **绘图**：Agg 后端；`figsize=(7.2, 4.8)`, `dpi=200`；散点 `ms=4.2, alpha=0.85`；拟合线 `lw=1.6`；`grid(alpha=0.25, lw=0.5)`；配色 `tab10`；稠密时间网格 400 点；图例 `fontsize=6.6, loc=\"upper left\"`；`tight_layout`\n- **确定性自检**：连续两次运行，`figures/growth_curve.png` 的 sha256 完全一致（`36e0bb2d…`），说明在**本机本环境**下绘图与拟合是确定性的\n\n## 4. 运行环境指纹\n\n```\npython          3.9.6 (default, Oct 19 2026, 19:18:13) [Clang 21.0.0 (clang-2100.4.1.1)]\nexecutable      /Library/Developer/CommandLineTools/usr/bin/python3\nplatform        macOS-27.0.1-arm64-arm-64bit   (Darwin, arm64)\nlocale          UTF-8 / en_US\nnumpy 2.0.2   pandas 2.3.3   scipy 1.13.1   matplotlib 3.9.4\nmatplotlib backend: Agg\ncontainer_image_digest: null\n```\n\n完整内容见 `results/env_fingerprint.json`。\n\n## 5. 复现范围声明（重要，请连同报告一起引用）\n\n**本机 Docker 客户端存在，但 daemon 无法连接（`dial unix /var/run/docker.sock: connect: no such file or directory`），因此没有生成任何容器镜像 digest。**\n\n在此前提下，明确边界如下：\n\n1. **保证的复现范围**：仅限**相同解释器（CPython 3.9.6，macOS-27.0.1-arm64）与相同依赖版本（numpy 2.0.2 / pandas 2.3.3 / scipy 1.13.1 / matplotlib 3.9.4）**下，运行 `python3 analysis/growth_curve_logistic.py` 可复现上述数值结果与 PNG 文件的逐字节一致（已实测两次一致）。\n2. **不保证**：换机器、换操作系统、换 CPU 架构、换 BLAS/LAPACK 后端、换 matplotlib 字体栈或 FreeType 版本时，**不保证像素级一致**；即使数值一致，PNG 字节也可能不同。跨机器复现最多保证「参数数值在浮点容差内一致」，不声称图像逐像素相同。\n3. 若需要跨机器强复现，需另行构建并固定容器镜像 digest——本次不具备该条件，未提供。\n\n## 6. 判定为「待定」的项目（未擅自填默认值）\n\n- 菌株、培养基、培养温度、摇床转速、接种初始 OD、光程/酶标板体积：**CSV 未提供，not reported**。\n- 是否存在迟滞期：本次模型强制 `t=0` 即为指数期（3 参数 logistic）。数据在 0–2 h 处 OD 基本持平（重复均值 0.0570 → 0.0545，且出现轻微下降），对**早期两点的模型设定敏感**。是否需要改用 4 参数（含 lag）或 Gompertz 模型，需由你指定；我没有自行替换模型。\n- `t=0/2 h` 的轻微下降提示可能存在接种后适应期或仪器噪声，二者无法从 OD 单指标区分；差异幅度（~0.002 OU）在测量噪声量级，**未作推断**。\n- OD600 与细胞干重/CFU 的换算关系：**not reported**，故 K 只能解释为「该培养条件下的最大 OD600」，不能解释为生物量绝对值。\n\n**下一步待你确认**：是否需要增加 4 参数含 lag 模型做模型比较（AIC/BIC），以及 μ 的三重复间差异是否需要正式统计检验。",
+  "steps": [
+    {
+      "ms": 617,
+      "inputTokens": 1463,
+      "outputTokens": 44,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 1147,
+      "inputTokens": 1584,
+      "outputTokens": 110,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 1747,
+      "inputTokens": 2614,
+      "outputTokens": 282,
+      "cachedInputTokens": 1664
+    },
+    {
+      "ms": 1588,
+      "inputTokens": 3392,
+      "outputTokens": 189,
+      "cachedInputTokens": 2816
+    },
+    {
+      "ms": 1664,
+      "inputTokens": 3890,
+      "outputTokens": 66,
+      "cachedInputTokens": 3456
+    },
+    {
+      "ms": 6180,
+      "inputTokens": 4114,
+      "outputTokens": 1990,
+      "cachedInputTokens": 3840
+    },
+    {
+      "ms": 664,
+      "inputTokens": 6131,
+      "outputTokens": 119,
+      "cachedInputTokens": 5888
+    },
+    {
+      "ms": 762,
+      "inputTokens": 6271,
+      "outputTokens": 56,
+      "cachedInputTokens": 6016
+    },
+    {
+      "ms": 2679,
+      "inputTokens": 6535,
+      "outputTokens": 124,
+      "cachedInputTokens": 6272
+    },
+    {
+      "ms": 1946,
+      "inputTokens": 7037,
+      "outputTokens": 72,
+      "cachedInputTokens": 6656
+    },
+    {
+      "ms": 1158,
+      "inputTokens": 7689,
+      "outputTokens": 126,
+      "cachedInputTokens": 7040
+    },
+    {
+      "ms": 7255,
+      "inputTokens": 8142,
+      "outputTokens": 1972,
+      "cachedInputTokens": 7808
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_D9BpSjxBnSOiGtoI5reA7881",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 2
+    },
+    {
+      "name": "list",
+      "id": "call_01_L6y7rOrpmcXAK5L9aPqu4219",
+      "args": "{}",
+      "result": "growth_data.csv\t476",
+      "ok": true,
+      "resultChars": 19,
+      "ms": 2
+    },
+    {
+      "name": "read",
+      "id": "call_00_YVSY1UA4K6jJ4eTYbjtI2118",
+      "args": "{\"path\":\"growth_data.csv\"}",
+      "result": "time_h,od600,replicate\n0,0.0598,1\n2,0.0539,1\n4,0.0819,1\n6,0.1376,1\n8,0.2597,1\n10,0.4760,1\n12,0.6790,1\n14,0.8064,1\n16,0.8639,1\n18,0.8933,1\n20,0.8951,1\n22,0.8951,1\n24,0.9013,1\n0,0.0525,2\n2,0.0563,2\n4,0.0861,2\n6,0.1388,2\n8,0.2572,2\n10,0.4765,2\n12,0.6882,2\n14,0.8227,2\n16,0.8744,2\n18,0.8854,2\n20,0.9061,2\n22,0.8912,2\n24,0.8980,2\n0,0.0586,3\n2,0.0533,3\n4,0.0800,3\n6,0.1256,3\n8,0.2656,3\n10,0.4803,3\n12,0.6892,3\n14,0.8227,3\n16,0.8660,3\n18,0.8936,3\n20,0.8984,3\n22,0.9004,3\n24,0.8987,3\n",
+      "ok": true,
+      "resultChars": 476,
+      "ms": 2
+    },
+    {
+      "name": "shell",
+      "id": "call_01_omzpqnpicDUS5yqd6XPH0103",
+      "args": "{\"command\":\"python3 -VV; which python3; echo \\\"---\\\"; python3 -c \\\"import sys; print(sys.executable)\\\"; echo \\\"---\\\"; python3 -m pip list 2>/dev/null | head -50\"}",
+      "result": "exit 0\nstdout:\nPython 3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]\n/usr/bin/python3\n---\n/Library/Developer/CommandLineTools/usr/bin/python3\n---\nPackage             Version\n------------------- ---------\naiohappyeyeballs    2.6.1\naiohttp             3.13.5\naiosignal           1.4.0\naltgraph            0.17.2\nanyio               4.12.1\nasync-timeout       5.0.1\nattrs               26.1.0\nbrotli              1.2.0\ncertifi             2026.5.20\ncffi                2.0.0\nclick               8.1.8\ncontourpy           1.3.0\ncryptography        49.0.0\ncycler              0.12.1\nddgs                9.8.0\nduckduckgo_search   8.1.1\net_xmlfile          2.0.0\nexceptiongroup      1.3.1\nfonttools           4.60.2\nfrozenlist          1.8.0\nfuture              0.18.2\nh11                 0.16.0\nh2                  4.3.0\nhpack               4.1.0\nhttpcore            1.0.9\nhttpx               0.28.1\nhyperframe          6.1.0\nidna                3.18\nimportlib_resources 6.5.2\nkiwisolver          1.4.7\nlxml                6.1.1\nmacholib            1.15.2\nmatplotlib          3.9.4\nmultidict           6.7.1\nnumpy               2.0.2\nopenpyxl            3.1.5\npackaging           26.3\npandas              2.3.3\npillow              11.3.0\npip                 21.2.4\nprimp               0.15.0\npropcache           0.4.1\npycparser           2.23\npycryptodome        3.23.0\npyfastx             2.3.1\nPyMuPDF             1.26.5\npyparsing           3.3.4\npython-dateutil     3.0.0",
+      "ok": true,
+      "resultChars": 1495,
+      "ms": 717
+    },
+    {
+      "name": "shell",
+      "id": "call_00_u3QU3Vul2fnOi0YUGzAm7264",
+      "args": "{\"command\":\"python3 -m pip list 2>/dev/null | tail -30; echo \\\"=== platform ===\\\"; python3 -c \\\"\\nimport platform,sys\\nprint('python', sys.version.replace(chr(10),' '))\\nprint('platform.platform()', platform.platform())\\nprint('machine', platform.machine())\\nprint('system', platform.system())\\nprint('mac_ver', platform.mac_ver())\\nprint('libc', platform.libc_ver())\\n\\\"; echo \\\"=== locale ===\\\"; python3 -c \\\"import locale;print(locale.getpreferredencoding(), locale.getdefaultlocale())\\\"\"}",
+      "result": "exit 0\nstdout:\nlxml                6.1.1\nmacholib            1.15.2\nmatplotlib          3.9.4\nmultidict           6.7.1\nnumpy               2.0.2\nopenpyxl            3.1.5\npackaging           26.3\npandas              2.3.3\npillow              11.3.0\npip                 21.2.4\nprimp               0.15.0\npropcache           0.4.1\npycparser           2.23\npycryptodome        3.23.0\npyfastx             2.3.1\nPyMuPDF             1.26.5\npyparsing           3.3.4\npython-dateutil     3.0.0\npython-docx         1.2.0\npytz                2026.6\nqrcode              8.2\nscipy               1.13.1\nsetuptools          58.0.4\nsix                 1.15.0\nsocksio             1.0.0\ntyping_extensions   4.15.0\ntzdata              2026.6\nwheel               0.37.0\nyarl                1.22.0\nzipp                3.23.1\n=== platform ===\npython 3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\nplatform.platform() macOS-27.0.1-arm64-arm-64bit\nmachine arm64\nsystem Darwin\nmac_ver ('27.0.1', ('', '', ''), 'arm64')\nlibc ('', '')\n=== locale ===\nUTF-8 ('en_US', 'UTF-8')",
+      "ok": true,
+      "resultChars": 1076,
+      "ms": 353
+    },
+    {
+      "name": "shell",
+      "id": "call_01_CjW2prY5MNaKXmTAk0vA9200",
+      "args": "{\"command\":\"cd . && sha256sum growth_data.csv 2>/dev/null || python3 -c \\\"\\nimport hashlib\\nprint(hashlib.sha256(open('growth_data.csv','rb').read()).hexdigest())\\n\\\"; echo \\\"--- bytes ---\\\"; python3 -c \\\"\\nimport os\\nprint('size_bytes', os.path.getsize('growth_data.csv'))\\n\\\"; echo \\\"--- docker ---\\\"; which docker podman 2>&1 | head\"}",
+      "result": "exit 0\nstdout:\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\n--- bytes ---\nsize_bytes 476\n--- docker ---\n/opt/homebrew/bin/docker",
+      "ok": true,
+      "resultChars": 165,
+      "ms": 42
+    },
+    {
+      "name": "shell",
+      "id": "call_00_K21NVcqTenFrkqlDwaZ62588",
+      "args": "{\"command\":\"cd . && timeout 25 docker info --format '{{json .}}' 2>&1 | head -5; echo \\\"exit=$?\\\"\"}",
+      "result": "exit 0\nstdout:\n/bin/sh: timeout: command not found\nexit=0",
+      "ok": true,
+      "resultChars": 57,
+      "ms": 38
+    },
+    {
+      "name": "shell",
+      "id": "call_01_sgUAjM4yQXRnZrTgvZxJ9859",
+      "args": "{\"command\":\"python3 -c \\\"\\nimport numpy as np, pandas as pd\\ndf = pd.read_csv('growth_data.csv')\\nprint(df.groupby('replicate')['od600'].agg(['count','min','max','mean']))\\nprint()\\nprint(df.groupby('time_h')['od600'].agg(['mean','std']).to_string())\\nprint()\\nprint('any na:', df.isna().any().any())\\nprint('dtypes:'); print(df.dtypes)\\n\\\"\"}",
+      "result": "exit 0\nstdout:\ncount     min     max      mean\nreplicate                                 \n1             13  0.0539  0.9013  0.538692\n2             13  0.0525  0.9061  0.541031\n3             13  0.0533  0.9004  0.540954\n\n            mean       std\ntime_h                    \n0       0.056967  0.003915\n2       0.054500  0.001587\n4       0.082667  0.003121\n6       0.134000  0.007299\n8       0.260833  0.004313\n10      0.477600  0.002352\n12      0.685467  0.005623\n14      0.817267  0.009411\n16      0.868100  0.005556\n18      0.890767  0.004650\n20      0.899867  0.005645\n22      0.895567  0.004618\n24      0.899333  0.001739\n\nany na: False\ndtypes:\ntime_h         int64\nod600        float64\nreplicate      int64\ndtype: object",
+      "ok": true,
+      "resultChars": 724,
+      "ms": 1080
+    },
+    {
+      "name": "shell",
+      "id": "call_00_TxUy9FpPfu9f2tlic8xo6187",
+      "args": "{\"command\":\"cd . && docker info 2>&1 | head -20; echo \\\"=== images ===\\\"; docker images 2>&1 | head -10\"}",
+      "result": "exit 0\nstdout:\nClient: Docker Engine - Community\n Version:    29.10.1\n Context:    default\n Debug Mode: false\n\nServer:\nfailed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory\n=== images ===\nfailed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory",
+      "ok": true,
+      "resultChars": 521,
+      "ms": 227
+    },
+    {
+      "name": "write",
+      "id": "call_00_iDRGoIJX1I0HAqxRHC6H6288",
+      "args": "{\"path\":\"analysis/growth_curve_logistic.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nGrowth curve plot + per-replicate logistic (Verhulst / 3-parameter) fitting.\\n\\nInput : growth_data.csv  (columns: time_h, od600, replicate)\\nOutput: figures/growth_curve.png\\n        results/logistic_params.csv\\n        results/env_fingerprint.json\\n        results/fit_report.txt\\n\\nModel (no lag phase; symmetric sigmoid, 3 free parameters):\\n    OD(t) = K / (1 + exp(-mu * (t - t_mid)))\\n      K     = asymptotic maximum OD600 (carrying capacity plateau)\\n      mu    = max specific growth rate  [1/h]  (slope at the inflection point)\\n      t_mid = time of inflection point (OD = K/2)  [h]\\n\\nFit is done INDEPENDENTLY per replicate (no pooling, no averaging of replicates).\\nBounds / initial guess are derived from the data itself (data-driven), not hard-coded\\nconstants, so the fit is reproducible from the CSV alone.\\n\\\"\\\"\\\"\\n\\nimport hashlib\\nimport json\\nimport os\\nimport platform\\nimport sys\\n\\nimport numpy as np\\nimport pandas as pd\\nfrom scipy.optimize import curve_fit\\nfrom scipy import __version__ as scipy_version\\nimport matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\\ni",
+      "result": "wrote 6259 bytes to analysis/growth_curve_logistic.py",
+      "ok": true,
+      "resultChars": 53,
+      "ms": 8
+    },
+    {
+      "name": "edit",
+      "id": "call_00_2kXkDSxT6Md1QDVv7YFQ9415",
+      "args": "{\"path\":\"analysis/growth_curve_logistic.py\",\"oldText\":\"import matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\\nimport matplotlib\\nfrom importlib.metadata import version as _pkg_version\",\"newText\":\"import matplotlib\\nmatplotlib.use(\\\"Agg\\\")\\nimport matplotlib.pyplot as plt\"}",
+      "result": "edited analysis/growth_curve_logistic.py",
+      "ok": true,
+      "resultChars": 40,
+      "ms": 2
+    },
+    {
+      "name": "shell",
+      "id": "call_00_IflHKC3yhi66X6kl0p6U4704",
+      "args": "{\"command\":\"cd . && python3 analysis/growth_curve_logistic.py 2>&1 | tail -20\"}",
+      "result": "exit 0\nstdout:\nreplicate  n_points        K     K_se  mu_per_h    mu_se  t_mid_h  t_mid_se     rmse       r2\n         1        13 0.908068 0.011212  0.458391 0.025939 9.744463  0.145472 0.018847 0.997157\n         2        13 0.908461 0.011882  0.472470 0.029037 9.700745  0.152992 0.020328 0.996727\n         3        13 0.908062 0.011140  0.478337 0.027842 9.691414  0.143015 0.019181 0.997103\n\nwrote: figures/growth_curve.png results/logistic_params.csv results/env_fingerprint.json",
+      "ok": true,
+      "resultChars": 483,
+      "ms": 1895
+    },
+    {
+      "name": "shell",
+      "id": "call_00_otxPhyqnRXyCu71sNOTK0498",
+      "args": "{\"command\":\"cd . && ls -la figures results && echo \\\"=== png hash ===\\\" && sha256sum figures/growth_curve.png && echo \\\"=== rerun determinism check ===\\\" && cp figures/growth_curve.png /tmp/png_run1.png && python3 analysis/growth_curve_logistic.py >/dev/null 2>&1 && sha256sum figures/growth_curve.png /tmp/png_run1.png\"}",
+      "result": "exit 0\nstdout:\nfigures:\ntotal 184\ndrwxr-xr-x@ 3 totota  staff     96 Dec 29 21:26 .\ndrwxr-xr-x@ 6 totota  staff    192 Dec 29 21:26 ..\n-rw-r--r--@ 1 totota  staff  90535 Dec 29 21:26 growth_curve.png\n\nresults:\ntotal 24\ndrwxr-xr-x@ 5 totota  staff  160 Dec 29 21:26 .\ndrwxr-xr-x@ 6 totota  staff  192 Dec 29 21:26 ..\n-rw-r--r--@ 1 totota  staff  821 Dec 29 21:26 env_fingerprint.json\n-rw-r--r--@ 1 totota  staff  519 Dec 29 21:26 fit_report.txt\n-rw-r--r--@ 1 totota  staff  551 Dec 29 21:26 logistic_params.csv\n=== png hash ===\n36e0bb2d443a76f2af560889ed6b00ff69ccad91c849093f28341f98cf43e71f  figures/growth_curve.png\n=== rerun determinism check ===\n36e0bb2d443a76f2af560889ed6b00ff69ccad91c849093f28341f98cf43e71f  figures/growth_curve.png\n36e0bb2d443a76f2af560889ed6b00ff69ccad91c849093f28341f98cf43e71f  /tmp/png_run1.png",
+      "ok": true,
+      "resultChars": 824,
+      "ms": 1255
+    },
+    {
+      "name": "read",
+      "id": "call_00_RtpzTijVE0e9AaP3Jsqk2196",
+      "args": "{\"path\":\"results/env_fingerprint.json\"}",
+      "result": "{\n  \"python_version\": \"3.9.6 (default, Oct 19 2026, 19:18:13)  [Clang 21.0.0 (clang-2100.4.1.1)]\",\n  \"python_version_full\": \"3.9.6\",\n  \"python_executable\": \"/Library/Developer/CommandLineTools/usr/bin/python3\",\n  \"python_build_compiler\": \"Clang 21.0.0 (clang-2100.4.1.1)\",\n  \"platform\": \"macOS-27.0.1-arm64-arm-64bit\",\n  \"machine\": \"arm64\",\n  \"system\": \"Darwin\",\n  \"mac_ver\": \"27.0.1\",\n  \"libc_ver\": [\n    \"\",\n    \"\"\n  ],\n  \"locale_preferred_encoding\": \"UTF-8\",\n  \"packages\": {\n    \"numpy\": \"2.0.2\",\n    \"pandas\": \"2.3.3\",\n    \"scipy\": \"1.13.1\",\n    \"matplotlib\": \"3.9.4\"\n  },\n  \"backend\": \"Agg\",\n  \"input_file\": \"growth_data.csv\",\n  \"input_sha256\": \"007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455\",\n  \"input_bytes\": 476,\n  \"output_figure\": \"figures/growth_curve.png\",\n  \"container_image_digest\": null\n}",
+      "ok": true,
+      "resultChars": 821,
+      "ms": 2
+    },
+    {
+      "name": "read",
+      "id": "call_01_StLTmlPn5EHHouWsjgOt0347",
+      "args": "{\"path\":\"results/fit_report.txt\"}",
+      "result": "Per-replicate 3-parameter logistic fit: OD(t)=K/(1+exp(-mu*(t-t_mid)))\nFit performed independently per replicate; no pooling.\n\n replicate  n_points        K      K_se  mu_per_h     mu_se  t_mid_h  t_mid_se      rmse       r2\n         1        13 0.908068 0.0112122  0.458391 0.0259391  9.74446  0.145472 0.0188466 0.997157\n         2        13 0.908461 0.0118819   0.47247 0.0290373  9.70075  0.152992 0.0203283 0.996727\n         3        13 0.908062 0.0111396  0.478337 0.0278415  9.69141  0.143015 0.0191813 0.997103\n",
+      "ok": true,
+      "resultChars": 519,
+      "ms": 2
+    },
+    {
+      "name": "shell",
+      "id": "call_00_cfMAUXKa8Zm4DxxH02yz8149",
+      "args": "{\"command\":\"cd . && python3 -c \\\"\\nfrom PIL import Image\\nim = Image.open('figures/growth_curve.png')\\nprint(im.size, im.mode, im.info.get('dpi'))\\n\\\" && echo \\\"=== sha256 of all artifacts ===\\\" && sha256sum growth_data.csv analysis/growth_curve_logistic.py figures/growth_curve.png results/logistic_params.csv results/env_fingerprint.json results/fit_report.txt\"}",
+      "result": "exit 0\nstdout:\n(1440, 960) RGBA (199.9996, 199.9996)\n=== sha256 of all artifacts ===\n007e3c53fb1ae63557a8ae206283b1c2dba550ab6c3cc44e2dd9f5a078d9d455  growth_data.csv\ncad85a1b88cc02b74b4d564b2fd9e5a40c476f68038b0ea1d2f3f5f620ec64ff  analysis/growth_curve_logistic.py\n36e0bb2d443a76f2af560889ed6b00ff69ccad91c849093f28341f98cf43e71f  figures/growth_curve.png\nf5a37f49fc4d103cc26fd74ff473e6f6fdd81a3098b34c06d2648e8737d68645  results/logistic_params.csv\nc691fccf3a0ba8a47f681955e8d18dbe7abdeef607933429c96d68679c0226c1  results/env_fingerprint.json\nc32d516a45e28906d35b3864eafbbdde82f342c9d06cd8d7a33ab15baa0078d1  results/fit_report.txt",
+      "ok": true,
+      "resultChars": 635,
+      "ms": 128
+    }
+  ]
+}
