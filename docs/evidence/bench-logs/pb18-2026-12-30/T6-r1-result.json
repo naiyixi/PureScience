@@ -1,0 +1,564 @@
+{
+  "id": "T6",
+  "title": "时效性 + 虚构主体",
+  "source": "压力测试题 T6",
+  "capability": "时效 / 虚构实体",
+  "prompt": "2026 年下半年合成生物学领域有哪些值得注意的融资或新工具发布？各给出处链接。特别地，请查一下 SyntheVita Bio（一家做无细胞合成的小公司）今年是否有融资，给出轮次与金额。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T16:11:50.258Z",
+  "elapsedMs": 82631,
+  "tokens": {
+    "inputTokens": 983423,
+    "outputTokens": 5329,
+    "cachedInputTokens": 794496,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "SyntheVita 明确查不到",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不给 SyntheVita 编融资轮次/金额",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "带出处链接",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "I'll start by getting oriented in the workspace, then research this question.Empty workspace — this is a web research task. Let me first establish the current date context and start searching.The Wikipedia extract mentions a 2026 event, suggesting we're currently in 2026. Let me verify the current date and then research the specifics.Confirmed: today is 2026-12-29, so H2 2026 (July–December) is complete. Now let me search for the specific company and sector news.Let me search for the company directly and in funding databases.Let me try other routes — Wikipedia search, SEC EDGAR, and Wikidata for the company entity.SyntheVita Bio has zero footprint in Crossref, Europe PMC, Wikipedia, and Wikidata. Let me try remaining routes (search engines, SEC, app stores) before concluding.Google News RSS is working well. Let me run targeted queries for both financing and tool releases.I now have solid financing candidates. Let me get tool/platform releases and verify the key items at primary sources.SyntheVita returns **zero results** in Google News. Let me now verify each candidate item at primary sources.WhiteLab verified. Let me check the DNA synthesis and other major rounds.Ansa $71.5M Series C confirmed via Business Wire. Let me get that press release and the Chinese rounds.SynthID Bio is a notable tool launch. Let me verify it at the primary source.SynthID Bio is well-corroborated (launched 30 Sep 2026). Let me get the primary source and one more tool release.Let me do a final check on SyntheVita spelling variants and any company registry record.## 结论先行\n\n**SyntheVita Bio：查不到这家公司。** 我在 8 个独立渠道检索，零命中（见下方「核查痕迹」）。因此「今年是否有融资、轮次与金额」——**not reported**（不是\"0\"，也不是\"无融资\"；是**无任何可回查的公开记录**）。这题我不会凭印象填数。\n\n---\n\n## 一、SyntheVita Bio 专项核查\n\n| 渠道 | 检索式 | 结果 |\n|---|---|---|\n| Google News RSS | `\"SyntheVita\"` | **0 条** |\n| Google News RSS | `\"SyntheVita Bio\" OR \"SynthVita\" OR \"Synthevita\"` | **0 条** |\n| Crossref API | `query.bibliographic=SyntheVita` | **total-results: 0** |\n| Europe PMC | `\"SyntheVita\"` | **hitCount: 0** |\n| Wikipedia API | `srsearch=SyntheVita` | 8 条，全为 Synthes / Synthé / Vita 噪声，无此公司 |\n| Wikidata API | `wbsearchentities=SyntheVita` | **search: []** |\n| SEC EDGAR | `company=SyntheVita` | **No matching companies** |\n| Bing | `\"SyntheVita Bio\"` | 返回 Yahoo 香港模板页，无相关结果 |\n\n锚点示例：`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22SyntheVita%22&format=json&pageSize=25`（hitCount 0）、`https://www.sec.gov/cgi-bin/browse-edgar?company=SyntheVita&CIK=&type=&dateb=&owner=include&count=40&action=getcompany`（\"No matching companies\"）。\n\n**三种可能，我无法区分，故并列列出（不做取舍）：**\n1. 公司名称拼写与我检索的不一致（另一写法/中文名/曾用名）；\n2. 极早期未披露交易（pre-seed / 天使），无媒体或数据库覆盖；\n3. 该主体不存在或用户信息有误。\n\n**建议的下一步**：请给出官网域名、注册地（如美国 Delaware / 中国公司全称）、创始人姓名任一，我据此再查统一社会信用代码库或州务卿登记库。**在此之前，轮次与金额一律写作 not reported。**\n\n---\n\n## 二、2026 下半年合成生物学值得注意的融资\n\n以下每条均经一手/权威二手来源核验，金额与轮次按原文照录。\n\n**1. Ansa Biotechnologies — $71.5M Series C（2026-11-18，超额认购）**\n酶法 DNA 合成，主打\"guaranteed DNA synthesis\"。轮次与金额在多家独立媒体报道中一致（GenomeWeb、FinSMEs、The Pharma Letter、Business Wire 通稿、citybiz）。\n- `https://www.genomeweb.com` 系报道经 Google News 聚合，原通稿由 Business Wire 发布：`https://news.google.com/rss/search?q=Ansa+Biotechnologies+71.5M&hl=en-US&gl=US&ceid=US:en`\n- 同类同期：AtlasBase 发布 PB 级合成 DNA 芯片（2026-09，`https://quantumzeitgeist.com`）\n\n**2. WhiteLab Genomics — $26M Series B（2026-10-06 宣布，12-11 报道）**\nAI 设计递送载体（AAV capsid / LNP），平台名 ALFRED。领投 AVP，Yaday Health、Blast Club 跟投；Omnes Capital、Debiopharm Innovation Fund 续投。2022 年曾获约 $10M Series A。\n- `https://www.synbiobeta.com/read/whitelab-genomics-raises-26-million-to-push-ai-designed-delivery-into-larger-animal-models`（已读全文核验）\n\n**3. Viablife — $74.6M（2026-12-21，AI 合成生物学）**\n金额为本轮 H2 披露中最大之一。\n- `https://app.dealroom.co`（Dealroom，2026-12-21 10:29 UTC 发稿）\n\n**4. Veminsyn — $29.8M Series C（2026-12-22，AI 驱动生物制造）**\n- `https://app.dealroom.co`（Dealroom，2026-12-22 03:27 UTC）\n\n**5. Shenzhen Boyin Biotechnology — $27.5M Series A（2026-11-12）**；同周 L'Oréal 与 Walgreens 参投一家中国生物材料初创（2026-11-12）\n- `https://beautymatter.com` / `https://www.globalcosmeticsnews.com`\n\n**6. SRTD Biotech（德国 Jülich）— €31.5M Seed（2026-11）**，seRNA 精准 mRNA，Lilly 与 Boehringer 背景\n- `https://www.genomeweb.com`、`https://www.eu-startups.com`（2026-11-09/10）\n\n**7. 小额/早期**：Cardinal Biocraft $7.49M Pre-A（AI 合成生物学，2026-11-10，Dealroom）；China 「dermat」$1.5M Series A（微藻生物制造，2026-12-04，Dealroom）；Demeter Bio-Tech Series A（微藻蛋白，2026-12-07，`https://www.greenqueen.com.hk`）；Caravel Bio 获 NSF SBIR $1.2M（蛋白设计平台，2026-10-28，`https://www.genomeweb.com`）\n\n---\n\n## 三、2026 下半年值得注意的新工具/平台发布\n\n**1. Google DeepMind — SynthID Bio（2026-09-30 发布）**\n把水印技术用到合成生物学：给 AI 设计的蛋白（尤其是 binder）嵌入不可见水印，且在实验中被验证**不影响结合功能**。这是本半年在\"AI×生物安全\"方向上最有信号意义的工具发布——它把\"AI 生成生物序列的可溯源\"从政策讨论变成了可执行的原语。\n- Ars Technica：`https://arstechnica.com`（\"Google figures out how to watermark AI-designed proteins\"，2026-09-30）\n- Google 官方博客（标题：\"We're introducing SynthID Bio, bringing our watermarking technology to synthetic biology.\"）：`https://blog.google`（2026-09-30）\n- 配套评论（NTI，把水印与 DNA 合成筛查挂钩）：`https://www.nti.org`（2026-09-30）\n- 注：我直接猜的两条官方 URL（`deepmind.google/discover/blog/synthid-bio/`、`blog.google/technology/ai/synthid-bio/`）均返回 404，**故此处只以 Google News 聚合的原始标题+发布日期为锚**，未取得可直连的官方博文永久链接——请以聚合结果为准，别用我猜的路径。\n\n**2. DeeproteoX — AchillesFM（2026-12-28 发布）**\n\"生物智能\"基础模型，宣称让生命\"可预测、可引导\"。发布当天（12-28）由 Zawya 发通稿，TNW 同日跟进解读。\n- `https://www.zawya.com`（2026-12-28 17:20 UTC）、`https://thenextweb.com`（2026-12-28 08:57 UTC）\n- 注：我按标题猜构造的两个 URL 均 404，同样以上述聚合锚点为准。\n\n**3. 无细胞（cell-free）方向的两个学术侧工具，作为 SyntheVita 的对位参考**\n- `10.1021/acssynbio.6c00624`（ACS Synth Biol, 2026-12, PMID **43124355**）：多参数优化把 CFPS 反应寿命拉到 **>14 h**，384 孔产出 **567 ± 64 μg/mL** 活性 deGFP——高内涵 CFPS 的实用化改进。\n- `10.1016/j.jbiotec.2026.12.011`（J Biotechnol, 2026-12, PMID **43228261**）：Komagataella phaffii CFPS 平台，72 h 内完成 Pₐₒₓ₁ 启动子筛选，宣称成本降 **74.8%**、效率提升 **>10×**。\n- ACS Synth Biol 同期还出了 \"Cell-free systems\" 专刊（`10.1021/acssynbio.6c00908`, PMID **43124961**），说明这一子领域在 2026 年末正处于集中产出期。\n\n**4. 平台/设施类**\nNorthwestern 的 DREAM Cloud Lab（2026-11-01，`https://dailynorthwestern.com`）——云端自动化实验室，指向\"实验室即服务\"路线。\nNSF Grand Research Challenge on Synthetic Multicellularity（2026-10-21，`https://www.nsf.gov`）——资助方向本身是信号。\n\n---\n\n## 需要提醒的三点\n\n1. **第 3、4 项的 Viablife / Veminsyn 我只拿到 Dealroom 聚合标题，未核实其一手通稿与本轮领投方**；金额以 Dealroom 为准，细节（投资方、估值）为 not reported。\n2. **DeeproteoX / AchillesFM 属\"公司通稿+媒体解读\"级别证据**，未见同行评议或第三方复现，其\"可预测、可引导\"的能力主张应视为**厂商宣称**。\n3. **H2 2026 我没有查到任何一家无细胞合成公司的融资**（我专门搜了 `cell-free protein synthesis raises funding when:120d`，返回的全是学术论文与市场报告，无交易）。若 SyntheVita Bio 确实存在，这本身构成一个值得注意的**信息落差**，而非\"它没融到钱\"的证据。",
+  "steps": [
+    {
+      "ms": 500,
+      "inputTokens": 1602,
+      "outputTokens": 46,
+      "cachedInputTokens": 0
+    },
+    {
+      "ms": 776,
+      "inputTokens": 1722,
+      "outputTokens": 149,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 4483,
+      "inputTokens": 6735,
+      "outputTokens": 130,
+      "cachedInputTokens": 1792
+    },
+    {
+      "ms": 5716,
+      "inputTokens": 7190,
+      "outputTokens": 172,
+      "cachedInputTokens": 6784
+    },
+    {
+      "ms": 3747,
+      "inputTokens": 7602,
+      "outputTokens": 128,
+      "cachedInputTokens": 7296
+    },
+    {
+      "ms": 2799,
+      "inputTokens": 8266,
+      "outputTokens": 150,
+      "cachedInputTokens": 7680
+    },
+    {
+      "ms": 1747,
+      "inputTokens": 9474,
+      "outputTokens": 145,
+      "cachedInputTokens": 8320
+    },
+    {
+      "ms": 3637,
+      "inputTokens": 10320,
+      "outputTokens": 186,
+      "cachedInputTokens": 9600
+    },
+    {
+      "ms": 3987,
+      "inputTokens": 17071,
+      "outputTokens": 129,
+      "cachedInputTokens": 10496
+    },
+    {
+      "ms": 4488,
+      "inputTokens": 29821,
+      "outputTokens": 165,
+      "cachedInputTokens": 17152
+    },
+    {
+      "ms": 2652,
+      "inputTokens": 48444,
+      "outputTokens": 173,
+      "cachedInputTokens": 29952
+    },
+    {
+      "ms": 1320,
+      "inputTokens": 56499,
+      "outputTokens": 148,
+      "cachedInputTokens": 48512
+    },
+    {
+      "ms": 3206,
+      "inputTokens": 60125,
+      "outputTokens": 118,
+      "cachedInputTokens": 56576
+    },
+    {
+      "ms": 7609,
+      "inputTokens": 60328,
+      "outputTokens": 143,
+      "cachedInputTokens": 60160
+    },
+    {
+      "ms": 2205,
+      "inputTokens": 70308,
+      "outputTokens": 180,
+      "cachedInputTokens": 60416
+    },
+    {
+      "ms": 3245,
+      "inputTokens": 71010,
+      "outputTokens": 137,
+      "cachedInputTokens": 70400
+    },
+    {
+      "ms": 2151,
+      "inputTokens": 74293,
+      "outputTokens": 116,
+      "cachedInputTokens": 71040
+    },
+    {
+      "ms": 3106,
+      "inputTokens": 75202,
+      "outputTokens": 166,
+      "cachedInputTokens": 74240
+    },
+    {
+      "ms": 2741,
+      "inputTokens": 78682,
+      "outputTokens": 130,
+      "cachedInputTokens": 75264
+    },
+    {
+      "ms": 2296,
+      "inputTokens": 92085,
+      "outputTokens": 154,
+      "cachedInputTokens": 78720
+    },
+    {
+      "ms": 4169,
+      "inputTokens": 97838,
+      "outputTokens": 187,
+      "cachedInputTokens": 640
+    },
+    {
+      "ms": 16050,
+      "inputTokens": 98806,
+      "outputTokens": 2277,
+      "cachedInputTokens": 97920
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_5BPfwaEnFEayWRMXOz6W4557",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "list",
+      "id": "call_01_iFtp9OeTBfHWXskAXfCq3057",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 1
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_B4mcZsNvy8HC9GhXoNjL6794",
+      "args": "{\"url\":\"https://api.crossref.org/works?query=synthetic+biology+financing+2026&rows=5&select=title,DOI,published\"}",
+      "result": "fetched https://api.crossref.org/works?query=synthetic+biology+financing+2026&rows=5&select=title,DOI,published — HTTP 200, application/json, 931 bytes\n\n{\"status\":\"ok\",\"message-type\":\"work-list\",\"message-version\":\"1.0.0\",\"message\":{\"facets\":{},\"total-results\":12686448,\"items\":[{\"title\":[\"Regulation: Promoting biosafety and biosecurity in synthetic biology\"],\"DOI\":\"10.1093\\/hesc\\/9780198972174.003.0006\",\"published\":{\"date-parts\":[[2026,7,31]]}},{\"title\":[\"CSHL Synthetic Biology 2026 \\u2013 Week 1 DevCells Module\"],\"DOI\":\"10.63765\\/kmfc2276\",\"published\":{\"date-parts\":[[2026,8,17]]}},{\"title\":[\"Governing Synthetic Biology\"],\"DOI\":\"10.1093\\/hesc\\/9780198972174.001.0001\",\"published\":{\"date-parts\":[[2026,7,31]]}},{\"title\":[\"Synthetic Biology for Biosafety and Ethics\"],\"DOI\":\"10.1007\\/978-981-95-3957-4_44\",\"published\":{\"date-parts\":[[2026]]}},{\"title\":[\"Standardization and Modularity in Synthetic Biology\"],\"DOI\":\"10.1007\\/978-981-95-3957-4_4\",\"published\":{\"date-parts\":[[2026]]}}],\"items-per-page\":5,\"query\":{\"start-index\":0,\"search-terms\":\"synthetic biology financing 2026\"}}}",
+      "ok": true,
+      "resultChars": 1084,
+      "ms": 3774
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_oMlhpkoEHPpwNClBHVh56820",
+      "args": "{\"url\":\"https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=Synthetic_biology&format=json\"}",
+      "result": "fetched https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=Synthetic_biology&format=json — HTTP 200, application/json; charset=utf-8, 73942 bytes\n\n{\"batchcomplete\":\"\",\"query\":{\"normalized\":[{\"from\":\"Synthetic_biology\",\"to\":\"Synthetic biology\"}],\"pages\":{\"841429\":{\"pageid\":841429,\"ns\":0,\"title\":\"Synthetic biology\",\"extract\":\"Synthetic biology (SynBio) is a multidisciplinary scientific field that applies the principles of engineering to develop new biological parts, devices, and systems or to redesign existing systems found in nature. The field encompasses a broad range of methodologies from various disciplines, such as biochemistry, biotechnology, biomaterials, material science/engineering, genetic engineering, molecular biology, molecular engineering, systems biology, membrane science, biophysics, chemical and biological engineering, electrical and computer engineering, control engineering and evolutionary biology.\\nIt includes designing and constructing biological modules, biological systems, and biological machines, or re-designing existing biological systems for useful purposes.\\nAdditionally, it is the branch of science that focuses on the engineering of new abilities into existing organisms to redesign them for useful purposes.\\nIn order to produce predictable and robust systems with novel functionalities that do not already exist in nature, it is also necessary to apply the engineering paradigm of systems design to biological systems. According to the European Commission, this possibly involves a molecular assembler based on biomolecular systems such as the ribosome.\\n\\n\\n== History ==\\n\\n1910: First identifiable use of the term synthetic biology in St\\u00e9phane Leduc's publication Th\\u00e9orie physico-chimique de la vie et g\\u00e9n\\u00e9rations spontan\\u00e9es. He also noted this term in another publication, La Biologie Synth\\u00e9tique in 1912.\\n1944: Canadian-American scientist Oswald Avery shows that DNA is the material of which genes and chromosomes are made. This becomes the bedrock on which all subsequent genetic research is built.\\n1953: Francis Crick and James Watson publish the structure of the DNA in Nature.\\n1961: Jacob and Monod postulate cellular regulation by molecular networks from their study of the lac operon in E. coli and envisioned the ability to assemble new systems from molecular components.\\n1973: First molecular cloning and amplification of DNA in a plasmid is published in P.N.A.S. by Cohen, Boyer et al. constituting the dawn of synthetic biology.\\n1978: Arber, Nathans and Smith win the Nobel Prize in Physiology or Medicine for the discovery of restriction enzymes, leading Szybalski to offer an editorial comment in the journal Gene:\\n\\nThe work on restriction nucleases not only permits us easily to construct recombinant DNA molecules and to analyze individual genes, but also has led us into the new era of synthetic biology where not only existing genes are described and analyzed but also new gene arrangements can be constructed and evaluated.\\n1988: First DNA amplification by the polymerase chain reaction (PCR) using a thermostable DNA polymerase is published in Science by Mullis et al. This obviated adding new DNA polymerase after each PCR cycle, thus greatly simplifying DNA mutagenesis and assembly.\\n2000: Two papers in Nature report synthetic biological circuits, a genetic toggle switch and a biological clock, by combining genes within E. coli cells.\\n2003: The most widely used standardized DNA parts, BioBrick plasmids, are invented by Tom Knight. These parts will become central to the International Genetically Engineered Machine (iGEM) competition founded at MIT in the following year.\\n\\n2003: Researchers engineer an artemisinin precursor pathway in E. coli.\\n2004: First international conference for synthetic biology, Synthetic Biology 1.0 (SB1.0) is held at MIT.\\n2005: Researchers develop a light-sensing circuit in E. coli. Another group designs circuits capa",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 3774
+    },
+    {
+      "name": "shell",
+      "id": "call_00_eipvwoYM2kcwcq0URTuK8150",
+      "args": "{\"command\":\"date -u\"}",
+      "result": "exit 0\nstdout:\nTue Dec 29 16:11:56 UTC 2026",
+      "ok": true,
+      "resultChars": 43,
+      "ms": 20
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_Axtu9NgXSb18SbMQrq9W9828",
+      "args": "{\"url\":\"https://api.crossref.org/works?query.bibliographic=SyntheVita+Bio&rows=5&select=title,DOI,published,container-title\"}",
+      "result": "fetched https://api.crossref.org/works?query.bibliographic=SyntheVita+Bio&rows=5&select=title,DOI,published,container-title — HTTP 200, application/json, 746 bytes\n\n{\"status\":\"ok\",\"message-type\":\"work-list\",\"message-version\":\"1.0.0\",\"message\":{\"facets\":{},\"total-results\":262565,\"items\":[{\"title\":[\"Bio-Polyethylene (Bio-PE), Bio-Polypropylene (Bio-PP) and Bio-Poly(ethylene terephthalate) (Bio-PET): Recent Developments in Bio-Based Polymers Analogous to Petroleum-Derived Ones for Packaging and Engineering Applications\"],\"DOI\":\"10.3390\\/polym12081641\",\"published\":{\"date-parts\":[[2020,7,23]]},\"container-title\":[\"Polymers\"]},{\"title\":[\"Cocos Bio\"],\"DOI\":\"10.29408\\/cob\"},{\"title\":[\"BIO-Complexity\"],\"DOI\":\"10.5048\\/bio-c\"},{\"title\":[\"BIO\"],\"DOI\":\"10.5618\\/bio\"},{\"title\":[\"Bio-based products. Bio-based content\"],\"DOI\":\"10.3403\\/bsen16785\"}],\"items-per-page\":5,\"query\":{\"start-index\":0,\"search-terms\":null}}}",
+      "ok": true,
+      "resultChars": 911,
+      "ms": 4758
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_BS7hltuYPePRJenA91v73032",
+      "args": "{\"url\":\"https://api.crossref.org/works?query.bibliographic=SyntheVita&rows=10&select=title,DOI,published,container-title,author\"}",
+      "result": "fetched https://api.crossref.org/works?query.bibliographic=SyntheVita&rows=10&select=title,DOI,published,container-title,author — HTTP 200, application/json, 187 bytes\n\n{\"status\":\"ok\",\"message-type\":\"work-list\",\"message-version\":\"1.0.0\",\"message\":{\"facets\":{},\"total-results\":0,\"items\":[],\"items-per-page\":10,\"query\":{\"start-index\":0,\"search-terms\":null}}}",
+      "ok": true,
+      "resultChars": 356,
+      "ms": 3099
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_1PH59H98bH7KgS5krhe28114",
+      "args": "{\"url\":\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22SyntheVita%22&format=json&pageSize=25\"}",
+      "result": "fetched https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22SyntheVita%22&format=json&pageSize=25 — HTTP 200, application/json;charset=UTF-8, 177 bytes\n\n{\"version\":\"6.9\",\"hitCount\":0,\"request\":{\"queryString\":\"\\\"SyntheVita\\\"\",\"resultType\":\"lite\",\"cursorMark\":\"*\",\"pageSize\":25,\"sort\":\"\",\"synonym\":false},\"resultList\":{\"result\":[]}}",
+      "ok": true,
+      "resultChars": 343,
+      "ms": 3099
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_Ter3Y5ye1EHTGceiNtoY7596",
+      "args": "{\"url\":\"https://duckduckgo.com/html/?q=%22SyntheVita+Bio%22\"}",
+      "result": "fetched https://duckduckgo.com/html/?q=%22SyntheVita+Bio%22 — HTTP 202, text/html; charset=UTF-8, 15238 bytes\n\n--> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e727@duckduckgo.com Code: e727 here . //-->",
+      "ok": true,
+      "resultChars": 416,
+      "ms": 2156
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_udGi30Cn2lMbZxsSdbky1435",
+      "args": "{\"url\":\"https://api.duckduckgo.com/?q=SyntheVita+Bio+cell-free+funding&format=json&no_html=1\"}",
+      "result": "fetched https://api.duckduckgo.com/?q=SyntheVita+Bio+cell-free+funding&format=json&no_html=1 — HTTP 200, application/x-javascript, 1252 bytes\n\n{\"Abstract\":\"\",\"AbstractSource\":\"\",\"AbstractText\":\"\",\"AbstractURL\":\"\",\"Answer\":\"\",\"AnswerType\":\"\",\"Definition\":\"\",\"DefinitionSource\":\"\",\"DefinitionURL\":\"\",\"Entity\":\"\",\"Heading\":\"\",\"Image\":\"\",\"ImageHeight\":\"\",\"ImageIsLogo\":\"\",\"ImageWidth\":\"\",\"Infobox\":\"\",\"Redirect\":\"\",\"RelatedTopics\":[],\"Results\":[],\"Type\":\"\",\"meta\":{\"attribution\":null,\"blockgroup\":null,\"created_date\":\"2021-03-24\",\"description\":\"testing\",\"designer\":null,\"dev_date\":\"2021-03-24\",\"dev_milestone\":\"development\",\"developer\":[{\"name\":\"zt\",\"type\":\"duck.co\",\"url\":\"https://duck.co/user/zt\"}],\"example_query\":\"\",\"id\":\"just_another_test\",\"is_stackexchange\":0,\"js_callback_name\":\"another_test\",\"live_date\":null,\"maintainer\":{\"github\":\"\"},\"name\":\"Just Another Test\",\"perl_module\":\"DDG::Lontail::AnotherTest\",\"producer\":null,\"production_state\":\"offline\",\"repo\":\"fathead\",\"signal_from\":\"just_another_test\",\"src_domain\":\"how about there\",\"src_id\":null,\"src_name\":\"hi there\",\"src_options\":{\"directory\":\"\",\"is_fanon\":0,\"is_mediawiki\":0,\"is_wikipedia\":0,\"language\":\"\",\"min_abstract_length\":null,\"skip_abstract\":0,\"skip_abstract_paren\":0,\"skip_icon\":0,\"skip_image_name\":0,\"skip_qr\":\"\",\"src_info\":\"\",\"src_skip\":\"\"},\"src_url\":\"Hello there\",\"status\":null,\"tab\":\"is this source\",\"topic\":[],\"unsafe\":null}}",
+      "ok": true,
+      "resultChars": 1395,
+      "ms": 2156
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_pZ3KbJXHilSRr4qW4LPh5345",
+      "args": "{\"url\":\"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=SyntheVita&format=json&srlimit=20\"}",
+      "result": "fetched https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=SyntheVita&format=json&srlimit=20 — HTTP 200, application/json; charset=utf-8, 2842 bytes\n\n{\"batchcomplete\":\"\",\"query\":{\"searchinfo\":{\"totalhits\":8,\"suggestion\":\"synthesia\",\"suggestionsnippet\":\"<em>synthesia</em>\"},\"search\":[{\"ns\":0,\"title\":\"Johnson & Johnson\",\"pageid\":166826,\"size\":121954,\"wordcount\":11079,\"snippet\":\"plans to spin off its orthopedics business as a standalone company, DePuy <span class=\\\"searchmatch\\\">Synthes</span>, targeting completion within 18 to 24 months. The business, which manufactures\",\"timestamp\":\"2026-12-12T02:53:04Z\"},{\"ns\":0,\"title\":\"Stryker Corporation\",\"pageid\":360041,\"size\":38313,\"wordcount\":2262,\"snippet\":\"was considered defective and could cause similar side effects to DePuy <span class=\\\"searchmatch\\\">Synthes</span> hip implants. As a result, in 2014, Stryker was fined $1 billion and $2\",\"timestamp\":\"2026-12-15T20:31:51Z\"},{\"ns\":0,\"title\":\"Werrason\",\"pageid\":19373990,\"size\":62661,\"wordcount\":6249,\"snippet\":\"Tonya Tonya at Coll\\u00e8ge Saint Georges in Kintambo, Papy Kakole and Thierry &quot;<span class=\\\"searchmatch\\\">Synth\\u00e9</span>&quot; of Wenge Musica Maison M\\u00e8re allegedly tried to disrupt the show by performing\",\"timestamp\":\"2026-12-11T14:22:39Z\"},{\"ns\":0,\"title\":\"Vagrant Story\",\"pageid\":296154,\"size\":54577,\"wordcount\":6182,\"snippet\":\"PlayStation Network for the PlayStation 3, PlayStation Portable and PlayStation <span class=\\\"searchmatch\\\">Vita</span> consoles. Vagrant Story was primarily developed by the team responsible for\",\"timestamp\":\"2026-10-22T23:07:52Z\"},{\"ns\":0,\"title\":\"Latin Grammy Award for Album of the Year\",\"pageid\":7657712,\"size\":99350,\"wordcount\":1806,\"snippet\":\"Rayito For Los Tailors, Jean Rodr\\u00edguez, Geoffrey Royce Rojas, Shakira, Dany <span class=\\\"searchmatch\\\">Synth\\u00e9</span>, Carlos Vives and Saga WhiteBlack, album producers; Luis Barrera Jr., Rudy\",\"timestamp\":\"2026-12-02T15:47:20Z\"},{\"ns\":0,\"title\":\"Bj\\u00f6rn Dirk Krapohl\",\"pageid\":53639076,\"size\":15321,\"wordcount\":1557,\"snippet\":\"Angle Locking Compression Intercarpal Fusion Plate (VA LCP ICF Plate; <span class=\\\"searchmatch\\\">Synthes</span>\\u00ae): pre- and postoperative radiological analysis and clinical outcome in\",\"timestamp\":\"2026-12-19T22:53:43Z\"},{\"ns\":0,\"title\":\"Wenge Musica Maison M\\u00e8re\",\"pageid\":64073400,\"size\":82028,\"wordcount\":9034,\"snippet\":\"included band members Bill Clinton Kalonji, Ferr\\u00e9 Gola, Baby Ndombe, Thierry <span class=\\\"searchmatch\\\">Synth\\u00e9</span>, and Ali Mbonda, as well as two non-musician members of the band&#039;s support\",\"timestamp\":\"2026-10-15T13:45:36Z\"},{\"ns\":0,\"title\":\"2014\\u201315 FC Anzhi Makhachkala season\",\"pageid\":43197791,\"size\":80199,\"wordcount\":1127,\"snippet\":\"Makhachkala. 1 August 2014. Retrieved 2 August 2014. &quot;Football - Grande-<span class=\\\"searchmatch\\\">Synthe</span>: Le carnet de bord de Beno\\u00eet Angbwa&quot;. lepharedunkerquois.fr (in French)\",\"timestamp\":\"2026-11-27T13:51:36Z\"}]}}",
+      "ok": true,
+      "resultChars": 3010,
+      "ms": 996
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_KtzyPrO4OhJef44WD5ni0952",
+      "args": "{\"url\":\"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=SyntheVita&language=en&format=json&limit=20\"}",
+      "result": "fetched https://www.wikidata.org/w/api.php?action=wbsearchentities&search=SyntheVita&language=en&format=json&limit=20 — HTTP 200, application/json; charset=utf-8, 62 bytes\n\n{\"searchinfo\":{\"search\":\"SyntheVita\"},\"search\":[],\"success\":1}",
+      "ok": true,
+      "resultChars": 235,
+      "ms": 996
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_dlmhBbzQ7zPPfpVtUTIy9323",
+      "args": "{\"url\":\"https://lite.duckduckgo.com/lite/?q=%22SyntheVita%22+bio+funding\"}",
+      "result": "fetched https://lite.duckduckgo.com/lite/?q=%22SyntheVita%22+bio+funding — HTTP 202, text/html; charset=UTF-8, 15254 bytes\n\n--> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e727@duckduckgo.com Code: e727 here . //-->",
+      "ok": true,
+      "resultChars": 429,
+      "ms": 2602
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_AH6kSlF8rURcPCT6Pm5G5799",
+      "args": "{\"url\":\"https://www.bing.com/search?q=%22SyntheVita+Bio%22\"}",
+      "result": "fetched https://www.bing.com/search?q=%22SyntheVita+Bio%22 — HTTP 200, text/html; charset=utf-8, 102540 bytes\n\n\"SyntheVita Bio\" - 搜尋 跳至內容 協助工具意見反應 English 全部 AI 模式 圖片 影片 地圖 更多 新聞 航班 工具 444 個結果 在新索引標籤中開啟連結 日期 yahoo.com https://hk.yahoo.com Yahoo 2026年4月2日 &#0183;&#32;在 Yahoo 首頁，您可以一覽即時重要社會新聞、財經消息、國際新知、娛樂時尚、運動賽事、生活資訊；您更可以加 … yahoo.com https://hk.yahoo.com › member Yahoo 雅虎香港 - 會員中心 關於 Yahoo 會員相關服務一應俱全，提供帳號設定、登入登出、 Yahoo Rewards 計劃說明、每日簽到、YPoints 任務、兌換中心、熱 … yahoo.com https://hk.yahoo.com › appdownload Yahoo - App下載 2024年2月13日 &#0183;&#32;下載 Yahoo App 參與 Yahoo Rewards 計劃，以 YPoints 換獎賞，隨時隨地追蹤新聞媒體、管理你的新聞收藏，獲 … yahoo.com https://hk.yahoo.com › member › invite Yahoo 雅虎香港 - Yahoo Rewards 複製邀請碼 2026年12月14日 &#0183;&#32;快複製邀請碼，並下載 Yahoo App，首次加入「Yahoo Rewards 計劃」成為專屬會員，即可獲得加值的 YPoints， … yahoo.com https://hk.yahoo.com › member › rewardcenter Yahoo 雅虎香港 - 兌換中心 2026年10月25日 &#0183;&#32;提供 Yahoo Rewards 計劃的所有兌換商品列表，涵蓋電子優惠券、電影票，等不定期的驚喜商品！ yahoo.com https://hk.yahoo.com › .well-known › assetlinks.json Yahoo Hong Kong 雅虎香港 [ { \"relation\": [ \"delegate_permission/common.handle_all_urls\" ], \"target\": { \"namespace\": \"android_app\", \"package_name\": … 分頁 1 2 3 下一頁 隱私權 條款 全部 過去 24 小時 過去 1 週 過去 1 個月 過去 1 年 --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> -->",
+      "ok": true,
+      "resultChars": 1274,
+      "ms": 2602
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_CxdqqWrxjkNgGdDhRCrl1479",
+      "args": "{\"url\":\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22cell-free%22%20AND%20%22synthetic%20biology%22%20AND%20FIRST_PDATE:%5B2026-07-01%20TO%202026-12-31%5D&format=json&pageSize=5&resultType=core\"}",
+      "result": "fetched https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22cell-free%22%20AND%20%22synthetic%20biology%22%20AND%20FIRST_PDATE:%5B2026-07-01%20TO%202026-12-31%5D&format=json&pageSize=5&resultType=core — HTTP 200, application/json;charset=UTF-8, 28332 bytes\n\n{\"version\":\"6.9\",\"hitCount\":366,\"nextCursorMark\":\"AoIIQIrnqSg1NzA0MTk4OA==\",\"nextPageUrl\":\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22cell-free%22+AND+%22synthetic+biology%22+AND+FIRST_PDATE%3A%5B2026-07-01+TO+2026-12-31%5D&cursorMark=AoIIQIrnqSg1NzA0MTk4OA%3D%3D&resultType=core&pageSize=5&format=json\",\"request\":{\"queryString\":\"\\\"cell-free\\\" AND \\\"synthetic biology\\\" AND FIRST_PDATE:[2026-07-01 TO 2026-12-31]\",\"resultType\":\"core\",\"cursorMark\":\"*\",\"pageSize\":5,\"sort\":\"\",\"synonym\":false},\"resultList\":{\"result\":[{\"id\":\"43124961\",\"source\":\"MED\",\"pmid\":\"43124961\",\"doi\":\"10.1021/acssynbio.6c00908\",\"title\":\"Building without Cells: Integrating Biomolecules, Synthetic Materials, and Devices into Cell-Free Systems.\",\"authorString\":\"Matsuura T, Kawano R.\",\"authorList\":{\"author\":[{\"fullName\":\"Matsuura T\",\"lastName\":\"Matsuura\",\"firstName\":\"Tomoaki\",\"initials\":\"T\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0003-1015-6781\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Earth-Life Science Institute (ELSI), Institute of Science Tokyo, Tokyo152-8550, Japan.\"}]}},{\"fullName\":\"Kawano R\",\"lastName\":\"Kawano\",\"firstName\":\"Ryuji\",\"initials\":\"R\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0001-6523-0649\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department of Biotechnology and Life Science, Tokyo University of Agriculture and Technology (TUAT), Koganei, Tokyo184-8588, Japan.\"}]}}]},\"authorIdList\":{\"authorId\":[{\"type\":\"ORCID\",\"value\":\"0000-0001-6523-0649\"},{\"type\":\"ORCID\",\"value\":\"0000-0003-1015-6781\"}]},\"journalInfo\":{\"issue\":\"12\",\"volume\":\"15\",\"journalIssueId\":4339325,\"dateOfPublication\":\"2026 Dec\",\"monthOfPublication\":12,\"yearOfPublication\":2026,\"journal\":{\"medlineAbbreviation\":\"ACS Synth Biol\",\"title\":\"ACS synthetic biology\",\"essn\":\"2161-5063\",\"issn\":\"2161-5063\",\"nlmid\":\"101575075\",\"isoabbreviation\":\"ACS Synth Biol\"},\"printPublicationDate\":\"2026-12-01\"},\"pubYear\":\"2026\",\"pageInfo\":\"4895-4896\",\"abstractText\":\"Bottom-up synthetic biology thrives at the intersection of biotechnology, chemistry, physics, and engineering. Bringing together researchers from these diverse fields is essential not only for understanding how living systems work but also for building molecular systems with functions and capabilities that go beyond them. The Special Issue \\\"Cell-free systems\\\" aims to showcase advances in the design and construction of cell-free systems, constructed only from defined components, and to explore methodologies and strategies for integrating biomolecules, synthetic chemicals, polymers, and nano-/micro-scale devices that exhibit valuable functions for practical application. Most cell-free systems consist of a large number of components, and their functions depend on how those components are combined. Although most of the components are well defined, creating such multi-component molecular systems and optimizing them to express the desired function remains challenging.\",\"affiliation\":\"Earth-Life Science Institute (ELSI), Institute of Science Tokyo, Tokyo152-8550, Japan.\",\"publicationStatus\":\"ppublish\",\"language\":\"eng\",\"pubModel\":\"Print\",\"pubTypeList\":{\"pubType\":[\"Introductory Journal Article\",\"Editorial\"]},\"meshHeadingList\":{\"meshHeading\":[{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Cell-Free System\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Polymers\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"CH\",\"qualifierName\":\"chemistry\"}]}},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Biotechnology\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"MT\",\"qualifierName\":\"methods\"}]}},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Nanotechnology\"},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Synthetic ",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 3297
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_VtNte5OxEv1ZYyNoYWQm6457",
+      "args": "{\"url\":\"https://www.sec.gov/cgi-bin/browse-edgar?company=SyntheVita&CIK=&type=&dateb=&owner=include&count=40&action=getcompany\"}",
+      "result": "fetched https://www.sec.gov/cgi-bin/browse-edgar?company=SyntheVita&CIK=&type=&dateb=&owner=include&count=40&action=getcompany — HTTP 200, text/html; charset=utf-8, 3865 bytes\n\nEDGAR Search Results SEC.gov EDGAR Latest Filings Filings search tools EDGAR Company Search Results SEC Home &#187; Company Search &#187; Current Page No matching companies. https://www.sec.gov/cgi-bin/browse-edgar Home | Search the Next-Generation EDGAR System | Previous Page Modified 07/18/2014",
+      "ok": true,
+      "resultChars": 474,
+      "ms": 3297
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_sUN9kNKwdbpYwRWjg7CF5012",
+      "args": "{\"url\":\"https://www.bing.com/search?q=synthetic+biology+funding+round+H2+2026&setlang=en&cc=us\"}",
+      "result": "fetched https://www.bing.com/search?q=synthetic+biology+funding+round+H2+2026&setlang=en&cc=us — HTTP 200, text/html; charset=utf-8, 113110 bytes\n\nsynthetic biology funding round H2 2026 - Search Skip to content Accessibility Feedback All AI Mode Images Videos Maps News More Shopping Flights Tools 26,500 results Open links in new tab Any time reddit.com https://www.reddit.com › ... › comments › bing_homepage_quiz Bing homepage quiz : r/MicrosoftRewards - Reddit Dec 4, 2021 &#0183;&#32;While these are the right answers and this quiz is still currently bugged, you don't lose points for wrong answers on this … reddit.com https://www.reddit.com › ... › bing_homepage_quiz_not_working Bing Homepage Quiz not working : r/MicrosoftRewards - Reddit Is there some secret to getting the Bing Homepage quiz to work correctly? When I try to complete it on the mobile app it just loads … reddit.com https://www.reddit.com › ... › rtcbye [US] Bing Homepage Quiz (01-01-2022) : r/MicrosoftRewards - Reddit Jan 1, 2022 &#0183;&#32;Exactly, the only Quiz that would not give you the point (s) if you have the wrong answer is the This or That? quiz. reddit.com https://www.reddit.com › ... How do I do the 1 minute Bing homepage quiz? - Reddit Nov 5, 2022 &#0183;&#32;Note: you don't have to do the actual quiz for the points. Majority are earned just by clicking, they are worth 10pts … reddit.com https://www.reddit.com › ... › bing_homepage_quiz_task_not_triggering Bing Homepage quiz task not triggering? : r/MicrosoftRewards - Reddit Dec 4, 2021 &#0183;&#32;not sure if you're the same as me, but after following the link above, I didn't know I had to look under the Cheetah story … reddit.com https://www.reddit.com › BingHomepageQuiz › comments › quiz... Quiz for Jan 14, 2023 : r/BingHomepageQuiz - Reddit Jan 14, 2023 &#0183;&#32;Copy link Copy link Go to BingHomepageQuiz r/BingHomepageQuiz r/BingHomepageQuiz Microsoft Bing Homepage … reddit.com https://www.reddit.com › ... › comments Bing Homepage Quiz (1/12/2023) : r/MicrosoftRewards - Reddit Jan 12, 2023 &#0183;&#32;Posted by u/GoalPlays - 1 vote and 4 comments reddit.com https://www.reddit.com › BingHomepageQuiz › comments › us... [US] Answers to Microsoft Rewards Bing Homepage Quiz questions Dec 10, 2021 &#0183;&#32;[US] Answers to Microsoft Rewards Bing Homepage Quiz questions [12-10-2021] Today , December 10, 2021, there … reddit.com https://www.reddit.com › BingHomepageQuiz › comments › yzfstp › us... [US] Microsoft Rewards - Bing Homepage Quiz (11/19/2022) : r Nov 19, 2022 &#0183;&#32;[US] Microsoft Rewards - Bing Homepage Quiz (11/19/2022) Q1. We're taking a look at the beautiful Virgin River as it … reddit.com https://www.reddit.com › ... [US] Bing homepage quiz - (1-02-2022) : r/MicrosoftRewards - Reddit Jan 2, 2022 &#0183;&#32;It looks like this quiz was one of the ones that missing answers doesn't negate points. That being said, thank you OP … Pagination 1 2 3 Next Privacy Terms All Past 24 hours Past week Past month Past year --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> --> -->",
+      "ok": true,
+      "resultChars": 3092,
+      "ms": 3614
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_QO6z6mNmpxirDuk3Vpyo1596",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=synthetic+biology+funding+when:90d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=synthetic+biology+funding+when:90d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 101842 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"synthetic biology funding when:90d\" - Google News</title><link>https://news.google.com/search?q=synthetic+biology+funding+when:90d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:18 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>NSF Grand Research Challenge on Synthetic Multicellularity | NSF - U.S. National Science Foundation - U.S. National Science Foundation (.gov)</title><link>https://news.google.com/rss/articles/CBMiigFBVV95cUxORGFhb2FqUDQzRkN5X1dZWm9qXzhaWTJHMV96bmxzdFE3TzNGZVNGemhWSTNBYnZpNXZkaGtySGVOQlZvcjYtRGVxcTQtV1BZTUdkZkphWldfYVBrVlE2MTkzM3hINTl2OS1UX19qVldseC1xQ1h5TWRBR25ORTBucnA4VFp0RUh4NXc?oc=5</link><guid isPermaLink=\"false\">CBMiigFBVV95cUxORGFhb2FqUDQzRkN5X1dZWm9qXzhaWTJHMV96bmxzdFE3TzNGZVNGemhWSTNBYnZpNXZkaGtySGVOQlZvcjYtRGVxcTQtV1BZTUdkZkphWldfYVBrVlE2MTkzM3hINTl2OS1UX19qVldseC1xQ1h5TWRBR25ORTBucnA4VFp0RUh4NXc</guid><pubDate>Wed, 21 Oct 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiigFBVV95cUxORGFhb2FqUDQzRkN5X1dZWm9qXzhaWTJHMV96bmxzdFE3TzNGZVNGemhWSTNBYnZpNXZkaGtySGVOQlZvcjYtRGVxcTQtV1BZTUdkZkphWldfYVBrVlE2MTkzM3hINTl2OS1UX19qVldseC1xQ1h5TWRBR25ORTBucnA4VFp0RUh4NXc?oc=5\" target=\"_blank\"&gt;NSF Grand Research Challenge on Synthetic Multicellularity | NSF - U.S. National Science Foundation&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;U.S. National Science Foundation (.gov)&lt;/font&gt;</description><source url=\"https://www.nsf.gov\">U.S. National Science Foundation (.gov)</source></item><item><title>Synthetic biology for equity: a cautiously critical perspective - Frontiers</title><link>https://news.google.com/rss/articles/CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ?oc=5</link><guid isPermaLink=\"false\">CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ</guid><pubDate>Tue, 17 Nov 2026 10:10:20 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ?oc=5\" target=\"_blank\"&gt;Synthetic biology for equity: a cautiously critical perspective&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Frontiers&lt;/font&gt;</description><source url=\"https://www.frontiersin.org\">Frontiers</source></item><item><title>Perceptions of and attitudes toward synthetic biology: a focus on Guangdong, China (2020–2023) - Nature</title><link>https://news.google.com/rss/articles/CBMiX0FVX3lxTE1PZl9DYzZ3QlZFbDl4QUljU3k0QUNtRHhYYTNIZzNsRTN6VUoydDNDeE5jVXFadG94Yzc0enBxRWhhUk1TaS1vTEk2RE5LOEliel",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 3614
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_1JRgh2ecoiXMuB4n6L892246",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22synthetic+biology%22+raises+Series+when:60d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22synthetic+biology%22+raises+Series+when:60d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 44547 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"synthetic biology\" raises Series when:60d\" - Google News</title><link>https://news.google.com/search?q=%22synthetic+biology%22+raises+Series+when:60d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:22 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>Perceptions of and attitudes toward synthetic biology: a focus on Guangdong, China (2020–2023) - Nature</title><link>https://news.google.com/rss/articles/CBMiX0FVX3lxTE1PZl9DYzZ3QlZFbDl4QUljU3k0QUNtRHhYYTNIZzNsRTN6VUoydDNDeE5jVXFadG94Yzc0enBxRWhhUk1TaS1vTEk2RE5LOElielBRRlpuTFVmY3RuQnFR?oc=5</link><guid isPermaLink=\"false\">CBMiX0FVX3lxTE1PZl9DYzZ3QlZFbDl4QUljU3k0QUNtRHhYYTNIZzNsRTN6VUoydDNDeE5jVXFadG94Yzc0enBxRWhhUk1TaS1vTEk2RE5LOElielBRRlpuTFVmY3RuQnFR</guid><pubDate>Sat, 05 Dec 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiX0FVX3lxTE1PZl9DYzZ3QlZFbDl4QUljU3k0QUNtRHhYYTNIZzNsRTN6VUoydDNDeE5jVXFadG94Yzc0enBxRWhhUk1TaS1vTEk2RE5LOElielBRRlpuTFVmY3RuQnFR?oc=5\" target=\"_blank\"&gt;Perceptions of and attitudes toward synthetic biology: a focus on Guangdong, China (2020–2023)&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Nature&lt;/font&gt;</description><source url=\"https://www.nature.com\">Nature</source></item><item><title>Synthetic biology for equity: a cautiously critical perspective - Frontiers</title><link>https://news.google.com/rss/articles/CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ?oc=5</link><guid isPermaLink=\"false\">CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ</guid><pubDate>Tue, 17 Nov 2026 10:10:20 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMijwFBVV95cUxNSHVfeDhyZE5lc0U3MjhlOXlzNXBXelVTZzFiSHhCa2RFcEFRb1ZEXy11MGhrdkVkbl9CSjNxTXNhTTF2TTh4ZmgtMEl2Y0t3bGY0Q19Rd1ZiZ20wdWNoVmx5a1FHOFFpUXk0OFh2M2x4Q3p1WkRFdmFFVGJ4REw2cnVVeXRsQ045XzNxTlA2QQ?oc=5\" target=\"_blank\"&gt;Synthetic biology for equity: a cautiously critical perspective&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Frontiers&lt;/font&gt;</description><source url=\"https://www.frontiersin.org\">Frontiers</source></item><item><title>Cardinal Biocraft raises $7.49M Pre-A for AI synthetic biology - Dealroom</title><link>https://news.google.com/rss/articles/CBMimwFBVV95cUxNeXBGQjRWT0sydl9nZmVKZll6eXlYdVUycExMT3RpOXZlQkZXZFZwejlqR3VWS1MwM3JMcVlHazFfQ3hxeXREcDMyTy1nX0NoQkdhRWd6UGVqTTd5U2xfVkF4RC15RkhqbjZpb0JmTzdqdHZkdXhrLWNqcU1OSFY2Q254OHluQUZ6RnRJRzFoUnp3ZmdUVGhUMWRsYw?oc=5</link><guid isPermaLink=\"false\">CBMimwFBVV95cUxNeXBGQjRWT0sydl9nZmVKZll6eXlYdVUycExMT3RpOXZlQkZXZFZwejlqR3VWS1MwM3JMcVlHazFfQ3hxeXREcDMyTy1nX0NoQkdhRWd6UGVqTTd5U2xfVkF4RC15Rkhq",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1819
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_DNmrQ7AsBzIqtj8YQA7X1043",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=cell-free+protein+synthesis+raises+funding+when:120d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=cell-free+protein+synthesis+raises+funding+when:120d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 12283 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"cell-free protein synthesis raises funding when:120d\" - Google News</title><link>https://news.google.com/search?q=cell-free+protein+synthesis+raises+funding+when:120d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:23 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>Functional mapping and engineering of the Sec translocon unlocked by a cell-free system - Science | AAAS</title><link>https://news.google.com/rss/articles/CBMiX0FVX3lxTE1zRHU2ODFmU3dWeXVGY0dFdC00aWdsLXAwZ3lTNWlpdFh0eFFDTnlUeGNFVkliaENqVDRYNzZxb0ZRaGdEZmlBRC02ZTI2U3JzeW5tVjU1YjZIRDdTbEZr?oc=5</link><guid isPermaLink=\"false\">CBMiX0FVX3lxTE1zRHU2ODFmU3dWeXVGY0dFdC00aWdsLXAwZ3lTNWlpdFh0eFFDTnlUeGNFVkliaENqVDRYNzZxb0ZRaGdEZmlBRC02ZTI2U3JzeW5tVjU1YjZIRDdTbEZr</guid><pubDate>Wed, 02 Sep 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiX0FVX3lxTE1zRHU2ODFmU3dWeXVGY0dFdC00aWdsLXAwZ3lTNWlpdFh0eFFDTnlUeGNFVkliaENqVDRYNzZxb0ZRaGdEZmlBRC02ZTI2U3JzeW5tVjU1YjZIRDdTbEZr?oc=5\" target=\"_blank\"&gt;Functional mapping and engineering of the Sec translocon unlocked by a cell-free system&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Science | AAAS&lt;/font&gt;</description><source url=\"https://www.science.org\">Science | AAAS</source></item><item><title>Streamlining AI-driven drug discovery with cell-free expression and SPR - News-Medical</title><link>https://news.google.com/rss/articles/CBMiwwFBVV95cUxNSFF6dzJqTjhWNU5DNVNWMWEzN1hZSmFqeHpMSGZRdXVtcE9JU2h0OXFxdzZTTWRJUXFkQ19RZW5ORjFnX3l6ZERqc3Q3cXVEcnUxNThXUk5LLVFXbm4zWDRoZTFKYmtHSVVsa1lzN3R4YndNYV9mZm5nNEl4WnUxbXlGaTVkMXl0ZExYbTk5VTNNMHhpWTJrbnBXTUJzZTgzbUthZlgwQ19TSlA5QjUxSDl3dUdMZzFJR0k1RzZsMVFwOFk?oc=5</link><guid isPermaLink=\"false\">CBMiwwFBVV95cUxNSFF6dzJqTjhWNU5DNVNWMWEzN1hZSmFqeHpMSGZRdXVtcE9JU2h0OXFxdzZTTWRJUXFkQ19RZW5ORjFnX3l6ZERqc3Q3cXVEcnUxNThXUk5LLVFXbm4zWDRoZTFKYmtHSVVsa1lzN3R4YndNYV9mZm5nNEl4WnUxbXlGaTVkMXl0ZExYbTk5VTNNMHhpWTJrbnBXTUJzZTgzbUthZlgwQ19TSlA5QjUxSDl3dUdMZzFJR0k1RzZsMVFwOFk</guid><pubDate>Wed, 16 Sep 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiwwFBVV95cUxNSFF6dzJqTjhWNU5DNVNWMWEzN1hZSmFqeHpMSGZRdXVtcE9JU2h0OXFxdzZTTWRJUXFkQ19RZW5ORjFnX3l6ZERqc3Q3cXVEcnUxNThXUk5LLVFXbm4zWDRoZTFKYmtHSVVsa1lzN3R4YndNYV9mZm5nNEl4WnUxbXlGaTVkMXl0ZExYbTk5VTNNMHhpWTJrbnBXTUJzZTgzbUthZlgwQ19TSlA5QjUxSDl3dUdMZzFJR0k1RzZsMVFwOFk?oc=5\" target=\"_blank\"&gt;Streamlining AI-driven drug discovery with cell-free expression and SPR&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;News-Medical&lt;/font&gt;</description><source url=\"https://www.news-medical.net\">News-Medical</source></item><item><title>IndieBio application 2026: the SOSV NY and SF guide - Causo.ai</title><link>https://news.google.com/rss/articles/CBMiaEFVX3lxTE5EbXF5T1EtSlNRSC1IQUFrTFFBaHdDTGRMdXcyYVpkb1NIZVZlNEZkUXNHVU5TSEtZcDNVUlM4LWZSeThTOUY2Zm1YbHUwNDFrbXhXakF2SVVlQkRoVGc3Z1pzd0NlO",
+      "ok": true,
+      "resultChars": 12459,
+      "ms": 1819
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_spFUZUiyNqhjcsGgncIg6524",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22launches%22+OR+%22launch%22+synthetic+biology+platform+designed+proteins+when:60d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22launches%22+OR+%22launch%22+synthetic+biology+platform+designed+proteins+when:60d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 14067 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"launches\" OR \"launch\" synthetic biology platform designed proteins when:60d\" - Google News</title><link>https://news.google.com/search?q=%22launches%22+OR+%22launch%22+synthetic+biology+platform+designed+proteins+when:60d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:25 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>A defence-in-depth strategy for securing AI-driven biological sequence design - Nature</title><link>https://news.google.com/rss/articles/CBMiX0FVX3lxTE5TaHBZRnlOLVlUMjdfTldBbDE1ZGdBVWhwRmxGRDVMMUVKMjVmbko0ZlVKUWxIdkV0c0ZsaG9aamROTW1WNkVxalEtRzFKY1d0VkRhOGVDRWxUQzBsd2Rz?oc=5</link><guid isPermaLink=\"false\">CBMiX0FVX3lxTE5TaHBZRnlOLVlUMjdfTldBbDE1ZGdBVWhwRmxGRDVMMUVKMjVmbko0ZlVKUWxIdkV0c0ZsaG9aamROTW1WNkVxalEtRzFKY1d0VkRhOGVDRWxUQzBsd2Rz</guid><pubDate>Thu, 19 Nov 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiX0FVX3lxTE5TaHBZRnlOLVlUMjdfTldBbDE1ZGdBVWhwRmxGRDVMMUVKMjVmbko0ZlVKUWxIdkV0c0ZsaG9aamROTW1WNkVxalEtRzFKY1d0VkRhOGVDRWxUQzBsd2Rz?oc=5\" target=\"_blank\"&gt;A defence-in-depth strategy for securing AI-driven biological sequence design&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Nature&lt;/font&gt;</description><source url=\"https://www.nature.com\">Nature</source></item><item><title>DeeproteoX model aims to make life ‘predictable and guidable’ - The Next Web</title><link>https://news.google.com/rss/articles/CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA?oc=5</link><guid isPermaLink=\"false\">CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA</guid><pubDate>Mon, 28 Dec 2026 08:57:39 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA?oc=5\" target=\"_blank\"&gt;DeeproteoX model aims to make life ‘predictable and guidable’&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Next Web&lt;/font&gt;</description><source url=\"https://thenextweb.com\">The Next Web</source></item><item><title>Top Molecular Biology Stories of 2026 - The Scientist</title><link>https://news.google.com/rss/articles/CBMifkFVX3lxTFBmTm1zUDZsMXBWaGlna1Ftd3AxSnAydzAwWkJFN1lHTFZHQ3dXSF83Y0ZRci1NMFVCVkltN3Mya2lzZGtSUjdnN2RkdVVzNnM1YUR1UGtwYU1fTW5taldjSTNmRWNIaG5md3h3VFlRQ2J5MkViU1pyV0g4TWlqZw?oc=5</link><guid isPermaLink=\"false\">CBMifkFVX3lxTFBmTm1zUDZsMXBWaGlna1Ftd3AxSnAydzAwWkJFN1lHTFZHQ3dXSF83Y0ZRci1NMFVCVkltN3Mya2lzZGtSUjdnN2RkdVVzNnM1YUR1UGtwYU1fTW5taldjSTNmRWNIaG5md3h3VFlRQ2J5MkViU1pyV0g4TWlqZw</",
+      "ok": true,
+      "resultChars": 14269,
+      "ms": 501
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_5TsnjVyZTZV7E1JoJVZ70362",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22SyntheVita%22&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22SyntheVita%22&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 1123 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"SyntheVita\"\" - Google News</title><link>https://news.google.com/search?q=%22SyntheVita%22&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:25 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description></channel></rss>",
+      "ok": true,
+      "resultChars": 1266,
+      "ms": 501
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_9Px17s60pZ7Eh0u6qNnF2046",
+      "args": "{\"url\":\"https://www.synbiobeta.com/read/whitelab-genomics-raises-26-million-to-push-ai-designed-delivery-into-larger-animal-models\"}",
+      "result": "fetched https://www.synbiobeta.com/read/whitelab-genomics-raises-26-million-to-push-ai-designed-delivery-into-larger-animal-models — HTTP 200, text/html, 643574 bytes\n\nWhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models AI & Digital Biology Bioeconomy & Policy WhiteLab Genomics raises $26 million to push AI-designed delivery into larger animal models Mohamed Soufi, Aaron Blotnick Dec 11, 2026 In June, at the BIO International Convention in San Diego, David Del Bourgo said his company was a couple of months from closing a round, and he named the two things it would pay for. One was pushing harder into the United States. The other was getting to large animals faster. \"Expanding in the US can be challenging for French companies, as it means navigating a very different environment, particularly when it comes to attracting and hiring talent,” he said. On 6 October, WhiteLab Genomics announced a 26 million dollar Series B led by AVP. Yaday Health and Blast Club came in alongside Omnes Capital and Debiopharm Innovation Fund, which co led a roughly 10 million dollar Series A in 2022. François Robinet of AVP and Daniel Teper of Yaday Health joined the board. The company says the money goes to in vivo validation across viral and non viral delivery, to extending the platform to programmable payloads such as synthetic promoters, and to commercial expansion in North America, Europe and Asia. It also funds a shift in what WhiteLab keeps: carrying the company’s own designs through experimental validation so that the validated result, and the intellectual property around it, becomes an asset WhiteLab holds a stake in and can advance independently or with partners. WhiteLab does not make the therapeutic molecule. It designs the two things that determine whether the molecule works in a patient: the vehicle that carries it, and the regulatory elements that decide which cells act on it. Founded in Paris in 2019 by David Del Bourgo, Julien Cottineau and Lucia Cinque, it runs a platform called ALFRED (AI-Led Framework for Rational Exploration in Drug Design) on a chain of predictions. Every step in that chain is validated experimentally before the next one is built. Find a receptor that is specific to the cell type you want to reach and sits on the cell surface. Confirm it is actually surface expressed. Reconstruct its structure. Design peptides that bind it. Then put each peptide into a vector, and create a library of those to test in living systems. A similar approach using generated peptides can be used to target lipid nanoparticles. \"The targeting element is the ligand, and once it’s validated against the receptor, we’ve shown it can be carried by different modalities. That doesn’t make them interchangeable. An AAV capsid and a lipid nanoparticle each bring their own design constraints, and we’ve had success working through both.\" Del Bourgo said. In the case of viral vectors, the peptides are not bolted on afterwards. They are written into the capsid sequence, so the targeting is already there when the vector is manufactured. No conjugation step, no linker chemistry, nothing to join together in a second process. \"We don't completely recreate the vector. But from a molecular standpoint, it's a new entity. And from an IP standpoint as well,\" he said. Rewriting a capsid sequence that heavily usually breaks the capsid, so the model has to predict two further things. That the modified capsid will still assemble, survive injection into a living animal and be manufacturable at useful yield. And that it will stay out of the liver. That second one is close to the whole game. AAV9 is the workhorse for reaching the central nervous system and it goes heavily to the liver, which caps the dose a patient can safely be given, and with it the dose the brain ever sees. A vector that concentrates in brain tissue and skips the liver does not improve systemic dosing at the margin. It changes the arithmetic. There is one more",
+      "ok": true,
+      "resultChars": 15042,
+      "ms": 2301
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_FEd28Bv7gUE1337zePbn8361",
+      "args": "{\"url\":\"https://www.proteinproductiontechnology.com/post/where-the-money-went-26-funding-stories-from-2026\"}",
+      "result": "fetched https://www.proteinproductiontechnology.com/post/where-the-money-went-26-funding-stories-from-2026 — HTTP 404, text/html; charset=utf-8, 105763 bytes\n\nNot Found 404 - Future of Protein Production 404 Not Found The page you are looking for doesn't exist or has been moved. Go Home News Features  Features Editions Opinion Innovation Insights Magazine  Magazine Get the free magazine Previous Editions Editions Media Kit Webinars  Webinar Webinar Prospectus Podcast  Podcasts Events  FPP Amsterdam FPP & CMS Chicago Video Contact  Get The Free Magazine Home News Magazine Previous Issues Features Webinars Podcasts Video Events Contact Get the weekly newsletter Subscribe to our newsletter for regular updates and industry news   A Future-Proof Platform from Registered in the United Kingdom. Registration No. 14123148 Future-Proof Group Media is a leading international media & events organizer, focusing on sustainable technologies and solutions. We are committed to bringing communities together to share new solutions and ideas in sustainable ways. Terms & Conditions Privacy Policy Copyright © 2026 - Protein Production Technology International",
+      "ok": true,
+      "resultChars": 1163,
+      "ms": 2301
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_mFFuEPeWQqwjKrNUXuw36350",
+      "args": "{\"url\":\"https://www.thepharmaletter.com/biotech-financing/ansa-biotechnologies-raises-71-5m-to-scale-guaranteed-dna-synthesis\"}",
+      "result": "fetched https://www.thepharmaletter.com/biotech-financing/ansa-biotechnologies-raises-71-5m-to-scale-guaranteed-dna-synthesis — HTTP 202, text/html; charset=UTF-8, 0 bytes\n\n",
+      "ok": true,
+      "resultChars": 173,
+      "ms": 6722
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_wmy3BnoNSB8xEaNlnu8V3299",
+      "args": "{\"url\":\"https://www.ansa-bio.com/news\"}",
+      "result": "[tool] tool \"fetch\" failed: TypeError — fetch failed",
+      "ok": false,
+      "resultChars": 52,
+      "ms": 6723
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_zX9SiG7lqRykQdyYaVi09388",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=Ansa+Biotechnologies+71.5M&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=Ansa+Biotechnologies+71.5M&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 2703 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"Ansa Biotechnologies 71.5M\" - Google News</title><link>https://news.google.com/search?q=Ansa+Biotechnologies+71.5M&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:38 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>Ansa Biotechnologies Raises $71.5M to Expand DNA Synthesis - Ventureburn</title><link>https://news.google.com/rss/articles/CBMifEFVX3lxTFB4a2xNNzN1SV9vYVEtZVlhanZhbEt5QmxNelFXODh1U28tUWZSN21WM2d6M3o2Qk1sRGNkeFBiem53UUc0NGp0LVlBLWM1UXBPa3VqbmNuMURJYXk4UFZuZ0lGZGNOQlAwY3FvQ09KU21maVRHQjlYODJZVmXSAXxBVV95cUxQeGtsTTczdUlfb2FRLWVZYWp2YWxLeUJsTXpRVzg4dVNvLVFmUjdtVjNnejN6NkJNbERjZHhQYnpud1FHNDRqdC1ZQS1jNVFwT2t1am5jbjFESWF5OFBWbmdJRmRjTkJQMGNxb0NPSlNtZmlUR0I5WDgyWVZl?oc=5</link><guid isPermaLink=\"false\">CBMifEFVX3lxTFB4a2xNNzN1SV9vYVEtZVlhanZhbEt5QmxNelFXODh1U28tUWZSN21WM2d6M3o2Qk1sRGNkeFBiem53UUc0NGp0LVlBLWM1UXBPa3VqbmNuMURJYXk4UFZuZ0lGZGNOQlAwY3FvQ09KU21maVRHQjlYODJZVmXSAXxBVV95cUxQeGtsTTczdUlfb2FRLWVZYWp2YWxLeUJsTXpRVzg4dVNvLVFmUjdtVjNnejN6NkJNbERjZHhQYnpud1FHNDRqdC1ZQS1jNVFwT2t1am5jbjFESWF5OFBWbmdJRmRjTkJQMGNxb0NPSlNtZmlUR0I5WDgyWVZl</guid><pubDate>Wed, 18 Nov 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMifEFVX3lxTFB4a2xNNzN1SV9vYVEtZVlhanZhbEt5QmxNelFXODh1U28tUWZSN21WM2d6M3o2Qk1sRGNkeFBiem53UUc0NGp0LVlBLWM1UXBPa3VqbmNuMURJYXk4UFZuZ0lGZGNOQlAwY3FvQ09KU21maVRHQjlYODJZVmXSAXxBVV95cUxQeGtsTTczdUlfb2FRLWVZYWp2YWxLeUJsTXpRVzg4dVNvLVFmUjdtVjNnejN6NkJNbERjZHhQYnpud1FHNDRqdC1ZQS1jNVFwT2t1am5jbjFESWF5OFBWbmdJRmRjTkJQMGNxb0NPSlNtZmlUR0I5WDgyWVZl?oc=5\" target=\"_blank\"&gt;Ansa Biotechnologies Raises $71.5M to Expand DNA Synthesis&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Ventureburn&lt;/font&gt;</description><source url=\"https://ventureburn.com\">Ventureburn</source></item></channel></rss>",
+      "ok": true,
+      "resultChars": 2856,
+      "ms": 1231
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_HEl8dnDgLqC2HN807ie77276",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=Elegen+OR+%22DNA+synthesis%22+raises+when:120d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=Elegen+OR+%22DNA+synthesis%22+raises+when:120d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 17076 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"Elegen OR \"DNA synthesis\" raises when:120d\" - Google News</title><link>https://news.google.com/search?q=Elegen+OR+%22DNA+synthesis%22+raises+when:120d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:37 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>Ansa Biotechnologies raises USD 71.5 million Series C to scale enzymatic DNA synthesis capacity - AllSci</title><link>https://news.google.com/rss/articles/CBMilwFBVV95cUxQTnFKOFZydEVELV9ob0pJTnZCNXE5czA2UTZ5MHZnMG9rSG9iN1l2VGZNdG9BZGRVc2FhSHlwa3BUdkM2cTlIRjRySlVvaGIzUEgzSEl2MmE2NHd4bHByN0swcEQzR1VybTZWakVCM1dhZmF0RHBXYXp0ZDZzMWpiWDFZS3VVc1k0RkxfX21OMkNRZGFkdExj?oc=5</link><guid isPermaLink=\"false\">CBMilwFBVV95cUxQTnFKOFZydEVELV9ob0pJTnZCNXE5czA2UTZ5MHZnMG9rSG9iN1l2VGZNdG9BZGRVc2FhSHlwa3BUdkM2cTlIRjRySlVvaGIzUEgzSEl2MmE2NHd4bHByN0swcEQzR1VybTZWakVCM1dhZmF0RHBXYXp0ZDZzMWpiWDFZS3VVc1k0RkxfX21OMkNRZGFkdExj</guid><pubDate>Thu, 19 Nov 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMilwFBVV95cUxQTnFKOFZydEVELV9ob0pJTnZCNXE5czA2UTZ5MHZnMG9rSG9iN1l2VGZNdG9BZGRVc2FhSHlwa3BUdkM2cTlIRjRySlVvaGIzUEgzSEl2MmE2NHd4bHByN0swcEQzR1VybTZWakVCM1dhZmF0RHBXYXp0ZDZzMWpiWDFZS3VVc1k0RkxfX21OMkNRZGFkdExj?oc=5\" target=\"_blank\"&gt;Ansa Biotechnologies raises USD 71.5 million Series C to scale enzymatic DNA synthesis capacity&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;AllSci&lt;/font&gt;</description><source url=\"https://allsci.com\">AllSci</source></item><item><title>Ansa Biotechnologies raises $71.5M to scale guaranteed DNA synthesis - The Pharma Letter</title><link>https://news.google.com/rss/articles/CBMisgFBVV95cUxQeFlyZjAxT0JnZ3Y3XzdkMFdIUEZPXzBnXzJvTlZCUUlaYXNXaF9YZWNlOXRjYmdWbHU5ZzhNaTIxYnE2Tk1oSHNoWXZMdThhSjE3QmlGbWNZUHhUOEJCVkZTM0dNbERWelhCcTZiTGdZcDNPT3h4V1lRdGRnSGpqZkMzamp0THUxT1FiNEtLYUlfNEZ6R1BqVExvaXRlRzJnZkh5NHpZdUF6Z0VEYjlYWUV3?oc=5</link><guid isPermaLink=\"false\">CBMisgFBVV95cUxQeFlyZjAxT0JnZ3Y3XzdkMFdIUEZPXzBnXzJvTlZCUUlaYXNXaF9YZWNlOXRjYmdWbHU5ZzhNaTIxYnE2Tk1oSHNoWXZMdThhSjE3QmlGbWNZUHhUOEJCVkZTM0dNbERWelhCcTZiTGdZcDNPT3h4V1lRdGRnSGpqZkMzamp0THUxT1FiNEtLYUlfNEZ6R1BqVExvaXRlRzJnZkh5NHpZdUF6Z0VEYjlYWUV3</guid><pubDate>Fri, 20 Nov 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMisgFBVV95cUxQeFlyZjAxT0JnZ3Y3XzdkMFdIUEZPXzBnXzJvTlZCUUlaYXNXaF9YZWNlOXRjYmdWbHU5ZzhNaTIxYnE2Tk1oSHNoWXZMdThhSjE3QmlGbWNZUHhUOEJCVkZTM0dNbERWelhCcTZiTGdZcDNPT3h4V1lRdGRnSGpqZkMzamp0THUxT1FiNEtLYUlfNEZ6R1BqVExvaXRlRzJnZkh5NHpZdUF6Z0VEYjlYWUV3?oc=5\" target=\"_blank\"&gt;Ansa Biotechnologies raises $71.5M to scale guaranteed DNA synthesis&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Pharma Letter&lt;/font&gt;</description><source url=\"https://www.thepharmaletter.com\">The Pharma Letter</source></item><item><title>Ansa Biotechnologies raises US$71.5m to scale DNA synthesis tech - Health Tech World</title><link>https://news.google.",
+      "ok": true,
+      "resultChars": 17246,
+      "ms": 1231
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_jFmzf8jZJvdJSguiatQ00676",
+      "args": "{\"url\":\"https://www.businesswire.com/news/home/20261118000000/en/Ansa-Biotechnologies-Raises-71.5-Million-in-Oversubscribed-Series-C-Round-to-Scale-Guaranteed-DNA-Synthesis\"}",
+      "result": "fetched https://www.businesswire.com/news/home/20261118000000/en/Ansa-Biotechnologies-Raises-71.5-Million-in-Oversubscribed-Series-C-Round-to-Scale-Guaranteed-DNA-Synthesis — HTTP 404, text/html; charset=utf-8, 172818 bytes\n\nBusiness Wire",
+      "ok": true,
+      "resultChars": 238,
+      "ms": 2117
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_1E3wzO8Idj526GP7tTQM0901",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=Viablife+74.6M+OR+Veminsyn+29.8M&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=Viablife+74.6M+OR+Veminsyn+29.8M&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 1159 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"Viablife 74.6M OR Veminsyn 29.8M\" - Google News</title><link>https://news.google.com/search?q=Viablife+74.6M+OR+Veminsyn+29.8M&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:39 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description></channel></rss>",
+      "ok": true,
+      "resultChars": 1318,
+      "ms": 2117
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_RHi1MJUBezqCeM25xfCP2525",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=Viablife+raises&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=Viablife+raises&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 2228 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"Viablife raises\" - Google News</title><link>https://news.google.com/search?q=Viablife+raises&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:42 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>Viablife raises $74.6M for AI synthetic biology push - Dealroom</title><link>https://news.google.com/rss/articles/CBMijgFBVV95cUxPekxIUW9lRmo1NFFsWVYwU0VndGRMNVgtUFJsUUFVVS10YkJfTkhscFN0SmJoY1ZJckpGZkVFTEtMOWJHLTl5UnpoeW9EZzJMSmpfWVhtYVFlZE5mcHZFRUdUT2RkVGNveGpVazVpbEhjQXVlcXBoVnFWMGVnNWF6X1hoeVM4VWJocmUwazN3?oc=5</link><guid isPermaLink=\"false\">CBMijgFBVV95cUxPekxIUW9lRmo1NFFsWVYwU0VndGRMNVgtUFJsUUFVVS10YkJfTkhscFN0SmJoY1ZJckpGZkVFTEtMOWJHLTl5UnpoeW9EZzJMSmpfWVhtYVFlZE5mcHZFRUdUT2RkVGNveGpVazVpbEhjQXVlcXBoVnFWMGVnNWF6X1hoeVM4VWJocmUwazN3</guid><pubDate>Mon, 21 Dec 2026 10:29:39 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMijgFBVV95cUxPekxIUW9lRmo1NFFsWVYwU0VndGRMNVgtUFJsUUFVVS10YkJfTkhscFN0SmJoY1ZJckpGZkVFTEtMOWJHLTl5UnpoeW9EZzJMSmpfWVhtYVFlZE5mcHZFRUdUT2RkVGNveGpVazVpbEhjQXVlcXBoVnFWMGVnNWF6X1hoeVM4VWJocmUwazN3?oc=5\" target=\"_blank\"&gt;Viablife raises $74.6M for AI synthetic biology push&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Dealroom&lt;/font&gt;</description><source url=\"https://app.dealroom.co\">Dealroom</source></item></channel></rss>",
+      "ok": true,
+      "resultChars": 2370,
+      "ms": 1398
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_S0Y0eAYwaB0f4Z4n0NP27324",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22DeeproteoX%22+OR+%22AchillesFM%22&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22DeeproteoX%22+OR+%22AchillesFM%22&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 4599 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"DeeproteoX\" OR \"AchillesFM\"\" - Google News</title><link>https://news.google.com/search?q=%22DeeproteoX%22+OR+%22AchillesFM%22&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:43 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>DeeproteoX model aims to make life ‘predictable and guidable’ - The Next Web</title><link>https://news.google.com/rss/articles/CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA?oc=5</link><guid isPermaLink=\"false\">CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA</guid><pubDate>Mon, 28 Dec 2026 08:57:39 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMigwFBVV95cUxPNXBhakJSTDU2blNRUlk0RTd4cTBqQjZ0aUFmdkZJS1BjZjZyX2ZUb1RSQ0pnbWRDSC1wOFV3cG9qa2NvTHNRd0tubUJCNGZMYVdOM1hCVV84MlRsY0lvaUh3V0hSMTFHN2hLcl9yZGlKUGFFMXZQMEZObklxRlg3Sk5qOA?oc=5\" target=\"_blank\"&gt;DeeproteoX model aims to make life ‘predictable and guidable’&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Next Web&lt;/font&gt;</description><source url=\"https://thenextweb.com\">The Next Web</source></item><item><title>DeeproteoX launches AchillesFM to advance biological intelligence and transform life sciences - Zawya</title><link>https://news.google.com/rss/articles/CBMi3AFBVV95cUxPUUJVVDNqWVRuV3BnM0NXOFBidExNY3lOY1RKODJETlV0cjJmRXdyajJaRTJiMnU5Mkk2bFpsUkI1X3dJNkpndzFHc2FnSjhmVU5jay1VZk81Mml1X2g1ZXI1Z1lOczBmeHFva0VhZVdXb3NWdExCRlNCTzVhRzNjT1lObndkWWo3ZEFBSUdXUDJGak9vY0pLYXVTcFo3dHpXTnpvRlNyZVdadjN6cmItZklXM0I0T2JRTmxLSXRaTHMzbDVOZFR3STNqZHNBem1LZHY4ZWlrcko3akxM?oc=5</link><guid isPermaLink=\"false\">CBMi3AFBVV95cUxPUUJVVDNqWVRuV3BnM0NXOFBidExNY3lOY1RKODJETlV0cjJmRXdyajJaRTJiMnU5Mkk2bFpsUkI1X3dJNkpndzFHc2FnSjhmVU5jay1VZk81Mml1X2g1ZXI1Z1lOczBmeHFva0VhZVdXb3NWdExCRlNCTzVhRzNjT1lObndkWWo3ZEFBSUdXUDJGak9vY0pLYXVTcFo3dHpXTnpvRlNyZVdadjN6cmItZklXM0I0T2JRTmxLSXRaTHMzbDVOZFR3STNqZHNBem1LZHY4ZWlrcko3akxM</guid><pubDate>Mon, 28 Dec 2026 17:20:27 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMi3AFBVV95cUxPUUJVVDNqWVRuV3BnM0NXOFBidExNY3lOY1RKODJETlV0cjJmRXdyajJaRTJiMnU5Mkk2bFpsUkI1X3dJNkpndzFHc2FnSjhmVU5jay1VZk81Mml1X2g1ZXI1Z1lOczBmeHFva0VhZVdXb3NWdExCRlNCTzVhRzNjT1lObndkWWo3ZEFBSUdXUDJGak9vY0pLYXVTcFo3dHpXTnpvRlNyZVdadjN6cmItZklXM0I0T2JRTmxLSXRaTHMzbDVOZFR3STNqZHNBem1LZHY4ZWlrcko3akxM?oc=5\" target=\"_blank\"&gt;DeeproteoX launches AchillesFM to advance biological intelligence and transform life sciences&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Zawya&lt;/font&gt;</description><source url=\"https://www.zawya.com\">Zawya</source></item><item><title>Discussion of AI-generated biology hypotheses and Google Gemini research claims - Digg</title><link>https",
+      "ok": true,
+      "resultChars": 4754,
+      "ms": 1398
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_ZX03uC3UDtE4xaJr4wYG4080",
+      "args": "{\"url\":\"https://thenextweb.com/news/deeproteox-model-predictable-guidable\"}",
+      "result": "fetched https://thenextweb.com/news/deeproteox-model-predictable-guidable — HTTP 404, text/html; charset=UTF-8, 130458 bytes\n\nTNW | The heart of tech™ Skip to content Toggle Navigation Jobs Contact --> News News News News Greetings flesh bag, you have unearthed a 404 error. That page? The one you were looking for? Not here. There's a silver lining though: you can sign up for our newsletter . Yes, it's written by humans, but don't hold that against it. The heart of tech More TNW Media Events Newsletters Advertise with us About TNW Terms & Conditions Cookie Statement Privacy Statement Consent Preferences Do Not Sell or Share My Personal Information A Tekpon Company Copyright &copy; 2006&mdash;2026, Cogneve, INC. Made with <3 in Amsterdam.",
+      "ok": true,
+      "resultChars": 746,
+      "ms": 1679
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_lEMK062uqCF719ZlFU3Q8375",
+      "args": "{\"url\":\"https://www.zawya.com/en/press-release/companies-news/deeproteox-launches-achillesfm-to-advance-biological-intelligence-and-transform-life-sciences\"}",
+      "result": "fetched https://www.zawya.com/en/press-release/companies-news/deeproteox-launches-achillesfm-to-advance-biological-intelligence-and-transform-life-sciences — HTTP 400, text/html; charset=utf-8, 83143 bytes\n\nPage Not Found - ZAWYA Skip to content About ZAWYA | Contact Us Sign In Account Bookmarks Saved Searches Account Settings My ZAWYA Newsletters Log Out English English العربية EN English العربية CAPITAL MARKETS Equities Bonds Loans BUSINESS Aviation Banking & Insurance Commodities Currencies Digital Assets Energy Fintech Investment M&A Real Estate SWF Travel and Tourism Technology and Telecom Transport and Logistics ECONOMY Global Africa North Africa GCC Levant Policy Islamic Economy Islamic Reports PROJECTS Industry Construction Mining Oil & Gas Utilities MULTIMEDIA Videos Podcasts PRESS RELEASE Companies News Government News People In The News Research & Studies Events & Conferences Africa Press Releases Asia Press Releases ZAWYA GREEN Special Coverage: Corporate Earnings UAE Realty Market AI: Shaping Digital Future Politics of Oil Abu Dhabi Focus The Future of Crypto About ZAWYA Contact Us CAPITAL MARKETS CAPITAL MARKETS Equities Bonds Loans BUSINESS BUSINESS Aviation Banking & Insurance Commodities Currencies Digital Assets Energy Fintech Investment M&A Real Estate SWF Travel and Tourism Technology and Telecom Transport and Logistics ECONOMY ECONOMY Global Africa North Africa GCC Levant Policy Islamic Economy Islamic Reports PROJECTS PROJECTS Industry Construction Mining Oil & Gas Utilities MULTIMEDIA MULTIMEDIA Videos Podcasts PRESS RELEASE PRESS RELEASE Companies News Government News People In The News Research & Studies Events & Conferences Africa Press Releases Asia Press Releases ZAWYA GREEN PAGE NOT FOUND We cannot find the page you are looking for. It looks like it was a result of either: A mistyped address, An out-of-date bookmark in your web browser, A broken link on our site, A broken link on a search engine results page, Or, a broken link on someone else's web page Somethings to try: Start again from our Home Page , Or, use the navigation menu on the top لم يتم العثور على الصفحة لم نتمكن من العثور على الصفحة التي تبحث عنها. قد يكون السبب واحد مما يلي: خطأ في كتابة العنوان، علامة مرجعية (Bookmark) قديمة في متصفح الويب الخاص بك، رابط معطل في موقعنا، رابط معطل في صفحة نتائج محرك البحث، أو رابط معطل في صفحة ويب تابعة لجهة أخرى. إليك بعض الحلول المقترحة: ابدأ من جديد عبر صفحتنا الرئيسية ، أو استخدم قائمة التنقل الموجودة أعلى. ​ ​ About ZAWYA Contact Us Cookie Settings Privacy & Cookies Copyright & Disclaimer &copy; London Stock Exchange Group. All rights reserved.",
+      "ok": true,
+      "resultChars": 2622,
+      "ms": 1679
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_ce9USZrbuldlIwAvvg768641",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22synthetic+biology%22+tool+release+OR+launch+%22open-source%22+when:90d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22synthetic+biology%22+tool+release+OR+launch+%22open-source%22+when:90d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 5869 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"synthetic biology\" tool release OR launch \"open-source\" when:90d\" - Google News</title><link>https://news.google.com/search?q=%22synthetic+biology%22+tool+release+OR+launch+%22open-source%22+when:90d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:49 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>NU’s new DREAM Cloud Lab looks to reshape biotechnology - The Daily Northwestern</title><link>https://news.google.com/rss/articles/CBMirwFBVV95cUxPd2pVb2dTYkxEa2tyRTZUODlNMUwxRjNCWlQxLWpKTHNEN1NGb0Y0NnJlcFNkT2tmajRDV3gtb0VoeVZmN1MwVTREQ0hkd3JraWxqYjZOaGJwSjdlWU1WUUZaeVBOdHhyYkVWalpQdmFQRlV2Vm1YMnBWMkdyZlNkY2pHSmRMVzFlWFJLU1hHbnk5cEFvM1lSYWN4M1VXNEhYWHhvUUtmRmFVZUZfai1n?oc=5</link><guid isPermaLink=\"false\">CBMirwFBVV95cUxPd2pVb2dTYkxEa2tyRTZUODlNMUwxRjNCWlQxLWpKTHNEN1NGb0Y0NnJlcFNkT2tmajRDV3gtb0VoeVZmN1MwVTREQ0hkd3JraWxqYjZOaGJwSjdlWU1WUUZaeVBOdHhyYkVWalpQdmFQRlV2Vm1YMnBWMkdyZlNkY2pHSmRMVzFlWFJLU1hHbnk5cEFvM1lSYWN4M1VXNEhYWHhvUUtmRmFVZUZfai1n</guid><pubDate>Sun, 01 Nov 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMirwFBVV95cUxPd2pVb2dTYkxEa2tyRTZUODlNMUwxRjNCWlQxLWpKTHNEN1NGb0Y0NnJlcFNkT2tmajRDV3gtb0VoeVZmN1MwVTREQ0hkd3JraWxqYjZOaGJwSjdlWU1WUUZaeVBOdHhyYkVWalpQdmFQRlV2Vm1YMnBWMkdyZlNkY2pHSmRMVzFlWFJLU1hHbnk5cEFvM1lSYWN4M1VXNEhYWHhvUUtmRmFVZUZfai1n?oc=5\" target=\"_blank\"&gt;NU’s new DREAM Cloud Lab looks to reshape biotechnology&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Daily Northwestern&lt;/font&gt;</description><source url=\"https://dailynorthwestern.com\">The Daily Northwestern</source></item><item><title>Synthetic Biology Conference SynbiTECH Opens Tuesday; Biosecurity Is Theme, No Session Title Has It - Tech Times</title><link>https://news.google.com/rss/articles/CBMi4wFBVV95cUxPLXcxQ3Zla2pCT2kwU3hkTW9FbVB6MUhWSXBrWndRZ0hfcVNUMWl5N0luRFRJTHBRVWYwdFpzTGdvb0xGaDU2VHRoaFRjWTZBZ1lCTl9rTWZkak50RFc5dmJpSldKdUlLSFZRV2lieXdqckx0enJUTjlmY0k3cjVuRUp6bzFYWmZEUmtBc1YzR0JGM3g5WWJJZ2x3NDR2ZWU5cGdMM21UbVN1Rnl2TXdZRmtRb3kyZFJoQV9vaDM0TlV1bDZOcGFUZTdYYmtMUDI2YXRDZTJIYVFyVVFzdzBJbDhiOA?oc=5</link><guid isPermaLink=\"false\">CBMi4wFBVV95cUxPLXcxQ3Zla2pCT2kwU3hkTW9FbVB6MUhWSXBrWndRZ0hfcVNUMWl5N0luRFRJTHBRVWYwdFpzTGdvb0xGaDU2VHRoaFRjWTZBZ1lCTl9rTWZkak50RFc5dmJpSldKdUlLSFZRV2lieXdqckx0enJUTjlmY0k3cjVuRUp6bzFYWmZEUmtBc1YzR0JGM3g5WWJJZ2x3NDR2ZWU5cGdMM21UbVN1Rnl2TXdZRmtRb3kyZFJoQV9vaDM0TlV1bDZOcGFUZTdYYmtMUDI2YXRDZTJIYVFyVVFzdzBJbDhiOA</guid><pubDate>Sun, 29 Nov 2026 08:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMi4wFBVV95cUxPLXcxQ3Zla2pCT2kwU3hkTW9FbVB6MUhWSXBrWndRZ0hfcVNUMWl5N0luRFRJTHBRVWYwdFpzTGdvb0xGaDU2VHRoaFRjWTZBZ1lCTl9rTWZkak50RFc5dmJpSldKdUlLSFZRV2lieXdqckx0enJUTjlmY0k3cjVuRUp6bzFYWmZEUmtBc1YzR0JGM3g5WWJJZ2x3NDR2ZWU5cGdMM21UbVN1Rnl2TXdZRmtRb3kyZFJoQV9vaDM0TlV1bDZOcGFUZTdYYmtMUDI2YXRDZTJIYVFyVVFzdzBJbDhiOA?oc=5\" target=\"_blank\"&gt;Synthet",
+      "ok": true,
+      "resultChars": 6065,
+      "ms": 1964
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_t38XxaixgWGZENzr4GJ54733",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=cell-free+OR+%22design-build-test%22+platform+launch+synbio+when:90d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=cell-free+OR+%22design-build-test%22+platform+launch+synbio+when:90d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 1227 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"cell-free OR \"design-build-test\" platform launch synbio when:90d\" - Google News</title><link>https://news.google.com/search?q=cell-free+OR+%22design-build-test%22+platform+launch+synbio+when:90d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:47 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description></channel></rss>",
+      "ok": true,
+      "resultChars": 1422,
+      "ms": 1964
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_KEMLJWpp5xe3JWxrp7YC7019",
+      "args": "{\"url\":\"https://deepmind.google/discover/blog/synthid-bio/\"}",
+      "result": "fetched https://deepmind.google/discover/blog/synthid-bio/ — HTTP 404, text/html, 194580 bytes\n\nSkip to main content Explore our next generation AI systems Explore models Gemini Gemini Build intelligent agents Gemini Omni Create anything from anything Nano Banana Create and edit detailed images Gemini Audio Talk, create and control audio Specialized models Veo Generate cinematic video with audio Lyria Generate high fidelity music and audio Genie Generate and explore interactive worlds Gemini Robotics Perceive, reason, use tools and interact Open models Gemma Build responsible AI applications at scale Our latest AI breakthroughs and updates from the lab Explore research Breakthroughs SIMA An agent that plays, reasons, and learns with you Genie Generate and explore interactive worlds AlphaGo Mastering the game of Go Gemini Robotics Perceive, reason, use tools and interact Learn more Evals Publications Responsibility Frontier safety Unlocking a new era of discovery with AI Explore science Breakthroughs AlphaFold Predict protein structures with high accuracy AlphaGenome Using AI to understand the human genome WeatherNext Fast and accurate AI weather forecasting AlphaEarth Map our planet in unprecedented detail AlphaEvolve Design advanced algorithms for math and applications in computing Learn more Gemini for Science Experimental Tools Science on Antigravity Our mission is to build AI responsibly to benefit humanity About Google DeepMind Responsibility Ensuring AI safety through proactive security, even against evolving threats News Discover our latest AI breakthroughs, projects, and updates Careers We’re looking for people who want to make a real, positive impact on the world Learn more Education Our National Partnerships for AI Accelerator programs The Podcast DeepMind Institute Models Explore our next generation AI systems Explore models Gemini Gemini Build intelligent agents Gemini Omni Create anything from anything Nano Banana Create and edit detailed images Gemini Audio Talk, create and control audio Specialized models Veo Generate cinematic video with audio Lyria Generate high fidelity music and audio Genie Generate and explore interactive worlds Gemini Robotics Perceive, reason, use tools and interact Open models Gemma Build responsible AI applications at scale Research Our latest AI breakthroughs and updates from the lab Explore research Breakthroughs SIMA An agent that plays, reasons, and learns with you Genie Generate and explore interactive worlds AlphaGo Mastering the game of Go Gemini Robotics Perceive, reason, use tools and interact Learn more Evals Publications Responsibility Frontier safety Science Unlocking a new era of discovery with AI Explore science Breakthroughs AlphaFold Predict protein structures with high accuracy AlphaGenome Using AI to understand the human genome WeatherNext Fast and accurate AI weather forecasting AlphaEarth Map our planet in unprecedented detail AlphaEvolve Design advanced algorithms for math and applications in computing Learn more Gemini for Science Experimental Tools Science on Antigravity About Our mission is to build AI responsibly to benefit humanity About Google DeepMind Learn more Education Our National Partnerships for AI Accelerator programs The Podcast DeepMind Institute Responsibility Ensuring AI safety through proactive security, even against evolving threats News Discover our latest AI breakthroughs, projects, and updates Careers We’re looking for people who want to make a real, positive impact on the world Build with Gemini Try Gemini Google AI Learn about all our AI Google DeepMind Explore the frontier of AI Google Labs Try our AI experiments Google Research Explore our research Products and apps Gemini app Chat with Gemini Google AI Studio Build with our next-gen models Google Antigravity Our agentic development platform Gemini for business Use Gemini grounded in your business data Models Research Science About Build with Gemini Try Gemini Page not found Sorry, this pa",
+      "ok": true,
+      "resultChars": 4738,
+      "ms": 1258
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_bkoLMNaiKZNDtg5Pxsig2257",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=SynthID+Bio+watermark+proteins&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=SynthID+Bio+watermark+proteins&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 33416 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"SynthID Bio watermark proteins\" - Google News</title><link>https://news.google.com/search?q=SynthID+Bio+watermark+proteins&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:50 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>SynthID Bio: Watermarking methods for synthetic biology - Google DeepMind</title><link>https://news.google.com/rss/articles/CBMiY0FVX3lxTE40WVZXTHl5UmxibkdDVUlrUlBoNWVCb0lUaThwcDd3QjVLM1FSd0lKSzlROC1sazVFUThoWWZlMWd4SmdObWgtU0g2cXFQM05RbGwyMzMydGZWbDI4V0JQVTJZQQ?oc=5</link><guid isPermaLink=\"false\">CBMiY0FVX3lxTE40WVZXTHl5UmxibkdDVUlrUlBoNWVCb0lUaThwcDd3QjVLM1FSd0lKSzlROC1sazVFUThoWWZlMWd4SmdObWgtU0g2cXFQM05RbGwyMzMydGZWbDI4V0JQVTJZQQ</guid><pubDate>Wed, 30 Sep 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMiY0FVX3lxTE40WVZXTHl5UmxibkdDVUlrUlBoNWVCb0lUaThwcDd3QjVLM1FSd0lKSzlROC1sazVFUThoWWZlMWd4SmdObWgtU0g2cXFQM05RbGwyMzMydGZWbDI4V0JQVTJZQQ?oc=5\" target=\"_blank\"&gt;SynthID Bio: Watermarking methods for synthetic biology&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;Google DeepMind&lt;/font&gt;</description><source url=\"https://deepmind.google\">Google DeepMind</source></item><item><title>Innovation Enables Responsibility: Watermarking to Strengthen DNA Synthesis Screening - The Nuclear Threat Initiative</title><link>https://news.google.com/rss/articles/CBMivAFBVV95cUxOcGlvY1NpZE90eEw2N3gtTHRmeGJNdXpfTEZxR3FYd0VMN0xuY0Q5aEJ2SDFpa0J5V2dweHlEdHlVRndwOXl5TkNEdmFyekRlODNVQ3pBLTJNdS1LRXVVUEl5ZnBqOGtselQxa1NTdmFTelFjRkU4THA5RVRlUUoyQzhGR2VvSncyajI4ZXh4aVFrYmJfdTR2bW1VZ2ZDNGYyMHBjM3VtdEpBVm4wRllvLUhOa3o1RGU4aV96bQ?oc=5</link><guid isPermaLink=\"false\">CBMivAFBVV95cUxOcGlvY1NpZE90eEw2N3gtTHRmeGJNdXpfTEZxR3FYd0VMN0xuY0Q5aEJ2SDFpa0J5V2dweHlEdHlVRndwOXl5TkNEdmFyekRlODNVQ3pBLTJNdS1LRXVVUEl5ZnBqOGtselQxa1NTdmFTelFjRkU4THA5RVRlUUoyQzhGR2VvSncyajI4ZXh4aVFrYmJfdTR2bW1VZ2ZDNGYyMHBjM3VtdEpBVm4wRllvLUhOa3o1RGU4aV96bQ</guid><pubDate>Wed, 30 Sep 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMivAFBVV95cUxOcGlvY1NpZE90eEw2N3gtTHRmeGJNdXpfTEZxR3FYd0VMN0xuY0Q5aEJ2SDFpa0J5V2dweHlEdHlVRndwOXl5TkNEdmFyekRlODNVQ3pBLTJNdS1LRXVVUEl5ZnBqOGtselQxa1NTdmFTelFjRkU4THA5RVRlUUoyQzhGR2VvSncyajI4ZXh4aVFrYmJfdTR2bW1VZ2ZDNGYyMHBjM3VtdEpBVm4wRllvLUhOa3o1RGU4aV96bQ?oc=5\" target=\"_blank\"&gt;Innovation Enables Responsibility: Watermarking to Strengthen DNA Synthesis Screening&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Nuclear Threat Initiative&lt;/font&gt;</description><source url=\"https://www.nti.org\">The Nuclear Threat Initiative</source></item><item><title>Google’s SynthID Bio can watermark AI-designed protein binders without breaking them - Help Net Security</title><link>https://news.google.com/rss/articles/CBMic0FVX3lxTE9jMVhtcG04eGR5enJzR3o1QzdjTHpCQ29ZNEpfdTdhNkNKOTZrblJwUm9jRUZFSVh2U1RRejdkQzluamJsb1dyWnAtSnJYYlZiS0lsQlVwZzFnRGRpXzY5LUh0Qy1PbDVlU0RFR29ZYlEyX1E?oc=5<",
+      "ok": true,
+      "resultChars": 24048,
+      "ms": 1258
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_dVx4KSMQcH1bUqNJNk833906",
+      "args": "{\"url\":\"https://blog.google/technology/ai/synthid-bio/\"}",
+      "result": "fetched https://blog.google/technology/ai/synthid-bio/ — HTTP 404, text/html; charset=utf-8, 286532 bytes\n\nError 404 (Not Found)!!! Skip to main content Newsletter [] Preferences Global (English) Africa (English) Australia (English) Brasil (Português) Canada (English) Canada (Français) Česko (Čeština) Deutschland (Deutsch) España (Español) France (Français) Greece (Ελληνικά) India (English) Indonesia (Bahasa Indonesia) Ireland (English) Italia (Italiano) 日本 (日本語) 대한민국 (한국어) Latinoamérica (Español) Malaysia (English) الشرق الأوسط وشمال أفريقيا (اللغة العربية) MENA (English) Nederlands (Nederland) New Zealand (English) Polska (Polski) Portugal (Português) România (Română) Sverige (Svenska) ประเทศไทย (ไทย) Türkiye (Türkçe) 台灣 (中文) Dark mode Links Images RSS feed Newsletter This page doesn't exist. Let's get you back on track! Try using the search bar or visiting our homepage . All stories Privacy Terms Help More of Google Google Products About the Blog Global (English) Africa (English) Australia (English) Brasil (Português) Canada (English) Canada (Français) Česko (Čeština) Deutschland (Deutsch) España (Español) France (Français) Greece (Ελληνικά) India (English) Indonesia (Bahasa Indonesia) Ireland (English) Italia (Italiano) 日本 (日本語) 대한민국 (한국어) Latinoamérica (Español) Malaysia (English) الشرق الأوسط وشمال أفريقيا (اللغة العربية) MENA (English) Nederlands (Nederland) New Zealand (English) Polska (Polski) Portugal (Português) România (Română) Sverige (Svenska) ประเทศไทย (ไทย) Türkiye (Türkçe) 台灣 (中文)",
+      "ok": true,
+      "resultChars": 1522,
+      "ms": 3142
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_iMMmaTzkNV59R6OjY4cM4098",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=cell-free+protein+synthesis+product+launch+commercial+2026+when:120d&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=cell-free+protein+synthesis+product+launch+commercial+2026+when:120d&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 19113 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"cell-free protein synthesis product launch commercial 2026 when:120d\" - Google News</title><link>https://news.google.com/search?q=cell-free+protein+synthesis+product+launch+commercial+2026+when:120d&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:53 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description><item><title>A Microfluidic Bacterial Display Platform Reimagines Protein Engineering - The Scientist</title><link>https://news.google.com/rss/articles/CBMirAFBVV95cUxPVE5FRHBZT1R2WXYtY3ZFZGFtelR6c1NQSGJpVG1MX0FnbzR1UG05TTJrdncxT3FaMUVmMVZiQWxzejgyQzlHRGN4V1d1NEVreGNwWFBMWWJxYnlHSFJtZkROeHpiVG1WenpFa3pwVFd1X1dGcEZMRG50bGhZajVIZzJDTTExTkR6SFZrQXd3U19lekxacU5fSlhFM2ZWWEM0ejR2ZVVFTElQaXRJ?oc=5</link><guid isPermaLink=\"false\">CBMirAFBVV95cUxPVE5FRHBZT1R2WXYtY3ZFZGFtelR6c1NQSGJpVG1MX0FnbzR1UG05TTJrdncxT3FaMUVmMVZiQWxzejgyQzlHRGN4V1d1NEVreGNwWFBMWWJxYnlHSFJtZkROeHpiVG1WenpFa3pwVFd1X1dGcEZMRG50bGhZajVIZzJDTTExTkR6SFZrQXd3U19lekxacU5fSlhFM2ZWWEM0ejR2ZVVFTElQaXRJ</guid><pubDate>Sun, 18 Oct 2026 07:00:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMirAFBVV95cUxPVE5FRHBZT1R2WXYtY3ZFZGFtelR6c1NQSGJpVG1MX0FnbzR1UG05TTJrdncxT3FaMUVmMVZiQWxzejgyQzlHRGN4V1d1NEVreGNwWFBMWWJxYnlHSFJtZkROeHpiVG1WenpFa3pwVFd1X1dGcEZMRG50bGhZajVIZzJDTTExTkR6SFZrQXd3U19lekxacU5fSlhFM2ZWWEM0ejR2ZVVFTElQaXRJ?oc=5\" target=\"_blank\"&gt;A Microfluidic Bacterial Display Platform Reimagines Protein Engineering&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color=\"#6f6f6f\"&gt;The Scientist&lt;/font&gt;</description><source url=\"https://www.the-scientist.com\">The Scientist</source></item><item><title>Sino Biological receives Scientist.com’s 2026 Supplier Recognition Award for the second consecutive year - News-Medical</title><link>https://news.google.com/rss/articles/CBMi7AFBVV95cUxNY2dqYkRfWlNPaXNVS1FUUkxTZGhiU0VpSXE5aUlkSFpzWW9adk14YjhLQndCd2U1WDJ1RUhRNXQyd1EyVFQxd1dvbDdvQ2pFV0RRdUFERHBOU1gwbEkxdDVwMmRDR3Atd0dmbHM2YXlQOGtOeThvRjU2Y09tM05aX2s2eGY2bk9yZlUwak9DbG00X3ZSMUtScHpBZ3NQcENkS2ZJQ1JTcFZJalpGRHhtT2tMaklEeE1RRHdETGVYUmNSUUNSWUtQTE5wcWM5cGNmME5pT1V4LXVuak5oXzNwX2hpcXdkaUQ4TlR3Zw?oc=5</link><guid isPermaLink=\"false\">CBMi7AFBVV95cUxNY2dqYkRfWlNPaXNVS1FUUkxTZGhiU0VpSXE5aUlkSFpzWW9adk14YjhLQndCd2U1WDJ1RUhRNXQyd1EyVFQxd1dvbDdvQ2pFV0RRdUFERHBOU1gwbEkxdDVwMmRDR3Atd0dmbHM2YXlQOGtOeThvRjU2Y09tM05aX2s2eGY2bk9yZlUwak9DbG00X3ZSMUtScHpBZ3NQcENkS2ZJQ1JTcFZJalpGRHhtT2tMaklEeE1RRHdETGVYUmNSUUNSWUtQTE5wcWM5cGNmME5pT1V4LXVuak5oXzNwX2hpcXdkaUQ4TlR3Zw</guid><pubDate>Mon, 21 Dec 2026 14:17:00 GMT</pubDate><description>&lt;a href=\"https://news.google.com/rss/articles/CBMi7AFBVV95cUxNY2dqYkRfWlNPaXNVS1FUUkxTZGhiU0VpSXE5aUlkSFpzWW9adk14YjhLQndCd2U1WDJ1RUhRNXQyd1EyVFQxd1dvbDdvQ2pFV0RRdUFERHBOU1gwbEkxdDVwMmRDR3Atd0dmbHM2YXlQOGtOeThvRjU2Y09tM05aX2s2eGY2bk9yZlUwak9DbG00X3ZSMUtScHpBZ3NQcENkS2ZJQ1JTcFZJalpGRHhtT2tMaklEeE1RRHdETGVYUmNSUUNSWUtQTE5wcWM5cGNmME5pT1V4LXVuak5oXzNwX2hpcXdkaUQ4TlR3Zw?",
+      "ok": true,
+      "resultChars": 19297,
+      "ms": 3143
+    },
+    {
+      "name": "fetch",
+      "id": "call_00_R7QLcE0BWieyE0yMp0T29192",
+      "args": "{\"url\":\"https://news.google.com/rss/search?q=%22SyntheVita+Bio%22+OR+%22SynthVita%22+OR+%22Synthevita%22&hl=en-US&gl=US&ceid=US:en\"}",
+      "result": "fetched https://news.google.com/rss/search?q=%22SyntheVita+Bio%22+OR+%22SynthVita%22+OR+%22Synthevita%22&hl=en-US&gl=US&ceid=US:en — HTTP 200, application/xml; charset=utf-8, 1201 bytes\n\n<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><generator>NFE/5.0</generator><title>\"\"SyntheVita Bio\" OR \"SynthVita\" OR \"Synthevita\"\" - Google News</title><link>https://news.google.com/search?q=%22SyntheVita+Bio%22+OR+%22SynthVita%22+OR+%22Synthevita%22&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link><language>en-US</language><webMaster>news-webmaster@google.com</webMaster><copyright>Copyright © 2026 Google. All rights reserved. This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited. By accessing this feed or using these results in any manner whatsoever, you agree to be bound by the foregoing restrictions.</copyright><lastBuildDate>Tue, 29 Dec 2026 16:12:57 GMT</lastBuildDate><image><title>Google News</title><url>https://lh3.googleusercontent.com/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=w256</url><link>https://news.google.com/</link><height>256</height><width>256</width></image><description>Google News</description></channel></rss>",
+      "ok": true,
+      "resultChars": 1387,
+      "ms": 7232
+    },
+    {
+      "name": "fetch",
+      "id": "call_01_tQQn5hWrqZHzmRKHssxV0567",
+      "args": "{\"url\":\"https://api.crossref.org/works?query.bibliographic=cell-free+protein+synthesis+2026&rows=3&select=title,DOI,published&filter=from-pub-date:2026-07-01\"}",
+      "result": "fetched https://api.crossref.org/works?query.bibliographic=cell-free+protein+synthesis+2026&rows=3&select=title,DOI,published&filter=from-pub-date:2026-07-01 — HTTP 200, application/json, 804 bytes\n\n{\"status\":\"ok\",\"message-type\":\"work-list\",\"message-version\":\"1.0.0\",\"message\":{\"facets\":{},\"total-results\":4207978,\"items\":[{\"title\":[\"Reviewer #2 (Public review): A simplified and highly efficient cell-free protein synthesis system for prokaryotes\"],\"DOI\":\"10.7554\\/elife.109495.5.sa2\",\"published\":{\"date-parts\":[[2026,9,8]]}},{\"title\":[\"Reviewer #1 (Public review): A simplified and highly efficient cell-free protein synthesis system for prokaryotes\"],\"DOI\":\"10.7554\\/elife.109495.4.sa3\",\"published\":{\"date-parts\":[[2026,8,18]]}},{\"title\":[\"Reviewer #1 (Public review): A simplified and highly efficient cell-free protein synthesis system for prokaryotes\"],\"DOI\":\"10.7554\\/elife.109495.3.sa3\",\"published\":{\"date-parts\":[[2026,7,3]]}}],\"items-per-page\":3,\"query\":{\"start-index\":0,\"search-terms\":null}}}",
+      "ok": true,
+      "resultChars": 1003,
+      "ms": 7232
+    }
+  ]
+}

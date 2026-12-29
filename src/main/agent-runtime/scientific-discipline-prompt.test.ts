@@ -88,6 +88,15 @@ describe('PureBio-agent scientific discipline prompt', () => {
     expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('-maxdepth')
   })
 
+  // Measured 2026-12-29 (PB-18): in two full runs the T6 answer listed its anchors as bare hosts
+  // (`api.github.com/search/repositories?q=...`, "据 PubMed") with no scheme, so nothing in it was
+  // clickable and the citation check found zero links while the answer itself was sourced.
+  it('asks for a full https URL whenever a web source is cited', () => {
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('网页来源写以 https:// 开头的完整 URL')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('以 `https://` 开头')
+    expect(DEFAULT_PUREBIO_SYSTEM_PROMPT).toContain('只写站点名（「据 PubMed」）读者都点不开')
+  })
+
   it('bounds web retrieval and routes network access through fetch', () => {
     // Measured 2026-12-29 (PB-9): T6 spent 80 turns / 21 min / 4.3M input tokens probing ten search
     // engines and driving shell curl/python around the 4k fetch cap instead of answering. The prompt now
