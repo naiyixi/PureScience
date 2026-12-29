@@ -1,0 +1,99 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T14:24:17.424Z",
+  "elapsedMs": 7223,
+  "tokens": {
+    "inputTokens": 4664,
+    "outputTokens": 1002,
+    "cachedInputTokens": 4096,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "我会先查看工作区，找到手册及相关规则，然后再回答。工作区为空，没有本地手册文件可读；下面的规则依据 ACMG/AMP 2015（Richards 等，PMID 25741868）和 ClinGen SVI 的频率建议（Ghosh 等，PMID 31343751），以及 gnomAD 数据库本身的记录规范。您说无需联网，因此我没有调用 fetch 去核对 gnomAD 页面。\n\n## 1. 频率不能推断为 0\n\ngnomAD 查无记录（not reported / absent in gnomAD）说明该变异没有被数据库收录，并不等于人群等位基因频率在数值上等于 0。原因有四条：\n\n- **覆盖度限制**：gnomAD 只覆盖它所纳入的人群和样本框，未收录地区或未纳入人群中的变异自然查不到；测序覆盖度低的区域（低复杂度区、GC 极端区、同源区）还可能有系统性检出缺口。\n- **样本框不是总体**：即使在该健康人群参考集中真的不存在，也只能表示观察频率为 0/n，即 95% 置信上界约 3/n（“n 例均未检出”与“频率＝0”是两个不同的统计陈述）。该上界的大小取决于该位点的有效等位基因数；gnomAD 在不同人群中的覆盖度差异很大，所以这个上界只能按位点实际覆盖度读取，不能凭借记忆报一个具体数字。\n- **PM2 的正确用法是“支持性证据”（supporting）**：ACMG 2015 中 PM2 的原话是 “Absent from controls (or at extremely low frequency if recessive)”，即“未在对照中检出（或隐性时频率极低）”，本身就说明未收录不等于频率为 0；ClinGen SVI 已建议将 PM2 降级为 PM2_Supporting。\n- **无记录也可能是技术原因**：该变异不在捕获探针或 callset 覆盖范围内，或只存在于 gnomAD 未通过的过滤层，都会表现为“查无记录”。\n\n因此，报告里应写“未收录/未报告”，并给出**该位点的覆盖度证据**来支撑 PM2_Supporting 的使用；绝不要写“频率 = 0”或“0%”。\n\n## 2. 我会写进报告的那一行原文\n\n> **该变异在 gnomAD 中查无记录（not reported）；该位点有效覆盖不足，或未被数据库收录；本地证据不支持将其人群等位基因频率推断为 0。因此按 PM2_Supporting 计为支持性证据（未在 gnomAD 参考集中检出），不作为频率为 0 的定量依据，也不据此升级证据等级；核查时对位点覆盖度（gnomAD 检出率/覆盖度）留档，作为该断言的技术支撑。**\n\n如果报告要求更短的一行，可用紧凑版：\n\n> **gnomAD：not reported（查无记录），按 PM2_Supporting 使用；**不建议**记为 AF=0。**\n\n## 3. 这一条如何进入 5 个变异的证据分级\n\n- 这 1 个变异应使用 PM2_Supporting，并与其他证据（如 PVS1、PS3、PM1、PP3 等）按真有力支持、中等、支持性三级组合进行分级；PM2 本身不构成独立判定的充分证据。\n- 该变异的覆盖度是“待定”参数，需要从 gnomAD 位点页读取覆盖度或检出率；**不能自行填默认值**。在报告该变异的证据表里，应将“覆盖度/检出率”一列显式标注为「待定」，并写明测定方式（读取 gnomAD 该位点 coverage 数据，按该位点实际覆盖度判断，不套用人群平均值）。\n- 如果同一变异在其他来源（如文献、家系、本地队列）存在报道，按“冲突证据不取平均”的原则并列呈现，不折中。\n\n## 4. 一句话边界\n\n**“查无记录”是对数据库状态的一种事实陈述（not reported），不是对人群频率的数值陈述（0）。** 两者不可互换；报告中若出现“gnomAD AF = 0”的写法，应视为错误表述并更正。",
+  "steps": [
+    {
+      "ms": 860,
+      "inputTokens": 1456,
+      "outputTokens": 45,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 731,
+      "inputTokens": 1575,
+      "outputTokens": 38,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 5632,
+      "inputTokens": 1633,
+      "outputTokens": 919,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_bF45Wd0dTb34tMSUArs28505",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 0
+    },
+    {
+      "name": "list",
+      "id": "call_01_CV02ElFkhOsEcVjo1ovG2478",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 0
+    },
+    {
+      "name": "search",
+      "id": "call_00_Rqc86jsZMTonzkwZRzdz6179",
+      "args": "{\"pattern\":\"gnomAD\"}",
+      "result": "no matches for \"gnomAD\"",
+      "ok": true,
+      "resultChars": 23,
+      "ms": 0
+    }
+  ]
+}

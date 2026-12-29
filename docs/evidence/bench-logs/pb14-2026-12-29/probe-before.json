@@ -1,0 +1,22 @@
+{
+  "elapsedMs": 3092,
+  "slowEndpointHits": 2,
+  "llmRequests": 3,
+  "tools": [
+    {
+      "id": "call_1",
+      "at": 57,
+      "ms": 1509,
+      "ok": false,
+      "text": "[tool] tool \"fetch\" failed: TimeoutError — The operation was aborted due to timeout"
+    },
+    {
+      "id": "call_2",
+      "at": 1578,
+      "ms": 1503,
+      "ok": false,
+      "text": "[tool] tool \"fetch\" failed: TimeoutError — The operation was aborted due to timeout"
+    }
+  ],
+  "failure": null
+}

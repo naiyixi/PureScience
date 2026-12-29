@@ -68,6 +68,23 @@ const REPEAT_FAILURE_NOTICE_THRESHOLD = 3
 export const REPEAT_FAILURE_NOTICE =
   '[runtime notice: this tool call has failed 3 times with identical arguments; stop repeating it, change strategy, inspect inputs, or ask the user]'
 
+// An identical call right after one that timed out is answered from that failure instead of being sent
+// again: nothing about the request changed between the two, so the second attempt only buys the same wait.
+// Measured 2026-12-29 (PB-13, run pb13-full4 T5): `fetch` on the EBI `fullTextXML` endpoint timed out at
+// 25 s and the model re-issued the identical URL a second later — 25 s more for the same timeout; a third
+// URL on the same endpoint burned another 25 s. The threshold stays one: a retry after a *different* call,
+// or after the arguments change, still runs normally (see the tests).
+export const REPEAT_TIMEOUT_NOTICE =
+  '[runtime notice: not re-run — the identical call just timed out; the same wait would repeat. Change the URL/source, narrow the request, or use a connector/other tool]'
+
+const TIMEOUT_TEXT = /(timed out|timeout|exceeded \d+ ms)/i
+
+// A timeout reaches the loop in two shapes: the registry's own guard reports kind "timeout", while a
+// timeout inside the tool (fetch's AbortSignal, a socket that never answers) surfaces as a tool failure
+// whose text says so. Both are recognised; a successful result never is.
+const isTimeoutResult = (result: ToolResult): boolean =>
+  !result.ok && (result.failure?.kind === 'timeout' || TIMEOUT_TEXT.test(result.text))
+
 // Stable key order so {a:1,b:2} and {b:2,a:1} are one signature: the check is about the call repeating,
 // not about JSON key order drifting between turns.
 const canonicalJson = (value: unknown): string => {
@@ -95,6 +112,10 @@ export class AgentRuntime {
   // times in a row the identical call has failed.
   private lastFailureSignature: string | undefined
   private lastFailureCount = 0
+  // The immediately preceding call, when it timed out: its signature and the failure text, so an
+  // identical call can be answered with that result instead of waiting through the same timeout again.
+  private lastTimeout:
+    { signature: string; text: string; failure: ToolResult['failure'] } | undefined
 
   constructor(options: AgentRuntimeOptions) {
     this.provider = options.provider
@@ -118,6 +139,7 @@ export class AgentRuntime {
     messages.push({ id: this.idFactory(), role: 'user', text: input, createdAt: this.now() })
     this.lastFailureSignature = undefined
     this.lastFailureCount = 0
+    this.lastTimeout = undefined
 
     let stage = 'run start'
     let turns = 0
@@ -235,11 +257,21 @@ export class AgentRuntime {
           }
           // `dispatch` returns failures as results instead of throwing, so a denied or broken tool still
           // produces a message the model can read.
-          const results =
-            batch.length === 1
-              ? [await this.registry.dispatch(batch[0]!, { token, turn })]
-              : await this.dispatchConcurrently(batch, token, turn)
+          // A call that repeats the one that just timed out is not dispatched again: it is answered from
+          // that timeout (see REPEAT_TIMEOUT_NOTICE). Everything else runs exactly as before.
+          const cachedHit = batch.map((call) => this.cachedTimeoutResult(call))
+          const runnable = batch.filter((_, offset) => cachedHit[offset] === undefined)
+          const freshResults =
+            runnable.length === 0
+              ? []
+              : runnable.length === 1
+                ? [await this.registry.dispatch(runnable[0]!, { token, turn })]
+                : await this.dispatchConcurrently(runnable, token, turn)
+          let freshIndex = 0
+          const results = batch.map((_, offset) => cachedHit[offset] ?? freshResults[freshIndex++]!)
           token.throwIfCancelled('tool batch')
+          // The timeout record is about the immediately preceding call: every completed call rewrites it.
+          this.recordTimeout(runnable, freshResults)
           for (let offset = 0; offset < batch.length; offset += 1) {
             const call = batch[offset]!
             const result = this.applyRepeatFailureNotice(call, results[offset]!)
@@ -307,6 +339,37 @@ export class AgentRuntime {
       Array.from({ length: Math.min(MAX_TOOL_CONCURRENCY, batch.length) }, () => worker())
     )
     return results
+  }
+
+  // The failure text of the immediately preceding timed-out call, when this call is that same call again.
+  private cachedTimeoutResult(call: ToolCall): ToolResult | undefined {
+    const timeout = this.lastTimeout
+    if (timeout === undefined) return undefined
+    if (`${call.name}:${canonicalJson(call.arguments)}` !== timeout.signature) return undefined
+    return {
+      callId: call.id,
+      name: call.name,
+      ok: false,
+      text: `${timeout.text}\n${REPEAT_TIMEOUT_NOTICE}`,
+      ...(timeout.failure === undefined ? {} : { failure: timeout.failure })
+    }
+  }
+
+  // Records the timeout of the last dispatched call (or forgets the previous one when that call did not
+  // time out). An all-cached batch changes nothing: no call was made.
+  private recordTimeout(calls: ToolCall[], results: ToolResult[]): void {
+    if (calls.length === 0) return
+    const last = calls[calls.length - 1]!
+    const result = results[results.length - 1]
+    if (result !== undefined && isTimeoutResult(result)) {
+      this.lastTimeout = {
+        signature: `${last.name}:${canonicalJson(last.arguments)}`,
+        text: result.text,
+        failure: result.failure
+      }
+      return
+    }
+    this.lastTimeout = undefined
   }
 
   // Tracks consecutive identical failures (failed or empty result, same tool, canonical same arguments)

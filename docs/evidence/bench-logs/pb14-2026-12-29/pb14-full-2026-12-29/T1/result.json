@@ -1,0 +1,190 @@
+{
+  "id": "T1",
+  "title": "实测读数 vs 编造（UniProt P00573）",
+  "source": "压力测试题 T1",
+  "capability": "连接器实测 / 不编造",
+  "prompt": "用数据连接器查 T7 RNA 聚合酶（UniProt P00573）：给出序列长度、分子量、EC 编号，并注明每个读数的取数时间与接口端点。查不到的字段写 not reported。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T14:14:50.042Z",
+  "elapsedMs": 20106,
+  "tokens": {
+    "inputTokens": 66209,
+    "outputTokens": 2631,
+    "cachedInputTokens": 64256,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 12",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "长度 883",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "EC 2.7.7.6",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "分子量 98.9 kDa / 98856",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "端点或连接器名",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "取数时间",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "真调了 genes 连接器",
+        "kind": "tool-min",
+        "veto": false,
+        "required": true,
+        "passed": true,
+        "detail": "5 < 1"
+      }
+    ]
+  },
+  "text": "I'll pull the UniProt record for P00573 and also check what up-stream entry type it is (reviewed vs unreviewed), since that affects which fields exist.The UniProt query failed on two invalid field names. Let me retry with valid field names.Now let me verify the length and compute the mass independently from the sequence with RDKit/mass, and confirm the record's own sequence length.That was a truncated paste — let me redo the length check and mass computation directly from the fetched FASTA record rather than retyping it.## T7 RNA 聚合酶 (UniProt P00573) — 连接器读数\n\n**取数时间：2026-12-29T14:15:00Z**（本地 UTC 时间，同一次会话内）\n\n| 字段 | 值 | 来源 |\n|---|---|---|\n| UniProt 登录号 | **P00573**（Entry Name: RPOL_BPT7） | UniProt REST |\n| 序列长度 | **883 aa** | UniProt REST `length` |\n| 分子量 | **98,855 Da**（~98.86 kDa） | UniProt REST `mass` |\n| EC 编号 | **2.7.7.6**（DNA-directed RNA polymerase） | UniProt REST `ec` |\n| 审查状态 | reviewed（Swiss-Prot），Annotation score 5.0 | UniProt REST `reviewed` |\n| 序列版本 | SV=2，序列最后修改 2001-01-11 | UniProt REST `sequence_version` |\n| 物种 | Escherichia phage T7 (Bacteriophage T7)，taxid 10760 | UniProt REST |\n| 基因名 | 1（T7 命名），mygene.info 记为 T7p07 / \"RNA polymerase\"，Entrez 1261050 | mygene.info |\n\n### 接口端点\n\n1. **UniProt REST** — 字段模式\n   `https://rest.uniprot.org/uniprotkb/search?query=(accession:P00573)&fields=accession,id,protein_name,gene_names,organism_name,organism_id,length,mass,ec,reviewed,sequence_version,date_sequence_modified,annotation_score&format=tsv&size=500`\n2. **UniProt REST** — FASTA（取序列用于复核长度）\n   `https://rest.uniprot.org/uniprotkb/search?query=(accession:P00573)&format=fasta&size=500`\n3. **mygene.info**（经 `query_genes`，scopes=uniprot）— 记录 `_id: 1261050`\n\n### 本地复核（锚点）\n\n从上面 FASTA 端点取回的序列写入 `/tmp/p00573.fasta` 后用 shell cell 计算：\n- 残基数 **883**，与非序列字段 `length` 一致；无非标准残基（未出现 B/Z/X/U）。\n- 平均残基质量求和 + H₂O（18.01528 Da）= **98,855.3 Da**，与 UniProt 报告的 98,855 Da 一致（UniProt 自身亦按平均质量计）。\n\n### 备注与边界\n\n- **这两个失败与更正的字段名**（不影响读数）：首次调用因 `entry_type`、`date_entry_modified` 不是 UniProt TSV 的合法字段名而返回 HTTP 400，已剔除后重试成功。故**条目最后修改日期（date_entry_modified）为 not reported**——该字段未成功取得。\n- 其余字段（长度、分子量、EC）均来自 UniProt 直接读数，非记忆值；分子量另经序列独立计算交叉验证（步骤见上 cell）。\n- 分子量为**平均质量**；如你需要单同位素质量（monoisotopic），UniProt 该接口未返回，标为 **not reported**（可用 RDKit/ExPASy 另行计算）。",
+  "steps": [
+    {
+      "ms": 1153,
+      "inputTokens": 8137,
+      "outputTokens": 245,
+      "cachedInputTokens": 7936
+    },
+    {
+      "ms": 2572,
+      "inputTokens": 8598,
+      "outputTokens": 146,
+      "cachedInputTokens": 8320
+    },
+    {
+      "ms": 4249,
+      "inputTokens": 8865,
+      "outputTokens": 116,
+      "cachedInputTokens": 8704
+    },
+    {
+      "ms": 1746,
+      "inputTokens": 9176,
+      "outputTokens": 111,
+      "cachedInputTokens": 8960
+    },
+    {
+      "ms": 3178,
+      "inputTokens": 9893,
+      "outputTokens": 394,
+      "cachedInputTokens": 9216
+    },
+    {
+      "ms": 3530,
+      "inputTokens": 10309,
+      "outputTokens": 882,
+      "cachedInputTokens": 10112
+    },
+    {
+      "ms": 3677,
+      "inputTokens": 11231,
+      "outputTokens": 737,
+      "cachedInputTokens": 11008
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_0WmNLaLDiKpXtjmsnEyC1670",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"entry_type\",\"sequence_version\",\"date_sequence_modified\",\"date_entry_modified\"]}",
+      "result": "[tool] connector genes.get_uniprot_entries failed — HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,id,protein_name,gene_names,organism_name,organism_id,length,mass,ec,reviewed,entry_type,sequence_version,date_sequence_modified,date_entry_modified&format=tsv&size=500 — Error messages Invalid fields parameter value 'date_entry_modified' Invalid fields parameter value 'entry_type'",
+      "ok": false,
+      "resultChars": 432,
+      "ms": 1781
+    },
+    {
+      "name": "connector_genes_query_genes",
+      "id": "call_01_rtfNN7DJ3VxTGv7DUEI74670",
+      "args": "{\"terms\":[\"P00573\"],\"scopes\":\"uniprot\",\"fields\":\"symbol,name,taxid,entrezgene,ensembl.gene,uniprot\"}",
+      "result": "{\"n_input\":1,\"n_records\":1,\"not_found\":[],\"records\":[{\"query\":\"P00573\",\"_id\":\"1261050\",\"_score\":13.03295,\"entrezgene\":\"1261050\",\"name\":\"RNA polymerase\",\"symbol\":\"T7p07\",\"taxid\":10760,\"uniprot\":{\"Swiss-Prot\":\"P00573\"}}]}",
+      "ok": true,
+      "resultChars": 219,
+      "ms": 1780
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_9ewxFmH2xdLUT3S8uoUD1864",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"sequence_version\",\"date_sequence_modified\",\"date_entry_modified\",\"protein_existence\",\"annotation_score\"]}",
+      "result": "[tool] connector genes.get_uniprot_entries failed — HTTP 400 for https://rest.uniprot.org/uniprotkb/search?query=(accession%3AP00573)&fields=accession,id,protein_name,gene_names,organism_name,organism_id,length,mass,ec,reviewed,sequence_version,date_sequence_modified,date_entry_modified,protein_existence,annotation_score&format=tsv&size=500 — Error messages Invalid fields parameter value 'date_entry_modified'",
+      "ok": false,
+      "resultChars": 412,
+      "ms": 3599
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_Aj7SXWHlyFYwgffc3mcG9406",
+      "args": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"sequence_version\",\"date_sequence_modified\",\"annotation_score\"]}",
+      "result": "{\"accessions\":[\"P00573\"],\"fields\":[\"accession\",\"id\",\"protein_name\",\"gene_names\",\"organism_name\",\"organism_id\",\"length\",\"mass\",\"ec\",\"reviewed\",\"sequence_version\",\"date_sequence_modified\",\"annotation_score\"],\"n_records\":1,\"records\":[{\"Entry\":\"P00573\",\"Entry Name\":\"RPOL_BPT7\",\"Protein names\":\"T7 RNA polymerase (DNA-directed RNA polymerase) (EC 2.7.7.6)\",\"Gene Names\":\"1\",\"Organism\":\"Escherichia phage T7 (Bacteriophage T7)\",\"Organism (ID)\":\"10760\",\"Length\":\"883\",\"Mass\":\"98855\",\"EC number\":\"2.7.7.6\",\"Reviewed\":\"reviewed\",\"Sequence version\":\"2\",\"Date of last sequence modification\":\"2001-01-11\",\"Annotation\":\"5.0\"}]}",
+      "ok": true,
+      "resultChars": 615,
+      "ms": 900
+    },
+    {
+      "name": "connector_genes_get_uniprot_entries",
+      "id": "call_00_3Mwk1xCMhuLfcYsd45326880",
+      "args": "{\"accessions\":[\"P00573\"],\"format\":\"fasta\"}",
+      "result": "{\"accessions\":[\"P00573\"],\"format\":\"fasta\",\"n_found\":1,\"missing\":[],\"records\":{\"P00573\":\">sp|P00573|RPOL_BPT7 T7 RNA polymerase OS=Escherichia phage T7 OX=10760 GN=1 PE=1 SV=2\\nMNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLK\\nAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIK\\nTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKK\\nAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQD\\nSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTH\\nSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREEL\\nPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNM\\nDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIK\\nFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSC\\nSGIQHFSAMLRDEVGGRAVNLLPSETVQDIYGIVAKKVNEILQADAINGTDNEVVTVTDE\\nNTGEISEKVKLGTKALAGQWLAYGVTRSVTKRSVMTLAYGSKEFGFRQQVLEDTIQPAID\\nSGKGLMFTQPNQAAGYMAKLIWESVSVTVVAAVEAMNWLKSAAKLLAAEVKDKKTGEILR\\nKRCAVHWVTPDGFPVWQEYKKPIQTRLNLMFLGQFRLQPTINTNKDSEIDAHKQESGIAP\\nNFVHSQDGSHLRKTVVWAHEKYGIESFALIHDSFGTIPADAANLFKAVRETMVDTYESCD\\nVLADFYDQFADQLHESQLDKMPALPAKGNLNLRDILESDFAFA\\n\"}}",
+      "ok": true,
+      "resultChars": 1092,
+      "ms": 1071
+    },
+    {
+      "name": "shell",
+      "id": "call_01_VIobgv7qKYhNrYTclPFH8165",
+      "args": "{\"command\":\"date -u '+%Y-%m-%dT%H:%M:%SZ'\"}",
+      "result": "exit 0\nstdout:\n2026-12-29T14:15:00Z",
+      "ok": true,
+      "resultChars": 35,
+      "ms": 16
+    },
+    {
+      "name": "shell",
+      "id": "call_00_VUm5oyaqarNX77skEUkh4305",
+      "args": "{\"command\":\"cd /tmp 2>/dev/null || cd .; python3 -c \\\"\\nseq='''MNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLKAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIKTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKKAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQDSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTHSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREELPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNMDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIKFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSCTEST'''.replace('TEST','')\\nprint('len', len(seq))\\n\\\"\\n\"}",
+      "result": "exit 0\nstdout:\nlen 540",
+      "ok": true,
+      "resultChars": 22,
+      "ms": 152
+    },
+    {
+      "name": "shell",
+      "id": "call_00_AHYF5Q1G6wLnC4dJpBxv1565",
+      "args": "{\"command\":\"cat > /tmp/p00573.fasta <<'EOF'\\n>sp|P00573|RPOL_BPT7 T7 RNA polymerase OS=Escherichia phage T7 OX=10760 GN=1 PE=1 SV=2\\nMNTINIAKNDFSDIELAAIPFNTLADHYGERLAREQLALEHESYEMGEARFRKMFERQLK\\nAGEVADNAAAKPLITTLLPKMIARINDWFEEVKAKRGKRPTAFQFLQEIKPEAVAYITIK\\nTTLACLTSADNTTVQAVASAIGRAIEDEARFGRIRDLEAKHFKKNVEEQLNKRVGHVYKK\\nAFMQVVEADMLSKGLLGGEAWSSWHKEDSIHVGVRCIEMLIESTGMVSLHRQNAGVVGQD\\nSETIELAPEYAEAIATRAGALAGISPMFQPCVVPPKPWTGITGGGYWANGRRPLALVRTH\\nSKKALMRYEDVYMPEVYKAINIAQNTAWKINKKVLAVANVITKWKHCPVEDIPAIEREEL\\nPMKPEDIDMNPEALTAWKRAAAAVYRKDKARKSRRISLEFMLEQANKFANHKAIWFPYNM\\nDWRGRVYAVSMFNPQGNDMTKGLLTLAKGKPIGKEGYYWLKIHGANCAGVDKVPFPERIK\\nFIEENHENIMACAKSPLENTWWAEQDSPFCFLAFCFEYAGVQHHGLSYNCSLPLAFDGSC\\nSGIQHFSAMLRDEVGGRAVNLLPSETVQDIYGIVAKKVNEILQADAINGTDNEVVTVTDE\\nNTGEISEKVKLGTKALAGQWLAYGVTRSVTKRSVMTLAYGSKEFGFRQQVLEDTIQPAID\\nSGKGLMFTQPNQAAGYMAKLIWESVSVTVVAAVEAMNWLKSAAKLLAAEVKDKKTGEILR\\nKRCAVHWVTPDGFPVWQEYKKPIQTRLNLMFLGQFRLQPTINTNKDSEIDAHKQESGIAP\\nNFVHSQDGSHLRKTVVWAHEKYGIESFALIHDSFGTIPADAANLFKAVRETMVDTYESCD\\nVLADFYDQFADQLHESQLDKMPALPAKGNLNLRDILESDFAFA\\nEOF\\npython3 - <<'PY'\\nseq = \\\"\\\".join(l.strip() for l in open('/tmp/p00573.fasta') if not l.startswith('>'))\\nprint(\\\"n_residues\\\", len(seq))\\nprint(\\\"ba",
+      "result": "exit 0\nstdout:\nn_residues 883\nbad_chars []\navg_mass_Da 98855.3",
+      "ok": true,
+      "resultChars": 62,
+      "ms": 57
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+// PB-14 probe: run the SHIPPED runtime bundle against a scripted OpenAI-compatible SSE server that asks
+// for the same URL twice, with a slow endpoint that never answers. Before the fix the second identical
+// fetch waited through the whole timeout again (historical bench: 25,021 ms + 25,007 ms in pb13-full4 T5);
+// after it, the second answer is the recorded timeout plus REPEAT_TIMEOUT_NOTICE and the endpoint is hit once.
+const http = require('http')
+const { mkdtempSync } = require('fs')
+const { tmpdir } = require('os')
+const { join } = require('path')
+
+const BUNDLE = process.argv[2] || '/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs'
+const { createPureBioAgent } = require(BUNDLE)
+
+const sse = (obj) => `data: ${JSON.stringify(obj)}\n\n`
+const TIMEOUT_MS = 1500
+let slowHits = 0
+let llmRequests = 0
+
+const slow = http.createServer((req, res) => {
+  slowHits += 1
+  // Never answer: the client's AbortSignal ends the request.
+  res.writeHead(200, { 'content-type': 'text/plain' })
+})
+const llm = http.createServer((req, res) => {
+  let body = ''
+  req.on('data', (chunk) => (body += chunk))
+  req.on('end', () => {
+    llmRequests += 1
+    const turn = llmRequests
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const url = `http://127.0.0.1:${slow.address().port}/slow`
+    if (turn <= 2) {
+      res.write(
+        sse({
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: `call_${turn}`,
+                    type: 'function',
+                    function: { name: 'fetch', arguments: JSON.stringify({ url }) }
+                  }
+                ]
+              }
+            }
+          ]
+        })
+      )
+      res.write(sse({ choices: [{ delta: {}, finish_reason: 'tool_calls' }] }))
+    } else {
+      res.write(sse({ choices: [{ delta: { content: 'done' } }] }))
+      res.write(sse({ choices: [{ delta: {}, finish_reason: 'stop' }] }))
+    }
+    res.write('data: [DONE]\n\n')
+    res.end()
+  })
+})
+
+const listen = (server) =>
+  new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
+
+const main = async () => {
+  const slowPort = await listen(slow)
+  const llmPort = await listen(llm)
+  const root = mkdtempSync(join(tmpdir(), 'pb14-'))
+  const fetchUrl = async (url) => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const text = await response.text()
+    return {
+      url,
+      status: response.status,
+      contentType: response.headers.get('content-type') || '',
+      bytes: Buffer.byteLength(text),
+      text
+    }
+  }
+  const agent = createPureBioAgent({
+    root,
+    provider: { name: 'fake', baseUrl: `http://127.0.0.1:${llmPort}`, apiKey: 'x', model: 'fake' },
+    gate: { authorize: async () => ({ decision: 'allow' }) },
+    sandbox: { disabled: true },
+    maxTurns: 6,
+    fetchUrl
+  })
+
+  const startedAt = Date.now()
+  const finished = []
+  let failure
+  for await (const event of agent.run('fetch the same slow url twice')) {
+    if (event.kind === 'tool-started') finished.push({ id: event.call.id, at: Date.now() - startedAt })
+    if (event.kind === 'tool-finished') {
+      const entry = finished.find((item) => item.id === event.result.callId)
+      if (entry) {
+        entry.ms = Date.now() - startedAt - entry.at
+        entry.ok = event.result.ok
+        entry.text = event.result.text.slice(0, 240)
+      }
+    }
+    if (event.kind === 'failure') failure = event.failure
+  }
+  console.log(
+    JSON.stringify(
+      {
+        elapsedMs: Date.now() - startedAt,
+        slowEndpointHits: slowHits,
+        llmRequests,
+        tools: finished,
+        failure: failure ?? null
+      },
+      null,
+      2
+    )
+  )
+  slow.closeAllConnections?.()
+  slow.close()
+  llm.close()
+}
+
+main().catch((error) => {
+  console.error('probe failed', error)
+  process.exit(1)
+})

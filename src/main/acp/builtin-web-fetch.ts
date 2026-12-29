@@ -238,7 +238,9 @@ export const createWebFetcher = (options: WebFetcherOptions = {}): WebFetcher =>
       if (controller.signal.aborted) {
         throw refusal(
           `fetch timed out after ${timeoutMs} ms`,
-          'the server did not answer in time; retry, or use the shell downloader for a large file'
+          // Not "retry": an identical retry is answered from the turn's timeout record, so the honest
+          // advice is a different URL/source (measured 2026-12-29, PB-14).
+          'the server did not answer in time; try another URL or source (an API/connector), or the shell downloader for a large file'
         )
       }
       throw error

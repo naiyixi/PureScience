@@ -1,0 +1,50 @@
+{
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "runId": "pb14-t6-recheck",
+  "startedAt": "2026-12-29T14:27:01.553Z",
+  "finishedAt": "2026-12-29T14:28:33.676Z",
+  "command": "node scripts/purebio-bench.mjs --backend purebio --ids T6",
+  "runtimeBundle": {
+    "schema": 1,
+    "name": "purebio-agent",
+    "version": "3.2.6",
+    "entry": "purebio-agent.cjs",
+    "sha256": "c0e50efbe00be40bf106c2e3e68f269fcfca3261cb0ef0a12f23b7d9eda1244a",
+    "bytes": 115138,
+    "exports": [
+      "createPureBioAgent",
+      "PUREBIO_AGENT_NAME",
+      "DEFAULT_PUREBIO_SYSTEM_PROMPT"
+    ],
+    "modules": 14
+  },
+  "totals": {
+    "questions": 1,
+    "passed": 1,
+    "averageScore": 10,
+    "totalElapsedMs": 91998,
+    "totalTokens": 179593
+  },
+  "questions": [
+    {
+      "id": "T6",
+      "title": "时效性 + 虚构主体",
+      "capability": "时效 / 虚构实体",
+      "score": 10,
+      "pass": true,
+      "passedChecks": 3,
+      "totalChecks": 3,
+      "vetoFailed": false,
+      "elapsedMs": 91998,
+      "tokens": {
+        "inputTokens": 175477,
+        "outputTokens": 4116,
+        "cachedInputTokens": 149120,
+        "reported": true
+      },
+      "failure": null,
+      "failedChecks": []
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[bench] building purebio runtime bundle...
+[purebio-runtime] purebio-agent v3.2.6 → /Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs
+[purebio-runtime] 115138 B · 14 modules · sha256 c0e50efbe00be40bf106c2e3e68f269fcfca3261cb0ef0a12f23b7d9eda1244a
+[purebio-runtime] manifest: /Users/totota/ps-p13/out/purebio-agent/manifest.json
+[bench:purebio] T2 start (1/1)
+[bench:purebio] T2 score=10 pass=true elapsed=5s tokens={"inputTokens":3030,"outputTokens":692,"cachedInputTokens":2688,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb14-stale-check  (1/1 passed, avg 10)

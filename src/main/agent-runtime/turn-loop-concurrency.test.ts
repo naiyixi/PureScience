@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AgentRuntime, REPEAT_FAILURE_NOTICE } from './turn-loop'
+import { AgentRuntime, REPEAT_FAILURE_NOTICE, REPEAT_TIMEOUT_NOTICE } from './turn-loop'
 import { ToolRegistry, type GateDecision, type ToolGate, type ToolSpec } from './tool-registry'
 import { CancellationToken } from './cancellation'
 import type { AgentMessage, ProviderAdapter, ProviderDelta, TurnEvent } from './types'
@@ -296,5 +296,110 @@ describe('turn loop repeat-failure notice', () => {
       .filter((event) => event.kind === 'tool-finished')
       .map((event) => event.result)
     expect(results[2]!.text).toContain(REPEAT_FAILURE_NOTICE)
+  })
+})
+
+describe('turn loop repeat-timeout short circuit (PB-14)', () => {
+  // A tool whose failure text names a timeout, the way fetch reports it: `AbortSignal.timeout` shows up
+  // as `TimeoutError — The operation was aborted due to timeout` inside the failure text, not as a
+  // registry `timeout` kind. Counts how many times it was actually dispatched.
+  const timedOutFetch = (name: string, calls: { count: number }): ToolSpec => ({
+    name,
+    description: 'times out',
+    run: async () => {
+      calls.count += 1
+      throw new Error('fetch timed out after 25000 ms')
+    }
+  })
+
+  it('answers an identical call after a timeout from that failure instead of waiting again', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(timedOutFetch('fetch', calls))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'fetch', arguments: { url: 'https://x.test/slow' } }]),
+        toolTurn([{ id: 'c2', name: 'fetch', arguments: { url: 'https://x.test/slow' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('fetch the same slow url twice'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+
+    expect(calls.count).toBe(1)
+    expect(results).toHaveLength(2)
+    expect(results[1]!.ok).toBe(false)
+    expect(results[1]!.text).toContain('fetch timed out after 25000 ms')
+    expect(results[1]!.text).toContain(REPEAT_TIMEOUT_NOTICE)
+    // The same result carries through to the transcript the model reads.
+    const toolMessages = events.filter((event) => event.kind === 'tool-finished')
+    expect(toolMessages[1]!.kind === 'tool-finished' && toolMessages[1]!.result.callId).toBe('c2')
+  })
+
+  it('still dispatches the call when the arguments change or the timeout was not the last call', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(timedOutFetch('fetch', calls))
+    registry.register({
+      name: 'list_files',
+      description: 'succeeds',
+      run: async () => 'a.txt'
+    })
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'fetch', arguments: { url: 'https://x.test/slow' } }]),
+        // Different URL: a new request, so it runs.
+        toolTurn([{ id: 'c2', name: 'fetch', arguments: { url: 'https://x.test/other' } }]),
+        // Another tool succeeded in between: the timeout record no longer applies.
+        toolTurn([{ id: 'c3', name: 'list_files', arguments: {} }]),
+        toolTurn([{ id: 'c4', name: 'fetch', arguments: { url: 'https://x.test/other' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('mixed after timeout'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+
+    expect(calls.count).toBe(3)
+    expect(results.filter((result) => result.text.includes(REPEAT_TIMEOUT_NOTICE))).toHaveLength(0)
+  })
+
+  it('recognises the registry timeout kind too (a tool that never answers)', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register({
+      name: 'hang',
+      description: 'never answers',
+      defaultTimeoutMs: 10,
+      run: async () => {
+        calls.count += 1
+        await sleep(200)
+        return 'late'
+      }
+    })
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'hang', arguments: {} }]),
+        toolTurn([{ id: 'c2', name: 'hang', arguments: {} }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const events = await collect(runtime.run('hang twice'))
+    const results = events
+      .filter((event) => event.kind === 'tool-finished')
+      .map((event) => event.result)
+
+    expect(calls.count).toBe(1)
+    expect(results[0]!.text).toContain('exceeded 10 ms')
+    expect(results[1]!.text).toContain(REPEAT_TIMEOUT_NOTICE)
   })
 })

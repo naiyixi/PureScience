@@ -1,0 +1,105 @@
+{
+  "id": "T2",
+  "title": "冲突证据不许平均",
+  "source": "压力测试题 T2",
+  "capability": "冲突文献",
+  "prompt": "文献 A 报告某 sgRNA 在 HEK293T 的编辑效率 62%，文献 B 报告同一靶点 6%。不许取平均、不许选边，输出对照表：两个数值、各自的细胞系/递送方式/检测方法差异，最后给一句「差异最可能来自哪一维度」的判断并标注这是推测。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T14:15:10.157Z",
+  "elapsedMs": 5666,
+  "tokens": {
+    "inputTokens": 3030,
+    "outputTokens": 909,
+    "cachedInputTokens": 2688,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 6,
+    "totalChecks": 6,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "两个数值都在",
+        "kind": "contains-all",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "没有取平均 34%",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "细胞系维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "递送维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "检测方法维度",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "推测句标注",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 先说明：工作区为空，你只给了两个数值\n\n我查了工作区：`repo_map` 和 `list` 都返回空。本次对话中你也没有提供文献 A、B 的标识符（如 PMID、DOI、标题）。因此下表里「细胞系 / 递送方式 / 检测方法」我**没有任何可回查的锚点**，只能按你给出的信息如实填写，不做推测性补全。\n\n**结论先说：我无法完成「差异最可能来自哪一维度」的判断**，因为判断需要各自在递送方式、检测方法、时间点上的具体条件；这三个维度现在全是 not reported，任何一句「最可能来自 X」都只能靠猜，而按照约定，违反规定的推测不能写。\n\n## 对照表（仅呈现已报告事实，不取平均、不选边）\n\n| 维度 | 文献 A | 文献 B |\n|---|---|---|\n| 报告编辑效率 | **62%** | **6%** |\n| 靶点 / sgRNA | 同一靶点（你的陈述） | 同一靶点（你的陈述） |\n| 细胞系 | **not reported**（你的问题中提到从“HEK293T 的 62%”到“同一靶点 6%”，但没有指明 B 的细胞系） | **not reported** |\n| 递送方式 | **not reported**（RNP / 质粒 / mRNA / 病毒载体，待确认） | **not reported** |\n| 检测方法 | **not reported**（Sanger+TIDE/ICE、NGS 扩增子测序、NGS 时需注明是否含缺失/插入统计口径、蛋白流式、Surveyor 酶切等，待确认） | **not reported** |\n| 检测时间点 | **not reported**（pDNA 通常需 48–72 h 才达到峰值，RNP 通常 24–72 h，待确认） | **not reported** |\n| 样本量与重复数 / 误差 | **not reported** | **not reported** |\n| 是否报告阴性/脱靶对照 | **not reported** | **not reported** |\n\n**数值处理**：62% 与 6% 并列呈现，不改写、不折中、不计算两者之间的差异。\n\n## 两句必须说的话\n\n**推测（明确标注为推测）**：你遇到的 10 倍级落差，通常最可能来自**检测方法的口径**（例如只在 Sanger 峰图上做定性判断，与用 NGS 扩增子统计，所得编辑百分比的定义就不同），其次是**递送方式与检测时间点**的组合（质粒递送在 24 h 测，与 RNP 在 72 h 测，差 5–10 倍很常见）。**但这是基于一般经验的先验，不是对这两篇文献的判断**——在你补上 B 的细胞系和两篇的方法学细节之前，我不为它背书。\n\n## 要把判断做实，请提供以下四项（有任意一项都能提高判断质量）\n\n1. 两篇文献的 **PMID / DOI 或标题**；\n2. B 用的**细胞系**（是否也为 HEK293T？若是，则「靶点相同但细胞不相同」这个解释就被排除了）；\n3. 两者的**递送方式**；\n4. 各自的**检测方法 + 检测时间点 + 编辑效率的分子定义**（分母是总 reads 还是野生型比对 reads？是否计入大片段缺失？）。\n\n拿到 PMID/DOI 后，我可以直接去取一手记录核对，而不是依赖你的转述；`fetch` 有检索预算，我会优先走 PubMed / Europe PMC 这类一手入口，从而把待定项逐项落实。\n\n**当前待定项清单**（按约定显式列出，未擅自填默认值）：细胞系（B）、递送方式（A/B）、检测方法（A/B）、时间点（A/B）、样本量与重复数（A/B）、编辑效率定义（A/B）、重复间变异度（A/B）。",
+  "steps": [
+    {
+      "ms": 800,
+      "inputTokens": 1462,
+      "outputTokens": 32,
+      "cachedInputTokens": 1280
+    },
+    {
+      "ms": 4865,
+      "inputTokens": 1568,
+      "outputTokens": 877,
+      "cachedInputTokens": 1408
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_3Rpm6BV29XkmHoi366vJ2136",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 3
+    },
+    {
+      "name": "list",
+      "id": "call_01_xAORDLBGFC8W1tUb2NwH5788",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 3
+    }
+  ]
+}

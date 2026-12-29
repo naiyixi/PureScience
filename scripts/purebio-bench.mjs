@@ -91,7 +91,10 @@ const bridgeSources = [
 // stale bridge as well. Measured 2026-12-29 (PB-11): pubmed.ts changed at 19:29 but the bridge kept
 // its 00:44 copy because only the two files above were watched — T5 then ran the old serial
 // full-text path while the source already had the fix.
-const bridgeSourceDirs = [join(repoRoot, 'src/main/connectors')]
+const bridgeSourceDirs = [
+  join(repoRoot, 'src/main/connectors'),
+  join(repoRoot, 'src/main/knowledge')
+]
 const newestMtimeUnder = (dir) => {
   let newest = 0
   for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
@@ -114,7 +117,14 @@ const bridgeStale = () =>
     (dir) => existsSync(dir) && newestMtimeUnder(dir) > statSync(bridgeBundlePath).mtimeMs
   )
 const ensureBundles = () => {
-  if (!existsSync(runtimeBundlePath)) {
+  // The runtime bundle is built from src/main/agent-runtime (assemble.ts), so a change there makes it
+  // stale exactly the way a connectors change makes the bridge stale. Measured 2026-12-29 (PB-14):
+  // turn-loop.ts gained the repeat-timeout short circuit but the 20:10 bundle would have been reused —
+  // the benchmark would have measured the old loop while the source already had the fix.
+  const runtimeStale =
+    !existsSync(runtimeBundlePath) ||
+    newestMtimeUnder(join(repoRoot, 'src/main/agent-runtime')) > statSync(runtimeBundlePath).mtimeMs
+  if (runtimeStale) {
     console.log('[bench] building purebio runtime bundle...')
     execFileSync('node', [join(repoRoot, 'scripts/build-purebio-runtime.mjs')], {
       stdio: 'inherit'
