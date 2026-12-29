@@ -79,15 +79,18 @@ import { join } from 'node:path'
 //    reading any environment, so the variable it names is read from it. Measured on a real machine
 //    (macOS bash 3.2.57, python 3.9.6): `X='head -1 /etc/passwd'; bash <<< "$X"` (also `<<< $X`, the
 //    braced spelling, `export X='…'`, and through a second assignment `Y="$X"`), the same with
-//    `python3 <<<`, `bash -c "$X"` / `sh -c "$X"` / `python3 -c "$X"`, an unquoted heredoc marker
-//    with `$X` on a line of its own, and a quoted heredoc body read by a shell with the variable
-//    exported on that command line (`export X='…'; bash <<'EOF'` … `$X` … `EOF`, also the prefix
-//    assignment, `sh`, a pipeline or a subshell group) all printed the first line of /etc/passwd
-//    while the guard wrote a bare allow. Only the literal right-hand side is taken (no backtick,
-//    and no `$` except a reference to a name already taken); the quoted-heredoc expansion goes to
-//    a shell reader only (python3 reading the same body sees the text `$X` and fails to parse it).
-//    Named residuals: a variable from either environment, and an exported value that is not a
-//    literal on this command line.
+//    `python3 <<<`, `bash -c "$X"` / `sh -c "$X"` / `python3 -c "$X"`, an unquoted heredoc body
+//    wherever the reference stands (its own line, `echo hi; $X`, if/then, `<<-`, a pipeline, a
+//    python body's string, a prefix assignment), and a quoted heredoc body read by a shell with
+//    the variable exported on that command line (`export X='…'; bash <<'EOF'` … `$X` … `EOF`,
+//    also the prefix assignment, `sh`, a pipeline or a subshell group) all printed the first line
+//    of /etc/passwd while the guard wrote a bare allow. Only the literal right-hand side is taken
+//    (no backtick, and no `$` except a reference to a name already taken); the quoted-heredoc
+//    expansion goes to a shell reader only (python3 reading the same body sees the text `$X` and
+//    fails to parse it). Named residuals: a variable from either environment, an exported value
+//    that is not a literal on this command line, a backslash-escaped reference whose name was
+//    exported, program text piped from a print (`printf … | bash`), and a body that expands into
+//    an echo line (refused, though the shell would only print the text).
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -3220,9 +3223,12 @@ const exportedLiteralAssignments = (text) => {
   finish()
   return exported
 }
-// What the inner shell makes of the body: a variable reference outside single quotes (the shell
-// expands in double quotes too) is replaced by the value exported on the command line. A single
-// quoted stretch, the ANSI-C spelling, a backslash escape and a comment keep the text as written.
+// What the shell reading the body makes of it: a variable reference outside single quotes (the
+// shell expands in double quotes too) is replaced by the value taken from the command line. Two
+// callers share it: an unquoted heredoc body, which the shell parsing the line expands with a
+// literal assignment on that line (X='…'; bash <<EOF … echo hi; $X … EOF), and a quoted heredoc
+// body read by a shell as its script, which expands the exported ones. A single quoted stretch,
+// the ANSI-C spelling, a backslash escape and a comment keep the text as written.
 const expandExportedReferences = (body, exported) => {
   if (!exported || exported.size === 0) return body
   const text = String(body)
@@ -4017,10 +4023,12 @@ const processSubstitutionTargets = (command, level) => {
 const heredocTargets = (command, heredoc, level) => {
   const out = []
   // 未加引号标记的正文外层 shell 先展开：同一条命令行里字面量赋值的变量（X='…'; bash <<EOF … $X … EOF）
-  // 真机打印 /etc/passwd 首行而守卫是裸 allow。引号标记的正文外层不展开，但读它的 shell 会展开
-  // 同一条命令行里 export 过的字面量右值（见下）。
+  // 真机打印 /etc/passwd 首行而守卫是裸 allow；正文里嵌着的一句（echo hi; $X）、前缀赋值
+  // （X='…' bash <<EOF）、花括号写法、if/then、<<-、管道、嵌套读者里的 $X 也都一样（见
+  // expandExportedReferences 的注释）。引号标记的正文外层不展开，但读它的 shell 会展开自己环境里
+  // export 过的字面量右值（见下）。
   const body = heredoc.interpolating
-    ? assignedLiteral(heredoc.body, literalAssignments(command.slice(0, heredoc.at)))
+    ? expandExportedReferences(heredoc.body, literalAssignments(command.slice(0, heredoc.at)))
     : heredoc.body
   // 引号标记的正文：外层不展开，但读它的 shell 会展开自己环境里的变量 —— 同一条命令行里 export 过
   // 的字面量右值（export X='…'; bash <<'EOF' … $X … EOF）真机打印 /etc/passwd 首行而守卫是裸 allow。

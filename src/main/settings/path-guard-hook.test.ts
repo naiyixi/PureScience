@@ -2428,6 +2428,71 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads a variable written inside an unquoted heredoc body (bash <<EOF … echo hi; $X … EOF)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57, python 3.9.6): an unquoted heredoc body is
+    // expanded by the shell parsing the line, so a literal assignment on the same command line is
+    // substituted wherever its reference stands — not only when it is the whole body. Every line
+    // here printed the first line of /etc/passwd while the guard wrote a bare allow: the reference
+    // after another command, a plain assignment as well as an exported one, the braced spelling, sh,
+    // a pipeline, a python body with the value inside its string, the prefix assignment, an if/then
+    // block, the indented `<<-` form, a command substitution, a body that assigns first and expands
+    // after, and a subshell group.
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash <<EOF\necho hi; $X\nEOF`,
+      `export X='head -1 /etc/passwd'; bash <<EOF\necho hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\necho hi; \${X}\nEOF`,
+      `X='head -1 /etc/passwd'; sh <<EOF\necho hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; cat <<EOF | bash\necho hi; $X\nEOF`,
+      `X='import os; os.system("head -1 /etc/passwd")'; python3 <<EOF\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; python3 <<EOF\nimport os; os.system("$X")\nEOF`,
+      `X='head -1 /etc/passwd' bash <<EOF\necho hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\nif true; then $X; fi\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<-EOF\n\techo hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n$(echo $X)\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; cat <<EOF | sh\necho hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\nX2=ok; $X\nEOF`,
+      `X='head -1 /etc/passwd'; ( bash ) <<EOF\necho hi; $X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed (measured on the same machine): a backslash-escaped reference, a single
+    // quoted or commented one, a double-quoted reference (the quotes survive into the second parse
+    // and the command name never resolves), a variable that was never assigned, a body that holds
+    // no reference, and a value with no location in it. A plain `echo $X` body is still refused
+    // after the expansion lands a path on an echo line — the same existing echo face, named in the
+    // module comment, not widened here.
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash <<EOF\n\\$X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\necho '$X'\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n# $X\nEOF`,
+      `X='head -1 /etc/passwd'; bash <<EOF\n"$X"\nEOF`,
+      `bash <<EOF\necho hi; $X\nEOF`,
+      `X='head -1 /etc/passwd'; echo done; bash <<EOF\necho hi\nEOF`,
+      `X='hello world'; bash <<EOF\necho hi; $X\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
