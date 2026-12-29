@@ -1,0 +1,171 @@
+
+Running 1 test using 1 worker
+
+[1/1] e2e/certification/typography-min-and-overflow.spec.ts:131:5 › typography gate: >=12px text and no clipped/over-box/beyond-viewport leaves at 1280 and 1100
+e2e/certification/typography-min-and-overflow.spec.ts:131:5 › typography gate: >=12px text and no clipped/over-box/beyond-viewport leaves at 1280 and 1100
+[typo] 1280 conversation leaves=14 texts=22 issues=0
+
+[typo] 1280 files leaves=15 texts=25 issues=0
+
+[typo] 1280 home leaves=9 texts=14 issues=0
+
+[typo] 1280 new-project-dialog leaves=7 texts=7 issues=0
+
+[typo] 1280 settings/Skills leaves=1498 texts=2989 issues=0
+
+[typo] 1280 settings/Tools leaves=7 texts=32 issues=0
+
+[typo] 1280 settings/Connectors leaves=65 texts=163 issues=0
+
+[typo] 1280 settings/Credentials leaves=36 texts=68 issues=0
+
+[typo] 1280 settings/Specialists leaves=22 texts=50 issues=0
+
+[typo] 1280 settings/Memory leaves=13 texts=39 issues=0
+
+[typo] 1280 settings/Tags leaves=7 texts=31 issues=0
+
+[typo] 1280 settings/Compute leaves=85 texts=109 issues=0
+
+[typo] 1280 settings/Goals and readings leaves=6 texts=30 issues=0
+
+[typo] 1280 settings/Scheduled tasks leaves=7 texts=31 issues=0
+
+[typo] 1280 settings/Local models leaves=7 texts=31 issues=0
+
+[typo] 1280 settings/Network leaves=24 texts=48 issues=0
+
+[typo] 1280 settings/Execution protection leaves=69 texts=93 issues=0
+
+[typo] 1280 settings/Model leaves=71 texts=100 issues=0
+
+[typo] 1280 settings/Agent leaves=41 texts=75 issues=0
+
+[typo] 1280 settings/Permissions leaves=13 texts=38 issues=0
+
+[typo] 1280 settings/Runtimes leaves=12 texts=36 issues=0
+
+[typo] 1280 settings/Storage leaves=26 texts=50 issues=0
+
+[typo] 1280 settings/Token usage leaves=49 texts=98 issues=0
+
+[typo] 1280 settings/General leaves=61 texts=88 issues=0
+
+[typo] 1280 settings/Remote control leaves=14 texts=38 issues=0
+
+[typo] 1280 settings/Knowledge leaves=14 texts=38 issues=0
+
+[typo] 1280 settings/Archived leaves=9 texts=33 issues=0
+
+[typo] 1100 conversation leaves=15 texts=25 issues=0
+
+[typo] 1100 files leaves=15 texts=25 issues=0
+
+[typo] 1100 home leaves=9 texts=14 issues=0
+
+[typo] 1100 new-project-dialog leaves=7 texts=7 issues=0
+
+[typo] 1100 settings/Skills leaves=1498 texts=2989 issues=0
+
+[typo] 1100 settings/Tools leaves=7 texts=32 issues=0
+
+[typo] 1100 settings/Connectors leaves=65 texts=163 issues=0
+
+[typo] 1100 settings/Credentials leaves=36 texts=68 issues=0
+
+[typo] 1100 settings/Specialists leaves=22 texts=50 issues=0
+
+[typo] 1100 settings/Memory leaves=13 texts=39 issues=0
+
+[typo] 1100 settings/Tags leaves=7 texts=31 issues=0
+
+[typo] 1100 settings/Compute leaves=85 texts=109 issues=0
+
+[typo] 1100 settings/Goals and readings leaves=6 texts=30 issues=0
+
+[typo] 1100 settings/Scheduled tasks leaves=7 texts=31 issues=0
+
+[typo] 1100 settings/Local models leaves=7 texts=31 issues=0
+
+[typo] 1100 settings/Network leaves=24 texts=48 issues=0
+
+[typo] 1100 settings/Execution protection leaves=69 texts=93 issues=0
+
+[typo] 1100 settings/Model leaves=71 texts=100 issues=0
+
+[typo] 1100 settings/Agent leaves=41 texts=75 issues=0
+
+[typo] 1100 settings/Permissions leaves=13 texts=38 issues=0
+
+[typo] 1100 settings/Runtimes leaves=12 texts=36 issues=0
+
+[typo] 1100 settings/Storage leaves=26 texts=50 issues=0
+
+[typo] 1100 settings/Token usage leaves=49 texts=98 issues=0
+
+[typo] 1100 settings/General leaves=61 texts=88 issues=0
+
+[typo] 1100 settings/Remote control leaves=14 texts=38 issues=0
+
+[typo] 1100 settings/Knowledge leaves=14 texts=38 issues=0
+
+[typo] 1100 settings/Archived leaves=9 texts=33 issues=0
+
+[typo] 1280 conversation leaves=14 texts=22 issues=0
+[typo] 1280 files leaves=15 texts=25 issues=0
+[typo] 1280 home leaves=9 texts=14 issues=0
+[typo] 1280 new-project-dialog leaves=7 texts=7 issues=0
+[typo] 1280 settings/Skills leaves=1498 texts=2989 issues=0
+[typo] 1280 settings/Tools leaves=7 texts=32 issues=0
+[typo] 1280 settings/Connectors leaves=65 texts=163 issues=0
+[typo] 1280 settings/Credentials leaves=36 texts=68 issues=0
+[typo] 1280 settings/Specialists leaves=22 texts=50 issues=0
+[typo] 1280 settings/Memory leaves=13 texts=39 issues=0
+[typo] 1280 settings/Tags leaves=7 texts=31 issues=0
+[typo] 1280 settings/Compute leaves=85 texts=109 issues=0
+[typo] 1280 settings/Goals and readings leaves=6 texts=30 issues=0
+[typo] 1280 settings/Scheduled tasks leaves=7 texts=31 issues=0
+[typo] 1280 settings/Local models leaves=7 texts=31 issues=0
+[typo] 1280 settings/Network leaves=24 texts=48 issues=0
+[typo] 1280 settings/Execution protection leaves=69 texts=93 issues=0
+[typo] 1280 settings/Model leaves=71 texts=100 issues=0
+[typo] 1280 settings/Agent leaves=41 texts=75 issues=0
+[typo] 1280 settings/Permissions leaves=13 texts=38 issues=0
+[typo] 1280 settings/Runtimes leaves=12 texts=36 issues=0
+[typo] 1280 settings/Storage leaves=26 texts=50 issues=0
+[typo] 1280 settings/Token usage leaves=49 texts=98 issues=0
+[typo] 1280 settings/General leaves=61 texts=88 issues=0
+[typo] 1280 settings/Remote control leaves=14 texts=38 issues=0
+[typo] 1280 settings/Knowledge leaves=14 texts=38 issues=0
+[typo] 1280 settings/Archived leaves=9 texts=33 issues=0
+[typo] 1100 conversation leaves=15 texts=25 issues=0
+[typo] 1100 files leaves=15 texts=25 issues=0
+[typo] 1100 home leaves=9 texts=14 issues=0
+[typo] 1100 new-project-dialog leaves=7 texts=7 issues=0
+[typo] 1100 settings/Skills leaves=1498 texts=2989 issues=0
+[typo] 1100 settings/Tools leaves=7 texts=32 issues=0
+[typo] 1100 settings/Connectors leaves=65 texts=163 issues=0
+[typo] 1100 settings/Credentials leaves=36 texts=68 issues=0
+[typo] 1100 settings/Specialists leaves=22 texts=50 issues=0
+[typo] 1100 settings/Memory leaves=13 texts=39 issues=0
+[typo] 1100 settings/Tags leaves=7 texts=31 issues=0
+[typo] 1100 settings/Compute leaves=85 texts=109 issues=0
+[typo] 1100 settings/Goals and readings leaves=6 texts=30 issues=0
+[typo] 1100 settings/Scheduled tasks leaves=7 texts=31 issues=0
+[typo] 1100 settings/Local models leaves=7 texts=31 issues=0
+[typo] 1100 settings/Network leaves=24 texts=48 issues=0
+[typo] 1100 settings/Execution protection leaves=69 texts=93 issues=0
+[typo] 1100 settings/Model leaves=71 texts=100 issues=0
+[typo] 1100 settings/Agent leaves=41 texts=75 issues=0
+[typo] 1100 settings/Permissions leaves=13 texts=38 issues=0
+[typo] 1100 settings/Runtimes leaves=12 texts=36 issues=0
+[typo] 1100 settings/Storage leaves=26 texts=50 issues=0
+[typo] 1100 settings/Token usage leaves=49 texts=98 issues=0
+[typo] 1100 settings/General leaves=61 texts=88 issues=0
+[typo] 1100 settings/Remote control leaves=14 texts=38 issues=0
+[typo] 1100 settings/Knowledge leaves=14 texts=38 issues=0
+[typo] 1100 settings/Archived leaves=9 texts=33 issues=0
+
+[e2e] app process output (33341 bytes): /Users/totota/ps-p13/test-results/app-process/002-certification-typography-min-and-overflow-spec-ts-typography.log
+
+  1 passed (41.7s)

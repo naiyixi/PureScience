@@ -1369,7 +1369,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
   return (
     <div data-slot="settings-panel" className="p-5">
       {/* Toolbar */}
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <div
           className="flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5"
           role="tablist"

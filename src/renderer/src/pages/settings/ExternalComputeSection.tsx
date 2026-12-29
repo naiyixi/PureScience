@@ -302,8 +302,8 @@ export const ExternalComputeSection = (): React.JSX.Element => {
       className="mt-6 rounded-xl border border-border bg-card p-6 shadow-sm"
       data-slot="external-compute-section"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             <Cpu className="size-4 text-muted-foreground" aria-hidden="true" />
             {t('settings.externalCompute')}
@@ -312,7 +312,7 @@ export const ExternalComputeSection = (): React.JSX.Element => {
             {t('settings.externalComputeDesc')}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap justify-end gap-2">
           {(Object.keys(KIND_LABEL_KEYS) as ExternalComputeKind[]).map((kind) => (
             <Button
               key={kind}

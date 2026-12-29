@@ -920,7 +920,7 @@ const RuntimesPanel = ({
             <div className="flex items-center gap-2">
               <span
                 data-testid="runtime-card-title"
-                className="text-sm font-medium text-foreground"
+                className="min-w-0 truncate text-sm font-medium text-foreground"
               >
                 {title}
               </span>
