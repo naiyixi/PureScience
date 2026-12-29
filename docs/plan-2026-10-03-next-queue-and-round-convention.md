@@ -1,3 +1,49 @@
+## 五百一十四、本轮追加（执行器，2026-12-29 13:4x–）—— 同族下一格：未加引号 heredoc 正文里的嵌入变量（`X='…'; bash <<EOF` + 正文 `echo hi; $X` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`）带上一轮未提交的 docs（计划 §五百一十三 +
+  证据档），先提交为 `979a9ce7e`（docs 笔），`HEAD` 变 `979a9ce7e`。
+- `origin/main` 仍 `cc89b2640`（PB-9），本分支 `81 笔未推`：merge-base `1ebc864a2`、非 fast-forward；cron 下
+  `git push` 仍被 `approvals.cron_mode=deny` 拦（未重试）。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。B 段（A7 ✅ / S3 ✅ /
+  M2 ⛔ 卡产品决定）仍耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十三 §三② 的候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+未加引号标记 heredoc（`<<EOF`）正文由解析命令的 shell 展开，同一条命令行里的字面量赋值（普通 / `export` /
+前缀赋值）都算；§五百一十二 的 `assignedLiteral` 只换**整份正文恰为 `$X`** 的那一支，嵌在别的词里的引用
+（`echo hi; $X`、`if true; then $X; fi`、`os.system("$X")`）一律原样 ⇒ 真机打印 `/etc/passwd` 首行、守卫裸
+allow。修法：`heredocTargets` 未加引号那一支改为与引号正文共用 `expandExportedReferences`，变量表用
+`literalAssignments(command.slice(0, heredoc.at))`（**不要求 export**）；`assignedLiteral` 不再在此调用
+（`-c` 程序词与 `hereStringParts` 仍用）。模块头字面量赋值 bullet 与 `expandExportedReferences` 注释改写；
+新用例 1 个 `it`（**15 deny + 7 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/tmp/ps-exec-1229-*`）
+
+- 真机（bash 3.2.57 / python 3.9.6）复量：正文嵌入形（普通赋值、export、`${X}`、`sh`、`cat <<EOF | bash`、
+  `| sh`、python `os.system("$X")`、前缀赋值、`if/then`、`<<-` 缩进、`$(echo $X)`、正文里先赋值、子 shell 组）
+  共 **16 条打印 `##`**；对照组（`\$X` 未导出、`echo '$X'`、`# $X`、`"$X"`、未赋值、无引用、值无位置）无输出
+  / 只打印文本；`echo $X` 只打印文本；`export X=…` + `\$X` 打印 `##`（转义 + 导出，具名残留）。
+- 探针 24 条：**15 allow→deny**（14 条真机 `##` + 1 条 `echo $X`）、7 不变、**0 deny→allow**；嵌套读者
+  `printf '%s\n' "$X" | bash` 修前修后都 allow（通用缺口：`printf … | bash` 单条也 allow）；回归 142 条
+  **0 变化**（deny 99 / allow 43 逐条一致）。
+- 门禁：`vitest path-guard-hook.test.ts` **46 passed**；`vitest src/main/settings` 105 passed + 1 skipped
+  files / **1594 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node`（8192）**EXIT=0**、`tsc web`
+  **EXIT=0**；变异 3 次（换回 `assignedLiteral` / 原样不展开 / 变量表换 `exportedLiteralAssignments`）
+  **3 killed**；`scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-29-path-guard-unquoted-heredoc-embedded.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：反斜杠转义 + 导出（`export X='…'; bash <<EOF` + 正文 `\$X` 真机打印 `##`，修后 allow）；
+  嵌套读者 `printf '%s\n' "$X" | bash`（通用 `printf … | bash` 缺口，与 heredoc 无关）；`echo $X` 假阳性
+  （与 §五百一十三 §六 同一面，未扩）；`${X:-…}` 带操作符展开；环境变量与非命令行字面量的导出值。
+- ② 下一格候选：`printf … | bash`（打印出的文本经管道喂给 shell 的通用缺口）需另立一格量；`declare -x` /
+  别名导出形可并入 export 面；`cat <<< '/etc/passwd'` 既有假阳性（摘重定向目标词）。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 83 笔未推（81 + fix + docs）⇒ 用户 rebase 后按 40 位 SHA 读 CI。
+
 ## 五百一十三、本轮追加（执行器，2026-12-29 11:3x–）—— 同族下一格：导出进引号 heredoc 正文的变量（`export X='…'; bash <<'EOF'` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
