@@ -1,3 +1,56 @@
+## 五百一十六、本轮追加（执行器，2026-12-29 20:2x–）—— 同族下一格：未加引号 heredoc 正文里转义过的导出变量（`export X='…'; bash <<EOF` 正文 `\$X` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮 `/tmp/ps-exec-1225`（分支 `exec/1225-release-record`）工作树干净，`HEAD` = `3fcef4042`（§五百一十五 docs 笔）。
+- `origin/main` `70755838b`，本分支 85 笔未进 main（merge-base `1ebc864a2`，非 fast-forward）；同名分支已推到
+  `origin/exec/1225-release-record`（`3fcef4042`），该 SHA `gh runs?head_sha=…` `total_count=0` ⇒ **本轮无 CI 读数**。
+- 主检出 `/Users/totota/purescience` 未碰（`probe/upgrade-instrument-and-sweep` 脏树）。B 段（A7 ✅ / S3 ✅ /
+  M2 ⛔ 卡产品决定）耗尽，C 段外部阻塞 ⇒ 续同族队列，取 §五百一十五 §三② 登记的第一条候选。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+未加引号标记的 heredoc 正文由命令行那个 shell 先展开：`\$X` 被它去掉反斜杠、留下字面 `$X`；随后读正文的
+shell 把它当自己的脚本，`$X` 在同一命令行 `export` 过的字面量右值就在它的环境里 ⇒ 展开成命令并执行。守卫的
+两层模型只看了一层：第一层 `expandExportedReferences` 遇反斜杠原样抄两个字符（`\$X` 原样留下），第二层
+`shellVars` 对未加引号正文写死 `null`（只有引号标记那支传导出表）。修法：
+
+1. `expandExportedReferences(body, exported, heredocEscapes)` 加第三个参数：为真时按未加引号 heredoc 的转义
+   规则去掉反斜杠（只吃 `$`、反引号、反斜杠、换行），且被去掉反斜杠的那个 `$` 只当字面留下（`out += next;
+   i += 2`，外层不展开）。
+2. `heredocTargets` 抽出 `prefix = command.slice(0, heredoc.at)`：未加引号正文第一层调用传 `true`；
+   `shellVars` 两支都取 `exportedLiteralAssignments(prefix)`（原来未加引号那支是 `null`）—— 读正文的 shell
+   在 `stdinTargets` 那一层再展开一次（原有那行 `expandExportedReferences(body, shellVars)`）。
+3. 模块头注释：字面量赋值那条 bullet 的残留清单去掉「反斜杠转义的导出引用」，写入这半格读数与具名残留
+   （python 正文 `os.system('\$X')`）。
+4. 新用例 1 个 `it`（**15 deny + 8 allow**）。守卫体是模板字符串 ⇒ 引号靠模板字面量的 `\\` 与 `\${`。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1225`、`/private/tmp/ps-exec-1231`）
+
+- 真机（bash 3.2.57 / python 3.9.6）28 条探针：**17 条打印 `/etc/passwd` 首行**（本机那份首行即 `##`）；
+  修前只 deny 1 条（`\\$X` 两重反斜杠那形）→ 修后 deny 16 条：**16 allow→deny、0 deny→allow、12 不变**。
+  覆盖：本行、第二段导出、`sh`、`/bin/bash`、`cat | bash`、`<<-`、`${X}`、`echo hi; \$X`、前缀赋值、
+  `( bash )`、`bash -s`、双引号右值、两行引用、`EOF; echo done`、`\$X | head -1`；对照组（`<<'EOF'`、
+  未导出、值无位置、单引号、双引号、注释、未赋值、三重反斜杠、python `print`）仍 allow。
+  既有假阳性 C4（正文 `echo \$X`）deny；**具名残留 P**（`python3 <<EOF` 正文 `os.system('\$X')` 真机打印首行、
+  修后仍 allow）。
+- 回归 142 条 **0 变化**（deny 99 / allow 43 逐条一致）。
+- 门禁：`vitest path-guard-hook.test.ts` **48 passed**（47 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped files / **1596 passed**（3 skipped）；prettier ✓；eslint 0；`tsc node`（8192）**EXIT=0**、`tsc web`
+  **EXIT=0**；变异 3 次（① 未加引号调用去掉 `heredocEscapes` ② `shellVars` 未加引号那支改回 `null`
+  ③ 转义分支去掉 `next === '$'`）**3 killed**（各 1 failed / 47 passed，恢复后 48 passed）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-29-path-guard-heredoc-escaped-export.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：python 正文里的转义引用（`os.system('\$X')` 真机打印首行）；`declare -x` / 别名导出形；
+  `${X:-…}` 带操作符展开；环境变量与非命令行字面量的导出值；`echo \$X` 正文的假阳性面未扩。
+- ② 下一格候选：`printf … | python3 -c '…' | bash` 改语言中间段；`cat <<< '/etc/passwd'` 既有假阳性
+  （摘重定向目标词）；`declare -x X='…'` 导出形（可并入 `exportedLiteralAssignments`）。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支将累计 **87 笔未推/未合**（85 + fix + docs）⇒ 用户 rebase / 开 PR 后按 40 位 SHA 读 CI。
+
 ## 五百一十五、本轮追加（执行器，2026-12-29 16:0x–18:2x）—— 同族下一格：打印出来的文本经管道喂给读者（`printf '%s\n' 'head -1 /etc/passwd' | bash` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
