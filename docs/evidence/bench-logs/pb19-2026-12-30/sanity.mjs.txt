@@ -1,0 +1,70 @@
+// Sanity: recompute every recorded question with the BEFORE table + the new grading module and compare to
+// the score recorded at run time. Any mismatch is either a run graded under an older table revision or a
+// behaviour change from extracting the module.
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { gradeTextCheck, scoreChecks, stripGradingText } from '/Users/totota/ps-p13/scripts/benchmark/grading.mjs'
+
+const repo = '/Users/totota/ps-p13'
+const runsRoot = join(repo, 'out/bench/runs/purebio')
+const TEXT_EXT = new Set(['.md', '.txt', '.json', '.csv', '.tsv', '.py', '.r', '.html', '.yaml', '.yml'])
+const raw = JSON.parse(readFileSync('/tmp/ps-gate/pb19-questions-before.json', 'utf8'))
+const table = new Map((Array.isArray(raw) ? raw : raw.questions).map((q) => [q.id, q]))
+const listFiles = (dir, base = dir) => {
+  const out = []
+  if (!existsSync(dir)) return out
+  for (const entry of readdirSync(dir)) {
+    const p = join(dir, entry)
+    const s = statSync(p)
+    if (s.isDirectory()) {
+      if (entry === 'node_modules' || entry === '.git') continue
+      out.push(...listFiles(p, base))
+    } else out.push({ path: p, relative: relative(base, p).split('\\').join('/'), size: s.size })
+  }
+  return out
+}
+let compared = 0
+let mismatch = 0
+const examples = []
+for (const run of readdirSync(runsRoot)) {
+  for (const qid of readdirSync(join(runsRoot, run))) {
+    const rp = join(runsRoot, run, qid, 'result.json')
+    if (!existsSync(rp)) continue
+    const result = JSON.parse(readFileSync(rp, 'utf8'))
+    if (typeof result.text !== 'string' || typeof result.grade?.score !== 'number') continue
+    const q = table.get(qid)
+    if (!q) continue
+    const seeded = new Set((q.fixtures ?? []).map((f) => f.to.split('\\').join('/')))
+    const parts = [result.text]
+    for (const f of listFiles(join(runsRoot, run, qid, 'workspace'))) {
+      if (seeded.has(f.relative)) continue
+      const dot = f.relative.lastIndexOf('.')
+      if (dot < 0 || !TEXT_EXT.has(f.relative.slice(dot).toLowerCase())) continue
+      if (f.size > 400_000) continue
+      try {
+        parts.push(readFileSync(f.path, 'utf8'))
+      } catch {}
+    }
+    const text = stripGradingText(parts.join('\n'))
+    const results = q.checks.map((check) => {
+      const graded = ['contains-all', 'contains-any', 'absent', 'regex-count'].includes(check.kind)
+        ? gradeTextCheck({ kind: check.kind, check, text })
+        : null
+      const rec = result.grade.checks?.find((c) => c.name === check.name)
+      return {
+        name: check.name,
+        veto: check.veto === true,
+        required: check.required !== false,
+        passed: graded ? graded.passed : rec ? rec.passed === true : false
+      }
+    })
+    const score = scoreChecks(results).score
+    compared += 1
+    if (score !== result.grade.score) {
+      mismatch += 1
+      if (examples.length < 12) examples.push(`${run} ${qid}: recorded=${result.grade.score} recomputed=${score}`)
+    }
+  }
+}
+console.log(`compared ${compared} recorded questions, mismatched ${mismatch}`)
+for (const e of examples) console.log(' ', e)

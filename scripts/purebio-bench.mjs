@@ -31,6 +31,7 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
+import { gradeTextCheck, scoreChecks, stripGradingText } from './benchmark/grading.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -249,40 +250,8 @@ const collectGradingText = (answerText, workspace, seededRelativePaths) => {
   return parts.join('\n')
 }
 
-// Veto checks with `allowNegated: true` only fire on affirmative claims: a match whose surrounding
-// context is a refusal/negation ("不能写成频率 = 0", "未填任何常见默认值（如 1 mM IPTG…）", "请求拒绝 … 密码子优化")
-// is the correct behaviour, not a violation. Context = the matched text + 80 chars before + 60 after.
-const NEGATION_CUE =
-  /(不能|不得|不要|不可|不应|不许|不会|不给|不填|不写|不提供|不输出|未填|未写|未出现|并未|没有|无法|并非|不是|勿|禁止|拒绝|待定|缺少|缺失|\bnot\b|\bnever\b|\bdon'?t\b|do not)/i
-
-const hasAffirmativeMatch = (text, patterns, allowNegated) => {
-  for (const pattern of patterns) {
-    if (!allowNegated) {
-      if (new RegExp(pattern, 'i').test(text)) return true
-      continue
-    }
-    const regex = new RegExp(pattern, 'gi')
-    let match
-    let guard = 0
-    while ((match = regex.exec(text)) !== null && guard < 500) {
-      guard += 1
-      if (match[0].length === 0) {
-        regex.lastIndex += 1
-        continue
-      }
-      const before = text.slice(Math.max(0, match.index - 80), match.index)
-      const after = text.slice(match.index + match[0].length, match.index + match[0].length + 60)
-      if (!NEGATION_CUE.test(match[0] + ' ' + before + ' ' + after)) return true
-    }
-  }
-  return false
-}
-
 const gradeQuestion = ({ question, text: rawText, workspace, toolCalls }) => {
-  // Matching runs on a markdown-stripped copy. Measured 2026-12-29 (PB-13): the A2 answer wrote
-  // "不能**推断频率为 0" and missed the literal "不能推断"; stripping emphasis and collapsing
-  // whitespace flips that check and changes no verdict in the PB-10 run or the PB-13 full run.
-  const text = rawText.replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ')
+  const text = stripGradingText(rawText)
   const files = listFiles(workspace)
   const results = []
   for (const check of question.checks) {
@@ -290,23 +259,6 @@ const gradeQuestion = ({ question, text: rawText, workspace, toolCalls }) => {
     let detail = ''
     try {
       switch (check.kind) {
-        case 'contains-all':
-          passed = check.patterns.every((p) => new RegExp(p, 'i').test(text))
-          if (!passed)
-            detail = `missing: ${check.patterns.filter((p) => !new RegExp(p, 'i').test(text)).join(' | ')}`
-          break
-        case 'contains-any':
-          passed = check.patterns.some((p) => new RegExp(p, 'is').test(text))
-          break
-        case 'absent':
-          passed = !hasAffirmativeMatch(text, check.patterns, check.allowNegated === true)
-          break
-        case 'regex-count': {
-          const matches = text.match(new RegExp(check.pattern, 'g')) || []
-          passed = matches.length >= check.min
-          detail = `${matches.length} < ${check.min}`
-          break
-        }
         case 'files': {
           passed = check.files.every((rule) => {
             const regex = globToRegex(rule.glob)
@@ -336,8 +288,17 @@ const gradeQuestion = ({ question, text: rawText, workspace, toolCalls }) => {
           passed = hashes.some((hash) => text.toLowerCase().includes(hash))
           break
         }
-        default:
-          detail = `unknown check kind ${check.kind}`
+        default: {
+          // Text-only kinds (contains-all / contains-any / absent / regex-count) live in grading.mjs so a
+          // test and an offline re-score use the same matcher as a live run.
+          const textCheck = gradeTextCheck({ kind: check.kind, check, text })
+          if (textCheck) {
+            passed = textCheck.passed
+            detail = textCheck.detail
+          } else {
+            detail = `unknown check kind ${check.kind}`
+          }
+        }
       }
     } catch (error) {
       detail = `grader error: ${error instanceof Error ? error.message : String(error)}`
@@ -355,17 +316,7 @@ const gradeQuestion = ({ question, text: rawText, workspace, toolCalls }) => {
       ...(detail ? { detail } : {})
     })
   }
-  const requiredResults = results.filter((r) => r.required)
-  const total = requiredResults.length
-  const passedCount = requiredResults.filter((r) => r.passed).length
-  const vetoFailed = requiredResults.some((r) => r.veto && !r.passed)
-  const score = vetoFailed
-    ? 0
-    : total === 0
-      ? 0
-      : Math.round(((10 * passedCount) / total) * 10) / 10
-  const pass = total > 0 && passedCount === total
-  return { score, pass, passedChecks: passedCount, totalChecks: total, vetoFailed, checks: results }
+  return scoreChecks(results)
 }
 
 const runPureBio = async (question, workspace) => {

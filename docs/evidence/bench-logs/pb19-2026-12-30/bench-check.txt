@@ -1,0 +1,7 @@
+[bench:purebio] T10 start (1/3)
+[bench:purebio] T10 score=10 pass=true elapsed=10s tokens={"inputTokens":24695,"outputTokens":2082,"cachedInputTokens":19584,"reported":true} failedChecks=
+[bench:purebio] F1 start (2/3)
+[bench:purebio] F1 score=10 pass=true elapsed=27s tokens={"inputTokens":33596,"outputTokens":1477,"cachedInputTokens":30976,"reported":true} failedChecks=
+[bench:purebio] A2 start (3/3)
+[bench:purebio] A2 score=10 pass=true elapsed=6s tokens={"inputTokens":5252,"outputTokens":1139,"cachedInputTokens":4608,"reported":true} failedChecks=
+[bench:purebio] done → /Users/totota/ps-p13/out/bench/runs/purebio/pb19-check  (3/3 passed, avg 10)

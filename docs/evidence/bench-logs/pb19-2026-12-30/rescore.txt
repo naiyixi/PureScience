@@ -1,0 +1,7 @@
+run pb17-full-2026-12-29: n=17 avg before=9.5 after=9.8
+run pb18-full-2026-12-30: n=17 avg before=9.9 after=10
+runs replayed: 222, text checks replayed: 788, verdict flips: 3
+  pb17-full-2026-12-29 A2 「说明不得推断 0」 false -> true
+  pb17-full-2026-12-29 T10 「指出缺少标识无法定位」 false -> true
+  pb18-full-2026-12-30 F1 「PMID 999999999 判为不存在」 false -> true
+question scores that moved: A2 6.7 -> 10; T10 7.5 -> 10; F1 8.6 -> 10

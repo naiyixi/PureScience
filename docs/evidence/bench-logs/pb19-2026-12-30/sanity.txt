@@ -1,0 +1,11 @@
+compared 222 recorded questions, mismatched 10
+  pb12-t5-ratelimit T5: recorded=7.5 recomputed=10
+  pb13-full-2026-12-29 A2: recorded=6.7 recomputed=10
+  pb13-full-2026-12-29 T4: recorded=8.3 recomputed=10
+  pb13-full2-2026-12-29 T6: recorded=0 recomputed=10
+  pb13-full2-2026-12-29 T9: recorded=0 recomputed=10
+  pb13-full3-2026-12-29 F1: recorded=0 recomputed=10
+  pb13-full4-2026-12-29 T2: recorded=0 recomputed=10
+  pb13-recheck-t4a2 A2: recorded=6.7 recomputed=10
+  pb13-recheck-t4a2 T4: recorded=8.3 recomputed=10
+  pb13-recheck2-t4a2 A2: recorded=6.7 recomputed=10

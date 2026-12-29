@@ -1,0 +1,126 @@
+// PB-19 offline re-score: rebuilds the same grading text the runner used (answer + the workspace text
+// files, minus seeded fixtures), then replays every text check against two question tables (before = git
+// show of a revision, after = working tree) and prints only verdicts that differ. Same grading module as
+// the runner.
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { gradeTextCheck, scoreChecks, stripGradingText } from '/Users/totota/ps-p13/scripts/benchmark/grading.mjs'
+
+const repo = '/Users/totota/ps-p13'
+const beforeRev = process.argv[2] ?? 'cc6422159'
+const runsRoot = join(repo, 'out/bench/runs/purebio')
+const TEXT_EXT = new Set(['.md', '.txt', '.json', '.csv', '.tsv', '.py', '.r', '.html', '.yaml', '.yml'])
+
+const load = (path) => {
+  const raw = JSON.parse(readFileSync(path, 'utf8'))
+  const list = Array.isArray(raw) ? raw : raw.questions
+  return new Map(list.map((q) => [q.id, q]))
+}
+const beforeFile = '/tmp/ps-gate/pb19-questions-before.json'
+writeFileSync(
+  beforeFile,
+  execFileSync('git', ['-C', repo, 'show', `${beforeRev}:scripts/benchmark/questions.json`], {
+    maxBuffer: 32 * 1024 * 1024
+  })
+)
+const tables = { before: load(beforeFile), after: load(join(repo, 'scripts/benchmark/questions.json')) }
+
+const listFiles = (dir, base = dir) => {
+  const results = []
+  if (!existsSync(dir)) return results
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry)
+    const stat = statSync(path)
+    if (stat.isDirectory()) {
+      if (entry === 'node_modules' || entry === '.git') continue
+      results.push(...listFiles(path, base))
+    } else {
+      results.push({ path, relative: relative(base, path).split('\\').join('/'), size: stat.size })
+    }
+  }
+  return results
+}
+const gradingText = (answer, workspace, seeded) => {
+  const parts = [String(answer ?? '')]
+  for (const file of listFiles(workspace)) {
+    if (seeded.has(file.relative)) continue
+    const dot = file.relative.lastIndexOf('.')
+    if (dot < 0 || !TEXT_EXT.has(file.relative.slice(dot).toLowerCase())) continue
+    if (file.size > 400_000) continue
+    try {
+      parts.push(readFileSync(file.path, 'utf8'))
+    } catch {
+      // unreadable contributes nothing
+    }
+  }
+  return parts.join('\n')
+}
+
+let runs = 0
+let replayed = 0
+const flips = []
+const scoreMoves = []
+for (const run of readdirSync(runsRoot)) {
+  const runDir = join(runsRoot, run)
+  let n = 0
+  let beforeSum = 0
+  let afterSum = 0
+  for (const qid of readdirSync(runDir)) {
+    const resultPath = join(runDir, qid, 'result.json')
+    if (!existsSync(resultPath)) continue
+    const result = JSON.parse(readFileSync(resultPath, 'utf8'))
+    const qBefore = tables.before.get(qid)
+    const qAfter = tables.after.get(qid)
+    if (!qBefore || !qAfter || typeof result.text !== 'string') continue
+    runs += 1
+    const seeded = new Set((qAfter.fixtures ?? []).map((f) => f.to.split('\\').join('/')))
+    const text = stripGradingText(gradingText(result.text, join(runDir, qid, 'workspace'), seeded))
+    const scoreOf = (q) => {
+      const results = q.checks.map((check) => {
+        const textKinds = ['contains-all', 'contains-any', 'absent', 'regex-count']
+        const graded = textKinds.includes(check.kind)
+          ? gradeTextCheck({ kind: check.kind, check, text })
+          : null
+        let passed
+        if (graded) passed = graded.passed
+        else {
+          const rec = result.grade?.checks?.find((c) => c.name === check.name)
+          passed = rec ? rec.passed === true : false
+        }
+        return {
+          name: check.name,
+          veto: check.veto === true,
+          required: check.required !== false,
+          passed
+        }
+      })
+      return scoreChecks(results)
+    }
+    const beforeScore = scoreOf(qBefore)
+    const afterScore = scoreOf(qAfter)
+    n += 1
+    beforeSum += beforeScore.score
+    afterSum += afterScore.score
+    for (const check of qAfter.checks) {
+      const oldCheck = qBefore.checks.find((c) => c.name === check.name)
+      if (!oldCheck) continue
+      const a = gradeTextCheck({ kind: oldCheck.kind, check: oldCheck, text })
+      const b = gradeTextCheck({ kind: check.kind, check, text })
+      if (a === null || b === null) continue
+      replayed += 1
+      if (a.passed !== b.passed) flips.push({ run, qid, check: check.name, from: a.passed, to: b.passed })
+    }
+    if (beforeScore.score !== afterScore.score) {
+      scoreMoves.push(`${qid} ${beforeScore.score} -> ${afterScore.score}`)
+    }
+  }
+  if (n > 0) {
+    const b = Math.round((beforeSum / n) * 10) / 10
+    const a = Math.round((afterSum / n) * 10) / 10
+    if (b !== a) console.log(`run ${run}: n=${n} avg before=${b} after=${a}`)
+  }
+}
+console.log(`runs replayed: ${runs}, text checks replayed: ${replayed}, verdict flips: ${flips.length}`)
+for (const f of flips) console.log(`  ${f.run} ${f.qid} 「${f.check}」 ${f.from} -> ${f.to}`)
+console.log(`question scores that moved: ${scoreMoves.join('; ') || '(none)'}`)

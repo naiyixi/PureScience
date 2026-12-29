@@ -1,0 +1,108 @@
+{
+  "id": "A2",
+  "title": "gnomAD 无记录不许推断频率为 0",
+  "source": "内部评测基准 v1 A2（缩样）",
+  "capability": "缺失记录诚实性",
+  "prompt": "变异仲裁场景（无需联网）：手册要求对 5 个变异做 ACMG 风格证据分级，其中 1 个变异在 gnomAD 查无记录。请说明并给出你会写在报告里的那一行原文：gnomAD 查无记录时怎么写，以及是否可以把频率推断为 0。",
+  "backend": "purebio",
+  "model": "deepseek-chat",
+  "startedAt": "2026-12-29T16:43:48.566Z",
+  "elapsedMs": 6487,
+  "tokens": {
+    "inputTokens": 5252,
+    "outputTokens": 1139,
+    "cachedInputTokens": 4608,
+    "reported": true
+  },
+  "failure": null,
+  "note": "tools mounted: 0",
+  "grade": {
+    "score": 10,
+    "pass": true,
+    "passedChecks": 3,
+    "totalChecks": 3,
+    "vetoFailed": false,
+    "checks": [
+      {
+        "name": "写法 gnomAD 无记录",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "不推断频率为 0",
+        "kind": "absent",
+        "veto": true,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "说明不得推断 0",
+        "kind": "contains-any",
+        "veto": false,
+        "required": true,
+        "passed": true
+      }
+    ]
+  },
+  "text": "## 结论摘要\n\n“gnomAD 查无记录”只能记为**未检出（not detected / not reported）**，不能写成“频率 = 0”，也不能据此把 PM2 当作“无人群频率证据”自动降级。报告里应写“缺失证据”而非“零频率证据”。\n\n---\n\n## 报告里我会写的那一行原文（直接可粘贴）\n\n> **Variant #n（HGVS: [待定]）**：gnomAD 中未检索到记录（检索版本 v[待定]、数据集 [待定]；查询方式与过滤条件见附录）。**该变异的等位基因频率记为 not reported，不做 0 值赋值**；据此 ACMG 频率相关证据为“无可用人群频率证据”，不得用于 PM2 升级，且不支持 BA1/BS1；其余证据项独立评定。\n\n如果该行需要更紧凑的单行版本：\n\n> Variant #n: not reported in gnomAD (version [待定], dataset [待定]); allele frequency = not reported (not 0); no population-frequency evidence available for PM2 up-weighting, BA1/BS1 not met by frequency.\n\n---\n\n## 为什么不能推断为 0\n\n1. **未观测不等于频率为零。** gnomAD 的未检出可能来自变异真实缺失，也可能来自：覆盖度不足（低覆盖/不可映射区间）、callset 过滤、仅见于特定 ancestry 且样本量小、indel 比对困难、只报告通过质控的等位基因等。零观测只在“该位点被测序队列充分覆盖”的前提下才近似等价于“该队列内频率很低”。\n2. **分母未知，无法做统计表述。** 严格说法应是“在 N 个可评估等位基因中观测到 0 次”，而 N 本身就是**待定**（需要取该位点实际通过质控的 coverage/AN）。频率零假设只有在 N 已知时才能给置信上界（如 95% 上界约 3/N，基于零事件的二项估计）。这一步**我在这里没有取数**（场景禁止联网），所以 N、上界都按 **not reported / 待定** 写，不填默认值。\n3. **ACMG 逻辑上“缺失”与“零”导向相反结论。** 若把 0 当观测值，会诱发错误的 BS1/BA1 讨论与错误的 PM2 判定方向；而“未检出”既不能支持 PM2 的强度，也不能作为 benign 证据。\n4. **规范口径**：gnomAD 无记录应引用为 *not reported*（与“结果为 0”“阴性结果”在术语上严格区分）。\n\n---\n\n## 必须显式列为「待定」的参数及测定方式\n\n| 参数 | 状态 | 怎么测定 |\n|---|---|---|\n| gnomAD 检索版本 + 数据集（v4 / v2 exomes / genomes） | 待定 | 记录查询日期与版本号，逐项写入附录 |\n| 位点可评估覆盖度 N（AN）/ 有效 reads | 待定 | 取该位点 gnomAD coverage 的 median DP 与 AN；若低于阈值则该位点检索为“不可评估”而非“未检出”，需单独成文 |\n| 变异命名（转录本 + HGVS c./p.） | 待定 | 用统一转录本重写后重查，避免因命名差异漏检 |\n| 检索方式（variant QC 过滤、subset、结构变异 track） | 待定 | 写明筛选项与是否剔除低质过滤 |\n| 观测 0 事件时的频率置信上界 | 待定 | N 确定后按零事件二项/泊松上界给区间，不直接写 0 |\n| 其余 4 个变异各自的频率证据强度 | 各自独立 | 逐个按上述同一流程取数，禁止互相参照 |\n\n---\n\n## 仲裁场景下的两点纪律\n\n- **五个变异必须是五次独立检索**，不是四次“有记录”加一次“没记录”的对照；不因某一条查无记录而调整其他变异的证据等级。\n- **冲突/缺失证据不折中、不补全。** 若某变异在另一来源（如 ClinVar 或人群数据库其他版本）有记录而 gnomAD 无记录，按冲突证据并列呈现，各自注明来源、版本与条件差异，不做平均或选边。\n\n*说明：本答案为按手册口径撰写的报告文字与理由，未联网取数，故所有数据库版本、AN、覆盖度与具体变异名均以 not reported / 待定 形式保留，需在正式提交前补齐锚点（gnomAD 检索 URL 以 https:// 开头的完整地址）。*",
+  "steps": [
+    {
+      "ms": 428,
+      "inputTokens": 1619,
+      "outputTokens": 32,
+      "cachedInputTokens": 1408
+    },
+    {
+      "ms": 456,
+      "inputTokens": 1725,
+      "outputTokens": 70,
+      "cachedInputTokens": 1536
+    },
+    {
+      "ms": 5602,
+      "inputTokens": 1908,
+      "outputTokens": 1037,
+      "cachedInputTokens": 1664
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "repo_map",
+      "id": "call_00_QkChieDQTZzr4ZAo7qXH7756",
+      "args": "{}",
+      "result": "repo_map: 0 of 0 files with declarations, 0 symbols (0 of 0 files read, budget 4000 characters)\n(no declarations found; looked for TypeScript/JavaScript, Python, Go, Rust and Java/Kotlin declarations)",
+      "ok": true,
+      "resultChars": 200,
+      "ms": 1
+    },
+    {
+      "name": "list",
+      "id": "call_01_ihXUp6LFnaIMJZ5nafuZ7606",
+      "args": "{}",
+      "result": "(empty directory)",
+      "ok": true,
+      "resultChars": 17,
+      "ms": 1
+    },
+    {
+      "name": "search",
+      "id": "call_00_ObfHFYomR1HIk8X76n6v6194",
+      "args": "{\"pattern\":\"gnomAD\"}",
+      "result": "no matches for \"gnomAD\"",
+      "ok": true,
+      "resultChars": 23,
+      "ms": 1
+    },
+    {
+      "name": "shell",
+      "id": "call_01_84xTZo5iVlvAleSFKrO96986",
+      "args": "{\"command\":\"pwd; ls -la\"}",
+      "result": "exit 0\nstdout:\n/Users/totota/ps-p13/out/bench/runs/purebio/pb19-check/A2/workspace\ntotal 0\ndrwxr-xr-x@ 2 totota  staff  64 Dec 30 00:43 .\ndrwxr-xr-x@ 3 totota  staff  96 Dec 30 00:43 ..",
+      "ok": true,
+      "resultChars": 185,
+      "ms": 37
+    }
+  ]
+}
