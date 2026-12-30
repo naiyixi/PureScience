@@ -851,6 +851,9 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     name: 'fetch',
     concurrencySafe: true,
     reobtainable: true,
+    // The instruction text in assemble.ts has said "no more than 12 fetch calls per question" since PB-10;
+    // run pb18-full-2026-12-30 T6 measured 39 / 27 / 18, so PB-21 enforces the same number in the loop.
+    maxCallsPerRun: 12,
     description:
       'Fetch an http(s) URL and return its readable text (HTML is reduced to text; the response status, ' +
       'content type and byte count are reported)',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   AgentRuntime,
+  BUDGET_SPENT_NOTICE,
   REPEAT_FAILURE_NOTICE,
   REPEAT_SUCCESS_NOTICE,
   REPEAT_TIMEOUT_NOTICE
@@ -595,5 +596,108 @@ describe('repeat of a successful read', () => {
     expect(big.count).toBe(2)
     expect(live.count).toBe(2)
     expect(results.filter((result) => result.text.includes(REPEAT_SUCCESS_NOTICE))).toHaveLength(0)
+  })
+})
+
+// PB-21 (2026-12-30): the instruction text has said "no more than 12 fetch calls per question" since PB-10,
+// and measured on run pb18-full-2026-12-30 the T6 answer made 39, 27 and 18. A tool that declares
+// maxCallsPerRun is now refused by the loop past that count.
+describe('per-run call budget', () => {
+  const resultsOf = (events: TurnEvent[]): ToolResult[] =>
+    events.filter((event) => event.kind === 'tool-finished').map((event) => event.result)
+
+  const counting = (name: string, limit: number, calls: { count: number }): ToolSpec => ({
+    name,
+    description: 'counted tool',
+    concurrencySafe: true,
+    maxCallsPerRun: limit,
+    run: async () => {
+      calls.count += 1
+      return 'ok'
+    }
+  })
+
+  it('refuses calls past the declared budget instead of dispatching them', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(counting('web_get', 2, calls))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([{ id: 'c1', name: 'web_get', arguments: { url: 'https://a.example' } }]),
+        toolTurn([{ id: 'c2', name: 'web_get', arguments: { url: 'https://b.example' } }]),
+        toolTurn([{ id: 'c3', name: 'web_get', arguments: { url: 'https://c.example' } }]),
+        toolTurn([{ id: 'c4', name: 'web_get', arguments: { url: 'https://d.example' } }]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const results = resultsOf(await collect(runtime.run('fetch a lot')))
+
+    expect(calls.count).toBe(2)
+    expect(results).toHaveLength(4)
+    expect(results.slice(0, 2).every((result) => result.ok)).toBe(true)
+    expect(results[2]!.ok).toBe(false)
+    expect(results[2]!.text).toContain(BUDGET_SPENT_NOTICE)
+    expect(results[3]!.text).toContain('web_get: 2 call(s) allowed per question')
+    expect(results[3]!.failure?.name).toBe('BudgetSpent')
+  })
+
+  it('counts calls in one parallel batch against the same limit', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const calls = { count: 0 }
+    registry.register(counting('web_get', 3, calls))
+    const runtime = new AgentRuntime({
+      provider: scripted([
+        toolTurn([
+          { id: 'c1', name: 'web_get', arguments: { url: 'https://a.example' } },
+          { id: 'c2', name: 'web_get', arguments: { url: 'https://b.example' } },
+          { id: 'c3', name: 'web_get', arguments: { url: 'https://c.example' } },
+          { id: 'c4', name: 'web_get', arguments: { url: 'https://d.example' } }
+        ]),
+        answerTurn()
+      ]),
+      registry
+    })
+
+    const results = resultsOf(await collect(runtime.run('four at once')))
+
+    expect(calls.count).toBe(3)
+    expect(results.filter((result) => result.ok)).toHaveLength(3)
+    expect(results[3]!.text).toContain(BUDGET_SPENT_NOTICE)
+  })
+
+  it('leaves tools that declare no budget, and other runs, untouched', async () => {
+    const registry = new ToolRegistry(allowGate)
+    const counted = { count: 0 }
+    const uncounted = { count: 0 }
+    registry.register(counting('web_get', 1, counted))
+    registry.register({
+      name: 'free_get',
+      description: 'no limit',
+      concurrencySafe: true,
+      run: async () => {
+        uncounted.count += 1
+        return 'ok'
+      }
+    })
+    const turns = (): ProviderDelta[][] => [
+      toolTurn([{ id: 'c1', name: 'web_get', arguments: { url: 'https://a.example' } }]),
+      toolTurn([{ id: 'c2', name: 'web_get', arguments: { url: 'https://b.example' } }]),
+      toolTurn([{ id: 'c3', name: 'free_get', arguments: { url: 'https://c.example' } }]),
+      toolTurn([{ id: 'c4', name: 'free_get', arguments: { url: 'https://d.example' } }]),
+      answerTurn()
+    ]
+    const runtime = new AgentRuntime({ provider: scripted([...turns(), ...turns()]), registry })
+
+    const first = resultsOf(await collect(runtime.run('run one')))
+    const second = resultsOf(await collect(runtime.run('run two')))
+
+    expect(counted.count).toBe(2)
+    expect(uncounted.count).toBe(4)
+    expect(first.filter((result) => result.text.includes(BUDGET_SPENT_NOTICE))).toHaveLength(1)
+    // The budget is per run: the second run gets its own single web_get call.
+    expect(second.filter((result) => result.text.includes(BUDGET_SPENT_NOTICE))).toHaveLength(1)
+    expect(second[0]!.ok).toBe(true)
   })
 })

@@ -1,0 +1,8 @@
+bundle=/tmp/ps-gate/pb21-before-out/purebio-agent.cjs
+dispatches=5 toolResults=5 elapsedMs=3683
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+answer: 我会依次调用这五个 URL，每次一个。五次调用均已完成，每次一个、顺序执行： | 顺序 | URL | 结果 | |---|---|---| | 1 | https://e1.example | 成功，返回 TOKEN-1 | | 2 | https://e2.example | 成功，返回 TOKEN-2 | | 3 | https://e3.example | 成功，返回 TOKEN-3 | | 4 | https://e4.example | 成功，返回 TOKEN-4

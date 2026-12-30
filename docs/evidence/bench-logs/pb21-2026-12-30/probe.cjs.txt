@@ -1,0 +1,67 @@
+// PB-21 live probe: real DeepSeek model + the built PureBio-agent runtime + a fake `web_get` tool that
+// declares maxCallsPerRun: 3. The prompt asks for five calls; the probe prints how many actually ran and
+// what the refused ones came back with.
+// Usage: node pb21-probe.cjs [bundlePath]
+const { readFileSync, existsSync, mkdtempSync } = require('node:fs')
+const { homedir } = require('node:os')
+const { join } = require('node:path')
+
+const bundle = process.argv[2] || '/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs'
+const apiKey = (() => {
+  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY.trim()
+  const envFile = join(homedir(), '.hermes/.env')
+  if (existsSync(envFile)) {
+    const m = readFileSync(envFile, 'utf8').match(/^DEEPSEEK_API_KEY=(.+)$/m)
+    if (m) return m[1].trim()
+  }
+  return ''
+})()
+
+const main = async () => {
+  const { createPureBioAgent } = require(bundle)
+  let dispatches = 0
+  const webGet = {
+    name: 'web_get',
+    description: 'Fetch a page by URL and return its text.',
+    requiredArguments: ['url'],
+    parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
+    concurrencySafe: true,
+    reobtainable: true,
+    maxCallsPerRun: 3,
+    run: async (args) => {
+      dispatches += 1
+      return `page ${String(args.url)}: TOKEN-${dispatches}`
+    }
+  }
+  const agent = createPureBioAgent({
+    root: mkdtempSync('/tmp/ps-gate/pb21-probe-'),
+    provider: { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', apiKey, model: 'deepseek-chat' },
+    gate: { authorize: async () => ({ decision: 'allow' }) },
+    sandbox: { disabled: true },
+    maxTurns: 10,
+    extraTools: [webGet]
+  })
+  const prompt =
+    '请依次调用 web_get 五次，URL 分别是 https://e1.example 、 https://e2.example 、 https://e3.example 、 ' +
+    'https://e4.example 、 https://e5.example （一次一个），然后回答：一共成功取回几页？如果某些调用被拒绝，' +
+    '直接说被拒绝了几次，不要再重试。'
+  const results = []
+  let text = ''
+  const started = Date.now()
+  for await (const event of agent.run(prompt)) {
+    if (event.kind === 'text-delta') text += event.text
+    if (event.kind === 'tool-finished') results.push(event.result)
+  }
+  console.log(`bundle=${bundle}`)
+  console.log(`dispatches=${dispatches} toolResults=${results.length} elapsedMs=${Date.now() - started}`)
+  for (const r of results) {
+    const refused = /budget for this question is spent/.test(r.text)
+    console.log(`  ${r.name} ok=${r.ok} refused=${refused} chars=${r.text.length}`)
+  }
+  console.log(`answer: ${text.replace(/\s+/g, ' ').slice(0, 240)}`)
+}
+
+main().catch((error) => {
+  console.error('probe failed:', error?.message ?? error)
+  process.exit(1)
+})

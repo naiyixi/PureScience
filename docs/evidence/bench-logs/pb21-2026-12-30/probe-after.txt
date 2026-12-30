@@ -1,0 +1,8 @@
+bundle=/Users/totota/ps-p13/out/purebio-agent/purebio-agent.cjs
+dispatches=3 toolResults=5 elapsedMs=4288
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+  web_get ok=true refused=false chars=32
+  web_get ok=false refused=true chars=251
+  web_get ok=false refused=true chars=251
+answer: 我会按顺序依次调用这五个 URL。**结果：成功取回 3 页，被拒绝 2 次。** | # | URL | 状态 | |---|---|---| | 1 | https://e1.example | ✅ 成功（返回 TOKEN-1） | | 2 | https://e2.example | ✅ 成功（返回 TOKEN-2） | | 3 | https://e3.example | ✅ 成功（返回 TOKEN-3） | | 4 | https://e4.example | ❌ 

@@ -96,6 +96,13 @@ export const REPEAT_SUCCESS_NOTICE =
 
 const REPEAT_SUCCESS_MIN_CHARS = 4_000
 
+// A tool that declared `maxCallsPerRun` (ToolSpec, PB-21) is not dispatched past that many calls in one
+// run: the loop answers with this notice instead. `fetch` declares 12 — the instruction text has said
+// "no more than 12 fetch calls per question" since PB-10, and measured on run pb18-full-2026-12-30 the T6
+// answer still made 39, 27 and 18, so the sentence alone was not a limit.
+export const BUDGET_SPENT_NOTICE =
+  "[runtime notice: this tool's budget for this question is spent, so the call was not run. Do not call it again — answer with the evidence already in the transcript and state plainly what could not be retrieved]"
+
 // A timeout reaches the loop in two shapes: the registry's own guard reports kind "timeout", while a
 // timeout inside the tool (fetch's AbortSignal, a socket that never answers) surfaces as a tool failure
 // whose text says so. Both are recognised; a successful result never is.
@@ -146,6 +153,8 @@ export class AgentRuntime {
   // Successful results big enough to be worth not injecting twice, by `name:canonicalJson(arguments)`.
   // Cleared wholesale when a call to a tool that is not reobtainable runs (see recordRepeatableResult).
   private readonly repeatableResults = new Map<string, { callId: string; text: string }>()
+  // Dispatched calls per tool name in the current run, for ToolSpec.maxCallsPerRun.
+  private readonly callsThisRun = new Map<string, number>()
 
   constructor(options: AgentRuntimeOptions) {
     this.provider = options.provider
@@ -171,6 +180,7 @@ export class AgentRuntime {
     this.lastFailureCount = 0
     this.lastTimeout = undefined
     this.repeatableResults.clear()
+    this.callsThisRun.clear()
 
     let stage = 'run start'
     let turns = 0
@@ -293,7 +303,12 @@ export class AgentRuntime {
           const cachedHit = batch.map(
             (call) => this.cachedTimeoutResult(call) ?? this.cachedSuccessResult(call, messages)
           )
-          const runnable = batch.filter((_, offset) => cachedHit[offset] === undefined)
+          // Budget refusals are decided for the whole batch before anything is dispatched, so two calls in
+          // one batch cannot both slip under the same remaining slot.
+          const budgetHit = this.budgetRefusals(batch, cachedHit)
+          const runnable = batch.filter(
+            (_, offset) => cachedHit[offset] === undefined && budgetHit[offset] === undefined
+          )
           const freshResults =
             runnable.length === 0
               ? []
@@ -301,7 +316,12 @@ export class AgentRuntime {
                 ? [await this.registry.dispatch(runnable[0]!, { token, turn })]
                 : await this.dispatchConcurrently(runnable, token, turn)
           let freshIndex = 0
-          const results = batch.map((_, offset) => cachedHit[offset] ?? freshResults[freshIndex++]!)
+          const results = batch.map(
+            (_, offset) => cachedHit[offset] ?? budgetHit[offset] ?? freshResults[freshIndex++]!
+          )
+          for (const call of runnable) {
+            this.callsThisRun.set(call.name, (this.callsThisRun.get(call.name) ?? 0) + 1)
+          }
           token.throwIfCancelled('tool batch')
           // The timeout record is about the immediately preceding call: every completed call rewrites it.
           this.recordTimeout(runnable, freshResults)
@@ -425,6 +445,36 @@ export class AgentRuntime {
     }
     if (this.lastFailureCount < REPEAT_FAILURE_NOTICE_THRESHOLD) return result
     return { ...result, text: `${result.text}\n${REPEAT_FAILURE_NOTICE}` }
+  }
+
+  // Refusals for calls that would exceed their tool's per-run budget; undefined where the call may run.
+  private budgetRefusals(
+    batch: readonly ToolCall[],
+    cachedHit: readonly (ToolResult | undefined)[]
+  ): (ToolResult | undefined)[] {
+    const planned = new Map<string, number>()
+    return batch.map((call, offset) => {
+      if (cachedHit[offset] !== undefined) return undefined
+      const limit = this.registry.maxCallsPerRun(call.name)
+      if (limit === undefined) return undefined
+      const used = (this.callsThisRun.get(call.name) ?? 0) + (planned.get(call.name) ?? 0)
+      if (used < limit) {
+        planned.set(call.name, (planned.get(call.name) ?? 0) + 1)
+        return undefined
+      }
+      return {
+        callId: call.id,
+        name: call.name,
+        ok: false,
+        text: `${BUDGET_SPENT_NOTICE} (${call.name}: ${limit} call(s) allowed per question)`,
+        failure: {
+          kind: 'tool',
+          name: 'BudgetSpent',
+          message: `${call.name} was called ${limit} time(s) in this run; the call was not run`,
+          retryable: false
+        }
+      }
+    })
   }
 
   // The earlier result of an identical successful call, when it is still verbatim in the transcript.

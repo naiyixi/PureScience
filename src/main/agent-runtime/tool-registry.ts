@@ -43,6 +43,12 @@ export type ToolSpec = {
   // the tool, not hard-coded in compaction.ts: `fetch`, the read-only knowledge queries and mounted
   // connector reads qualify; `shell`, `verify` and every write do not. Default false.
   reobtainable?: boolean
+  // How many times this tool may be dispatched in one run (PB-21). Declared by the tool, enforced by the
+  // turn loop: a call past the limit is not dispatched and is answered with BUDGET_SPENT_NOTICE instead.
+  // `fetch` declares 12 — measured on run pb18-full-2026-12-30 T6 the model made 39, 27 and 18 fetch
+  // calls while the instruction text said "no more than 12", so the sentence alone did not hold.
+  // Failed calls count too: the point is how often the tool was asked to go out. Default: no limit.
+  maxCallsPerRun?: number
   run(arguments_: Record<string, unknown>, context: ToolContext): Promise<ToolOutput | string>
 }
 
@@ -106,6 +112,12 @@ export class ToolRegistry {
   // Unknown tools answer false: compaction must not assume it can drop an output it cannot name.
   reobtainable(name: string): boolean {
     return this.specs.get(name)?.reobtainable === true
+  }
+
+  // Undefined when the tool declares no per-run limit (see ToolSpec.maxCallsPerRun).
+  maxCallsPerRun(name: string): number | undefined {
+    const limit = this.specs.get(name)?.maxCallsPerRun
+    return typeof limit === 'number' && limit > 0 ? limit : undefined
   }
 
   list(): ReadonlyArray<{
