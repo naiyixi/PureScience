@@ -141,7 +141,7 @@ test('screens a collection, names its reasons, and layers a human override over 
 
   // One click puts the reviewer back on the model's own decision; nothing about it was rewritten.
   await includedRow.getByRole('button', { name: 'Back to the AI verdict' }).click()
-  await expect(library.getByText('Override cleared — the AI verdict stands again.')).toBeVisible()
+  await expect(library.getByText('Override cleared, the AI verdict stands again.')).toBeVisible()
   await expect(includedRow.getByText('Human override')).toHaveCount(0)
   await expect(includedRow.getByText('Needs review')).toBeVisible()
 

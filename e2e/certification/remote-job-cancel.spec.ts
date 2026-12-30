@@ -47,7 +47,7 @@ const SLEEP_PATTERN = `[${JOB_COMMAND[0]}]${JOB_COMMAND.slice(1)}`
 // The refusal the window must state when the kill cannot be delivered, verbatim from the en dictionary.
 const HOST_UNREACHABLE_COPY =
   'The host could not be reached, so the job was not stopped and is still running.'
-const CANCEL_DONE_COPY = 'Stop requested — the job is now cancelled.'
+const CANCEL_DONE_COPY = 'Stop requested, the job is now cancelled.'
 // Phrases unique to the execution-protection refusal (the copy that replaced the misleading
 // "Approval denied for submit_job"): nothing was submitted and nobody was asked.
 const PROTECTION_REFUSED_MARKERS = [

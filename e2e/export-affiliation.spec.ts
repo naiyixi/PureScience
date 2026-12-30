@@ -59,6 +59,6 @@ test('keeps the export affiliation across a settings reopen, and hands it to the
   await settings.getByRole('combobox', { name: 'Author type' }).click()
   await page.getByRole('option', { name: 'Institution' }).click()
   await expect(
-    settings.getByText('Parent organisation — optional; leave it empty if this publisher has none')
+    settings.getByText('Parent organisation, optional; leave it empty if this publisher has none')
   ).toBeVisible()
 })

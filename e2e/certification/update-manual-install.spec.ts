@@ -93,10 +93,10 @@ const manifestWith = (digest: string): unknown => ({
 
 // The sentences the product promises. Copied from the dictionary on purpose: this spec is about what the
 // reader sees, so a change to the copy has to be a change here too.
-const READY_INSTALLER_HINT = 'Downloaded — click “Open installer” to finish updating.'
-const QUIT_BEFORE_INSTALL = 'Quit PureScience before installing — a running app cannot be replaced.'
+const READY_INSTALLER_HINT = 'Downloaded, click “Open installer” to finish updating.'
+const QUIT_BEFORE_INSTALL = 'Quit PureScience before installing, a running app cannot be replaced.'
 const MAC_MANUAL_NOTE =
-  'macOS builds are ad-hoc signed for now, so macOS refuses to replace a running app in place — download the installer and replace it by hand.'
+  'macOS builds are ad-hoc signed for now, so macOS refuses to replace a running app in place, download the installer and replace it by hand.'
 
 // The sentence a Chinese reader gets for a closed connection, copied from the dictionary on purpose (the
 // same rule as the three sentences above: this spec is about what the reader sees).
