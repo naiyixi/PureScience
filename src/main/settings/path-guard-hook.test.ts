@@ -2370,6 +2370,77 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('drops a literal assignment that the same command line unsets (unset X, unset -v X, if/then)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57): `unset X` takes the variable out of the shell
+    // that wrote it, so the reference that follows expands to nothing and the reader runs no line.
+    // The guard kept reading the last literal on the line (a bare deny where the shell printed
+    // nothing). Every line here printed an empty line.
+    for (const command of [
+      `X='head -1 /etc/passwd'; unset X; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset X; bash <<< $X`,
+      `X='head -1 /etc/passwd'; unset -v X; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; Y='head -1 /etc/passwd'; unset X Y; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset -- X; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset "X"; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset X; bash -c "$X"`,
+      `X='head -1 /etc/passwd'; unset X; sh -c "$X"`,
+      `X='head -1 /etc/passwd'; unset X; python3 -c "print('$X')" | bash`,
+      `X='head -1 /etc/passwd'; unset X; printf '%s\\n' "$X" | bash`,
+      `X='head -1 /etc/passwd'; unset X; bash <<EOF\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; unset X; bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; unset X; bash <<EOF\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; unset X; bash <<EOF\n\\$X\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; unset X; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; declare -x X; unset X; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; if true; then unset X; fi; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; command unset X; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset X; Y="$X"; bash <<< "$Y"`,
+      `export X='head -1 /etc/passwd'; unset X; export Y="$X"; bash <<'EOF'\n$Y\nEOF`,
+      `declare -x X='head -1 /etc/passwd'; unset X; export Y="$X"; bash <<'EOF'\n$Y\nEOF`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+
+    // What still refuses: a value the variable keeps (each measured — the first eleven printed the
+    // first line of /etc/passwd). `export -n X` only removes the export attribute, so the current
+    // shell still expands "$X" (and an unquoted heredoc body is expanded by that same shell);
+    // `unset -f X` only drops a function; a name assigned again after the unset is back; unsetting
+    // another name does not touch this one; and an `export` behind `then` is still an export.
+    for (const command of [
+      `X='head -1 /etc/passwd'; export -n X; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; export -n X; printf '%s\\n' "$X" | bash`,
+      `export X='head -1 /etc/passwd'; export -n X; bash <<EOF\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; unset -f X; bash <<< "$X"`,
+      `export X='head -1 /etc/passwd'; unset -f X; bash <<'EOF'\n$X\nEOF`,
+      `X='head -1 /etc/passwd'; unset X; X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `export X='head -1 /etc/passwd'; unset X; export X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `Y='head -1 /etc/passwd'; X="$Y"; unset Y; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; Y=zz; unset Y; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; unset notset; bash <<< "$X"`,
+      `export X='head -1 /etc/passwd'; export Y="$X"; unset X; bash <<'EOF'\n$Y\nEOF`,
+      `if true; then export X='head -1 /etc/passwd'; fi; bash <<'EOF'\n$X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+  })
   it("reads an exported variable in a quoted heredoc body (bash <<'EOF' … $X … EOF)", async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

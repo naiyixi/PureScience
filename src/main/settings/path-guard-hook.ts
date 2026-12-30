@@ -270,8 +270,8 @@ import { join } from 'node:path'
 //    stderr), a relay stage that rewrites the text (upper / concatenation / `perl -pe 's/x/y/'`),
 //    a body that comes from a file or a command (curl, `cat f | bash`) rather than being written
 //    in the command line, and a variable whose right side is not a plain literal (`X="a$Y"`,
-//    `X=$(…)`); `unset` and `export -n` are not tracked, so a variable written unset still reads as
-//    its last literal on the same command line (the same approximation as the printf form).
+//    `X=$(…)`); `export -n` keeps the shell value, while `unset X` on the same command line drops
+//    the literal from all three tables (`unset -f X` only drops a function, so the variable stays).
 //  - Every refusal names the path and points at the project's own folder, so the agent can correct
 //    itself in the same turn instead of retrying blindly.
 //
@@ -3237,16 +3237,74 @@ const literalAssignmentValue = (raw, values) => {
   }
   return null
 }
+// 段里可能站在命令词前面的那几个词（控制关键字与内建前缀）：真机 bash 3.2.57 上
+// if true; then export X='head -1 /etc/passwd'; fi; bash <<'EOF' … $X … EOF 打印首行而守卫修前是
+// 裸 allow（该段的首词是 then、不是 export），X='…'; if true; then unset X; fi; bash <<< "$X" 与
+// X='…'; command unset X; bash <<< "$X" 打印空行而修前是拒答 ⇒ 找命令词时先把这些词跳开。
+const SHELL_LEADING_WORDS = [
+  'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{', 'command', 'builtin'
+]
+// unset 的那个名字可以写成裸名，也可以带引号（unset "X" 真机同样把它撤掉）：返回名字或 null。
+const unsetNameOf = (raw) => {
+  const match = /^["']?([A-Za-z_][A-Za-z0-9_]*)["']?$/.exec(String(raw))
+  return match ? match[1] : null
+}
+const commandWordAt = (words) => {
+  let index = 0
+  while (index < words.length) {
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[index])) {
+      index += 1
+      continue
+    }
+    if (SHELL_LEADING_WORDS.indexOf(words[index]) >= 0) {
+      index += 1
+      continue
+    }
+    break
+  }
+  return index
+}
 const literalAssignments = (text) => {
   const found = new Map()
+  // unset X 撤掉同一条命令行上写下的那个字面量（真机 macOS bash 3.2.57：
+  //   X='head -1 /etc/passwd'; unset X; bash <<< "$X"   打印空行，
+  //   unset -v X 同形，unset X Y 只撤写下的那个名字，unset -- X 也一样）
+  // ⇒ 该名字从表里删掉，后面读不到值就不猜。两件**不**删的写法（真机逐条量过）：unset -f X 只拆函数、
+  // 变量还在（X='…'; unset -f X; bash <<< "$X" 仍打印首行）；export -n X 只撤导出属性、当前 shell 里的值
+  // 还在（X='…'; export -n X; printf '%s\\n' "$X" | bash 仍打印首行）—— 后者只影响
+  // exportedLiteralAssignments 那张「子 shell 的环境」表。
+  let words = []
+  const finish = () => {
+    const index = commandWordAt(words)
+    if (words[index] === 'unset') {
+      let clearsFunction = false
+      for (let j = index + 1; j < words.length; j += 1) {
+        const raw = words[j]
+        if (raw.charAt(0) === '-') {
+          if (raw.indexOf('f') > 0) clearsFunction = true
+          continue
+        }
+        const name = unsetNameOf(raw)
+        if (name === null) continue
+        if (!clearsFunction) found.delete(name)
+      }
+    }
+    words = []
+  }
   for (const item of shellWords(text)) {
-    if (item.separator || item.unterminated || !item.raw) continue
+    if (item.separator) {
+      finish()
+      continue
+    }
+    if (item.unterminated || !item.raw) continue
+    words.push(item.raw)
     const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(item.raw)
     if (!match) continue
     const value = literalAssignmentValue(match[2], found)
     if (value === null) found.delete(match[1])
     else found.set(match[1], value)
   }
+  finish()
   return found
 }
 // A quoted heredoc body (<<'EOF') is handed over as written: the shell parsing the command does not
@@ -3287,6 +3345,7 @@ const exportedLiteralAssignments = (text) => {
     while (index < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[index])) index += 1
     const prefixed = index > 0 && index < words.length
     for (let k = 0; k < index; k += 1) assign(words[k], prefixed)
+    index = commandWordAt(words)
     if (words[index] === 'export') {
       let unexport = false
       for (let j = index + 1; j < words.length; j += 1) {
@@ -3323,6 +3382,24 @@ const exportedLiteralAssignments = (text) => {
           exported.delete(raw)
           declaredExport.delete(raw)
         }
+      }
+    } else if (words[index] === 'unset') {
+      // unset X 之后那个名字在子 shell 的环境里也没有了（真机 bash 3.2.57：export X='head -1
+      // /etc/passwd'; unset X; bash <<'EOF' … $X … EOF 打印空行；declare -x X='…' 同形）。unset -f X
+      // 只拆函数、变量还在（export X='…'; unset -f X; bash <<'EOF' 仍打印首行）⇒ 不删。
+      let clearsFunction = false
+      for (let j = index + 1; j < words.length; j += 1) {
+        const raw = words[j]
+        if (raw.charAt(0) === '-') {
+          if (raw.indexOf('f') > 0) clearsFunction = true
+          continue
+        }
+        const name = unsetNameOf(raw)
+        if (name === null) continue
+        if (clearsFunction) continue
+        values.delete(name)
+        exported.delete(name)
+        declaredExport.delete(name)
       }
     }
     words = []
