@@ -356,6 +356,39 @@ describe('copyAndVerify', () => {
     expect(await exists(join(from, 'artifacts', 'empty', 'nested'))).toBe(false)
     expect(await exists(join(to, 'artifacts', 'empty', 'nested'))).toBe(true)
   })
+  it('leaves macOS AppleDouble sidecars out of the copy while a real `._` file still moves', async () => {
+    await mkdir(join(from, 'artifacts'), { recursive: true })
+    await writeFile(join(from, 'artifacts', 'aa-variants.cif'), 'cif bytes')
+    // 176-byte AppleDouble shape (magic 0x00051607 + "Mac OS X" at offset 24), the size measured on
+    // the user's `._aa-variants-v1.cif`. The walker sniffs the magic, not the name alone.
+    const sidecar = Buffer.alloc(176)
+    Buffer.from([0x00, 0x05, 0x16, 0x07]).copy(sidecar, 0)
+    sidecar.write('Mac OS X', 24, 'latin1')
+    await writeFile(join(from, 'artifacts', '._aa-variants.cif'), sidecar)
+    // Same `._` prefix, no AppleDouble magic: this is the user's own file and must migrate.
+    await writeFile(join(from, 'artifacts', '._notes.txt'), 'my own file')
+
+    const progress: MigrationProgress[] = []
+    const result = await copyAndVerify({
+      from,
+      to,
+      dirs: ['artifacts'],
+      signal: new AbortController().signal,
+      onProgress: (p) => progress.push(p)
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(await exists(join(to, 'artifacts', 'aa-variants.cif'))).toBe(true)
+    expect(await exists(join(to, 'artifacts', '._notes.txt'))).toBe(true)
+    // Named assertion: without the skip this file lands at `to/...` and on an exFAT destination the
+    // OS replaces it with a 4096-byte record, which is the verification failure this test guards.
+    expect(await exists(join(to, 'artifacts', '._aa-variants.cif'))).toBe(false)
+    expect(progress.find((p) => p.phase === 'scan')?.totalBytes).toBe(
+      'cif bytes'.length + 'my own file'.length
+    )
+    // The source keeps its sidecar until the caller deletes the old tree.
+    expect(await exists(join(from, 'artifacts', '._aa-variants.cif'))).toBe(true)
+  })
 })
 
 describe('deleteSources', () => {

@@ -1,6 +1,17 @@
 import { createReadStream, createWriteStream } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { chmod, lstat, mkdir, readdir, readlink, rm, rmdir, stat, symlink } from 'node:fs/promises'
+import {
+  chmod,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readlink,
+  rm,
+  rmdir,
+  stat,
+  symlink
+} from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import type { StaleProvenanceEvidence } from './provenance-migration-validation'
@@ -51,6 +62,26 @@ const exists = async (path: string): Promise<boolean> => {
   }
 }
 
+// AppleDouble containers start with this magic; the resource-fork header then spells "Mac OS X".
+const APPLE_DOUBLE_MAGIC = Buffer.from([0x00, 0x05, 0x16, 0x07])
+
+// True for a macOS AppleDouble sidecar (`._name`) — the file that mirrors a sibling's xattrs and
+// resource fork on volumes that have no native place for them (exFAT, SMB, FAT). Sniffed, not
+// guessed from the name alone, so a real file that merely begins with `._` still migrates.
+const isAppleDoubleSidecar = async (path: string): Promise<boolean> => {
+  let handle
+  try {
+    handle = await open(path, 'r')
+    const head = Buffer.alloc(APPLE_DOUBLE_MAGIC.length)
+    const { bytesRead } = await handle.read(head, 0, head.length, 0)
+    return bytesRead === head.length && head.equals(APPLE_DOUBLE_MAGIC)
+  } catch {
+    return false
+  } finally {
+    await handle?.close().catch(() => undefined)
+  }
+}
+
 type ScanResult = {
   files: string[]
   directories: string[]
@@ -77,8 +108,22 @@ const listEntries = async (root: string): Promise<ScanResult> => {
       else if (entry.isDirectory()) {
         directories.push(rel)
         await walk(rel)
-      } else if (entry.isFile()) files.push(rel)
-      else throw new NonRegularEntryError(rel)
+      } else if (entry.isFile()) {
+        // macOS AppleDouble sidecars (`._name`) mirror a sibling's xattrs/resource fork, which this
+        // byte-only copy never carries. On an exFAT destination the OS then overwrites the copied
+        // sidecar with its own 4096-byte record for the sibling: measured 2026-12-30 on
+        // /Volumes/Samsung_T5, a 176-byte `._aa-variants-v1.cif` read back as 4096 bytes once the
+        // tree landed, so `verification failed for …/._aa-variants-v1.cif` rolled back the move
+        // after a 38.7 GB copy. Leave them out of the plan (they are filesystem metadata, not user
+        // data); the source sidecars disappear with the source tree at deleteSources time.
+        if (
+          entry.name.startsWith('._') &&
+          (await isAppleDoubleSidecar(join(root, dir, entry.name)))
+        ) {
+          continue
+        }
+        files.push(rel)
+      } else throw new NonRegularEntryError(rel)
     }
   }
   // A top-level source dir that is itself a symlink/special node must be rejected up front: exists()

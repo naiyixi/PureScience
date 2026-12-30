@@ -13,6 +13,7 @@
 - **`fetch` 每问 12 次上限落到运行时**（PB-21）：`ToolSpec.maxCallsPerRun`，`fetch` 声明 12；T6 两跑均 10 分，各 13 次 `fetch` 调用、第 13 次被运行时拒绝（改前同题三跑 39 / 27 / 18 次）。
 - **界面去 AI 味与 i18n**：字号底线 12px、圆角两档、成功态不抢眼、词典标点收敛；弹窗单层；设置面板 22px 标题、导航行 32px；项目列表就地过滤排序；敏感路径应用内确认；七语种词典分隔符清理。
 - **其他修正**：长回合历史裁剪停在回合边界、内置 `fetch` 改 `net.request` 逐跳重定向、静默看门狗的 abort 真正结束回合等待、渲染层订阅 `acp:event` 快照不再丢字块、失败文案报 provider 名、修正轮等待预算 10→30 s。
+- **数据位置迁移跳过 macOS `._` 附属文件**：AppleDouble 边车（`._name`，如 `._aa-variants-v1.cif`）只镜像同目录文件的 xattr／资源分支，字节拷贝从不带 xattr，落到 exFAT 目标盘还会被系统改写成 4096 字节记录（实测 176 → 4096），导致 38.7 GB 拷完后整次迁移在 `verification failed for …/._aa-variants-v1.cif` 回滚；现在扫描阶段按 AppleDouble 魔数（0x00051607）识别并跳过，同名但不是 AppleDouble 的文件照常迁移。
 - **测试读数**：`npx vitest run src/main/agent-runtime src/main/acp` → 135 files / 1,910 passed / 3 skipped；运行时包 `out/purebio-agent/purebio-agent.cjs` 121,599 B · 14 modules · sha256 `277590eb015c6ce2a69ee44134469125d332f1a3bd7ba14be2d84ae91581c361`。
 
 ### 已知限制复核（v3.2.7 · 2026-12-30）
