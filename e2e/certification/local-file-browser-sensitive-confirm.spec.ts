@@ -59,7 +59,12 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     await expect(browser.getByRole('listbox', { name: 'Directory contents' })).toBeVisible()
     const realRoot = fs.realpathSync(fixtureRoot)
     await address.fill(fixtureRoot)
-    await expect(address).toHaveValue(fixtureRoot)
+    // The field shows the path the app resolved: on Windows os.tmpdir() is the 8.3 short form
+    // (RUNNER~1) while the same directory reads back as the long name (runneradmin), so either spelling
+    // is the field's honest value here — Enter below must land on the real path, which is asserted next.
+    await expect
+      .poll(async () => [fixtureRoot, realRoot].includes(await address.inputValue()))
+      .toBe(true)
     await address.press('Enter')
     await expect(address).toHaveValue(realRoot)
     const listing = browser.getByRole('listbox', { name: 'Directory contents' })

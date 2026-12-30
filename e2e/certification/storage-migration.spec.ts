@@ -176,7 +176,7 @@ test('shows the stale-evidence note in the move dialog an older manifest would o
   console.log(`[ic35] the stale entry on screen: "${entryText}"`)
   expect(entryText).toContain('manifest name mismatch')
   expect(entryText).toContain('environment-manifests')
-  expect(entryText).toMatch(/recorded [0-9a-f]{12} · expected [0-9a-f]{12}/)
+  expect(entryText).toMatch(/recorded [0-9a-f]{12}, expected [0-9a-f]{12}/)
 
   await page.evaluate(async (targetParent) => {
     const bridge = globalThis as unknown as {

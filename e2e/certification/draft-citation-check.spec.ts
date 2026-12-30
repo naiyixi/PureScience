@@ -82,12 +82,12 @@ test('a markdown draft counts its citation placeholders and checks its own libra
   const strip = page.getByTestId('draft-citation-strip')
   await expect(strip).toBeVisible()
   await expect(page.getByTestId('draft-citation-summary')).toHaveText(
-    '3 citation placeholders · 2 keys'
+    '3 citation placeholders, 2 keys'
   )
 
   // ② The press reads the project's library and reports the two states per key.
   await page.getByTestId('draft-citation-check').click()
-  await expect(page.getByTestId('draft-citation-summary')).toHaveText('1 linked · 1 not linked')
+  await expect(page.getByTestId('draft-citation-summary')).toHaveText('1 linked, 1 not linked')
 
   const rows = page.locator('[data-testid="draft-citation-row"]')
   await expect(rows).toHaveCount(2)
@@ -99,7 +99,7 @@ test('a markdown draft counts its citation placeholders and checks its own libra
 
   console.log(
     `[draft-citations] strip: ${JSON.stringify({
-      before: '3 citation placeholders · 2 keys',
+      before: '3 citation placeholders, 2 keys',
       after: await page.getByTestId('draft-citation-summary').innerText(),
       rows: await rows.evaluateAll((nodes) =>
         nodes.map((node) => ({

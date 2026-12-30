@@ -39,9 +39,9 @@ const NARROW_WINDOW = { width: 1100, height: 800 }
 // 取 48 是给高 DPI 缩放与不同主题的窗框留量，而不是给「窗口没到最窄」留后门 —— 上限仍卡死在请求宽度。
 const WINDOW_FRAME_SLACK = 48
 
-const MISSED_PRESS = 'That press was not on a page — nothing was started'
-const EMPTY_GESTURE = 'No area was dragged — nothing was drawn'
-const INTERRUPTED = 'The gesture was interrupted — nothing was saved; draw again'
+const MISSED_PRESS = 'That press was not on a page, nothing was started'
+const EMPTY_GESTURE = 'No area was dragged, nothing was drawn'
+const INTERRUPTED = 'The gesture was interrupted, nothing was saved; draw again'
 
 // The pane's own controls, named once for the point searches below: a press that reaches one of them is
 // the reader operating the pane, and the app must not answer it as a missed gesture.

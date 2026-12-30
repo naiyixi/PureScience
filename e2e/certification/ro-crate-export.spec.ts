@@ -203,7 +203,7 @@ test('exports a project from the interface into a crate that validates on disk',
   for (const assertion of expectedFailures) expect(named.join('\n')).toContain(assertion.id)
   // The counts on screen are the ones those rules produce — checked line by line, not just "something failed".
   await expect(dialog.getByTestId('ro-crate-inspect-summary')).toContainText(
-    `${brokenReport.passed} of ${brokenReport.assertions.length} checks passed — ${brokenReport.failed} not met.`
+    `${brokenReport.passed} of ${brokenReport.assertions.length} checks passed, ${brokenReport.failed} not met.`
   )
   // The level word is what keeps a foreign crate's author from being told their file breaks RO-Crate
   // when the rule was only this app's own expectation of the crates it writes.

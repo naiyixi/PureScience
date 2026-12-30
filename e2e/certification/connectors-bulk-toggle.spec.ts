@@ -35,7 +35,7 @@ test('applies a bulk connector change and reports each connector', async ({ app 
   // One line per connector plus the summary: a batch that reported only "done" would hide the connector
   // that was not applied.
   await expect(
-    settings.getByText(/^\d+ changed · \d+ already in that state · \d+ not applied$/)
+    settings.getByText(/^\d+ changed, \d+ already in that state, \d+ not applied$/)
   ).toBeVisible()
 
   const after = (await page.evaluate(() =>

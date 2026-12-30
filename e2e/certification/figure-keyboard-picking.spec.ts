@@ -61,7 +61,7 @@ test('digitises a figure with the keyboard alone and exports the CSV it produced
   // Export by keyboard, and check the outcome the panel reports.
   await page.getByRole('button', { name: /Export CSV/ }).press('Enter')
   await expect(page.getByTestId('figure-pick-export-status')).toContainText(
-    'CSV copied · 2 data rows'
+    'CSV copied, 2 data rows'
   )
 
   // What left the panel, read from the OS clipboard through the main process: the window itself is not

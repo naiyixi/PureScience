@@ -129,11 +129,11 @@ test('a skill picked in the composer reaches the agent, and its own template com
   const strip = page.getByTestId('draft-citation-strip')
   await expect(strip).toBeVisible()
   await expect(page.getByTestId('draft-citation-summary')).toHaveText(
-    `${placeholders.length} citation placeholders · ${keyCount} keys`
+    `${placeholders.length} citation placeholders, ${keyCount} keys`
   )
   await page.getByTestId('draft-citation-check').click()
   await expect(page.getByTestId('draft-citation-summary')).toHaveText(
-    `0 linked · ${keyCount} not linked`
+    `0 linked, ${keyCount} not linked`
   )
   const rows = page.locator('[data-testid="draft-citation-row"]')
   await expect(rows).toHaveCount(keyCount)
@@ -168,7 +168,7 @@ test('a skill picked in the composer reaches the agent, and its own template com
       headingsRendered: headings,
       placeholders: placeholders.length,
       keys: keyCount,
-      stripBefore: `${placeholders.length} citation placeholders · ${keyCount} keys`,
+      stripBefore: `${placeholders.length} citation placeholders, ${keyCount} keys`,
       stripAfter: await page.getByTestId('draft-citation-summary').innerText(),
       skillLineSeen: 'for this task: zh-clinical-documents'
     })}`

@@ -133,7 +133,7 @@ test('screens a collection, overrides two records, and exports only the included
   // The pass really runs; the records have metadata only, so the coverage guard turns every answer into
   // needs-review and nothing is decided yet.
   await panel.getByRole('button', { name: 'Screen collection' }).click()
-  await expect(panel.getByText(/AI decisions 3 · human overrides 0/)).toBeVisible({
+  await expect(panel.getByText(/AI decisions 3, human overrides 0/)).toBeVisible({
     timeout: 180_000
   })
   for (const title of [INCLUDED_TITLE, EXCLUDED_TITLE, UNTOUCHED_TITLE]) {
@@ -184,7 +184,7 @@ test('screens a collection, overrides two records, and exports only the included
   await excludedRow.getByRole('button', { name: 'Exclude', exact: true }).click()
   await expect(excludedRow.getByText('Human override')).toBeVisible()
 
-  await expect(panel.getByText(/AI decisions 3 · human overrides 2/)).toBeVisible()
+  await expect(panel.getByText(/AI decisions 3, human overrides 2/)).toBeVisible()
   // The AI layer did not move: the overrides are a layer beside it, so the four-state distribution is
   // still three needs-review rows while the effective verdicts are now included / excluded / review.
   expect(await statText(panel, 'screening-stat-overrides')).toBe('Human overrides 2')
@@ -208,7 +208,7 @@ test('screens a collection, overrides two records, and exports only the included
   await expect(exportBox).toHaveAttribute('data-scope', 'included-only')
   await expect(panel.getByTestId('screening-export-scope')).toContainText('included only')
   await expect(panel.getByTestId('screening-export-preview')).toContainText(
-    'Will export 1 · not exported 2 (needs review 1 · excluded 1 · not evaluated 0)'
+    'Will export 1, not exported 2 (needs review 1, excluded 1, not evaluated 0)'
   )
 
   // --- press it: a real file on disk -------------------------------------------------------------
@@ -221,23 +221,23 @@ test('screens a collection, overrides two records, and exports only the included
     const receipt = panel.getByTestId('screening-export-receipt')
     await expect(receipt).toBeVisible()
     await expect(panel.getByTestId('screening-export-receipt-summary')).toContainText(
-      'Exported 1 included citations in GB/T 7714-2015 (numeric) · scope included only.'
+      'Exported 1 included citations in GB/T 7714-2015 (numeric), scope included only.'
     )
     // 判定四态与具名原因不得因导出而丢失: the receipt says how many stayed out, per state, and WHY.
     await expect(panel.getByTestId('screening-export-receipt-not-exported')).toContainText(
-      'Not exported 2: needs review 1 · excluded 1 · not evaluated 0 · by a human override 1'
+      'Not exported 2: needs review 1, excluded 1, not evaluated 0, by a human override 1'
     )
     await expect(panel.getByTestId('screening-export-receipt-reasons')).toContainText(
       'The decision itself is uncertain: 2'
     )
     // 可溯源: the collection, the rule revision it was judged against, and the moment.
     await expect(panel.getByTestId('screening-export-receipt-provenance')).toContainText(
-      `collection ${COLLECTION_NAME} · rule revision 1`
+      `collection ${COLLECTION_NAME}, rule revision 1`
     )
     // The evidence side of the same receipt: nothing was cited, and nothing was left out silently. A
     // reviewer who never opens the file still learns that its evidence block is empty and why.
     await expect(panel.getByTestId('screening-export-receipt-citations')).toContainText(
-      'Annotations cited 0 · records with evidence 0 of 1 · left out 0'
+      'Annotations cited 0, records with evidence 0 of 1, left out 0'
     )
     await expect(panel.getByTestId('screening-export-receipt-path')).toContainText(
       `Saved to ${target}.`
@@ -266,7 +266,7 @@ test('screens a collection, overrides two records, and exports only the included
     const evidenceBlock = exported.slice(separator + 2)
     expect(evidenceBlock).toContain('Annotation citations: ')
     expect(evidenceBlock).toContain('(included-only, scope r1)')
-    expect(evidenceBlock).toContain('Annotations cited 0 · records with evidence 0 of 1')
+    expect(evidenceBlock).toContain('Annotations cited 0, records with evidence 0 of 1')
 
     // The export read the ledger and wrote a file; it changed nothing about the triage. The statistics
     // are re-read after the action and still agree with the rows.

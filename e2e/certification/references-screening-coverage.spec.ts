@@ -260,7 +260,7 @@ test('reconciles one collection’s coverage tiers against a real corpus', async
   expect(await list.getAttribute('data-reconciled')).toBe('true')
   expect(await list.getAttribute('data-unprocessed')).toBe('5')
   await expect(panel.getByTestId('screening-coverage-reconcile')).toContainText(
-    "Searched 5 (the collection's members) · candidates 5 · the four tiers total 5"
+    "Searched 5 (the collection's members), candidates 5, the four tiers total 5"
   )
   await expect(panel.getByTestId('screening-coverage-reconciliation')).toContainText(
     'The four tiers add up to the candidate count: 5.'
@@ -296,7 +296,7 @@ test('reconciles one collection’s coverage tiers against a real corpus', async
 
   // 未处理量显式: nothing has been screened, so all five are named — a count and a list, not silence.
   await expect(panel.getByTestId('screening-coverage-unprocessed-line')).toContainText(
-    'Unprocessed 5 — listed one by one, never omitted:'
+    'Unprocessed 5, listed one by one, never omitted:'
   )
   const listedTitles = await panel
     .locator('[data-testid="screening-coverage-unprocessed-item"]')
@@ -349,7 +349,7 @@ test('reconciles one collection’s coverage tiers against a real corpus', async
   await expect(panel.locator('[data-testid="screening-coverage-unprocessed-item"]')).toHaveCount(5)
 
   await panel.getByRole('button', { name: 'Screen collection' }).click()
-  await expect(panel.getByText(/AI decisions 5 · human overrides 0/)).toBeVisible({
+  await expect(panel.getByText(/AI decisions 5, human overrides 0/)).toBeVisible({
     timeout: 120_000
   })
 
@@ -367,7 +367,7 @@ test('reconciles one collection’s coverage tiers against a real corpus', async
   expect(await list.getAttribute('data-searched')).toBe('5')
   expect(await list.getAttribute('data-candidate')).toBe('5')
   await expect(panel.getByTestId('screening-coverage-unprocessed-line')).toContainText(
-    'Unprocessed 0 — listed one by one, never omitted:'
+    'Unprocessed 0, listed one by one, never omitted:'
   )
   await expect(panel.locator('[data-testid="screening-coverage-unprocessed-item"]')).toHaveCount(0)
 

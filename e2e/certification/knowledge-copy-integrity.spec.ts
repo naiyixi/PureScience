@@ -72,7 +72,7 @@ test('refuses to answer from a copy whose bytes were edited, and sweeps it away'
     })
     // Not "pending": the name was healed from the page itself, so the source was indexed — from its own bytes,
     // where the poisoned word does not appear. `no-matches` with zero pending is the honest reading of that.
-    await expect(page.getByText('status no-matches · indexed 1 · pending 0')).toBeVisible({
+    await expect(page.getByText('status no-matches, indexed 1, pending 0')).toBeVisible({
       timeout: 30_000
     })
     expect(await readFile(copyPath, 'utf8')).toBe(KEPT_BODY)
@@ -91,7 +91,7 @@ test('refuses to answer from a copy whose bytes were edited, and sweeps it away'
     // And the source is still answerable afterwards: the next query heals the name from the page.
     await page.getByLabel('Search query').fill('brackish')
     await page.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page.getByText('status ok · indexed 1 · pending 0')).toBeVisible({
+    await expect(page.getByText('status ok, indexed 1, pending 0')).toBeVisible({
       timeout: 30_000
     })
     await expect(page.getByText('No matches in the registered sources.')).toHaveCount(0)

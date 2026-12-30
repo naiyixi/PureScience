@@ -63,7 +63,7 @@ test('the deploy and run-once buttons a reader presses answer in a real window',
   await deploy.click()
   // Two places carry this sentence on purpose — the act's own outcome and the deployed-plugins catalogue row
   // that now lists it — so read the first and name the second in the log.
-  const deployed = settings.getByText(/Deployed .* file\(s\) · /)
+  const deployed = settings.getByText(/Deployed .* file\(s\), /)
   await expect(deployed.first()).toBeVisible({ timeout: 60_000 })
   const deployedText = (await deployed.first().innerText()).slice(0, 200)
   console.log(`[plugin-ops] deployed=${JSON.stringify(deployedText)}`)

@@ -103,7 +103,7 @@ test('screens a collection, names its reasons, and layers a human override over 
   // Run the pass. The model really answers (the fixture replies per record with a citation or with
   // counter-evidence), and the pass reports its own progress.
   await panel.getByRole('button', { name: 'Screen collection' }).click()
-  await expect(panel.getByText(/AI decisions 2 · human overrides 0/)).toBeVisible({
+  await expect(panel.getByText(/AI decisions 2, human overrides 0/)).toBeVisible({
     timeout: 180_000
   })
 
@@ -137,7 +137,7 @@ test('screens a collection, names its reasons, and layers a human override over 
   await expect(includedRow.getByText('Human override')).toBeVisible()
   await expect(includedRow.getByText('the protocol admits this cohort')).toBeVisible()
   await expect(includedRow.getByText('Needs review')).toBeVisible()
-  await expect(panel.getByText(/AI decisions 2 · human overrides 1/)).toBeVisible()
+  await expect(panel.getByText(/AI decisions 2, human overrides 1/)).toBeVisible()
 
   // One click puts the reviewer back on the model's own decision; nothing about it was rewritten.
   await includedRow.getByRole('button', { name: 'Back to the AI verdict' }).click()
@@ -151,7 +151,7 @@ test('screens a collection, names its reasons, and layers a human override over 
   await panel.getByLabel(`Select ${EXCLUDED_TITLE}`).click()
   await panel.getByRole('button', { name: 'Include selected (2)' }).click()
   await expect(library.getByText('Overrode 2 references.')).toBeVisible()
-  await expect(panel.getByText(/AI decisions 2 · human overrides 2/)).toBeVisible()
+  await expect(panel.getByText(/AI decisions 2, human overrides 2/)).toBeVisible()
 
   // The screened collection is the collection the style export covers — screening does not invent a
   // second set. The export notice names GB/T 7714 and the two records.

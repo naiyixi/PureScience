@@ -340,7 +340,7 @@ test('exports the included records’ annotation citations, leaves an excluded r
   await expect(library.getByText('Saved as revision 1.')).toBeVisible()
 
   await panel.getByRole('button', { name: 'Screen collection' }).click()
-  await expect(panel.getByText(/AI decisions 2 · human overrides 0/)).toBeVisible({
+  await expect(panel.getByText(/AI decisions 2, human overrides 0/)).toBeVisible({
     timeout: 90_000
   })
 
@@ -352,7 +352,7 @@ test('exports the included records’ annotation citations, leaves an excluded r
   await expect(includedRow).toHaveAttribute('data-effective', 'included')
   await expect(excludedRow).toHaveAttribute('data-effective', 'excluded')
   await expect(panel.getByTestId('screening-export-preview')).toContainText(
-    'Will export 1 · not exported 1 (needs review 0 · excluded 1 · not evaluated 0)'
+    'Will export 1, not exported 1 (needs review 0, excluded 1, not evaluated 0)'
   )
 
   // --- the byte-level red line, measured BEFORE the export writes anything -------------------------------
@@ -379,7 +379,7 @@ test('exports the included records’ annotation citations, leaves an excluded r
   // The evidence side of the receipt: one citation from the one exported record, one annotation left out,
   // and the reason it stayed out — named, not counted into a total.
   await expect(panel.getByTestId('screening-export-receipt-citations')).toContainText(
-    'Annotations cited 1 · records with evidence 1 of 1 · left out 1'
+    'Annotations cited 1, records with evidence 1 of 1, left out 1'
   )
   await expect(panel.getByTestId('screening-export-receipt-citation-reasons')).toContainText(
     'its record is not in the export range: 1'
@@ -416,7 +416,7 @@ test('exports the included records’ annotation citations, leaves an excluded r
   expect(block).toContain('Page: 1')
   expect(block).toContain(`Region 1: ${printedRect}`)
   expect(block).toContain(`Quoted passage: ${IMPORTED_QUOTE}`)
-  expect(block).toContain('Annotations cited 1 · records with evidence 1 of 1')
+  expect(block).toContain('Annotations cited 1, records with evidence 1 of 1')
 
   // ③ the excluded record's markup is NOT in the file — by its own id, version, checksum, artifact and title.
   expect(exported).not.toContain(EXCLUDED_TITLE)
@@ -433,7 +433,7 @@ test('exports the included records’ annotation citations, leaves an excluded r
 
   // ④ the range is still the effective verdicts: the model's own answer did not decide what left the window.
   await expect(panel.getByTestId('screening-export-receipt-summary')).toContainText(
-    'Exported 1 included citations in GB/T 7714-2015 (numeric) · scope included only.'
+    'Exported 1 included citations in GB/T 7714-2015 (numeric), scope included only.'
   )
 
   // The raw readings this acceptance is archived from. Written only when asked for, so a CI run leaves no

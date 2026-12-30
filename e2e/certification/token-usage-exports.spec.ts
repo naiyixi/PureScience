@@ -281,7 +281,7 @@ test('token usage: trend follows the period and all three tables write real CSVs
       Date.now()
     )
     console.log(`[token-usage-export] 30-days aria-label=${JSON.stringify(monthLabel)}`)
-    expect(monthLabel).toBe(`1 calls in this 30-day range · peak 1 on ${monthDate}`)
+    expect(monthLabel).toBe(`1 calls in this 30-day range, peak 1 on ${monthDate}`)
 
     // --- 2. Export CSV on the tool table: 30 daily columns, both rows, BOM, real file ---------
     const exportDir = await app.createTestDirectory('token-usage-exports')
@@ -342,7 +342,7 @@ test('token usage: trend follows the period and all three tables write real CSVs
     const todayLabel = await writeRow()
       .locator('[data-slot="tool-usage-trend"]')
       .getAttribute('aria-label')
-    expect(todayLabel).toBe(`1 calls in this 1-day range · peak 1 on ${monthDate}`)
+    expect(todayLabel).toBe(`1 calls in this 1-day range, peak 1 on ${monthDate}`)
 
     const toolTodayPath = join(exportDir, 'tool-today.csv')
     await app.stubSaveDialog(toolTodayPath)

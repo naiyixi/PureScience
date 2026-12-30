@@ -1285,15 +1285,19 @@ test('a rejected plan is replaced in the next turn, and the replacement is what 
     )
 
     let afterApproval: PlanRead = { found: false }
+    // Poll on BOTH fields: `approved` lands while the turn that recorded step 1 is still finishing, and
+    // read before it settles the projection still says `in_progress` (measured on the Windows lane
+    // 2026-12-29: the approval poll resolved and the lifecycle assertion read in_progress). Wait for the
+    // settled pair, then keep the lifecycle assertion below — it is the claim that the turn is over.
     await expect
       .poll(
         async () => {
           afterApproval = await readPlanProjection(page, projectId)
-          return afterApproval.approval
+          return `${afterApproval.approval}/${afterApproval.lifecycle}`
         },
         { timeout: 60_000 }
       )
-      .toBe('approved')
+      .toBe('approved/interrupted')
     console.log(
       `[builtin-plan] durable plan after the replacement was approved: approval=${afterApproval.approval} ` +
         `lifecycle=${afterApproval.lifecycle} revision=${afterApproval.revision} ` +
