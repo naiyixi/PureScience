@@ -103,7 +103,7 @@ const MAC_MANUAL_NOTE =
 const INTEGRITY_EN =
   'The installer that arrived does not match the digest in the update manifest, so nothing was installed. Try again, or download the installer manually.'
 
-const FAILURE_RESET_ZH = '与更新服务器的连接在传输完成前被中断。请重试——下载会从头开始。'
+const FAILURE_RESET_ZH = '与更新服务器的连接在传输完成前被中断。请重试：下载会从头开始。'
 
 test.skip(process.platform !== 'darwin', 'the ad-hoc replacement note is a macOS promise')
 
