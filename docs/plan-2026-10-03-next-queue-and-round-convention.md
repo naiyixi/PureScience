@@ -1,3 +1,59 @@
+## 五百二十一、本轮追加（执行器，2026-12-30 11:3x–12:0x）—— 同族下一格：`unset` 撤销同命令行字面量（`X='head -1 /etc/passwd'; unset X; bash <<< "$X"` 真机打印空行、守卫裸 deny；同族里 `if true; then export X='…'; fi; bash <<'EOF' … $X … EOF` 真机打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮隔离树 `/tmp/ps-exec-1230w`（分支 `exec/1225-release-record`，HEAD `6c554db80`）—— 工作树里躺着上一轮
+  留下的两个改动（`src/main/settings/path-guard-hook.ts` + `.test.ts`，即本轮这一格），本轮第一步是复核它们、
+  补完上一轮欠的那次变异、跑门禁、提交落档。`node_modules` 软链自 1225 树。主检出
+  `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）
+  **一字节没碰**。
+- 防重做：§五百二十 §三② 的第一条候选就是本轮这一格（「`export -n X` / `unset X` 撤销导出」），清单 /
+  提交里没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+同一个命令行上的字面量赋值进了守卫三张表（未导出赋值 `literalAssignments`、子 shell 环境
+`exportedLiteralAssignments` 的 value / exported / declaredExport），却没有一处认 `unset`；两处 `finish()`
+判断命令词又只看段首词 ⇒ 一个过度拒答 + 一个真漏同时存在。修法：
+
+1. `literalAssignments`：按段扫词，段末 `finish()` 见 `unset` 就按名字删（`unset X` / `unset -v X` /
+   `unset X Y` / `unset -- X` / `unset "X"`，`unsetNameOf` 去引号）；`unset -f X`（只拆函数）**不删**。
+2. `exportedLiteralAssignments`：加 `unset` 分支，`values` / `exported` / `declaredExport` 三张一起删；
+   `unset -f` 不删。
+3. 新增 `SHELL_LEADING_WORDS`（`then/do/else/elif/if/while/until/!/{/command/builtin`）+ `commandWordAt`：
+   两处 `finish()` 都先用它跳过前缀赋值与控制词再取命令词 —— 一处修同时补上 `if/then` 里 `export` 的漏判
+   （`J1`/`J8`）与 `then unset` / `command unset` / `builtin unset` / `while … do unset` 的过度拒答。
+4. 模块头注释具名残留改写（`export -n` 保留 shell 值；`unset X` 同命令行删三张表）。
+5. 新用例 1 个 `it`（**21 allow + 12 deny**）；模块头注释与用例注释写明每条真机读数。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 58 条探针（`/private/tmp/ps-exec-1232p-{family,edge,edge2,edge3}.json`，逐条 `bash -c` 真跑取
+  stdout，`##` 即 `/etc/passwd` 首行）：**修前 34 条与真机不一致（32 条过度拒答 + 2 条真漏）→ 修后
+  58/58 一致**；改变结论的 34 条 = **32 deny→allow、2 allow→deny**（`J1`/`J8`），0 条反向。
+- 回归 142 条（`/private/tmp/ps-exec-1229-regress.json`）**0 变化**（`diff` 为空）。
+- 门禁：`vitest path-guard-hook.test.ts` **53 passed**；`vitest src/main/settings` 105 passed + 1 skipped
+  files / **1601 passed**（3 skipped）；prettier ✓；eslint **0**；`tsc node` **EXIT=0**、`tsc web`
+  **EXIT=0**（8192 堆，`--composite false`）；变异 **4 killed**（① 未导出表不删名字 ② 导出表不删名字
+  ③ 不跳段首关键字 ④ 导出表 `values.delete` 摘掉 —— 上一轮欠的④本轮用 python 精确替换补测，各
+  `1 failed / 52 passed`，恢复后 53 passed 且源码逐字节还原）；`scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-30-path-guard-unset.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：`export -n X` 不跟踪（`A3` 仍过度拒答，`export -n` 只撤导出属性、未导出表那个值还在）；
+  `unset` 写在 `if`/`while` 条件里不认（未测形状）；改写正文的转发段（`.strip()` / `upper()` / `+ "x"` /
+  `perl -pe 's/x/y/'`）；白名单外转写写法；右值非纯字面量（`X="a$Y"` / `X=$(…)` / `X=$Y`）；
+  `cat <<< '/etc/passwd'` 既有假阳性；heredoc 喂解释器再 `| bash` 的转发。
+- ② 下一格候选：`cat <<< '/etc/passwd'` 假阳性（摘重定向目标词 —— 本轮另测 `echo '/etc/passwd'`、
+  `printf '%s\n' '/etc/passwd'`、`cat <<'EOF' … /etc/passwd` 也都被拒，属「打印文本被当成路径」的整族
+  立场，不是 here-string 独有，动它要连 `echo` 论证一起做）；`export -n X` 收窄（要同时改未导出表的读法）；
+  heredoc 喂解释器再 `| bash` 的转发。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支累计 **97 笔未合**（95 + 本轮 fix + docs），落后 `origin/main` `490e65502` 更多；该分支 SHA
+  `gh runs?head_sha=…` 仍 `total_count=0`（无 CI 车道）⇒ 本轮无 CI 读数，用户 rebase / 开 PR 后按 40 位 SHA 读。
+
 ## 五百二十、本轮追加（执行器，2026-12-30 07:1x–07:3x）—— 同族下一格：同命令行字面量赋值展开进解释器程序文本（`X='head -1 /etc/passwd'; python3 -c "print('$X')" | bash` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
