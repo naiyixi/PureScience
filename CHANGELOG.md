@@ -1,3 +1,31 @@
+## v3.2.7 — 2026-12-30
+
+> 这一版把自研 PureBio-agent 做了一轮系统迭代（PB-1…PB-21）加一轮界面去 AI 味：内置回合接上科研工具发现桥、六条科研纪律与 Specialist 层、只读并发／退避重试／空转熔断、证据账本与语义压缩、autoReview 只拦实质问题、17 题科研回归集与容器镜像复现锚点，外加 21 项按真实会话定位的修复与读数。
+
+### 这一版里真跑出来的
+
+- **科研工具面接进内置回合**（PB-1、PB-3、PB-4）：`knowledge_search` / `knowledge_list_sources` / `discover_scientific_tools` 与挂载的连接器只读工具进入 builtin 回合；`concurrencySafe` / `reobtainable` 由工具自己声明，只读工具并发执行、压缩器按 `reobtainable` 折叠并写出 Evidence Ledger 折叠摘要。
+- **科研身份与方法论**（PB-2、PB-5）：六条科研铁律 + Specialist 层叠加在核心提示之后；autoReview 只把 substance finding 送进修正轮，新增零 LLM 的产物送达自检（PB-8 真窗口 warn → 修正 → 收口 spec）。
+- **科研基准与复现锚点**（PB-6）：17 题科研回归集 + 外部后端基线 + `ReproductionAnchor`（容器镜像 digest 或同解释器两档，缺一即明写不声称）。
+- **判分口径**（PB-9、PB-13、PB-19）：文本判分抽成 `scripts/benchmark/grading.mjs`（6 条单测），`questions.json` 只补同义写法；离线复算 222 条结果 / 788 条文本检查恰好 3 处翻转（A2 6.7→10、T10 7.5→10、F1 8.6→10），`pb17-full` 均分 9.5→9.8、`pb18-full` 9.9→**10**；复测 `pb19-check` 3/3 满分。
+- **真实会话定位的修复**：PubMed 全文改走 NCBI efetch 并并发（PB-11 T5）、过长的 `Retry-After` 快速失败（PB-12）、上一次超时的同参数调用直接短路（PB-14）、`shell` 时间预算与 `find` 范围提示（PB-15）、压缩条目 id 碰撞按源消息配对（PB-16）、UniProt 字段别名映射与拒绝即剔除（PB-17）、引用网页必须写完整 `https://`（PB-18）。
+- **同参数成功读取不再重跑也不再二次注入**（PB-20）：真模型 A/B 探针（假 `read_doc` 4,406 字符）改前 dispatch 2 次注入 8,812 字符，改后 dispatch 1 次注入 4,406 字符加 277 字符指针，模型仍答对；跨全部历史 run 回放 55 次重复调用里 16 次（624,484 字符）会命中指针。
+- **`fetch` 每问 12 次上限落到运行时**（PB-21）：`ToolSpec.maxCallsPerRun`，`fetch` 声明 12；T6 两跑均 10 分，各 13 次 `fetch` 调用、第 13 次被运行时拒绝（改前同题三跑 39 / 27 / 18 次）。
+- **界面去 AI 味与 i18n**：字号底线 12px、圆角两档、成功态不抢眼、词典标点收敛；弹窗单层；设置面板 22px 标题、导航行 32px；项目列表就地过滤排序；敏感路径应用内确认；七语种词典分隔符清理。
+- **其他修正**：长回合历史裁剪停在回合边界、内置 `fetch` 改 `net.request` 逐跳重定向、静默看门狗的 abort 真正结束回合等待、渲染层订阅 `acp:event` 快照不再丢字块、失败文案报 provider 名、修正轮等待预算 10→30 s。
+- **测试读数**：`npx vitest run src/main/agent-runtime src/main/acp` → 135 files / 1,910 passed / 3 skipped；运行时包 `out/purebio-agent/purebio-agent.cjs` 121,599 B · 14 modules · sha256 `277590eb015c6ce2a69ee44134469125d332f1a3bd7ba14be2d84ae91581c361`。
+
+### 已知限制复核（v3.2.7 · 2026-12-30）
+
+- N8：未变 —— 本版未改计划审批（`git diff --stat v3.2.6..HEAD -- e2e/certification/builtin-agent-plan.spec.ts` 0 行；`grep -rn PlanReviewBoard src` 仍 0 命中），Windows 真窗口读数仍缺。限制文本未变。
+- N16：未变 —— 本版只新增复现锚点单测（`src/shared/reproduction-anchor.test.ts` 新文件，测容器镜像与同解释器两档），复现分级仍不落 Prisma 列（`grep -rn "reproduction-grade.json" src` 仍 7 处）；`grep -rn no-third-party-attestation src` 仍 17 处命中，R3 仍不可达。限制文本未变。
+- N25：未变 —— 本版未改外部算力后端（`grep -n "ExternalComputeKind" src/shared/compute.ts` 仍为 `modal | nvidia_nim | ray | k8s` 四项，无 HF Jobs）。限制文本未变。
+- N28：未变 —— 本版未动临床模板线（`git diff --name-only v3.2.6..HEAD | grep -ci clinical` = 0）；协议整份 16 章首轮超过 540 s 轮询预算仍会走到单次重试。限制文本未变。
+- N30：未变 —— 本版只改卸载对话框的渲染测试（`src/renderer/src/pages/settings/UninstallRuntimeDialog.render.test.tsx`，字号与文案），未动整机断网安装与内网升级证明。限制文本未变。
+- N32：未变 —— 本版 45 个提交集中在自研 Agent 运行时（科研工具桥、纪律提示、并发与退避、证据账本、压缩、判分、fetch 预算与重复读去重）与界面去 AI 味，未动全链路断网验收；仍缺整机真断网与内网升级。限制文本未变。
+- N36：未变 —— 本版未扩工具记账范围（`TokenUsagePanel.tsx` / `ComposerContextUsage.tsx` 的改动只是字号与面板标题）；仍只覆盖活动已进会话图的回合。限制文本未变。
+
+
 # PureScience 更新日记
 
 ## v3.2.6 — 2026-12-27
