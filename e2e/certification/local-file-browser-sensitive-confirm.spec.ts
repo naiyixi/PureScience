@@ -63,11 +63,13 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     // the app resolves Enter's path to the long name (C:\Users\runneradmin\...) while node's
     // realpathSync still answered with the short one, so an exact toHaveValue(realRoot) failed on Windows
     // only. Either spelling proves the field landed on this directory; the listing below is the substance.
-    const resolvedSpellings = new Set([fixtureRoot, realRoot, fs.realpathSync.native(fixtureRoot)])
+    const resolvedSpellings = [fixtureRoot, realRoot, fs.realpathSync.native(fixtureRoot)]
+    const spellings = (relative = ''): string[] =>
+      resolvedSpellings.map((base) => path.join(base, relative))
     await address.fill(fixtureRoot)
-    await expect.poll(async () => resolvedSpellings.has(await address.inputValue())).toBe(true)
+    await expect.poll(async () => spellings().includes(await address.inputValue())).toBe(true)
     await address.press('Enter')
-    await expect.poll(async () => resolvedSpellings.has(await address.inputValue())).toBe(true)
+    await expect.poll(async () => spellings().includes(await address.inputValue())).toBe(true)
     const listing = browser.getByRole('listbox', { name: 'Directory contents' })
     await expect(listing.getByText('.ssh', { exact: true })).toBeVisible()
 
@@ -109,7 +111,7 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     await listing.getByText('.ssh', { exact: true }).click()
     await page.getByTestId('local-sensitive-confirm-action').click()
     await expect(listing.getByText('inside-ssh.txt', { exact: true })).toBeVisible()
-    await expect(address).toHaveValue(path.join(realRoot, '.ssh'))
+    await expect.poll(async () => spellings('.ssh').includes(await address.inputValue())).toBe(true)
 
     // Back to the root for the file wording.
     await address.fill(realRoot)
