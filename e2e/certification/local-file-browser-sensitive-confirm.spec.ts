@@ -58,15 +58,16 @@ test('LocalFileBrowser confirms sensitive paths in an in-app dialog', async ({ a
     await expect(address).toHaveValue(os.homedir())
     await expect(browser.getByRole('listbox', { name: 'Directory contents' })).toBeVisible()
     const realRoot = fs.realpathSync(fixtureRoot)
+    // Three spellings of one directory: the path as typed (Windows: os.tmpdir() hands out the 8.3 short
+    // form RUNNER~1), node's realpathSync, and its native (long-name) twin. Measured on run 52687894677:
+    // the app resolves Enter's path to the long name (C:\Users\runneradmin\...) while node's
+    // realpathSync still answered with the short one, so an exact toHaveValue(realRoot) failed on Windows
+    // only. Either spelling proves the field landed on this directory; the listing below is the substance.
+    const resolvedSpellings = new Set([fixtureRoot, realRoot, fs.realpathSync.native(fixtureRoot)])
     await address.fill(fixtureRoot)
-    // The field shows the path the app resolved: on Windows os.tmpdir() is the 8.3 short form
-    // (RUNNER~1) while the same directory reads back as the long name (runneradmin), so either spelling
-    // is the field's honest value here — Enter below must land on the real path, which is asserted next.
-    await expect
-      .poll(async () => [fixtureRoot, realRoot].includes(await address.inputValue()))
-      .toBe(true)
+    await expect.poll(async () => resolvedSpellings.has(await address.inputValue())).toBe(true)
     await address.press('Enter')
-    await expect(address).toHaveValue(realRoot)
+    await expect.poll(async () => resolvedSpellings.has(await address.inputValue())).toBe(true)
     const listing = browser.getByRole('listbox', { name: 'Directory contents' })
     await expect(listing.getByText('.ssh', { exact: true })).toBeVisible()
 

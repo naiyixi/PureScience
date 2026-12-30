@@ -35,7 +35,8 @@ export const refreshOutdatedPureBioRuntime = (input: {
     try {
       const installed = await installPureBioRuntime({
         runtimeRoot: input.runtimeRoot,
-        baseUrl: input.baseUrl ?? resolvePureBioRuntimeBaseUrl()
+        baseUrl: input.baseUrl ?? resolvePureBioRuntimeBaseUrl(),
+        installedVersion: input.installedVersion
       })
       if (!installed.ok) {
         return { status: 'skipped', reason: installed.reason }

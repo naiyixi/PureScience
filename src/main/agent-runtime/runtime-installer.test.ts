@@ -129,6 +129,33 @@ describe('installPureBioRuntime', () => {
     expect(marker.sha256).toBe(pureBioRuntimeSha256Hex(entryBytes))
   })
 
+  it('a refresh told what is installed refuses a channel that is not newer and writes nothing', async () => {
+    const entryBytes = Buffer.from(FIXTURE_ENTRY, 'utf8')
+    const server = await startServer(entryBytes)
+    const runtimeRoot = await makeRuntimeRoot()
+
+    // Same version and an older channel both lose to the bundle already on disk: measured 2026-12-30,
+    // a background refresh fetched the channel's 3.2.6 over the e2e-seeded 3.2.7 and the compaction
+    // marker lost its `Preview:`.
+    for (const installedVersion of ['1.2.3', '1.2.4']) {
+      const refused = await installPureBioRuntime({
+        runtimeRoot,
+        baseUrl: server.baseUrl,
+        installedVersion
+      })
+      expect(refused).toMatchObject({ ok: false, reason: 'channel-not-newer' })
+      expect(await readInstalledPureBioRuntime(runtimeRoot)).toEqual({ status: 'not-installed' })
+      expect(await readdir(runtimeRoot)).toEqual([])
+    }
+
+    const newer = await installPureBioRuntime({
+      runtimeRoot,
+      baseUrl: server.baseUrl,
+      installedVersion: '1.2.2'
+    })
+    expect(newer).toMatchObject({ ok: true, version: '1.2.3' })
+  })
+
   it('refuses a same-length tampered entry by sha256 and writes nothing', async () => {
     const entryBytes = Buffer.from(FIXTURE_ENTRY, 'utf8')
     const server = await startServer(entryBytes)

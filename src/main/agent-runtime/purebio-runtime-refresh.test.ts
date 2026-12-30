@@ -44,7 +44,8 @@ describe('refreshOutdatedPureBioRuntime', () => {
     ).resolves.toEqual({ status: 'updated', version: '3.2.4' })
     expect(mocks.installPureBioRuntime).toHaveBeenCalledWith({
       runtimeRoot: '/tmp/root',
-      baseUrl: 'https://channel.example/purebio-agent'
+      baseUrl: 'https://channel.example/purebio-agent',
+      installedVersion: '3.2.1'
     })
   })
 
@@ -69,6 +70,19 @@ describe('refreshOutdatedPureBioRuntime', () => {
     await expect(
       refreshOutdatedPureBioRuntime({ installedVersion: '3.2.1', runtimeRoot: '/tmp/root' })
     ).resolves.toEqual({ status: 'skipped', reason: 'channel-not-newer' })
+  })
+
+  it('passes the installed version so the installer can refuse a downgrade to the channel', async () => {
+    mocks.installPureBioRuntime.mockResolvedValue({
+      ok: false,
+      reason: 'channel-not-newer',
+      detail: 'channel serves 3.2.6; 3.2.7 is already installed'
+    })
+
+    await expect(
+      refreshOutdatedPureBioRuntime({ installedVersion: '3.2.7', runtimeRoot: '/tmp/root' })
+    ).resolves.toEqual({ status: 'skipped', reason: 'channel-not-newer' })
+    expect(mocks.readInstalledPureBioRuntime).not.toHaveBeenCalled()
   })
 
   it('attempts once per installed version so a broken channel cannot retry every turn', async () => {

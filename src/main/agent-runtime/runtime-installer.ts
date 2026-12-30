@@ -17,6 +17,8 @@ import * as nodeCrypto from 'node:crypto'
 import * as nodeFs from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { compareVersions } from '../../shared/update'
+
 import {
   parsePureBioRuntimeBundleManifest,
   pureBioRuntimeSha256Hex,
@@ -64,6 +66,7 @@ export type PureBioRuntimeInstallFailureReason =
   | 'entry-sha256-mismatch'
   | 'verify-failed'
   | 'io-failed'
+  | 'channel-not-newer'
 
 export type PureBioRuntimeInstallFailure = {
   ok: false
@@ -100,6 +103,12 @@ export type InstallPureBioRuntimeOptions = {
   fetchImpl?: typeof fetch
   now?: () => number
   timeoutMs?: number
+  // Set by background refreshes (never by an explicit Settings install, which must stay a repair path):
+  // refuse the channel when it does not serve a strictly newer version than this one. Measured
+  // 2026-12-30: e2e seeded the 3.2.7 bundle built for this run, the refresh fetched the channel's
+  // 3.2.6 (an older bundle whose elision marker has no `Preview:`), and the compaction e2e read the
+  // downgraded marker. A refresh that overwrites a newer bundle is a regression, not an update.
+  installedVersion?: string
 }
 
 const errorDetail = (error: unknown): string =>
@@ -326,6 +335,18 @@ export const installPureBioRuntime = async (
     }
   }
   const manifest: PureBioRuntimeBundleManifest = parsedIndex.manifest
+
+  // Never spend the download (or overwrite a newer bundle) when a refresh is told what is installed.
+  if (
+    options.installedVersion !== undefined &&
+    compareVersions(manifest.version, options.installedVersion) <= 0
+  ) {
+    return {
+      ok: false,
+      reason: 'channel-not-newer',
+      detail: `channel serves ${manifest.version}; ${options.installedVersion} is already installed`
+    }
+  }
 
   // 2. The entry bytes for the version the channel names.
   let entryResponse: Response
