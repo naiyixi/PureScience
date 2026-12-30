@@ -132,7 +132,11 @@ describe('ParserEngine declarative path', () => {
       ok: false,
       status: 503,
       headers: {
-        get: (name: string) => (name === 'retry-after' ? 'Tue, 29 Dec 2026 23:59:59 GMT' : null)
+        // A date two hours ahead of the clock that runs the test: a fixed HTTP-date becomes past
+        // once the wall clock passes it, and the engine then reports no wait at all (measured
+        // 2026-12-30: 'Tue, 29 Dec 2026 23:59:59 GMT' had slipped into the past by 05:34 UTC).
+        get: (name: string) =>
+          name === 'retry-after' ? new Date(Date.now() + 2 * 3600_000).toUTCString() : null
       },
       text: async () => ''
     } as unknown as Response)
