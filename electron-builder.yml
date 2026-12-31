@@ -19,6 +19,10 @@ files:
   # per-run temp dir. Left in the tree, packaging stats a dangling link and dies with
   # `ENOENT … /scoped_dirXXXX/SingletonSocket` — a build failure that names a temp path nobody owns.
   - '!.tmp-*{,/**/*}'
+  # Local-only scratch must never ship: `out/bench` is the benchmark knowledge dump and
+  # `test-results` is the e2e artifact tree; neither exists in CI, and both only bloat the asar.
+  - '!out/bench{,/**/*}'
+  - '!test-results{,/**/*}'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'

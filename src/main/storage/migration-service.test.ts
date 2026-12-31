@@ -165,25 +165,30 @@ describe('classifyDataRoot', () => {
     }
   })
 
-  it('a disk whose own name has a space names the disk and never suggests /Volumes', async () => {
-    const original = process.platform
-    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
+  // POSIX-only on purpose: the assertion depends on `path.resolve` keeping a `/Volumes/...` shape,
+  // and on Windows `resolve` rewrites it to `\Volumes\...`, which no macOS mount ever looks like.
+  it.skipIf(process.platform === 'win32')(
+    'a disk whose own name has a space names the disk and never suggests /Volumes',
+    async () => {
+      const original = process.platform
+      Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
 
-    try {
-      // The whitespace check runs before any fs access, so a synthetic mount point exercises the
-      // real branch (and its suggestion walk) without a mounted disk.
-      const result = await classifyDataRoot('/Volumes/My Passport/Docs', currentDataRoot)
+      try {
+        // The whitespace check runs before any fs access, so a synthetic mount point exercises the
+        // real branch (and its suggestion walk) without a mounted disk.
+        const result = await classifyDataRoot('/Volumes/My Passport/Docs', currentDataRoot)
 
-      expect(result).toMatchObject({
-        kind: 'invalid',
-        blocked: 'spaced-path',
-        spacedVolume: 'My Passport'
-      })
-      expect(result.suggestion).toBeUndefined()
-    } finally {
-      Object.defineProperty(process, 'platform', { value: original, configurable: true })
+        expect(result).toMatchObject({
+          kind: 'invalid',
+          blocked: 'spaced-path',
+          spacedVolume: 'My Passport'
+        })
+        expect(result.suggestion).toBeUndefined()
+      } finally {
+        Object.defineProperty(process, 'platform', { value: original, configurable: true })
+      }
     }
-  })
+  )
 
   it('allows a spaced path on Windows (spaces are normal there)', async () => {
     const original = process.platform

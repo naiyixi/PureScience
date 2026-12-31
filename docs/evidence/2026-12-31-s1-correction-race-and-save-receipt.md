@@ -106,24 +106,58 @@
 | B 永不空闲，预算 300 ms | `sends=0`、`idleWaits` 2 次（发送前 + 被拒后各一次）、`failures=["session-busy"]`、耗时 615 ms（命名失败，不是 20 次硬撞） |
 | C 一开始就空闲 | `sends=1`、`idleWaits=0`（同 tick 发出） |
 
-**构建产物启动尝试（未成功，如实记）**
-- `dist/mac-arm64/PureScience.app/Contents/MacOS/PureScience --no-sandbox --disable-gpu
-  --user-data-dir=/tmp/ps-s1-profile --remote-debugging-port=9341`（配
-  `PURESCIENCE_E2E_STORAGE_ROOT=/tmp/ps-s1-storage`）→ **EXIT=1，stdout/stderr 均为空**（加
-  `--enable-logging=stderr` 同）；CDP `/json/list` 无响应；`/tmp/ps-s1-storage`、`/tmp/ps-s1-profile`
-  没有生成任何文件；用户真实日志目录也没有该进程的条目。**真窗口没有起来**，原因未查明（本地 `--dir`
-  打包产物是 adhoc 签名，未经公证；`/Applications` 那份 notarized 3.2.7 是另一回事）。
+**本地打包产物启动即退：根因与修复（已查明）**
+
+三次打包、逐层排除后的读数：
+
+| 层 | 现象 | 读数 | 处置 |
+| --- | --- | --- | --- |
+| 依赖收集 | asar 里没有 `zod-to-json-schema`，启动抛 `Cannot find module 'zod-to-json-schema'` | 打包日志 `cannot find path for dependency dependencies=[zod@undefined, …]`；生产包该模块 93 个文件，本地包 **0** | 根因是 `ps-p13/node_modules` 是指向另一个仓库 `purescience/node_modules`（2.1 G）的**符号链接**，`npm ls --omit=dev` 把所有包标成 `extraneous` ⇒ 收集器拿不到 version。删链接、`npm ci --registry=https://registry.npmmirror.com`（RC=0，1 分钟 1619 包）后：`npm ls --omit=dev` 里 `extraneous|missing|invalid|UNMET` 计数 **0**，打包日志该警告 **0** 次，asar 内该模块在 |
+| asar 内容 | 启动**静默 exit 1**，`--inspect-brk` 抓到 `Error: Unable to find a valid app`（Electron 在 `browser_init` 读 `package.json` 失败） | 逐文件比对 asar 头部 sha256 与实读字节：**13,048 个文件里 2,136 个不符**（重打包后 20,445 里仍是同一批 2,136）；抽查 `out/bench/knowledge/PMC10841677.txt` 声明偏移 222,103,362、真实内容在 172,560,796；读 `package.json` 得到的是 CSS 文本。同法审 `/Applications` 生产包：**19,494/19,494 全过** | 坏条目全部落在**本地独有、CI 不存在**的 `out/bench`（19 M）与 `test-results`（10 M、256 文件）。`electron-builder.yml` 的 `files` 加 `!out/bench{,/**/*}` 与 `!test-results{,/**/*}` 后重打包：**19,523 个文件校验 19,523 全过、0 坏**，asar 302,299,352 字节 |
+| 机器内存 | 窗口已创建但 CDP `/json/version`、`/json/list` 45–90 s 无应答（TCP 能连、无响应） | 当时 `vm.swapusage used 22.4G/23.6G`、load 16–28；`sample` 主线程正常停在 `-[NSApplication run]`。退出用户的 `/Applications` 实例（主进程 69028 + **130 个残留 MCP 子进程**）后 swap 降到 15.3G/21.5G，`/json/version` 立即回 `200 {"Browser":"Chrome/150.0.7871.250", …"PureScience/3.2.7 …Electron/43.7.5"}` | 与 S2 同源（主进程 1.7 G + 事件循环卡顿），不是应用死锁 |
+
+修完后的启动读数（`PURESCIENCE_E2E_STORAGE_ROOT=/tmp/ps-s1-storage PURESCIENCE_WEB_PORT=44131
+dist/mac-arm64/PureScience.app/Contents/MacOS/PureScience --no-sandbox --user-data-dir=/tmp/ps-s1-profile
+--remote-debugging-port=9341`）：
+- 日志 `DevTools listening on ws://127.0.0.1:9341/devtools/browser/…`、`[main] main window created`、
+  `[startup] phase: 'initial-window', outcome: 'completed'`、`[web-service] local web service started
+  { host: '127.0.0.1', port: 44131 }`；`/tmp/ps-s1-storage` 生成 `purescience.db`、`external-mcp.json`、`claude/`。
+- `/json/list` → `STATUS 200, TARGETS 1, page | PureScience | …app.asar/out/renderer/index.html`（真实渲染窗口）。
+
+**真窗口 + 真模型复测（2026-12-31 20:30–20:34，本机沙箱）**
+
+沙箱准备（记录以便复现）：把 `~/.purescience/settings.json` 复制到沙箱配置根（provider 的 `keyRef` 与
+onboarding 标志在里面，凭据本体仍在钥匙串）；`<dataRoot>/runtime/purebio/3.2.7` 软链到
+`~/.purescience/runtime/purebio/3.2.7` 并把 `installed.json` 拷过去——**`dataRoot` 是
+`<storage>/PureScience`，不是 `<storage>`**，放在上一级会一直报
+`PureBio-agent runtime unavailable: not-installed`。
+
+- 新建项目「S1 复测」→ 新对话（模型 `deepseek-v4-flash`）→ 发出提示词：「某试验纳入 240 例，治疗组 120 例中
+  82 例达主要终点，对照组 120 例中 54 例达主要终点。求两组事件率、绝对风险差 ARR、需治疗人数 NNT、相对风险降低 RRR」
+  → 主回合「已完成 12月31日 20:32，耗时 5s」。
+- 自动审查（`main.log`/stdout 原文）：`[reviewer:orchestrator] review created { blocks: 2 }` →
+  `[reviewer:mcp] reviewer MCP server started { transport: 'tcp', port: 59607 }` → reviewer 只调了
+  `read_turn` / `read_turn_history` / `submit_findings`（`toolCalls: 3, toolBudget: 300`）→
+  `[reviewer:mcp] submit_findings received { count: 4 }` → `reviewer session stopped { stopReason: 'end_turn', nudged: false }`
+  → `review complete { outcome: 'flagged', checkCount: 4 }`。
+- 修正轮：`[reviewer:correction] injecting [Auditor] message into main session { findingCount: 1 }`（**只发一次**）
+  → `[reviewer:correction] [Auditor] correction turn complete`（主回合 49 s，窗口里给出「改动清单 ① ② ③」，
+  把 RRR 与 ARR/NNT 的方向和符号改正）→ `[reviewer:orchestrator] fix loop: running re-review` →
+  `scoped re-review created { blocks: 3 }`（MCP 59681）→ `submit_findings received { count: 2 }` →
+  **`fix loop: all checks resolved { sessionId: '88ed5e57-…', rounds: 1 }`**。
+- 该次运行日志里 `session-busy` / `correction_failed` / `unaddressed` / `did not go idle` /
+  `refused` / `denied` / `busyResends` 出现次数均为 **0**；reviewer 三次调用的权限都是
+  `approving scope-bounded reviewer MCP tool call`，没有 `execute` 请求被拒。
 
 ## 四、没做 / 未验证
 
-1. **未做真模型真窗口复测**：S1 验收里"触发带 numeric/fact 问题的会话 → 自动修正与复审闭环、无
-   `session-busy` 失败日志"这一条**没有**在真实窗口/真模型上复现。原因：本地构建产物起不来（上条），
-   沙箱数据根里没有模型凭据；用户当前安装的 3.2.7 不含本改动。这条要么等 v3.2.8 装到 `/Applications`
-   后复测，要么用一个可启动实例 + 真 DeepSeek 凭据再跑。
-2. 事件等待超时（10 min）只在 300 ms 缩尺上验证过，没有 10 min 真等待。
-3. `MAX_EVENT_BUSY_WAITS = 2`（等满一次空闲后再次被拒即报 `session-busy`）的第二个拒绝对话没有单独用例
+1. 事件等待超时（10 min）只在 300 ms 缩尺上验证过，没有 10 min 真等待；真窗口那次主会话已空闲，所以
+   `waiting on the session idle event` 路径没有被真机走到（由 probe A/B 与单测覆盖）。
+2. `MAX_EVENT_BUSY_WAITS = 2`（等满一次空闲后再次被拒即报 `session-busy`）的第二个拒绝对话没有单独用例
    （probe B 只覆盖第一轮到超时）。
-4. `publishSessionSaved` 在 `saveSession` 里是同步触发（同一线程写盘后立刻回调）；监听者若做重活会拉长
+3. `publishSessionSaved` 在 `saveSession` 里是同步触发（同一线程写盘后立刻回调）；监听者若做重活会拉长
    save 的关键路径——当前唯一生产订阅方（fix loop 的等待）只做集合判断与唤醒，未做压力测量。
-5. 12-31 日志里第三条 `correction turn did not reach durable session storage` 的 30 s 超时的**根因**
+4. 12-31 日志里第三条 `correction turn did not reach durable session storage` 的 30 s 超时的**根因**
    （17 s stall 期间谁占着主线程）没有处理——那是 S2 的范围。
+5. 沙箱复测依赖把用户 `settings.json` 与 runtime 软链进 `/tmp/ps-s1-storage`，属于**取证脚手架**；正式
+   v3.2.8 装到 `/Applications` 后仍建议用真实数据根再走一遍（这一步留给发版验收）。
