@@ -158,9 +158,7 @@ const LegacyDataMoveDialog = ({
                 {t('dataMove.keepCurrent')}
               </Button>
             </AlertDialog.Cancel>
-            <p className="text-xs text-muted-foreground">
-              You can always change this later in Settings → Data location. We won&apos;t ask again.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('dataRoot.moveLaterNote')}</p>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

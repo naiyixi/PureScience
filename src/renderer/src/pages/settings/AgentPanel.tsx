@@ -908,8 +908,7 @@ const AgentPanel = ({
           )}
           {activeFramework && !activeFramework.supportsSkills ? (
             <p className="text-xs text-muted-foreground">
-              Skills aren&apos;t available with {activeFramework.displayName}; use Claude Code for
-              skill-based workflows.
+              {t('settings.skillsUnavailableWithFramework', { name: activeFramework.displayName })}
             </p>
           ) : null}
         </div>

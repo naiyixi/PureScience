@@ -179,9 +179,7 @@ const LocationStep = ({
 
             {chosenDataRoot ? (
               <p className="mt-2 text-xs text-text-100">
-                {t('onboarding.dataWillBeStoredIn')}
-                <span className="font-mono">{chosenDataRoot}</span>. PureScience will restart to set
-                this up.{' '}
+                {t('onboarding.dataWillBeStoredIn', { path: chosenDataRoot })}{' '}
                 <button
                   type="button"
                   onClick={handleResetLocation}
@@ -193,10 +191,7 @@ const LocationStep = ({
             ) : null}
 
             {chosenKind === 'adopt' ? (
-              <p className="mt-2 text-xs text-text-100">
-                This folder already contains PureScience data — it will be used as-is (nothing is
-                moved).
-              </p>
+              <p className="mt-2 text-xs text-text-100">{t('onboarding.folderHasDataAsIs')}</p>
             ) : null}
 
             {locationError ? (
@@ -235,8 +230,7 @@ const LocationStep = ({
               {t('onboarding.restartToSetUp')}
             </AlertDialog.Title>
             <AlertDialog.Description className={dialogDescriptionClassName}>
-              PureScience will restart to set up your data at{' '}
-              <span className="font-mono">{chosenDataRoot}</span>.
+              {t('onboarding.restartToSetUpDataAt', { path: chosenDataRoot })}
             </AlertDialog.Description>
             <div className="mt-6 flex justify-end gap-2">
               <AlertDialog.Cancel asChild>

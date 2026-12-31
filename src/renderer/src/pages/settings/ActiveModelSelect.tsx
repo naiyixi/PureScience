@@ -102,7 +102,7 @@ const ActiveModelSelect = (): React.JSX.Element | null => {
                 {group.provider.name}
                 {compatible ? null : (
                   <span className="ml-1 font-normal text-muted-foreground">
-                    · not usable with this framework
+                    {t('settings.modelIncompatibleWithFramework')}
                   </span>
                 )}
               </SelectLabel>

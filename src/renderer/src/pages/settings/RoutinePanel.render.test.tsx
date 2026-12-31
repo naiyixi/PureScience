@@ -27,13 +27,19 @@ vi.mock('@/i18n', () => ({
       'settings.routineMinutes': 'min',
       'settings.routineHours': 'h',
       'settings.routineEvery': 'Every',
-      'settings.routineTicks': 'runs',
+      'settings.routineTicks': '{runs} runs',
+      'settings.routineTicksMissed': '{runs} runs, {missed} missed',
       'settings.routinePause': 'Pause',
       'settings.routineResume': 'Resume',
       'settings.routineDelete': 'Delete',
       'settings.routineStuck': 'paused (repeated failures)'
     }
-    return { t: (key: string): string => labels[key] ?? key }
+    return {
+      t: (key: string, vars?: Record<string, string | number>): string =>
+        (labels[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
+          String(vars?.[name] ?? `{${name}}`)
+        )
+    }
   }
 }))
 
@@ -122,7 +128,10 @@ describe('RoutinePanel', () => {
     expect(container.textContent).toContain('weekly variants')
     expect(container.textContent).toContain('Check for new variants and summarize.')
     expect(container.textContent).toContain('Every 60 min')
-    expect(container.textContent).toContain('runs: 3')
+    expect(container.textContent).toContain('3 runs')
+    // The missed-run suffix is its own sentence now, not an " (N ✕)" tail glued after a colon.
+    expect(container.textContent).toContain('2 runs, 2 missed')
+    expect(container.textContent).not.toContain('runs:')
     // Stuck badge is shown for the auto-paused schedule.
     expect(container.textContent).toContain('paused (repeated failures)')
   })

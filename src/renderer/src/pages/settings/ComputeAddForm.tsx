@@ -198,7 +198,7 @@ export function ComputeAddForm({ onCreated, onCancel }: ComputeAddFormProps): Re
                   placeholder="argocd"
                 />
                 <span className="text-xs text-muted-foreground">
-                  Leave empty to use User from ~/.ssh/config.
+                  {t('settings.computeSshUserHint')}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -213,7 +213,7 @@ export function ComputeAddForm({ onCreated, onCancel }: ComputeAddFormProps): Re
                   placeholder="22"
                 />
                 <span className="text-xs text-muted-foreground">
-                  Leave empty for 22 or Port from ~/.ssh/config.
+                  {t('settings.computeSshPortHint')}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -227,7 +227,7 @@ export function ComputeAddForm({ onCreated, onCancel }: ComputeAddFormProps): Re
                   placeholder="~/.ssh/id_ed25519"
                 />
                 <span className="text-xs text-muted-foreground">
-                  Leave empty for ssh-agent / IdentityFile from ~/.ssh/config.
+                  {t('settings.computeSshIdentityHint')}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">

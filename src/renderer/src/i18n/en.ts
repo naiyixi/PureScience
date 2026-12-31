@@ -244,7 +244,8 @@ export const en: Record<ZhKey, string> = {
   'onboarding.largeFilesHereTail':
     'stay in the default location. You can change this later in Settings.',
   'onboarding.location': 'Location',
-  'onboarding.dataWillBeStoredIn': 'Your data will be stored in ',
+  'onboarding.dataWillBeStoredIn':
+    'Your data will be stored in {path}. PureScience will restart to set this up.',
   'onboarding.useDefaultLocation': 'Use default location instead',
   'onboarding.restartToSetUp': 'Restart to set up your data?',
   'onboarding.keepDefault': 'Keep default',
@@ -262,9 +263,9 @@ export const en: Record<ZhKey, string> = {
   'onboarding.chooseProvider':
     'Choose the provider PureScience should use for new research sessions.',
   'onboarding.keychainUnavailable':
-    'Secure key storage is unavailable. API keys cannot be saved until the system keychain',
+    'Secure key storage is unavailable. API keys cannot be saved until the system keychain is unlocked or authorized.',
   'onboarding.signInBrowserClaude':
-    "Sign in with your browser to connect your Claude subscription. We'll open Claude",
+    "Sign in with your browser to connect your Claude subscription. We'll open Claude in your browser to authorize, then bring you right back.",
   'onboarding.signInAndContinue': 'Sign in & continue',
   'onboarding.testAndContinue': 'Test & continue',
   'onboarding.providerChangedDuringTesting': 'The provider changed during testing. Try again.',
@@ -1249,14 +1250,14 @@ export const en: Record<ZhKey, string> = {
   'settings.routineMinutes': 'min',
   'settings.routineHours': 'h',
   'settings.routineEvery': 'Every',
-  'settings.routineTicks': 'runs',
+  'settings.routineTicks': '{runs} runs',
   'settings.routinePause': 'Pause',
   'settings.routineResume': 'Resume',
   'settings.routineDelete': 'Delete',
   'settings.routineStuck': 'paused (repeated failures)',
   'settings.endpoints': 'Local models',
   'settings.endpointsDesc':
-    'Daemon-managed LOCAL model servers. Register a start/stop script pair plus a readiness route once; ' +
+    'Local model servers the app starts and stops for you. Register a start script, a stop script and a readiness route once; the app launches the service and only sends requests after it is ready. The first scripts you register need your approval — until then the app will not start the service.' +
     'the app starts the service, probes readiness, and only then lets calls through. First-time script ' +
     'sets require your approval, start stays blocked until you approve.',
   'settings.endpointsNew': 'Register service',
@@ -1279,7 +1280,7 @@ export const en: Record<ZhKey, string> = {
   'settings.endpointsLoading': 'Loading local model services…',
   'settings.endpointsEmpty': 'No local model services yet.',
   'settings.endpointsEmptyHint':
-    'Register one here, or ask an agent to use endpoint_register with a runbook skill.',
+    'Create one with New above, or ask the assistant in a conversation to set it up.',
   'settings.endpointsLive': 'live',
   'settings.endpointsStarting': 'starting',
   'settings.endpointsFailed': 'failed',
@@ -1416,7 +1417,7 @@ export const en: Record<ZhKey, string> = {
     'Installed-skill import is available in the desktop app.',
   'settings.thisSkillProtected': 'This Skill is protected and cannot be deleted.',
   'settings.createSkillHint': 'Create a skill to teach Claude a workflow you use.',
-  'settings.noImportedSkillsYet': 'No imported skills yet.',
+  'settings.noImportedSkillsYet': 'No imported skills yet. Repos you import from will appear here.',
   'settings.noSkillsMatchSearch': 'No skills match your search.',
   'settings.researchSkillsBundled': 'Research skills bundled with the app.',
   'settings.skillsYouAddedFromGitHub': 'Skills you added from GitHub.',
@@ -1832,7 +1833,7 @@ export const en: Record<ZhKey, string> = {
   'settings.promptAppendedHint':
     "Appended to the app's base prompt, does not replace safety rules or tool",
   'settings.specialistCapabilitiesHint':
-    'Skills and connectors this specialist can use. Anything not chosen here stays invisible',
+    'Skills and connectors this specialist can use. Anything not chosen here stays invisible and unreachable in its sessions, even when enabled globally.',
   'settings.loadingHosts': 'Loading hosts…',
   'settings.preparingPreview': 'Preparing preview…',
   'settings.testing': 'Testing…',
@@ -1922,7 +1923,7 @@ export const en: Record<ZhKey, string> = {
     "Optional: the id of a Credentials-panel credential whose secret is this host's SSH password. The password is decrypted only at connect time and never stored in the compute config.",
   'settings.anythingToKnow': 'Anything PureScience should know? (optional)',
   'settings.signInWithAnthropic': 'Sign in with Anthropic',
-  'settings.setupTokenGuide': "Anthropic's setup-token guide",
+  'settings.setupTokenGuide': "Anthropic's setup-token guide.",
   'settings.didntOpenPrefToken': "Didn't open, or prefer a token? Paste one below.",
   'settings.importInstalledSkillsTitle': 'Import installed skills',
   'settings.restore': 'Restore',
@@ -1938,7 +1939,7 @@ export const en: Record<ZhKey, string> = {
   'settings.largeDirectoryNote': 'Showing the first entries only, this directory is very large.',
   'settings.allowedThisSession': 'Allowed this session',
   'settings.agentNoNativeAutoMode':
-    'This agent has no native auto mode. PureScience auto-approves only edits to files inside',
+    'This agent has no native auto mode. PureScience auto-approves only edits to files inside the workspace — commands, network, and MCP tools still ask.',
   'settings.appliesToFutureActions': 'Applies to future actions; completed actions are unchanged.',
   'settings.howLongModelThinks': 'How long the model thinks before answering',
   'settings.providerAndModelForChat': 'Provider and model for this chat',
@@ -2527,10 +2528,10 @@ export const en: Record<ZhKey, string> = {
     'This skill declares "{license}", which may restrict commercial use. Confirm that your use complies with the license terms.',
   'settings.licenseConfirmEnable': 'Confirm and enable',
   'settings.licensing': 'Licensing',
-  'settings.licensingDesc': 'Declare your purpose for using skills with restricted licenses.',
+  'settings.licensingDesc': 'Set how licensed skills may be used.',
   'settings.useIntent': 'Use intent',
   'settings.useIntentDesc':
-    'Choose commercial use (default) or non-commercial use. Skills that restrict non-commercial use ask for confirmation before loading in commercial mode.',
+    'Choose commercial (default) or non-commercial. Skills limited to non-commercial use will ask for confirmation before loading in commercial mode.',
   'settings.useIntentCommercial': 'Commercial use (default)',
   'settings.useIntentNonCommercial': 'Non-commercial use',
   'settings.thirdPartyLicenses': 'Third-Party Licenses',
@@ -2658,7 +2659,6 @@ export const en: Record<ZhKey, string> = {
   'app.storageNeedsAttention': 'Conversation storage needs attention',
   'app.conversationDataDamaged': 'Saved conversation data was damaged',
   'dataRoot.folderNotFound': 'Data folder not found',
-  'dataRoot.yourDataFolder': 'Your data folder',
   'dataRoot.continueEmpty': 'Continue with an empty folder',
   'jobDetail.noRemoteJobs': 'No remote jobs in this session.',
   'dataMove.keepCurrent': 'Keep it in the current folder',
@@ -3062,7 +3062,7 @@ export const en: Record<ZhKey, string> = {
   'settings.onDiskDefaultLocation': '{size} on disk, default location',
   'settings.diskSpaceAvailable': 'Disk space available',
   'settings.appearanceDesc':
-    'Choose how the app looks. System follows your device; light and dark stay fixed. Your choice is remembered on this device.',
+    'Choose how the app looks. System follows your device; light and dark stay fixed.',
   'settings.notificationsDesc':
     "Get a desktop notification when a task finishes, fails, or waits for your approval while you're away from the app.",
   'settings.taskNotificationsHint2': 'Only shown while you are using another app.',
@@ -4062,7 +4062,7 @@ export const en: Record<ZhKey, string> = {
     'This model is not supported over the Codex Chat Completions bridge. Pick another model for a Codex session.',
   'settings.modelNotSupportedOverCodexBridgeTitle': 'Model not supported over the Codex bridge',
   'settings.themeHint':
-    'Follow the system setting, or force light or dark. The Dock icon follows the resolved theme.',
+    'Follow the system setting, or force light or dark. The Dock icon switches with light and dark mode.',
   'settings.noImportBaseline': 'No import baseline',
   'settings.selectedCapabilities': 'Selected capabilities',
   'settings.couldNotLoadSkillRelationships': 'Could not load live Skill relationships.',
@@ -4159,7 +4159,7 @@ export const en: Record<ZhKey, string> = {
   'jobDetail.status': 'Status',
   'jobDetail.runtime': 'Runtime',
   'onboarding.notebookRuntimeOptional': 'Notebook runtime (optional)',
-  'settings.languageDescription': 'Interface language. Untranslated strings fall back to English.',
+  'settings.languageDescription': 'Interface language.',
   'permissionUndo.dismissPermission': 'Dismiss permission Undo',
   'permissionUndo.dismissArchive': 'Dismiss archive Undo',
   'previewFile.previousVersion': 'Previous Artifact version',
@@ -4923,7 +4923,7 @@ export const en: Record<ZhKey, string> = {
   'specialist.deleteAction': 'Delete Specialist',
   'ws.sshHostsSection': 'SSH',
   'ws.onThisMachine': 'On this machine',
-  'ws.privacyStatement': 'Privacy Statement',
+  'ws.privacyStatement': 'Privacy Statement.',
   'ws.openGithubIssue': 'Open GitHub issue',
   'ws.usageLabel': 'Usage',
   'sessionPlan.respondLabel': 'Respond to Plan',
@@ -5539,5 +5539,109 @@ export const en: Record<ZhKey, string> = {
   'settings.downloadRemoteItApp': 'Download Remote.It App',
   'settings.diagnosticsDesc':
     "View this device's runtime log, it records what the app is doing so problems can be diagnosed.",
-  'settings.archivedDesc': 'Restore archived work here, or permanently delete it after confirming.'
+  'settings.archivedDesc': 'Restore archived work here, or permanently delete it after confirming.',
+  'settings.routineTicksMissed': '{runs} runs, {missed} missed',
+  'settings.dataRootWarning':
+    "PureScience manages this folder. Don't move, rename, or delete files inside it — doing so can break your projects and history.",
+  'settings.themeSystemDesc': 'Match your device',
+  'settings.themeLight': 'Light',
+  'settings.themeLightDesc': 'Always light',
+  'settings.themeDark': 'Dark',
+  'settings.themeDarkDesc': 'Always dark',
+  'settings.cliPathAdded': 'Added to your PATH — open a new terminal to use "purescience".',
+  'settings.cliPathAdd': 'Add {dir} to your PATH to use "purescience".',
+  'settings.cliPathAddProfile':
+    'Add {dir} to your PATH (e.g. in your shell profile) to use "purescience".',
+  'dataRoot.missingDetail':
+    "Your data folder {path} can't be found. It may have been deleted, or it's on a drive that isn't connected.",
+  'dataRoot.recreateNote':
+    "PureScience will recreate the folder as you use it. Files from the old location won't be available until it's reconnected.",
+  'dataRoot.moveLaterNote':
+    "You can always change this later in Settings → Data location. We won't ask again.",
+  'home.mermaidXychartHelp':
+    'Common causes: an xychart is missing the title keyword, axis labels are not quoted, or y-axis or bar/line data rows are missing.',
+  'onboarding.settingUpWorkspace': 'Setting up your workspace…',
+  'onboarding.folderHasDataAsIs':
+    'This folder already contains PureScience data — it will be used as-is (nothing is moved).',
+  'onboarding.restartToSetUpDataAt': 'PureScience will restart to set up your data at {path}.',
+  'settings.modelIncompatibleWithFramework': '· not usable with this framework',
+  'settings.skillsUnavailableWithFramework':
+    "Skills aren't available with {name}; use Claude Code for skill-based workflows.",
+  'settings.tokenStorageNote':
+    'The token is encrypted in PureScience app storage and never read from or written to ~/.claude.',
+  'settings.setupTokenFlowLead': 'For the full flow, see ',
+  'settings.computeSshUserHint': 'Leave empty to use User from ~/.ssh/config.',
+  'settings.computeSshPortHint': 'Leave empty for 22 or Port from ~/.ssh/config.',
+  'settings.computeSshIdentityHint': 'Leave empty for ssh-agent / IdentityFile from ~/.ssh/config.',
+  'settings.computeScratchNotSet': 'Not set. Will be updated from $SCRATCH on next probe.',
+  'settings.computeLoadHostsFailed': "Couldn't load hosts: {error}",
+  'settings.bundledModelsHelp':
+    'Bundled with the app. Refresh from the vendor to pull the latest. Choose one from the Active model selector after adding.',
+  'settings.useExistingClaudeProfileRecommended': 'Use existing Claude profile (Recommended)',
+  'settings.effortLevelsHelp':
+    'Choose the exact effort levels accepted by this model. PureScience maps five relative strengths onto them, then sends the selected level using the request format below. Disable when the model does not accept an effort parameter.',
+  'settings.runtimesNoPackagesMatch': 'No packages match “{filter}”.',
+  'settings.addSkillButton': '＋ Add a skill',
+  'settings.addConnectorButton': '＋ Add a connector',
+  'settings.specialistSkillsEmptyHint':
+    'Skills start empty and must be added. Skills not listed here are hidden from this specialist, and Skill calls to them are rejected.',
+  'settings.specialistConnectorsEmptyHint':
+    'Connectors start empty and must be added. Connectors not listed here are blocked at runtime for this specialist’s sessions.',
+  'settings.localEditsPreservedNote':
+    'Your local edits are preserved. Reload to get the latest version (your unsaved changes will be discarded), or cancel and try again.',
+  'settings.overwriteLocalEditsWarning':
+    'Current local edits are not recoverable after a successful overwrite. A failed atomic install preserves the current version.',
+  'settings.deleteSpecialistConfirm':
+    'This permanently deletes the Specialist. Conversations using it will no longer be able to use it.',
+  'settings.deleteSkillsOptional': 'Skills you can also delete',
+  'settings.deleteSkillsScopeNote':
+    'Only Skills used exclusively by this Specialist can be deleted. Other linked Skills will be kept automatically.',
+  'settings.moveBackToDefaultLocation': 'Or move it back to the default location',
+  'ws.artifactContentUnavailable':
+    'Artifact content is {reason}; captured provenance remains available.',
+  'ws.generateStandaloneScript':
+    'Generate a standalone script from the immutable Execution Log with your current provider and model.',
+  'ws.noProducerBlock': 'No producer block was recorded for this version.',
+  'ws.messageSnapshotUnavailable':
+    'The immutable message snapshot is not available for this version ({reason}).',
+  'ws.dependencyChangesTitle':
+    'Observed since the previous snapshot (not attributed to this operation)',
+  'ws.agentReconfigureFailedDraftKept':
+    'The agent session could not be reconfigured. Your draft has been preserved.',
+  'ws.editPromptBranchOne':
+    'Sending this edited prompt starts a new branch from here. The {count} turn that currently follows remains available from the message revision controls.',
+  'ws.editPromptBranchMany':
+    'Sending this edited prompt starts a new branch from here. The {count} turns that currently follow remain available from the message revision controls.',
+  'ws.foldTimelineEmpty':
+    "No context folds yet. When the agent's context is compacted, the folded window is kept here and remains queryable.",
+  'ws.rememberedScopesApplyTo': 'Remembered scopes apply to commands starting with:',
+  'ws.reportErrorDialogDesc':
+    'This report is posted publicly on GitHub. Edit the error text below to remove anything sensitive before sharing. Your runtime log stays on this device and is never attached automatically.',
+  'ws.reportConsentPrefix':
+    "I've reviewed the details above and agree to share them in a public GitHub issue, subject to GitHub's",
+  'ws.saveNotebookPerKernelTooltip':
+    'Save one .ipynb per data kernel ({count} files) to a chosen directory.',
+  'ws.reviewStaleNotice':
+    'This turn changed after the review ran (e.g. an artifact was edited). The result below may be out of date — re-run the review to refresh it.',
+  'ws.specialistUnresolvableDetail':
+    'This Specialist can no longer be resolved by name — it was renamed or removed since the request started. Approving will be rejected.',
+  'ws.moleculeRenderFailed': 'Structure could not be rendered: {error}',
+  'ws.pdfPageRenderFailed': 'Page {pageNumber} could not be rendered',
+  'ws.planNewerActive': '⚠ A newer plan is active. This plan can no longer be approved.',
+  'ws.planReplaced': '⚠ This plan has been replaced by another plan and is no longer current.',
+  'ws.planPendingNoInteraction':
+    'This Plan is still pending, but its original Agent interaction has ended. Send a normal message to let the Agent decide how to continue.',
+  'ws.planPhasesIntroOne':
+    'Complete {count} phase in order. Delegations within a phase may run in parallel.',
+  'ws.planPhasesIntroMany':
+    'Complete {count} phases in order. Delegations within a phase may run in parallel.',
+  'settings.effortDefault': 'Default',
+  'settings.effortNone': 'None',
+  'settings.effortMinimal': 'Minimal',
+  'settings.effortLow': 'Low',
+  'settings.effortMedium': 'Medium',
+  'settings.effortHigh': 'High',
+  'settings.effortXHigh': 'XHigh',
+  'settings.effortMax': 'Max',
+  'settings.effortUltra': 'Ultra'
 }

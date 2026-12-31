@@ -15,6 +15,7 @@ import type { ReasoningEffort } from '../../../../shared/settings'
 import type { ReasoningEffortProfile } from '../../../../shared/reasoning-effort'
 import { resolveReasoningEffortControl } from '../../../../shared/reasoning-effort'
 import { resolveProviderReasoningEffortProfile } from '../../../../shared/provider-reasoning-effort'
+import { effortLevelLabel } from './effort-labels'
 import { ProviderKindIcon } from './provider-icons'
 import { providerKindKey } from './provider-form-value'
 
@@ -49,7 +50,7 @@ const EffortSegments = ({
     { value: 'default' as const, label: followLabel },
     ...control.options.map((option) => ({
       value: option.intent as ReasoningEffort,
-      label: option.label
+      label: effortLevelLabel(option.value, t)
     }))
   ]
 

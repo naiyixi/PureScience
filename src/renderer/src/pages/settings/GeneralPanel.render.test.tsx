@@ -8,6 +8,7 @@ import { formatBytes } from '../../../../shared/update'
 import { useUpdateStore } from '@/stores/update-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useThemeStore } from '@/stores/theme-store'
+import { LanguageProvider } from '@/i18n'
 import { GeneralPanel } from './GeneralPanel'
 
 vi.mock('@/assets/logo.png', () => ({ default: 'logo.png' }))
@@ -160,6 +161,38 @@ describe('GeneralPanel command line tool', () => {
     expect(findButton(/uninstall command/i)).toBeDefined()
   })
 
+  it('renders the PATH hint in the interface language from pathHintKind (zh)', async () => {
+    cliApi.install.mockResolvedValue({
+      installed: true,
+      target: '/home/u/.local/bin/purescience',
+      onPath: false,
+      pathHint: 'STALE ENGLISH SENTENCE',
+      pathHintKind: 'add',
+      binDir: '/home/u/.local/bin'
+    })
+    window.localStorage.setItem('purescience-language', 'zh')
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <GeneralPanel />
+        </LanguageProvider>
+      )
+    })
+    await flush()
+
+    await act(async () => {
+      findButton(/安装命令/)?.click()
+    })
+    await flush()
+
+    expect(container.textContent).toContain(
+      '将 /home/u/.local/bin 加入 PATH 后即可使用「purescience」。'
+    )
+    expect(container.textContent).not.toContain('STALE ENGLISH SENTENCE')
+    window.localStorage.removeItem('purescience-language')
+  })
+
   it('shows Uninstall when already installed and calls uninstall on click', async () => {
     cliApi.getStatus.mockResolvedValue({
       installed: true,
@@ -270,7 +303,7 @@ describe('GeneralPanel appearance', () => {
     })
     await flush()
 
-    expect(container.textContent).toContain('The Dock icon follows the resolved theme.')
+    expect(container.textContent).toContain('The Dock icon switches with light and dark mode.')
     expect(document.body.querySelector('[role="radiogroup"][aria-label="App icon"]')).toBeNull()
     expect(settingsApi.listAppIcons).not.toHaveBeenCalled()
   })

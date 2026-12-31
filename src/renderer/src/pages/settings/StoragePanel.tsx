@@ -466,7 +466,7 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
                     onClick={() => void handleUseDefault()}
                     className="mt-2 text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
                   >
-                    Or move it back to the default location{' '}
+                    {t('settings.moveBackToDefaultLocation')}{' '}
                     <span className="font-mono no-underline">({info.defaultDataRoot})</span>
                   </button>
                 ) : null}

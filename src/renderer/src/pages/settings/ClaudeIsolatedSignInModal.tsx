@@ -135,17 +135,15 @@ const ClaudeIsolatedSignInModalBody = ({
         <AlertDialog.Description className={dialogDescriptionClassName}>
           {t('signIn.oauthHintA')} <code className="font-mono">claude setup-token</code>
           {t('signIn.oauthHintB')}
-          The token is encrypted in PureScience app storage and never read from or written to{' '}
-          <code className="font-mono">~/.claude</code>. See{' '}
+          {t('settings.tokenStorageNote')} {t('settings.setupTokenFlowLead')}{' '}
           <a
             href={SETUP_TOKEN_DOCS_URL}
             className="text-primary underline underline-offset-2"
             target="_blank"
             rel="noreferrer"
           >
-            {t('settings.setupTokenGuide')}
-          </a>{' '}
-          for the full flow.
+            {t('settings.setupTokenGuide')}{' '}
+          </a>
         </AlertDialog.Description>
 
         {browserSignInPending ? (

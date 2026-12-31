@@ -829,8 +829,7 @@ const ConversationPanel = ({
                             })}
                           </div>
                           <div className="text-xs leading-4 text-red-400/80">
-                            The agent session could not be reconfigured. Your draft has been
-                            preserved.
+                            {t('ws.agentReconfigureFailedDraftKept')}
                           </div>
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             <button

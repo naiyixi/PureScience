@@ -900,7 +900,6 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'dataMove.newLocation': '新しいデータの場所',
   'dataRoot.continueEmpty': '空のフォルダで続行',
   'dataRoot.folderNotFound': 'データフォルダが見つかりません',
-  'dataRoot.yourDataFolder': 'あなたのデータフォルダ',
   'fieldHelp.moreInfo': '詳細情報',
   'fileBrowser.close': 'ファイルブラウザを閉じる',
   'fileBrowser.directoryContents': 'ディレクトリの内容',
@@ -1118,7 +1117,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'onboarding.couldNotSaveClaudeToken': 'Claude トークンを保存できませんでした。',
   'onboarding.couldNotSaveProvider': 'プロバイダーを保存できませんでした。',
   'onboarding.credentialStorage': '安全な認証情報ストレージ',
-  'onboarding.dataWillBeStoredIn': 'データは次の場所に保存されます：',
+  'onboarding.dataWillBeStoredIn':
+    'データは {path} に保存されます。この設定のために PureScience は再起動します。',
   'onboarding.envChecksPassed': '必要な環境チェックはすべて合格しました。',
   'onboarding.firstTimeSetup': '初回セットアップ',
   'onboarding.firstTimeSetupDesc':
@@ -1126,7 +1126,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'onboarding.installationNetwork': 'インストール用ネットワーク',
   'onboarding.keepDefault': 'デフォルトを維持',
   'onboarding.keychainUnavailable':
-    '安全なキーストレージを利用できません。システムキーチェーンが利用可能になるまで、API キーを保存できません',
+    '安全なキーストレージを利用できません。システムのキーチェーンがロック解除または認可されるまで、API キーを保存できません。',
   'onboarding.largeFilesHere':
     '大きなファイル（成果物、Notebook、環境）はここに置かれます。設定と履歴は常に',
   'onboarding.relaunchFailed': '新しい保存先を適用するために再起動できませんでした。',
@@ -1802,7 +1802,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'この端末に取り込みました：引用 {citations} 件、レビュー {reviews} 件、指摘 {findings} 件、検証 {verifications} 件',
   'sessions.packageImport.landedSkipped': '{count} 件の証拠は取り込めませんでした：',
   'settings.appearanceDesc':
-    'アプリの外観を選択します。「システム」はデバイスの設定に従い、「ライト」「ダーク」は固定されます。選択内容はこのデバイスに記憶されます。',
+    'アプリの外観を選択します。システムに従う場合は端末の設定に合わせて変わり、ライトとダークは固定です。',
   'settings.applicationStorage': 'アプリケーションストレージ',
   'settings.appliesToFutureActions':
     '今後の操作にのみ適用されます。完了済みの操作は変更されません。',
@@ -2289,7 +2289,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.endpointsDelete': '削除',
   'settings.endpointsEmpty': 'ローカルモデルサービスはまだありません。',
   'settings.endpointsEmptyHint':
-    'ここで登録するか、エージェントに endpoint_register とランブックスキルを使うよう依頼してください。',
+    '上の「新規」から追加するか、会話の中でアシスタントに設定を依頼してください。',
   'settings.endpointsFailed': '失敗',
   'settings.endpointsLive': '稼働中',
   'settings.endpointsLivePath': '準備完了ルート',
@@ -2537,7 +2537,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
     'このスキルは「{license}」ライセンスを宣言しており、商用利用を制限する場合があります。ご利用がライセンス条項に適合していることを確認してください。',
   'settings.licenseConfirmEnable': '確認して有効にする',
   'settings.licenseConfirmTitle': '制限付きライセンスのスキル「{name}」を有効にしますか？',
-  'settings.licensingDesc': '制限付きライセンスのスキルを使用する目的を宣言します。',
+  'settings.licensingDesc': 'ライセンス付きスキルの使用範囲を設定します。',
   'settings.linkUpButInternetUnreachable':
     'ネットワークリンクは接続されていますが、インターネットにアクセスできません。',
   'settings.liveBadge': 'ライブ',
@@ -2703,7 +2703,8 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.noDownloadableArtifacts': 'このセッションにはダウンロードできる成果物がありません。',
   'settings.noHostsInSshConfig': '~/.ssh/config にホストがありません',
   'settings.noImportBaseline': 'インポート基準はありません',
-  'settings.noImportedSkillsYet': 'インポートしたスキルはまだありません。',
+  'settings.noImportedSkillsYet':
+    'インポートしたスキルはまだありません。インポート元のリポジトリがここに表示されます。',
   'settings.noInstalledSkillsFound':
     'スキャンしたグローバルフォルダにインストール済みスキルが見つかりませんでした。',
   'settings.noMatchingConnectors': '一致するコネクタがありません',
@@ -2957,7 +2958,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.routineRefresh': '更新',
   'settings.routineResume': '再開',
   'settings.routineStuck': '一時停止中（連続失敗）',
-  'settings.routineTicks': '回の実行',
+  'settings.routineTicks': '{runs} 回実行',
   'settings.runMcpViaCommand': 'コマンドで MCP サーバーを実行',
   'settings.runThisCommand': 'このコマンドを実行',
   'settings.runs': '実行',
@@ -3058,7 +3059,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.specialist': 'スペシャリスト',
   'settings.specialistBackToSpecialists': 'スペシャリスト一覧に戻る',
   'settings.specialistCapabilitiesHint':
-    'このスペシャリストが使用できるスキルとコネクタです。ここで選択されなかったものは表示されません',
+    'このスペシャリストが使用できるスキルとコネクタです。ここで選択されなかったものは、全体で有効になっていても、このスペシャリストのセッションでは表示されず利用できません。',
   'settings.loadingHosts': 'ホストを読み込み中…',
   'settings.preparingPreview': 'プレビューを準備中…',
   'settings.testing': 'テスト中…',
@@ -3161,7 +3162,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.their': '',
   'settings.theme': 'テーマ',
   'settings.themeHint':
-    'システム設定に従うか、ライト/ダークを強制します。Dock アイコンは解決されたテーマに追従します。',
+    'システム設定に従うか、ライト/ダークを固定できます。Dock アイコンはライト/ダークに合わせて切り替わります。',
   'settings.thirdPartyLicenses': 'サードパーティライセンス',
   'settings.thirdPartyLicensesDesc':
     'このアプリが依存するオープンソースソフトウェアのライセンス概要です。インストール済みの依存ツリーから収集されます。',
@@ -3292,7 +3293,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.useDynamicClientRegistration': 'デフォルトで動的クライアント登録を使用',
   'settings.useExistingClaudeProfile': '既存の Claude プロファイルを使用（推奨）',
   'settings.useIntentDesc':
-    '商用利用（デフォルト）または非商用利用を選択します。非商用利用を制限するスキルは、商用モードで読み込む前に確認を求めます。',
+    '商用（既定）または非商用を選択します。非商用に限られるスキルは、商用モードで読み込む前に確認を求めます。',
   'settings.useSetupToken': 'セットアップトークンを使用',
   'settings.useThisFolder': 'このフォルダを使用',
   'settings.usedByAnotherSpecialist': '別のスペシャリストが使用しているため、保持されます。',
@@ -4027,7 +4028,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'ws.yourUploads': 'あなたのアップロード',
   'home.deleteProjectHint': 'プロジェクトの作業フォルダ内のファイルは削除されません。',
   'onboarding.signInBrowserClaude':
-    'ブラウザでサインインして Claude サブスクリプションに接続します。Claude を開きます',
+    'ブラウザでサインインして Claude サブスクリプションに接続します。ブラウザで Claude を開いて認可し、完了したらこの画面に戻ります。',
   'settings.activeRuntimeCannotUninstall':
     'アクティブなランタイムはアンインストールできません、先にもう一方に切り替えてください。',
   'settings.agentFrameworkDesc':
@@ -4043,7 +4044,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.didntOpenPrefToken':
     '開きませんでしたか？それともトークンをご希望ですか？下に貼り付けてください。',
   'settings.endpointsDesc':
-    'デーモン管理のローカルモデルサーバーです。「起動/停止スクリプトのペア + レディネスルート」を一度登録するだけです。アプリがサービスを起動してレディネスを確認し、その後にのみ呼び出しを許可します。初回のスクリプトセットには承認が必要です、承認するまで start はロックされたままです。',
+    'アプリが起動・停止を管理するローカルモデルサービスです。起動スクリプト・停止スクリプト・準備完了ルートを一度登録すると、アプリがサービスを起動し、準備完了後にのみリクエストを送ります。最初に登録するスクリプトは承認が必要で、承認されるまでサービスは起動されません。',
   'settings.finishingRestart':
     '完了処理を行い再起動しています。少し時間がかかる場合があります、終了しないでください。',
   'settings.leaveBlankForDefault': '空欄のままにすると Claude のデフォルトが使用されます',
@@ -4108,8 +4109,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'jobDetail.status': 'ステータス',
   'jobDetail.runtime': 'ランタイム',
   'onboarding.notebookRuntimeOptional': 'Notebook ランタイム（任意）',
-  'settings.languageDescription':
-    'インターフェース言語。未翻訳の文字列は英語にフォールバックします。',
+  'settings.languageDescription': '表示言語です。',
   'permissionUndo.dismissPermission': '権限の元に戻す通知を閉じる',
   'permissionUndo.dismissArchive': 'アーカイブの元に戻す通知を閉じる',
   'previewFile.previousVersion': '前の成果物バージョン',
@@ -4868,7 +4868,7 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'specialist.deleteAction': 'スペシャリストを削除',
   'ws.sshHostsSection': 'SSH',
   'ws.onThisMachine': 'このマシン',
-  'ws.privacyStatement': 'プライバシーステートメント',
+  'ws.privacyStatement': 'プライバシーステートメントが適用されます。',
   'ws.openGithubIssue': 'GitHub で issue を作成',
   'ws.usageLabel': '使用量',
   'sessionPlan.respondLabel': 'プランに回答',
@@ -5489,5 +5489,112 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInvalid': 'ランタイムの検証に失敗しました（{reason}）',
   'settings.agentBuiltinDownloadFailed': 'ダウンロードに失敗しました：{detail}',
   'settings.agentBuiltinNeedsDownloadHint':
-    '先に PureBio-agent ランタイムをダウンロードしてから、このカードで有効にしてください。'
+    '先に PureBio-agent ランタイムをダウンロードしてから、このカードで有効にしてください。',
+  'settings.routineTicksMissed': '{runs} 回実行（{missed} 回スキップ）',
+  'settings.dataRootWarning':
+    'このフォルダーは PureScience が管理しています。中のファイルを移動・名前の変更・削除すると、プロジェクトや履歴が壊れることがあります。',
+  'settings.themeSystemDesc': '端末の設定に合わせる',
+  'settings.themeLight': 'ライト',
+  'settings.themeLightDesc': '常にライト',
+  'settings.themeDark': 'ダーク',
+  'settings.themeDarkDesc': '常にダーク',
+  'settings.cliPathAdded':
+    'PATH に追加しました。新しいターミナルを開いて「purescience」を使ってください。',
+  'settings.cliPathAdd': '{dir} を PATH に追加すると「purescience」を使えます。',
+  'settings.cliPathAddProfile':
+    '{dir} を PATH に追加してください（シェルの設定ファイルなどへ）。追加すると「purescience」を使えます。',
+  'dataRoot.missingDetail':
+    'データフォルダ {path} が見つかりません。削除されたか、接続されていないドライブにある可能性があります。',
+  'dataRoot.recreateNote':
+    'PureScience は使用する中でこのフォルダを再作成します。元の場所のファイルは、再接続されるまで利用できません。',
+  'dataRoot.moveLaterNote':
+    'あとから「設定 → データの場所」でいつでも変更できます。この確認は今後表示されません。',
+  'home.mermaidXychartHelp':
+    'よくある原因：xychart に title キーワードがない、軸ラベルが引用符で囲まれていない、または y-axis や bar/line のデータ行が欠けている。',
+  'onboarding.settingUpWorkspace': 'ワークスペースをセットアップしています…',
+  'onboarding.folderHasDataAsIs':
+    'このフォルダにはすでに PureScience のデータがあります。そのまま使用され、何も移動されません。',
+  'onboarding.restartToSetUpDataAt':
+    'PureScience を再起動し、{path} にデータをセットアップします。',
+  'settings.modelIncompatibleWithFramework': '· このフレームワークでは使用できません',
+  'settings.skillsUnavailableWithFramework':
+    '「{name}」ではスキルを利用できません。スキルを使うワークフローには Claude Code を使用してください。',
+  'settings.tokenStorageNote':
+    'トークンは PureScience のアプリストレージに暗号化して保存され、~/.claude との間での読み書きは行われません。',
+  'settings.setupTokenFlowLead': '詳しい手順は次のページをご覧ください：',
+  'settings.computeSshUserHint': '空欄にすると ~/.ssh/config の User が使用されます。',
+  'settings.computeSshPortHint': '空欄にすると 22、または ~/.ssh/config の Port が使用されます。',
+  'settings.computeSshIdentityHint':
+    '空欄にすると ssh-agent または ~/.ssh/config の IdentityFile が使用されます。',
+  'settings.computeScratchNotSet': '未設定です。次回のプローブ時に $SCRATCH から更新されます。',
+  'settings.computeLoadHostsFailed': 'ホストを読み込めませんでした：{error}',
+  'settings.bundledModelsHelp':
+    'アプリに同梱されています。「ベンダーから更新」で最新の一覧を取得できます。追加した後はアクティブモデルの選択欄から選んでください。',
+  'settings.useExistingClaudeProfileRecommended': '既存の Claude プロファイルを使用（推奨）',
+  'settings.effortLevelsHelp':
+    'このモデルが受け付ける推論強度のレベルを指定します。PureScience は 5 段階の相対的な強度をそれぞれのレベルに対応付け、下のリクエスト形式で選択したレベルを送信します。モデルが推論強度のパラメーターを受け付けない場合は無効にしてください。',
+  'settings.runtimesNoPackagesMatch': '「{filter}」に一致するパッケージはありません。',
+  'settings.addSkillButton': '＋ スキルを追加',
+  'settings.addConnectorButton': '＋ コネクタを追加',
+  'settings.specialistSkillsEmptyHint':
+    'スキルは最初は空で、追加する必要があります。ここに表示されていないスキルはこのスペシャリストから見えなくなり、それらのスキルへの呼び出しは拒否されます。',
+  'settings.specialistConnectorsEmptyHint':
+    'コネクタは最初は空で、追加する必要があります。ここに表示されていないコネクタは、このスペシャリストのセッションでは実行時にブロックされます。',
+  'settings.localEditsPreservedNote':
+    'ローカルの編集は保持されています。最新バージョンを取得するには再読み込みしてください（未保存の変更は破棄されます）。またはキャンセルして再試行してください。',
+  'settings.overwriteLocalEditsWarning':
+    '現在のローカル編集は、上書きが成功すると復元できません。アトミックインストールに失敗した場合は、現在のバージョンが保持されます。',
+  'settings.deleteSpecialistConfirm':
+    'このスペシャリストを完全に削除します。これを使用している会話では、今後このスペシャリストを利用できなくなります。',
+  'settings.deleteSkillsOptional': '一緒に削除できるスキル',
+  'settings.deleteSkillsScopeNote':
+    'このスペシャリストのみが使用しているスキルだけが削除できます。それ以外の関連付けられたスキルは自動的に保持されます。',
+  'settings.moveBackToDefaultLocation': 'またはデフォルトの場所に戻す',
+  'ws.artifactContentUnavailable':
+    '成果物の内容は表示できません（{reason}）。記録された来歴は引き続き参照できます。',
+  'ws.generateStandaloneScript':
+    '現在のプロバイダーとモデルで、不変の実行ログからスタンドアロンスクリプトを生成します。',
+  'ws.noProducerBlock': 'このバージョンにはプロデューサーコードブロックが記録されていません。',
+  'ws.messageSnapshotUnavailable':
+    'このバージョンの不変のメッセージスナップショットは利用できません（{reason}）。',
+  'ws.dependencyChangesTitle':
+    '前回のスナップショット以降に観測された変更（この操作によるものではありません）',
+  'ws.agentReconfigureFailedDraftKept':
+    'エージェントセッションを再構成できませんでした。下書きは保持されています。',
+  'ws.editPromptBranchOne':
+    'この編集したプロンプトを送信すると、ここから新しいブランチが始まります。現在続いている {count} ターンは、メッセージリビジョンのコントロールから引き続き参照できます。',
+  'ws.editPromptBranchMany':
+    'この編集したプロンプトを送信すると、ここから新しいブランチが始まります。現在続いている {count} ターンは、メッセージリビジョンのコントロールから引き続き参照できます。',
+  'ws.foldTimelineEmpty':
+    'まだコンテキストの折りたたみはありません。エージェントのコンテキストが圧縮されると、折りたたまれたウィンドウがここに保持され、いつでも参照できます。',
+  'ws.rememberedScopesApplyTo': '記憶されたスコープは、次の文字列で始まるコマンドに適用されます：',
+  'ws.reportErrorDialogDesc':
+    'この報告は GitHub に公開されます。共有する前に、下のエラーテキストを編集して機密情報を削除してください。ランタイムログはこのデバイスにのみ保存され、自動的に添付されることはありません。',
+  'ws.reportConsentPrefix':
+    '上記の詳細を確認し、公開の GitHub issue で共有することに同意します。本同意には GitHub の',
+  'ws.saveNotebookPerKernelTooltip':
+    'データカーネルごとに .ipynb を 1 つ、選択したフォルダに保存します（{count} ファイル）。',
+  'ws.reviewStaleNotice':
+    'レビューを実行した後にこのターンが変更されました（成果物が編集された場合など）。下の結果は古い可能性があります。更新するにはレビューを再実行してください。',
+  'ws.specialistUnresolvableDetail':
+    'このスペシャリストは名前で解決できなくなりました。リクエスト開始後に名前が変更されたか削除されたためです。承認は拒否されます。',
+  'ws.moleculeRenderFailed': '構造をレンダリングできませんでした：{error}',
+  'ws.pdfPageRenderFailed': 'ページ {pageNumber} をレンダリングできませんでした',
+  'ws.planNewerActive': '⚠ より新しいプランが有効です。このプランは承認できなくなりました。',
+  'ws.planReplaced': '⚠ このプランは別のプランに置き換えられ、最新ではなくなりました。',
+  'ws.planPendingNoInteraction':
+    'このプランはまだ保留中ですが、最初のエージェントとのやり取りは終了しています。通常のメッセージを送信すると、エージェントが続行方法を判断します。',
+  'ws.planPhasesIntroOne':
+    '{count} つのフェーズを順番に完了します。フェーズ内の委任は並行して実行できます。',
+  'ws.planPhasesIntroMany':
+    '{count} 個のフェーズを順番に完了します。フェーズ内の委任は並行して実行できます。',
+  'settings.effortDefault': '既定',
+  'settings.effortNone': 'なし',
+  'settings.effortMinimal': '最小',
+  'settings.effortLow': '低',
+  'settings.effortMedium': '中',
+  'settings.effortHigh': '高',
+  'settings.effortXHigh': '超高',
+  'settings.effortMax': '最大',
+  'settings.effortUltra': 'ウルトラ'
 }

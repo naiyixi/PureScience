@@ -293,8 +293,7 @@ const SessionReviewerPanel = ({
             data-testid="reviewer-stale-notice"
             className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/20 dark:text-amber-300"
           >
-            This turn changed after the review ran (e.g. an artifact was edited). The result below
-            may be out of date — re-run the review to refresh it.
+            {t('ws.reviewStaleNotice')}
           </p>
         )}
       </div>

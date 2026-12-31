@@ -229,7 +229,7 @@ export function ComputePanel({ onNavigate }: ComputePanelProps): React.JSX.Eleme
       <div className="mt-4 flex flex-col gap-2.5">
         {loadError ? (
           <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-            Couldn&apos;t load hosts: {loadError}
+            {t('settings.computeLoadHostsFailed', { error: loadError })}
           </p>
         ) : !isLoaded ? (
           <p className="py-6 text-center text-sm text-muted-foreground">

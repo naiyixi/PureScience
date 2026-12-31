@@ -230,7 +230,7 @@ export const zh = {
   'onboarding.locationSwitchFailed': '无法切换到新位置：{reason} 你可以重试，或保留默认位置。',
   'onboarding.largeFilesHereTail': '仍留在默认位置。之后可在设置中更改。',
   'onboarding.location': '位置',
-  'onboarding.dataWillBeStoredIn': '你的数据将存储在 ',
+  'onboarding.dataWillBeStoredIn': '你的数据将保存在 {path}。PureScience 会重新启动以完成设置。',
   'onboarding.useDefaultLocation': '改用默认位置',
   'onboarding.restartToSetUp': '重启以设置你的数据？',
   'onboarding.keepDefault': '保持默认',
@@ -245,8 +245,10 @@ export const zh = {
   'onboarding.couldNotSaveProvider': '无法保存提供商。',
   'onboarding.connectModel': '连接模型',
   'onboarding.chooseProvider': '选择 PureScience 用于新研究会话的提供商。',
-  'onboarding.keychainUnavailable': '安全密钥存储不可用。在系统钥匙串可用之前，无法保存 API 密钥',
-  'onboarding.signInBrowserClaude': '使用浏览器登录以连接你的 Claude 订阅。我们将打开 Claude',
+  'onboarding.keychainUnavailable':
+    '安全密钥存储不可用。在系统钥匙串解锁或授权之前，无法保存 API 密钥。',
+  'onboarding.signInBrowserClaude':
+    '使用浏览器登录以连接你的 Claude 订阅。我们会打开浏览器让你在 Claude 中完成授权，然后带你回到这里。',
   'onboarding.signInAndContinue': '登录并继续',
   'onboarding.testAndContinue': '测试并继续',
   'onboarding.providerChangedDuringTesting': '测试期间提供商已更改。请重试。',
@@ -1178,14 +1180,14 @@ export const zh = {
   'settings.routineMinutes': '分钟',
   'settings.routineHours': '小时',
   'settings.routineEvery': '每',
-  'settings.routineTicks': '次运行',
+  'settings.routineTicks': '已运行 {runs} 次',
   'settings.routinePause': '暂停',
   'settings.routineResume': '恢复',
   'settings.routineDelete': '删除',
   'settings.routineStuck': '已暂停（连续失败）',
   'settings.endpoints': '本地模型',
   'settings.endpointsDesc':
-    '守护进程托管的本地模型服务。注册一次「启停脚本 + 就绪路由」即可：应用负责拉起服务、探测就绪，就绪后才放行调用。首次注册的脚本集需你批准：批准前 start 保持锁定。',
+    '由应用托管的本地模型服务。注册一组启动脚本、停止脚本和就绪检查路由后，应用会负责启动服务，并在服务就绪后再转发请求。首次注册的脚本需要你批准，批准前不会启动服务。',
   'settings.endpointsNew': '注册服务',
   'settings.endpointsRefresh': '刷新',
   'settings.endpointsName': '名称',
@@ -1204,7 +1206,7 @@ export const zh = {
   'settings.endpointsRegister': '注册',
   'settings.endpointsLoading': '正在加载本地模型服务…',
   'settings.endpointsEmpty': '还没有本地模型服务。',
-  'settings.endpointsEmptyHint': '在此注册一个，或让 agent 用 endpoint_register 配合模型技能注册。',
+  'settings.endpointsEmptyHint': '点击上方「新建」添加一个，或在对话中让助手帮你配置。',
   'settings.endpointsLive': '运行中',
   'settings.endpointsStarting': '启动中',
   'settings.endpointsFailed': '失败',
@@ -1331,7 +1333,7 @@ export const zh = {
   'settings.installedSkillImportDesktopOnly': '已安装技能导入仅在桌面应用中可用。',
   'settings.thisSkillProtected': '此技能受保护，无法删除。',
   'settings.createSkillHint': '创建技能来教授 Claude 你使用的工作流程。',
-  'settings.noImportedSkillsYet': '还没有导入的技能。',
+  'settings.noImportedSkillsYet': '还没有导入的技能。你导入过的仓库会显示在这里。',
   'settings.noSkillsMatchSearch': '没有技能匹配你的搜索。',
   'settings.researchSkillsBundled': '应用内置的研究技能。',
   'settings.skillsYouAddedFromGitHub': '你从 GitHub 添加的技能。',
@@ -1718,7 +1720,7 @@ export const zh = {
     '附加到应用的基础提示：不会替换安全规则或工具说明。此项可选。',
   'settings.promptAppendedHint': '附加到应用的基础提示：不会替换安全规则或工具',
   'settings.specialistCapabilitiesHint':
-    '此专才可使用的技能和连接器。未在此处选择的任何内容都保持不可见',
+    '此专才可使用的技能和连接器。未在此处选择的内容对其会话不可见且不可用，即使已全局启用。',
   'settings.loadingHosts': '正在加载主机…',
   'settings.preparingPreview': '正在准备预览…',
   'settings.testing': '测试中…',
@@ -1799,7 +1801,7 @@ export const zh = {
     '可选：凭据面板中某条凭据的 ID，其密钥即此主机的 SSH 密码。密码仅在连接时解密注入，绝不写入计算配置。',
   'settings.anythingToKnow': 'PureScience 还需要知道什么吗？（可选）',
   'settings.signInWithAnthropic': '使用 Anthropic 登录',
-  'settings.setupTokenGuide': 'Anthropic 的设置令牌指南',
+  'settings.setupTokenGuide': 'Anthropic 的设置令牌指南。',
   'settings.didntOpenPrefToken': '没有打开，或更喜欢令牌？在下方粘贴一个。',
   'settings.importInstalledSkillsTitle': '导入已安装的技能',
   'settings.restore': '恢复',
@@ -1815,7 +1817,7 @@ export const zh = {
   'settings.largeDirectoryNote': '仅显示首批条目：此目录非常大。',
   'settings.allowedThisSession': '本会话允许',
   'settings.agentNoNativeAutoMode':
-    '此智能体没有原生自动模式。PureScience 仅自动批准对工作区文件的编辑',
+    '此智能体没有原生自动模式。PureScience 仅自动批准对工作区内文件的编辑，命令、网络与 MCP 工具仍会询问。',
   'settings.appliesToFutureActions': '适用于将来的操作；已完成的操作保持不变。',
   'settings.howLongModelThinks': '模型在回答前思考多长时间',
   'settings.providerAndModelForChat': '此聊天的提供商和模型',
@@ -2350,10 +2352,10 @@ export const zh = {
     '该技能声明为「{license}」，可能限制商业用途。请确认你的使用符合许可条款。',
   'settings.licenseConfirmEnable': '确认并启用',
   'settings.licensing': '许可',
-  'settings.licensingDesc': '声明你使用受限许可技能的目的。',
+  'settings.licensingDesc': '设置技能许可使用范围。',
   'settings.useIntent': '使用目的',
   'settings.useIntentDesc':
-    '选择商业用途（默认）或非商业用途。限制非商业用途的技能在商业模式下加载前需要确认。',
+    '选择商业用途（默认）或非商业用途。仅限非商业用途的技能在商业模式下加载前会提示确认。',
   'settings.useIntentCommercial': '商业用途（默认）',
   'settings.useIntentNonCommercial': '非商业用途',
   'settings.thirdPartyLicenses': '第三方许可证',
@@ -2475,7 +2477,6 @@ export const zh = {
   'app.storageNeedsAttention': '对话存储需要关注',
   'app.conversationDataDamaged': '已保存的对话数据已损坏',
   'dataRoot.folderNotFound': '未找到数据文件夹',
-  'dataRoot.yourDataFolder': '你的数据文件夹',
   'dataRoot.continueEmpty': '使用空文件夹继续',
   'jobDetail.noRemoteJobs': '此会话中没有远程作业。',
   'dataMove.keepCurrent': '保留在当前文件夹',
@@ -2844,8 +2845,7 @@ export const zh = {
   'settings.whereStorageLives': 'PureScience 在此设备上存储项目、产物和其他应用数据的位置。',
   'settings.onDiskDefaultLocation': '磁盘占用 {size}，默认位置',
   'settings.diskSpaceAvailable': '可用磁盘空间',
-  'settings.appearanceDesc':
-    '选择应用的外观。跟随系统会随设备变化；浅色和深色保持固定。你的选择会在此设备上被记住。',
+  'settings.appearanceDesc': '选择应用的外观。跟随系统会随设备变化；浅色和深色保持固定。',
   'settings.notificationsDesc': '当任务完成、失败或在你离开应用期间等待审批时，发送桌面通知。',
   'settings.taskNotificationsHint2': '仅当你未在使用本应用时显示通知。',
   'settings.diagnosticsDesc': '查看此设备的运行时日志：记录应用当前正在做什么，便于诊断问题。',
@@ -3785,7 +3785,7 @@ export const zh = {
   'settings.modelNotSupportedOverCodexBridge':
     '此模型不受 Codex Chat Completions 桥接支持。请为 Codex 会话选择其他模型。',
   'settings.modelNotSupportedOverCodexBridgeTitle': '模型不受 Codex 桥接支持',
-  'settings.themeHint': '跟随系统设置，或强制浅色/深色。Dock 图标跟随已解析的主题。',
+  'settings.themeHint': '跟随系统设置，或强制浅色/深色。Dock 图标会随浅色或深色模式自动切换。',
   'settings.noImportBaseline': '无导入基线',
   'settings.selectedCapabilities': '所选能力',
   'settings.couldNotLoadSkillRelationships': '无法加载实时的技能关联。',
@@ -3873,7 +3873,7 @@ export const zh = {
   'jobDetail.status': '状态',
   'jobDetail.runtime': '运行时',
   'onboarding.notebookRuntimeOptional': '笔记本运行时（可选）',
-  'settings.languageDescription': '界面语言。未翻译的字符串会回退为英文。',
+  'settings.languageDescription': '界面语言。',
   'permissionUndo.dismissPermission': '关闭权限撤销提示',
   'permissionUndo.dismissArchive': '关闭归档撤销提示',
   'previewFile.previousVersion': '上一个产物版本',
@@ -4580,7 +4580,7 @@ export const zh = {
   'specialist.deleteAction': '删除专才',
   'ws.sshHostsSection': 'SSH',
   'ws.onThisMachine': '本机',
-  'ws.privacyStatement': '隐私声明',
+  'ws.privacyStatement': '隐私声明。',
   'ws.openGithubIssue': '在 GitHub 上提交 issue',
   'ws.usageLabel': '用量',
   'sessionPlan.respondLabel': '回应计划',
@@ -5126,7 +5126,100 @@ export const zh = {
   'mainMessage.connectorIdAliasConflict': '连接器 ID「{id}」与已有连接器别名冲突',
   'settings.exportAuthorKindLabel': '署名类型',
   'settings.exportAuthorKindPerson': '个人',
-  'settings.exportAuthorKindOrganization': '机构'
+  'settings.exportAuthorKindOrganization': '机构',
+  'settings.routineTicksMissed': '已运行 {runs} 次（错过 {missed} 次）',
+  'settings.dataRootWarning':
+    '此文件夹由 PureScience 管理，请不要移动、重命名或删除其中的文件，否则可能导致项目与历史记录损坏。',
+  'settings.themeSystemDesc': '跟随设备',
+  'settings.themeLight': '浅色',
+  'settings.themeLightDesc': '始终浅色',
+  'settings.themeDark': '深色',
+  'settings.themeDarkDesc': '始终深色',
+  'settings.cliPathAdded': '已加入 PATH，请打开新的终端窗口后使用「purescience」。',
+  'settings.cliPathAdd': '将 {dir} 加入 PATH 后即可使用「purescience」。',
+  'settings.cliPathAddProfile':
+    '将 {dir} 加入 PATH（例如写入 shell 配置文件）后即可使用「purescience」。',
+  'dataRoot.missingDetail': '找不到你的数据文件夹 {path}。它可能已被删除，或所在的驱动器未连接。',
+  'dataRoot.recreateNote':
+    'PureScience 会在你使用过程中重新创建这个文件夹。旧位置的文件在重新连接之前将无法使用。',
+  'dataRoot.moveLaterNote': '之后随时可以在「设置 → 数据位置」中更改，我们不会再次询问。',
+  'home.mermaidXychartHelp':
+    '常见原因：xychart 缺少 title 关键字、坐标轴标签未加引号，或缺少 y-axis 或 bar/line 数据行。',
+  'onboarding.settingUpWorkspace': '正在设置你的工作区…',
+  'onboarding.folderHasDataAsIs': '此文件夹中已有 PureScience 数据，将直接使用，不会移动任何文件。',
+  'onboarding.restartToSetUpDataAt': 'PureScience 将重新启动，并在 {path} 设置你的数据。',
+  'settings.modelIncompatibleWithFramework': '· 不适用于当前框架',
+  'settings.skillsUnavailableWithFramework':
+    '「{name}」不支持技能；如需使用技能，请改用 Claude Code。',
+  'settings.tokenStorageNote':
+    '令牌加密保存在 PureScience 的应用存储中，既不会从 ~/.claude 读取，也不会写入其中。',
+  'settings.setupTokenFlowLead': '完整流程请参阅：',
+  'settings.computeSshUserHint': '留空则使用 ~/.ssh/config 中的 User。',
+  'settings.computeSshPortHint': '留空则使用 22 或 ~/.ssh/config 中的 Port。',
+  'settings.computeSshIdentityHint': '留空则使用 ssh-agent 或 ~/.ssh/config 中的 IdentityFile。',
+  'settings.computeScratchNotSet': '尚未设置，下次探测时会从 $SCRATCH 更新。',
+  'settings.computeLoadHostsFailed': '无法加载主机：{error}',
+  'settings.bundledModelsHelp':
+    '随应用内置。可从供应商刷新以获取最新列表；添加后在上方「当前模型」选择器中选择。',
+  'settings.useExistingClaudeProfileRecommended': '沿用已有的 Claude 配置（推荐）',
+  'settings.effortLevelsHelp':
+    '指定此模型接受的各档力度名称。PureScience 会把五档相对强度映射到这些名称，再按下方请求格式发送所选档位。模型不接受力度参数时请关闭。',
+  'settings.runtimesNoPackagesMatch': '没有符合「{filter}」的软件包。',
+  'settings.addSkillButton': '＋ 添加技能',
+  'settings.addConnectorButton': '＋ 添加连接器',
+  'settings.specialistSkillsEmptyHint':
+    '技能初始为空，需要手动添加。未列出的技能对此专才不可见，对其技能调用会被拒绝。',
+  'settings.specialistConnectorsEmptyHint':
+    '连接器初始为空，需要手动添加。未列出的连接器会在此专才的会话中被阻止使用。',
+  'settings.localEditsPreservedNote':
+    '你的本地修改会被保留。重新加载以获取最新版本（未保存的更改将被丢弃），或取消后重试。',
+  'settings.overwriteLocalEditsWarning':
+    '成功覆盖后，当前的本地修改将无法恢复。若原子安装失败，当前版本会保留。',
+  'settings.deleteSpecialistConfirm': '这会永久删除该专才。使用它的对话将无法再使用它。',
+  'settings.deleteSkillsOptional': '可一并删除的技能',
+  'settings.deleteSkillsScopeNote':
+    '只有仅被此专才使用的技能才能删除，其他已关联的技能会自动保留。',
+  'settings.moveBackToDefaultLocation': '或移回默认位置',
+  'ws.artifactContentUnavailable': '产物内容{reason}；已记录的溯源信息仍可查看。',
+  'ws.generateStandaloneScript': '用当前供应商与模型，从不可变的执行日志生成一个独立脚本。',
+  'ws.noProducerBlock': '此版本没有记录生成者区块。',
+  'ws.messageSnapshotUnavailable': '此版本的不可变消息快照不可用（{reason}）。',
+  'ws.dependencyChangesTitle': '与上一快照相比的变化（不计入本次操作）',
+  'ws.agentReconfigureFailedDraftKept': '无法重新配置智能体会话。你的草稿已保留。',
+  'ws.editPromptBranchOne':
+    '发送这条修改后的提示词会从此处开始一个新分支。当前紧随的 {count} 轮对话仍可在消息修订控件中查看。',
+  'ws.editPromptBranchMany':
+    '发送这条修改后的提示词会从此处开始一个新分支。当前紧随的 {count} 轮对话仍可在消息修订控件中查看。',
+  'ws.foldTimelineEmpty':
+    '还没有上下文折叠。智能体的上下文被压缩时，折叠的窗口会保留在这里并可随时查询。',
+  'ws.rememberedScopesApplyTo': '记住的范围适用于以下开头的命令：',
+  'ws.reportErrorDialogDesc':
+    '此报告会公开发布到 GitHub。分享前请编辑下方错误文本，去掉任何敏感信息。运行日志只保留在此设备上，不会自动附带。',
+  'ws.reportConsentPrefix':
+    '我已查看以上详情，同意将其发布在公开的 GitHub issue 中，并遵守 GitHub 的',
+  'ws.saveNotebookPerKernelTooltip':
+    '为每个数据内核保存一个 .ipynb（共 {count} 个文件）到所选目录。',
+  'ws.reviewStaleNotice':
+    '评审运行后本轮发生了变化（例如产物被编辑）。下方结果可能已过期，请重新运行评审以刷新。',
+  'ws.specialistUnresolvableDetail':
+    '无法再按名称解析此专才：请求开始后它已被重命名或移除。批准将被拒绝。',
+  'ws.moleculeRenderFailed': '结构无法渲染：{error}',
+  'ws.pdfPageRenderFailed': '第 {pageNumber} 页无法渲染',
+  'ws.planNewerActive': '⚠ 已有更新的计划生效，此计划无法再被批准。',
+  'ws.planReplaced': '⚠ 此计划已被另一份计划取代，不再是当前计划。',
+  'ws.planPendingNoInteraction':
+    '此计划仍在等待批准，但其最初的智能体交互已结束。发送一条普通消息，让智能体决定如何继续。',
+  'ws.planPhasesIntroOne': '按顺序完成 {count} 个阶段。同一阶段内的委派可以并行执行。',
+  'ws.planPhasesIntroMany': '按顺序完成 {count} 个阶段。同一阶段内的委派可以并行执行。',
+  'settings.effortDefault': '默认',
+  'settings.effortNone': '无',
+  'settings.effortMinimal': '最低',
+  'settings.effortLow': '低',
+  'settings.effortMedium': '中',
+  'settings.effortHigh': '高',
+  'settings.effortXHigh': '超高',
+  'settings.effortMax': '最高',
+  'settings.effortUltra': '极致'
 }
 
 export type ZhKey = keyof typeof zh

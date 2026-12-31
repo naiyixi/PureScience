@@ -177,9 +177,7 @@ const ReportErrorDialog = ({
                 {t('reportError.reportThisError')}
               </Dialog.Title>
               <Dialog.Description className={dialogDescriptionClassName}>
-                This report is posted publicly on GitHub. Edit the error text below to remove
-                anything sensitive before sharing. Your runtime log stays on this device and is
-                never attached automatically.
+                {t('ws.reportErrorDialogDesc')}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -241,8 +239,7 @@ const ReportErrorDialog = ({
               onChange={(event) => setConsentedUrl(event.target.checked ? issueUrl : null)}
             />
             <span>
-              I&apos;ve reviewed the details above and agree to share them in a public GitHub issue,
-              subject to GitHub&apos;s{' '}
+              {t('ws.reportConsentPrefix')}{' '}
               <a
                 href={APP.links.website}
                 target="_blank"
@@ -250,9 +247,8 @@ const ReportErrorDialog = ({
                 className="underline hover:text-text-000"
                 onClick={(event) => event.stopPropagation()}
               >
-                {t('ws.privacyStatement')}
+                {t('ws.privacyStatement')}{' '}
               </a>
-              .
             </span>
           </label>
 

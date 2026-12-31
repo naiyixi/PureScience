@@ -927,7 +927,6 @@ export const de: Partial<Record<ZhKey, string>> = {
   'dataMove.newLocation': 'Neuer Datenspeicherort',
   'dataRoot.continueEmpty': 'Mit leerem Ordner fortfahren',
   'dataRoot.folderNotFound': 'Datenordner nicht gefunden',
-  'dataRoot.yourDataFolder': 'Ihr Datenordner',
   'fieldHelp.moreInfo': 'Weitere Informationen',
   'fileBrowser.close': 'Dateibrowser schließen',
   'fileBrowser.directoryContents': 'Verzeichnisinhalt',
@@ -1153,7 +1152,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'onboarding.couldNotSaveClaudeToken': 'Das Claude-Token konnte nicht gespeichert werden.',
   'onboarding.couldNotSaveProvider': 'Anbieter konnte nicht gespeichert werden.',
   'onboarding.credentialStorage': 'Sichere Anmeldedatenspeicherung',
-  'onboarding.dataWillBeStoredIn': 'Ihre Daten werden gespeichert in',
+  'onboarding.dataWillBeStoredIn':
+    'Ihre Daten werden in {path} gespeichert. PureScience wird neu gestartet, um dies einzurichten.',
   'onboarding.envChecksPassed': 'Alle erforderlichen Umgebungsprüfungen wurden bestanden.',
   'onboarding.firstTimeSetup': 'ERSTEINRICHTUNG',
   'onboarding.firstTimeSetupDesc':
@@ -1161,7 +1161,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'onboarding.installationNetwork': 'Installationsnetzwerk',
   'onboarding.keepDefault': 'Standard beibehalten',
   'onboarding.keychainUnavailable':
-    'Die sichere Schlüsselspeicherung ist nicht verfügbar. API-Schlüssel können erst gespeichert werden, wenn der Systemschlüsselbund',
+    'Die sichere Schlüsselspeicherung ist nicht verfügbar. API-Schlüssel können erst gespeichert werden, wenn der Systemschlüsselbund entsperrt oder autorisiert ist.',
   'onboarding.largeFilesHere':
     'Große Dateien (Artefakte, Notebooks, Umgebungen) kommen hierher. Ihre Einstellungen und Ihr Verlauf',
   'onboarding.relaunchFailed':
@@ -1666,7 +1666,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.agentFrameworksNoneAvailableHint':
     'Nichts mehr zu installieren, die obigen sind bereits nutzbar.',
   'settings.agentNoNativeAutoMode':
-    'Dieser Agent hat keinen nativen Automatikmodus. PureScience genehmigt nur Änderungen an Dateien automatisch, die sich in',
+    'Dieser Agent hat keinen nativen Automatikmodus. PureScience genehmigt nur Änderungen an Dateien innerhalb des Arbeitsbereichs automatisch — Befehle, Netzwerk und MCP-Werkzeuge fragen weiterhin nach.',
   'settings.agentOpencodeNotReady':
     'Für dieses Framework ist OpenCode erforderlich. Installieren Sie es unten oder manuell (siehe',
   'settings.agentRuntimeRepairIssues': 'Probleme bei der Reparatur der Agent-Laufzeit',
@@ -1851,7 +1851,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Hier übernommen: {citations} Zitate, {reviews} Prüfungen, {findings} Befunde, {verifications} Verifikationen',
   'sessions.packageImport.landedSkipped': '{count} Belegzeilen wurden nicht übernommen:',
   'settings.appearanceDesc':
-    'Wählen Sie das Erscheinungsbild der App. „System folgen“ richtet sich nach Ihrem Gerät; Hell und Dunkel bleiben fest. Ihre Wahl wird auf diesem Gerät gespeichert.',
+    'Wählen Sie das Erscheinungsbild der App. System folgt Ihrem Gerät; Hell und Dunkel bleiben fest.',
   'settings.applicationStorage': 'Anwendungsspeicher',
   'settings.appliesToFutureActions':
     'Gilt für künftige Aktionen; bereits abgeschlossene Aktionen bleiben unverändert.',
@@ -2363,7 +2363,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.endpointsDelete': 'Entfernen',
   'settings.endpointsEmpty': 'Noch keine lokalen Modelldienste.',
   'settings.endpointsEmptyHint':
-    'Registrieren Sie hier einen oder bitten Sie einen Agenten, endpoint_register mit einer Runbook-Fähigkeit zu verwenden.',
+    'Legen Sie mit „Neu“ oben einen an oder bitten Sie den Assistenten in einer Unterhaltung darum.',
   'settings.endpointsFailed': 'fehlgeschlagen',
   'settings.endpointsLive': 'läuft',
   'settings.endpointsLivePath': 'Bereitschafts-Route',
@@ -2615,8 +2615,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Diese Fähigkeit deklariert „{license}“, was die kommerzielle Nutzung einschränken kann. Bestätigen Sie, dass Ihre Nutzung den Lizenzbedingungen entspricht.',
   'settings.licenseConfirmEnable': 'Bestätigen und aktivieren',
   'settings.licenseConfirmTitle': 'Die Fähigkeit mit eingeschränkter Lizenz „{name}“ aktivieren?',
-  'settings.licensingDesc':
-    'Geben Sie Ihren Verwendungszweck für Fähigkeiten mit eingeschränkten Lizenzen an.',
+  'settings.licensingDesc': 'Legen Sie fest, wie lizenzierte Skills verwendet werden dürfen.',
   'settings.linkUpButInternetUnreachable':
     'Die Netzwerkverbindung steht, aber das Internet ist nicht erreichbar.',
   'settings.liveBadge': 'Live',
@@ -2790,7 +2789,8 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.noDownloadableArtifacts': 'Keine herunterladbaren Artefakte in dieser Sitzung.',
   'settings.noHostsInSshConfig': 'Keine Hosts in ~/.ssh/config',
   'settings.noImportBaseline': 'Keine Import-Baseline',
-  'settings.noImportedSkillsYet': 'Noch keine importierten Fähigkeiten.',
+  'settings.noImportedSkillsYet':
+    'Noch keine importierten Fähigkeiten. Repositorys, aus denen Sie importieren, erscheinen hier.',
   'settings.noInstalledSkillsFound':
     'In den gescannten globalen Ordnern wurden keine installierten Fähigkeiten gefunden.',
   'settings.noMatchingConnectors': 'Keine passenden Konnektoren',
@@ -3046,7 +3046,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.routineRefresh': 'Aktualisieren',
   'settings.routineResume': 'Fortsetzen',
   'settings.routineStuck': 'pausiert (wiederholte Fehler)',
-  'settings.routineTicks': 'Läufe',
+  'settings.routineTicks': '{runs} Läufe',
   'settings.runMcpViaCommand': 'Einen MCP-Server über einen Befehl ausführen',
   'settings.runThisCommand': 'Diesen Befehl ausführen',
   'settings.runs': 'Läufe',
@@ -3147,7 +3147,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.specialist': 'Spezialist',
   'settings.specialistBackToSpecialists': 'Zurück zu den Spezialisten',
   'settings.specialistCapabilitiesHint':
-    'Fähigkeiten und Konnektoren, die dieser Spezialist verwenden kann. Alles, was hier nicht gewählt wird, bleibt unsichtbar',
+    'Fähigkeiten und Konnektoren, die dieser Spezialist verwenden kann. Was hier nicht gewählt wird, bleibt in seinen Sitzungen unsichtbar und nicht erreichbar, selbst wenn es global aktiviert ist.',
   'settings.loadingHosts': 'Hosts werden geladen…',
   'settings.preparingPreview': 'Vorschau wird vorbereitet…',
   'settings.testing': 'Wird getestet…',
@@ -3250,7 +3250,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.their': 'deren',
   'settings.theme': 'Design',
   'settings.themeHint':
-    'Der Systemeinstellung folgen oder Hell bzw. Dunkel erzwingen. Das Dock-Symbol folgt dem aufgelösten Design.',
+    'Folgen Sie der Systemeinstellung oder erzwingen Sie Hell bzw. Dunkel. Das Dock-Symbol wechselt mit dem hellen und dunklen Modus.',
   'settings.thirdPartyLicenses': 'Lizenzen Dritter',
   'settings.thirdPartyLicensesDesc':
     'Lizenzzusammenfassungen für die Open-Source-Software, von der diese App abhängt, gesammelt aus dem installierten Abhängigkeitsbaum.',
@@ -3386,7 +3386,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Standardmäßig dynamische Client-Registrierung verwenden',
   'settings.useExistingClaudeProfile': 'Vorhandenes Claude-Profil verwenden (empfohlen)',
   'settings.useIntentDesc':
-    'Wählen Sie kommerzielle Nutzung (Standard) oder nicht-kommerzielle Nutzung. Fähigkeiten, die die nicht-kommerzielle Nutzung einschränken, verlangen vor dem Laden im kommerziellen Modus eine Bestätigung.',
+    'Wählen Sie kommerziell (Standard) oder nicht kommerziell. Skills, die auf nicht kommerzielle Nutzung beschränkt sind, fragen im kommerziellen Modus vor dem Laden nach.',
   'settings.useSetupToken': 'Setup-Token verwenden',
   'settings.useThisFolder': 'Diesen Ordner verwenden',
   'settings.usedByAnotherSpecialist':
@@ -4157,7 +4157,7 @@ export const de: Partial<Record<ZhKey, string>> = {
     'Sehen Sie sich das Laufzeitprotokoll dieses Geräts an, es zeichnet auf, was die App tut, damit Probleme diagnostiziert werden können.',
   'settings.didntOpenPrefToken': 'Nicht geöffnet oder lieber ein Token? Fügen Sie unten eines ein.',
   'settings.endpointsDesc':
-    'Lokale Modellserver, die von einem Daemon verwaltet werden. Registrieren Sie einmal ein Paar aus Start- und Stopp-Skript sowie eine Bereitschaftsroute; die App startet den Dienst, prüft dessen Bereitschaft und lässt Aufrufe erst danach zu. Erstmals registrierte Skriptsätze erfordern Ihre Genehmigung, der Start bleibt blockiert, bis Sie genehmigen.',
+    'Lokale Modellserver, die die App für Sie startet und stoppt. Registrieren Sie einmalig ein Startskript, ein Stoppskript und eine Bereitschaftsroute; die App startet den Dienst und sendet erst Anfragen, wenn er bereit ist. Die zuerst registrierten Skripte müssen genehmigt werden – bis dahin wird der Dienst nicht gestartet.',
   'settings.finishingRestart':
     'Wird abgeschlossen und neu gestartet. Das kann einen Moment dauern, bitte beenden Sie die App nicht.',
   'settings.leaveBlankForDefault': 'Leer lassen, um Claudes Standardwert zu verwenden',
@@ -4223,8 +4223,7 @@ export const de: Partial<Record<ZhKey, string>> = {
   'jobDetail.status': 'Zustand',
   'jobDetail.runtime': 'Laufzeit',
   'onboarding.notebookRuntimeOptional': 'Notebook-Laufzeit (optional)',
-  'settings.languageDescription':
-    'Sprache der Benutzeroberfläche. Nicht übersetzte Zeichenfolgen fallen auf Englisch zurück.',
+  'settings.languageDescription': 'Sprache der Oberfläche.',
   'permissionUndo.dismissPermission': 'Hinweis zum Rückgängigmachen der Berechtigung schließen',
   'permissionUndo.dismissArchive': 'Hinweis zum Rückgängigmachen der Archivierung schließen',
   'previewFile.previousVersion': 'Vorherige Artefaktversion',
@@ -5687,5 +5686,115 @@ export const de: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInvalid': 'Laufzeitprüfung fehlgeschlagen ({reason})',
   'settings.agentBuiltinDownloadFailed': 'Download fehlgeschlagen: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
-    'Laden Sie zuerst die PureBio-agent-Laufzeit herunter und aktivieren Sie sie dann über diese Karte.'
+    'Laden Sie zuerst die PureBio-agent-Laufzeit herunter und aktivieren Sie sie dann über diese Karte.',
+  'settings.routineTicksMissed': '{runs} Läufe, {missed} verpasst',
+  'settings.dataRootWarning':
+    'PureScience verwaltet diesen Ordner. Verschieben, Umbenennen oder Löschen Sie keine Dateien darin – sonst können Ihre Projekte und Ihr Verlauf beschädigt werden.',
+  'settings.themeSystemDesc': 'Wie Ihr Gerät',
+  'settings.themeLight': 'Hell',
+  'settings.themeLightDesc': 'Immer hell',
+  'settings.themeDark': 'Dunkel',
+  'settings.themeDarkDesc': 'Immer dunkel',
+  'settings.cliPathAdded':
+    'Zum PATH hinzugefügt – öffnen Sie ein neues Terminal, um „purescience“ zu verwenden.',
+  'settings.cliPathAdd': 'Fügen Sie {dir} zum PATH hinzu, um „purescience“ zu verwenden.',
+  'settings.cliPathAddProfile':
+    'Fügen Sie {dir} zum PATH hinzu (z. B. in Ihrer Shell-Konfiguration), um „purescience“ zu verwenden.',
+
+  'dataRoot.missingDetail':
+    'Ihr Datenordner {path} wurde nicht gefunden. Er wurde möglicherweise gelöscht, oder er liegt auf einem Laufwerk, das nicht verbunden ist.',
+  'dataRoot.recreateNote':
+    'PureScience legt den Ordner bei der Nutzung neu an. Dateien vom alten Ort sind erst verfügbar, wenn die Verbindung wiederhergestellt ist.',
+  'dataRoot.moveLaterNote':
+    'Sie können dies später jederzeit unter Einstellungen → Datenspeicherort ändern. Wir fragen nicht noch einmal.',
+  'home.mermaidXychartHelp':
+    'Häufige Ursachen: dem xychart fehlt das Schlüsselwort title, Achsenbeschriftungen stehen nicht in Anführungszeichen, oder y-axis- bzw. bar/line-Datenzeilen fehlen.',
+  'onboarding.settingUpWorkspace': 'Arbeitsbereich wird eingerichtet…',
+  'onboarding.folderHasDataAsIs':
+    'Dieser Ordner enthält bereits PureScience-Daten — er wird unverändert verwendet (nichts wird verschoben).',
+  'onboarding.restartToSetUpDataAt':
+    'PureScience wird neu gestartet, um Ihre Daten in {path} einzurichten.',
+  'settings.modelIncompatibleWithFramework': '· mit diesem Framework nicht nutzbar',
+  'settings.skillsUnavailableWithFramework':
+    'Fähigkeiten sind mit {name} nicht verfügbar; für Abläufe mit Fähigkeiten verwenden Sie Claude Code.',
+  'settings.tokenStorageNote':
+    'Das Token wird im App-Speicher von PureScience verschlüsselt gespeichert und weder aus ~/.claude gelesen noch dorthin geschrieben.',
+  'settings.setupTokenFlowLead': 'Den vollständigen Ablauf finden Sie unter',
+  'settings.computeSshUserHint': 'Leer lassen, um User aus ~/.ssh/config zu verwenden.',
+  'settings.computeSshPortHint': 'Leer lassen für 22 oder Port aus ~/.ssh/config.',
+  'settings.computeSshIdentityHint': 'Leer lassen für ssh-agent / IdentityFile aus ~/.ssh/config.',
+  'settings.computeScratchNotSet':
+    'Nicht gesetzt. Wird beim nächsten Test aus $SCRATCH aktualisiert.',
+  'settings.computeLoadHostsFailed': 'Hosts konnten nicht geladen werden: {error}',
+  'settings.bundledModelsHelp':
+    'Mit der App gebündelt. Aktualisieren Sie beim Anbieter, um die neueste Liste zu holen. Nach dem Hinzufügen wählen Sie eines in der Auswahl „Aktives Modell“.',
+  'settings.useExistingClaudeProfileRecommended': 'Vorhandenes Claude-Profil verwenden (empfohlen)',
+  'settings.effortLevelsHelp':
+    'Geben Sie die genauen Denkaufwand-Stufen an, die dieses Modell akzeptiert. PureScience ordnet ihnen fünf relative Stärken zu und sendet die gewählte Stufe anschließend im unten stehenden Anfrageformat. Ausschalten, wenn das Modell keinen Denkaufwand-Parameter akzeptiert.',
+  'settings.runtimesNoPackagesMatch': 'Keine Pakete entsprechen „{filter}“.',
+  'settings.addSkillButton': '＋ Fähigkeit hinzufügen',
+  'settings.addConnectorButton': '＋ Konnektor hinzufügen',
+  'settings.specialistSkillsEmptyHint':
+    'Fähigkeiten sind anfangs leer und müssen hinzugefügt werden. Nicht aufgeführte Fähigkeiten sind für diesen Spezialisten unsichtbar, und Aufrufe von ihnen werden abgelehnt.',
+  'settings.specialistConnectorsEmptyHint':
+    'Konnektoren sind anfangs leer und müssen hinzugefügt werden. Nicht aufgeführte Konnektoren werden zur Laufzeit für die Sitzungen dieses Spezialisten blockiert.',
+  'settings.localEditsPreservedNote':
+    'Ihre lokalen Änderungen bleiben erhalten. Laden Sie neu, um die neueste Version zu holen (ungespeicherte Änderungen gehen verloren), oder brechen Sie ab und versuchen Sie es erneut.',
+  'settings.overwriteLocalEditsWarning':
+    'Nach erfolgreichem Überschreiben sind die aktuellen lokalen Änderungen nicht mehr wiederherstellbar. Eine fehlgeschlagene atomare Installation bewahrt die aktuelle Version.',
+  'settings.deleteSpecialistConfirm':
+    'Dadurch wird der Spezialist dauerhaft gelöscht. Unterhaltungen, die ihn verwenden, können ihn danach nicht mehr nutzen.',
+  'settings.deleteSkillsOptional': 'Fähigkeiten, die Sie ebenfalls löschen können',
+  'settings.deleteSkillsScopeNote':
+    'Nur Fähigkeiten, die ausschließlich dieser Spezialist verwendet, lassen sich löschen. Andere verknüpfte Fähigkeiten bleiben automatisch erhalten.',
+  'settings.moveBackToDefaultLocation': 'Oder ihn zurück an den Standardspeicherort verschieben',
+  'ws.artifactContentUnavailable':
+    'Artefaktinhalt ist {reason}; die aufgezeichnete Herkunft bleibt verfügbar.',
+  'ws.generateStandaloneScript':
+    'Mit Ihrem aktuellen Anbieter und Modell ein eigenständiges Skript aus dem unveränderlichen Ausführungsprotokoll erzeugen.',
+  'ws.noProducerBlock': 'Für diese Version wurde kein Erzeugerblock aufgezeichnet.',
+  'ws.messageSnapshotUnavailable':
+    'Der unveränderliche Nachrichten-Snapshot ist für diese Version nicht verfügbar ({reason}).',
+  'ws.dependencyChangesTitle':
+    'Seit dem letzten Snapshot beobachtet (nicht diesem Vorgang zugeordnet)',
+  'ws.agentReconfigureFailedDraftKept':
+    'Die Agent-Sitzung konnte nicht neu konfiguriert werden. Ihr Entwurf wurde beibehalten.',
+  'ws.editPromptBranchOne':
+    'Das Senden dieses bearbeiteten Prompts startet hier einen neuen Zweig. Der {count} Zug, der aktuell folgt, bleibt über die Steuerelemente der Nachrichtenrevision verfügbar.',
+  'ws.editPromptBranchMany':
+    'Das Senden dieses bearbeiteten Prompts startet hier einen neuen Zweig. Die {count} Züge, die aktuell folgen, bleiben über die Steuerelemente der Nachrichtenrevision verfügbar.',
+  'ws.foldTimelineEmpty':
+    'Noch keine Kontext-Faltungen. Wird der Kontext des Agenten komprimiert, bleibt das gefaltete Fenster hier erhalten und bleibt abfragbar.',
+  'ws.rememberedScopesApplyTo': 'Gemerkte Bereiche gelten für Befehle, die beginnen mit:',
+  'ws.reportErrorDialogDesc':
+    'Diese Meldung wird öffentlich auf GitHub veröffentlicht. Bearbeiten Sie den Fehlertext unten, um vor dem Teilen alles Sensible zu entfernen. Ihr Laufzeitprotokoll bleibt auf diesem Gerät und wird nie automatisch angehängt.',
+  'ws.reportConsentPrefix':
+    'Ich habe die Details oben geprüft und bin damit einverstanden, sie in einem öffentlichen GitHub-Issue zu teilen, vorbehaltlich der GitHub-',
+  'ws.saveNotebookPerKernelTooltip':
+    'Für jeden Daten-Kernel ein .ipynb ({count} Dateien) in einem gewählten Ordner speichern.',
+  'ws.reviewStaleNotice':
+    'Dieser Zug hat sich geändert, nachdem die Überprüfung lief (z. B. wurde ein Artefakt bearbeitet). Das Ergebnis unten kann veraltet sein — führen Sie die Überprüfung erneut aus, um es zu aktualisieren.',
+  'ws.specialistUnresolvableDetail':
+    'Dieser Spezialist lässt sich nicht mehr über seinen Namen auflösen — er wurde seit Beginn der Anfrage umbenannt oder entfernt. Die Freigabe wird abgelehnt.',
+  'ws.moleculeRenderFailed': 'Die Struktur konnte nicht gezeichnet werden: {error}',
+  'ws.pdfPageRenderFailed': 'Seite {pageNumber} konnte nicht gerendert werden',
+  'ws.planNewerActive':
+    '⚠ Ein neuerer Plan ist aktiv. Dieser Plan kann nicht mehr genehmigt werden.',
+  'ws.planReplaced':
+    '⚠ Dieser Plan wurde durch einen anderen Plan ersetzt und ist nicht mehr aktuell.',
+  'ws.planPendingNoInteraction':
+    'Dieser Plan ist noch ausstehend, aber die ursprüngliche Interaktion mit dem Agenten ist beendet. Senden Sie eine normale Nachricht, damit der Agent entscheidet, wie es weitergeht.',
+  'ws.planPhasesIntroOne':
+    'Schließen Sie {count} Phase der Reihe nach ab. Delegierungen innerhalb einer Phase können parallel laufen.',
+  'ws.planPhasesIntroMany':
+    'Schließen Sie {count} Phasen der Reihe nach ab. Delegierungen innerhalb einer Phase können parallel laufen.',
+  'settings.effortDefault': 'Standard',
+  'settings.effortNone': 'Keine',
+  'settings.effortMinimal': 'Minimalst',
+  'settings.effortLow': 'Niedrig',
+  'settings.effortMedium': 'Mittel',
+  'settings.effortHigh': 'Hoch',
+  'settings.effortXHigh': 'Sehr hoch',
+  'settings.effortMax': 'Maximum',
+  'settings.effortUltra': 'Ultrahoch'
 }

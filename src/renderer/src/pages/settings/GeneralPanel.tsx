@@ -129,6 +129,19 @@ const GeneralPanel = (): React.JSX.Element => {
     }
   }
 
+  // The launcher reports a structured reason (pathHintKind) so the hint can be shown in the user's
+  // language; the English pathHint string stays as a fallback for callers without a kind.
+  const cliPathHint =
+    cli?.installed && cli.pathHint
+      ? cli.pathHintKind === 'added'
+        ? t('settings.cliPathAdded')
+        : cli.pathHintKind === 'add'
+          ? t('settings.cliPathAdd', { dir: cli.binDir ?? '' })
+          : cli.pathHintKind === 'add-profile'
+            ? t('settings.cliPathAddProfile', { dir: cli.binDir ?? '' })
+            : cli.pathHint
+      : undefined
+
   return (
     <SettingsPanelShell className="divide-y divide-border">
       <AppVersionSection />
@@ -455,8 +468,8 @@ const GeneralPanel = (): React.JSX.Element => {
           </pre>
         ) : null}
 
-        {cli?.installed && cli.pathHint ? (
-          <p className="mt-2 text-xs text-muted-foreground">{cli.pathHint}</p>
+        {cli?.installed && cliPathHint ? (
+          <p className="mt-2 text-xs text-muted-foreground">{cliPathHint}</p>
         ) : null}
 
         {cliError ? (

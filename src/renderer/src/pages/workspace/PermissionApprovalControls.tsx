@@ -878,7 +878,7 @@ const PermissionApprovalControls = ({
 
       {request.commandPrefix?.length ? (
         <p className="break-all text-xs text-muted-foreground">
-          Remembered scopes apply to commands starting with:{' '}
+          {t('ws.rememberedScopesApplyTo')}{' '}
           <code className="rounded-md bg-accent/50 px-1.5 py-0.5 font-mono text-sm text-primary">
             {JSON.stringify(request.commandPrefix)}
           </code>

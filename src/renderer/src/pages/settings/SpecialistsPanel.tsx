@@ -440,7 +440,6 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {t('settings.builtinSkillsSelectedDefault')}
-              discovered automatically on import; Connector IDs are carried as selected references.
             </p>
           </div>
           <span
@@ -514,10 +513,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
             </div>
             <div className="rounded-lg border border-border p-3 text-sm" role="status">
               <strong className="block">{t('settings.whatPackageCarries')}</strong>
-              <p className="text-muted-foreground">
-                {t('settings.onlyCheckedSkillsBundled')}
-                full access can only be chosen later in the configuration page.
-              </p>
+              <p className="text-muted-foreground">{t('settings.onlyCheckedSkillsBundled')}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Connectors:{' '}
                 {exportPreview.connectorIds.length
@@ -1214,8 +1210,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
                       {t('settings.specialistLocalChangesReplaced')}
                     </AlertDialog.Title>
                     <AlertDialog.Description className={dialogDescriptionClassName}>
-                      Current local edits are not recoverable after a successful overwrite. A failed
-                      atomic install preserves the current version.
+                      {t('settings.overwriteLocalEditsWarning')}
                     </AlertDialog.Description>
                     <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-xs">
                       <div>
@@ -1806,17 +1801,15 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
               Delete “{deletingItem?.name}”?
             </AlertDialog.Title>
             <AlertDialog.Description className={dialogDescriptionClassName}>
-              This permanently deletes the Specialist. Conversations using it will no longer be able
-              to use it.
+              {t('settings.deleteSpecialistConfirm')}
             </AlertDialog.Description>
             <div className="mt-4">
               <p className="text-sm font-medium text-foreground">
-                Skills you can also delete{' '}
-                <span className="font-normal text-muted-foreground">(optional)</span>
+                {t('settings.deleteSkillsOptional')}{' '}
+                <span className="font-normal text-muted-foreground">{t('common.optional')}</span>
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Only Skills used exclusively by this Specialist can be deleted. Other linked Skills
-                will be kept automatically.
+                {t('settings.deleteSkillsScopeNote')}
               </p>
             </div>
             <div className="mt-3 max-h-72 overflow-y-auto rounded-lg border border-border px-3">

@@ -810,7 +810,6 @@ const SpecialistEditor = ({
           </h3>
           <p className="mb-4 text-[13px] leading-5 text-muted-foreground">
             {t('settings.specialistCapabilitiesHint')}
-            and unreachable in its sessions, even when enabled globally.
           </p>
 
           {/* {t('specialistEditor.fullAccess')} — single option, default selected. Loads every Main Agent skill and
@@ -848,7 +847,6 @@ const SpecialistEditor = ({
               </span>
               <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
                 {t('settings.useAllMainAgentSkills')}
-                later. No need to configure each item.
               </span>
             </span>
           </button>
@@ -921,7 +919,7 @@ const SpecialistEditor = ({
                       }}
                       className="flex h-[28px] items-center rounded-lg border border-dashed border-border bg-card px-3 text-[12px] text-muted-foreground hover:bg-muted"
                     >
-                      ＋ Add a skill
+                      {t('settings.addSkillButton')}
                     </button>
                     {skillPopoverOpen ? (
                       <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[260px] w-[240px] flex-col overflow-y-auto rounded-lg border border-border bg-card shadow-md">
@@ -975,7 +973,7 @@ const SpecialistEditor = ({
                       }}
                       className="flex h-[28px] items-center rounded-lg border border-dashed border-border bg-card px-3 text-[12px] text-muted-foreground hover:bg-muted"
                     >
-                      ＋ Add a connector
+                      {t('settings.addConnectorButton')}
                     </button>
                     {connectorPopoverOpen ? (
                       <div className="absolute right-0 top-full z-50 mt-1 flex max-h-[260px] w-[240px] flex-col overflow-y-auto rounded-lg border border-border bg-card shadow-md">
@@ -1071,10 +1069,7 @@ const SpecialistEditor = ({
                   </div>
                   <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-xs leading-snug text-muted-foreground">
                     <span aria-hidden="true">ⓘ</span>
-                    <span>
-                      Skills start empty and must be added. Skills not listed here are hidden from
-                      this specialist, and Skill calls to them are rejected.
-                    </span>
+                    <span>{t('settings.specialistSkillsEmptyHint')}</span>
                   </p>
                 </div>
               ) : null}
@@ -1121,10 +1116,7 @@ const SpecialistEditor = ({
                   </div>
                   <p className="mt-2.5 flex gap-2 rounded-lg bg-muted p-2.5 text-xs leading-snug text-muted-foreground">
                     <span aria-hidden="true">ⓘ</span>
-                    <span>
-                      Connectors start empty and must be added. Connectors not listed here are
-                      blocked at runtime for this specialist&rsquo;s sessions.
-                    </span>
+                    <span>{t('settings.specialistConnectorsEmptyHint')}</span>
                   </p>
                 </div>
               ) : null}
@@ -1152,8 +1144,7 @@ const SpecialistEditor = ({
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-foreground">{t('settings.newerVersionElsewhere')}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Your local edits are preserved. Reload to get the latest version (your unsaved
-                changes will be discarded), or cancel and try again.
+                {t('settings.localEditsPreservedNote')}
               </p>
             </div>
             {onReload ? (

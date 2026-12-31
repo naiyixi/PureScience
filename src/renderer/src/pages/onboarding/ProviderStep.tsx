@@ -336,7 +336,6 @@ const ProviderStep = ({
           {!encryptionAvailable ? (
             <p className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
               {t('onboarding.keychainUnavailable')}
-              is unlocked or authorized.
             </p>
           ) : null}
           <ProviderForm
@@ -354,7 +353,6 @@ const ProviderStep = ({
           {formValue.type === 'claude-isolated' ? (
             <p className="mt-4 text-sm text-muted-foreground">
               {t('onboarding.signInBrowserClaude')}
-              in your browser to authorize, then bring you right back.
             </p>
           ) : null}
           {validationMessage ? (

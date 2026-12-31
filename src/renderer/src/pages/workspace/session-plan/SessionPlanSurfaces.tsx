@@ -104,7 +104,7 @@ const WorkspacePlanCard = ({
     >
       {stale ? (
         <div className="border-b border-border bg-muted px-3.5 py-2 text-xs text-muted-foreground">
-          ⚠ A newer plan is active. This plan can no longer be approved.
+          {t('ws.planNewerActive')}
         </div>
       ) : null}
       <div className="p-4">
@@ -338,13 +338,12 @@ const PlanPreviewSurface = ({
       </header>
       {stale ? (
         <div className="border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
-          ⚠ This plan has been replaced by another plan and is no longer current.
+          {t('ws.planReplaced')}
         </div>
       ) : null}
       {!stale && projection.approval === 'pending' && !onRespond ? (
         <div className="border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
-          This Plan is still pending, but its original Agent interaction has ended. Send a normal
-          message to let the Agent decide how to continue.
+          {t('ws.planPendingNoInteraction')}
         </div>
       ) : null}
       {planDocument ? (
@@ -352,9 +351,12 @@ const PlanPreviewSurface = ({
           <div className="px-8 py-8">
             <h1 className="text-[22px] font-semibold">{planDocument.task_summary}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Complete {countLabel(planDocument.phases.length)}{' '}
-              {planDocument.phases.length === 1 ? 'phase' : 'phases'} in order. Delegations within a
-              phase may run in parallel.
+              {t(
+                planDocument.phases.length === 1
+                  ? 'ws.planPhasesIntroOne'
+                  : 'ws.planPhasesIntroMany',
+                { count: countLabel(planDocument.phases.length) }
+              )}
             </p>
             {planDocument.phases.map((phase, phaseIndex) => (
               <section

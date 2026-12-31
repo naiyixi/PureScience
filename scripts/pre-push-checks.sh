@@ -158,7 +158,22 @@ else
   FAIL=1
 fi
 
-# ---------- 8. lint the files this push adds (hard fail) ----------
+# ---------- 8. UI copy guard: hardcoded English JSX + forbidden zh phrases (hard fail) ----------
+# A real-window audit (2026-12-31) found English sentences hardcoded in JSX (data-root warning, CLI PATH
+# hint, theme segments) and zh.ts strings exposing an internal tool name or reading like a literal
+# translation. Parity tests cannot see either: they only compare dictionaries with each other. This gate
+# parses every renderer TSX file for JsxText nodes carrying a three-word English run, and scans zh.ts
+# for internal identifiers and the known machine-translation phrases.
+say "界面文案守卫（硬编码英文 JSX / zh 禁用词）"
+if node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/check-ui-copy-guard.mjs >/tmp/ui-copy-guard.log 2>&1; then
+  ok "$(tail -1 /tmp/ui-copy-guard.log | sed 's/^✓ //')"
+else
+  sed 's/^/      /' /tmp/ui-copy-guard.log
+  bad "有未走字典的英文句子或 zh 禁用词（上面逐个点名）"
+  FAIL=1
+fi
+
+# ---------- 9. lint the files this push adds (hard fail) ----------
 # CI's `Verify` step runs `npm run lint` first: one error there fails the job and every packaging and
 # certification job downstream is skipped, so a lint error that reaches main costs a whole lane even
 # though nothing else noticed it. This segment runs the same linter, cache off, over the files this push

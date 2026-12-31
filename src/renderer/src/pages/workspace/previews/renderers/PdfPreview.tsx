@@ -215,6 +215,7 @@ const PdfPageCanvas = ({
   /** The stored markup of the version on screen, already filtered to this page. */
   marks?: readonly PdfAnnotationMark[]
 }): React.JSX.Element => {
+  const { t } = useLanguage()
   const [setNearViewportRef, isNearViewport] = useNearViewport<HTMLDivElement>()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const pageRef = useRef<Awaited<ReturnType<PdfDocument['getPage']>> | undefined>(undefined)
@@ -414,7 +415,7 @@ const PdfPageCanvas = ({
       ) : null}
       {displayedStatus === 'error' ? (
         <div className="absolute inset-0 flex items-center justify-center text-[12px] text-text-300">
-          Page {pageNumber} could not be rendered
+          {t('ws.pdfPageRenderFailed', { pageNumber })}
         </div>
       ) : null}
       {isNearViewport ? (

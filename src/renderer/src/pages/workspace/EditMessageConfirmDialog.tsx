@@ -50,9 +50,9 @@ const EditMessageConfirmDialog = ({
             {t('ws.resendOnNewBranch')}
           </AlertDialog.Title>
           <AlertDialog.Description className={dialogDescriptionClassName}>
-            Sending this edited prompt starts a new branch from here. The {subsequentTurns}{' '}
-            {subsequentTurns === 1 ? 'turn' : 'turns'} that currently follow remain available from
-            the message revision controls.
+            {t(subsequentTurns === 1 ? 'ws.editPromptBranchOne' : 'ws.editPromptBranchMany', {
+              count: subsequentTurns
+            })}
           </AlertDialog.Description>
           <div className={dialogFooterClassName}>
             <AlertDialog.Cancel asChild>

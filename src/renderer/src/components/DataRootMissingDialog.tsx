@@ -87,9 +87,7 @@ const DataRootMissingDialog = ({
             {t('dataRoot.folderNotFound')}
           </AlertDialog.Title>
           <AlertDialog.Description className={dialogDescriptionClassName}>
-            {t('dataRoot.yourDataFolder')} <span className="font-mono">{dialogDataRoot}</span>{' '}
-            can&apos;t be found. It may have been deleted, or it&apos;s on a drive that isn&apos;t
-            connected.
+            {t('dataRoot.missingDetail', { path: dialogDataRoot })}
           </AlertDialog.Description>
 
           {stillMissing ? (
@@ -132,10 +130,7 @@ const DataRootMissingDialog = ({
                 {t('dataRoot.continueEmpty')}
               </Button>
             </AlertDialog.Cancel>
-            <p className="text-xs text-muted-foreground">
-              PureScience will recreate the folder as you use it. Files from the old location
-              won&apos;t be available until it&apos;s reconnected.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('dataRoot.recreateNote')}</p>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

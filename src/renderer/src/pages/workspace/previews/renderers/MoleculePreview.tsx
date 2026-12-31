@@ -112,7 +112,7 @@ const MoleculePreviewCanvas = ({
       <div className="relative min-h-0 flex-1 overflow-hidden bg-bg-000">
         {error ? (
           <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[12px] text-danger-000">
-            Structure could not be rendered: {error}
+            {t('ws.moleculeRenderFailed', { error })}
           </div>
         ) : null}
         <div

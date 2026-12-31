@@ -139,6 +139,7 @@ export const installCliLauncher = async (
 
   let onPath = plan.onPath
   let pathHint: string | undefined
+  let pathHintKind: CliLauncherStatus['pathHintKind']
   if (!onPath) {
     if (env.platform === 'win32') {
       const { command, args } = buildWindowsPathCommand(plan.binDir)
@@ -146,11 +147,20 @@ export const installCliLauncher = async (
       pathHint = onPath
         ? 'Added to your PATH — open a new terminal to use "purescience".'
         : `Add ${plan.binDir} to your PATH to use "purescience".`
+      pathHintKind = onPath ? 'added' : 'add'
     } else {
       pathHint = `Add ${plan.binDir} to your PATH (e.g. in your shell profile) to use "purescience".`
+      pathHintKind = 'add-profile'
     }
   }
-  return { installed: true, target: plan.target, onPath, pathHint }
+  return {
+    installed: true,
+    target: plan.target,
+    onPath,
+    pathHint,
+    pathHintKind,
+    binDir: plan.binDir
+  }
 }
 
 export const uninstallCliLauncher = async (env: CliLauncherEnv): Promise<CliLauncherStatus> => {
@@ -162,13 +172,13 @@ export const uninstallCliLauncher = async (env: CliLauncherEnv): Promise<CliLaun
 export const getCliLauncherStatus = async (env: CliLauncherEnv): Promise<CliLauncherStatus> => {
   const plan = planCliLauncher(env)
   const installed = await exists(plan.target)
+  const needsPath = installed && !plan.onPath
   return {
     installed,
     target: plan.target,
     onPath: plan.onPath,
-    pathHint:
-      installed && !plan.onPath
-        ? `Add ${plan.binDir} to your PATH to use "purescience".`
-        : undefined
+    pathHint: needsPath ? `Add ${plan.binDir} to your PATH to use "purescience".` : undefined,
+    pathHintKind: needsPath ? (env.platform === 'win32' ? 'add' : 'add-profile') : undefined,
+    binDir: plan.binDir
   }
 }

@@ -891,7 +891,6 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'dataMove.newLocation': '새 데이터 위치',
   'dataRoot.continueEmpty': '빈 폴더로 계속',
   'dataRoot.folderNotFound': '데이터 폴더를 찾을 수 없음',
-  'dataRoot.yourDataFolder': '데이터 폴더',
   'fieldHelp.moreInfo': '추가 정보',
   'fileBrowser.close': '파일 브라우저 닫기',
   'fileBrowser.directoryContents': '디렉터리 내용',
@@ -1105,7 +1104,8 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'onboarding.couldNotSaveClaudeToken': 'Claude 토큰을 저장할 수 없습니다.',
   'onboarding.couldNotSaveProvider': '공급자를 저장할 수 없습니다.',
   'onboarding.credentialStorage': '안전한 자격 증명 저장소',
-  'onboarding.dataWillBeStoredIn': '데이터는 다음 위치에 저장됩니다: ',
+  'onboarding.dataWillBeStoredIn':
+    '데이터는 {path}에 저장됩니다. PureScience가 이를 설정하려면 다시 시작합니다.',
   'onboarding.envChecksPassed': '모든 필수 환경 검사를 통과했습니다.',
   'onboarding.firstTimeSetup': '최초 설정',
   'onboarding.firstTimeSetupDesc':
@@ -1113,7 +1113,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'onboarding.installationNetwork': '설치 네트워크',
   'onboarding.keepDefault': '기본값 유지',
   'onboarding.keychainUnavailable':
-    '안전한 키 저장소를 사용할 수 없습니다. 시스템 키체인을 사용할 수 있을 때까지 API 키를 저장할 수 없습니다.',
+    '안전한 키 저장소를 사용할 수 없습니다. 시스템 키체인이 잠금 해제되거나 승인될 때까지 API 키를 저장할 수 없습니다.',
   'onboarding.largeFilesHere':
     '큰 파일(산출물, 노트북, 환경)은 여기에 저장됩니다. 설정과 기록은 항상 ',
   'onboarding.relaunchFailed': '새 위치를 적용하려고 다시 시작하지 못했습니다.',
@@ -1603,7 +1603,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentFrameworksNoneAvailableHint':
     '더 설치할 것이 없습니다, 위의 것들을 바로 쓸 수 있습니다.',
   'settings.agentNoNativeAutoMode':
-    '이 에이전트에는 기본 자동 모드가 없습니다. PureScience는 작업 영역 내 파일 편집만 자동 승인합니다.',
+    '이 에이전트에는 기본 자동 모드가 없습니다. PureScience는 작업 영역 내 파일 편집만 자동 승인합니다. 명령, 네트워크, MCP 도구는 여전히 묻습니다.',
   'settings.agentOpencodeNotReady':
     '이 프레임워크에는 OpenCode가 필요합니다. 아래에서 설치하거나 직접 설치할 수 있습니다(안내: ',
   'settings.agentRuntimeRepairIssues': '에이전트 런타임 복구 문제',
@@ -1777,7 +1777,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '이 컴퓨터에 반영했습니다: 인용 {citations}건, 검토 {reviews}건, 지적 {findings}건, 검증 {verifications}건',
   'sessions.packageImport.landedSkipped': '증거 {count}건은 반영되지 않았습니다:',
   'settings.appearanceDesc':
-    '앱의 모양을 선택합니다. 시스템은 기기 설정을 따르고, 라이트/다크는 고정됩니다. 선택한 값은 이 기기에 저장됩니다.',
+    '앱의 모양을 선택합니다. 시스템을 따르면 기기에 맞춰 바뀌고, 라이트와 다크는 고정됩니다.',
   'settings.applicationStorage': '애플리케이션 저장소',
   'settings.appliesToFutureActions':
     '이후 작업에 적용됩니다. 이미 완료된 작업은 변경되지 않습니다.',
@@ -2257,7 +2257,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.endpointsDelete': '제거',
   'settings.endpointsEmpty': '아직 로컬 모델 서비스가 없습니다.',
   'settings.endpointsEmptyHint':
-    '여기에서 등록하거나, 런북 스킬과 함께 에이전트에게 endpoint_register 사용을 요청하세요.',
+    '위의 “새로 만들기”로 추가하거나 대화에서 어시스턴트에게 설정을 요청하세요.',
   'settings.endpointsFailed': '실패',
   'settings.endpointsLive': '실행 중',
   'settings.endpointsLivePath': '준비 확인 경로',
@@ -2501,7 +2501,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '이 스킬은 “{license}” 라이선스를 선언하며, 상업적 사용을 제한할 수 있습니다. 사용이 라이선스 조건을 준수하는지 확인하세요.',
   'settings.licenseConfirmEnable': '확인하고 사용',
   'settings.licenseConfirmTitle': '제한 라이선스 스킬 “{name}”을(를) 사용할까요?',
-  'settings.licensingDesc': '제한 라이선스 스킬을 사용하는 목적을 선언합니다.',
+  'settings.licensingDesc': '라이선스가 있는 스킬의 사용 범위를 설정합니다.',
   'settings.linkUpButInternetUnreachable':
     '네트워크 링크는 연결되어 있지만 인터넷에 연결할 수 없습니다.',
   'settings.liveBadge': '실시간',
@@ -2662,7 +2662,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.noDownloadableArtifacts': '이 세션에는 다운로드할 수 있는 산출물이 없습니다.',
   'settings.noHostsInSshConfig': '~/.ssh/config에 호스트가 없습니다',
   'settings.noImportBaseline': '가져오기 기준선 없음',
-  'settings.noImportedSkillsYet': '아직 가져온 스킬이 없습니다.',
+  'settings.noImportedSkillsYet': '아직 가져온 스킬이 없습니다. 가져온 저장소가 여기에 표시됩니다.',
   'settings.noInstalledSkillsFound': '검사한 전역 폴더에서 설치된 스킬을 찾지 못했습니다.',
   'settings.noMatchingConnectors': '일치하는 커넥터가 없습니다',
   'settings.noMatchingSkillRepos':
@@ -2909,7 +2909,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.routineRefresh': '새로 고침',
   'settings.routineResume': '재개',
   'settings.routineStuck': '일시 중지됨(반복 실패)',
-  'settings.routineTicks': '실행',
+  'settings.routineTicks': '{runs}회 실행',
   'settings.runMcpViaCommand': '명령을 통해 MCP 서버 실행',
   'settings.runThisCommand': '이 명령 실행',
   'settings.runs': '실행',
@@ -3010,7 +3010,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.specialist': '전문가',
   'settings.specialistBackToSpecialists': '전문가 목록으로 돌아가기',
   'settings.specialistCapabilitiesHint':
-    '이 전문가가 사용할 수 있는 스킬과 커넥터입니다. 여기서 선택하지 않은 것은 표시되지 않습니다',
+    '이 전문가가 사용할 수 있는 스킬과 커넥터입니다. 여기서 선택하지 않은 것은 전역에서 활성화되어 있어도 이 전문가의 세션에서는 표시되지 않고 사용할 수 없습니다.',
   'settings.loadingHosts': '호스트 불러오는 중…',
   'settings.preparingPreview': '미리보기 준비 중…',
   'settings.testing': '테스트 중…',
@@ -3106,7 +3106,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.their': '해당 전문가들의',
   'settings.theme': '테마',
   'settings.themeHint':
-    '시스템 설정을 따르거나 라이트/다크를 강제로 지정합니다. Dock 아이콘은 결정된 테마를 따릅니다.',
+    '시스템 설정을 따르거나 라이트/다크를 고정할 수 있습니다. Dock 아이콘은 라이트/다크 모드에 맞춰 바뀝니다.',
   'settings.thirdPartyLicenses': '타사 라이선스',
   'settings.thirdPartyLicensesDesc':
     '이 앱이 의존하는 오픈소스 소프트웨어의 라이선스 요약으로, 설치된 의존성 트리에서 수집됩니다.',
@@ -3232,7 +3232,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.useDynamicClientRegistration': '기본적으로 동적 클라이언트 등록 사용',
   'settings.useExistingClaudeProfile': '기존 Claude 프로필 사용(권장)',
   'settings.useIntentDesc':
-    '상업적 사용(기본값) 또는 비상업적 사용을 선택하세요. 비상업적 사용을 제한하는 스킬은 상업 모드에서 로드할 때 확인을 요청합니다.',
+    '상업적 사용(기본값) 또는 비상업적 사용을 선택합니다. 비상업적 용도로만 제한된 스킬은 상업 모드에서 불러오기 전에 확인을 요청합니다.',
   'settings.useSetupToken': '설정 토큰 사용',
   'settings.useThisFolder': '이 폴더 사용',
   'settings.usedByAnotherSpecialist': '다른 전문가가 사용하므로 유지됩니다.',
@@ -3954,7 +3954,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'ws.yourUploads': '내 업로드',
   'home.deleteProjectHint': '프로젝트 작업 폴더의 파일은 삭제되지 않습니다.',
   'onboarding.signInBrowserClaude':
-    '브라우저로 로그인하여 Claude 구독을 연결하세요. Claude를 엽니다.',
+    '브라우저로 로그인하여 Claude 구독을 연결하세요. 인증을 위해 브라우저에서 Claude를 연 다음 바로 이곳으로 돌아옵니다.',
   'settings.activeRuntimeCannotUninstall':
     '활성 런타임은 제거할 수 없습니다, 먼저 다른 런타임으로 전환하세요.',
   'settings.agentFrameworkDesc':
@@ -3969,7 +3969,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.didntOpenPrefToken':
     '브라우저가 열리지 않았거나 토큰을 선호하시나요? 아래에 붙여넣으세요.',
   'settings.endpointsDesc':
-    '데몬이 관리하는 로컬 모델 서버입니다. 시작/중지 스크립트 쌍과 준비 상태 라우트를 한 번 등록하면, 앱이 서비스를 시작하고 준비 상태를 프로브한 다음에야 호출을 통과시킵니다. 최초 스크립트 세트는 승인이 필요합니다, 승인 전까지 시작은 차단된 상태로 유지됩니다.',
+    '앱이 시작과 중지를 관리하는 로컬 모델 서버입니다. 시작 스크립트, 중지 스크립트, 준비 상태 경로를 한 번 등록하면 앱이 서비스를 시작하고 준비된 뒤에만 요청을 보냅니다. 처음 등록한 스크립트는 승인이 필요하며, 승인 전에는 서비스를 시작하지 않습니다.',
   'settings.finishingRestart':
     '마무리하고 다시 시작하는 중입니다. 잠시 걸릴 수 있습니다, 종료하지 마세요.',
   'settings.leaveBlankForDefault': '비워 두면 Claude의 기본값 사용',
@@ -3988,7 +3988,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '앱의 기본 프롬프트에 추가됩니다, 안전 규칙이나 도구를 대체하지 않습니다',
   'settings.remoteWhoCanReach':
     '이 컴퓨터의 PureScience 작업 영역에 누가 액세스할 수 있는지 선택하세요. 모든 프로젝트, 에이전트, 파일, 노트북 런타임은 계속 이 컴퓨터에서 실행됩니다. 액세스를 사용하기 전에 Remote.It 데스크톱 앱을 설치하고 로그인하세요.',
-  'settings.setupTokenGuide': 'Anthropic의 setup-token 가이드',
+  'settings.setupTokenGuide': 'Anthropic의 setup-token 가이드.',
   'settings.sshPasswordCredentialHint':
     '선택 사항: 자격 증명 패널에 있는 자격 증명의 ID로, 해당 비밀이 이 호스트의 SSH 암호입니다. 암호는 연결 시에만 복호화되며 컴퓨팅 구성에 저장되지 않습니다.',
   'settings.taskNotificationsHint2': '다른 앱을 사용 중일 때만 알림을 표시합니다.',
@@ -4033,7 +4033,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'jobDetail.status': '상태',
   'jobDetail.runtime': '런타임',
   'onboarding.notebookRuntimeOptional': '노트북 런타임(선택 사항)',
-  'settings.languageDescription': '인터페이스 언어. 번역되지 않은 문자열은 영어로 폴백됩니다.',
+  'settings.languageDescription': '인터페이스 언어입니다.',
   'permissionUndo.dismissPermission': '권한 실행 취소 알림 닫기',
   'permissionUndo.dismissArchive': '보관 실행 취소 알림 닫기',
   'previewFile.previousVersion': '이전 산출물 버전',
@@ -4791,7 +4791,7 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'specialist.deleteAction': '전문가 삭제',
   'ws.sshHostsSection': 'SSH',
   'ws.onThisMachine': '이 컴퓨터',
-  'ws.privacyStatement': '개인정보 처리방침',
+  'ws.privacyStatement': '개인정보 처리방침.',
   'ws.openGithubIssue': 'GitHub issue 열기',
   'ws.usageLabel': '사용량',
   'sessionPlan.respondLabel': '계획에 응답',
@@ -5400,5 +5400,110 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinNeedsDownloadHint':
     '먼저 PureBio-agent 런타임을 다운로드한 다음 이 카드에서 활성화하세요.',
   'settings.uninstallLeavesManualInstall':
-    '직접 설치한 버전은 영향을 받지 않습니다. 언제든지 여기에서 다시 설치할 수 있습니다.'
+    '직접 설치한 버전은 영향을 받지 않습니다. 언제든지 여기에서 다시 설치할 수 있습니다.',
+  'settings.routineTicksMissed': '{runs}회 실행 ({missed}회 건너뜀)',
+  'settings.dataRootWarning':
+    '이 폴더는 PureScience가 관리합니다. 안의 파일을 옮기거나 이름을 바꾸거나 삭제하면 프로젝트와 기록이 손상될 수 있습니다.',
+  'settings.themeSystemDesc': '기기 설정에 맞춤',
+  'settings.themeLight': '라이트',
+  'settings.themeLightDesc': '항상 라이트',
+  'settings.themeDark': '다크',
+  'settings.themeDarkDesc': '항상 다크',
+  'settings.cliPathAdded': 'PATH에 추가했습니다. 새 터미널을 열어 “purescience” 명령을 사용하세요.',
+  'settings.cliPathAdd': '{dir}을(를) PATH에 추가하면 “purescience”를 사용할 수 있습니다.',
+  'settings.cliPathAddProfile':
+    '{dir}을(를) PATH에 추가하세요(예: 셸 프로필). 그러면 “purescience”를 사용할 수 있습니다.',
+  'dataRoot.missingDetail':
+    '데이터 폴더 {path}을(를) 찾을 수 없습니다. 삭제되었거나 연결되지 않은 드라이브에 있을 수 있습니다.',
+  'dataRoot.recreateNote':
+    'PureScience는 사용하면서 이 폴더를 다시 만듭니다. 이전 위치의 파일은 다시 연결될 때까지 사용할 수 없습니다.',
+  'dataRoot.moveLaterNote':
+    '나중에 언제든지 설정 → 데이터 위치에서 변경할 수 있습니다. 다시 묻지 않습니다.',
+  'home.mermaidXychartHelp':
+    '흔한 원인: xychart에 title 키워드가 없거나, 축 레이블에 따옴표가 없거나, y-axis 또는 bar/line 데이터 행이 없습니다.',
+  'onboarding.settingUpWorkspace': '작업 영역을 설정하는 중…',
+  'onboarding.folderHasDataAsIs':
+    '이 폴더에는 이미 PureScience 데이터가 있습니다. 있는 그대로 사용하며 아무것도 이동하지 않습니다.',
+  'onboarding.restartToSetUpDataAt': 'PureScience가 다시 시작되어 {path}에 데이터를 설정합니다.',
+  'settings.modelIncompatibleWithFramework': '· 이 프레임워크에서는 사용할 수 없음',
+  'settings.skillsUnavailableWithFramework':
+    '{name}에서는 스킬을 사용할 수 없습니다. 스킬 기반 워크플로에는 Claude Code를 사용하세요.',
+  'settings.tokenStorageNote':
+    '토큰은 PureScience 앱 저장소에 암호화되어 저장되며 ~/.claude에서 읽거나 ~/.claude에 쓰지 않습니다.',
+  'settings.setupTokenFlowLead': '전체 흐름은 다음 문서를 참고하세요: ',
+  'settings.computeSshUserHint': '비워 두면 ~/.ssh/config의 User를 사용합니다.',
+  'settings.computeSshPortHint': '비워 두면 22 또는 ~/.ssh/config의 Port를 사용합니다.',
+  'settings.computeSshIdentityHint':
+    '비워 두면 ssh-agent 또는 ~/.ssh/config의 IdentityFile을 사용합니다.',
+  'settings.computeScratchNotSet': '설정되지 않음. 다음 프로브 때 $SCRATCH에서 업데이트됩니다.',
+  'settings.computeLoadHostsFailed': '호스트를 불러올 수 없습니다: {error}',
+  'settings.bundledModelsHelp':
+    '앱에 포함되어 제공됩니다. 최신 목록을 받으려면 공급업체에서 새로 고침하세요. 추가한 후에는 활성 모델 선택기에서 선택하세요.',
+  'settings.useExistingClaudeProfileRecommended': '기존 Claude 프로필 사용(권장)',
+  'settings.effortLevelsHelp':
+    '이 모델이 허용하는 정확한 강도 레벨을 선택하세요. PureScience는 다섯 가지 상대적 강도를 이 레벨에 매핑한 다음, 아래 요청 형식으로 선택한 레벨을 전송합니다. 모델이 강도 매개변수를 허용하지 않으면 비활성화하세요.',
+  'settings.runtimesNoPackagesMatch': '“{filter}”와 일치하는 패키지가 없습니다.',
+  'settings.addSkillButton': '＋ 스킬 추가',
+  'settings.addConnectorButton': '＋ 커넥터 추가',
+  'settings.specialistSkillsEmptyHint':
+    '스킬은 비어 있는 상태로 시작하며 직접 추가해야 합니다. 여기에 없는 스킬은 이 전문가에게 표시되지 않으며, 해당 스킬 호출은 거부됩니다.',
+  'settings.specialistConnectorsEmptyHint':
+    '커넥터는 비어 있는 상태로 시작하며 직접 추가해야 합니다. 여기에 없는 커넥터는 이 전문가의 세션에서 런타임에 차단됩니다.',
+  'settings.localEditsPreservedNote':
+    '로컬 편집 내용은 보존됩니다. 최신 버전을 받으려면 다시 로드하세요(저장하지 않은 변경 내용은 삭제됩니다). 또는 취소하고 다시 시도하세요.',
+  'settings.overwriteLocalEditsWarning':
+    '덮어쓰기가 성공하면 현재 로컬 편집 내용을 복구할 수 없습니다. 원자적 설치가 실패하면 현재 버전이 유지됩니다.',
+  'settings.deleteSpecialistConfirm':
+    '이 전문가를 영구적으로 삭제합니다. 이 전문가를 사용하는 대화에서는 더 이상 사용할 수 없습니다.',
+  'settings.deleteSkillsOptional': '함께 삭제할 수 있는 스킬',
+  'settings.deleteSkillsScopeNote':
+    '이 전문가만 단독으로 사용하는 스킬만 삭제할 수 있습니다. 연결된 다른 스킬은 자동으로 유지됩니다.',
+  'settings.moveBackToDefaultLocation': '또는 기본 위치로 다시 이동',
+  'ws.artifactContentUnavailable':
+    '산출물 내용을 사용할 수 없습니다({reason}). 기록된 출처 정보는 계속 사용할 수 있습니다.',
+  'ws.generateStandaloneScript':
+    '현재 공급자와 모델로 변경할 수 없는 실행 로그에서 독립 실행형 스크립트를 생성합니다.',
+  'ws.noProducerBlock': '이 버전에는 프로듀서 블록이 기록되지 않았습니다.',
+  'ws.messageSnapshotUnavailable':
+    '이 버전에서는 변경할 수 없는 메시지 스냅샷을 사용할 수 없습니다({reason}).',
+  'ws.dependencyChangesTitle': '이전 스냅샷 이후 관찰된 변경(이 작업에 귀속되지 않음)',
+  'ws.agentReconfigureFailedDraftKept':
+    '에이전트 세션을 다시 구성할 수 없습니다. 초안은 보존되었습니다.',
+  'ws.editPromptBranchOne':
+    '수정한 이 프롬프트를 보내면 여기서 새 브랜치가 시작됩니다. 현재 뒤따르는 {count}개 턴은 메시지 개정 컨트롤에서 계속 볼 수 있습니다.',
+  'ws.editPromptBranchMany':
+    '수정한 이 프롬프트를 보내면 여기서 새 브랜치가 시작됩니다. 현재 뒤따르는 {count}개 턴은 메시지 개정 컨트롤에서 계속 볼 수 있습니다.',
+  'ws.foldTimelineEmpty':
+    '아직 접힌 컨텍스트가 없습니다. 에이전트의 컨텍스트가 압축되면 접힌 창이 여기에 보관되며 계속 조회할 수 있습니다.',
+  'ws.rememberedScopesApplyTo': '기억한 범위는 다음으로 시작하는 명령에 적용됩니다:',
+  'ws.reportErrorDialogDesc':
+    '이 신고는 GitHub에 공개로 게시됩니다. 공유하기 전에 아래 오류 텍스트에서 민감한 내용을 삭제하세요. 런타임 로그는 이 기기에만 보관되며 자동으로 첨부되지 않습니다.',
+  'ws.reportConsentPrefix':
+    '위의 세부 정보를 확인했으며 공개 GitHub 이슈에 이를 공유하는 데 동의합니다. 단, GitHub의',
+  'ws.saveNotebookPerKernelTooltip':
+    '데이터 커널마다 .ipynb 파일 하나씩(총 {count}개 파일)을 선택한 디렉터리에 저장합니다.',
+  'ws.reviewStaleNotice':
+    '검토가 실행된 후 이 턴이 변경되었습니다(예: 산출물이 편집됨). 아래 결과는 오래되었을 수 있으니 검토를 다시 실행하여 새로 고침하세요.',
+  'ws.specialistUnresolvableDetail':
+    '이 전문가는 더 이상 이름으로 확인할 수 없습니다. 요청이 시작된 후 이름이 바뀌었거나 제거되었습니다. 승인하면 거부됩니다.',
+  'ws.moleculeRenderFailed': '구조를 렌더링하지 못했습니다: {error}',
+  'ws.pdfPageRenderFailed': '{pageNumber}페이지를 렌더링하지 못했습니다',
+  'ws.planNewerActive':
+    '⚠ 더 새로운 계획이 활성화되어 있습니다. 이 계획은 더 이상 승인할 수 없습니다.',
+  'ws.planReplaced': '⚠ 이 계획은 다른 계획으로 대체되어 더 이상 현재 계획이 아닙니다.',
+  'ws.planPendingNoInteraction':
+    '이 계획은 아직 보류 중이지만 원래의 에이전트 상호 작용이 끝났습니다. 일반 메시지를 보내면 에이전트가 계속하는 방법을 결정합니다.',
+  'ws.planPhasesIntroOne':
+    '{count}개 단계를 순서대로 완료하세요. 한 단계 안의 위임은 병렬로 실행될 수 있습니다.',
+  'ws.planPhasesIntroMany':
+    '{count}개 단계를 순서대로 완료하세요. 한 단계 안의 위임은 병렬로 실행될 수 있습니다.',
+  'settings.effortDefault': '기본',
+  'settings.effortNone': '없음',
+  'settings.effortMinimal': '최소',
+  'settings.effortLow': '낮음',
+  'settings.effortMedium': '보통',
+  'settings.effortHigh': '높음',
+  'settings.effortXHigh': '매우 높음',
+  'settings.effortMax': '최대',
+  'settings.effortUltra': '울트라'
 }

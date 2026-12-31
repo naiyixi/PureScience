@@ -230,8 +230,12 @@ export const RoutinePanel = (): React.JSX.Element => {
                   <p className="text-xs text-muted-foreground">
                     {t('settings.routineEvery')} {schedule.everyMinutes}{' '}
                     {t('settings.routineMinutes')} · {formatNextDue(schedule)} ·{' '}
-                    {t('settings.routineTicks')}: {schedule.tickCount}
-                    {schedule.missedTicks > 0 ? ` (${schedule.missedTicks} ✕)` : ''}
+                    {schedule.missedTicks > 0
+                      ? t('settings.routineTicksMissed', {
+                          runs: schedule.tickCount,
+                          missed: schedule.missedTicks
+                        })
+                      : t('settings.routineTicks', { runs: schedule.tickCount })}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

@@ -146,7 +146,7 @@ const OnboardingWizard = (): React.JSX.Element => {
   if (isRelaunching) {
     return (
       <main className="flex h-svh items-center justify-center bg-bg-10 text-text-000">
-        <p className="text-sm text-text-100">Setting up your workspace…</p>
+        <p className="text-sm text-text-100">{t('onboarding.settingUpWorkspace')}</p>
       </main>
     )
   }

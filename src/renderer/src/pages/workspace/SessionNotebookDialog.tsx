@@ -338,7 +338,7 @@ const SessionNotebookContent = ({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Save one .ipynb per data kernel ({exportAllCount} files) to a chosen directory.
+                  {t('ws.saveNotebookPerKernelTooltip', { count: exportAllCount })}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

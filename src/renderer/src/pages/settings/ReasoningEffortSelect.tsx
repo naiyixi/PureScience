@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useLanguage } from '@/i18n'
 
+import { effortLevelLabel } from './effort-labels'
+
 import { cn } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/settings-store'
 import {
@@ -25,8 +27,11 @@ const ReasoningEffortSelect = (): React.JSX.Element => {
   const profile = resolveProviderReasoningEffortProfile(activeProvider, effectiveModel)
   const control = resolveReasoningEffortControl(reasoningEffort, profile)
   const options = [
-    { value: undefined, label: 'Default', intent: 'default' as const },
-    ...control.options
+    { value: undefined, label: t('settings.effortDefault'), intent: 'default' as const },
+    ...control.options.map((option) => ({
+      ...option,
+      label: effortLevelLabel(option.value, t)
+    }))
   ]
   // The slide is a click affordance: enable it only after the user interacts, so the thumb never
   // sweeps across on first paint when the persisted level loads.

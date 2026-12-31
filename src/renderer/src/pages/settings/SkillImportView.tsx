@@ -468,7 +468,7 @@ const SkillImportView = ({ onImported }: SkillImportViewProps): React.JSX.Elemen
         </ul>
       ) : (
         <p className="mt-2 py-2 text-xs text-muted-foreground">
-          No imported skills yet. Repos you import from will appear here.
+          {t('settings.noImportedSkillsYet')}
         </p>
       )}
 

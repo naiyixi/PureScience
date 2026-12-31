@@ -1,4 +1,5 @@
-import { useLanguage, type TranslationKey } from '@/i18n'
+import { useLanguage, type Translate, type TranslationKey } from '@/i18n'
+import { effortPresetLabel } from './effort-labels'
 import { ExternalTextLink } from '@/components/ExternalTextLink'
 import { FieldHelp } from '@/components/FieldHelp'
 import { Input } from '@/components/ui/input'
@@ -99,11 +100,8 @@ const selectableApiFormats = (): ProviderFormValue['apiEndpoint'][] => [
   'responses'
 ]
 
-const SUPPORTED_MODELS_HELP_CONTENT = (
-  <>
-    Bundled with the app. Refresh from the vendor to pull the latest. Choose one from the Active
-    model selector after adding.
-  </>
+const supportedModelsHelpContent = (t: Translate): React.JSX.Element => (
+  <>{t('settings.bundledModelsHelp')}</>
 )
 
 // Marks a required field next to its label. Purely visual; the actual guard lives in the form errors.
@@ -313,7 +311,7 @@ const ProviderForm = ({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="claude-shared">
-                    Use existing Claude profile (Recommended)
+                    {t('settings.useExistingClaudeProfileRecommended')}
                   </SelectItem>
                   <SelectItem value="claude-isolated">
                     {t('settings.signInSeparatelyIsolated')}
@@ -455,9 +453,7 @@ const ProviderForm = ({
                   {t('providerForm.reasoningEffort')}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Choose the exact effort levels accepted by this model. PureScience maps five
-                  relative strengths onto them, then sends the selected level using the request
-                  format below. Disable when the model does not accept an effort parameter.
+                  {t('settings.effortLevelsHelp')}
                 </span>
               </label>
               <Switch
@@ -489,17 +485,18 @@ const ProviderForm = ({
                     disabled={disabled}
                   >
                     <span>
-                      {
+                      {effortPresetLabel(
                         CUSTOM_REASONING_EFFORT_PRESETS.find(
                           (preset) => preset.id === value.reasoningEffortPreset
-                        )?.label
-                      }
+                        )?.label ?? '',
+                        t
+                      )}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     {CUSTOM_REASONING_EFFORT_PRESETS.map((preset) => (
                       <SelectItem key={preset.id} value={preset.id}>
-                        {preset.label}
+                        {effortPresetLabel(preset.label, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -674,7 +671,7 @@ const ProviderForm = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <span className={fieldLabelClassName}>{t('providerForm.supportedModels')}</span>
-                    <FieldHelp content={SUPPORTED_MODELS_HELP_CONTENT} />
+                    <FieldHelp content={supportedModelsHelpContent(t)} />
                   </div>
                   {onRefreshModels ? (
                     <button

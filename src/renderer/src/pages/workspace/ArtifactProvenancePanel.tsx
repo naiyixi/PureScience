@@ -1102,8 +1102,7 @@ const ArtifactProvenancePanel = ({
           <section>
             {provenance.contentStatus.state === 'unavailable' ? (
               <p className="border-b border-warning-100/50 bg-warning-100/10 px-4 py-2 text-xs text-warning-900">
-                Artifact content is {provenance.contentStatus.reason}; captured provenance remains
-                available.
+                {t('ws.artifactContentUnavailable', { reason: provenance.contentStatus.reason })}
               </p>
             ) : null}
             <div className={tabActionBarClassName}>
@@ -1185,8 +1184,7 @@ const ArtifactProvenancePanel = ({
                 </p>
               ) : codeReconstructionState?.state === 'ready' ? (
                 <p className="min-w-0 flex-1 truncate text-sm text-text-300">
-                  Generate a standalone script from the immutable Execution Log with your current
-                  provider and model.
+                  {t('ws.generateStandaloneScript')}
                 </p>
               ) : (
                 <p className="min-w-0 flex-1 truncate text-sm text-text-300">
@@ -1254,7 +1252,7 @@ const ArtifactProvenancePanel = ({
                   />
                 ) : (
                   <p className="text-sm text-text-300">
-                    No producer block was recorded for this version. {statusReason(producer)}
+                    {t('ws.noProducerBlock')} {statusReason(producer)}
                   </p>
                 )}
               </div>
@@ -1327,8 +1325,7 @@ const ArtifactProvenancePanel = ({
             />
           ) : (
             <p className="p-5 text-sm text-text-300">
-              The immutable message snapshot is not available for this version (
-              {provenance.messages.reason}).
+              {t('ws.messageSnapshotUnavailable', { reason: provenance.messages.reason })}
             </p>
           )
         ) : null}
@@ -1545,8 +1542,7 @@ const ArtifactProvenancePanel = ({
                                       {unattributedChanges.length > 0 ? (
                                         <div className={dependencyChanges.length > 0 ? 'mt-2' : ''}>
                                           <span className="font-medium text-text-200">
-                                            Observed since the previous snapshot (not attributed to
-                                            this operation)
+                                            {t('ws.dependencyChangesTitle')}
                                           </span>
                                           <div className="mt-1 flex flex-wrap gap-1.5">
                                             {unattributedChanges.map((change, changeIndex) => (

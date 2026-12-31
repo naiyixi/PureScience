@@ -584,7 +584,7 @@ export function ComputeHostDetail({
           </div>
         ) : (
           <p className="mt-3 text-xs italic text-muted-foreground">
-            Not set. Will be updated from $SCRATCH on next probe.
+            {t('settings.computeScratchNotSet')}
           </p>
         )}
       </div>

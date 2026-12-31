@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Brain, Check, ChevronDown, ChevronRight, Cpu, Search } from 'lucide-react'
 import { useLanguage } from '@/i18n'
+import { effortLevelLabel } from '@/pages/settings/effort-labels'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -113,9 +114,10 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
   const effectiveModel = resolveProviderEffectiveModel(activeProvider, activeModel)
   const effortProfile = resolveProviderReasoningEffortProfile(activeProvider, effectiveModel)
   const effortControl = resolveReasoningEffortControl(reasoningEffort, effortProfile)
-  const selectedEffortLabel = effortControl.options.find(
-    (option) => option.value === effortControl.selectedValue
-  )?.label
+  const selectedEffortLabel = effortLevelLabel(
+    effortControl.options.find((option) => option.value === effortControl.selectedValue)?.value,
+    t
+  )
 
   // The effort row only makes sense when the active provider's model can take an effort at all;
   // without an active provider there is nothing the selection would apply to, so the row hides.
@@ -300,7 +302,7 @@ const ComposerModelPicker = (): React.JSX.Element | null => {
                   }
                   onSelect={() => void setReasoningEffort(option.intent)}
                 >
-                  {option.label}
+                  {effortLevelLabel(option.value, t)}
                 </MenuRadioItem>
               ))}
             </DropdownMenuSubContent>

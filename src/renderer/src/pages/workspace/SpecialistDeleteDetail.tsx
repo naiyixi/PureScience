@@ -56,8 +56,7 @@ const SpecialistDeleteDetail = ({
       <div className="flex flex-col gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
         <div className="text-sm font-semibold text-destructive">{name}</div>
         <p className="text-xs leading-relaxed text-destructive">
-          This Specialist can no longer be resolved by name — it was renamed or removed since the
-          request started. Approving will be rejected.
+          {t('ws.specialistUnresolvableDetail')}
         </p>
       </div>
     )

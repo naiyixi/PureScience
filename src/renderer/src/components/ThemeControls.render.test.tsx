@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
+import { LanguageProvider } from '@/i18n'
 import { ThemeSegmentedControl } from './ThemeControls'
 import { useThemeStore } from '@/stores/theme-store'
 
@@ -52,5 +53,24 @@ describe('ThemeSegmentedControl', () => {
 
     expect(useThemeStore.getState().preference).toBe('dark')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+
+  it('takes segment labels from the dictionary instead of hardcoded English', async () => {
+    localStorage.setItem('purescience-language', 'zh')
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <ThemeSegmentedControl />
+        </LanguageProvider>
+      )
+    })
+
+    const radios = Array.from(container.querySelectorAll('[role="radio"]'))
+    expect(radios.map((radio) => radio.getAttribute('aria-label'))).toEqual([
+      '系统',
+      '浅色',
+      '深色'
+    ])
+    expect(radios.map((radio) => radio.textContent)).toEqual(['系统', '浅色', '深色'])
   })
 })

@@ -88,12 +88,7 @@ const MermaidErrorPanel = ({ chart, error, retry }: MermaidErrorPanelProps): Rea
       <p className="font-medium">{t('home.mermaidNotRendered')}</p>
       <p className="mt-1 text-[12px] text-amber-900/90 dark:text-amber-200/90">{error}</p>
       <p className="mt-2 text-[12px] text-amber-800/80 dark:text-amber-300/80">
-        Common causes: an xychart is missing the{' '}
-        <code className="rounded bg-amber-100/80 px-1 dark:bg-amber-900/50">title</code> keyword,
-        axis labels are not quoted, or{' '}
-        <code className="rounded bg-amber-100/80 px-1 dark:bg-amber-900/50">y-axis</code> or{' '}
-        <code className="rounded bg-amber-100/80 px-1 dark:bg-amber-900/50">bar/line</code> data
-        rows are missing.
+        {t('home.mermaidXychartHelp')}
       </p>
       <details className="mt-2">
         <summary className="cursor-pointer text-[12px] text-amber-900/90 dark:text-amber-200/90">

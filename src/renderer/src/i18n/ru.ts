@@ -899,7 +899,6 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'dataMove.newLocation': 'Новое расположение данных',
   'dataRoot.continueEmpty': 'Продолжить с пустой папкой',
   'dataRoot.folderNotFound': 'Папка данных не найдена',
-  'dataRoot.yourDataFolder': 'Ваша папка данных',
   'fieldHelp.moreInfo': 'Подробнее',
   'fileBrowser.close': 'Закрыть файловый браузер',
   'fileBrowser.directoryContents': 'Содержимое каталога',
@@ -1118,7 +1117,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'onboarding.couldNotSaveClaudeToken': 'Не удалось сохранить токен Claude.',
   'onboarding.couldNotSaveProvider': 'Не удалось сохранить провайдера.',
   'onboarding.credentialStorage': 'Безопасное хранение учётных данных',
-  'onboarding.dataWillBeStoredIn': 'Ваши данные будут храниться в ',
+  'onboarding.dataWillBeStoredIn':
+    'Ваши данные будут храниться в {path}. PureScience перезапустится, чтобы это настроить.',
   'onboarding.envChecksPassed': 'Все обязательные проверки окружения пройдены.',
   'onboarding.firstTimeSetup': 'ПЕРВИЧНАЯ НАСТРОЙКА',
   'onboarding.firstTimeSetupDesc':
@@ -1126,7 +1126,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'onboarding.installationNetwork': 'Сеть для установки',
   'onboarding.keepDefault': 'Оставить по умолчанию',
   'onboarding.keychainUnavailable':
-    'Безопасное хранение ключей недоступно. Ключи API нельзя сохранить, пока системная связка ключей',
+    'Безопасное хранение ключей недоступно. Ключи API нельзя сохранить, пока системная связка ключей не разблокирована или не авторизована.',
   'onboarding.largeFilesHere':
     'Большие файлы (артефакты, Notebook, окружения) размещаются здесь. Ваши настройки и история всегда',
   'onboarding.relaunchFailed':
@@ -1621,7 +1621,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentFrameworksNoneAvailableHint':
     'Устанавливать больше нечего, верхние уже можно использовать.',
   'settings.agentNoNativeAutoMode':
-    'У этого агента нет собственного автоматического режима. PureScience автоматически одобряет только правки файлов внутри',
+    'У этого агента нет собственного автоматического режима. PureScience автоматически одобряет только правки файлов внутри рабочего пространства — команды, сеть и инструменты MCP по-прежнему требуют подтверждения.',
   'settings.agentOpencodeNotReady':
     'Для этого фреймворка требуется OpenCode. Установите его ниже либо установите вручную (см. ',
   'settings.agentRuntimeRepairIssues': 'Проблемы восстановления среды выполнения агента',
@@ -1800,7 +1800,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Сохранено здесь: ссылки {citations}, проверки {reviews}, замечания {findings}, подтверждения {verifications}',
   'sessions.packageImport.landedSkipped': 'Не сохранено строк доказательств: {count}',
   'settings.appearanceDesc':
-    'Выберите внешний вид приложения. «Системная» следует за устройством; «Светлая» и «Тёмная» зафиксированы. Ваш выбор запоминается на этом устройстве.',
+    'Выберите оформление приложения. «Системная» следует настройкам устройства; светлая и тёмная темы фиксированы.',
   'settings.applicationStorage': 'Хранилище приложения',
   'settings.appliesToFutureActions':
     'Применяется к будущим действиям; уже выполненные действия не изменятся.',
@@ -2288,7 +2288,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.endpointsDelete': 'Удалить',
   'settings.endpointsEmpty': 'Локальных моделей пока нет.',
   'settings.endpointsEmptyHint':
-    'Зарегистрируйте одну здесь или попросите агента использовать endpoint_register с навыком-инструкцией.',
+    'Создайте его кнопкой «Создать» выше или попросите ассистента в беседе настроить его.',
   'settings.endpointsFailed': 'сбой',
   'settings.endpointsLive': 'работает',
   'settings.endpointsLivePath': 'Маршрут готовности',
@@ -2534,7 +2534,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Этот навык заявляет лицензию «{license}», которая может ограничивать коммерческое использование. Подтвердите, что ваше использование соответствует условиям лицензии.',
   'settings.licenseConfirmEnable': 'Подтвердить и включить',
   'settings.licenseConfirmTitle': 'Включить навык с ограничивающей лицензией «{name}»?',
-  'settings.licensingDesc': 'Укажите цель использования навыков с ограничивающими лицензиями.',
+  'settings.licensingDesc': 'Выберите, как можно использовать навыки с лицензией.',
   'settings.linkUpButInternetUnreachable': 'Сетевое соединение активно, но интернет недоступен.',
   'settings.liveBadge': 'В реальном времени',
   'settings.loading': 'Загрузка',
@@ -2700,7 +2700,8 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.noDownloadableArtifacts': 'В этой сессии нет доступных для скачивания артефактов.',
   'settings.noHostsInSshConfig': 'В ~/.ssh/config нет хостов',
   'settings.noImportBaseline': 'Нет исходной версии для импорта',
-  'settings.noImportedSkillsYet': 'Импортированных навыков пока нет.',
+  'settings.noImportedSkillsYet':
+    'Импортированных навыков пока нет. Репозитории, из которых вы импортируете, появятся здесь.',
   'settings.noInstalledSkillsFound':
     'В отсканированных глобальных папках не найдено установленных навыков.',
   'settings.noMatchingConnectors': 'Нет подходящих коннекторов',
@@ -2957,7 +2958,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.routineRefresh': 'Обновить',
   'settings.routineResume': 'Возобновить',
   'settings.routineStuck': 'приостановлено (повторные сбои)',
-  'settings.routineTicks': 'запусков',
+  'settings.routineTicks': 'запусков: {runs}',
   'settings.runMcpViaCommand': 'Запуск MCP-сервера через команду',
   'settings.runThisCommand': 'Выполнить эту команду',
   'settings.runs': 'Запуски',
@@ -3058,7 +3059,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.specialist': 'Специалист',
   'settings.specialistBackToSpecialists': 'К списку специалистов',
   'settings.specialistCapabilitiesHint':
-    'Навыки и коннекторы, которые может использовать этот специалист. Всё, что здесь не выбрано, остаётся невидимым',
+    'Навыки и коннекторы, которые может использовать этот специалист. Всё, что здесь не выбрано, остаётся невидимым и недоступным в его сессиях, даже если включено глобально.',
   'settings.loadingHosts': 'Загрузка хостов…',
   'settings.preparingPreview': 'Подготовка предпросмотра…',
   'settings.testing': 'Проверка…',
@@ -3159,7 +3160,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.their': 'Их',
   'settings.theme': 'Тема',
   'settings.themeHint':
-    'Следуйте системной настройке или принудительно задайте светлую/тёмную тему. Значок в Dock следует за выбранной темой.',
+    'Следуйте системной настройке или принудительно выберите светлую либо тёмную тему. Значок в Dock меняется вместе с режимом.',
   'settings.thirdPartyLicenses': 'Сторонние лицензии',
   'settings.thirdPartyLicensesDesc':
     'Сводки лицензий открытого ПО, от которого зависит это приложение; собраны из установленного дерева зависимостей.',
@@ -3289,7 +3290,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'По умолчанию использовать динамическую регистрацию клиента',
   'settings.useExistingClaudeProfile': 'Использовать существующий профиль Claude (рекомендуется)',
   'settings.useIntentDesc':
-    'Выберите коммерческое использование (по умолчанию) или некоммерческое. Навыки, ограничивающие некоммерческое использование, запрашивают подтверждение перед загрузкой в коммерческом режиме.',
+    'Выберите коммерческое (по умолчанию) или некоммерческое использование. Навыки, ограниченные некоммерческим использованием, запросят подтверждение перед загрузкой в коммерческом режиме.',
   'settings.useSetupToken': 'Использовать токен настройки',
   'settings.useThisFolder': 'Использовать эту папку',
   'settings.usedByAnotherSpecialist': 'Используется другим специалистом и будет сохранено.',
@@ -4045,7 +4046,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'Просмотрите журнал выполнения этого устройства, в нём записано, что делает приложение, чтобы можно было диагностировать проблемы.',
   'settings.didntOpenPrefToken': 'Не открылось или предпочитаете токен? Вставьте его ниже.',
   'settings.endpointsDesc':
-    'Локальные серверы моделей под управлением демона. Зарегистрируйте один раз пару скриптов запуска/остановки и маршрут готовности; приложение запускает сервис, проверяет его готовность и только затем пропускает вызовы. Наборы скриптов, регистрируемые впервые, требуют вашего одобрения, запуск остаётся заблокированным, пока вы не одобрите.',
+    'Локальные серверы моделей, которые приложение запускает и останавливает за вас. Один раз зарегистрируйте скрипт запуска, скрипт остановки и маршрут готовности — приложение запустит сервис и начнёт отправлять запросы только после его готовности. Первые зарегистрированные скрипты нужно одобрить; до этого сервис не запускается.',
   'settings.finishingRestart':
     'Завершаем и перезапускаем. Это может занять мгновение, пожалуйста, не закрывайте приложение.',
   'settings.leaveBlankForDefault':
@@ -4111,8 +4112,7 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'jobDetail.status': 'Статус',
   'jobDetail.runtime': 'Среда выполнения',
   'onboarding.notebookRuntimeOptional': 'Среда выполнения Notebook (необязательно)',
-  'settings.languageDescription':
-    'Язык интерфейса. Непереведённые строки возвращаются к английскому.',
+  'settings.languageDescription': 'Язык интерфейса.',
   'permissionUndo.dismissPermission': 'Закрыть уведомление об отмене разрешения',
   'permissionUndo.dismissArchive': 'Закрыть уведомление об отмене архивирования',
   'previewFile.previousVersion': 'Предыдущая версия артефакта',
@@ -5516,5 +5516,113 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInvalid': 'Ошибка проверки среды выполнения ({reason})',
   'settings.agentBuiltinDownloadFailed': 'Ошибка загрузки: {detail}',
   'settings.agentBuiltinNeedsDownloadHint':
-    'Сначала загрузите среду выполнения PureBio-agent, затем включите её на этой карточке.'
+    'Сначала загрузите среду выполнения PureBio-agent, затем включите её на этой карточке.',
+  'settings.routineTicksMissed': 'запусков: {runs}, пропущено: {missed}',
+  'settings.dataRootWarning':
+    'PureScience управляет этой папкой. Не перемещайте, не переименовывайте и не удаляйте файлы внутри неё — иначе проекты и история могут повредиться.',
+  'settings.themeSystemDesc': 'Как на устройстве',
+  'settings.themeLight': 'Светлая',
+  'settings.themeLightDesc': 'Всегда светлая',
+  'settings.themeDark': 'Тёмная',
+  'settings.themeDarkDesc': 'Всегда тёмная',
+  'settings.cliPathAdded':
+    'Добавлено в PATH — откройте новый терминал, чтобы использовать «purescience».',
+  'settings.cliPathAdd': 'Добавьте {dir} в PATH, чтобы использовать «purescience».',
+  'settings.cliPathAddProfile':
+    'Добавьте {dir} в PATH (например, в профиль оболочки), чтобы использовать «purescience».',
+  'dataRoot.missingDetail':
+    'Папку данных {path} найти не удалось. Возможно, она была удалена или находится на неподключённом диске.',
+  'dataRoot.recreateNote':
+    'PureScience создаст эту папку заново по мере вашей работы. Файлы из старого расположения будут недоступны, пока его не подключат снова.',
+  'dataRoot.moveLaterNote':
+    'Это можно изменить позже в разделе «Настройки → Расположение данных». Мы больше не спросим.',
+  'home.mermaidXychartHelp':
+    'Частые причины: в xychart нет ключевого слова title, подписи осей не взяты в кавычки или отсутствуют строки данных y-axis либо bar/line.',
+  'onboarding.settingUpWorkspace': 'Настройка рабочего пространства…',
+  'onboarding.folderHasDataAsIs':
+    'В этой папке уже есть данные PureScience — она будет использована как есть (ничего не перемещается).',
+  'onboarding.restartToSetUpDataAt': 'PureScience перезапустится и настроит ваши данные в {path}.',
+  'settings.modelIncompatibleWithFramework': '· недоступно в этом фреймворке',
+  'settings.skillsUnavailableWithFramework':
+    'Навыки недоступны с {name}; для работы с навыками используйте Claude Code.',
+  'settings.tokenStorageNote':
+    'Токен хранится в зашифрованном виде в хранилище приложения PureScience и никогда не читается из ~/.claude и не записывается туда.',
+  'settings.setupTokenFlowLead': 'Полное описание порядка действий см. в ',
+  'settings.computeSshUserHint': 'Оставьте пустым, чтобы использовать User из ~/.ssh/config.',
+  'settings.computeSshPortHint':
+    'Оставьте пустым, чтобы использовать 22 или Port из ~/.ssh/config.',
+  'settings.computeSshIdentityHint':
+    'Оставьте пустым, чтобы использовать ssh-agent или IdentityFile из ~/.ssh/config.',
+  'settings.computeScratchNotSet': 'Не задано. Будет обновлено из $SCRATCH при следующем опросе.',
+  'settings.computeLoadHostsFailed': 'Не удалось загрузить хосты: {error}',
+  'settings.bundledModelsHelp':
+    'Входит в состав приложения. Обновите список у поставщика, чтобы получить последние модели. После добавления выберите модель в селекторе «Активная модель».',
+  'settings.useExistingClaudeProfileRecommended':
+    'Использовать существующий профиль Claude (рекомендуется)',
+  'settings.effortLevelsHelp':
+    'Укажите точные уровни рассуждения, которые принимает эта модель. PureScience сопоставляет с ними пять относительных уровней, а затем отправляет выбранный уровень в формате запроса, указанном ниже. Отключите, если модель не принимает параметр уровня рассуждения.',
+  'settings.runtimesNoPackagesMatch': 'Нет пакетов, соответствующих «{filter}».',
+  'settings.addSkillButton': '＋ Добавить навык',
+  'settings.addConnectorButton': '＋ Добавить коннектор',
+  'settings.specialistSkillsEmptyHint':
+    'Список навыков изначально пуст, их нужно добавить. Навыки, не перечисленные здесь, скрыты от этого специалиста, а вызовы этих навыков отклоняются.',
+  'settings.specialistConnectorsEmptyHint':
+    'Список коннекторов изначально пуст, их нужно добавить. Коннекторы, не перечисленные здесь, блокируются при выполнении в сессиях этого специалиста.',
+  'settings.localEditsPreservedNote':
+    'Ваши локальные изменения сохранены. Перезагрузите, чтобы получить последнюю версию (несохранённые изменения будут потеряны), или отмените и повторите попытку.',
+  'settings.overwriteLocalEditsWarning':
+    'После успешной перезаписи текущие локальные изменения восстановить нельзя. Если атомарная установка не удастся, текущая версия сохранится.',
+  'settings.deleteSpecialistConfirm':
+    'Это безвозвратно удалит специалиста. Диалоги, которые его используют, больше не смогут им пользоваться.',
+  'settings.deleteSkillsOptional': 'Навыки, которые также можно удалить',
+  'settings.deleteSkillsScopeNote':
+    'Можно удалить только навыки, которые использует исключительно этот специалист. Остальные связанные навыки сохранятся автоматически.',
+  'settings.moveBackToDefaultLocation': 'Или переместить обратно в расположение по умолчанию',
+  'ws.artifactContentUnavailable':
+    'Содержимое артефакта {reason}; зафиксированные сведения о происхождении остаются доступными.',
+  'ws.generateStandaloneScript':
+    'Создать автономный скрипт из неизменяемого журнала выполнения с вашим текущим провайдером и моделью.',
+  'ws.noProducerBlock': 'Для этой версии блок-производитель не записан.',
+  'ws.messageSnapshotUnavailable':
+    'Неизменяемый снимок сообщений для этой версии недоступен ({reason}).',
+  'ws.dependencyChangesTitle':
+    'Наблюдаемые изменения с предыдущего снимка (не отнесены к этой операции)',
+  'ws.agentReconfigureFailedDraftKept':
+    'Не удалось переконфигурировать сессию агента. Ваш черновик сохранён.',
+  'ws.editPromptBranchOne':
+    'Отправка этого изменённого запроса начинает здесь новую ветку. Следующий {count} ход остаётся доступным в средствах управления ревизиями сообщений.',
+  'ws.editPromptBranchMany':
+    'Отправка этого изменённого запроса начинает здесь новую ветку. Следующие {count} ходов остаются доступными в средствах управления ревизиями сообщений.',
+  'ws.foldTimelineEmpty':
+    'Свёрнутого контекста пока нет. Когда контекст агента сжимается, свёрнутое окно сохраняется здесь и остаётся доступным для запросов.',
+  'ws.rememberedScopesApplyTo': 'Запомненные области действуют для команд, начинающихся с:',
+  'ws.reportErrorDialogDesc':
+    'Этот отчёт публикуется открыто на GitHub. Перед отправкой отредактируйте текст ошибки ниже, чтобы убрать всё конфиденциальное. Журнал выполнения остаётся на этом устройстве и никогда не прикрепляется автоматически.',
+  'ws.reportConsentPrefix':
+    'Я ознакомился с подробностями выше и согласен поделиться ими в публичном GitHub issue в соответствии с ',
+  'ws.saveNotebookPerKernelTooltip':
+    'Сохранить по одному .ipynb на каждое ядро данных ({count} файлов) в выбранную папку.',
+  'ws.reviewStaleNotice':
+    'Этот ход изменился после запуска проверки (например, был отредактирован артефакт). Результат ниже может быть устаревшим — запустите проверку снова, чтобы обновить его.',
+  'ws.specialistUnresolvableDetail':
+    'Этого специалиста больше нельзя определить по имени — он был переименован или удалён после начала запроса. Одобрение будет отклонено.',
+  'ws.moleculeRenderFailed': 'Не удалось отрисовать структуру: {error}',
+  'ws.pdfPageRenderFailed': 'Не удалось отрисовать страницу {pageNumber}',
+  'ws.planNewerActive': '⚠ Уже действует более новый план. Этот план больше нельзя одобрить.',
+  'ws.planReplaced': '⚠ Этот план заменён другим планом и больше не является текущим.',
+  'ws.planPendingNoInteraction':
+    'Этот план всё ещё ожидает ответа, но исходное взаимодействие с агентом завершилось. Отправьте обычное сообщение, чтобы агент решил, как продолжить.',
+  'ws.planPhasesIntroOne':
+    'Выполните {count} этап по порядку. Делегирования внутри этапа могут выполняться параллельно.',
+  'ws.planPhasesIntroMany':
+    'Выполните {count} этапов по порядку. Делегирования внутри этапа могут выполняться параллельно.',
+  'settings.effortDefault': 'По умолчанию',
+  'settings.effortNone': 'Нет',
+  'settings.effortMinimal': 'Минимум',
+  'settings.effortLow': 'Низкий',
+  'settings.effortMedium': 'Средний',
+  'settings.effortHigh': 'Высокий',
+  'settings.effortXHigh': 'Очень высокий',
+  'settings.effortMax': 'Максимум',
+  'settings.effortUltra': 'Ультра'
 }

@@ -134,8 +134,7 @@ const FoldTimelinePanel = ({ projectId, sessionId }: FoldTimelinePanelProps): Re
           </p>
         ) : chunks.length === 0 ? (
           <p className="text-xs text-text-400" data-testid="fold-timeline-empty">
-            No context folds yet. When the agent&apos;s context is compacted, the folded window is
-            kept here and remains queryable.
+            {t('ws.foldTimelineEmpty')}
           </p>
         ) : (
           <div className="space-y-2">

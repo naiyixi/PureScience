@@ -754,16 +754,15 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.knowledge.sweepFailed': '未參照副本清理失敗。',
   'settings.archived': '已封存',
   'settings.appearance': '外觀',
-  'settings.appearanceDesc':
-    '選擇應用程式外觀。系統跟隨你的裝置；淺色與深色為固定。你的選擇會記錄在此裝置上。',
+  'settings.appearanceDesc': '選擇應用的外觀。跟隨系統會隨裝置變化；淺色和深色保持固定。',
   'settings.licensing': '授權',
-  'settings.licensingDesc': '宣告你使用受限授權技能的目的。',
+  'settings.licensingDesc': '設定技能授權使用範圍。',
   'settings.useIntent': '使用目的',
   'settings.useIntentDesc':
-    '選擇商業使用（預設）或非商業使用。限制非商業使用的技能，在商業模式下載入前會要求確認。',
+    '選擇商業用途（預設）或非商業用途。僅限非商業用途的技能在商業模式下載入前會提示確認。',
   'settings.useIntentCommercial': '商業使用（預設）',
   'settings.useIntentNonCommercial': '非商業使用',
-  'settings.themeHint': '跟隨系統設定，或強制淺色／深色。Dock 圖示會跟隨解析後的佈景。',
+  'settings.themeHint': '跟隨系統設定，或強制淺色/深色。Dock 圖示會隨淺色或深色模式自動切換。',
   'settings.restoreDefaults': '還原預設',
   'settings.tagsManagerDescription': '跨技能、連接器與專才統一管理標籤。',
   'settings.renameTag': '重新命名標籤',
@@ -853,7 +852,6 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'dataMove.newLocation': '新的資料位置',
   'dataRoot.continueEmpty': '以空資料夾繼續',
   'dataRoot.folderNotFound': '找不到資料夾',
-  'dataRoot.yourDataFolder': '你的資料夾',
   'fieldHelp.moreInfo': '更多資訊',
   'fileBrowser.close': '關閉檔案瀏覽器',
   'fileBrowser.directoryContents': '目錄內容',
@@ -1054,14 +1052,16 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'onboarding.couldNotSaveClaudeToken': '無法儲存 Claude 權杖。',
   'onboarding.couldNotSaveProvider': '無法儲存提供者。',
   'onboarding.credentialStorage': '安全憑證儲存',
-  'onboarding.dataWillBeStoredIn': '你的資料將儲存在',
+  'onboarding.dataWillBeStoredIn':
+    '你的資料將儲存在 {path}。PureScience 會重新啟動以完成這項設定。',
   'onboarding.envChecksPassed': '所有必要環境檢查皆已通過。',
   'onboarding.firstTimeSetup': '首次設定',
   'onboarding.firstTimeSetupDesc':
     '快速的主機檢查會確認這台電腦是否就緒，之後你可連線想使用的模型，並選擇資料的儲存位置。',
   'onboarding.installationNetwork': '安裝網路',
   'onboarding.keepDefault': '保留預設',
-  'onboarding.keychainUnavailable': '無法使用安全金鑰儲存。在系統鑰匙圈可用之前，無法儲存 API 金鑰',
+  'onboarding.keychainUnavailable':
+    '無法使用安全金鑰儲存。在系統鑰匙圈解鎖或授權之前，無法儲存 API 金鑰。',
   'onboarding.largeFilesHere': '大型檔案（產物、筆記本、環境）放在這裡。你的設定與記錄一律',
   'onboarding.relaunchFailed': '無法重新啟動以套用新位置。',
   'onboarding.locationSwitchFailed': '無法切換到新位置：{reason} 你可以重試，或保留預設位置。',
@@ -1516,7 +1516,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.agentFrameworksNoneAvailable': '這個版本裡的框架都已就緒',
   'settings.agentFrameworksNoneAvailableHint': '沒有需要再安裝的了：上面的框架可以直接使用。',
   'settings.agentNoNativeAutoMode':
-    '此智能體沒有原生自動模式。PureScience 只會自動核准對工作區內檔案的編輯',
+    '此智能體沒有原生自動模式。PureScience 只會自動核准對工作區內檔案的編輯；指令、網路與 MCP 工具仍會先詢問。',
   'settings.agentOpencodeNotReady': '此框架需要 OpenCode。請在下方安裝，或手動安裝（見 ',
   'settings.agentRuntimeRepairIssues': '智能體執行環境修復問題',
   'settings.agentRuntimesNotDetected': '無法偵測到一或多個智能體執行環境。',
@@ -2114,7 +2114,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.endpointsCredentialPlaceholder': '已儲存憑證的名稱',
   'settings.endpointsDelete': '移除',
   'settings.endpointsEmpty': '尚無本機模型服務。',
-  'settings.endpointsEmptyHint': '在此註冊一個，或請智能體搭配操作手冊技能使用 endpoint_register。',
+  'settings.endpointsEmptyHint': '點擊上方「新增」加入一個，或在對話中讓助理幫你設定。',
   'settings.endpointsFailed': '失敗',
   'settings.endpointsLive': '執行中',
   'settings.endpointsLivePath': '就緒路由',
@@ -2494,7 +2494,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.noDownloadableArtifacts': '此對話中沒有可下載的產物。',
   'settings.noHostsInSshConfig': '~/.ssh/config 中沒有主機',
   'settings.noImportBaseline': '沒有匯入基準',
-  'settings.noImportedSkillsYet': '還沒有匯入的技能。',
+  'settings.noImportedSkillsYet': '還沒有匯入的技能。你匯入過的儲存庫會顯示在這裡。',
   'settings.noInstalledSkillsFound': '在掃描的全域資料夾中找不到已安裝的技能。',
   'settings.noMatchingConnectors': '沒有相符的連接器',
   'settings.noMatchingSkillRepos':
@@ -2732,7 +2732,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.routineRefresh': '重新整理',
   'settings.routineResume': '繼續',
   'settings.routineStuck': '已暫停（連續失敗）',
-  'settings.routineTicks': '次執行',
+  'settings.routineTicks': '已執行 {runs} 次',
   'settings.runMcpViaCommand': '透過指令執行 MCP 伺服器',
   'settings.runThisCommand': '執行此指令',
   'settings.runs': '執行',
@@ -2828,7 +2828,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.specialist': '專才',
   'settings.specialistBackToSpecialists': '返回專才列表',
   'settings.specialistCapabilitiesHint':
-    '此專才可使用的技能與連接器。未在此選擇的任何內容都會保持不可見',
+    '此專才可使用的技能與連接器。未在此處選擇的內容，在其工作階段中一律不可見也無法使用，即使已全域啟用也一樣。',
   'settings.loadingHosts': '正在載入主機…',
   'settings.preparingPreview': '正在準備預覽…',
   'settings.testing': '測試中…',
@@ -3720,7 +3720,8 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'ws.whatWillYouResearch': '你想在 PureScience 裡研究什麼？',
   'ws.yourUploads': '你的上傳內容',
   'home.deleteProjectHint': '不會刪除專案工作資料夾中的檔案。',
-  'onboarding.signInBrowserClaude': '使用瀏覽器登入以連接你的 Claude 訂閱。我們將開啟 Claude',
+  'onboarding.signInBrowserClaude':
+    '使用瀏覽器登入以連接你的 Claude 訂閱。我們會在你的瀏覽器中開啟 Claude 完成授權，接著把你帶回這裡。',
   'settings.activeRuntimeCannotUninstall': '使用中的執行環境無法解除安裝：請先切換到另一個。',
   'settings.agentFrameworkDesc':
     '選擇驅動你對話的編碼智能體後端。點選卡片即可切換；切換會啟動全新的智能體對話，已開啟的對話會將其記錄重放到新後端。使用中的執行環境無法解除安裝：請先切換到另一個。',
@@ -3731,7 +3732,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.diagnosticsDesc': '檢視此裝置的執行記錄：記錄應用程式目前正在做什麼，以便診斷問題。',
   'settings.didntOpenPrefToken': '沒有開啟，或偏好使用權杖？請在下方貼上一個。',
   'settings.endpointsDesc':
-    '由守護行程管理的本機模型伺服器。註冊一次「啟動/停止指令碼 + 就緒路由」即可：應用程式會啟動服務、探查就緒狀態，就緒後才放行呼叫。首次註冊的指令碼集需要你核准：核准前 start 會保持鎖定。',
+    '由應用代管的本地模型服務。註冊一組啟動腳本、停止腳本與就緒檢查路由後，應用會負責啟動服務，並在服務就緒後再轉發請求。首次註冊的腳本需要你核准，核准前不會啟動服務。',
   'settings.finishingRestart': '正在完成並重新啟動。這可能需要片刻：請不要退出。',
   'settings.leaveBlankForDefault': '留空以使用 Claude 的預設值',
   'settings.memoryAutoRecallHint': '關閉 = 仍會儲存且可搜尋，但絕不會自動注入應用程式上下文',
@@ -3791,7 +3792,7 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'jobDetail.status': '狀態',
   'jobDetail.runtime': '執行環境',
   'onboarding.notebookRuntimeOptional': 'Notebook 執行環境（選填）',
-  'settings.languageDescription': '介面語言。未翻譯的字串會回退為英文。',
+  'settings.languageDescription': '介面語言。',
   'permissionUndo.dismissPermission': '關閉權限復原提示',
   'permissionUndo.dismissArchive': '關閉封存復原提示',
   'previewFile.previousVersion': '上一個產物版本',
@@ -5060,5 +5061,98 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'settings.agentBuiltinRuntimeInstalled': '執行環境 v{version} 已下載',
   'settings.agentBuiltinRuntimeInvalid': '執行環境驗證失敗（{reason}）',
   'settings.agentBuiltinDownloadFailed': '下載失敗：{detail}',
-  'settings.agentBuiltinNeedsDownloadHint': '先下載 PureBio-agent 執行環境，再從這張卡片啟用。'
+  'settings.agentBuiltinNeedsDownloadHint': '先下載 PureBio-agent 執行環境，再從這張卡片啟用。',
+  'settings.routineTicksMissed': '已執行 {runs} 次（錯過 {missed} 次）',
+  'settings.dataRootWarning':
+    '此資料夾由 PureScience 管理，請不要移動、重新命名或刪除其中的檔案，否則可能導致專案與歷史記錄損壞。',
+  'settings.themeSystemDesc': '跟隨裝置',
+  'settings.themeLight': '淺色',
+  'settings.themeLightDesc': '一律淺色',
+  'settings.themeDark': '深色',
+  'settings.themeDarkDesc': '一律深色',
+  'settings.cliPathAdded': '已加入 PATH，請開啟新的終端機視窗後使用「purescience」。',
+  'settings.cliPathAdd': '將 {dir} 加入 PATH 後即可使用「purescience」。',
+  'settings.cliPathAddProfile':
+    '將 {dir} 加入 PATH（例如寫入 shell 設定檔）後即可使用「purescience」。',
+  'dataRoot.missingDetail': '找不到你的資料夾 {path}。它可能已被刪除，或位於尚未連接的磁碟上。',
+  'dataRoot.recreateNote':
+    'PureScience 會在你使用時重新建立這個資料夾。在你重新連接舊位置之前，其中的檔案都無法使用。',
+  'dataRoot.moveLaterNote': '之後隨時可以在「設定 → 資料位置」中更改。我們不會再詢問。',
+  'home.mermaidXychartHelp':
+    '常見原因：xychart 缺少 title 關鍵字、座標軸標籤未加引號，或缺少 y-axis 或 bar/line 的資料列。',
+  'onboarding.settingUpWorkspace': '正在設定你的工作區…',
+  'onboarding.folderHasDataAsIs':
+    '這個資料夾已經有 PureScience 資料——將依原樣使用（不會移動任何東西）。',
+  'onboarding.restartToSetUpDataAt': 'PureScience 會重新啟動，以便在 {path} 設定你的資料。',
+  'settings.modelIncompatibleWithFramework': '· 不適用於此框架',
+  'settings.skillsUnavailableWithFramework':
+    '「{name}」不支援技能；需要技能的工作流程請改用 Claude Code。',
+  'settings.tokenStorageNote':
+    '權杖加密儲存在 PureScience 的應用程式儲存空間中，既不會從 ~/.claude 讀取，也不會寫入其中。',
+  'settings.setupTokenFlowLead': '完整流程請參閱',
+  'settings.computeSshUserHint': '留空則使用 ~/.ssh/config 中的 User。',
+  'settings.computeSshPortHint': '留空則使用 22 或 ~/.ssh/config 中的 Port。',
+  'settings.computeSshIdentityHint': '留空則使用 ssh-agent 或 ~/.ssh/config 中的 IdentityFile。',
+  'settings.computeScratchNotSet': '尚未設定。下次探查時會從 $SCRATCH 更新。',
+  'settings.computeLoadHostsFailed': '無法載入主機：{error}',
+  'settings.bundledModelsHelp':
+    '隨應用程式內建。向供應商重新整理即可取得最新清單；加入後在「使用中的模型」選擇器中選擇。',
+  'settings.useExistingClaudeProfileRecommended': '使用現有的 Claude 設定檔（建議）',
+  'settings.effortLevelsHelp':
+    '指定此模型接受的各級推理強度名稱。PureScience 會把五種相對強度對應到這些名稱，再依下方的請求格式送出所選級別。模型不接受推理強度參數時請關閉。',
+  'settings.runtimesNoPackagesMatch': '沒有符合「{filter}」的套件。',
+  'settings.addSkillButton': '＋ 新增技能',
+  'settings.addConnectorButton': '＋ 新增連接器',
+  'settings.specialistSkillsEmptyHint':
+    '技能一開始是空的，必須自行加入。未列在這裡的技能對此專才不可見，對它們的技能呼叫會被拒絕。',
+  'settings.specialistConnectorsEmptyHint':
+    '連接器一開始是空的，必須自行加入。未列在這裡的連接器會在此專才的工作階段中於執行時被封鎖。',
+  'settings.localEditsPreservedNote':
+    '你的本機修改會被保留。重新載入以取得最新版本（未儲存的變更會被捨棄），或取消後再試一次。',
+  'settings.overwriteLocalEditsWarning':
+    '成功覆寫後，目前的本機修改將無法復原。原子安裝若失敗，目前版本會保留。',
+  'settings.deleteSpecialistConfirm': '這會永久刪除該專才。使用它的對話將無法再使用它。',
+  'settings.deleteSkillsOptional': '可一併刪除的技能',
+  'settings.deleteSkillsScopeNote': '只有專屬於此專才的技能才能刪除；其他已連結的技能會自動保留。',
+  'settings.moveBackToDefaultLocation': '或移回預設位置',
+  'ws.artifactContentUnavailable': '產物內容{reason}；已擷取的溯源資訊仍可查看。',
+  'ws.generateStandaloneScript': '以你目前的供應商與模型，從不可變的執行記錄產生獨立指令碼。',
+  'ws.noProducerBlock': '此版本沒有記錄生產者區塊。',
+  'ws.messageSnapshotUnavailable': '此版本沒有可用的不可變訊息快照（{reason}）。',
+  'ws.dependencyChangesTitle': '自上一份快照以來觀察到的變化（不歸因於本次操作）',
+  'ws.agentReconfigureFailedDraftKept': '無法重新設定智能體工作階段。你的草稿已保留。',
+  'ws.editPromptBranchOne':
+    '送出這則編輯過的提示詞會從這裡開始一個新分支。後面緊接的 {count} 個回合仍可從訊息修訂控制項查看。',
+  'ws.editPromptBranchMany':
+    '送出這則編輯過的提示詞會從這裡開始一個新分支。後面緊接的 {count} 個回合仍可從訊息修訂控制項查看。',
+  'ws.foldTimelineEmpty':
+    '還沒有任何上下文摺疊。智能體的上下文被壓縮時，摺疊的視窗會保留在這裡，之後仍可查詢。',
+  'ws.rememberedScopesApplyTo': '記住的範圍適用於以下開頭的指令：',
+  'ws.reportErrorDialogDesc':
+    '這份報告會公開發佈到 GitHub。分享前請編輯下方的錯誤文字，移除任何敏感資訊。你的執行日誌只留在這台裝置上，絕不會自動附上。',
+  'ws.reportConsentPrefix':
+    '我已查看以上的詳細資料，同意將其分享在公開的 GitHub issue 中，惟須遵守 GitHub 的',
+  'ws.saveNotebookPerKernelTooltip':
+    '為每個資料核心各存一個 .ipynb（共 {count} 個檔案）到所選目錄。',
+  'ws.reviewStaleNotice':
+    '這一回合在審查執行後有變動（例如產物被編輯過）。下方結果可能已過時，請重新執行審查以更新。',
+  'ws.specialistUnresolvableDetail':
+    '此專才已無法依名稱解析：自請求發起後它被重新命名或移除。核准將被拒絕。',
+  'ws.moleculeRenderFailed': '無法繪製結構：{error}',
+  'ws.pdfPageRenderFailed': '第 {pageNumber} 頁無法渲染。',
+  'ws.planNewerActive': '⚠ 已有較新的計畫生效，此計畫無法再被核准。',
+  'ws.planReplaced': '⚠ 此計畫已被另一份計畫取代，不再是目前的計畫。',
+  'ws.planPendingNoInteraction':
+    '此計畫仍在等待核准，但它最初的智能體互動已結束。傳送一則一般訊息，讓智能體決定接下來怎麼進行。',
+  'ws.planPhasesIntroOne': '依序完成 {count} 個階段。同一階段內的委派可並行執行。',
+  'ws.planPhasesIntroMany': '依序完成 {count} 個階段。同一階段內的委派可並行執行。',
+  'settings.effortDefault': '預設',
+  'settings.effortNone': '無',
+  'settings.effortMinimal': '最低',
+  'settings.effortLow': '低',
+  'settings.effortMedium': '中',
+  'settings.effortHigh': '高',
+  'settings.effortXHigh': '超高',
+  'settings.effortMax': '最高',
+  'settings.effortUltra': '極致'
 }
