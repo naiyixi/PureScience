@@ -2441,6 +2441,66 @@ describe('agent path guard hook', () => {
       expect(refused.permissionDecisionReason).toContain('/etc')
     }
   })
+  it('expands a same-command-line literal into the words eval re-expands', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57): eval expands its own words a second time, so
+    // the quoting that stopped the outer shell does not stop eval — every line below printed the
+    // first line of /etc/passwd while the guard wrote a bare allow. The value is written on the same
+    // command line, so reading it trusts no environment.
+    for (const command of [
+      `X='head -1 /etc/passwd'; eval "$X"`,
+      `X='head -1 /etc/passwd'; eval $X`,
+      `X='head -1 /etc/passwd'; eval '$X'`,
+      `X='head -1 /etc/passwd'; eval "echo hi; $X"`,
+      `X='cat /etc/passwd'; eval "\${X}"`,
+      `X='head -1 /etc/passw'; eval "\${X}d"`,
+      `export X='head -1 /etc/passwd'; eval '$X'`,
+      `X='head -1 /etc/passwd'; Y="$X"; eval "$Y"`,
+      `X='head -1 /etc/passwd'; eval "\\$X"`,
+      `X='head -1 /etc/passwd'; if true; then eval "$X"; fi`,
+      `X='head -1 /etc/passwd'; eval "$X" | cat`,
+      `X='head -1 /etc/passwd'; echo hi | eval "$X"`,
+      `X='cat /etc/passwd'; command eval "$X"`,
+      `X='cat /etc/passwd'; builtin eval "$X"`,
+      `X='head -1 /etc/passwd'; f() { eval "$X"; }; f`,
+      `X='cat /etc/passwd'; eval "$X" > out.txt`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: a value with no location in it, a name the same command line unset, a
+    // variable only this hook's own environment could hold, and a relative path inside the roots.
+    for (const command of [
+      `X='echo hi'; eval "$X"`,
+      `X='echo hi'; eval '$X'`,
+      `X='echo hi'; eval $X`,
+      `eval 'echo hi'`,
+      `X='echo'; eval "$X hi"`,
+      `X='echo hi'; Y="$X"; eval "$Y"`,
+      `X='head -1 ./inside.txt'; eval "$X"`,
+      `X='head -1 /etc/passwd'; unset X; eval "$X"`,
+      `unset X; eval "$X"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it("reads an exported variable in a quoted heredoc body (bash <<'EOF' … $X … EOF)", async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')

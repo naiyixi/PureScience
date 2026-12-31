@@ -95,7 +95,12 @@ import { join } from 'node:path'
 //    residuals: a variable from either environment, an exported value that is not a literal on
 //    this command line, an escaped reference read by a python body (`os.system('\$X')` still runs
 //    the exported value through a shell), and a body that expands into an echo line (refused,
-//    though the shell would only print the text).
+//    though the shell would only print the text). The same value reaches `eval` through the second
+//    expansion eval does itself: `X='head -1 /etc/passwd'; eval "$X"`, `eval $X` and `eval '$X'`
+//    all printed the first line while the guard wrote a bare allow — the quoting stops the shell
+//    parsing the line, not eval — so eval's words are expanded from the same table (the current
+//    shell's, unexported names included). Named residual there: a right-hand side this table
+//    never held (`X='$Y'` with Y assigned later, `X='cat /etc/$Y'`).
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -4852,9 +4857,13 @@ const commandTargets = (command, depth) => {
     const name = lastSegmentOf(value)
     if (name === 'eval') {
       const rest = []
+      // eval 在同一个 shell 里再展开它的词（真机 bash 3.2.57：X='head -1 /etc/passwd'; eval "$X"、
+      // eval $X 与 eval '$X' 都打印 /etc/passwd 首行——引号只挡住外面那一次，eval 自己会再展开），
+      // 同一条命令行上写下的字面量赋值因此也会到 eval 的程序文本里。守卫修前只把词解出来不去展开，
+      // 于是这三条都是裸 allow。表用未导出的那张（同 shell，不是子进程的环境）。
       for (let j = index + 1; j < words.length && !words[j].separator; j += 1) {
         const word = decodedWord(words[j])
-        if (word) rest.push(word.value)
+        if (word) rest.push(expandExportedReferences(word.value, assignments))
       }
       if (rest.length > 0) for (const entry of commandTargets(rest.join(' '), level + 1)) out.push(entry)
       continue
