@@ -731,6 +731,13 @@ class AcpRuntime {
     }))
   }
 
+  // Event-driven counterpart of `getActivePromptSessions`: resolves 'idle' as soon as the session's
+  // last interaction is released (or at once when it already holds none), 'timeout' otherwise. S1
+  // (2026-12-31): the reviewer's correction lane waits here instead of polling the snapshot.
+  waitForSessionIdle(sessionId: string, timeoutMs: number): Promise<'idle' | 'timeout'> {
+    return this.sessionInteractions.waitForIdle(sessionId, timeoutMs)
+  }
+
   hasLiveSession(projectId: string, sessionId: string): boolean {
     return (
       this.activeSessionFor(sessionId) !== undefined &&

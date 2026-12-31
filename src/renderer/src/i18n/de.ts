@@ -5448,6 +5448,9 @@ export const de: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': 'Belege nicht geschrieben',
   'reviewer.errorShort.protocol': 'kein Urteil',
   'reviewer.errorShort.provider': 'Anbieter abgelehnt',
+  'reviewer.error.balance':
+    'Das Modellkonto hat kein Guthaben mehr (402), daher hat diese Prüfung nicht begonnen. Laden Sie das Modellkonto auf und starten Sie die Prüfung erneut.',
+  'reviewer.errorShort.balance': 'Kein Guthaben',
   'reviewer.errorShort.runtime': 'Agent getrennt',
   'reviewer.errorShort.timeout': 'Zeitüberschreitung',
   'reviewer.errorShort.unknown': 'Ursache unbekannt',

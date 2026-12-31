@@ -4855,6 +4855,9 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': '證據未落盤',
   'reviewer.errorShort.protocol': '沒有結論',
   'reviewer.errorShort.provider': '模型服務拒絕',
+  'reviewer.error.balance':
+    '模型服務帳戶餘額不足（402），這次審查沒有真正開始。為模型帳戶儲值後重新執行審查。',
+  'reviewer.errorShort.balance': '餘額不足',
   'reviewer.errorShort.runtime': '智慧體斷線',
   'reviewer.errorShort.timeout': '逾時',
   'reviewer.errorShort.unknown': '原因未知',

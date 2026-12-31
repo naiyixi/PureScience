@@ -12,7 +12,15 @@
 // `unknown`: the panel then says only that it does not know the cause and shows the raw text — it never
 // guesses one, and nothing is ever hidden.
 export type ReviewErrorFamily =
-  'persistence' | 'storage' | 'protocol' | 'budget' | 'provider' | 'runtime' | 'timeout' | 'unknown'
+  | 'persistence'
+  | 'storage'
+  | 'protocol'
+  | 'budget'
+  | 'balance'
+  | 'provider'
+  | 'runtime'
+  | 'timeout'
+  | 'unknown'
 
 type Matcher = { family: ReviewErrorFamily; needles: readonly string[] }
 
@@ -55,11 +63,18 @@ const MATCHERS: readonly Matcher[] = [
     needles: ['exceeded tool-call budget', 'tool-call budget']
   },
   {
+    // S1 (2026-12-31): the field's one provider refusal is a 402 "Insufficient Balance" — the account
+    // is out of credit and the reader's next step is to top it up. The `provider` sentence below said
+    // "balance, quota or credentials" in one breath; naming the balance case on its own is the
+    // explicit, actionable reason the review card is required to show, not a vague provider error.
+    family: 'balance',
+    needles: ['Insufficient Balance', 'insufficient_balance', '余额不足']
+  },
+  {
     family: 'provider',
     // Observed: 'Internal error: API Error: 402 Insufficient Balance (request_id: …)' — the model
     // provider answered and refused, so the review itself never started.
     needles: [
-      'Insufficient Balance',
       'API Error: 401',
       'API Error: 402',
       'API Error: 403',

@@ -1256,4 +1256,84 @@ describe('one correction turn per main session', () => {
     expect(pauses.length).toBeGreaterThan(0)
     expect(failures).toEqual(['session-busy'])
   })
+
+  // S1 (2026-12-31): what the packaged log showed that day — a review's correction answered
+  // `session-busy` after 20 blind resends (≈4 s) while the main turn was still running, and the
+  // numeric/fact/fact findings were persisted unaddressed. With an idle event to wait on, the lane
+  // parks on that event and sends once when the session is released — no timer, no re-guessing.
+  it('waits on the session idle event and sends once when it is released', async () => {
+    let refusals = 0
+    const sent: string[] = []
+    const idleWaits: Array<{ sessionId: string; timeoutMs: number }> = []
+    const pauses: number[] = []
+    const failures: unknown[] = []
+    const acpRuntime = {
+      sendPrompt: async (request: { sessionId: string; text: string }) => {
+        if (refusals < 1) {
+          refusals += 1
+          throw new Error(
+            'A turn is already running for this session; wait for it to finish before sending another prompt.'
+          )
+        }
+        sent.push(request.sessionId + '|' + request.text)
+      },
+      waitForSessionIdle: async (sessionId: string, timeoutMs: number) => {
+        idleWaits.push({ sessionId, timeoutMs })
+        return 'idle' as const
+      }
+    } as unknown as import('./acp-runtime').ReviewerAcpRuntime
+
+    await expect(
+      injectAuditorMessage({
+        sessionId: 'session-busy-event',
+        mainSessionId: 'main-busy-event',
+        findings: [warnFinding('The event-waited claim')],
+        acpRuntime,
+        provenanceContext: {} as never,
+        idleTimeoutMs: 1_234,
+        waitForIdle: async () => {
+          pauses.push(pauses.length + 1)
+        },
+        onCorrectionFailed: (reason) => failures.push(reason)
+      })
+    ).resolves.toEqual({ kind: 'injected' })
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toContain('The event-waited claim')
+    expect(idleWaits).toEqual([{ sessionId: 'main-busy-event', timeoutMs: 1_234 }])
+    expect(pauses).toEqual([])
+    expect(failures).toEqual([])
+  })
+
+  it('names session-busy when the session never goes idle within the wait budget', async () => {
+    let attempts = 0
+    const failures: unknown[] = []
+    const timeouts: number[] = []
+    const acpRuntime = {
+      sendPrompt: async () => {
+        attempts += 1
+        throw new Error('An ACP prompt is already running for this session')
+      },
+      waitForSessionIdle: async (_sessionId: string, timeoutMs: number) => {
+        timeouts.push(timeoutMs)
+        return 'timeout' as const
+      }
+    } as unknown as import('./acp-runtime').ReviewerAcpRuntime
+
+    await expect(
+      injectAuditorMessage({
+        sessionId: 'session-busy-timeout',
+        mainSessionId: 'main-busy-timeout',
+        findings: [warnFinding('The never-idle claim')],
+        acpRuntime,
+        provenanceContext: {} as never,
+        idleTimeoutMs: 90_000,
+        onCorrectionFailed: (reason) => failures.push(reason)
+      })
+    ).resolves.toEqual({ kind: 'injected' })
+
+    expect(attempts).toBe(1)
+    expect(timeouts).toEqual([90_000])
+    expect(failures).toEqual(['session-busy'])
+  })
 })

@@ -4933,6 +4933,9 @@ export const zh = {
   'reviewer.errorShort.storage': '证据未落盘',
   'reviewer.errorShort.protocol': '没有结论',
   'reviewer.errorShort.provider': '模型服务拒绝',
+  'reviewer.error.balance':
+    '模型服务账户余额不足（402），这次审查没有真正开始。为模型账户充值后重新运行审查。',
+  'reviewer.errorShort.balance': '余额不足',
   'reviewer.errorShort.runtime': '智能体断连',
   'reviewer.errorShort.timeout': '超时',
   'reviewer.errorShort.unknown': '原因未知',

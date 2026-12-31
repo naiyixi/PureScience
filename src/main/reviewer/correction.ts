@@ -141,7 +141,21 @@ const correctionLanes = new Map<string, number>()
 // session`. Bounded and short: the window this covers is the turn's own stop handler still settling,
 // measured in milliseconds — 20 × 200 ms is already far past it, and a longer wait would delay the
 // honest failure the user has to see. Not a back-off queue: it never runs while another lane waits.
+// Used only when the runtime offers no idle event to wait on; with `waitForSessionIdle` the lane
+// waits for the release instead (see DEFAULT_CORRECTION_IDLE_TIMEOUT_MS).
 const MAX_BUSY_RESEND_ATTEMPTS = 20
+
+// S1 (2026-12-31): with an event-driven wait the refusal is not a millisecond race any more, it is
+// "the user's next turn is running". Measured in the packaged log that day: a review's correction
+// hit `session-busy` after `busyResends: 20` (≈4 s of blind retries) and its numeric/fact/fact
+// findings were persisted as unaddressed, while the main session simply kept working. Waiting on
+// the session's own idle event costs nothing while the turn runs and lands the correction once it
+// ends. The timeout is the bound: a wedged session must not pin a review open forever.
+const DEFAULT_CORRECTION_IDLE_TIMEOUT_MS = 10 * 60_000
+
+// Even a long turn ends; two busy answers around a full idle wait mean the session is being kept
+// busy on purpose (user typing / another loop), and the named failure is the honest answer.
+const MAX_EVENT_BUSY_WAITS = 2
 
 // Injects the [Auditor] message into the main session and waits for the correction turn to complete.
 // At most ONE correction turn runs per main session: a call that arrives while another one is on the
@@ -170,6 +184,9 @@ export const injectAuditorMessage = async (options: {
   onCorrectionFailed?: (reason: CorrectionFailureReason) => void
   // Replaces the poll between idle checks; tests use it instead of sleeping.
   waitForIdle?: () => Promise<void>
+  // How long a lone correction lane waits for the main session to go idle (event-driven, when the
+  // runtime offers `waitForSessionIdle`) before giving up as `session-busy`. Tests shrink it.
+  idleTimeoutMs?: number
 }): Promise<CorrectionInjectionResult> => {
   const {
     sessionId,
@@ -249,6 +266,8 @@ export const injectAuditorMessage = async (options: {
     // refusal was a turn that ran another 32 s, i.e. the user had already sent the next message. That
     // case stays a named failure rather than an injection into a live turn.
     let busyResends = 0
+    let idleWaits = 0
+    const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_CORRECTION_IDLE_TIMEOUT_MS
     const sendCorrection = async (): Promise<void> => {
       for (let attempt = 0; ; attempt += 1) {
         try {
@@ -263,13 +282,42 @@ export const injectAuditorMessage = async (options: {
         } catch (error) {
           const refusedMessage = error instanceof Error ? error.message : String(error)
           const alone = (correctionLanes.get(mainSessionId) ?? 1) <= 1
-          if (
-            classifyCorrectionFailure(refusedMessage) !== 'session-busy' ||
-            !alone ||
-            attempt >= MAX_BUSY_RESEND_ATTEMPTS
-          ) {
+          if (classifyCorrectionFailure(refusedMessage) !== 'session-busy' || !alone) {
             throw error
           }
+          // S1 (2026-12-31): prefer the session's own idle event over a timer. The refusal means a
+          // turn is live right now; its release is the moment this send can enter, however long the
+          // turn takes. A timeout (or a second refusal after a full wait) is still reported as the
+          // named `session-busy` failure.
+          const waitForSessionIdle = acpRuntime.waitForSessionIdle
+          if (waitForSessionIdle) {
+            if (idleWaits >= MAX_EVENT_BUSY_WAITS) throw error
+            idleWaits += 1
+            log.info(
+              '[Auditor] correction refused while another turn was live; waiting on the session idle event',
+              {
+                mainSessionId,
+                wait: idleWaits,
+                maxWaits: MAX_EVENT_BUSY_WAITS,
+                timeoutMs: idleTimeoutMs,
+                error: refusedMessage
+              }
+            )
+            const outcome = await waitForSessionIdle.call(acpRuntime, mainSessionId, idleTimeoutMs)
+            if (outcome !== 'idle') {
+              log.warn('[Auditor] the main session did not go idle within the wait budget', {
+                mainSessionId,
+                wait: idleWaits,
+                timeoutMs: idleTimeoutMs,
+                outcome,
+                error: refusedMessage
+              })
+              throw error
+            }
+            busyResends += 1
+            continue
+          }
+          if (attempt >= MAX_BUSY_RESEND_ATTEMPTS) throw error
           busyResends += 1
           log.info(
             '[Auditor] correction refused while the turn in front was still on the wire; resending',
@@ -290,7 +338,20 @@ export const injectAuditorMessage = async (options: {
         // Checked synchronously: when nothing is on the wire the send must go out in the same tick, or a caller
         // that registers its slot and looks at the wire next statement would see an empty one.
         if (mainSessionIsOnTheWire(acpRuntime, mainSessionId)) {
-          await waitForMainSessionIdle(acpRuntime, mainSessionId, options.waitForIdle)
+          if (acpRuntime.waitForSessionIdle) {
+            // Wait on the release event; a timeout here still tries the send so the refusal (if any)
+            // is decided by the runtime rather than by a second timer.
+            const outcome = await acpRuntime.waitForSessionIdle(mainSessionId, idleTimeoutMs)
+            if (outcome !== 'idle') {
+              log.warn('[Auditor] main session still held an interaction before the correction', {
+                mainSessionId,
+                timeoutMs: idleTimeoutMs,
+                outcome
+              })
+            }
+          } else {
+            await waitForMainSessionIdle(acpRuntime, mainSessionId, options.waitForIdle)
+          }
         }
         await sendCorrection()
         log.info('[Auditor] correction turn complete', { mainSessionId })

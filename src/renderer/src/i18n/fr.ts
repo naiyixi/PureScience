@@ -5417,6 +5417,9 @@ export const fr: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': 'preuves non écrites',
   'reviewer.errorShort.protocol': 'aucun verdict',
   'reviewer.errorShort.provider': 'fournisseur refusé',
+  'reviewer.error.balance':
+    "Le compte du modèle n'a plus de crédit (402) : cette revue n'a pas commencé. Rechargez le compte du modèle, puis relancez la revue.",
+  'reviewer.errorShort.balance': 'Crédit épuisé',
   'reviewer.errorShort.runtime': 'agent déconnecté',
   'reviewer.errorShort.timeout': 'délai dépassé',
   'reviewer.errorShort.unknown': 'cause inconnue',

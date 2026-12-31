@@ -5384,6 +5384,9 @@ export const es: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': 'pruebas sin escribir',
   'reviewer.errorShort.protocol': 'sin veredicto',
   'reviewer.errorShort.provider': 'proveedor rechazó',
+  'reviewer.error.balance':
+    'La cuenta del modelo se ha quedado sin saldo (402), así que esta revisión no llegó a empezar. Recargue la cuenta del modelo y vuelva a ejecutar la revisión.',
+  'reviewer.errorShort.balance': 'Sin saldo',
   'reviewer.errorShort.runtime': 'agente desconectado',
   'reviewer.errorShort.timeout': 'tiempo agotado',
   'reviewer.errorShort.unknown': 'causa desconocida',

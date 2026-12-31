@@ -192,4 +192,124 @@ describe('waitForCorrectionAgentMessage', () => {
       vi.useRealTimers()
     }
   })
+
+  // S1 (2026-12-31): the wait used to be 30 s of 50 Hz disk polling and still refused three
+  // corrections behind a 17 s stall. It now reacts to the committed save (save-signal) published by
+  // the persistence coordinator, keeps a slow poll only as a fallback, and lets its budget stretch on
+  // evidence that the write path is moving. These three pin that contract.
+  it('resolves on a committed save receipt without asking disk again', async () => {
+    vi.useFakeTimers()
+    try {
+      let listener: ((session: PersistedChatSession) => void) | undefined
+      const getSession = vi.fn(async () =>
+        sessionWith([userMessage('msg-1'), agentMessage('msg-2')])
+      )
+
+      const waiting = waitForCorrectionAgentMessage({
+        sessionId: 'session-1',
+        messageIdsBefore: before,
+        getSession,
+        timeoutMs: 30_000,
+        subscribeSavedSession: (_id, next) => {
+          listener = next
+          return () => {
+            listener = undefined
+          }
+        }
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(getSession).toHaveBeenCalledTimes(1)
+      expect(listener).toBeDefined()
+
+      listener!(sessionWith([userMessage('msg-1'), agentMessage('msg-2'), agentMessage('msg-3')]))
+      await vi.advanceTimersByTimeAsync(0)
+      const result = await waiting
+
+      expect(result.status).toBe('found')
+      if (result.status !== 'found') throw new Error('unreachable')
+      expect(result.message.id).toBe('msg-3')
+      // The receipt was the answer: disk was asked once, at the start, and never again.
+      expect(getSession).toHaveBeenCalledTimes(1)
+      expect(result.receipts).toBe(1)
+      expect(result.extensions).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stretches the budget on a save receipt that does not yet carry the correction', async () => {
+    vi.useFakeTimers()
+    try {
+      let listener: ((session: PersistedChatSession) => void) | undefined
+      const getSession = vi.fn(async () =>
+        sessionWith([userMessage('msg-1'), agentMessage('msg-2')])
+      )
+
+      const waiting = waitForCorrectionAgentMessage({
+        sessionId: 'session-1',
+        messageIdsBefore: before,
+        getSession,
+        timeoutMs: 1_000,
+        subscribeSavedSession: (_id, next) => {
+          listener = next
+          return () => {
+            listener = undefined
+          }
+        }
+      })
+      let settled = false
+      void waiting.then(() => {
+        settled = true
+      })
+      await vi.advanceTimersByTimeAsync(600)
+      // A save of this session has landed but carries no new agent message: the queue is moving.
+      listener!(sessionWith([userMessage('msg-1'), agentMessage('msg-2')]))
+      // Past the original 1 s budget, inside the extended 2 s one.
+      await vi.advanceTimersByTimeAsync(800)
+      expect(settled).toBe(false)
+
+      listener!(sessionWith([userMessage('msg-1'), agentMessage('msg-2'), agentMessage('msg-3')]))
+      await vi.advanceTimersByTimeAsync(0)
+      const result = await waiting
+
+      expect(result.status).toBe('found')
+      expect(result.receipts).toBe(2)
+      expect(result.extensions).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('caps the stretch at three extensions and still names how the wait ended', async () => {
+    vi.useFakeTimers()
+    try {
+      let listener: ((session: PersistedChatSession) => void) | undefined
+      const waiting = waitForCorrectionAgentMessage({
+        sessionId: 'session-1',
+        messageIdsBefore: before,
+        getSession: async () => sessionWith([userMessage('msg-1'), agentMessage('msg-2')]),
+        timeoutMs: 1_000,
+        subscribeSavedSession: (_id, next) => {
+          listener = next
+          return () => {
+            listener = undefined
+          }
+        }
+      })
+      for (let index = 0; index < 6; index += 1) {
+        await vi.advanceTimersByTimeAsync(400)
+        listener!(sessionWith([userMessage('msg-1'), agentMessage('msg-2')]))
+      }
+      // 2.4 s + 3 s = 5.4 s > 1 s + 3 × 1 s: the bounded budget must have run out by now.
+      await vi.advanceTimersByTimeAsync(3_000)
+      const result = await waiting
+
+      expect(result.status).toBe('no-new-agent-message')
+      if (result.status !== 'no-new-agent-message') throw new Error('unreachable')
+      expect(result.extensions).toBe(3)
+      expect(result.receipts).toBe(6)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -16,6 +16,7 @@ import { createLogger, errorLogFields } from '../logger'
 import { toAgentFrameworkId } from '../../shared/settings'
 import { extractProviderToolName, extractTerminalMeta } from '../acp/runtime-events'
 import { hostLoadFields } from '../diagnostics/host-load'
+import { subscribeSessionSaved } from '../session-persistence/save-signal'
 import type {
   NewCheck,
   ReviewCheck,
@@ -135,7 +136,17 @@ export type RunReviewOptions = {
   // How long the fix loop waits for the correction turn to reach durable session storage. The main
   // agent can finish before the renderer's persistence queue flushes, so a single immediate read races.
   sessionRefreshTimeoutMs?: number
+  // Receipt of committed Session saves (session-persistence/save-signal). Absent ⇒ the production
+  // subscription; tests inject a fake publisher to deliver saves without the persistence layer.
+  subscribeSavedSession?: SaveReceiptSubscriber
 }
+
+// S1 (2026-12-31): the shape of `subscribeSessionSaved`. Named so the orchestrator's options can
+// carry it without importing the module's listener type at every call site.
+type SaveReceiptSubscriber = (
+  sessionId: string,
+  listener: (session: PersistedChatSession) => void
+) => () => void
 
 // Default drive-loop guards. The wall-clock timeout is the primary backstop against a reviewer that
 // never stops (it is the only guard that catches a reviewer stuck streaming thoughts forever, since
@@ -620,6 +631,7 @@ type FixLoopOptions = {
   reviewerMaxToolCalls: number
   maxRounds: number
   sessionRefreshTimeoutMs: number
+  subscribeSavedSession?: SaveReceiptSubscriber
   // Carried into each round's scoped re-review so a correction round is audited with the same
   // supervisor leads the original review saw (see shared/supervisor-signals).
   supervisor?: SupervisorPlan
@@ -631,8 +643,18 @@ type FixLoopOptions = {
 // the field log could only say "the correction turn did not reach durable storage" — a sentence that is
 // equally true of a Session that was never written, of one that grew without an agent message, and of
 // one whose agent message is still marked `streaming`. Those want three different fixes, and 28/28
-// refusals in nine days of logs could not be attributed to any of them. Reported, not acted on: the
-// wait's budget and the refusal are unchanged.
+// refusals in nine days of logs could not be attributed to any of them.
+//
+// S1 (2026-12-31): the wait used to be a fixed 30 s of 50 Hz polling (600 reloads of the Session) and it
+// still timed out under load — three `agent-message-incomplete` refusals that day sat behind a 17 s
+// event-loop stall while the write was queued. It now reacts to the committed save itself
+// (`subscribeSavedSession`, published by SessionPersistenceCoordinator after the JSON is durable),
+// keeps a slow poll only as the fallback for a save that arrives by another path, and lets the budget
+// stretch by one base timeout per receipt that shows the queue moving — bounded at MAX_WAIT_EXTENSIONS.
+const MAX_WAIT_EXTENSIONS = 3
+// With a save receipt waking the loop, the poll is only a safety net; asking disk 10× a second is not.
+const SAVED_SESSION_FALLBACK_POLL_MS = 500
+
 export type CorrectionWaitResult =
   | {
       status: 'found'
@@ -640,13 +662,23 @@ export type CorrectionWaitResult =
       message: PersistedChatSession['messages'][number]
       elapsedMs: number
       polls: number
+      receipts: number
+      extensions: number
     }
-  | { status: 'aborted'; elapsedMs: number; polls: number }
-  | { status: 'session-missing'; elapsedMs: number; polls: number }
+  | { status: 'aborted'; elapsedMs: number; polls: number; receipts: number; extensions: number }
+  | {
+      status: 'session-missing'
+      elapsedMs: number
+      polls: number
+      receipts: number
+      extensions: number
+    }
   | {
       status: 'no-new-agent-message'
       elapsedMs: number
       polls: number
+      receipts: number
+      extensions: number
       newMessages: number
       lastRole?: string
       lastStatus?: string
@@ -655,6 +687,8 @@ export type CorrectionWaitResult =
       status: 'agent-message-incomplete'
       elapsedMs: number
       polls: number
+      receipts: number
+      extensions: number
       messageId: string
       messageStatus: string
     }
@@ -665,62 +699,134 @@ export const waitForCorrectionAgentMessage = async (options: {
   getSession: SessionProvider
   timeoutMs: number
   abortSignal?: AbortSignal
+  // Receipt of a committed save for this Session. Absent ⇒ polling only (as before).
+  subscribeSavedSession?: SaveReceiptSubscriber
 }): Promise<CorrectionWaitResult> => {
   const startedAt = Date.now()
-  const deadline = startedAt + options.timeoutMs
+  const baseTimeoutMs = Math.max(options.timeoutMs, 0)
+  let deadline = startedAt + baseTimeoutMs
   let polls = 0
+  let receipts = 0
+  let extensions = 0
   let sawSession = false
+  // Resolves the sleep below early: a committed save is the answer, no timer needs to guess it.
+  let wake: (() => void) | undefined
+  let latestReceipt: PersistedChatSession | undefined
 
-  for (;;) {
-    if (options.abortSignal?.aborted) {
-      return { status: 'aborted', elapsedMs: Date.now() - startedAt, polls }
-    }
-
-    const latest = await options.getSession(options.sessionId)
-    polls += 1
-    // Messages that are newer than the pre-correction snapshot, whatever their role or status — the
-    // failure shapes are described in terms of these, so they are collected before the match attempt.
-    let fresh: PersistedChatSession['messages'] = []
-    if (latest) {
-      sawSession = true
-      fresh = latest.messages.filter((message) => !options.messageIdsBefore.has(message.id))
-      const correction = fresh.find(
-        (message) => message.role === 'agent' && message.status === 'complete'
+  const unsubscribe = options.subscribeSavedSession?.(options.sessionId, (session) => {
+    receipts += 1
+    latestReceipt = session
+    // Evidence of progress: a save that has landed for this Session but does not yet carry a complete
+    // new agent message still proves the write path is moving (the 28 s late save measured 2026-12-27
+    // landed behind a 17 s stall). Extend once per such receipt, bounded, so an elastic budget
+    // outlasts a stall without becoming an unbounded wait.
+    if (baseTimeoutMs > 0 && extensions < MAX_WAIT_EXTENSIONS) {
+      const carriesCorrection = session.messages.some(
+        (message) =>
+          !options.messageIdsBefore.has(message.id) &&
+          message.role === 'agent' &&
+          message.status === 'complete'
       )
-      if (correction) {
-        return {
-          status: 'found',
-          session: latest,
-          message: correction,
-          elapsedMs: Date.now() - startedAt,
-          polls
-        }
+      if (!carriesCorrection) {
+        extensions += 1
+        deadline += baseTimeoutMs
       }
     }
+    wake?.()
+  })
+  const pollIntervalMs = unsubscribe ? SAVED_SESSION_FALLBACK_POLL_MS : SESSION_REFRESH_POLL_MS
 
-    if (Date.now() >= deadline) {
-      const elapsedMs = Date.now() - startedAt
-      if (!sawSession) return { status: 'session-missing', elapsedMs, polls }
-      const freshAgent = fresh.find((message) => message.role === 'agent')
-      if (freshAgent) {
+  const sleepUntilNextCheck = (): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(
+        () => {
+          wake = undefined
+          resolve()
+        },
+        Math.max(0, Math.min(pollIntervalMs, deadline - Date.now()))
+      )
+      wake = () => {
+        clearTimeout(timer)
+        wake = undefined
+        resolve()
+      }
+    })
+
+  try {
+    for (;;) {
+      if (options.abortSignal?.aborted) {
         return {
-          status: 'agent-message-incomplete',
+          status: 'aborted',
+          elapsedMs: Date.now() - startedAt,
+          polls,
+          receipts,
+          extensions
+        }
+      }
+
+      // A receipt is a committed save of this Session: judge it before asking disk again.
+      let latest: PersistedChatSession | undefined
+      if (latestReceipt) {
+        latest = latestReceipt
+        latestReceipt = undefined
+      } else {
+        latest = await options.getSession(options.sessionId)
+        polls += 1
+      }
+      // Messages that are newer than the pre-correction snapshot, whatever their role or status — the
+      // failure shapes are described in terms of these, so they are collected before the match attempt.
+      let fresh: PersistedChatSession['messages'] = []
+      if (latest) {
+        sawSession = true
+        fresh = latest.messages.filter((message) => !options.messageIdsBefore.has(message.id))
+        const correction = fresh.find(
+          (message) => message.role === 'agent' && message.status === 'complete'
+        )
+        if (correction) {
+          return {
+            status: 'found',
+            session: latest,
+            message: correction,
+            elapsedMs: Date.now() - startedAt,
+            polls,
+            receipts,
+            extensions
+          }
+        }
+      }
+
+      if (Date.now() >= deadline) {
+        const elapsedMs = Date.now() - startedAt
+        if (!sawSession) {
+          return { status: 'session-missing', elapsedMs, polls, receipts, extensions }
+        }
+        const freshAgent = fresh.find((message) => message.role === 'agent')
+        if (freshAgent) {
+          return {
+            status: 'agent-message-incomplete',
+            elapsedMs,
+            polls,
+            receipts,
+            extensions,
+            messageId: freshAgent.id,
+            messageStatus: String(freshAgent.status)
+          }
+        }
+        const last = fresh[fresh.length - 1]
+        return {
+          status: 'no-new-agent-message',
           elapsedMs,
           polls,
-          messageId: freshAgent.id,
-          messageStatus: String(freshAgent.status)
+          receipts,
+          extensions,
+          newMessages: fresh.length,
+          ...(last ? { lastRole: last.role, lastStatus: String(last.status) } : {})
         }
       }
-      const last = fresh[fresh.length - 1]
-      return {
-        status: 'no-new-agent-message',
-        elapsedMs,
-        polls,
-        newMessages: fresh.length,
-        ...(last ? { lastRole: last.role, lastStatus: String(last.status) } : {})
-      }
+      await sleepUntilNextCheck()
     }
-    await new Promise<void>((resolve) => setTimeout(resolve, SESSION_REFRESH_POLL_MS))
+  } finally {
+    unsubscribe?.()
   }
 }
 
@@ -785,6 +891,7 @@ const runFixLoop = async (options: FixLoopOptions): Promise<void> => {
     reviewerMaxToolCalls,
     maxRounds,
     sessionRefreshTimeoutMs,
+    subscribeSavedSession,
     abortSignal
   } = options
 
@@ -958,7 +1065,8 @@ const runFixLoop = async (options: FixLoopOptions): Promise<void> => {
         messageIdsBefore,
         getSession,
         timeoutMs: sessionRefreshTimeoutMs,
-        abortSignal
+        abortSignal,
+        subscribeSavedSession: subscribeSavedSession ?? subscribeSessionSaved
       })
     } catch (error) {
       log.warn('fix loop: failed while refreshing durable correction turn', {
@@ -1784,6 +1892,7 @@ const runReviewWithSession = async (
         reviewerMaxToolCalls,
         maxRounds: fixLoopMaxRounds,
         sessionRefreshTimeoutMs,
+        subscribeSavedSession: options.subscribeSavedSession,
         abortSignal: fixLoopAbortSignal
       })
     } finally {

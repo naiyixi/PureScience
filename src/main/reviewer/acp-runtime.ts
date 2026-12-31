@@ -17,6 +17,10 @@ export type ReviewerAcpRuntime = Pick<
     // `An ACP prompt is already running for this session` and the correction is lost. Absent in tests
     // that never model this race.
     getActivePromptSessions?: () => { projectName: string; sessionId: string }[]
+    // Event-driven idle wait, the notification counterpart of the snapshot above (S1, 2026-12-31):
+    // the correction lane waits here for the session's own release event instead of re-guessing
+    // with a timer. Absent in stubs that never model a busy session.
+    waitForSessionIdle?: (sessionId: string, timeoutMs: number) => Promise<'idle' | 'timeout'>
   }
 
 export const withReviewerRuntimeActivity = <T>(

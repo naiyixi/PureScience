@@ -5265,6 +5265,9 @@ export const ja: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': '証拠が未保存',
   'reviewer.errorShort.protocol': '判定なし',
   'reviewer.errorShort.provider': '提供元が拒否',
+  'reviewer.error.balance':
+    'モデルアカウントの残高が不足しているため（402）、このレビューは開始されませんでした。アカウントにチャージしてから再実行してください。',
+  'reviewer.errorShort.balance': '残高不足',
   'reviewer.errorShort.runtime': 'エージェント切断',
   'reviewer.errorShort.timeout': '時間切れ',
   'reviewer.errorShort.unknown': '原因不明',

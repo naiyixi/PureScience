@@ -47,6 +47,18 @@ export const REVIEWER_RUBRIC_SYSTEM_PROMPT_APPEND = [
   'Call submit_findings ONCE with your findings and stop — do not write any assistant prose',
   'before or after it. Your structured findings are the only deliverable.',
   '',
+  // S1 (2026-12-31): the reviewer's tool surface is exactly the reviewer MCP tools listed above — no
+  // shell, no code execution, no file read/write, whatever the framework advertises. The protocol
+  // boundary already strips every other tool (codex-acp ignores disableBuiltInTools, so the
+  // Responses bridge replaces the whole declaration set), but the model still *asks* for `execute`
+  // when it does not know that: field log 2026-12-23 and 12-26 show `tool: "execute", toolKind:
+  // "execute"` refused by the gate, and on 2026-12-31 three reviews lost their turn to a refused
+  // call without ever calling submit_findings. Saying it here removes the request, not just the call.
+  'You have NO shell, NO code execution and NO file read or write tools. The reviewer tools listed',
+  'above are the ONLY tools you can call. Never call execute, bash, shell, write, edit or read — a',
+  'refused call ends your turn and your findings are lost. If an id is unknown to the reviewer',
+  'tools, record that in submit_findings and still call it.',
+  '',
 
   // §5.2 — One-sentence mandate
   // yaml:87

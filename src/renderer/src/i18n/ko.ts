@@ -5178,6 +5178,9 @@ export const ko: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': '증거 미기록',
   'reviewer.errorShort.protocol': '판정 없음',
   'reviewer.errorShort.provider': '제공자 거부',
+  'reviewer.error.balance':
+    '모델 계정 잔액이 부족해(402) 이번 리뷰는 시작되지 않았습니다. 계정을 충전한 뒤 다시 실행하세요.',
+  'reviewer.errorShort.balance': '잔액 부족',
   'reviewer.errorShort.runtime': '에이전트 끊김',
   'reviewer.errorShort.timeout': '시간 초과',
   'reviewer.errorShort.unknown': '원인 불명',

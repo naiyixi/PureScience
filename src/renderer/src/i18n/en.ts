@@ -5318,6 +5318,9 @@ export const en: Record<ZhKey, string> = {
   'reviewer.errorShort.storage': 'evidence not written',
   'reviewer.errorShort.protocol': 'no verdict',
   'reviewer.errorShort.provider': 'provider refused',
+  'reviewer.error.balance':
+    'The model account is out of credit (402), so this review never started. Top up the model account, then run the review again.',
+  'reviewer.errorShort.balance': 'No balance',
   'reviewer.errorShort.runtime': 'agent disconnected',
   'reviewer.errorShort.timeout': 'timed out',
   'reviewer.errorShort.unknown': 'cause unknown',

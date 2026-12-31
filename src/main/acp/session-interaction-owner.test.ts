@@ -594,4 +594,46 @@ describe('AcpSessionInteractionOwner', () => {
     releaseCompaction.resolve()
     await compaction
   })
+  // S1 (2026-12-31): the busy wait the reviewer's correction lane needs is a notification, not a
+  // snapshot read. These pin the three shapes: resolve at once when idle, resolve the moment the
+  // session's own interaction is released, and time out when it never is.
+  it('resolves waitForIdle at once for a session that holds nothing', async () => {
+    const owner = new AcpSessionInteractionOwner()
+
+    await expect(owner.waitForIdle('session-idle', 60_000)).resolves.toBe('idle')
+  })
+
+  it('resolves waitForIdle the moment the live interaction is released', async () => {
+    const owner = new AcpSessionInteractionOwner()
+    const scope = owner.claim({ sessionId: 'session-busy', kind: 'prompt' })
+    expect(owner.isBusy('session-busy')).toBe(true)
+    const waited = owner.waitForIdle('session-busy', 60_000)
+    let settled = false
+    void waited.then(() => {
+      settled = true
+    })
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    owner.release(scope)
+    await expect(waited).resolves.toBe('idle')
+    expect(owner.isBusy('session-busy')).toBe(false)
+  })
+
+  it('times out waitForIdle when the session stays busy, and drops the waiter', async () => {
+    vi.useFakeTimers()
+    try {
+      const owner = new AcpSessionInteractionOwner()
+      const scope = owner.claim({ sessionId: 'session-stuck', kind: 'prompt' })
+      const waited = owner.waitForIdle('session-stuck', 5_000)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await expect(waited).resolves.toBe('timeout')
+
+      // Releasing after the timeout must find no waiter left to wake.
+      owner.release(scope)
+      expect(owner.snapshot()).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

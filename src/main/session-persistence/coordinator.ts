@@ -38,6 +38,7 @@ import {
 } from '../artifacts/provenance-message-snapshot'
 import type { ArtifactProjectReconciliationSnapshot } from '../artifacts/provenance-repository'
 import { cpuAttributionFields, type CpuUsageSample } from '../diagnostics/cpu-attribution'
+import { publishSessionSaved } from './save-signal'
 import { inFlightFsOperationCount } from '../diagnostics/fs-queue-probe'
 import { heldSplitFields } from '../diagnostics/loop-held-windows'
 import { hostLoadFields } from '../diagnostics/host-load'
@@ -1416,6 +1417,8 @@ class SessionPersistenceCoordinator {
         writePhases = phases
       })
       this.upsertSessionMetadata(durableSession)
+      // S1 (2026-12-31): the durable write is the receipt a waiting fix loop needs (see save-signal).
+      publishSessionSaved(durableSession)
       const writtenAt = Date.now()
       // Read at the instant the write returned, on the same rule the stall verdict uses: the count is the
       // operations of ours *still* waiting on the shared pool, not a depth and not this save's own work.

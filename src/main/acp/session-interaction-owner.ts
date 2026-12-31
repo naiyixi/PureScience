@@ -104,6 +104,13 @@ export class AcpSessionInteractionOwner {
   private readonly pendingPromptReservations = new Map<string, ActiveSessionInteraction>()
   private readonly pendingCancellations = new Map<string, CancellationAttempt>()
   private readonly cancellationTimers = new Map<string, CancellationTimer>()
+  // S1 (2026-12-31): event-driven idle wait. Callers that need to send into a session which is busy
+  // right now (the reviewer's [Auditor] correction lane) used to poll a snapshot every 200 ms and
+  // gave up after 20 tries — measured in the packaged log that same day: the turn in front ran
+  // longer, the correction never landed, and three substance findings were marked unaddressed.
+  // The release of the session's last interaction is the event that ends the busy state, so it is
+  // the thing to wait on. Waiters are per app session id.
+  private readonly idleWaiters = new Map<string, Set<() => void>>()
   private readonly terminalSettlements = new WeakMap<
     AcpPromptSessionInteractionScope,
     TerminalSettlement
@@ -123,6 +130,49 @@ export class AcpSessionInteractionOwner {
 
   current(sessionId: string): AcpSessionInteractionScope | undefined {
     return this.activeInteractions.get(sessionId)?.scope
+  }
+
+  // True while the session holds an interaction or has a prompt reservation waiting to activate:
+  // the two states `sendPrompt` treats as "already running for this session".
+  isBusy(sessionId: string): boolean {
+    return this.activeInteractions.has(sessionId) || this.pendingPromptReservations.has(sessionId)
+  }
+
+  // Resolves 'idle' the moment the session's last interaction is released, or 'timeout' if that has
+  // not happened within `timeoutMs`. A session that is already idle resolves immediately. Event
+  // driven on purpose: `snapshot()` is a reading, not a notification.
+  waitForIdle(sessionId: string, timeoutMs: number): Promise<'idle' | 'timeout'> {
+    if (!this.isBusy(sessionId)) return Promise.resolve('idle')
+    return new Promise<'idle' | 'timeout'>((resolveIdle) => {
+      let settled = false
+      const waiters = this.idleWaiters.get(sessionId) ?? new Set<() => void>()
+      const waiter = (): void => {
+        if (settled) return
+        settled = true
+        this.clearTimer(timer)
+        resolveIdle('idle')
+      }
+      const timer = this.setTimer(() => {
+        if (settled) return
+        settled = true
+        // Drop the waiter so a long-dead wait cannot wake on a later release.
+        waiters.delete(waiter)
+        if (waiters.size === 0) this.idleWaiters.delete(sessionId)
+        resolveIdle('timeout')
+      }, timeoutMs)
+      waiters.add(waiter)
+      this.idleWaiters.set(sessionId, waiters)
+    })
+  }
+
+  // Wakes every waiter once nothing holds the session any more. Called from `release`, the single
+  // path that removes both active and pending entries.
+  private notifyIdle(sessionId: string): void {
+    if (this.isBusy(sessionId)) return
+    const waiters = this.idleWaiters.get(sessionId)
+    if (!waiters) return
+    this.idleWaiters.delete(sessionId)
+    for (const waiter of [...waiters]) waiter()
   }
 
   snapshot(): readonly AcpSessionInteractionSnapshotEntry[] {
@@ -393,11 +443,13 @@ export class AcpSessionInteractionOwner {
         this.clearCancellationTimer(scope.sessionId, timer)
       }
       this.activeInteractions.delete(scope.sessionId)
+      this.notifyIdle(scope.sessionId)
       return
     }
 
     if (this.pendingPromptReservations.get(scope.sessionId)?.scope === scope) {
       this.pendingPromptReservations.delete(scope.sessionId)
+      this.notifyIdle(scope.sessionId)
     }
   }
 

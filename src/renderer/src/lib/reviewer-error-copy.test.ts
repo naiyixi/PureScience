@@ -6,8 +6,11 @@ import { classifyReviewError, reviewErrorCopyKey, reviewErrorShortKey } from './
 // lifecycle='error', and the development instance's own row) — they are what the panel really received,
 // not examples invented for the test.
 const FIELD_MESSAGES = {
-  provider:
+  // S1 (2026-12-31): the one provider refusal in the field database is a 402 balance stop; it now
+  // lands in its own family so the card can say "the model account is out of credit".
+  balance:
     'Internal error: API Error: 402 Insufficient Balance (request_id: 629b6429-b421-4519-a481-e851d47ebe66)',
+  provider: 'Internal error: API Error: 429 rate limit exceeded',
   protocol: 'Reviewer stopped without calling submit_findings.',
   runtime: 'ACP connection closed',
   persistence:
@@ -36,6 +39,7 @@ describe('classifyReviewError', () => {
     ['persistence', FIELD_MESSAGES.persistence],
     ['protocol', FIELD_MESSAGES.protocol],
     ['budget', FIELD_MESSAGES.budget],
+    ['balance', FIELD_MESSAGES.balance],
     ['provider', FIELD_MESSAGES.provider],
     ['runtime', FIELD_MESSAGES.runtime],
     ['timeout', FIELD_MESSAGES.timeout]
@@ -81,6 +85,14 @@ describe('classifyReviewError', () => {
     expect(classifyReviewError('Something else entirely went wrong.')).toBe('unknown')
     expect(classifyReviewError('')).toBe('unknown')
     expect(classifyReviewError(undefined)).toBe('unknown')
+  })
+
+  // S1 (2026-12-31): the balance stop must not fall through to the generic provider family — the
+  // reader is told the account is out of credit (and what to do), not "the provider refused".
+  it('names a 402 balance stop as balance, ahead of the generic provider family', () => {
+    expect(classifyReviewError(FIELD_MESSAGES.balance)).toBe('balance')
+    expect(reviewErrorCopyKey('balance')).toBe('reviewer.error.balance')
+    expect(reviewErrorShortKey('balance')).toBe('reviewer.errorShort.balance')
   })
 
   it('names a dictionary key for every family', () => {

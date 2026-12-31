@@ -5284,6 +5284,9 @@ export const ru: Partial<Record<ZhKey, string>> = {
   'reviewer.errorShort.storage': 'доказательства не записаны',
   'reviewer.errorShort.protocol': 'нет вердикта',
   'reviewer.errorShort.provider': 'поставщик отказал',
+  'reviewer.error.balance':
+    'На счёте модели нет средств (402), поэтому проверка не началась. Пополните счёт модели и запустите проверку снова.',
+  'reviewer.errorShort.balance': 'Нет средств',
   'reviewer.errorShort.runtime': 'агент отключён',
   'reviewer.errorShort.timeout': 'время истекло',
   'reviewer.errorShort.unknown': 'причина неизвестна',
