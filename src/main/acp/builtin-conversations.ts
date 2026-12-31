@@ -10,9 +10,10 @@
 //  * A session's workspace root is part of the key. Tool results name paths relative to the root they ran
 //    in; replaying them against another root would describe files the model never touched. A changed root
 //    starts a new conversation.
-//  * The tail is bounded by messages, not by turns: one long tool round is allowed to be big, a session
-//    that ran all night is not. Trim from the front, and never start the history on a message that answers
-//    a call the model can no longer see — an orphan `tool` message is worse than a shorter history.
+//  * The tail is bounded by messages AND by characters: one long tool round is allowed to be big, a session
+//    that ran all night (or 200 messages padded with megabyte tool outputs) is not. Trim from the front,
+//    and never start the history on a message that answers a call the model can no longer see — an orphan
+//    `tool` message is worse than a shorter history.
 //  * The map is bounded by sessions, least recently used first: a session that has not asked for a turn in
 //    a while is the right thing to forget. Forgetting costs context, never user data on disk.
 
@@ -34,9 +35,29 @@ export type BuiltinConversations = {
 
 export const DEFAULT_BUILTIN_CONVERSATION_SESSIONS = 32
 export const DEFAULT_BUILTIN_CONVERSATION_MESSAGES = 200
+// Characters of message payload a session's conversation may hold, across all kept messages. A message
+// count alone does not bound memory: one tool round can return a megabyte of text and 200 of those is
+// hundreds of MB of live strings per session, multiplied by every session in the map (the main-process
+// heap peaked at ~2 GB during long tool-heavy sessions on the 8.5 GB developer machine). 2M characters
+// is a few hundred thousand tokens of context — far more than the 200-message tail usually holds — so
+// ordinary sessions are untouched; only a tail padded with huge tool outputs gets cut, and always from
+// the front (oldest first), on a turn boundary.
+export const DEFAULT_BUILTIN_CONVERSATION_CHARS = 2_000_000
+
+// Rough payload size of one message: its text plus the serialized arguments of any tool calls. Good
+// enough for a memory budget — it must not allocate the serialized message just to weigh it.
+const messageChars = (message: AgentMessage): number => {
+  let chars = message.text.length
+  for (const call of message.toolCalls ?? []) {
+    chars += call.name.length + JSON.stringify(call.arguments ?? {}).length
+  }
+  return chars
+}
 
 /**
- * Cuts the conversation down to its last `limit` messages without leaving a hole.
+ * Cuts the conversation down to its last `limit` messages and its last `maxChars` characters without
+ * leaving a hole. Kept as one function because the two cuts answer the same question — where may a
+ * history start — and both must land on a turn boundary.
  *
  * A history that starts on a `tool` message tells the model about a result whose call it cannot see, and
  * the vendor refuses the whole request: `HTTP 400 — Messages with role 'tool' must be a response to a
@@ -48,9 +69,29 @@ export const DEFAULT_BUILTIN_CONVERSATION_MESSAGES = 200
  * one). Walking only to the next `user` message was the bug: a single long prompt has no second user
  * message at all, so the walk ran off the end and the fallback took the raw slice.
  */
-const trimToAnswerableTail = (messages: readonly AgentMessage[], limit: number): AgentMessage[] => {
-  if (messages.length <= limit) return [...messages]
-  let start = messages.length - limit
+const trimToAnswerableTail = (
+  messages: readonly AgentMessage[],
+  limit: number,
+  maxChars: number
+): AgentMessage[] => {
+  let start = Math.max(0, messages.length - limit)
+  if (Number.isFinite(maxChars)) {
+    const withinLimit = messages.length <= limit
+    let used = 0
+    let budgetStart = messages.length
+    for (let index = messages.length - 1; index >= start; index -= 1) {
+      const size = messageChars(messages[index] as AgentMessage)
+      // The newest message is always kept, even when it alone is larger than the budget: dropping it
+      // would forget the turn that just ran.
+      if (budgetStart < messages.length && used + size > maxChars) break
+      used += size
+      budgetStart = index
+    }
+    if (withinLimit && budgetStart === 0) return [...messages]
+    start = Math.max(start, budgetStart)
+  } else if (messages.length <= limit) {
+    return [...messages]
+  }
   while (
     start < messages.length &&
     messages[start]?.role !== 'user' &&
@@ -64,11 +105,13 @@ const trimToAnswerableTail = (messages: readonly AgentMessage[], limit: number):
 
 export const createBuiltinConversations = (
   sessions: number = DEFAULT_BUILTIN_CONVERSATION_SESSIONS,
-  messages: number = DEFAULT_BUILTIN_CONVERSATION_MESSAGES
+  messages: number = DEFAULT_BUILTIN_CONVERSATION_MESSAGES,
+  maxChars: number = DEFAULT_BUILTIN_CONVERSATION_CHARS
 ): BuiltinConversations => {
   const stored = new Map<string, { root: string; messages: AgentMessage[] }>()
   const bound = Math.max(1, Math.round(sessions))
   const limit = Math.max(1, Math.round(messages))
+  const charBudget = maxChars > 0 ? maxChars : Number.POSITIVE_INFINITY
 
   const forSession = (sessionId: string, root: string): BuiltinConversation => {
     const existing = stored.get(sessionId)
@@ -79,7 +122,7 @@ export const createBuiltinConversations = (
       return {
         history: () => [...existing.messages],
         replace: (next) => {
-          existing.messages = trimToAnswerableTail(next, limit)
+          existing.messages = trimToAnswerableTail(next, limit, charBudget)
         }
       }
     }
@@ -94,7 +137,7 @@ export const createBuiltinConversations = (
     return {
       history: () => [...entry.messages],
       replace: (next) => {
-        entry.messages = trimToAnswerableTail(next, limit)
+        entry.messages = trimToAnswerableTail(next, limit, charBudget)
       }
     }
   }

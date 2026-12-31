@@ -1495,7 +1495,7 @@ class SessionPersistenceCoordinator {
     startedAt: number
     readAt: number
     /** Which side answered the authority question: the list-tier index or the document. */
-    authoritySource?: 'index' | 'document'
+    authoritySource?: 'index' | 'document' | 'write-memo'
     preparedAt: number
     writtenAt: number
     /**

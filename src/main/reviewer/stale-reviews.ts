@@ -3,8 +3,10 @@
 
 import type { Review, ReviewWithChecks, TurnScope } from '../../shared/reviewer'
 import type { PersistedChatSession } from '../../shared/session-persistence'
-import { resolveTurnScopeWithArtifactDigests } from './artifact-digest'
+import { getSessionRevision } from '../session-persistence/session-revision'
+import { resolveTurnScopeWithArtifactEvidence } from './artifact-digest'
 import type { ArtifactVersionContentResolver } from './host-sdk'
+import type { ReviewScopeCache } from './scope-cache'
 import { isTurnScopeStale } from './scope'
 
 // A review row is inserted as `running` before its reviewer session starts, and the UI renders that as a
@@ -50,18 +52,23 @@ export const reconcileOrphanedRunningReviews = async (
 type StaleReviewScopeStats = {
   scopeComputations: number
   scopeReuses: number
+  // Reuses that came from the across-calls cache rather than from another review on the same turn.
+  // Optional so a caller that never passes a cache keeps the two-field reading it always had.
+  scopeCacheHits?: number
 }
 
 // Marks each completed review whose audited turn no longer matches its current scope (e.g. an artifact
 // was edited after the review ran). A deleted Session has no live evidence to recompute; a failure while
 // reading an active Session's evidence instead fails closed as stale. Running/error reviews have no
-// verdict to invalidate.
+// verdict to invalidate. With `cache` (see scope-cache.ts) a turn recomposed on an earlier call is
+// reused while the session revision and every artifact's size+mtime are unchanged.
 export const flagStaleReviews = async (
   reviews: ReviewWithChecks[],
   session: PersistedChatSession | undefined,
   artifactStorageRoot: string,
   resolveArtifactVersion?: ArtifactVersionContentResolver,
-  stats?: StaleReviewScopeStats
+  stats?: StaleReviewScopeStats,
+  cache?: ReviewScopeCache
 ): Promise<ReviewWithChecks[]> => {
   if (reviews.length === 0 || !session) return reviews
   const currentSession = session
@@ -87,7 +94,8 @@ export const flagStaleReviews = async (
         artifactStorageRoot,
         scopeByTurn,
         resolveArtifactVersion,
-        stats
+        stats,
+        cache
       )
     )
   }
@@ -108,7 +116,8 @@ const flagOne = async (
   artifactStorageRoot: string,
   scopeByTurn: Map<string, Promise<TurnScope>>,
   resolveArtifactVersion?: ArtifactVersionContentResolver,
-  stats?: StaleReviewScopeStats
+  stats?: StaleReviewScopeStats,
+  cache?: ReviewScopeCache
 ): Promise<ReviewWithChecks> => {
   if (review.lifecycle !== 'complete') return review
   const key = scopeKey(review)
@@ -118,17 +127,33 @@ const flagOne = async (
     // the same way, and every review on it must fail closed rather than be presented as current.
     if (stats) stats.scopeReuses += 1
   } else {
-    if (stats) stats.scopeComputations += 1
-    // Recompute against the turn the stored scope was actually resolved for, not review.turnMessageId:
-    // a fix-loop re-review is grouped under the ORIGINAL turn id but its scope belongs to the correction
-    // turn, so using review.turnMessageId would resolve a different turn and mark it stale every time.
-    current = resolveTurnScopeWithArtifactDigests(
-      session,
-      review.scope.turnMessageId,
-      artifactStorageRoot,
-      resolveArtifactVersion,
-      review.scope.messageBranchId
-    )
+    const cacheKey = `${session.projectId}\u0000${session.id}\u0000${key}`
+    const cached = cache ? await cache.get(cacheKey) : undefined
+    if (cached) {
+      if (stats) {
+        stats.scopeReuses += 1
+        stats.scopeCacheHits = (stats.scopeCacheHits ?? 0) + 1
+      }
+      current = Promise.resolve(cached)
+    } else {
+      if (stats) stats.scopeComputations += 1
+      // Revision read BEFORE the recomposition starts: a save that lands while the hashes are being
+      // computed makes this scope already-old, so the entry must never outlive that save.
+      const revision = getSessionRevision()
+      // Recompute against the turn the stored scope was actually resolved for, not review.turnMessageId:
+      // a fix-loop re-review is grouped under the ORIGINAL turn id but its scope belongs to the correction
+      // turn, so using review.turnMessageId would resolve a different turn and mark it stale every time.
+      current = resolveTurnScopeWithArtifactEvidence(
+        session,
+        review.scope.turnMessageId,
+        artifactStorageRoot,
+        resolveArtifactVersion,
+        review.scope.messageBranchId
+      ).then(({ scope, evidenceFiles }) => {
+        if (cache && evidenceFiles) cache.set(cacheKey, { scope, evidenceFiles, revision })
+        return scope
+      })
+    }
     scopeByTurn.set(key, current)
   }
   try {

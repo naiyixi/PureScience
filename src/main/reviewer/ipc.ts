@@ -27,6 +27,7 @@ import {
   ORPHANED_RUNNING_REVIEW_ERROR,
   reconcileOrphanedRunningReviews
 } from './stale-reviews'
+import { createReviewScopeCache } from './scope-cache'
 import { ReviewRepository } from './repository'
 import type { ReviewerAcpRuntime } from './acp-runtime'
 import { resolveDataRoot, resolveStorageRoot } from '../storage-root'
@@ -161,6 +162,11 @@ const createReviewerCommandOwner = (options: ReviewerIpcOptions): ReviewerComman
   // The renderer also disables its button, but this is the authoritative guard.
   const inFlightReviewKeys = new Set<string>()
 
+  // Scopes already recomposed on an earlier get-for-session, reused while the session revision and the
+  // artifacts' size+mtime are unchanged (see scope-cache.ts). Bounded LRU, so panel refreshes and
+  // project switches cost a stat per artifact instead of a version query + full re-hash.
+  const scopeCache = createReviewScopeCache()
+
   // Loads persisted reviews for a session at startup, flagging any whose
   // audited turn has since changed (e.g. an artifact was edited after the review completed) so the UI
   // does not present a stale verdict as current.
@@ -209,13 +215,14 @@ const createReviewerCommandOwner = (options: ReviewerIpcOptions): ReviewerComman
     // Counted by the flag pass itself: how many scope recompositions the reviews actually needed. The
     // same session can hold sixty completed reviews over thirty-three turns, and the difference is what
     // an earlier reading could not see (it only ever showed one flagMs for the whole list).
-    const scopeStats = { scopeComputations: 0, scopeReuses: 0 }
+    const scopeStats = { scopeComputations: 0, scopeReuses: 0, scopeCacheHits: 0 }
     const flagged = await flagStaleReviews(
       reviews,
       session,
       dataRoot,
       (versionRequest) => artifactProvenanceRepository.resolveVersionContent(versionRequest),
-      scopeStats
+      scopeStats,
+      scopeCache
     )
     const flagMs = Date.now() - flagStartedAt
     const totalMs = Date.now() - startedAt

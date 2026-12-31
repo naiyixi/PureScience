@@ -7,8 +7,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createLinearConversationGraph } from '../../shared/conversation-graph'
 import type { ReviewWithChecks } from '../../shared/reviewer'
 import type { PersistedChatSession } from '../../shared/session-persistence'
-import { flagStaleReviews, ORPHANED_RUNNING_REVIEW_ERROR, reconcileOrphanedRunningReviews } from './stale-reviews'
+import { bumpSessionRevision } from '../session-persistence/session-revision'
+import {
+  flagStaleReviews,
+  ORPHANED_RUNNING_REVIEW_ERROR,
+  reconcileOrphanedRunningReviews
+} from './stale-reviews'
 import { resolveTurnScopeWithArtifactDigests } from './artifact-digest'
+import { createReviewScopeCache } from './scope-cache'
 
 let storageRoot: string | undefined
 
@@ -322,6 +328,109 @@ describe('flagStaleReviews', () => {
 
     expect(result.stale).toBe(false)
   })
+
+  it('reuses a scope across calls while nothing changed, and recomputes when the artifact is edited', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'flag-stale-cache-'))
+    const session = buildSession()
+    await writeArtifact(storageRoot, 'a,b\n1,2\n')
+    const artifactPath = join(
+      storageRoot,
+      'artifacts',
+      'project-1',
+      'session-1',
+      'a1',
+      'report.csv'
+    )
+    const scope = await resolveTurnScopeWithArtifactDigests(session, 'a1', storageRoot)
+    const review = buildReview(scope)
+    const cache = createReviewScopeCache()
+    let versionResolves = 0
+    const resolver = (): Promise<{ path: string; filename: string }> => {
+      versionResolves += 1
+      return Promise.resolve({ path: artifactPath, filename: 'report.csv' })
+    }
+
+    const firstStats = { scopeComputations: 0, scopeReuses: 0 }
+    const [first] = await flagStaleReviews(
+      [review],
+      session,
+      storageRoot,
+      resolver,
+      firstStats,
+      cache
+    )
+    const secondStats = { scopeComputations: 0, scopeReuses: 0 }
+    const [second] = await flagStaleReviews(
+      [review],
+      session,
+      storageRoot,
+      resolver,
+      secondStats,
+      cache
+    )
+
+    // Second call: no version query, no re-hash — the scope came from the cache.
+    expect(versionResolves).toBe(1)
+    expect(firstStats).toEqual({ scopeComputations: 1, scopeReuses: 0 })
+    expect(secondStats).toEqual({ scopeComputations: 0, scopeReuses: 1, scopeCacheHits: 1 })
+    expect(first.stale).toBe(false)
+    expect(second.stale).toBe(false)
+
+    // Editing the artifact invalidates the cached scope on the next call: it is recomputed and the
+    // stored review is now correctly reported as stale.
+    await writeArtifact(storageRoot, 'a,b\n1,2\n3,4\n')
+    const thirdStats = { scopeComputations: 0, scopeReuses: 0 }
+    const [third] = await flagStaleReviews(
+      [review],
+      session,
+      storageRoot,
+      resolver,
+      thirdStats,
+      cache
+    )
+
+    expect(versionResolves).toBe(2)
+    expect(thirdStats).toEqual({ scopeComputations: 1, scopeReuses: 0 })
+    expect(third.stale).toBe(true)
+  })
+
+  it('drops a cached scope after a durable session write bumps the revision', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'flag-stale-cache-revision-'))
+    const session = buildSession()
+    await writeArtifact(storageRoot, 'a,b\n1,2\n')
+    const scope = await resolveTurnScopeWithArtifactDigests(session, 'a1', storageRoot)
+    const review = buildReview(scope)
+    const cache = createReviewScopeCache()
+
+    await flagStaleReviews([review], session, storageRoot, undefined, undefined, cache)
+    bumpSessionRevision()
+    const stats = { scopeComputations: 0, scopeReuses: 0 }
+    await flagStaleReviews([review], session, storageRoot, undefined, stats, cache)
+
+    expect(stats).toEqual({ scopeComputations: 1, scopeReuses: 0 })
+  })
+
+  it('does not cache a scope whose recomposition failed', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'flag-stale-cache-failed-'))
+    const session = buildSession()
+    await writeArtifact(storageRoot, 'a,b\n1,2\n')
+    const scope = await resolveTurnScopeWithArtifactDigests(session, 'a1', storageRoot)
+    const review = buildReview(scope)
+    const cache = createReviewScopeCache()
+    await rm(join(storageRoot, 'artifacts'), { recursive: true, force: true })
+
+    const [first] = await flagStaleReviews(
+      [review],
+      session,
+      storageRoot,
+      undefined,
+      undefined,
+      cache
+    )
+
+    expect(first.stale).toBe(true)
+    expect(cache.size()).toBe(0)
+  })
 })
 
 describe('reconcileOrphanedRunningReviews', () => {
@@ -379,8 +488,10 @@ describe('reconcileOrphanedRunningReviews', () => {
 
     expect(persisted).toEqual(['stale'])
     expect(settled.lifecycle).toBe('running')
-    expect(await reconcileOrphanedRunningReviews([done], async () => {
-      throw new Error('must not be called')
-    })).toEqual([done])
+    expect(
+      await reconcileOrphanedRunningReviews([done], async () => {
+        throw new Error('must not be called')
+      })
+    ).toEqual([done])
   })
 })

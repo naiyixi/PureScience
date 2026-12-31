@@ -4657,7 +4657,14 @@ class ArtifactProvenanceRepository {
     versionId: string
     appSessionId?: string
     artifactId?: string
-  }): Promise<{ path: string; filename: string; contentType?: string; checksum?: string }> {
+  }): Promise<{
+    path: string
+    filename: string
+    contentType?: string
+    checksum?: string
+    // Verified digest of the bytes at `path` (see ArtifactVersionContentResolver).
+    contentDigest?: string
+  }> {
     const projectId = assertSafeSegment(request.projectId, 'project id')
     const versionId = assertSafeSegment(request.versionId, 'version id')
     const appSessionId = request.appSessionId
@@ -4739,7 +4746,11 @@ class ArtifactProvenanceRepository {
       path,
       filename: version.filename,
       contentType: version.contentType ?? undefined,
-      checksum: version.checksum
+      checksum: version.checksum,
+      // The bytes were just read and hashed against `version.checksum` above (mismatch throws), so
+      // this digest is verified, not claimed. Reviewer scope pinning reuses it instead of streaming
+      // the same file a second time.
+      contentDigest: `sha256:${version.checksum}`
     }
   }
 

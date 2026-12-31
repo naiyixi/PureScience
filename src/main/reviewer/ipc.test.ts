@@ -597,7 +597,9 @@ describe('reviewer IPC handlers', () => {
         DATA_ROOT,
         expect.any(Function),
         // The load path also hands the flag pass a collector for how many recompositions it needed.
-        expect.objectContaining({ scopeComputations: expect.any(Number) })
+        expect.objectContaining({ scopeComputations: expect.any(Number) }),
+        // ... and the owner's across-calls scope cache, so panel refreshes reuse a recomposition.
+        expect.objectContaining({ get: expect.any(Function), set: expect.any(Function) })
       )
       expect(result).toEqual(flagged)
     })
@@ -626,7 +628,8 @@ describe('reviewer IPC handlers', () => {
         undefined,
         DATA_ROOT,
         expect.any(Function),
-        expect.objectContaining({ scopeComputations: expect.any(Number) })
+        expect.objectContaining({ scopeComputations: expect.any(Number) }),
+        expect.objectContaining({ get: expect.any(Function), set: expect.any(Function) })
       )
       expect(result).toBe(reviews)
     })

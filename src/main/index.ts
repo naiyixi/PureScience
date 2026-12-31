@@ -1,7 +1,12 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// 提高主进程 V8 堆上限, 防止密集科学计算任务 (REPL/对接分析) OOM 导致会话中断。
+// `js-flags` for the renderer/utility processes. Measured 2026-12-31 over `--inspect` on the packaged
+// app: `app.commandLine.appendSwitch('js-flags', '--max-old-space-size=N')` in this script does NOT
+// change the browser (main) process's V8 limit — `v8.getHeapStatistics().heap_size_limit` stayed
+// 4,396 MB whatever N was (the same flag passed on the command line does change it: 638 MB at 512).
+// So the main process's heap is kept down by `startHeapPressureGuard` (deliberate full GC above a
+// threshold) instead of a ceiling, and this switch only sizes the child processes.
 // 必须在 app ready 之前设置; Electron 主进程不认 NODE_OPTIONS 的 max-old-space-size,
 // 只能通过 js-flags 传递。注意: MCP server 子进程以纯 node 模式运行 (无 electron 模块),
 // 必须 try/catch 保护, 否则 artifacts/notebook MCP 启动即崩溃。
@@ -45,6 +50,7 @@ import {
   reportApplicationStartupFailure
 } from './diagnostics/startup'
 import { startEventLoopStallWatchdog } from './diagnostics/event-loop-stall-watchdog'
+import { startHeapPressureGuard } from './diagnostics/heap-pressure-guard'
 import { createLogger, diagnosticErrorFields, flushLogs, suppressConsoleMirror } from './logger'
 import { createProcessFailureCapture } from './crash-diagnostics'
 import { createConsolePipeGuard } from './console-pipe-guard'
@@ -304,6 +310,9 @@ async function startElectronApp(mainEntryPath: string): Promise<void> {
   // machine not scheduling us. This watchdog adds the CPU/main-thread and sampled-stack readings that can
   // (see the module header). Armed only after a stall, so a healthy process never pays for a profiler.
   const stallWatchdog = startEventLoopStallWatchdog({ log: createLogger('diagnostics') })
+  // Main-process heap guard (see heap-pressure-guard.ts): collects above 512 MB instead of letting V8 float
+  // to its 4.4 GB ceiling on an 8.5 GB machine, which swapped the whole app out (782/908 stalls).
+  const heapGuard = startHeapPressureGuard({ log: createLogger('diagnostics') })
 
   // Register process-level failure capture before loading the application modules. Keep renderer
   // diagnostics on a separate, one-way channel while the central IPC registry is being refactored.
@@ -338,6 +347,7 @@ async function startElectronApp(mainEntryPath: string): Promise<void> {
   // write queue is drained for the last time.
   process.on('exit', () => {
     stallWatchdog.stop()
+    heapGuard.stop()
     captureProcessFailure.flush()
   })
 

@@ -133,6 +133,34 @@ describe('resolveTurnScopeWithArtifactDigests', () => {
     )
   })
 
+  it('uses the digest a resolver already verified instead of hashing the bytes again', async () => {
+    storageRoot = await mkdtemp(join(tmpdir(), 'reviewer-verified-digest-'))
+    const session: PersistedChatSession = {
+      ...buildSession(),
+      messages: [
+        buildSession().messages[0],
+        { ...buildSession().messages[1], artifactIds: ['verified-version-1'] }
+      ]
+    }
+    const checksum = createHash('sha256').update('cache-resident bytes').digest('hex')
+
+    // The path does not exist: only a resolver that verified the bytes itself can answer, which is
+    // exactly the case where the file must not be read a second time.
+    const scope = await resolveTurnScopeWithArtifactDigests(
+      session,
+      'a1',
+      storageRoot,
+      async () => ({
+        path: join(storageRoot!, 'missing.csv'),
+        filename: 'missing.csv',
+        checksum,
+        contentDigest: `sha256:${checksum}`
+      })
+    )
+
+    expect(scope.blocks.find((block) => block.sourceId === 'a1')?.contentHash).toBeDefined()
+  })
+
   it('fails closed when neither Version authority nor legacy bytes can resolve an artifact', async () => {
     storageRoot = await mkdtemp(join(tmpdir(), 'reviewer-missing-digest-'))
     const authorityError = new Error('Version authority unavailable')

@@ -970,8 +970,15 @@ describe('session persistence repository (per-session files)', () => {
     )
     const documentPath = join(root, 'sessions', 'project-a', 'session-1.json')
     reads.length = 0
+    // A second instance has no write memo (as after a restart), so this is the index seam itself.
+    const coldRepository = new SessionRepository(root, {
+      readSessionFile: async (path) => {
+        reads.push(path)
+        return readFile(path, 'utf8')
+      }
+    })
 
-    await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
+    await expect(coldRepository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
       status: 'found',
       source: 'index',
       authority: {
@@ -983,6 +990,70 @@ describe('session persistence repository (per-session files)', () => {
     })
     // Only the index entry was read: parsing the 1 MB document is exactly what this seam exists to avoid.
     expect(reads).toEqual([`${documentPath}.summary.json`])
+  })
+
+  it('answers the save authority from the document this process just wrote, reading nothing', async () => {
+    const root = await createStorageRoot()
+    const reads: string[] = []
+    const repository = new SessionRepository(root, {
+      readSessionFile: async (path) => {
+        reads.push(path)
+        return readFile(path, 'utf8')
+      }
+    })
+    await repository.saveSession(
+      createSession({
+        status: 'waiting-plan-approval',
+        runtimeContext: { version: 1, revision: 7 },
+        archivedAt: 1_710_000_020_000
+      })
+    )
+    reads.length = 0
+
+    await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
+      status: 'found',
+      source: 'write-memo',
+      authority: {
+        updatedAt: 1_710_000_000_100,
+        runtimeContext: { version: 1, revision: 7 },
+        archivedAt: 1_710_000_020_000,
+        status: 'waiting-plan-approval'
+      }
+    })
+    // Not even the summary was opened: the streaming autosave that follows a write costs one stat.
+    expect(reads).toEqual([])
+  })
+
+  it('drops the written-authority memo as soon as another writer touches the document', async () => {
+    const root = await createStorageRoot()
+    const reads: string[] = []
+    const repository = new SessionRepository(root, {
+      readSessionFile: async (path) => {
+        reads.push(path)
+        return readFile(path, 'utf8')
+      }
+    })
+    await repository.saveSession(createSession({ runtimeContext: { version: 1, revision: 3 } }))
+    const documentPath = join(root, 'sessions', 'project-a', 'session-1.json')
+    await writeFile(documentPath, `${await readFile(documentPath, 'utf8')} `, 'utf8')
+    reads.length = 0
+
+    const result = await repository.loadSaveAuthority('project-a', 'session-1')
+
+    expect(result.status).toBe('found')
+    expect(result.status === 'found' && result.source).toBe('document')
+    expect(reads).toContain(documentPath)
+  })
+
+  it('forgets the written-authority memo when the session is deleted', async () => {
+    const root = await createStorageRoot()
+    const repository = new SessionRepository(root)
+    await repository.saveSession(createSession({ runtimeContext: { version: 1, revision: 3 } }))
+    await repository.deleteSession('project-a', 'session-1')
+
+    await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
+      status: 'missing'
+    })
   })
 
   it('falls back to the document when the summary no longer describes the file', async () => {
@@ -1053,8 +1124,15 @@ describe('session persistence repository (per-session files)', () => {
     summary.catalog.runtimeContext = { version: 99, revision: 2 }
     await writeFile(summaryPath, JSON.stringify(summary), 'utf8')
     reads.length = 0
+    // Cold instance: no write memo, so the index/document seam is what answers.
+    const coldRepository = new SessionRepository(root, {
+      readSessionFile: async (path) => {
+        reads.push(path)
+        return readFile(path, 'utf8')
+      }
+    })
 
-    await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
+    await expect(coldRepository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
       status: 'found',
       source: 'document',
       authority: {
@@ -1074,6 +1152,13 @@ describe('session persistence repository (per-session files)', () => {
     // Absence has to stay absence: an empty object here would let a stale renderer projection look like
     // it agreed with main about a Plan the Session never had.
     await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
+      status: 'found',
+      source: 'write-memo',
+      authority: { updatedAt: 1_710_000_000_100, status: 'idle' }
+    })
+    // And the index beside the document carries the same absence for a cold instance.
+    const coldRepository = new SessionRepository(root)
+    await expect(coldRepository.loadSaveAuthority('project-a', 'session-1')).resolves.toEqual({
       status: 'found',
       source: 'index',
       authority: { updatedAt: 1_710_000_000_100, status: 'idle' }
@@ -1347,7 +1432,8 @@ describe('session persistence repository (per-session files)', () => {
   it('reports each save step to the shared pool probe and clears it when the step ends', async () => {
     expect(inFlightFsOperationCount()).toBe(0)
     const observed: Array<{ step: string; inFlight: number }> = []
-    const repository = new SessionRepository(await createStorageRoot(), {
+    const root = await createStorageRoot()
+    const repository = new SessionRepository(root, {
       renameFile: vi.fn(async (source: string, destination: string) => {
         observed.push({ step: 'rename', inFlight: inFlightFsOperationCount() })
         await rename(source, destination)
@@ -1369,11 +1455,20 @@ describe('session persistence repository (per-session files)', () => {
     expect(inFlightFsOperationCount()).toBe(0)
 
     // The authority read reports too, and it is the number the slow-save line's `authorityMs` explains.
+    // A cold instance has no write memo, so the summary read is what answers and what reports.
     observed.length = 0
-    await expect(repository.loadSaveAuthority('project-a', 'session-1')).resolves.toMatchObject({
-      status: 'found',
-      source: 'index'
+    const coldRepository = new SessionRepository(root, {
+      readSessionFile: vi.fn(async (path: string) => {
+        observed.push({ step: 'read', inFlight: inFlightFsOperationCount() })
+        return readFile(path, 'utf8')
+      })
     })
+    await expect(coldRepository.loadSaveAuthority('project-a', 'session-1')).resolves.toMatchObject(
+      {
+        status: 'found',
+        source: 'index'
+      }
+    )
     expect(observed).toEqual([{ step: 'read', inFlight: 1 }])
     expect(inFlightFsOperationCount()).toBe(0)
   })

@@ -41,6 +41,9 @@ const MANIFEST_FILE = 'manifest.json'
 // The index format this build writes and accepts. An entry written by another version is treated as
 // absent rather than migrated: its replacement is one parse of that session's document.
 const SUMMARY_FILE_VERSION = 2
+
+// Sessions whose just-written authority this process keeps in memory (see writeAuthorityMemo).
+const WRITE_AUTHORITY_MEMO_LIMIT = 64
 const FILE_REPLACEMENT_RETRY_DELAYS_MS = [25, 50, 100, 200, 400] as const
 
 type SessionLoadDiagnostics = {
@@ -284,7 +287,14 @@ export type SessionSaveAuthority = {
 // narrow path was taken at all. Without it a smaller `authorityMs` and an index that was never consulted
 // look the same from the outside.
 export type SaveAuthorityLookup =
-  | { status: 'found'; authority: SessionSaveAuthority; source: 'index' | 'document' }
+  | {
+      status: 'found'
+      authority: SessionSaveAuthority
+      // `write-memo`: this process wrote the file and still holds the authority it wrote (no read at
+      // all); `index`: the summary beside the document proved current by fingerprint; `document`: the
+      // whole Session JSON had to be parsed.
+      source: 'index' | 'document' | 'write-memo'
+    }
   | { status: 'missing' }
   | { status: 'unreadable' }
 
@@ -341,6 +351,18 @@ class SessionRepository {
   private writeSequence = 0
   private backupSequence = 0
   private readonly dependencies: SessionRepositoryDependencies
+
+  // The main-owned authority this process last wrote for a session file, beside the fingerprint the
+  // write left on disk. Streaming autosaves arrive seconds after one another and every one of them
+  // otherwise re-read the summary (`index`, measured 1–31 ms) or — whenever the summary did not line
+  // up, which on the real 12-31 log was 21 of 27 slow saves — parsed the whole document (`document`,
+  // p50 51 ms, max 11.2 s). While the file still carries the size+mtime this process wrote, the answer
+  // is exactly the fields it just persisted: no read, no parse, no JSON. Any other writer changes the
+  // mtime, the entry is dropped, and the index/document path answers as it did before.
+  private readonly writeAuthorityMemo = new Map<
+    string,
+    { size: number; mtimeMs: number; authority: SessionSaveAuthority }
+  >()
 
   constructor(
     private readonly storageDir: string,
@@ -472,12 +494,21 @@ class SessionRepository {
   async loadSaveAuthority(projectId: string, sessionId: string): Promise<SaveAuthorityLookup> {
     const safeProjectId = assertSafeSegment(projectId)
     const safeSessionId = assertSafeSegment(sessionId)
+    const filePath = this.sessionFilePath(safeProjectId, safeSessionId)
+    // Cheapest answer first: this process wrote the file and nothing has touched it since (see
+    // writeAuthorityMemo). One stat, no read, no parse.
+    const memo = this.writeAuthorityMemo.get(filePath)
+    if (memo) {
+      const current = await this.dependencies.statFile(filePath).catch(() => undefined)
+      if (current && current.size === memo.size && current.mtimeMs === memo.mtimeMs) {
+        return { status: 'found', authority: memo.authority, source: 'write-memo' }
+      }
+      this.writeAuthorityMemo.delete(filePath)
+    }
     // Both reads report themselves to the shared file-system probe: `authorityMs` is the save's largest
     // segment, and until now the stall verdict could only see the preview acquire path's reads, so for this
     // one it always answered "nothing of ours was queueing" — a blind spot, not a calm pool.
-    const summary = await this.reportFsOperation(() =>
-      this.tryReadSessionSummary(this.sessionFilePath(safeProjectId, safeSessionId))
-    )
+    const summary = await this.reportFsOperation(() => this.tryReadSessionSummary(filePath))
     if (summary) {
       const fromIndex = saveAuthorityFromCatalog(summary)
       if (fromIndex) return { status: 'found', authority: fromIndex, source: 'index' }
@@ -685,10 +716,12 @@ class SessionRepository {
           recursive: false
         })
       }
-      await this.dependencies.remove(this.sessionFilePath(safeProjectId, safeSessionId), {
+      const filePath = this.sessionFilePath(safeProjectId, safeSessionId)
+      await this.dependencies.remove(filePath, {
         force: true,
         recursive: false
       })
+      this.writeAuthorityMemo.delete(filePath)
       bumpSessionRevision()
     })
   }
@@ -709,6 +742,11 @@ class SessionRepository {
       await mkdir(liveProjectDir, { recursive: true })
       await writeFile(join(liveProjectDir, PROJECT_DELETION_COMMIT_MARKER), '', 'utf8')
       await rename(liveProjectDir, deletedProjectDir)
+      // The project's documents moved with the directory; a memo pointing at the old path can never
+      // stat-match again, but it would also never be read again — drop it now.
+      for (const key of [...this.writeAuthorityMemo.keys()]) {
+        if (key.startsWith(liveProjectDir)) this.writeAuthorityMemo.delete(key)
+      }
     })
   }
 
@@ -871,6 +909,33 @@ class SessionRepository {
     // the narrow path is hit deterministically rather than depending on write ordering), and a failed
     // summary write still cannot fail the save (the writer swallows its own errors).
     await this.reportFsOperation(() => this.writeSessionSummary(filePath, sanitizedSession))
+    await this.rememberWrittenAuthority(filePath, sanitizedSession)
+  }
+
+  // Keeps the authority of the document just written, beside the fingerprint the write left on disk,
+  // so the next save in this process answers `loadSaveAuthority` without reading anything. Bounded LRU
+  // (the bound is far above the sessions a person edits in one run, it only stops a long-lived window
+  // from growing a map per session ever written). A stat that fails records nothing — an unverifiable
+  // entry is worse than no entry.
+  private async rememberWrittenAuthority(
+    filePath: string,
+    session: PersistedChatSession
+  ): Promise<void> {
+    try {
+      const fingerprint = await this.dependencies.statFile(filePath)
+      this.writeAuthorityMemo.delete(filePath)
+      this.writeAuthorityMemo.set(filePath, {
+        size: fingerprint.size,
+        mtimeMs: fingerprint.mtimeMs,
+        authority: saveAuthorityFromSession(session)
+      })
+      if (this.writeAuthorityMemo.size > WRITE_AUTHORITY_MEMO_LIMIT) {
+        const oldest = this.writeAuthorityMemo.keys().next().value
+        if (oldest !== undefined && oldest !== filePath) this.writeAuthorityMemo.delete(oldest)
+      }
+    } catch {
+      // No fingerprint, no memo: the read path stays the authority.
+    }
   }
 
   private async writeManifest(request: SaveSessionManifestRequest): Promise<void> {

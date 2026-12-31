@@ -113,6 +113,50 @@ describe('built-in conversations', () => {
     }
   })
 
+  it('drops the oldest messages when the kept payload exceeds the character budget', () => {
+    // 60 chars per message, 100-char budget: only the newest messages fit, oldest go first.
+    const conversations = createBuiltinConversations(4, 200, 100)
+    const conversation = conversations.forSession('s1', '/work')
+    const wide = (role: 'user' | 'assistant', text: string): AgentMessage => ({
+      id: text,
+      role,
+      text,
+      createdAt: 0
+    })
+    conversation.replace([
+      wide('user', 'a'.repeat(60)),
+      wide('assistant', 'b'.repeat(60)),
+      wide('user', 'c'.repeat(60)),
+      wide('assistant', 'd'.repeat(60))
+    ])
+
+    const kept = conversation.history()
+    // The budget admits one 60-char message; starting at the newest `assistant` message is answerable.
+    expect(kept.map((entry) => entry.text.slice(0, 1))).toEqual(['d'])
+  })
+
+  it('keeps the newest message even when it alone exceeds the character budget', () => {
+    const conversations = createBuiltinConversations(4, 200, 10)
+    const conversation = conversations.forSession('s1', '/work')
+    conversation.replace([
+      { id: 'u', role: 'user', text: 'hi', createdAt: 0 },
+      { id: 'a', role: 'assistant', text: 'x'.repeat(50), createdAt: 0 }
+    ])
+
+    // The 2-char user message no longer fits beside the oversized newest one, so it is the one dropped.
+    expect(conversation.history()).toEqual([
+      { id: 'a', role: 'assistant', text: 'x'.repeat(50), createdAt: 0 }
+    ])
+  })
+
+  it('keeps the whole short conversation untouched by the character budget', () => {
+    const conversations = createBuiltinConversations(4, 200, 1_000)
+    const conversation = conversations.forSession('s1', '/work')
+    conversation.replace([message('user', 'short'), message('assistant', 'answer')])
+
+    expect(conversation.history()).toHaveLength(2)
+  })
+
   it('forgets the least recently used session, not the one that just asked', () => {
     const conversations = createBuiltinConversations(2, 10)
     conversations.forSession('a', '/work').replace([message('user', 'a')])

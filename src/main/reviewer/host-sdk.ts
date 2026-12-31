@@ -70,7 +70,17 @@ export type ArtifactContent = TabularArtifactContent | RawArtifactContent
 export type ArtifactVersionContentResolver = (request: {
   projectId: string
   versionId: string
-}) => Promise<{ path: string; filename: string; contentType?: string; checksum?: string }>
+}) => Promise<{
+  path: string
+  filename: string
+  contentType?: string
+  checksum?: string
+  // Digest (`sha256:<hex>`) of the bytes the resolver ALREADY hashed while verifying `path` against
+  // the stored checksum. Callers that pin scope to current artifact bytes otherwise stream and hash
+  // the same file a second time — on a multi-MB artifact that doubles the read cost of every
+  // `reviewer:get-for-session`. Only a resolver that verified the bytes itself may set this.
+  contentDigest?: string
+}>
 
 // Verified external-source content returned by host.fetch_source(). Text is bounded and the URL is
 // echoed so the reviewer can cite exactly what it read.
