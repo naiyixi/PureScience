@@ -1,3 +1,62 @@
+## 五百二十四、本轮追加（执行器，2026-12-31 22:4x–2027-01-01 00:5x）—— 同族下一格：ANSI-C 词 `$'…'` 按子 shell 环境读，混引号词外层先展开（`X='head -1 /etc/passwd'; bash -c $'$X'` 真机什么都不打印、守卫裸 deny）
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十三 的 fix（`8db0dc4d8`）与 docs（`f968b5e04`）推到了 `origin/exec/1225-release-record`，本轮从该树继续
+  （隔离树 `/tmp/ps-exec-1230w`，分支 `exec/1225-release-record`，`node_modules` 软链自 1225 树）。
+  主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`round-next` ② 的首条同族候选就是 ANSI-C 词 `$'$X'`（上一轮明确写「先取真机读数、未判」）；
+  `git log --oneline -3` 与「已完成」清单里都没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 真机读数（macOS 27.0.1 arm64 / bash 3.2.57；`head -1 /etc/passwd` 首行以 `##` 开头）
+
+ANSI-C 词外层不展开参数、也不做命令替换，先把反斜杠转义解出来再原样交给下一个读者；混引号词由**外层 shell 先展开**双引号段：
+
+    X='head -1 /etc/passwd'; bash -c $'$X'               → (空)
+    export X='…'; bash -c $'$X'                          → 首行
+    export X='…'; bash -c $'\x24X'                       → 首行（转义解码成 $X）
+    export X='…'; bash <<< $'\x24X'                      → 首行
+    bash -c $'head -1 /etc/pass\167d'                    → 首行（八进制拼出 w）
+    export X='…'; bash -c $'\u0024X'                     → (空)（bash 3.2 里 \u 是字面量；bash 4.2+ 解码 ⇒ 保守拒答）
+    X='…'; bash -c "$X"$'\n' / "$X"$'wd' / "$X"$'passwd' → 首行（修前守卫 allow，真漏）
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `singleQuotedWord` 改名 `childShellQuotedWord` 并扩到 ANSI-C 词：整词只由单引号段与 `$'…'` 段拼成时，
+   外层不展开、文本原样交给子 shell；ANSI-C 体内含 `\u` / `\U` 转义时退出该规则（回到同命令行表 ⇒ 拒答，保守侧）。
+2. `commandTargets` 的 `-c` 分支：程序词改 `decodedWord(programWord, assignments)` —— 双引号段的引用由外层 shell 展开
+   （混引号词），单引号与 ANSI-C 段仍原样；表选择用 `childShellQuotedWord` → `exportedLiteralAssignments(command)`。
+3. `hereStringParts.readWord`：外层展开 + `childShellQuotedWord` 选子 shell 表。
+4. 模块头注释补 ANSI-C 读数、混引号规则、具名残留。
+5. 新用例 1 个 `it`「reads an ANSI-C -c program and here-string in the child shell, and expands the outer shell first」
+   （**16 deny + 10 allow**，逐条真机量过）。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+| 项 | 读数 |
+|---|---|
+| 真机 N 族 30 条（`/tmp/ps-exec-2230-animate/commands.json`） | 修前 12 条不一致（11 过度拒答 + 1 真漏 N29）→ 修后 **3 条**（N13/N17/N18，全为 `\u` 具名残留）；9 条改判 |
+| 补充 X 组 9 条（`extra-commands.json`） | 2 条真漏修掉（`"$X"$'wd'`、`"$X"$'passwd'`）；2 条新过度拒答具名（`bash -c "echo $X"` 及其 `\| cat`） |
+| 回归 142 条（`/private/tmp/ps-exec-1229-regress.json`） | **0 变化**（diff 为空） |
+| `vitest path-guard-hook.test.ts` | **56 passed**（55 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1604 passed**（3 skipped） |
+| prettier / eslint / `tsc node` / `tsc web` | 0 / 0 / EXIT=0 / EXIT=0（8192 堆） |
+| 变异 4 次（M1 ANSI-C 退出子 shell 规则；M2 `\u` 守卫去掉；M3 `-c` 程序词不交外层表；M4 here-string ANSI-C 规则去掉） | **4 killed**（各 exit=1）；恢复后 56 passed、源码与 kept 副本逐字节一致 |
+| `scripts/pre-push-checks.sh` | **EXIT=0** |
+
+证据档：`docs/evidence/2026-12-31-path-guard-ansi-c-word.md`。
+
+### 四 边界与下一轮第一步
+
+- 具名残留：`\u`/`\U` 转义的 ANSI-C 词（保守拒答）；`'$X'` 挨着 `"$Y"` 的非整词引用；既有残留不变
+  （右值非纯字面量 `X='$Y'` / `X='cat /etc/$Y'`、`cat <<< '/etc/passwd'` 假阳性、heredoc 喂解释器再 `| bash`、
+  `unset` 写在 `if`/`while` 条件里）。
+- 新过度拒答具名：`X='head -1 /etc/passwd'; bash -c "echo $X"`（展开落进参数位也按路径词判；顶层 `echo "$X"` 仍是 allow，立场不同）。
+- 下一格候选：`cat <<< '/etc/passwd'` 假阳性（连 `echo`/`printf` 立场一起做）；heredoc 喂解释器再 `| bash` 转发；
+  顶层 `echo "$X"` 与 `bash -c "echo $X"` 立场统一。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百二十三、本轮追加（执行器，2026-12-31 20:3x–）—— 同族下一格：单引号 `-c` 程序与 here-string 按子 shell 环境读（`X='head -1 /etc/passwd'; bash -c '$X'` 真机什么都不打印、守卫裸 deny）
 
 ### 〇 开工核对
