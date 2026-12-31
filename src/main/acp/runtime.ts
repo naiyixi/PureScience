@@ -1309,6 +1309,9 @@ class AcpRuntime {
           agent: builtin,
           publish: publishBuiltin,
           token: builtinToken,
+          // S6.1: one bounded self-heal round when the delivery self-check finds unverified citations or
+          // missing artifacts (the agent either produces/verifies them or drops the claim).
+          maxDeliveryHealRounds: 1,
           deliveryCheck: ({ reportText, toolText }) =>
             runDeliverySelfCheck({
               reportText,

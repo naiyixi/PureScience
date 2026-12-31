@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { runDeliverySelfCheck } from '../../shared/delivery-self-check'
+import {
+  runDeliverySelfCheck,
+  type DeliverySelfCheckFinding
+} from '../../shared/delivery-self-check'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
 import type { TurnEvent } from '../agent-runtime/types'
 
@@ -82,5 +85,147 @@ describe('builtin turn runner delivery self-check (PB-5)', () => {
     })
     expect(result.text).toBe('done')
     expect(result.deliveryFindings).toBeUndefined()
+  })
+})
+
+// ---- S6.1: bounded self-heal round ---------------------------------------------------------------
+
+// A scripted agent that answers each prompt with the next report in the list (repeating the last one),
+// recording every input it was given so the test can read what it was told to fix.
+const scriptedAgent = (
+  reports: string[],
+  toolOutput: string
+): { agent: BuiltinTurnAgent; inputs: string[]; tool: TurnEvent[] } => {
+  const inputs: string[] = []
+  const tool: TurnEvent[] = [
+    {
+      kind: 'tool-started',
+      turn: 1,
+      call: { id: 'c1', name: 'read', arguments: { path: 'alpha.txt' } },
+      stepCalls: 1
+    },
+    {
+      kind: 'tool-finished',
+      turn: 1,
+      result: { callId: 'c1', name: 'read', ok: true, text: toolOutput }
+    }
+  ]
+  const agent: BuiltinTurnAgent = {
+    async *run(input: string): AsyncGenerator<TurnEvent> {
+      inputs.push(input)
+      const report = reports[Math.min(inputs.length - 1, reports.length - 1)]!
+      yield { kind: 'turn-started', turn: 1, at: 0 }
+      yield* tool
+      yield { kind: 'text-delta', turn: 1, text: report }
+      yield { kind: 'turn-finished', turn: 1, stopReason: 'end', at: 1 }
+      yield { kind: 'run-finished', runId: `r-${inputs.length}`, turns: 1, at: 2 }
+    }
+  }
+  return { agent, inputs, tool }
+}
+
+describe('builtin turn runner delivery self-heal (S6.1)', () => {
+  const check = (
+    calls: number[]
+  ): ((input: { reportText: string; toolText: string }) => Promise<DeliverySelfCheckFinding[]>) => {
+    return async (input) => {
+      calls.push(1)
+      return await runDeliverySelfCheck({
+        reportText: input.reportText,
+        toolText: input.toolText,
+        pathExists: () => false
+      })
+    }
+  }
+
+  it('gives the agent one bounded extra round and reports the healed pass as clean', async () => {
+    const calls: number[] = []
+    const { agent, inputs } = scriptedAgent(
+      [
+        'Result: `results/hits.csv` — PMID: 3026048',
+        'Corrected report without the unsupported claim.'
+      ],
+      'alpha: 12'
+    )
+    const published: Array<{ kind: string; role?: string; text?: string }> = []
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent,
+      publish: (event) => {
+        published.push(event as never)
+      },
+      deliveryCheck: check(calls),
+      maxDeliveryHealRounds: 1
+    })
+
+    expect(inputs).toHaveLength(2)
+    // The heal prompt names both findings and allows the honest way out.
+    expect(inputs[1]).toContain('unverified-citation')
+    expect(inputs[1]).toContain('PMID 3026048')
+    expect(inputs[1]).toContain('missing-artifact')
+    expect(inputs[1]).toContain('results/hits.csv')
+    expect(inputs[1]).toContain('not reported')
+    expect(calls).toHaveLength(2)
+    expect(result.deliveryFindings).toBeUndefined()
+    expect(result.deliveryHealRounds).toBe(1)
+    // Both passes stay in the transcript, and the injected instruction is published as a user message.
+    expect(result.text).toContain('Result: `results/hits.csv`')
+    expect(result.text).toContain('Corrected report without the unsupported claim.')
+    expect(published.some((event) => event.kind === 'message' && event.role === 'user')).toBe(true)
+  })
+
+  it('stops after the bound when the repaired pass still fails and keeps its findings', async () => {
+    const calls: number[] = []
+    const { agent, inputs } = scriptedAgent(
+      ['Result `results/hits.csv`, PMID: 3026048'],
+      'alpha: 12'
+    )
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent,
+      publish: () => {},
+      deliveryCheck: check(calls),
+      maxDeliveryHealRounds: 1
+    })
+
+    expect(inputs).toHaveLength(2)
+    expect(calls).toHaveLength(2)
+    expect(result.deliveryHealRounds).toBe(1)
+    expect(result.deliveryFindings).toEqual([
+      expect.objectContaining({ kind: 'unverified-citation', key: 'PMID 3026048' }),
+      expect.objectContaining({ kind: 'missing-artifact', key: 'results/hits.csv' })
+    ])
+  })
+
+  it('does not inject a round when the first pass is already clean, and none when disabled', async () => {
+    const calls: number[] = []
+    const { agent, inputs } = scriptedAgent(['clean report, PMID: 3026048'], 'lookup 3026048')
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent,
+      publish: () => {},
+      deliveryCheck: check(calls),
+      maxDeliveryHealRounds: 1
+    })
+    expect(inputs).toHaveLength(1)
+    expect(result.deliveryHealRounds).toBeUndefined()
+    expect(result.deliveryFindings).toBeUndefined()
+
+    const disabled: number[] = []
+    const second = scriptedAgent(['Result `results/hits.csv`'], 'x')
+    const disabledResult = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent: second.agent,
+      publish: () => {},
+      deliveryCheck: check(disabled)
+    })
+    expect(second.inputs).toHaveLength(1)
+    expect(disabled).toHaveLength(1)
+    expect(disabledResult.deliveryHealRounds).toBeUndefined()
+    expect(disabledResult.deliveryFindings).toHaveLength(1)
   })
 })

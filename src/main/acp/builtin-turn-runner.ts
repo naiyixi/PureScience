@@ -47,6 +47,10 @@ export type BuiltinTurnInput = {
     reportText: string
     toolText: string
   }) => Promise<DeliverySelfCheckFinding[]>
+  // Bounded self-heal (S6.1): when the check reports findings, the agent is given up to this many extra
+  // rounds with the findings spelled out — produce the missing file / verify the citation, or drop the
+  // claim and say `not reported`. 0 (the default) keeps the PB-5 behaviour: report the findings only.
+  maxDeliveryHealRounds?: number
 }
 
 export type BuiltinTurnResult = {
@@ -56,6 +60,8 @@ export type BuiltinTurnResult = {
   failure?: string
   // Deterministic pre-delivery findings (unverified citations / missing artifacts), when any.
   deliveryFindings?: DeliverySelfCheckFinding[]
+  // How many self-heal rounds were run before delivery (S6.1). Absent when none were needed/allowed.
+  deliveryHealRounds?: number
   // Whole-turn token totals, when the provider actually reported them. Absent is "unknown", never zero:
   // the reader's usage line prints "unavailable" for an absent report, and a zero would read as free.
   turnUsage?: AcpTurnTokenUsage
@@ -85,7 +91,8 @@ export const runBuiltinTurn = async ({
   agent,
   publish,
   token,
-  deliveryCheck
+  deliveryCheck,
+  maxDeliveryHealRounds = 0
 }: BuiltinTurnInput): Promise<BuiltinTurnResult> => {
   let text = ''
   let toolCalls = 0
@@ -265,37 +272,61 @@ export const runBuiltinTurn = async ({
     }
   }
 
-  try {
-    for await (const event of agent.run(promptText, token ? { token } : {})) {
-      handle(event)
-    }
-  } catch (error) {
-    // An agent that throws has to end the turn too. Without this the caller's `await sendPrompt` rejects
-    // and no `stop` event is ever published, so the renderer keeps the session "running" forever — the
-    // same shape the stop event was added to fix. A cancellation is a decision, not a failure.
-    if (isCancellation(error)) {
-      stopReason = 'cancelled'
-    } else {
-      const shape = describeFailure(error)
-      failure = failureText(shape)
-      publish({
-        kind: 'error',
-        level: 'error',
-        sessionId,
-        title: 'Prompt failed',
-        text: failure,
-        ...(shape.kind === 'provider' ? { providerError: true } : {})
-      })
+  // One agent pass: the prompt, its tool loop, and its error handling. Called again for each bounded
+  // self-heal round, with the findings spelled out as the next prompt (S6.1).
+  const runPass = async (input: string): Promise<void> => {
+    try {
+      for await (const event of agent.run(input, token ? { token } : {})) {
+        handle(event)
+      }
+    } catch (error) {
+      // An agent that throws has to end the turn too. Without this the caller's `await sendPrompt` rejects
+      // and no `stop` event is ever published, so the renderer keeps the session "running" forever — the
+      // same shape the stop event was added to fix. A cancellation is a decision, not a failure.
+      if (isCancellation(error)) {
+        stopReason = 'cancelled'
+      } else {
+        const shape = describeFailure(error)
+        failure = failureText(shape)
+        publish({
+          kind: 'error',
+          level: 'error',
+          sessionId,
+          title: 'Prompt failed',
+          text: failure,
+          ...(shape.kind === 'provider' ? { providerError: true } : {})
+        })
+      }
     }
   }
 
-  // PB-5 deterministic delivery self-check. Logged here and returned on the result; the reviewer
-  // recomputes the same findings from the persisted turn when it builds its prompt (delivery-precheck.ts).
+  // The self-heal instruction: every finding by name, and the two honest ways out — produce/verify it, or
+  // remove the claim and say so. Kept as one constant sentence frame so the agent sees the same shape
+  // however many rounds it gets.
+  const healPrompt = (findings: DeliverySelfCheckFinding[]): string =>
+    [
+      'Delivery self-check found problems in your report:',
+      ...findings.map((finding) => `- ${formatDeliverySelfCheckLine(finding)}`),
+      'Fix each one now: either produce the missing file with your tools (and state the path you actually wrote), or verify the citation through a tool that returns it, or remove the unsupported claim from the report and write "not reported" for it. Then give the corrected final report.'
+    ].join('\n')
+
+  // PB-5 deterministic delivery self-check, now as a bounded loop (S6.1): a pass whose report carries
+  // findings is followed by at most `maxDeliveryHealRounds` more passes that are told what is wrong.
+  // Findings are always judged on the LAST pass's report — that is the deliverable (and exactly what the
+  // reviewer re-checks from the persisted turn), while earlier passes stay in the transcript.
   let deliveryFindings: DeliverySelfCheckFinding[] = []
-  if (deliveryCheck !== undefined && failure === undefined) {
+  let healRounds = 0
+  let passPrompt = promptText
+  for (;;) {
+    const passStart = text.length
+    await runPass(passPrompt)
+    const passText = text.slice(passStart)
+    // Read through a function: TypeScript narrows a `let` compared directly to its initial literal.
+    const wasCancelled = (): boolean => stopReason === 'cancelled'
+    if (deliveryCheck === undefined || failure !== undefined || wasCancelled()) break
     try {
       deliveryFindings = await deliveryCheck({
-        reportText: text,
+        reportText: passText,
         toolText: toolRecords.join('\n')
       })
     } catch (error) {
@@ -303,13 +334,26 @@ export const runBuiltinTurn = async ({
         sessionId,
         detail: error instanceof Error ? error.message : String(error)
       })
+      break
     }
-    if (deliveryFindings.length > 0) {
-      log.warn('delivery self-check findings', {
-        sessionId,
-        findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
-      })
-    }
+    if (deliveryFindings.length === 0) break
+    log.warn('delivery self-check findings', {
+      sessionId,
+      round: healRounds,
+      findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
+    })
+    if (healRounds >= maxDeliveryHealRounds) break
+    healRounds += 1
+    passPrompt = healPrompt(deliveryFindings)
+    // Published as the user-role message it is: the transcript must show what the agent was told to fix,
+    // otherwise a reader sees it answer a request nobody made.
+    publish({
+      kind: 'message',
+      level: 'info',
+      sessionId,
+      role: 'user',
+      text: passPrompt
+    })
   }
 
   const totals = turnUsage()
@@ -319,6 +363,7 @@ export const runBuiltinTurn = async ({
     toolCalls,
     ...(failure === undefined ? {} : { failure }),
     ...(deliveryFindings.length > 0 ? { deliveryFindings } : {}),
+    ...(healRounds > 0 ? { deliveryHealRounds: healRounds } : {}),
     ...(totals === undefined ? {} : { turnUsage: totals })
   }
 }
