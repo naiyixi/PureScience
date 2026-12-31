@@ -1,3 +1,68 @@
+## 五百二十六、本轮追加（执行器，2027-01-01 07:3x–08:0x）—— 同族下一格：打印命令的 heredoc 正文是文本，不是命令行上的词
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十五 的 fix（`5c16fe6c1`）与 docs（`2bcf40d6b`）推到了 `origin/exec/1225-release-record`，
+  本轮在隔离树 `/tmp/ps-exec-1230w`（同分支）接手它留在工作树里的 `path-guard-hook.ts`（+68/−8）与
+  `.test.ts`（新 1 个 `it`）改动 —— 上一轮未提交。主检出 `/Users/totota/purescience`
+  （`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`git log --oneline -3` = `2bcf40d6b` / `5c16fe6c1` / `47452e0e5`（打印词、ANSI-C 词）；
+  heredoc 正文这一格只在 §五百二十五 §四 具名残留里挂着，没有提交过。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 真机读数（macOS 27.0.1 arm64 / bash 3.2.57；判 leak = stdout 含 `/etc/passwd` 的 `nobody` 行或 `##` 首行）
+
+| 组 | 条数 | 修前过度拒答 | 修后过度拒答 | 真漏放行 |
+|---|---:|---:|---:|---:|
+| F heredoc 家族（`/tmp/ps-exec-0101-fcases.json`） | 24 | 16 | **4**（F9/F10 管道、F13/F14 引号正文替换） | 0 |
+| G 遮蔽 / 替换 / 另起一行（13 条） | 13 | 8 | **7**（G7 转 allow） | 0 |
+| Gc2（6 条） | 6 | 2 | **2** | 0 |
+| H 打印文本族（上一轮） | 35 | 16 | **3**（H20/H22/H33 保守侧） | 0 |
+| B 同族边界（上一轮） | 38 | — | **8**（与上一轮逐条一致） | 0 |
+| union 324 条（307 历史 ∪ 新 F 族）修前/修后 | 324 | — | **13 条 deny→allow**（逐条真机 noleak，其中 3 条属 142 条回归集）、**0 条 allow→deny** | 0 |
+
+修前每条 `cat <<'EOF' … /etc/passwd … EOF` 都被当路径拒答，真机只是 `cat` **打印**正文；本轮修后
+`cat <<'EOF' | bash`、`bash <<'EOF'`、`python3 <<'EOF'`、未加引号正文里的 `$(…)` / 反引号、
+`cat() { bash; }` 遮蔽、`xargs cat <<'EOF' … EOF` 等真泄漏仍全部拒答。
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `shellWords` 给词 token 记字符偏移 `start`；`shellHeredocs` 给每个 heredoc 记正文区间 `bodyStart`/`bodyEnd`。
+2. 新 `printedHeredocBodies(command)`：四条同时成立才把正文当文本 —— 段首命令名是打印命令
+   （`cat`/`echo`/`printf`，`command`/`time` 前缀走 `stageCommandName` 同一套）、命令文本里没有同名
+   函数或别名遮蔽（`printerShadowed`）、标记所在逻辑行上标记之后没有管道段（`pipelineStagesAfter`）、
+   正文区间非空。
+3. `textWordIndices(words, printedBodies)`：正文区间内的词在括号深度 0 时豁免（与 echo 参数同一判据），
+   深度 > 0 的 `$(…)`/反引号不豁免，正文词不改命令状态。
+4. `commandTargets` 改为 `textWordIndices(words, printedHeredocBodies(command))`。
+5. 新用例 1 个 `it`「reads a heredoc body handed to a printer as text, not as command words」
+   （**14 allow + 15 deny**，逐条真机量过）；本轮补一条 deny `xargs cat <<'EOF' … EOF`（真机 xargs 跑
+   `cat /etc/passwd` ⇒ LEAK）—— 它就是上一轮 `anyname` 变异存活的原因。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+| 项 | 读数 |
+|---|---|
+| `vitest path-guard-hook.test.ts` | **58 passed**（57 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1606 passed**（3 skipped） |
+| prettier / eslint | 0 / 0（两文件） |
+| `tsc node` / `tsc web` | EXIT=0（`NODE_OPTIONS=--max-old-space-size=8192`）/ EXIT=0 |
+| 变异 6 次（nobody / nopipe / nodepth / nofilter / anyname / noshadow） | **6 killed**（各 1 failed，`/tmp/ps-exec-0101-mut2.log`）；恢复后 58 passed、文件逐字节一致 |
+| `scripts/pre-push-checks.sh` | **EXIT=0**（`/tmp/ps-exec-0101-prepush2.log`） |
+
+证据档：`docs/evidence/2027-01-01-path-guard-printed-heredoc-body.md`。
+
+### 四 边界与下一轮第一步
+
+- 修后不一致全在保守侧，具名：F 4 条（`| grep`、`| cat` 管道；引号正文里的 `$(…)`/反引号）、G 7 条
+  （遮蔽粗判 G1–G4、变量未展开 G6、`| bash -c` G8、`echo <<'EOF' … $(…)` G12）、Gc2 2、H20/H22/H33、
+  B 组 8 条（上一轮已具名）。
+- 具名残留：`echo hi $(echo /etc/passwd)` 替换里的打印词仍不豁免；`sed`/`awk`/`tee` 吃 heredoc 正文仍按词判
+  （真机不读文件，保守侧）；`cat <<'EOF' | cat` 这类「下一段是不是读者」的判定未细化。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- 下一格候选：`echo hi $(echo /etc/passwd)`（替换里的打印词）；`sed`/`awk`/`tee` heredoc 正文；或把
+  `cat <<'EOF' | cat` 的下一段读者判定做成可核验的一条。
+
 ## 五百二十五、本轮追加（执行器，2027-01-01 03:0x–）—— 同族下一格：打印文本词（echo / printf / here-string）不按路径判
 
 ### 〇 开工核对
