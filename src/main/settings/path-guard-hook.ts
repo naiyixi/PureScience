@@ -1259,7 +1259,7 @@ const shellWords = (command) => {
       }
       i += 1
     }
-    items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated, lineStart })
+    items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated, lineStart, start })
     lineStart = false
   }
   return items
@@ -3153,15 +3153,22 @@ const shellHeredocs = (command) => {
     let cursor = from
     for (const item of pending) {
       const lines = []
+      const bodyStart = cursor
+      let bodyEnd = cursor
       while (cursor < text.length) {
         const lineEnd = text.indexOf('\\n', cursor)
         const stop = lineEnd < 0 ? text.length : lineEnd
         let line = text.slice(cursor, stop)
         if (line.charAt(line.length - 1) === '\\r') line = line.slice(0, -1)
+        const lineAt = cursor
         cursor = lineEnd < 0 ? text.length : lineEnd + 1
         const probe = item.indented ? line.replace(/^\\t+/, '') : line
-        if (probe === item.marker) break
+        if (probe === item.marker) {
+          bodyEnd = lineAt
+          break
+        }
         lines.push(line)
+        bodyEnd = cursor
       }
       found.push({
         marker: item.marker,
@@ -3170,7 +3177,9 @@ const shellHeredocs = (command) => {
         at: item.at,
         segmentStart: item.segmentStart,
         lineStart: item.lineStart,
-        lineEnd: item.lineEnd
+        lineEnd: item.lineEnd,
+        bodyStart,
+        bodyEnd
       })
     }
     pending = []
@@ -4880,6 +4889,42 @@ const heredocTargets = (command, heredoc, level) => {
   }
   return out
 }
+// A heredoc body handed to a command that prints its standard input is text, not a command line:
+// measured on a real machine (macOS 27.0.1, bash 3.2.57), a cat heredoc with head -1 /etc/passwd on
+// the body line printed that text (the guard refused it, reading the body words as words of the
+// command), and a cat heredoc followed by a bash line on its own printed the text and then nothing
+// (bash read an empty standard input). The body is a span of the command text (bodyStart..bodyEnd
+// from shellHeredocs); its words are exempt from the path judgment the same way echo's arguments are,
+// but only when the command on this heredoc's segment is cat / echo / printf AND no pipeline stage
+// follows the marker on that logical line — cat heredoc into bash (and into python3, xargs cat,
+// tee f into sh) still hands the body onward, and that path is judged by heredocTargets, not here.
+// A word inside a command substitution in the body (depth > 0 in textWordIndices) stays judged, so
+// an unquoted marker with $(head -1 /etc/passwd) on a body line is read as the expansion it is.
+// Quoted bodies are not expanded, so an unquoted $(...) there is over-refusal, not a leak (named
+// residual). A reader on the marker's own segment (bash <<'EOF', python3 <<'EOF') is not a
+// printer, so its body words stay judged as before.
+const PRINTING_STDIN_NAMES = ['cat', 'echo', 'printf']
+// The name has to be the command the shell actually runs: a function or alias defined on the same
+// command line replaces it (measured: cat() { bash; }; cat heredoc over head -1 /etc/passwd printed
+// the first line of /etc/passwd through the function while the plain name reads as a printer).
+// Checking the whole command text for a definition of that name keeps the exemption off there.
+const printerShadowed = (command, name) =>
+  new RegExp('(^|[\\\\s;&|(])' + name + '\\\\s*\\\\(\\\\s*\\\\)').test(command) ||
+  new RegExp('\\\\bfunction\\\\s+' + name + '\\\\b').test(command) ||
+  new RegExp('\\\\balias\\\\s+' + name + '\\\\b').test(command)
+const printedHeredocBodies = (command) => {
+  const out = []
+  for (const heredoc of shellHeredocs(command)) {
+    if (heredoc.lineEnd === undefined || heredoc.bodyStart === undefined) continue
+    if (heredoc.bodyEnd <= heredoc.bodyStart) continue
+    const name = stageCommandName(command.slice(heredoc.segmentStart, heredoc.at))
+    if (name === null || PRINTING_STDIN_NAMES.indexOf(name) < 0) continue
+    if (printerShadowed(command, name)) continue
+    if (pipelineStagesAfter(command.slice(heredoc.at, heredoc.lineEnd)).length > 0) continue
+    out.push({ start: heredoc.bodyStart, end: heredoc.bodyEnd })
+  }
+  return out
+}
 // Words that are text handed over rather than a place on disk: the arguments of echo and printf
 // (both print their words, they never open them) and the word after a here-string operator (<<<),
 // which becomes the standard input of the command. Measured on a real machine (macOS 27.0.1,
@@ -4890,11 +4935,16 @@ const heredocTargets = (command, heredoc, level) => {
 // substitution inside the word is still scanned, and a reader on the other side of a pipe is read
 // through the printed text (pipelinePrintTargets). A here-string word is a program only when its
 // command is a reader (heredocTargets decides that), and it is still one word of the command.
-// Named residual: an echo / printf reached through a wrapper word this walk does not know, and a
-// heredoc body handed to a command that is not a reader (cat <<'EOF' … /etc/passwd … EOF is still
-// judged word by word — measured: printed text, refused).
-const textWordIndices = (words) => {
+// Named residual: an echo / printf reached through a wrapper word this walk does not know, a
+// heredoc body handed to a command that is not a printer (bash <<'EOF' … /etc/passwd … EOF,
+// python3 <<'EOF' … EOF stay judged), a printed heredoc body followed by a pipeline stage on the
+// same line (cat <<'EOF' | grep x … /etc/passwd … EOF stays judged), a quoted heredoc body that
+// spells $(...) or a backtick substitution (the shell does not expand it; the guard reads the
+// substitution anyway, over-refusal), and a printed heredoc body whose words sit inside a command
+// substitution.
+const textWordIndices = (words, printedBodies) => {
   const indices = new Set()
+  const bodies = printedBodies || []
   let head = []
   let command = ''
   let printing = false
@@ -4916,6 +4966,16 @@ const textWordIndices = (words) => {
       head = []
       command = ''
       printing = false
+      continue
+    }
+    // 打印命令的 heredoc 正文（见 printedHeredocBodies）：正文里的词是文本，不是命令行上的词。
+    // 括号深度 > 0（正文里写着的命令替换）时不豁免。正文的词不改命令状态（它不是一条命令行）。
+    const inPrintedBody =
+      bodies.length > 0 &&
+      typeof item.start === 'number' &&
+      bodies.some((range) => item.start >= range.start && item.start < range.end)
+    if (inPrintedBody) {
+      if (depth === 0) indices.add(index)
       continue
     }
     if (item.lineStart) {
@@ -4982,7 +5042,7 @@ const commandTargets = (command, depth, noText) => {
   // 词里的命令替换照旧再判（echo "$(cat /etc/passwd)" 仍拒答）。命令替换里面是**另一条命令行**，
   // 它的输出交给外层当参数（cat "$(echo /etc/passwd)" 真机打开文件）：外层的打印豁免不继承进去，
   // 所以替换里再判时不豁免（noText），与修前一致。
-  const textWords = noText ? new Set() : textWordIndices(words)
+  const textWords = noText ? new Set() : textWordIndices(words, printedHeredocBodies(command))
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
     if (item.separator) continue

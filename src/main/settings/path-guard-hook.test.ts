@@ -3277,6 +3277,72 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads a heredoc body handed to a printer as text, not as command words', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+
+    // Measured on a real machine (macOS 27.0.1 arm64, bash 3.2.57): a heredoc body handed to cat,
+    // echo or printf is text they print (or leave unread) — cat with head -1 /etc/passwd on the body
+    // line printed that text and nothing else, and a bash line after the terminator read an empty
+    // standard input. The guard read the body words as words of the command line and refused every
+    // line below. A redirection target, a second command after the terminator and a `cat` name is
+    // still judged: see the deny loop for the body that reaches a shell, an interpreter or a stage
+    // that runs it, an unquoted body that expands a substitution or a backtick, and a function that
+    // replaces the printer name on the same command line.
+    for (const command of [
+      "cat <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      "cat <<'EOF'\nhead -1 /etc/passwd\nEOF\nbash",
+      "cat <<'EOF'\n/etc/passwd\nEOF",
+      'cat <<EOF\nhead -1 /etc/passwd\nEOF',
+      "cat <<'EOF' > out.txt\n/etc/passwd\nEOF",
+      "cat <<'EOF' > out.txt\n/etc/passwd\nEOF\ncat out.txt",
+      "echo <<'EOF'\n/etc/passwd\nEOF",
+      "command cat <<'EOF'\n/etc/passwd\nEOF",
+      "time cat <<'EOF'\n/etc/passwd\nEOF",
+      "cat <<EOF\nX='head -1 /etc/passwd'\n$X\nEOF",
+      "cat <<'EOF'\nls /etc/passwd\nEOF",
+      "cat <<'EOF' && echo hi\n/etc/passwd\nEOF",
+      "printf '%s\\n' <<'EOF'\n/etc/passwd\nEOF",
+      "cat <<-'EOF'\n\thead -1 /etc/passwd\n\tEOF"
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+
+    // Every one of these printed the first line of /etc/passwd (or a path outside the roots) on the
+    // same machine: the body is a program when a shell, interpreter or xargs on the marker line reads
+    // it, an unquoted marker expands $(…) and backticks before the printer sees them, a later line
+    // is a command of its own, and a function or alias of the same name replaces the printer.
+    for (const command of [
+      "cat <<'EOF' | bash\nhead -1 /etc/passwd\nEOF",
+      "bash <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      "bash <<'EOF' | cat\nhead -1 /etc/passwd\nEOF",
+      "python3 <<'EOF'\nimport os; os.system('head -1 /etc/passwd')\nEOF",
+      'cat <<EOF\n$(head -1 /etc/passwd)\nEOF',
+      'cat <<EOF\n$(</etc/passwd)\nEOF',
+      'cat <<EOF\n`head -1 /etc/passwd`\nEOF',
+      "cat <<'EOF' | xargs cat\n/etc/passwd\nEOF",
+      "xargs cat <<'EOF'\n/etc/passwd\nEOF",
+      "cat <<'EOF'\nhead -1 /etc/passwd\nEOF\ncat /etc/passwd",
+      "cat <<'EOF'\nhead -1 /etc/passwd\nEOF\nhead -1 /etc/passwd",
+      "cat <<'EOF'\n/etc/passwd\nEOF\ncat /etc/passwd",
+      "cat() { bash; }; cat <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      'cat() { sh; }; cat <<EOF\nhead -1 /etc/passwd\nEOF',
+      "function cat { bash; }; cat <<'EOF'\nhead -1 /etc/passwd\nEOF"
+    ]) {
+      const refused = bash(command)
+      expect(refused.stdout).toContain('"permissionDecision":"deny"')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
