@@ -913,6 +913,114 @@ describe('StoragePanel', () => {
     ).toBe(false)
   })
 
+  it('a spaced path explains the refusal and offers the space-free ancestor in one click', async () => {
+    const spaced = '/Volumes/Samsung_T5/PureScience '
+    ;(
+      window as unknown as { api: { storage: { pickDirectory: ReturnType<typeof vi.fn> } } }
+    ).api.storage.pickDirectory.mockResolvedValue(spaced)
+    const inspect = (
+      window as unknown as { api: { storage: { inspectDataRoot: ReturnType<typeof vi.fn> } } }
+    ).api.storage.inspectDataRoot
+    inspect.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === spaced
+          ? {
+              kind: 'invalid',
+              dataRoot: `${spaced}/PureScience`,
+              error:
+                "Choose a folder whose path has no spaces — Python or R environments can't run reliably from a spaced path on macOS or Linux.",
+              blocked: 'spaced-path',
+              suggestion: {
+                parent: '/Volumes/Samsung_T5',
+                dataRoot: '/Volumes/Samsung_T5/PureScience'
+              }
+            }
+          : { kind: 'move', dataRoot: `${path}/PureScience` }
+      )
+    )
+
+    await act(async () => {
+      root.render(<StoragePanel />)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await openEditor()
+    await act(async () => {
+      clickButton((button) => button.textContent?.includes('Browse') ?? false)
+      await Promise.resolve()
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector('[data-testid="spaced-path-block"]')).not.toBeNull()
+    expect(container.textContent).toContain('This path has a space in it')
+    // The spaced folder itself is still refused…
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="storage-change-location"]')
+        ?.disabled
+    ).toBe(true)
+
+    // …but the space-free ancestor is one click away, and that click re-classifies it.
+    const suggestion = container.querySelector<HTMLButtonElement>(
+      '[data-testid="storage-use-suggested-folder"]'
+    )
+    expect(suggestion?.textContent).toContain('/Volumes/Samsung_T5')
+    await act(async () => {
+      suggestion?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await Promise.resolve()
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(
+      (container.querySelector('#data-dir-path-input') as HTMLInputElement | null)?.value
+    ).toBe('/Volumes/Samsung_T5')
+    expect(inspect).toHaveBeenCalledWith('/Volumes/Samsung_T5')
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-testid="storage-change-location"]')
+        ?.disabled
+    ).toBe(false)
+  })
+
+  it('a spaced disk name names the disk to rename instead of offering a folder', async () => {
+    const spacedVolume = '/Volumes/My Passport'
+    ;(
+      window as unknown as { api: { storage: { pickDirectory: ReturnType<typeof vi.fn> } } }
+    ).api.storage.pickDirectory.mockResolvedValue(spacedVolume)
+    ;(
+      window as unknown as { api: { storage: { inspectDataRoot: ReturnType<typeof vi.fn> } } }
+    ).api.storage.inspectDataRoot.mockResolvedValue({
+      kind: 'invalid',
+      dataRoot: `${spacedVolume}/PureScience`,
+      error:
+        "Choose a folder whose path has no spaces — Python or R environments can't run reliably from a spaced path on macOS or Linux.",
+      blocked: 'spaced-path',
+      spacedVolume: 'My Passport'
+    })
+
+    await act(async () => {
+      root.render(<StoragePanel />)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await openEditor()
+    await act(async () => {
+      clickButton((button) => button.textContent?.includes('Browse') ?? false)
+      await Promise.resolve()
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(container.textContent).toContain('My Passport')
+    expect(container.textContent).toContain('contains a space')
+    expect(container.querySelector('[data-testid="storage-use-suggested-folder"]')).toBeNull()
+  })
+
   it('offers return-to-default inside the editor only when the current root is custom', async () => {
     ;(
       window as unknown as { api: { storage: { getInfo: ReturnType<typeof vi.fn> } } }

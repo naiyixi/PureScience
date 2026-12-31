@@ -235,6 +235,11 @@ export const zhHant: Partial<Record<ZhKey, string>> = {
   'storage.moveBold': '你現有的資料（約 {size}）將被移動',
   'storage.moveAfter': '至新位置：檔案隨之一同遷移，原資料夾中不會遺留任何內容。',
   'storage.rebuildNote': 'Python/R 環境將在新位置首次使用時重建（不遷移）。',
+  'storage.spacedPathBlocked':
+    '這個路徑裡有空格，而 Python 與 R 環境在含空格的路徑下無法可靠執行——請選一個完整路徑不含空格的資料夾。',
+  'storage.spacedPathRenameVolume':
+    '磁碟名稱「{volume}」裡有空格。請在 Finder 裡重新命名磁碟、去掉空格（例如改成 SamsungT5）後再試。',
+  'storage.spacedPathUseSuggestion': '改用 {path}',
   'preview.viewerMolecule': '使用內建分子檢視器渲染',
   'preview.viewerPdb': '使用內建分子檢視器渲染',
   'computeAdd.pickParagraph':

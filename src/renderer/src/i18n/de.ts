@@ -300,6 +300,11 @@ export const de: Partial<Record<ZhKey, string>> = {
     'an den neuen Speicherort, Ihre Dateien ziehen mit, und im aktuellen Ordner bleibt nichts zurück.',
   'storage.rebuildNote':
     'Python/R-Umgebungen werden am neuen Speicherort bei der ersten Nutzung neu aufgebaut (nicht verschoben).',
+  'storage.spacedPathBlocked':
+    'Dieser Pfad enthält ein Leerzeichen, und Python- oder R-Umgebungen lassen sich aus einem Pfad mit Leerzeichen nicht zuverlässig starten — wählen Sie einen Ordner, dessen vollständiger Pfad keines enthält.',
+  'storage.spacedPathRenameVolume':
+    'Der Datenträgername „{volume}“ enthält ein Leerzeichen. Benennen Sie den Datenträger im Finder ohne Leerzeichen um (zum Beispiel SamsungT5) und versuchen Sie es erneut.',
+  'storage.spacedPathUseSuggestion': 'Stattdessen {path} verwenden',
   'preview.viewerMolecule': 'Mit dem OpenChemLib-Viewer',
   'preview.viewerPdb': 'Mit dem 3Dmol.js-Viewer',
   'computeAdd.pickParagraph':

@@ -2935,6 +2935,11 @@ export const zh = {
   'storage.moveBold': '你现有的数据（约 {size}）将被移动',
   'storage.moveAfter': '至新位置：文件随之一同迁移，原文件夹中不会遗留任何内容。',
   'storage.rebuildNote': 'Python/R 环境将在新位置首次使用时重建（不迁移）。',
+  'storage.spacedPathBlocked':
+    '这个路径里有空格，而 Python 和 R 环境在含空格的路径下无法可靠运行——请选一个完整路径不含空格的文件夹。',
+  'storage.spacedPathRenameVolume':
+    '磁盘名称“{volume}”里有空格。请在访达里重命名磁盘、去掉空格（例如改成 SamsungT5）后再试。',
+  'storage.spacedPathUseSuggestion': '改用 {path}',
   'preview.viewerMolecule': '使用内置分子查看器渲染',
   'preview.viewerPdb': '使用内置分子查看器渲染',
   'computeAdd.pickParagraph':

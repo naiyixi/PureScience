@@ -139,10 +139,30 @@ export type DataRootValidationResult = { ok: true } | { ok: false; error: string
 // `dataRoot` is the derived `<parent>/PureScience` path, always present so the caller can display
 // the final location regardless of kind.
 export type DataRootKind = 'move' | 'adopt' | 'invalid'
+/** A nearby parent the caller can switch to instead of the rejected one. */
+export type DataRootSuggestion = { parent: string; dataRoot: string }
 export type DataRootInspection = {
   kind: DataRootKind
   dataRoot: string
   error?: string
+  /**
+   * Why an `invalid` verdict is a dead end for the caller to explain rather than a plain sentence:
+   * 'spaced-path' = the derived path has whitespace in it (Python/R environments cannot run from
+   * such a path on macOS/Linux). Drives the renderer's own localized explanation.
+   */
+  blocked?: 'spaced-path'
+  /**
+   * With `blocked: 'spaced-path'`: the disk name that carries the space (macOS `/Volumes/<name>`,
+   * Linux `/media/<user>/<name>`), when the whitespace comes from a mounted volume — the one thing
+   * the user can fix from Finder (rename the disk).
+   */
+  spacedVolume?: string
+  /**
+   * With `blocked: 'spaced-path'`: the nearest ancestor whose full path has no whitespace, so the
+   * caller can offer one click instead of a dead end. Absent when no such ancestor exists (e.g. the
+   * volume's own name has the space).
+   */
+  suggestion?: DataRootSuggestion
   /**
    * Present when the picked folder carries a migration marker: a copy that was staged but never
    * committed, possibly by a previous process. 'verified' can still be committed; 'copying' is an

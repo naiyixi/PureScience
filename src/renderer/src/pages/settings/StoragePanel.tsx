@@ -233,7 +233,7 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
   const handleNewPathChange = (value: string): void => {
     setNewPath(value)
     setAdoptError(undefined)
-    void inspectPath(value.trim())
+    void inspectPath(value)
   }
 
   const handleCancelNewPath = (): void => {
@@ -279,7 +279,11 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
     setDefaultError(result.error ?? t('settings.defaultLocationNotUsable'))
   }
 
-  const trimmedNewPath = newPath.trim()
+  // Used exactly as it stands — never trimmed. The picker can hand back a folder whose own name
+  // ends in a space (…/PureScience ), and trimming here made the classification (computed for the
+  // raw path) never equal the field: `kind` stayed null, so the action sat disabled with no
+  // message at all. A space is now reported by classification, with a reason and a way out.
+  const trimmedNewPath = newPath
   // Only trust the classification when it was computed for the exact path currently shown.
   const kind: DataRootKind | null =
     inspection && inspection.path === trimmedNewPath ? inspection.kind : null
@@ -517,6 +521,35 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
                         ? t('settings.unfinishedMoveVerified')
                         : t('settings.unfinishedMoveCopying')}
                     </p>
+                  ) : inspection.blocked === 'spaced-path' ? (
+                    // A spaced path is refused (Python/R shebangs cannot hold one) — but not as a
+                    // dead end: explain it in the reader's language and, when the whitespace sits in
+                    // a folder the user can step above, offer that folder in one click; when it is
+                    // the disk's own name, name the disk to rename instead.
+                    <div className="mt-2 space-y-1.5" data-testid="spaced-path-block">
+                      <p className="text-xs text-destructive" role="alert">
+                        {t('storage.spacedPathBlocked')}
+                      </p>
+                      {inspection.suggestion ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-testid="storage-use-suggested-folder"
+                          onClick={() => handleNewPathChange(inspection.suggestion?.parent ?? '')}
+                        >
+                          <FolderInput className="size-4" aria-hidden="true" />
+                          {t('storage.spacedPathUseSuggestion', {
+                            path: inspection.suggestion.parent
+                          })}
+                        </Button>
+                      ) : inspection.spacedVolume ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('storage.spacedPathRenameVolume', {
+                            volume: inspection.spacedVolume
+                          })}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : (
                     <p className="mt-2 text-xs text-destructive" role="alert">
                       {inspection.error}

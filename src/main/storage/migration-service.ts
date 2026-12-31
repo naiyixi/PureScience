@@ -1,7 +1,8 @@
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync, readdirSync, type Dirent } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { join, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 
 import {
   dataRootForPicked,
@@ -50,9 +51,16 @@ export type ValidateResult = { ok: true } | { ok: false; error: string }
 // migration, or the user's own pre-existing folder) - the pointer should switch to it as-is,
 // never be moved into. 'invalid' carries a user-facing reason.
 export type DataRootKind = 'move' | 'adopt' | 'invalid'
+export type DataRootSuggestion = { parent: string; dataRoot: string }
 export type ClassifyResult = {
   kind: DataRootKind
   error?: string
+  /** See DataRootInspection.blocked — 'spaced-path' when the derived path holds whitespace. */
+  blocked?: 'spaced-path'
+  /** See DataRootInspection.spacedVolume. */
+  spacedVolume?: string
+  /** See DataRootInspection.suggestion — the nearest space-free ancestor, when one exists. */
+  suggestion?: DataRootSuggestion
   /** See DataRootInspection.unfinishedMove — the marker's own state, read for the caller to act on. */
   unfinishedMove?: { status: 'copying' | 'verified' }
 }
@@ -117,6 +125,50 @@ const defaultCanWrite = async (dir: string): Promise<boolean> => {
   }
 }
 
+// A directory that exists only to hold other things (filesystem roots, the volume/user mount
+// containers): never a sensible "use this instead" suggestion — "/Volumes" is not a data location.
+const isContainerDirectory = (candidate: string): boolean => {
+  if (candidate === '/' || candidate === homedir()) return true
+  if (
+    ['/Volumes', '/Users', '/home', '/private', '/tmp', '/var', '/opt', '/mnt'].includes(candidate)
+  ) {
+    return true
+  }
+  return /^\/(?:run\/)?media(\/[^/]+)?$/.test(candidate)
+}
+
+// The mounted disk whose own name carries the whitespace, when there is one: macOS mounts at
+// /Volumes/<name>, Linux removable media at /media/<user>/<name> or /run/media/<user>/<name>. Naming
+// it lets the surface say "rename this disk" — the one fix the user can do from Finder.
+const spacedVolumeName = (absolute: string): string | undefined => {
+  const mac = /^\/Volumes\/([^/]+)(?:\/|$)/.exec(absolute)
+  if (mac && /\s/.test(mac[1])) return mac[1]
+  const linux = /^\/(?:run\/)?media\/[^/]+\/([^/]+)(?:\/|$)/.exec(absolute)
+  if (linux && /\s/.test(linux[1])) return linux[1]
+  return undefined
+}
+
+// Walks up from the picked folder to the nearest ancestor whose derived data root has no
+// whitespace. Bounded by the container rules above, so a volume named "My Passport" yields no
+// suggestion rather than "/Volumes". Skips an ancestor that would point back at the current root.
+const suggestSpaceFreeParent = (
+  parent: string,
+  currentDataRoot: string
+): DataRootSuggestion | undefined => {
+  let candidate = dirname(resolve(parent))
+  for (let hops = 0; hops < 32; hops += 1) {
+    const up = dirname(candidate)
+    if (candidate === up) return undefined
+    if (isContainerDirectory(candidate)) return undefined
+    if (!/\s/.test(candidate)) {
+      const dataRoot = dataRootForPicked(candidate)
+      if (!samePath(dataRoot, resolve(currentDataRoot))) return { parent: candidate, dataRoot }
+    }
+    candidate = up
+  }
+  return undefined
+}
+
 // Classifies a candidate data root against the current one. `parent` is a directory the user
 // picked; the app derives the data root from it (`dataRootForPicked`) rather than
 // letting the user point directly at the data root itself. Never throws: any unexpected fs error
@@ -154,11 +206,21 @@ export const classifyDataRoot = async (
   // can't contain a space, so pip/conda console scripts become unrunnable. Unlike the rest of this
   // module's warnings-that-don't-block, this is a hard rejection there. Windows has no shebangs and
   // routinely has spaced profile paths (C:\Users\John Doe), so spaces are allowed there.
+  // The rejection carries WHY (`blocked`) plus a way out when one exists: the nearest space-free
+  // ancestor (`suggestion`, e.g. the drive root above a folder whose own name carries the space) or
+  // the disk whose name holds the space (`spacedVolume`) — a hard "no" with no next step left a
+  // Chinese-language user staring at a disabled button, on an exFAT drive whose folder was only
+  // named with a trailing space.
   if (process.platform !== 'win32' && /\s/.test(target)) {
+    const volume = spacedVolumeName(resolvedParent)
+    const suggestion = suggestSpaceFreeParent(resolvedParent, current)
     return {
       kind: 'invalid',
       error:
-        "Choose a folder whose path has no spaces — Python or R environments can't run reliably from a spaced path on macOS or Linux."
+        "Choose a folder whose path has no spaces — Python or R environments can't run reliably from a spaced path on macOS or Linux.",
+      blocked: 'spaced-path',
+      ...(volume === undefined ? {} : { spacedVolume: volume }),
+      ...(suggestion === undefined ? {} : { suggestion })
     }
   }
 

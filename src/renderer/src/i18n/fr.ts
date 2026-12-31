@@ -300,6 +300,11 @@ export const fr: Partial<Record<ZhKey, string>> = {
     'vers le nouvel emplacement, vos fichiers suivent et rien n’est laissé dans le dossier actuel.',
   'storage.rebuildNote':
     'Les environnements Python/R sont reconstruits au nouvel emplacement lors de la première utilisation (non déplacés).',
+  'storage.spacedPathBlocked':
+    "Ce chemin contient un espace, et les environnements Python ou R ne peuvent pas s'exécuter de façon fiable depuis un chemin avec espace — choisissez un dossier dont le chemin complet n'en contient aucun.",
+  'storage.spacedPathRenameVolume':
+    'Le nom du disque « {volume} » contient un espace. Renommez le disque dans le Finder sans espace (par exemple SamsungT5), puis réessayez.',
+  'storage.spacedPathUseSuggestion': 'Utiliser plutôt {path}',
   'preview.viewerMolecule': 'Avec le visualiseur OpenChemLib',
   'preview.viewerPdb': 'Avec le visualiseur 3Dmol.js',
   'computeAdd.pickParagraph':

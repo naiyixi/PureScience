@@ -297,6 +297,11 @@ export const ru: Partial<Record<ZhKey, string>> = {
     'в новое расположение, файлы переедут вместе с вами, а в текущей папке ничего не останется.',
   'storage.rebuildNote':
     'Среды Python/R пересоздаются в новом расположении при первом использовании (не перемещаются).',
+  'storage.spacedPathBlocked':
+    'В этом пути есть пробел, а среды Python и R не могут надёжно работать из пути с пробелами — выберите папку, полный путь к которой их не содержит.',
+  'storage.spacedPathRenameVolume':
+    'В имени диска «{volume}» есть пробел. Переименуйте диск в Finder без пробелов (например, SamsungT5) и попробуйте снова.',
+  'storage.spacedPathUseSuggestion': 'Использовать {path}',
   'preview.viewerMolecule': 'С использованием средства просмотра OpenChemLib',
   'preview.viewerPdb': 'С использованием средства просмотра 3Dmol.js',
   'computeAdd.pickParagraph':

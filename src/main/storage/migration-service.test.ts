@@ -142,6 +142,49 @@ describe('classifyDataRoot', () => {
     }
   })
 
+  it('a spaced path still refuses, but carries the reason and the nearest space-free ancestor', async () => {
+    const original = process.platform
+    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
+    const cleanParent = await mkdtemp(join(tmpdir(), 'ds-migsvc-clean-'))
+    const spacedLeaf = join(cleanParent, 'PureScience ')
+    await mkdir(spacedLeaf)
+
+    try {
+      const result = await classifyDataRoot(spacedLeaf, currentDataRoot)
+
+      expect(result).toMatchObject({
+        kind: 'invalid',
+        blocked: 'spaced-path',
+        suggestion: { parent: cleanParent, dataRoot: join(cleanParent, 'PureScience') }
+      })
+      // The volume's own name is clean, so there is nothing to rename: no spacedVolume.
+      expect(result.spacedVolume).toBeUndefined()
+    } finally {
+      Object.defineProperty(process, 'platform', { value: original, configurable: true })
+      await rm(cleanParent, { recursive: true, force: true })
+    }
+  })
+
+  it('a disk whose own name has a space names the disk and never suggests /Volumes', async () => {
+    const original = process.platform
+    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
+
+    try {
+      // The whitespace check runs before any fs access, so a synthetic mount point exercises the
+      // real branch (and its suggestion walk) without a mounted disk.
+      const result = await classifyDataRoot('/Volumes/My Passport/Docs', currentDataRoot)
+
+      expect(result).toMatchObject({
+        kind: 'invalid',
+        blocked: 'spaced-path',
+        spacedVolume: 'My Passport'
+      })
+      expect(result.suggestion).toBeUndefined()
+    } finally {
+      Object.defineProperty(process, 'platform', { value: original, configurable: true })
+    }
+  })
+
   it('allows a spaced path on Windows (spaces are normal there)', async () => {
     const original = process.platform
     Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })

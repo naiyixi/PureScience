@@ -299,6 +299,11 @@ export const ja: Partial<Record<ZhKey, string>> = {
     '新しい場所へ移動します。ファイルも一緒に移動し、現在のフォルダーには何も残りません。',
   'storage.rebuildNote':
     'Python/R 環境は新しい場所で初回使用時に再構築されます（移動されません）。',
+  'storage.spacedPathBlocked':
+    'このパスにはスペースが含まれており、Python や R の環境はスペースを含むパスからは安定して実行できません。完全なパスにスペースがないフォルダーを選んでください。',
+  'storage.spacedPathRenameVolume':
+    'ディスク名「{volume}」にスペースが含まれています。Finder でディスク名をスペースなしに変更してから（例: SamsungT5）、もう一度お試しください。',
+  'storage.spacedPathUseSuggestion': '{path} を代わりに使う',
   'preview.viewerMolecule': 'OpenChemLib ビューアーを使用',
   'preview.viewerPdb': '3Dmol.js ビューアーを使用',
   'computeAdd.pickParagraph':

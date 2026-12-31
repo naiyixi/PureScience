@@ -295,6 +295,11 @@ export const ko: Partial<Record<ZhKey, string>> = {
     '새 위치로 이동하며 파일도 함께 이동하고 현재 폴더에는 아무것도 남지 않습니다.',
   'storage.rebuildNote':
     'Python/R 환경은 새 위치에서 처음 사용할 때 다시 빌드됩니다(이동되지 않음).',
+  'storage.spacedPathBlocked':
+    '이 경로에 공백이 있어 Python 및 R 환경을 안정적으로 실행할 수 없습니다. 전체 경로에 공백이 없는 폴더를 선택하세요.',
+  'storage.spacedPathRenameVolume':
+    "디스크 이름 '{volume}'에 공백이 있습니다. Finder에서 디스크 이름을 공백 없이 바꾼 뒤(예: SamsungT5) 다시 시도하세요.",
+  'storage.spacedPathUseSuggestion': '{path} 대신 사용',
   'preview.viewerMolecule': 'OpenChemLib 뷰어 사용',
   'preview.viewerPdb': '3Dmol.js 뷰어 사용',
   'computeAdd.pickParagraph':

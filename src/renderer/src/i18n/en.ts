@@ -3162,6 +3162,11 @@ export const en: Record<ZhKey, string> = {
     'to the new location, your files come with it, and nothing is left behind in the current folder.',
   'storage.rebuildNote':
     'Python/R environments are rebuilt at the new location on first use (not moved).',
+  'storage.spacedPathBlocked':
+    "This path has a space in it, and Python or R environments can't run from a path with spaces — pick a folder whose full path has none.",
+  'storage.spacedPathRenameVolume':
+    "The disk's name “{volume}” contains a space. Rename the disk in Finder without spaces (for example SamsungT5), then try again.",
+  'storage.spacedPathUseSuggestion': 'Use {path} instead',
   'preview.viewerMolecule': 'Using OpenChemLib viewer',
   'preview.viewerPdb': 'Using 3Dmol.js viewer',
   'computeAdd.pickParagraph':
