@@ -47,6 +47,12 @@
 - `src/main/vision/vision-critic.ts`（新）：`CRITIC_PROMPT`（只报硬伤、回答单个 JSON）、`parseVisionCritique`（容忍围栏/前后文，截 5 条 issue；`defect` 且无 issue 文字判 unparsable）、`requestVisionCritique({target, imagePath, fetchImpl?, timeoutMs?, readBytes?})`。契约：**`unavailable` 不等于 `ok`** —— 未配置、非栅格图（不含 svg）、读文件失败、HTTP 非 2xx、非 JSON、无 content、结论不可解析都返回 `unavailable` + detail。
 - 单测 `src/main/vision/vision-critic.test.ts` 9 例：POST 到精确端点、带 Bearer、body 含 `model`/`temperature: 0`/text 片段/`image_url` data URL；defect 透传 issue；四类 unavailable 路径。
 
-### S6.2 第二半未做（接入内置回合）
+### S6.2 第二半已完成（接入内置回合）
 
-- 尚未把 `requestVisionCritique` 接到 `builtin-turn-runner` / `runtime.ts`：需要先定「本回合产出的图片从哪来」——内置 agent 的 `notebook_execute` 结果里的图是 MCP `image` 内容（base64，`builtin-notebook-bridge.ts:111-114` 只把长度写进文本，没有落盘路径），另一路是 `write_artifact_file` 产出的 artifact。可行接法有两条：在 bridge 层把 image 内容码成临时文件并把路径附到 tool 文本；或在 `runtime.ts` 侧从本回合的 artifact / notebook 输出里收集路径。选定后即可在回合末调用 `requestVisionCritique`，`defect` 时复用 S6.1 的注入通道再跑 1 轮（`maxVisionCriticRounds: 1`，默认 0）。
+- **bridge 图层落盘**（`src/main/acp/builtin-notebook-bridge.ts`）：新增 `imageScratch?: { directory; nextIndex }` 选项；`flattenToolResult` 遇到 MCP `image` 项且给了 scratch 时，把 base64 写成 `<directory>/tool-image-<n>.<ext>`（按 mimeType 定扩展名，jpeg→.jpg），占位文本改为 `[image/png: N base64 chars omitted; shown in the notebook preview; saved at <path>]`；不给 scratch 时与原行为一致。单测（`builtin-notebook-bridge.test.ts`）用真实临时目录验证：文本含 `saved at …/tool-image-0.png`、磁盘字节与 base64 一致；不给 scratch 时只有原占位。
+- **装配**（`src/main/acp/runtime-composition.ts`）：开 notebook bridge 时传 `imageScratch: createToolImageScratch(sessionId)`，目录 `join(tmpdir(), 'purescience-tool-images', encodeURIComponent(sessionId))`、序号在 bridge 生命周期内单调递增（重绘不会覆盖正在被读的那张）；`runtimeOptions` 增加 `resolveVisionChatTarget: () => settingsService.resolveVisionChatTarget()`。
+- **回合循环**（`builtin-turn-runner.ts`）：`chartCritique?: (imagePath) => Promise<VisionCritique>` + `maxVisionCriticRounds`（默认 0），结果新增 `visionCritique?: { reviewed, defects, rounds }`。一趟结束后：self-check 有 findings 走 S6.1 的 heal；否则从**本趟**工具文本里用 `saved at ([^\]]+\.(png|jpe?g|webp))\]` 收集新路径（每趟最多 2 张、已审过的不再审），逐张调 `chartCritique`；`defect` ⇒ `chartPrompt` 列出路径与 issue，要求改绘图代码并重跑那一格以真正重绘，再给出修正后的最终报告；`unavailable` 只 `log.warn` 不回灌；重绘后复审为 `ok` 即结束。
+- **运行时**（`runtime.ts`）：`AcpRuntimeOptions` 增 `resolveVisionChatTarget`；`runBuiltinTurn` 传 `maxVisionCriticRounds: 1` 与 `chartCritique`（先解析目标，`undefined` 时返回 `unavailable` 文案 `no Vision model configured`，否则 `requestVisionCritique({ target, imagePath })`）。没保存 Vision 模型时 critic 整段不运行（不猜端点、不额外要一轮）。
+- 单测：`builtin-turn-runner.delivery.test.ts` 加 2 例（缺陷→回灌→重绘干净，`visionCritique {reviewed:1, defects:1, rounds:1}`，且发布 user 角色消息；unavailable 不回灌、无图时不调用 `chartCritique`）。
+
+**仍未做**：真机端到端取证（真模型 + 真实图表 png 走一遍 review→defect→redraw）—— 需要配置好的 Vision 模型与一次真实绘图回合；本轮只有单测与类型/构建门禁。S6 第 2 条按标准属「代码已接通、实机未验」。

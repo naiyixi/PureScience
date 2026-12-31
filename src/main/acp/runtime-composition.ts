@@ -1,4 +1,5 @@
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { app } from 'electron'
 
@@ -20,7 +21,7 @@ import {
 import type { ArtifactProvenanceRepository } from '../artifacts/provenance-repository'
 import { ArtifactRepository } from '../artifacts/repository'
 import type { ArtifactRunRegistry } from '../artifacts/run-registry'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { createLogger, errorLogFields } from '../logger'
 import { envPrefix, pythonBin, runtimeRoot, DEFAULT_PY_ENV } from '../notebook/runtime-paths'
 import { AcpSessionPresentationPolicy } from './session-presentation-policy'
@@ -366,11 +367,23 @@ const createAcpRuntime = ({
           sessionKey: sessionId
         })
       }
+      // A per-session scratch directory for rendered tool images (S6.2). Names are unique per bridge
+      // lifetime, so a redrawn chart never overwrites the one the critic is reading.
+      const createToolImageScratch = (
+        sessionId: string
+      ): { directory: string; nextIndex: () => number } => {
+        const directory = join(tmpdir(), 'purescience-tool-images', encodeURIComponent(sessionId))
+        mkdirSync(directory, { recursive: true })
+        let index = 0
+        return { directory, nextIndex: () => index++ }
+      }
       const runtimeOptions: AcpRuntimeOptions = {
         appVersion: app.getVersion(),
         // The switch decides per session; this factory is the only place that reads it. Everything it
         // needs comes from settings, so an off switch costs one preferences read and changes nothing.
         builtinSessionRouter: async ({ sessionId }) => resolvesToBuiltin(sessionId),
+        // S6.2: the chart Visual Critic asks the saved Vision model (never the active chat model).
+        resolveVisionChatTarget: () => settingsService.resolveVisionChatTarget(),
         // The built-in runtime does not enter the ACP prompt workflow, so nothing else runs the skill
         // presentation for it — measured 2026-12-09: `owner=2` on the ACP path, `owner=0` here, and the real
         // model answered that the skill did not exist. Same policy object, same hooks, same text shape.
@@ -517,7 +530,10 @@ const createAcpRuntime = ({
                   token: connection.token,
                   projectName: notebookProjectName,
                   sessionId,
-                  workspaceCwd: cwd
+                  workspaceCwd: cwd,
+                  // S6.2: rendered tool images are written here so the chart Visual Critic has a file to
+                  // read — the MCP result itself only carries base64 text.
+                  imageScratch: createToolImageScratch(sessionId)
                 })
                 log.info('builtin notebook bridge ready', {
                   sessionId,

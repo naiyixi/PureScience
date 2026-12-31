@@ -229,3 +229,67 @@ describe('builtin turn runner delivery self-heal (S6.1)', () => {
     expect(disabledResult.deliveryFindings).toHaveLength(1)
   })
 })
+
+// ---- S6.2: chart Visual Critic riding the same loop ---------------------------------------------
+
+describe('builtin turn runner chart visual critic (S6.2)', () => {
+  const IMAGE_PATH = '/tmp/scratch/tool-image-0.png'
+  const TOOL_TEXT = `[image/png: 128 base64 chars omitted; shown in the notebook preview; saved at ${IMAGE_PATH}]`
+
+  it('reviews a chart the pass saved, feeds a defect back once, and stops when the redraw is clean', async () => {
+    const { agent, inputs } = scriptedAgent(
+      ['Chart saved.', 'Redrawn chart with the legend fixed.'],
+      TOOL_TEXT
+    )
+    const critiqued: string[] = []
+    const published: Array<{ kind: string; role?: string; text?: string }> = []
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'draw it',
+      agent,
+      publish: (event) => {
+        published.push(event as never)
+      },
+      maxVisionCriticRounds: 1,
+      chartCritique: async (imagePath) => {
+        critiqued.push(imagePath)
+        return critiqued.length === 1
+          ? { status: 'defect', issues: ['legend lists 3 series but 2 are plotted'] }
+          : { status: 'ok', issues: [] }
+      }
+    })
+
+    expect(critiqued).toEqual([IMAGE_PATH])
+    expect(inputs).toHaveLength(2)
+    expect(inputs[1]).toContain('legend lists 3 series but 2 are plotted')
+    expect(inputs[1]).toContain(IMAGE_PATH)
+    expect(result.visionCritique).toEqual({ reviewed: 1, defects: 1, rounds: 1 })
+    expect(published.some((event) => event.kind === 'message' && event.role === 'user')).toBe(true)
+  })
+
+  it('logs an unavailable review without demanding another pass, and does not review without images', async () => {
+    const unavailable = scriptedAgent(['Chart saved.'], TOOL_TEXT)
+    const unavailableResult = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'draw it',
+      agent: unavailable.agent,
+      publish: () => {},
+      maxVisionCriticRounds: 1,
+      chartCritique: async () => ({ status: 'unavailable', issues: [], detail: 'HTTP 502' })
+    })
+    expect(unavailable.inputs).toHaveLength(1)
+    expect(unavailableResult.visionCritique).toEqual({ reviewed: 1, defects: 0, rounds: 0 })
+
+    const noImages = scriptedAgent(['Just text.'], 'alpha: 12')
+    const noImageResult = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent: noImages.agent,
+      publish: () => {},
+      maxVisionCriticRounds: 1,
+      chartCritique: async () => ({ status: 'defect', issues: ['x'] })
+    })
+    expect(noImages.inputs).toHaveLength(1)
+    expect(noImageResult.visionCritique).toBeUndefined()
+  })
+})

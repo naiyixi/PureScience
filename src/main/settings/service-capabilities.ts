@@ -26,6 +26,7 @@ export type AcpSettingsCapabilities = Pick<
   // Built-in runtime: the switch, and the OpenAI-compatible target a PureBio-agent turn talks to.
   | 'getBuiltinAgentPreference'
   | 'resolveAuxiliaryChatTarget'
+  | 'resolveVisionChatTarget'
   // Image generation for the built-in runtime's `generate_image` tool: the same resolution the window's
   // connector tool uses, so the two cannot disagree about which provider serves images.
   | 'resolveImageGenerationTarget'

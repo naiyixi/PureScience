@@ -13,6 +13,9 @@
 // outlives a deleted session. The notebook server keeps the kernel/cells in the app-owned runtime; a new
 // child process per turn does not lose them, it is only the stdio front-end.
 
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { AgentRuntimeError } from '../agent-runtime/errors'
@@ -73,6 +76,16 @@ export type BuiltinStdioBridgeOptions = {
   concurrencySafeNames?: readonly string[]
   // Allowlisted tools whose output can be re-obtained by calling them again (compaction may elide it).
   reobtainableNames?: readonly string[]
+  // Where rendered tool images are written for the Visual Critic (S6.2). Without it the placeholder
+  // names no path, exactly as before.
+  imageScratch?: { directory: string; nextIndex: () => number }
+}
+
+// Where rendered tool images are written for the Visual Critic (S6.2). Without it the bridge keeps the
+// old behaviour: the placeholder names no path.
+export type ToolImageScratch = {
+  directory: string
+  nextIndex: () => number
 }
 
 export type BuiltinNotebookBridgeOptions = {
@@ -86,6 +99,7 @@ export type BuiltinNotebookBridgeOptions = {
   workspaceCwd: string
   // Extra environment for the child (defaults to process.env with string values only).
   env?: NodeJS.ProcessEnv
+  imageScratch?: ToolImageScratch
 }
 
 export type BuiltinChemistryBridgeOptions = {
@@ -97,7 +111,26 @@ export type BuiltinChemistryBridgeOptions = {
 
 const MAX_RESULT_CHARS = 120_000
 
-const flattenToolResult = (result: unknown): string => {
+// S6.2: image tool results (a notebook cell's rendered figure) are MCP `image` items carrying base64
+// only. The model's text gets a placeholder — and before this, nothing on disk ever held the bytes, so
+// the Visual Critic had no file to look at. Saving each image under the caller's scratch directory and
+// naming that path in the placeholder hands downstream (the chart critic in the turn runner) a real
+// path without changing the tool's contract: the text the model reads is still one placeholder line.
+const saveImageItem = (imagesDir: string, index: number, mime: string, base64: string): string => {
+  const extension =
+    mime === 'image/jpeg'
+      ? '.jpg'
+      : `.${mime.replace(/^image\//, '').replace(/[^a-z0-9]/gi, '') || 'png'}`
+  const path = join(imagesDir, `tool-image-${index}${extension}`)
+  writeFileSync(path, Buffer.from(base64, 'base64'))
+  return path
+}
+
+// Exported for the unit test of the image-placeholder path (S6.2).
+export const flattenToolResult = (
+  result: unknown,
+  images?: { directory: string; nextIndex: () => number }
+): string => {
   const record = result as {
     content?: Array<Record<string, unknown>>
     structuredContent?: unknown
@@ -111,7 +144,15 @@ const flattenToolResult = (result: unknown): string => {
     } else if (type === 'image') {
       const data = typeof item.data === 'string' ? item.data : ''
       const mime = typeof item.mimeType === 'string' ? item.mimeType : 'image'
-      parts.push(`[${mime}: ${data.length} base64 chars omitted; shown in the notebook preview]`)
+      const saved =
+        images && data.length > 0
+          ? saveImageItem(images.directory, images.nextIndex(), mime, data)
+          : undefined
+      parts.push(
+        saved
+          ? `[${mime}: ${data.length} base64 chars omitted; shown in the notebook preview; saved at ${saved}]`
+          : `[${mime}: ${data.length} base64 chars omitted; shown in the notebook preview]`
+      )
     } else if (type === 'resource') {
       const resource = item.resource as Record<string, unknown> | undefined
       if (resource && typeof resource.text === 'string') parts.push(resource.text)
@@ -187,7 +228,7 @@ export const openBuiltinStdioBridge = async (
         ...(options.reobtainableNames?.includes(tool.name) ? { reobtainable: true } : {}),
         run: async (arguments_) => {
           const result = await client.callTool({ name: tool.name, arguments: arguments_ })
-          const text = flattenToolResult(result)
+          const text = flattenToolResult(result, options.imageScratch)
           if ((result as { isError?: boolean }).isError === true) {
             throw new AgentRuntimeError('tool', text || `tool "${tool.name}" failed`)
           }

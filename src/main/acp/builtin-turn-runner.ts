@@ -7,6 +7,7 @@ import {
   formatDeliverySelfCheckLine,
   type DeliverySelfCheckFinding
 } from '../../shared/delivery-self-check'
+import type { VisionCritique } from '../vision/vision-critic'
 import { createLogger } from '../logger'
 
 const log = createLogger('builtin-turn-runner')
@@ -51,6 +52,11 @@ export type BuiltinTurnInput = {
   // rounds with the findings spelled out — produce the missing file / verify the citation, or drop the
   // claim and say `not reported`. 0 (the default) keeps the PB-5 behaviour: report the findings only.
   maxDeliveryHealRounds?: number
+  // Visual Critic (S6.2): asked once per chart image a pass produced (paths named by the notebook
+  // bridge placeholder). `defect` is fed back as one more bounded pass; `unavailable` is only logged —
+  // a reviewer that could not answer must not be turned into a demand on the agent.
+  chartCritique?: (imagePath: string) => Promise<VisionCritique>
+  maxVisionCriticRounds?: number
 }
 
 export type BuiltinTurnResult = {
@@ -62,6 +68,8 @@ export type BuiltinTurnResult = {
   deliveryFindings?: DeliverySelfCheckFinding[]
   // How many self-heal rounds were run before delivery (S6.1). Absent when none were needed/allowed.
   deliveryHealRounds?: number
+  // How many charts the Visual Critic actually reviewed this turn, and how many rounds its defects cost.
+  visionCritique?: { reviewed: number; defects: number; rounds: number }
   // Whole-turn token totals, when the provider actually reported them. Absent is "unknown", never zero:
   // the reader's usage line prints "unavailable" for an absent report, and a zero would read as free.
   turnUsage?: AcpTurnTokenUsage
@@ -92,7 +100,9 @@ export const runBuiltinTurn = async ({
   publish,
   token,
   deliveryCheck,
-  maxDeliveryHealRounds = 0
+  maxDeliveryHealRounds = 0,
+  chartCritique,
+  maxVisionCriticRounds = 0
 }: BuiltinTurnInput): Promise<BuiltinTurnResult> => {
   let text = ''
   let toolCalls = 0
@@ -310,43 +320,114 @@ export const runBuiltinTurn = async ({
       'Fix each one now: either produce the missing file with your tools (and state the path you actually wrote), or verify the citation through a tool that returns it, or remove the unsupported claim from the report and write "not reported" for it. Then give the corrected final report.'
     ].join('\n')
 
-  // PB-5 deterministic delivery self-check, now as a bounded loop (S6.1): a pass whose report carries
-  // findings is followed by at most `maxDeliveryHealRounds` more passes that are told what is wrong.
-  // Findings are always judged on the LAST pass's report — that is the deliverable (and exactly what the
-  // reviewer re-checks from the persisted turn), while earlier passes stay in the transcript.
+  // The chart critic instruction (S6.2): what the reviewer saw and what to do about it.
+  const chartPrompt = (defects: Array<{ path: string; issues: string[] }>): string =>
+    [
+      'Visual review of the chart images produced in this turn found hard defects:',
+      ...defects.flatMap((entry) => [
+        `- ${entry.path}`,
+        ...entry.issues.map((issue) => `  - ${issue}`)
+      ]),
+      'Fix the plotting code, re-run the cell that draws it so the image is actually redrawn, then give the corrected final report.'
+    ].join('\n')
+
+  // The notebook bridge names each image it saved in the tool result text
+  // (`[image/png: N base64 chars omitted; …; saved at /path]`); this reads those paths back.
+  const SAVED_IMAGE = /saved at ([^\]]+\.(?:png|jpe?g|webp))\]/g
+
+  // PB-5 deterministic delivery self-check, now as a bounded loop (S6.1), with the Visual Critic
+  // (S6.2) riding the same loop: after a pass whose report passes the self-check, the charts it
+  // produced are reviewed; defects buy at most `maxVisionCriticRounds` more passes. Findings are
+  // always judged on the LAST pass's report — that is the deliverable (and exactly what the reviewer
+  // re-checks from the persisted turn), while earlier passes stay in the transcript.
   let deliveryFindings: DeliverySelfCheckFinding[] = []
   let healRounds = 0
+  let visionRounds = 0
+  let visionReviewed = 0
+  let visionDefects = 0
+  const reviewedImages = new Set<string>()
   let passPrompt = promptText
   for (;;) {
     const passStart = text.length
+    const toolStart = toolRecords.length
     await runPass(passPrompt)
     const passText = text.slice(passStart)
+    const passTools = toolRecords.slice(toolStart).join('\n')
     // Read through a function: TypeScript narrows a `let` compared directly to its initial literal.
     const wasCancelled = (): boolean => stopReason === 'cancelled'
-    if (deliveryCheck === undefined || failure !== undefined || wasCancelled()) break
-    try {
-      deliveryFindings = await deliveryCheck({
-        reportText: passText,
-        toolText: toolRecords.join('\n')
-      })
-    } catch (error) {
-      log.warn('delivery self-check failed', {
-        sessionId,
-        detail: error instanceof Error ? error.message : String(error)
-      })
+    if (
+      (deliveryCheck === undefined && chartCritique === undefined) ||
+      failure !== undefined ||
+      wasCancelled()
+    ) {
       break
     }
-    if (deliveryFindings.length === 0) break
-    log.warn('delivery self-check findings', {
-      sessionId,
-      round: healRounds,
-      findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
-    })
-    if (healRounds >= maxDeliveryHealRounds) break
-    healRounds += 1
-    passPrompt = healPrompt(deliveryFindings)
-    // Published as the user-role message it is: the transcript must show what the agent was told to fix,
-    // otherwise a reader sees it answer a request nobody made.
+
+    if (deliveryCheck !== undefined) {
+      try {
+        deliveryFindings = await deliveryCheck({
+          reportText: passText,
+          toolText: toolRecords.join('\n')
+        })
+      } catch (error) {
+        log.warn('delivery self-check failed', {
+          sessionId,
+          detail: error instanceof Error ? error.message : String(error)
+        })
+        break
+      }
+    }
+    if (deliveryFindings.length > 0) {
+      log.warn('delivery self-check findings', {
+        sessionId,
+        round: healRounds,
+        findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
+      })
+      if (healRounds >= maxDeliveryHealRounds) break
+      healRounds += 1
+      passPrompt = healPrompt(deliveryFindings)
+      // Published as the user-role message it is: the transcript must show what the agent was told to fix,
+      // otherwise a reader sees it answer a request nobody made.
+      publish({
+        kind: 'message',
+        level: 'info',
+        sessionId,
+        role: 'user',
+        text: passPrompt
+      })
+      continue
+    }
+
+    if (chartCritique === undefined) break
+    const fresh = Array.from(new Set(Array.from(passTools.matchAll(SAVED_IMAGE), (m) => m[1]!)))
+      .filter((imagePath) => !reviewedImages.has(imagePath))
+      .slice(0, 2)
+    if (fresh.length === 0) break
+    const defects: Array<{ path: string; issues: string[] }> = []
+    for (const imagePath of fresh) {
+      reviewedImages.add(imagePath)
+      visionReviewed += 1
+      let critique: VisionCritique
+      try {
+        critique = await chartCritique(imagePath)
+      } catch (error) {
+        log.warn('chart critic failed', {
+          sessionId,
+          imagePath,
+          detail: error instanceof Error ? error.message : String(error)
+        })
+        continue
+      }
+      if (critique.status === 'defect') {
+        defects.push({ path: imagePath, issues: critique.issues })
+        visionDefects += 1
+      } else if (critique.status === 'unavailable') {
+        log.warn('chart critic unavailable', { sessionId, imagePath, detail: critique.detail })
+      }
+    }
+    if (defects.length === 0 || visionRounds >= maxVisionCriticRounds) break
+    visionRounds += 1
+    passPrompt = chartPrompt(defects)
     publish({
       kind: 'message',
       level: 'info',
@@ -364,6 +445,11 @@ export const runBuiltinTurn = async ({
     ...(failure === undefined ? {} : { failure }),
     ...(deliveryFindings.length > 0 ? { deliveryFindings } : {}),
     ...(healRounds > 0 ? { deliveryHealRounds: healRounds } : {}),
+    ...(visionReviewed > 0
+      ? {
+          visionCritique: { reviewed: visionReviewed, defects: visionDefects, rounds: visionRounds }
+        }
+      : {}),
     ...(totals === undefined ? {} : { turnUsage: totals })
   }
 }

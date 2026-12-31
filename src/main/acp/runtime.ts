@@ -154,6 +154,7 @@ export type AcpRuntimeCallbacks = {
 import type { StructureMeasurement } from '../../shared/structure-measurement'
 import { CancellationToken } from '../agent-runtime/cancellation'
 import { runBuiltinTurn, type BuiltinTurnAgent } from './builtin-turn-runner'
+import { requestVisionCritique, type VisionChatTarget } from '../vision/vision-critic'
 import { runDeliverySelfCheck } from '../../shared/delivery-self-check'
 import { adoptWorkspaceOutputsForTurn } from './workspace-adoption'
 import type { StructureSelection } from '../../shared/structure-selection'
@@ -169,6 +170,10 @@ type AcpRuntimeOptions = {
   // has to be supplied here or a picked skill never reaches the model. Composition owns it; Runtime only
   // asks for the text.
   builtinPromptText?: (request: AcpPromptRequest) => Promise<string>
+  // Vision chat target for the chart Visual Critic (S6.2): resolved from the saved Vision model each
+  // time a chart is reviewed; undefined when the user never saved one. Absent or undefined ⇒ the critic
+  // is not run at all.
+  resolveVisionChatTarget?: () => Promise<VisionChatTarget | undefined>
   builtinTurn?: (input: {
     sessionId: string
     text: string
@@ -1301,6 +1306,7 @@ class AcpRuntime {
               'data'
             )
           : undefined
+        const resolveVisionChatTarget = this.options.resolveVisionChatTarget
         const result = await runBuiltinTurn({
           sessionId: request.sessionId,
           promptText: this.options.builtinPromptText
@@ -1312,6 +1318,24 @@ class AcpRuntime {
           // S6.1: one bounded self-heal round when the delivery self-check finds unverified citations or
           // missing artifacts (the agent either produces/verifies them or drops the claim).
           maxDeliveryHealRounds: 1,
+          // S6.2: one bounded critique round per chart image the pass produced. The reviewer is the
+          // saved Vision model; with none saved the critic is skipped (never a guessed endpoint).
+          ...(resolveVisionChatTarget === undefined
+            ? {}
+            : {
+                maxVisionCriticRounds: 1,
+                chartCritique: async (imagePath: string) => {
+                  const target = await resolveVisionChatTarget()
+                  if (target === undefined) {
+                    return {
+                      status: 'unavailable' as const,
+                      issues: [],
+                      detail: 'no Vision model configured'
+                    }
+                  }
+                  return requestVisionCritique({ target, imagePath })
+                }
+              }),
           deliveryCheck: ({ reportText, toolText }) =>
             runDeliverySelfCheck({
               reportText,

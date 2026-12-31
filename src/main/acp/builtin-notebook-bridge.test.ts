@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
-import { openBuiltinChemistryBridge, openBuiltinNotebookBridge } from './builtin-notebook-bridge'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import {
+  flattenToolResult,
+  openBuiltinChemistryBridge,
+  openBuiltinNotebookBridge
+} from './builtin-notebook-bridge'
 import { ToolRegistry, type ToolGate } from '../agent-runtime/tool-registry'
 import { CancellationToken } from '../agent-runtime/cancellation'
 
@@ -109,5 +115,33 @@ describe('builtin notebook MCP bridge', () => {
         workspaceCwd: '/tmp/workspace'
       })
     ).rejects.toThrow(/notebook MCP bridge failed/)
+  })
+})
+
+// S6.2: the placeholder a notebook image leaves behind now names a real file, because the chart Visual
+// Critic reads bytes from disk — the MCP result itself only carries base64.
+describe('notebook bridge tool image scratch (S6.2)', () => {
+  it('writes an image item to the scratch directory and names the path; without a scratch it stays a bare placeholder', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'ps-tool-images-'))
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+    let index = 0
+    try {
+      const result = {
+        content: [
+          { type: 'text', text: 'saved figure' },
+          { type: 'image', data: bytes.toString('base64'), mimeType: 'image/png' }
+        ]
+      }
+      const withScratch = flattenToolResult(result, { directory, nextIndex: () => index++ })
+      expect(withScratch).toContain('saved figure')
+      expect(withScratch).toContain(`saved at ${join(directory, 'tool-image-0.png')}`)
+      expect(readFileSync(join(directory, 'tool-image-0.png')).equals(bytes)).toBe(true)
+
+      const without = flattenToolResult(result)
+      expect(without).toContain('shown in the notebook preview]')
+      expect(without).not.toContain('saved at')
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   })
 })
