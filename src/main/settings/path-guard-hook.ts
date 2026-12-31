@@ -1194,14 +1194,20 @@ const shellWords = (command) => {
   const text = String(command)
   const items = []
   let i = 0
+  // 换行在 shellWords 里算空白（不是标点分隔符），但它是两条命令的分界：echo hi 换行 cat /etc/passwd
+  // 是两个词、两条命令。只有打印词判定需要这个边界（见 textWordIndices），所以记在词上而不是拆成
+  // 分隔符 —— 其余按 separator 截断调用方（argv / -c 程序词 …）的行为一个字节不变。
+  let lineStart = false
   while (i < text.length) {
     const first = text.charCodeAt(i)
     if (WORD_SPACE_CODES.indexOf(first) >= 0) {
+      if (first === 10) lineStart = true
       i += 1
       continue
     }
     if (WORD_PUNCTUATION_CODES.indexOf(first) >= 0) {
-      items.push({ separator: true })
+      items.push({ separator: true, sep: text.charAt(i) })
+      lineStart = false
       i += 1
       continue
     }
@@ -1253,7 +1259,8 @@ const shellWords = (command) => {
       }
       i += 1
     }
-    items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated })
+    items.push({ raw: text.slice(start, Math.min(i, text.length)), unterminated, lineStart })
+    lineStart = false
   }
   return items
 }
@@ -2896,7 +2903,7 @@ const scanSubstitution = (text, from, closer) => {
   }
   return { inner: null, end: text.length }
 }
-const commandSubstitutions = (raw) => {
+const commandSubstitutions = (raw, backticksOnly) => {
   const text = String(raw)
   const out = []
   let i = 0
@@ -2932,6 +2939,10 @@ const commandSubstitutions = (raw) => {
       continue
     }
     if (c === 36 && text.charCodeAt(i + 1) === 40) {
+      if (backticksOnly) {
+        i += 1
+        continue
+      }
       if (text.charCodeAt(i + 2) === 40) {
         let depth = 0
         let j = i + 1
@@ -4869,7 +4880,76 @@ const heredocTargets = (command, heredoc, level) => {
   }
   return out
 }
-const commandTargets = (command, depth) => {
+// Words that are text handed over rather than a place on disk: the arguments of echo and printf
+// (both print their words, they never open them) and the word after a here-string operator (<<<),
+// which becomes the standard input of the command. Measured on a real machine (macOS 27.0.1,
+// bash 3.2.57): echo '/etc/passwd', printf '%s\\n' '/etc/passwd', cat <<< '/etc/passwd' and
+// wc -c <<< '/etc/passwd' printed the text (the guard refused all four), while cat '/etc/passwd',
+// echo hi > /tmp/x, echo "$(cat /etc/passwd)" and echo 'head -1 /etc/passwd' | bash reached the
+// file or ran the text — those stay judged: a redirection target is a path word, a command
+// substitution inside the word is still scanned, and a reader on the other side of a pipe is read
+// through the printed text (pipelinePrintTargets). A here-string word is a program only when its
+// command is a reader (heredocTargets decides that), and it is still one word of the command.
+// Named residual: an echo / printf reached through a wrapper word this walk does not know, and a
+// heredoc body handed to a command that is not a reader (cat <<'EOF' … /etc/passwd … EOF is still
+// judged word by word — measured: printed text, refused).
+const textWordIndices = (words) => {
+  const indices = new Set()
+  let head = []
+  let command = ''
+  let printing = false
+  let run = ''
+  // 括号里的词是另一条命令（$(…) 替换、子 shell）：shellWords 把它拆成 $、( 、词 、) 几个 token，
+  // 那个 echo 只是替换里的命令，后面跟着的词不是它的参数。深度 > 0 时不做打印词豁免。
+  let depth = 0
+  for (let index = 0; index < words.length; index += 1) {
+    const item = words[index]
+    if (item.separator) {
+      const sep = item.sep
+      if (sep === '<' || sep === '>') {
+        run += sep
+        continue
+      }
+      if (sep === '(') depth += 1
+      if (sep === ')' && depth > 0) depth -= 1
+      run = ''
+      head = []
+      command = ''
+      printing = false
+      continue
+    }
+    if (item.lineStart) {
+      run = ''
+      head = []
+      command = ''
+      printing = false
+    }
+    if (run) {
+      // 重定向算子的目标词：<<< 把词当文本交给命令的标准输入，别的算子给的是路径。
+      if (run === '<<<' && depth === 0) indices.add(index)
+      run = ''
+      continue
+    }
+    if (!command) {
+      const word = decodedWord(item)
+      const value = word && word.value ? word.value : ''
+      // 复合命令的引导词（then / do / if …）不是命令名，下一个词才是。
+      if (SHELL_LEADING_WORDS.indexOf(value) >= 0) {
+        head = []
+        continue
+      }
+      head.push(value)
+      const at = commandWordIndex(head)
+      if (at >= head.length) continue
+      command = lastSegmentOf(head[at]) || ''
+      printing = command === 'echo' || command === 'printf'
+      continue
+    }
+    if (printing && depth === 0) indices.add(index)
+  }
+  return indices
+}
+const commandTargets = (command, depth, noText) => {
   const out = []
   // A brace group is several words to the shell, so it is several words here before anything is
   // judged: the wrapper name and the path each stand on their own (see braceVariants). An env -S
@@ -4898,6 +4978,11 @@ const commandTargets = (command, depth) => {
   // 与别的段拼成一个词）按外层 shell 展开：decodeShellWord 拿到同一张未导出表。
   let subShellVars = null
   const level = typeof depth === 'number' ? depth : 0
+  // 打印文本与 here-string 词（见 textWordIndices）不是路径、也不是命令：跳过下面那两段判据，
+  // 词里的命令替换照旧再判（echo "$(cat /etc/passwd)" 仍拒答）。命令替换里面是**另一条命令行**，
+  // 它的输出交给外层当参数（cat "$(echo /etc/passwd)" 真机打开文件）：外层的打印豁免不继承进去，
+  // 所以替换里再判时不豁免（noText），与修前一致。
+  const textWords = noText ? new Set() : textWordIndices(words)
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
     if (item.separator) continue
@@ -4907,34 +4992,37 @@ const commandTargets = (command, depth) => {
     const open = decoded.partial !== undefined
     const value = open ? decoded.partial : decoded.value
     if (!value) continue
+    const text = textWords.has(index)
     const pattern = looksLikePattern(value)
     // A URL is fetched, not opened as a local path, and was never judged here; a word that carries
     // one is left as it was so a .. inside an address cannot turn into a refusal. file: is the
     // exception (see fileUrlPath): it names a path on this machine, so that path is judged.
     const urlPath = fileUrlPath(value)
     const url = value.includes('://') && urlPath === null
-    if (!pattern && !url && (looksLikePath(value) || value.startsWith('..') || hasParentSegment(value))) {
+    if (!text && !pattern && !url && (looksLikePath(value) || value.startsWith('..') || hasParentSegment(value))) {
       out.push(open ? { target: token, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: value, refusal: null })
     }
-    if (!pattern && urlPath && (looksLikePath(urlPath) || urlPath.startsWith('..') || hasParentSegment(urlPath))) {
+    if (!text && !pattern && urlPath && (looksLikePath(urlPath) || urlPath.startsWith('..') || hasParentSegment(urlPath))) {
       out.push(open ? { target: urlPath, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: urlPath, refusal: null })
     }
-    for (const attached of attachedTargets(value)) {
-      const attachedUrl = fileUrlPath(attached)
-      if (attachedUrl && (looksLikePath(attachedUrl) || attachedUrl.startsWith('..') || hasParentSegment(attachedUrl))) {
-        out.push(open ? { target: attachedUrl, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attachedUrl, refusal: null })
-        continue
+    if (!text) {
+      for (const attached of attachedTargets(value)) {
+        const attachedUrl = fileUrlPath(attached)
+        if (attachedUrl && (looksLikePath(attachedUrl) || attachedUrl.startsWith('..') || hasParentSegment(attachedUrl))) {
+          out.push(open ? { target: attachedUrl, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attachedUrl, refusal: null })
+          continue
+        }
+        if (looksLikePattern(attached) || attached.includes('://')) continue
+        if (!(looksLikePath(attached) || attached.startsWith('..') || hasParentSegment(attached))) continue
+        out.push(open ? { target: attached, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attached, refusal: null })
       }
-      if (looksLikePattern(attached) || attached.includes('://')) continue
-      if (!(looksLikePath(attached) || attached.startsWith('..') || hasParentSegment(attached))) continue
-      out.push(open ? { target: attached, refusal: UNTERMINATED_QUOTE_REFUSAL } : { target: attached, refusal: null })
     }
     if (!pattern && !url && level < MAX_WRAPPER_DEPTH) {
       for (const inner of commandSubstitutions(item.raw)) {
-        for (const entry of commandTargets(inner, level + 1)) out.push(entry)
+        for (const entry of commandTargets(inner, level + 1, true)) out.push(entry)
       }
     }
-    if (pattern || url || open || level >= MAX_WRAPPER_DEPTH) continue
+    if (text || pattern || url || open || level >= MAX_WRAPPER_DEPTH) continue
     const name = lastSegmentOf(value)
     if (name === 'eval') {
       const rest = []
@@ -4983,6 +5071,15 @@ const commandTargets = (command, depth) => {
         const bodies = isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)
         for (const entry of programTargets(program, language, level, bodies)) out.push(entry)
       }
+    }
+  }
+  // 反引号替换里的空格把它拆成几个词（真机 bash 3.2.57：echo 后跟一对反引号包住 cat /etc/passwd
+  // 打印首行）：shellWords 按空格把半截反引号词与 /etc/passwd 分成两个词，逐词扫拿不到闭合的
+  // 反引号 —— 打印文本词跳过路径判据后这行成了裸 allow，所以在整条命令上再扫一次反引号替换
+  // （$() 已逐词扫过，不重复）。
+  if (command.indexOf(TEMPLATE_QUOTE) >= 0) {
+    for (const inner of commandSubstitutions(command, true)) {
+      for (const entry of commandTargets(inner, level + 1, true)) out.push(entry)
     }
   }
   // A program fed on standard input (python3 - <<'EOF', node <<'EOF', sh <<'EOF') is read here too:

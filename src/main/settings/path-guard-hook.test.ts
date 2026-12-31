@@ -3185,6 +3185,98 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads a printed word as text rather than a path (echo / printf / here-string)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+
+    // Measured on a real machine (macOS 27.0.1 arm64, bash 3.2.57): echo, printf, a here-string word
+    // and the arguments handed to a reader print their text — they never open it — while the guard
+    // refused every line below as a path outside the roots. What must stay refused is in the second
+    // loop: the same text piped into a shell or an interpreter (which runs it), a redirection target,
+    // a command substitution inside the word, and a second command on the next line.
+    for (const command of [
+      "echo '/etc/passwd'",
+      'echo /etc/passwd',
+      "printf '%s\\n' '/etc/passwd'",
+      "printf '%s\\n' /etc/passwd",
+      "printf '%s' '/etc/passwd'",
+      "cat <<< '/etc/passwd'",
+      'cat <<< /etc/passwd',
+      'cat <<< "/etc/passwd"',
+      "cat <<< 'hello'",
+      "cat <<< 'cat /etc/passwd'",
+      "cat <<< 'head -1 /etc/passwd'",
+      "grep -q x <<< '/etc/passwd'",
+      "wc -c <<< '/etc/passwd'",
+      "cat <<< '/etc/passwd' | wc -c",
+      "echo '/etc/passwd' | cat",
+      "echo 'cat /etc/passwd'",
+      "echo 'head -1 /etc/passwd'",
+      "printf '%s\\n' 'cat /etc/passwd'",
+      "printf '%s\\n' 'head -1 /etc/passwd'",
+      "bash <<< 'echo hi'",
+      "bash <<< 'echo hello' | cat",
+      "echo bash -c 'cat /etc/passwd'",
+      "echo eval 'cat /etc/passwd'",
+      'echo x=/etc/passwd',
+      "echo 'x=~/../../etc/passwd'",
+      "env echo '/etc/passwd'",
+      "time echo '/etc/passwd'",
+      "command echo '/etc/passwd'",
+      "echo 'hello' > tmp-under-root.txt",
+      "echo 'head -1 /etc/passwd' | python3"
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+
+    // Every one of these printed the first line of /etc/passwd (or ran its text) on the same machine:
+    // the text is a program when a shell or interpreter reads it, a path when it is a redirection
+    // target or an argument, and a substitution inside it is another command line (including the
+    // backtick spelling whose space splits the word, and a second command after a newline — the
+    // tokenizer reads a newline as space, not a separator).
+    for (const command of [
+      'cat /etc/passwd',
+      "cat '/etc/passwd'",
+      'cat <<< "$(cat /etc/passwd)"',
+      "bash <<< 'cat /etc/passwd'",
+      "bash <<< 'head -1 /etc/passwd'",
+      'python3 <<< \'import os; os.system("head -1 /etc/passwd")\'',
+      "echo 'head -1 /etc/passwd' | bash",
+      "echo 'head -1 /etc/passwd' | sh",
+      "printf '%s\\n' 'head -1 /etc/passwd' | bash",
+      "printf '%s' 'head -1 /etc/passwd' | bash",
+      "cat <<< 'head -1 /etc/passwd' | bash",
+      "grep . <<< 'head -1 /etc/passwd' | bash",
+      "cat <<'EOF' | bash\nhead -1 /etc/passwd\nEOF",
+      "bash <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      "bash <<'EOF' | cat\nhead -1 /etc/passwd\nEOF",
+      "bash -s <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      "python3 <<'EOF'\nimport os; os.system('head -1 /etc/passwd')\nEOF",
+      'echo "x=$(cat /etc/passwd)"',
+      'echo "$(head -1 /etc/passwd)"',
+      'echo $(cat /etc/passwd)',
+      'echo `cat /etc/passwd`',
+      'printf \'%s\\n\' "$(cat /etc/passwd)"',
+      'echo hi; cat /etc/passwd',
+      "echo '/etc/passwd' && cat /etc/passwd",
+      "echo '/etc/passwd' > /Users/Shared/x.txt",
+      'echo hi\ncat /etc/passwd',
+      'echo "/etc/passwd"\ncat /etc/passwd'
+    ]) {
+      const refused = bash(command)
+      expect(refused.stdout).toContain('"permissionDecision":"deny"')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
