@@ -72,19 +72,70 @@
 - `NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck:node` → RC=0；`typecheck:web` → RC=0
   （修了 `resolveVersionContent` 返回类型未含 `contentDigest` 的 TS2353）。
 
-## 5. 没做 / 未验证
+## 5. 验收跑（2026-12-31 22:18–22:33 CST / 14:18–14:33Z）
 
-1. **验收跑没做**：30 轮含工具调用的真会话 + 10 次切项目/审查面板，读 `heapUsedMb < 500 MB`、
-   `reviewer:get-for-session` p95 < 50 ms、`event loop stalled (>500ms)` 降 ≥ 80% —— 三个数字都还没在新构建上量。
-2. **主进程堆上限改不动，已改为守卫收集**：`app.commandLine.appendSwitch('js-flags', …)` 在打包产物上
-   实测对主进程无效（`heap_size_limit` 仍 4,396 MB），只有命令行 `--js-flags` 有效（512 → 638 MB）。
-   现方案是 `heap-pressure-guard`（阈值 512 MB 主动 GC）。**实机已确认**（重新打包后启动，`--inspect` eval
-   造 3M+2M 个对象把 `heapUsed` 顶到 527 MB，下一次 tick 即落日志）：
-   `{"msg":"main heap guard collected","data":{"thresholdMb":512,"beforeMb":527,"afterMb":468,"collections":1}}`
-   （13:54:48Z；afterMb 仍 468 是因为那批对象还被我持有，GC 回收的是 59 MB 垃圾）。同期 `--inspect` 读到
-   `heap_size_limit` 4,396 MB、`usedMb` 61 MB（空闲）。
+环境：打包产物（`dist/mac-arm64`，含本轮全部改动，21:53 打的包），存储根 `/tmp/ps-s1-storage`
+（复制真实 `settings.json`，1 个 provider `deepseek-v4-flash`，`runtime/purebio/3.2.7` 软链），
+`--user-data-dir=/tmp/ps-s2b-profile --inspect=9333 --remote-debugging-port=9341`；
+主进程堆由 `/tmp/ps-gate/heap-sampler.mjs` 每 3 s 一条写 `/tmp/ps-gate/s2-accept-heap.jsonl`。
+
+### 5.1 30 轮含工具调用的真会话（达成）
+
+- 项目「S2 验收」，会话 `36ebd8c6-c903-4d70-afe9-4c47f9254497`；每轮要求模型用 read 工具读工作区里
+  `s2-accept-data.csv` 的第 N 行并只回复该行；驱动器 `/tmp/ps-gate/drive-turns.mjs`
+  （CDP `Input.insertText` + Enter，轮询会话 JSON 到轮次完成），日志 `/tmp/ps-gate/s2-turns.log`。
+- 结果：`conversationGraph.messages` **61 条**；tool 活动 **31 个**（30 个 `read` **completed** + 1 个 `list`）；
+  会话文件 0.18 MB。第 1 轮 `read` 被拒（路径在工作区外，随后把 csv 放进 `…/workspaces/f7f32671-…/`），
+  第 2 轮起全部成功；第 15–18、30 轮出现复核员报错被主会话**反驳**（"反驳：该发现错在转述我的回复"），
+  修正轮正常闭环。
+
+### 5.2 主进程堆（达成）
+
+- 287 个采样覆盖 30 轮 + 切面板 + 计时循环（15 min）：`heapUsedMb` **p50 72.3 / p95 117.6 / max 152.2 MB**
+  （min 61.4），**≥500 MB 的样本 0 个**；rss max 220 MB。
+- `main heap guard collected` 本次跑 **0 次**（峰值 152 MB 未到 512 阈值）。
+- stall 日志里瞬时最高 `heapUsedMb` 656 MB（14:21:35，单条快照，3 s 采样没抓到，随后 375 → 363 → 125 回落），
+  未持续到一个 5 s tick，故守卫未收集。
+
+### 5.3 `reviewer:get-for-session`（热态达成，冷调未达成）
+
+渲染层真实 IPC 计时（`performance.now()` 包 `window.api.reviewer.getForSession`）：
+
+| 口径 | n | p50 | p95 | max | >50 ms |
+| --- | --- | --- | --- | --- | --- |
+| 刚跑完 30 轮、首次冷调（24 个 scope 首算） | 20 | 29.1 | 120.1 | 301.9 | 4 |
+| 缓存热后同会话 | 30 | 20.5 | 42.3 | 102.9 | 1 |
+| 10 次切会话后两会话交替 | 20 | 13.7 | 31.0 | 39.8 | 0 |
+
+- 冷调第一次的 `review load segments`（14:27:03Z）：
+  `{reviewsQueryMs: 402, sessionLoadMs: 72, flagMs: 15, totalMs: 489, scopeComputations: 24, scopeReuses: 2, scopeCacheHits: 0}`
+  ⇒ **冷的一次瓶颈是取 review 的 SQLite 查询 402 ms**，不是 scope；热后 `flagMs` 2–15 ms。
+- `ipc handler was slow` 里 `reviewer:get-for-session` 10 条（53–491 ms）。
+
+### 5.4 10 次切换项目/审查面板（达成）
+
+`/tmp/ps-gate/switch-panels.sh` 交替进入「S1 复测」（2 条 review）与「S2 验收」的会话，
+10 次全部到达会话视图（`composer: true, hasReview: true`）；14:31Z 之后主日志 **0 条**
+`error/failed/refused/denied` 记录。
+
+### 5.5 `event loop stalled`（>500 ms）—— 数字 −90.6%/min，但归因不足，判未达成
+
+- 验收窗口 14:18–14:33Z（15.2 min）：**21 次**（lateMs p50 857 / max 2310；watchdog 阈值就是 500 ms）。
+  归因 `cpu-bound-in-process` 12 / `no-cpu-in-process` 6 / `inconclusive` 3；**`cpuShare < 0.2` 有 14/21**；
+  `freeMemMb` 104–197 MB；窗口内 `loadAvg1m` 4.8–21.2。
+- 同一日志里最近的前置活跃窗口（S1 真窗口复测后段 12:35–12:41Z，6 min，当时在跑 typecheck/vitest，
+  `loadAvg1m` 12.5–40.8）：**89 次**（14.8/min，`no-cpu-in-process` 82）。
+- 按每分钟对比 **1.4/min vs 14.8/min = −90.6%**（达到 ≥80% 的数字），但对照窗口机器负载高得多，
+  且本次 21 次里 14 次 `cpuShare<0.2`（进程没被调度，属整机争抢：此刻 Finder 94% CPU、Hermes 渲染层 39%、
+  一个 python 52%），**下降不能归因于本次改动**；窗口内 21 次与 stall 记录里的 heap 61–73 MB 也说明
+  这些卡顿与 V8 堆无关。故这一项**不接受为达成**。
+
+## 6. 没做 / 未验证
+
+1. **冷调 `reviewer:get-for-session` 120 ms**：瓶颈已定位到 `reviewsQueryMs 402 ms`（SQLite 取 24 条 review + finding，
+   热调时降下来），尚未看是查询本身、Prisma 开销还是这台机器 fs/CPU 争抢；`getReviews` 没加缓存。
+2. stall 的 ≥80% 缺干净对照：需要在机器空闲时重测，或按天比对安装后真实使用的小时均值。
 3. 512 MB 阈值下重负载（大产物哈希、长会话解析）有没有新 OOM 风险 / GC 停顿反而变多，未压测。
-4. `fileIndexMs` / `aftermathMs`（p50 41 / 60 ms，max 1.6 s，`fileIndexPath` 为 `reprojected` 的漂移重投影）
-   没动。
+4. `fileIndexMs` / `aftermathMs`（p50 41 / 60 ms，max 1.6 s，`fileIndexPath` 为 `reprojected` 的漂移重投影）没动。
 5. 12-31 线上 summary 索引为什么 21/27 走 `document`，回放复现不出，根因未知；`write-memo` 绕开了它，
    但冷启动后的第一次保存仍走旧路径。
