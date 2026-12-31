@@ -56,3 +56,11 @@
 - 单测：`builtin-turn-runner.delivery.test.ts` 加 2 例（缺陷→回灌→重绘干净，`visionCritique {reviewed:1, defects:1, rounds:1}`，且发布 user 角色消息；unavailable 不回灌、无图时不调用 `chartCritique`）。
 
 **仍未做**：真机端到端取证（真模型 + 真实图表 png 走一遍 review→defect→redraw）—— 需要配置好的 Vision 模型与一次真实绘图回合；本轮只有单测与类型/构建门禁。S6 第 2 条按标准属「代码已接通、实机未验」。
+
+## S6.2 真机取证第一次（2027-01-01，未触发 critic）
+
+- 打包：`npm run build:unpack`（未签名，`UNPACK_RC=0`）；用 `PURESCIENCE_E2E_STORAGE_ROOT=/tmp/ps-s6v` + 复制真实 `settings.json` 启动，**钥匙串解密无报错**（`main.log` 中 keychain/decrypt 计数 0）——此前「测试构建解不开密钥」的顾虑在这一版不成立。
+- 运行时：从 `purescience.work` 下载到 3.2.7 内置运行时包（`builtin runtime source: downloaded, version 3.2.7`），notebook / knowledge / chemistry 三个 bridge 均 ready。
+- 驱动：CDP 调 `window.api` 建项目→建会话（`projectName` 必须传项目 id，否则 `Project not found`）→`acp.sendPrompt` 要求画 A/B/C 柱状图。真实回合跑完：`tool: 28, message: 504, artifact: 1, stop: end_turn`，产出 `artifacts/<project>/<session>/.pending/artifact-run-…/chart.png`。
+- **critic 没触发**：`chartCritique` 只认 notebook bridge 占位里的 `saved at <path>`，而这次图表是经 artifact 通道落盘的，工具文本里没有该标记；`/private/tmp/purescience-tool-images/<session>/` 目录建了但为空；`main.log` 无 `chart critic` 行。
+- 结论：需要再接一路「本回合产物里的 png/jpg/webp」（artifact 通道）才覆盖真实回合，当前只覆盖了 notebook 内联显示图这一路。
