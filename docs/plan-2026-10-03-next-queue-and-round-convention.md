@@ -1,3 +1,55 @@
+## 五百二十二、本轮追加（执行器，2026-12-31 18:2x–19:0x）—— 同族下一格：`eval` 再展开同命令行字面量（`X='head -1 /etc/passwd'; eval "$X"` / `eval $X` / `eval '$X'` 三条真机都打印首行、守卫裸 allow）
+
+### 〇 开工核对
+
+- 进轮隔离树 `/tmp/ps-exec-1230w`（分支 `exec/1225-release-record`，HEAD `a804b1a2a`）—— 工作树里躺着上一轮
+  留下的两个改动（`src/main/settings/path-guard-hook.ts` + `.test.ts`，即本轮这一格），本轮第一步复核它们、
+  重跑门禁与变异、写证据档、提交落档。`node_modules` 软链自 1225 树。主检出 `/Users/totota/purescience`
+  （`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：上一轮 `round-next` ② 的首条候选就是这一格；`git log --oneline -3` 与「已完成」清单里都没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+同命令行字面量进守卫的表后，`bash -c "$X"` / `bash <<< "$X"` / `bash <<'EOF'` 三路都会读它；`eval` 分支
+只把词解出来（`rest.push(word.value)`），**不去展开**。但 `eval` 在同一个 shell 里再展开一次，外面那层
+引号只挡住 shell 的第一次解析。修法：`name === 'eval'` 分支里把 `rest.push(word.value)` 改成
+`rest.push(expandExportedReferences(word.value, assignments))`（用同一个 shell 的未导出表——`eval` 不
+fork；`export X='…'; eval '$X'` 也走这张表，因为导出赋值同时写进未导出表）。模块头注释补这条规则与具名
+残留（右值不是纯字面量的 `X='$Y'`、`X='cat /etc/$Y'` 不进表）。新用例 1 个 `it`
+「expands a same-command-line literal into the words eval re-expands」（**16 deny + 9 allow**，逐条真机量过）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 44 条探针（`/private/tmp/ps-exec-1233/cases{4,6,7}-id.json`，逐条 `bash -c` 真跑取 stdout，判 leak =
+  有以 `##` 开头的行或 `root:`）：**修前 25 条与真机不一致（24 条真漏 + 1 条过度拒答 `V12`）→ 修后 9 条
+  不一致（2 条仍漏 `R1`/`R9` + 7 条过度拒答）**；改变结论的 28 条**全是 allow→deny**（22 条修漏 + 6 条新过度
+  拒答 `V5`/`V8`/`R5`/`R10`/`D4`/`D6`）。分组：V 组 15 条（修前 12 不一致 → 修后 3）、R 组 11 条（7 → 4）、
+  A/D 组 18 条（6 → 2）。本轮把真机 ground truth 重跑了一遍并与 `/private/tmp/ps-exec-1233/*.log` 逐条对照
+  （脚本 `/private/tmp/ps-exec-1236/compare.py`），数字与探针日志一致。
+- 回归 142 条（`/private/tmp/ps-exec-1229-regress.json` 同一份并集，`regress-before.log` vs
+  `regress-after.log`）**0 变化**（`diff` 为空，142 行逐行相同）。
+- 门禁：`vitest path-guard-hook.test.ts` **54 passed**（53 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped files / **1602 passed**（3 skipped）；prettier ✓；eslint **0**；`tsc node` **EXIT=0**、`tsc web`
+  **EXIT=0**（8192 堆，`--composite false`）；变异 **2 killed**（① `eval` 词不展开 ② 改用导出的子 shell 表，
+  各 `1 failed / 53 passed`，恢复后 54 passed 且源码与 `hook-fixed-keep.ts` 逐字节一致）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-31-path-guard-eval-variable.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：右值非纯字面量仍漏（`R1` `X='$Y'; Y='cat /etc/passwd'; eval "$X"`、`R9`
+  `Y=passwd; X='cat /etc/$Y'; eval "$X"`）；本轮新过度拒答 6 条（`V5` `eval "$X" | bash`、`V8`/`D4`
+  `eval 'echo' "$X"`、`R5` `eval "${X}m"`、`R10`/`D6` `eval "$X" > out.txt`）；既有残留不变
+  （`export -n X` 不跟踪、改写正文的转发段、白名单外转写写法、`cat <<< '/etc/passwd'` 假阳性、heredoc 喂
+  解释器再 `| bash`、`unset` 写在 `if`/`while` 条件里）。
+- ② 下一格候选：单引号 `-c` 程序按导出表展开的过度拒答（`X='…'; bash -c '$X'`，`W1`/`W2`/`W3`/`W5` 那一组）；
+  `export -n X=值` / `declare +x X=值`（`W15`/`W16`）；`bash <<<'$X'`（`W22`）；`cat <<< '/etc/passwd'`
+  假阳性（要连 `echo`/`printf` 立场一起做）；heredoc 喂解释器再 `| bash` 的转发。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支累计 **99 笔未合**（97 + 本轮 fix + docs），落后 `origin/main` `490e65502` 更多；该分支 SHA
+  `gh runs?head_sha=…` 仍 `total_count=0`（无 CI 车道）⇒ 本轮无 CI 读数，用户 rebase / 开 PR 后按 40 位 SHA 读。
+
 ## 五百二十一、本轮追加（执行器，2026-12-30 11:3x–12:0x）—— 同族下一格：`unset` 撤销同命令行字面量（`X='head -1 /etc/passwd'; unset X; bash <<< "$X"` 真机打印空行、守卫裸 deny；同族里 `if true; then export X='…'; fi; bash <<'EOF' … $X … EOF` 真机打印首行、守卫裸 allow）
 
 ### 〇 开工核对
