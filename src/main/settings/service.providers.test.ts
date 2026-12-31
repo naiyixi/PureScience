@@ -138,4 +138,33 @@ describe('SettingsService provider facade', () => {
       providerName: 'Gateway'
     })
   })
+
+  // S6.2: the Visual Critic asks the provider+model saved as the Vision model, not the active chat
+  // model, and answers with nothing until one is saved.
+  it('resolves the vision chat target from the saved Vision model, and nothing when none is saved', async () => {
+    expect(await service.resolveVisionChatTarget()).toBeUndefined()
+
+    await repository.upsertProvider({
+      id: 'p_deepseek',
+      type: 'official',
+      vendorId: 'deepseek',
+      name: 'DeepSeek',
+      model: 'deepseek-v4-flash',
+      keyRef: `plain:${Buffer.from('sk-test-key', 'utf8').toString('base64')}`,
+      keyMask: 'sk-t•••••ey'
+    })
+    // A provider exists but no Vision model was saved: still nothing (the active model is not a substitute).
+    expect(await service.resolveVisionChatTarget()).toBeUndefined()
+
+    await repository.setVisionModel({
+      providerId: 'p_deepseek',
+      model: 'deepseek-v4-flash-vision-exp'
+    } as never)
+    expect(await service.resolveVisionChatTarget()).toEqual({
+      url: 'https://api.deepseek.com/v1/chat/completions',
+      model: 'deepseek-v4-flash-vision-exp',
+      providerName: 'DeepSeek',
+      key: 'sk-test-key'
+    })
+  })
 })

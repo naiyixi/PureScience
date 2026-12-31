@@ -1073,6 +1073,34 @@ class SettingsService {
   }
 
   /**
+   * The chat target the Vision Critic uses (S6.2): the provider+model the user saved as the Vision
+   * model relay, resolved to an exact OpenAI-compatible `/chat/completions` URL plus the key. Undefined
+   * when no Vision model is saved or its provider is unusable — never a guessed default, so the critic
+   * reports "no vision model configured" instead of calling something invented.
+   */
+  async resolveVisionChatTarget(): Promise<
+    { url: string; model: string; key?: string; providerName?: string } | undefined
+  > {
+    const settings = await this.repository.getSettings()
+    const configuration = settings.visionModel
+    if (!configuration) return undefined
+    const stored = settings.providers.find((entry) => entry.id === configuration.providerId)
+    if (!stored || providerValidationFailed(stored)) return undefined
+
+    const resolved = this.providers.resolveProvider(stored, configuration.model)
+    const url = openAiChatCompletionsUrl(resolved)
+    if (!url) return undefined
+
+    const providerName = stored.name.trim()
+    return {
+      url,
+      model: configuration.model,
+      ...(providerName ? { providerName } : {}),
+      ...(resolved.key ? { key: resolved.key } : {})
+    }
+  }
+
+  /**
    * The images endpoint an app-side generation call should use: the active provider's base URL plus the
    * decrypted key. No model is chosen here — image models are not chat models, and guessing one would
    * send a name the endpoint does not serve.
