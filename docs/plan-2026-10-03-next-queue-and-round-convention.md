@@ -1,3 +1,50 @@
+## 五百二十三、本轮追加（执行器，2026-12-31 20:3x–）—— 同族下一格：单引号 `-c` 程序与 here-string 按子 shell 环境读（`X='head -1 /etc/passwd'; bash -c '$X'` 真机什么都不打印、守卫裸 deny）
+
+### 〇 开工核对
+
+- 进轮隔离树 `/tmp/ps-exec-1230w`（分支 `exec/1225-release-record`，HEAD `4b67666b7`，工作树干净）。
+  本轮只动 `src/main/settings/path-guard-hook.ts` / `.test.ts`、`docs/evidence/2026-12-31-path-guard-single-quoted-program.md` 与本节。主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：上一轮 `round-next` ② 的首条候选就是这一格（`W1`/`W2`/`W3`/`W5` 那一组）；`git log --oneline -3` 与「已完成」清单里都没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 定因与修法（`path-guard-hook.ts` / `.test.ts`）
+
+单引号词外层不展开：`$X` 原样交给下一个读者。`bash -c '$X'` / `bash <<< '$X'` 的读者是**子 shell**，
+它的环境里只有 export 过的名字；守卫却拿同一条命令行的未导出表去代入 ⇒ 14 条过度拒答。另 `export -n X='…'`
+与 `declare +x X='…'` 既赋值又撤掉导出属性，子 shell 表仍留旧值 ⇒ 2 条过度拒答。修法：
+① 新判定 `singleQuotedWord(raw)`（`quotedEnd` 旁），只认整词由单引号拼成的词；
+② shell 包装 `-c` 分支：单引号程序词改用 `exportedLiteralAssignments(command)`（惰性算一次 `subShellVars`），
+其余词仍用未导出表 `assignments`；③ `hereStringParts` 的 `readWord`：单引号 here-string 不再代入未导出表；
+④ `exportedLiteralAssignments`：`export -n X='…'` / `declare +x X='…'` 赋值后把名字从导出表与
+`declaredExport` 删掉；⑤ 模块头注释补规则与具名残留（混用引号词、ANSI-C 词）。新用例 1 个 `it`
+「reads a single-quoted -c program and here-string in the child shell, not the same line」（**11 deny + 15 allow**）。
+
+### 二 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+- 真机 35 条探针（W 族 25 条 `/private/tmp/ps-exec-1233/cases2-id.json` + 补充 10 条
+  `/private/tmp/ps-exec-2030/extra-commands.json`，逐条 `bash -c` 真跑取 stdout，判 leak = 有以 `##` 开头的行）：
+  **修前 14 条与真机不一致（全为过度拒答）→ 修后 0 条不一致**；改变结论的 14 条全是 **deny→allow**；
+  真泄漏 12 条（W4/W5/W12/W13/W19/W23/W25/E1–E5）修前修后都是 deny。
+- 回归 142 条（`/private/tmp/ps-exec-1229-regress.json`，`regress-before.log` vs `regress-after.log`）
+  **0 变化**（`diff` 为空）。
+- 门禁：`vitest path-guard-hook.test.ts` **55 passed**（54 + 新 1）；`vitest src/main/settings` 105 passed +
+  1 skipped / **1603 passed**（3 skipped）；prettier ✓；eslint **0**；`tsc node` **EXIT=0**、`tsc web`
+  **EXIT=0**（8192 堆，`--composite false`）；变异 **3 killed**（① `-c` 分支去掉单引号规则 ② here-string
+  去掉单引号规则 ③ 撤导出赋值不删导出；各 exit=1，恢复后 55 passed 且源码逐字节一致）；
+  `scripts/pre-push-checks.sh` **EXIT=0**。
+- 证据档 `docs/evidence/2026-12-31-path-guard-single-quoted-program.md`。
+
+### 三 边界与下一轮第一步
+
+- ① 具名残留：混用引号的词（`bash -c '$Y'"$X"`）仍按整词读当前 shell 表；ANSI-C 词 `bash -c $'$X'`
+  未判（未取真机读数，不写结论）；既有残留不变（右值非纯字面量、`cat <<< '/etc/passwd'` 假阳性、
+  heredoc 喂解释器再 `| bash`、`unset` 写在 `if`/`while` 条件里、`eval` 后 7 条过度拒答）。
+- ② 下一格候选：`bash <<<'$X'` 已在 W22 收掉；余下同族 = ANSI-C 词 `$'$X'`（先取真机读数）；
+  `cat <<< '/etc/passwd'` 假阳性（要连 `echo`/`printf` 立场一起做）；heredoc 喂解释器再 `| bash` 的转发。
+- ③ 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- ④ 本分支累计 **101 笔未合**（99 + 本轮 fix + docs），落后 `origin/main` `490e65502` 更多；该分支 SHA
+  `gh runs?head_sha=…` 仍 `total_count=0`（无 CI 车道）⇒ 本轮无 CI 读数，用户 rebase / 开 PR 后按 40 位 SHA 读。
+
 ## 五百二十二、本轮追加（执行器，2026-12-31 18:2x–19:0x）—— 同族下一格：`eval` 再展开同命令行字面量（`X='head -1 /etc/passwd'; eval "$X"` / `eval $X` / `eval '$X'` 三条真机都打印首行、守卫裸 allow）
 
 ### 〇 开工核对
