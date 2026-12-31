@@ -174,6 +174,9 @@ type AcpRuntimeOptions = {
   // time a chart is reviewed; undefined when the user never saved one. Absent or undefined ⇒ the critic
   // is not run at all.
   resolveVisionChatTarget?: () => Promise<VisionChatTarget | undefined>
+  // S6.2 second chart source: lists images the session saved through the artifact channel since a
+  // timestamp (real turns write charts with write_artifact_file, not as inline notebook images).
+  listTurnImages?: (sessionId: string, sinceMs: number) => Promise<string[]>
   builtinTurn?: (input: {
     sessionId: string
     text: string
@@ -1324,6 +1327,12 @@ class AcpRuntime {
             ? {}
             : {
                 maxVisionCriticRounds: 1,
+                ...(this.options.listTurnImages === undefined
+                  ? {}
+                  : {
+                      listTurnImages: (sinceMs: number) =>
+                        this.options.listTurnImages!(request.sessionId, sinceMs)
+                    }),
                 chartCritique: async (imagePath: string) => {
                   const target = await resolveVisionChatTarget()
                   if (target === undefined) {

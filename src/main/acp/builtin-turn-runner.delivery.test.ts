@@ -292,4 +292,35 @@ describe('builtin turn runner chart visual critic (S6.2)', () => {
     expect(noImages.inputs).toHaveLength(1)
     expect(noImageResult.visionCritique).toBeUndefined()
   })
+
+  // Measured 2027-01-01 on a real chart turn: the model wrote chart.png through the artifact channel,
+  // so the tool text carried no `saved at` marker and the critic never fired. The runtime now hands in
+  // a lister of artifact images; this asserts that source alone is enough to trigger a review.
+  it('reviews a chart that only the artifact channel reported, without a saved-at marker', async () => {
+    const ARTIFACT_IMAGE = '/data/artifacts/proj/session-1/.pending/artifact-run-1/chart.png'
+    const { agent, inputs } = scriptedAgent(
+      ['Chart written to artifacts/chart.png.', 'Fixed the axis labels and redrew.'],
+      'artifact_run_finalize: chart.png (image/png, 4211 bytes)'
+    )
+    const critiqued: string[] = []
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'draw it',
+      agent,
+      publish: () => {},
+      maxVisionCriticRounds: 1,
+      listTurnImages: async () => [ARTIFACT_IMAGE],
+      chartCritique: async (imagePath) => {
+        critiqued.push(imagePath)
+        return critiqued.length === 1
+          ? { status: 'defect', issues: ['x-axis tick labels overlap'] }
+          : { status: 'ok', issues: [] }
+      }
+    })
+
+    expect(critiqued).toEqual([ARTIFACT_IMAGE])
+    expect(inputs).toHaveLength(2)
+    expect(inputs[1]).toContain('x-axis tick labels overlap')
+    expect(result.visionCritique).toEqual({ reviewed: 1, defects: 1, rounds: 1 })
+  })
 })

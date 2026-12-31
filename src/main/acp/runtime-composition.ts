@@ -21,7 +21,7 @@ import {
 import type { ArtifactProvenanceRepository } from '../artifacts/provenance-repository'
 import { ArtifactRepository } from '../artifacts/repository'
 import type { ArtifactRunRegistry } from '../artifacts/run-registry'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { createLogger, errorLogFields } from '../logger'
 import { envPrefix, pythonBin, runtimeRoot, DEFAULT_PY_ENV } from '../notebook/runtime-paths'
 import { AcpSessionPresentationPolicy } from './session-presentation-policy'
@@ -190,6 +190,71 @@ type AcpRuntimeCompositionOptions = AcpRuntimeArtifacts & {
 }
 
 // Composes the compatibility façade while the coordinator remains the cross-generation Session owner.
+
+// S6.2 second chart source (measured 2027-01-01 on a real turn): charts are usually written with
+// write_artifact_file, landing under <dataRoot>/artifacts/<projectId>/<sessionId>/... with no
+// `saved at` marker in the tool text. Collect image files whose mtime is at or after the pass start.
+const IMAGE_FILE = /\.(?:png|jpe?g|webp)$/i
+const listSessionArtifactImages = async (
+  dataRoot: string,
+  sessionId: string,
+  sinceMs: number
+): Promise<string[]> => {
+  const artifactsRoot = join(dataRoot, 'artifacts')
+  const found: Array<{ path: string; mtimeMs: number }> = []
+  const walk = (dir: string, depth: number): void => {
+    let entries: Array<{ name: string; isDirectory: () => boolean }> = []
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (depth < 5) walk(full, depth + 1)
+        continue
+      }
+      if (!IMAGE_FILE.test(entry.name)) continue
+      try {
+        const stat = statSync(full)
+        if (stat.mtimeMs >= sinceMs) found.push({ path: full, mtimeMs: stat.mtimeMs })
+      } catch {
+        // vanished between readdir and stat
+      }
+    }
+  }
+  let projects: string[] = []
+  try {
+    projects = readdirSync(artifactsRoot)
+  } catch {
+    return []
+  }
+  for (const project of projects) {
+    const sessionDir = join(artifactsRoot, project, sessionId)
+    if (existsSync(sessionDir)) walk(sessionDir, 0)
+  }
+  found.sort((a, b) => a.mtimeMs - b.mtimeMs)
+  return found.slice(0, 6).map((entry) => entry.path)
+}
+
+// Measured 2027-01-01 twice on real turns: the chart png landed ~1 s AFTER the pass loop finished
+// (the notebook bridge flushes its pending artifacts when the agent generator closes). So one scan —
+// or a 1 s retry window — can legitimately come back empty for an image the turn did produce. Poll
+// up to 4 s before reporting none; stop at the first hit.
+const listSessionArtifactImagesSettled = async (
+  dataRoot: string,
+  sessionId: string,
+  sinceMs: number
+): Promise<string[]> => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 400))
+    const found = await listSessionArtifactImages(dataRoot, sessionId, sinceMs)
+    if (found.length > 0) return found
+  }
+  return []
+}
+
 const createAcpRuntime = ({
   capabilityGaps,
   answerLanguage,
@@ -384,6 +449,8 @@ const createAcpRuntime = ({
         builtinSessionRouter: async ({ sessionId }) => resolvesToBuiltin(sessionId),
         // S6.2: the chart Visual Critic asks the saved Vision model (never the active chat model).
         resolveVisionChatTarget: () => settingsService.resolveVisionChatTarget(),
+        listTurnImages: (sessionId, sinceMs) =>
+          listSessionArtifactImagesSettled(dataRoot, sessionId, sinceMs),
         // The built-in runtime does not enter the ACP prompt workflow, so nothing else runs the skill
         // presentation for it — measured 2026-12-09: `owner=2` on the ACP path, `owner=0` here, and the real
         // model answered that the skill did not exist. Same policy object, same hooks, same text shape.

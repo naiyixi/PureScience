@@ -56,6 +56,10 @@ export type BuiltinTurnInput = {
   // bridge placeholder). `defect` is fed back as one more bounded pass; `unavailable` is only logged —
   // a reviewer that could not answer must not be turned into a demand on the agent.
   chartCritique?: (imagePath: string) => Promise<VisionCritique>
+  // S6.2 second source of chart images: real turns usually save the chart through the artifact channel
+  // (write_artifact_file), so no `saved at` marker ever reaches the tool text. The runtime hands in a
+  // lister of image files that appeared under this session's artifacts since a timestamp.
+  listTurnImages?: (sinceMs: number) => Promise<string[]>
   maxVisionCriticRounds?: number
 }
 
@@ -102,6 +106,7 @@ export const runBuiltinTurn = async ({
   deliveryCheck,
   maxDeliveryHealRounds = 0,
   chartCritique,
+  listTurnImages,
   maxVisionCriticRounds = 0
 }: BuiltinTurnInput): Promise<BuiltinTurnResult> => {
   let text = ''
@@ -350,6 +355,7 @@ export const runBuiltinTurn = async ({
   for (;;) {
     const passStart = text.length
     const toolStart = toolRecords.length
+    const passStartedAt = Date.now()
     await runPass(passPrompt)
     const passText = text.slice(passStart)
     const passTools = toolRecords.slice(toolStart).join('\n')
@@ -399,10 +405,29 @@ export const runBuiltinTurn = async ({
     }
 
     if (chartCritique === undefined) break
-    const fresh = Array.from(new Set(Array.from(passTools.matchAll(SAVED_IMAGE), (m) => m[1]!)))
+    const markedImages = Array.from(passTools.matchAll(SAVED_IMAGE), (m) => m[1]!)
+    let artifactImages: string[] = []
+    if (listTurnImages !== undefined) {
+      try {
+        artifactImages = await listTurnImages(passStartedAt)
+      } catch (error) {
+        log.warn('chart critic image listing failed', {
+          sessionId,
+          detail: error instanceof Error ? error.message : String(error)
+        })
+      }
+    }
+    const fresh = Array.from(new Set([...markedImages, ...artifactImages]))
       .filter((imagePath) => !reviewedImages.has(imagePath))
       .slice(0, 2)
-    if (fresh.length === 0) break
+    if (fresh.length === 0) {
+      log.info('chart critic idle: no new chart images in this pass', {
+        sessionId,
+        marked: markedImages.length,
+        artifacts: artifactImages.length
+      })
+      break
+    }
     const defects: Array<{ path: string; issues: string[] }> = []
     for (const imagePath of fresh) {
       reviewedImages.add(imagePath)
@@ -418,6 +443,12 @@ export const runBuiltinTurn = async ({
         })
         continue
       }
+      log.info('chart critic reviewed chart', {
+        sessionId,
+        imagePath,
+        status: critique.status,
+        issues: critique.issues.length
+      })
       if (critique.status === 'defect') {
         defects.push({ path: imagePath, issues: critique.issues })
         visionDefects += 1

@@ -19,6 +19,7 @@
 ## 具名断言（撤掉修复即红，已实测）
 
 `src/main/acp/builtin-turn-runner.delivery.test.ts` 新增 3 例：
+
 - `gives the agent one bounded extra round and reports the healed pass as clean`（两趟、heal prompt 含两条 finding 与 `not reported`、终态 `deliveryFindings` 为空、`deliveryHealRounds === 1`、转写里出现 user 角色的注入消息）
 - `stops after the bound when the repaired pass still fails and keeps its findings`
 - `does not inject a round when the first pass is already clean, and none when disabled`
@@ -64,3 +65,18 @@
 - 驱动：CDP 调 `window.api` 建项目→建会话（`projectName` 必须传项目 id，否则 `Project not found`）→`acp.sendPrompt` 要求画 A/B/C 柱状图。真实回合跑完：`tool: 28, message: 504, artifact: 1, stop: end_turn`，产出 `artifacts/<project>/<session>/.pending/artifact-run-…/chart.png`。
 - **critic 没触发**：`chartCritique` 只认 notebook bridge 占位里的 `saved at <path>`，而这次图表是经 artifact 通道落盘的，工具文本里没有该标记；`/private/tmp/purescience-tool-images/<session>/` 目录建了但为空；`main.log` 无 `chart critic` 行。
 - 结论：需要再接一路「本回合产物里的 png/jpg/webp」（artifact 通道）才覆盖真实回合，当前只覆盖了 notebook 内联显示图这一路。
+
+## S6.2 第二路图片来源：artifact 通道（2027-01-01 实现）
+
+真机第一次取证暴露的缺口：真实回合的图表由 `write_artifact_file` 写进 `.pending/artifact-run-<ts>/chart.png`，工具文本里没有 `saved at` 标记，notebook bridge 的图池为空，critic 静默不触发。
+
+改动：
+
+- `builtin-turn-runner.ts`：`BuiltinTurnInput.listTurnImages(sinceMs)`，回合结束把「工具文本 saved-at 路径」与「artifact 通道列出的图」合并去重、取最多 2 张；新增 `chart critic reviewed chart` / `chart critic idle`（带 marked/artifacts 计数）两条 info 日志。
+- `runtime.ts`：`AcpRuntimeOptions.listTurnImages(sessionId, sinceMs)`，在 `runBuiltinTurn` 参数里绑定当前 sessionId。
+- `runtime-composition.ts`：`listSessionArtifactImages`（扫描 `<dataRoot>/artifacts/*/<sessionId>` 深度 ≤5，取 mtime ≥ 本轮开始 的 png/jpg/jpeg/webp，最多 6 条）+ `listSessionArtifactImagesSettled`（最多 10 次 × 400 ms，命中即停）。
+- 单测：`reviews a chart that only the artifact channel reported, without a saved-at marker`（无 saved-at 标记，仅凭 listTurnImages 也能回灌缺陷并重绘）——4 files / 29 passed。
+
+时序实测：真实回合里 chart.png 的 mtime 18:56:58.198 晚于回合末扫描 18:56:58.191 仅 7 ms（前一轮是 3 ms），说明 pending 产物在 pass 循环结束后才落盘；单次扫描与 1 s 重试都不够，故窗口放宽到 4 s。
+
+未完成：放宽窗口后的**真机重跑**尚未拿到 critic 日志——重试由于宿主 macOS 负载（Finder 100% CPU、load 4–9、可用内存 ~155 MB）导致 Electron 主进程事件循环停滞（日志 `event loop stalled`）、CDP 端口无响应，属环境问题，非代码失败。
