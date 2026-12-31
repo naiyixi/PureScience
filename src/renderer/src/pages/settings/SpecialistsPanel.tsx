@@ -58,6 +58,7 @@ import { SpecialistEditor } from './SpecialistEditor'
 import { SpecialistAvatar } from './specialist-avatar'
 import { copyText } from '@/lib/copy-text'
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // Sub-view for the Specialists panel (parallels SkillsView).
 export type SpecialistsView =
@@ -360,7 +361,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
 
   if (view.kind === 'import' && templateSaved) {
     return (
-      <div data-slot="settings-panel" className="p-5">
+      <SettingsPanelShell>
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -383,7 +384,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
             {t('settings.done')}
           </Button>
         </div>
-      </div>
+      </SettingsPanelShell>
     )
   }
 
@@ -404,7 +405,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
   if (view.kind === 'export') {
     if (exportSaved && exportPreview) {
       return (
-        <div data-slot="settings-panel" className="p-5">
+        <SettingsPanelShell>
           <div className="rounded-xl border border-border px-6 py-10 text-center" role="status">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-success-000/10 text-success-000">
               ✓
@@ -424,11 +425,11 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
               {t('settings.done')}
             </Button>
           </div>
-        </div>
+        </SettingsPanelShell>
       )
     }
     return (
-      <div data-slot="settings-panel" className="p-5">
+      <SettingsPanelShell>
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -554,7 +555,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
             </div>
           </div>
         ) : null}
-      </div>
+      </SettingsPanelShell>
     )
   }
 
@@ -600,7 +601,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
         }
       : { error: [], warning: [], info: [] }
     return (
-      <div data-slot="settings-panel" className="p-5">
+      <SettingsPanelShell>
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -1304,7 +1305,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
             ) : null}
           </section>
         )}
-      </div>
+      </SettingsPanelShell>
     )
   }
 
@@ -1324,7 +1325,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
           ? specialist.selectedCapabilities.skillIds
           : specialist.fullAccess.excludedSkillIds
       return (
-        <div data-slot="settings-panel" className="p-5">
+        <SettingsPanelShell>
           <Button type="button" variant="ghost" onClick={() => onNavigate({ kind: 'list' })}>
             {t('settings.specialistBackToSpecialists')}
           </Button>
@@ -1361,13 +1362,13 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
               </ul>
             ) : null}
           </div>
-        </div>
+        </SettingsPanelShell>
       )
     }
   }
 
   return (
-    <div data-slot="settings-panel" className="p-5">
+    <SettingsPanelShell>
       {/* Toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div
@@ -1932,7 +1933,7 @@ const SpecialistsPanel = ({ view, onNavigate }: SpecialistsPanelProps): React.JS
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>
-    </div>
+    </SettingsPanelShell>
   )
 }
 

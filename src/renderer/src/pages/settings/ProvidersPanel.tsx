@@ -17,6 +17,7 @@ import { SettingsSection } from './SettingsLayout'
 import { ClaudeIsolatedSignInModal } from './ClaudeIsolatedSignInModal'
 import { useProviderReconnectStatus } from './use-provider-reconnect-status'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 type ProvidersPanelProps = {
   // Navigation callbacks into the page-level history: the add/edit provider form is a breadcrumb
@@ -345,7 +346,7 @@ const ProvidersPanel = ({
   }
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       {/* Active model is its own section so the current selection reads separately from provider
           management. */}
       {visibleProviders.length > 0 ? (
@@ -501,7 +502,7 @@ const ProvidersPanel = ({
         onSubmit={(token) => handleClaudeSignIn(token)}
         browserSignInPending={isClaudeIsolatedLoginPending}
       />
-    </div>
+    </SettingsPanelShell>
   )
 }
 

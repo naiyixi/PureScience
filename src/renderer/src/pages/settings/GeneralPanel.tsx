@@ -16,6 +16,7 @@ import { formatBytes } from '../../../../shared/update'
 import { AppIconSection } from './AppIconSection'
 import { AppVersionSection } from './AppVersionSection'
 import { SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // General app settings. Hosts the Diagnostics (log file) tools. The log file stays on this device and
 // is never transmitted by the app.
@@ -129,7 +130,7 @@ const GeneralPanel = (): React.JSX.Element => {
   }
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       <AppVersionSection />
 
       {/* 导出署名与许可。留空就真的不写 —— 界面上写清楚这一点，免得用户以为留空会「自动填上」。 */}
@@ -328,7 +329,7 @@ const GeneralPanel = (): React.JSX.Element => {
         <SettingsRow
           label={t('settings.taskNotifications')}
           description={t('settings.taskNotificationsHint')}
-          className="pt-0"
+          className="pt-0 sm:grid-cols-[minmax(0,1fr)_auto]"
         >
           <div className="flex justify-end">
             <SettingsToggle
@@ -471,7 +472,7 @@ const GeneralPanel = (): React.JSX.Element => {
           <code className="font-mono">url</code> {t('settings.cliAlsoAvailable')}
         </p>
       </SettingsSection>
-    </div>
+    </SettingsPanelShell>
   )
 }
 

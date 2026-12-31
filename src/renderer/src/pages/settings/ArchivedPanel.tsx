@@ -11,6 +11,7 @@ import { useProjectStore } from '@/stores/project-store'
 import type { ChatSession } from '@/stores/session-store'
 import { useSessionStore } from '@/stores/session-store'
 import type { Project } from '../../../../shared/projects'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 export type ArchivedView = { kind: 'list' } | { kind: 'project'; projectId: string }
 
@@ -189,7 +190,7 @@ const ArchivedPanel = ({ view, onNavigate }: ArchivedPanelProps): React.JSX.Elem
   )
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       {error ? (
         <p role="alert" className="text-sm text-danger-000">
           {error}
@@ -325,7 +326,7 @@ const ArchivedPanel = ({ view, onNavigate }: ArchivedPanelProps): React.JSX.Elem
         onCancel={() => setSessionToDelete(undefined)}
         onConfirmDelete={deleteArchivedSession}
       />
-    </div>
+    </SettingsPanelShell>
   )
 }
 

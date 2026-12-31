@@ -3,6 +3,7 @@ import { FlaskConical } from 'lucide-react'
 import { useLanguage } from '@/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
 import { SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // The app-owned tool servers that ride a session's MCP surface. Chemistry is the only one shipped so
 // far, so this is deliberately one row with an honest explanation of what turning it off means; a
@@ -13,7 +14,7 @@ export const ToolsPanel = (): React.JSX.Element => {
   const setChemistryToolsEnabled = useSettingsStore((state) => state.setChemistryToolsEnabled)
 
   return (
-    <div data-slot="settings-panel" className="p-5">
+    <SettingsPanelShell>
       <SettingsSection
         title={t('settings.builtinTools')}
         description={t('settings.builtinToolsDescription')}
@@ -45,7 +46,7 @@ export const ToolsPanel = (): React.JSX.Element => {
       <p className="text-xs leading-5 text-muted-foreground">
         {t('settings.builtinToolsAppliesToNextSession')}
       </p>
-    </div>
+    </SettingsPanelShell>
   )
 }
 

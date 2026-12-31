@@ -33,6 +33,7 @@ import { SettingsSection } from './SettingsLayout'
 import { isAgentRepairCheck } from './settings-navigation'
 import { StorageMigrationModal } from './StorageMigrationModal'
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // Formats a byte count as a human-readable size (1000-based, one decimal place).
 const formatBytes = (bytes: number): string => {
@@ -312,7 +313,7 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
     .reduce((sum, category) => sum + category.bytes, 0)
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       {storageRepairActive && storageCheck ? (
         <SettingsSection
           title={t('settings.applicationStorage')}
@@ -916,7 +917,7 @@ const StoragePanel = ({ onContinueToAgent }: StoragePanelProps): React.JSX.Eleme
           onClose={() => setMigrationTarget(null)}
         />
       ) : null}
-    </div>
+    </SettingsPanelShell>
   )
 }
 

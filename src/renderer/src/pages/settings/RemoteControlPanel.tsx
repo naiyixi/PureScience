@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SettingsSection } from './SettingsLayout'
 import { copyText } from '@/lib/copy-text'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 const REMOTE_IT_DOWNLOAD_URL = 'https://www.remote.it/download/'
 
@@ -245,11 +246,7 @@ export const RemoteControlPanel = (): React.JSX.Element => {
   ) : null
 
   return (
-    <div
-      data-slot="settings-panel"
-      className="divide-y divide-border"
-      data-testid="remote-control-panel"
-    >
+    <SettingsPanelShell className="divide-y divide-border" data-testid="remote-control-panel">
       {blockingRemoteOperation
         ? createPortal(
             <div
@@ -677,6 +674,6 @@ export const RemoteControlPanel = (): React.JSX.Element => {
       <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
         {t('settings.remoteItThirdParty')}
       </p>
-    </div>
+    </SettingsPanelShell>
   )
 }

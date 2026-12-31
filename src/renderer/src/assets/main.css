@@ -452,9 +452,13 @@ textarea[data-slot='textarea'] {
   background-color: #1c1c1e;
 }
 
+/* One card, one padding. Measured 2026-12-31 in the packaged window: the `p-5` override below the old
+   card rule gave panels 8/12/12 px while panels without `p-5` (Scheduled tasks, Local models, Network,
+   Remote control, Archived) sat 1 px inside the card edge; both are now 20×24 px (rule + shell). */
 [data-slot='settings-panel'] {
   margin: 20px 24px 32px;
   overflow: hidden;
+  padding: 20px 24px;
   border: 1px solid rgb(0 0 0 / 0.08);
   border-radius: 14px;
   background-color: #ffffff;
@@ -464,16 +468,4 @@ textarea[data-slot='textarea'] {
 .dark [data-slot='settings-panel'] {
   border-color: rgb(255 255 255 / 0.1);
   background-color: #2c2c2e;
-}
-
-[class~='p-5'] > [data-slot='settings-section'] {
-  padding-right: 0;
-  padding-left: 0;
-}
-[data-slot='settings-panel'][class~='p-5'] {
-  padding: 8px 12px 12px;
-}
-
-[data-slot='settings-panel'][class~='p-5'] > [data-slot='settings-section'] {
-  padding: 14px 8px;
 }

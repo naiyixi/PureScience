@@ -51,6 +51,7 @@ import { SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
 import { disambiguatedTitles } from './runtime-card-identity'
 import { PythonIcon, RIcon } from './language-icons'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // Localized prose for the disable-impact dialog; placeholders survive the
 // string-key translator (tests' `t` does not interpolate), so fill them here.
@@ -1040,7 +1041,7 @@ const RuntimesPanel = ({
   ).length
 
   return (
-    <div data-slot="settings-panel" className="p-5" data-testid="runtimes-panel">
+    <SettingsPanelShell data-testid="runtimes-panel">
       <SettingsSection
         title={title}
         description={description}
@@ -2021,7 +2022,7 @@ const RuntimesPanel = ({
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
+    </SettingsPanelShell>
   )
 }
 

@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Dialog } from 'radix-ui'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/i18n'
-import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
-import {
-  dialogDescriptionClassName,
-  dialogFooterClassName,
-  dialogHeaderClassName,
-  dialogOverlayClassName,
-  dialogPanelClassName,
-  dialogTitleClassName
-} from '@/components/ui/dialog-chrome'
+import { DialogShell } from '@/components/ui/dialog-shell'
 
 type ThirdPartyLicenseEntry = {
   name: string
@@ -26,6 +15,13 @@ type ThirdPartyLicensesDialogProps = {
 
 // Settings → General → About → Third-Party Licenses: lists the license summaries collected from the
 // installed dependency tree so users can review what ships inside the app.
+//
+// Layout: on the shared `DialogShell` (header/footer pinned, body scrolls). It used to be a Radix
+// ScrollArea inside a `max-h` flex column without `overflow-hidden`; measured 2026-12-31 in the packaged
+// window, the ScrollArea viewport was 4,216 px tall for a 640 px dialog, 77 elements painted past the
+// rounded bottom and the Close button's centre hit tested as list text instead of the button. The body is
+// now the shell's plain `overflow-y-auto` scroller, and each `<pre>` shows its licence text in full:
+// every one of the 21 entries used to be clipped by `max-h-40` (21/21 had scrollHeight > clientHeight).
 const ThirdPartyLicensesDialog = ({
   open,
   onOpenChange
@@ -60,67 +56,42 @@ const ThirdPartyLicensesDialog = ({
     })()
   }, [open, t])
 
-  // Closing this dialog used to drop focus on <body>: there is no Dialog.Trigger, and the page
-  // unmounts the layer instead of closing it. The hook captures the opener on open and hands focus
-  // back on the way out — including the unmount path.
-  const focusRestore = useDialogFocusRestore(open)
-
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlayClassName} />
-        <Dialog.Content
-          onOpenAutoFocus={focusRestore.onOpenAutoFocus}
-          onCloseAutoFocus={focusRestore.onCloseAutoFocus}
-          className={dialogPanelClassName(
-            'flex max-h-[min(640px,calc(100vh-2rem))] w-[min(560px,calc(100vw-2rem))] flex-col'
-          )}
-        >
-          <div className={dialogHeaderClassName}>
-            <Dialog.Title className={dialogTitleClassName}>
-              {t('settings.thirdPartyLicenses')}
-            </Dialog.Title>
-            <Dialog.Description className={dialogDescriptionClassName}>
-              {t('settings.thirdPartyLicensesDesc')}
-            </Dialog.Description>
-          </div>
-
-          <ScrollArea className="min-h-0 flex-1 px-5">
-            {loading ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                {t('settings.thirdPartyLicensesLoading')}
-              </p>
-            ) : error ? (
-              <p className="py-8 text-center text-sm text-destructive">{error}</p>
-            ) : entries.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                {t('settings.thirdPartyLicensesEmpty')}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-4 py-4">
-                {entries.map((entry) => (
-                  <li key={entry.name} className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-foreground">
-                      {entry.name}{' '}
-                      <span className="font-normal text-muted-foreground">v{entry.version}</span>
-                    </span>
-                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-xs leading-4 text-muted-foreground">
-                      {entry.license}
-                    </pre>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ScrollArea>
-
-          <div className={dialogFooterClassName}>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t('common.close')}
-            </Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <DialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('settings.thirdPartyLicenses')}
+      description={t('settings.thirdPartyLicensesDesc')}
+      closeLabel={t('common.close')}
+      panelClassName="w-[min(600px,calc(100vw-2rem))]"
+      bodyClassName="py-3"
+    >
+      {loading ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {t('settings.thirdPartyLicensesLoading')}
+        </p>
+      ) : error ? (
+        <p className="py-8 text-center text-sm text-destructive">{error}</p>
+      ) : entries.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {t('settings.thirdPartyLicensesEmpty')}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {entries.map((entry) => (
+            <li key={entry.name} className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-foreground">
+                {entry.name}{' '}
+                <span className="font-normal text-muted-foreground">v{entry.version}</span>
+              </span>
+              <pre className="rounded-md bg-muted p-2 text-xs leading-4 break-words whitespace-pre-wrap text-muted-foreground">
+                {entry.license}
+              </pre>
+            </li>
+          ))}
+        </ul>
+      )}
+    </DialogShell>
   )
 }
 

@@ -13,6 +13,7 @@ import { ExternalComputeSection } from './ExternalComputeSection'
 import { EngineMatrixSection } from './EngineMatrixSection'
 import { InverseFoldingSection } from './InverseFoldingSection'
 import { MolecularDynamicsSection } from './MolecularDynamicsSection'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // The compute panel sub-view, driven by the settings navigation history. The add form and host detail
 // are separate components owned by SettingsPage; this panel renders the list + header banner only.
@@ -191,7 +192,7 @@ export function ComputePanel({ onNavigate }: ComputePanelProps): React.JSX.Eleme
   }
 
   return (
-    <div data-slot="settings-panel" className="p-5">
+    <SettingsPanelShell>
       <div className="mb-5 flex items-start gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{t('settings.computeConnectHint')}</span>
@@ -264,6 +265,6 @@ export function ComputePanel({ onNavigate }: ComputePanelProps): React.JSX.Eleme
       <MolecularDynamicsSection />
 
       <ExternalComputeSection />
-    </div>
+    </SettingsPanelShell>
   )
 }

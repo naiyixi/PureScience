@@ -45,6 +45,7 @@ import { AgentHomeImportView } from './AgentHomeImportView'
 import { SettingsIconAction, SettingsRow, SettingsSection, SettingsToggle } from './SettingsLayout'
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
 import { unwrapIpcEnvelope } from '@/lib/main-message-catalog'
+import { SettingsPanelShell } from './SettingsPanelShell'
 // Learnt skills carry a trust state; the panel shows it as a badge so a recorded-but-unchecked
 // procedure is not mistaken for an established one. Labels come from the language catalogs — the
 // summary sentence and the evidence are recorded data and stay as they are.
@@ -377,7 +378,7 @@ const SkillsPanel = ({
 
   return (
     <>
-      <div data-slot="settings-panel" className="p-5">
+      <SettingsPanelShell>
         <SettingsSection
           title={t('settings.conversationImports')}
           description={t('settings.conversationImportsDescription')}
@@ -905,7 +906,7 @@ const SkillsPanel = ({
             </ul>
           </div>
         ) : null}
-      </div>
+      </SettingsPanelShell>
 
       <AlertDialog.Root
         open={pendingLicenseSkill !== null}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { RoutineConfigureRequest, RoutineSchedule } from '../../../../shared/routine'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // Scheduled tasks ("routines"): recurring instructions the app dispatches as fresh task runs on
 // a fixed interval. The panel lists every schedule (across sessions), lets the user create one
@@ -116,7 +117,7 @@ export const RoutinePanel = (): React.JSX.Element => {
   }
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{t('settings.routineDesc')}</p>
         <div className="flex items-center gap-2">
@@ -262,6 +263,6 @@ export const RoutinePanel = (): React.JSX.Element => {
           </ul>
         </div>
       )}
-    </div>
+    </SettingsPanelShell>
   )
 }

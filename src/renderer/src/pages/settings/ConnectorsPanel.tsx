@@ -51,6 +51,7 @@ import { ConnectorGlyph } from './connector-icons'
 import { SettingsIconAction, SettingsSection, SettingsToggle } from './SettingsLayout'
 import { useDialogFocusRestore } from '@/components/ui/dialog-focus-restore'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // The connectors panel sub-view, driven by the settings navigation history. The detail and add pages
 // are separate components owned by SettingsPage; this panel only renders the list + contact-email section.
@@ -521,7 +522,7 @@ export function ConnectorsPanel({ onNavigate }: ConnectorsPanelProps): React.JSX
   }
 
   return (
-    <div data-slot="settings-panel" className="p-5">
+    <SettingsPanelShell>
       <SettingsSection
         title={t('settings.contactEmail')}
         description={<>{t('settings.contactEmailDescription')}</>}
@@ -1006,6 +1007,6 @@ export function ConnectorsPanel({ onNavigate }: ConnectorsPanelProps): React.JSX
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>
-    </div>
+    </SettingsPanelShell>
   )
 }

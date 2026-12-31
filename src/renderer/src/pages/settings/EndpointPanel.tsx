@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { EndpointRegisterRequest, ManagedEndpointView } from '../../../../shared/endpoint'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // Local model services ("managed endpoints"): daemon-owned lifecycle for locally hosted model
 // servers. The panel lists every endpoint (across sessions), lets the user register one (name,
@@ -167,7 +168,7 @@ export const EndpointPanel = (): React.JSX.Element => {
   }
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{t('settings.endpointsDesc')}</p>
         <div className="flex items-center gap-2">
@@ -413,6 +414,6 @@ export const EndpointPanel = (): React.JSX.Element => {
           </ul>
         </div>
       )}
-    </div>
+    </SettingsPanelShell>
   )
 }

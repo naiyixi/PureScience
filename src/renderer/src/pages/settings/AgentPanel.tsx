@@ -32,6 +32,7 @@ import { SwitchFrameworkDialog } from './SwitchFrameworkDialog'
 import { UninstallRuntimeDialog } from './UninstallRuntimeDialog'
 import { localizeMainMessage } from '@/lib/main-message-catalog'
 import { usePureBioRuntime } from './use-purebio-runtime'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 // The agent frameworks the settings page manages, keyed by their short name (used for the
 // uninstall dialog target and the framework card descriptors).
@@ -755,7 +756,7 @@ const AgentPanel = ({
   }
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       {/* The runtime cards double as the framework selector: pick a card to make it the active
           backend (confirmed, since it starts a fresh session). Cards are grouped by install state
           so management (Installed) and acquisition (Available) don't compete for attention — but
@@ -945,7 +946,7 @@ const AgentPanel = ({
           void installFramework(pendingRepairCard, source)
         }}
       />
-    </div>
+    </SettingsPanelShell>
   )
 }
 

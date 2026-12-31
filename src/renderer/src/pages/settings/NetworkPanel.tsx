@@ -22,6 +22,7 @@ import { useNetworkStore } from '@/stores/network-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { ExternalTextLink } from '@/components/ExternalTextLink'
 import { isMirrorConfigured, mirrorStatusText, MIRROR_HELP_URL } from './mirror-view'
+import { SettingsPanelShell } from './SettingsPanelShell'
 
 const fieldLabelClassName = 'text-xs font-medium text-muted-foreground'
 const actionButtonClassName =
@@ -176,7 +177,7 @@ const NetworkPanel = ({ view, onNavigate }: NetworkPanelProps): React.JSX.Elemen
       : Wifi
 
   return (
-    <div data-slot="settings-panel" className="divide-y divide-border">
+    <SettingsPanelShell className="divide-y divide-border">
       {!isConfiguring ? (
         <section aria-label={t('settings.networkStatus')}>
           <h3 className="mb-1 text-sm font-semibold text-foreground">
@@ -317,7 +318,7 @@ const NetworkPanel = ({ view, onNavigate }: NetworkPanelProps): React.JSX.Elemen
 
       <EgressSection onEnabledChange={setEgressEnabled} />
       <ProxySection egressEnabled={egressEnabled} />
-    </div>
+    </SettingsPanelShell>
   )
 }
 

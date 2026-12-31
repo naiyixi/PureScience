@@ -35,7 +35,9 @@ const SettingsSection = ({
 }: SettingsSectionProps): React.JSX.Element => (
   <section
     data-slot="settings-section"
-    className={cn('bg-transparent px-5 py-[18px]', className)}
+    // The card (SettingsPanelShell / [data-slot='settings-panel']) owns the horizontal padding (24 px);
+    // sections only carry their own vertical rhythm so rows never sit 40 px inside the card.
+    className={cn('bg-transparent px-0 py-[18px]', className)}
     {...props}
   >
     <div
