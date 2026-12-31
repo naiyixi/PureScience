@@ -1,3 +1,68 @@
+## 五百二十五、本轮追加（执行器，2027-01-01 03:0x–）—— 同族下一格：打印文本词（echo / printf / here-string）不按路径判
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十四 的 fix（`b58d83295`）与 docs（`47452e0e5`）推到了 `origin/exec/1225-release-record`，
+  本轮在隔离树 `/tmp/ps-exec-1230w`（同分支，`node_modules` 软链自 1225 树）继续，并接手它留在工作树里
+  的 `path-guard-hook.ts` 改动。主检出 `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）
+  与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`round-next` ② 的同族候选第一条就是 `cat <<< '/etc/passwd'` 假阳性（连 echo/printf 立场一起做）；
+  `git log --oneline -3` 与「已完成」清单里都没有它。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 真机读数（macOS 27.0.1 arm64 / bash 3.2.57；判 leak = stdout 含 `##` 首行）
+
+H 组 35 条（`/tmp/ps-exec-0101-hcases.json`）+ B 组 38 条（`/tmp/ps-exec-0101-bcases.json`），逐条 `bash -c` 真跑：
+
+| 组 | 真机泄漏 | 修前不一致 | 修后不一致 |
+|---|---:|---:|---:|
+| H（打印 / here-string / 读者） | 12 | 16（全为过度拒答） | **5**（全为保守侧） |
+| B（包装、管道、替换、落盘） | 12 | 17（全为过度拒答） | **8**（全为保守侧） |
+
+修前都是把 `echo '/etc/passwd'`、`printf '%s\n' '/etc/passwd'`、`cat <<< '/etc/passwd'`、`wc -c <<< …`、
+`echo bash -c 'cat /etc/passwd'`、`echo eval '…'`、`echo x=/etc/passwd`、`env/time/command echo …` 当路径拒答，
+真机只是**打印这段文本**。修后 0 条真漏（LEAK/allow）；union 307 条历史探针（含 142 条回归集）对比
+修前/修后 = 27 条 deny→allow（逐条真机 noleak）+ 0 条 allow→deny。
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `shellWords`：分隔符 token 记字符 `sep`；词 token 记 `lineStart`（换行是空白不是分隔符，但它是命令分界，
+   只有打印词判定用它；其余按 `separator` 截断的调用方行为不变）。
+2. 新判定 `textWordIndices(words)`：`echo` / `printf` 的参数与 `<<<` 之后的词是文本词；重定向目标仍按路径；
+   复合引导词与 `env`/`time`/`command` 前缀走 `commandWordIndex` 同一套；括号深度 > 0（`$(…)` 里的词是
+   另一条命令）与换行后的新命令不豁免。
+3. `commandTargets` 主循环：文本词跳过路径词推送与命令分派（eval / shell 包装 / 解释器），词里的命令替换
+   照旧递归判；替换递归带 `noText`（外层打印豁免不继承进替换：`cat "$(echo /etc/passwd)"` 真机打开文件，仍拒）。
+4. `commandSubstitutions(raw, backticksOnly)` + 整条命令的反引号扫描：反引号里的空格把词拆成两半
+   （`` echo `cat /etc/passwd` `` 是两个词），逐词扫拿不到闭合反引号 —— 打印词豁免后成了裸 allow（真漏），
+   所以整条命令上再扫一次反引号替换（`$()` 已逐词扫过，不重复）。
+5. 新用例 1 个 `it`「reads a printed word as text rather than a path (echo / printf / here-string)」
+   （**30 allow + 27 deny**，逐条真机量过）。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+| 项 | 读数 |
+|---|---|
+| 回归 142 条 | **3 条变化**（全打印文本 deny→allow：`cat <<< '/etc/passwd'`、`cat <<< /etc/passwd`、`cat <<'EOF'\n<<< '/etc/passwd'\nEOF`，真机 noleak） |
+| union 307 条 | 27 deny→allow（全部真机 noleak）、0 allow→deny、0 真漏放行 |
+| `vitest path-guard-hook.test.ts` | **57 passed**（56 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1605 passed**（3 skipped） |
+| prettier / eslint / `tsc node` / `tsc web` | 0 / 0 / EXIT=0 / EXIT=0（8192 堆） |
+| 变异 6 次（文本词不豁免／here-string 不认 `<<<`／换行不重置／括号深度不拦／整条命令反引号扫描去掉／替换递归继承豁免） | **6 killed**；恢复后 57 passed |
+| `scripts/pre-push-checks.sh` | **EXIT=0** |
+
+证据档：`docs/evidence/2027-01-01-path-guard-printed-text.md`。
+
+### 四 边界与下一轮第一步
+
+- 修后 13 条保守侧不一致具名：打印文本喂 shell（`echo '/etc/passwd' | bash` 等 4 条）、写 `/tmp`（5 条，既有政策）、
+  `ls /etc/passwd` 与 `wc -l < /etc/passwd`（路径政策 2 条）。
+- 具名残留：`cat <<'EOF' … /etc/passwd … EOF`（H25/H26）与 `echo <<'EOF' … EOF` 的 heredoc 正文仍按词判
+  （cat 只是打印正文却 deny）；替换里的打印词不豁免（`echo hi $(echo /etc/passwd)` 仍 deny）。
+- 下一格候选：`cat` heredoc 正文 = 打印文本（要把正文从句词扫描里摘出来，同时保住 `cat <<'EOF' | bash` 拒答）；
+  说明档 / 覆盖 `cat <<<` 喂解释器仍是程序文本。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百二十四、本轮追加（执行器，2026-12-31 22:4x–2027-01-01 00:5x）—— 同族下一格：ANSI-C 词 `$'…'` 按子 shell 环境读，混引号词外层先展开（`X='head -1 /etc/passwd'; bash -c $'$X'` 真机什么都不打印、守卫裸 deny）
 
 ### 〇 开工核对
