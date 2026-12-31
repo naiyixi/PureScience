@@ -1,10 +1,11 @@
-import { mkdtemp, open, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ManagedPreviewResources } from './managed-preview-resources'
+import { previewResourceStillMatches } from './managed-preview-resources'
 import {
   createManagedPreviewProtocolHandler,
   registerManagedPreviewProtocol
@@ -158,6 +159,38 @@ describe('managed preview protocol', () => {
       }
       await expect(drain()).rejects.toThrow(/changed during (protocol )?streaming/i)
       expect(() => resources.release(17, { resourceId: 'resource-1' })).not.toThrow()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects a mutated file even when the pinned handle still reports the metadata read at open time', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'office-preview-stale-handle-'))
+    const filePath = join(directory, 'report.xlsx')
+    await writeFile(filePath, new Uint8Array(192 * 1024))
+    const admitted = await stat(filePath, { bigint: true })
+    const resource = {
+      filePath,
+      size: 192 * 1024,
+      strictSnapshot: {
+        dev: admitted.dev,
+        ino: admitted.ino,
+        mtimeNs: admitted.mtimeNs,
+        maxBytes: 192 * 1024
+      }
+    }
+    // Windows: an already-open handle keeps the metadata cached at open time.
+    const staleHandle = { stat: async () => admitted }
+    try {
+      expect(await previewResourceStillMatches(resource, staleHandle)).toBe(true)
+
+      const changed = new Uint8Array(192 * 1024)
+      changed[0] = 1
+      await writeFile(filePath, changed)
+      expect(await previewResourceStillMatches(resource, staleHandle)).toBe(false)
+
+      const vanished = { ...resource, filePath: join(directory, 'gone.xlsx') }
+      expect(await previewResourceStillMatches(vanished, staleHandle)).toBe(false)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

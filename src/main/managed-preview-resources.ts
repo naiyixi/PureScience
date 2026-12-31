@@ -137,6 +137,42 @@ const snapshotFileStat = (fileStat: BigIntStats): ManagedPreviewResourceSnapshot
   }
 }
 
+// Every identity field the snapshot admitted must still hold. On Windows `fileHandle.stat()` (uv_fs_fstat)
+// returns the timestamps the file object cached when the handle was opened, so an in-place rewrite through
+// another handle is invisible to it (measured 2026-12-31: the Windows shard failed `managed-preview-protocol`
+// "fails a strict stream when the admitted inode changes during the read" — the 192 KiB file rewritten with
+// the same size mid-stream resolved instead of rejecting). The end-of-stream check therefore also stats the
+// path, whose metadata is read fresh on every platform; a replaced path is rejected too (fail-closed).
+export const statMatchesSnapshot = (
+  fileStat: BigIntStats,
+  snapshot: { size: number; dev: bigint; ino: bigint; mtimeNs: bigint; maxBytes: number }
+): boolean =>
+  fileStat.isFile() &&
+  fileStat.size === BigInt(snapshot.size) &&
+  fileStat.size <= BigInt(snapshot.maxBytes) &&
+  fileStat.mtimeNs === snapshot.mtimeNs &&
+  fileStat.dev === snapshot.dev &&
+  fileStat.ino === snapshot.ino
+
+// End-of-stream identity check: the pinned handle AND the path must both still match the admitted snapshot.
+// Both are required because Windows `fileHandle.stat()` returns metadata cached when the handle was opened
+// (measured 2026-12-31, Windows shard 4/8: rewriting the 192 KiB file in place mid-stream was not observed
+// through the handle), while the path stat is read fresh everywhere.
+export const previewResourceStillMatches = async (
+  resource: {
+    filePath: string
+    size: number
+    strictSnapshot?: { dev: bigint; ino: bigint; mtimeNs: bigint; maxBytes: number }
+  },
+  fileHandle: { stat: (options: { bigint: true }) => Promise<BigIntStats> }
+): Promise<boolean> => {
+  const snapshot = { ...resource.strictSnapshot!, size: resource.size }
+  const handleUnchanged = statMatchesSnapshot(await fileHandle.stat({ bigint: true }), snapshot)
+  const pathStat = await stat(resource.filePath, { bigint: true }).catch(() => undefined)
+  const pathUnchanged = pathStat !== undefined && statMatchesSnapshot(pathStat, snapshot)
+  return handleUnchanged && pathUnchanged
+}
+
 const readExactRange = async (
   reader: RangeReader,
   buffer: Uint8Array,
@@ -361,15 +397,7 @@ class ManagedPreviewResources {
       }
 
       const verifyUnchanged = async (): Promise<void> => {
-        const finalStat = await fileHandle.stat({ bigint: true })
-        if (
-          !finalStat.isFile() ||
-          finalStat.size !== BigInt(resource.size) ||
-          finalStat.size > BigInt(resource.strictSnapshot!.maxBytes) ||
-          finalStat.mtimeNs !== resource.strictSnapshot!.mtimeNs ||
-          finalStat.dev !== resource.strictSnapshot!.dev ||
-          finalStat.ino !== resource.strictSnapshot!.ino
-        ) {
+        if (!(await previewResourceStillMatches(resource, fileHandle))) {
           this.revokeResource(resourceId, resource.ownerId)
           throw new Error('Managed preview file changed during protocol streaming.')
         }
