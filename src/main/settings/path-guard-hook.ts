@@ -100,7 +100,19 @@ import { join } from 'node:path'
 //    all printed the first line while the guard wrote a bare allow — the quoting stops the shell
 //    parsing the line, not eval — so eval's words are expanded from the same table (the current
 //    shell's, unexported names included). Named residual there: a right-hand side this table
-//    never held (`X='$Y'` with Y assigned later, `X='cat /etc/$Y'`).
+//    never held (`X='$Y'` with Y assigned later, `X='cat /etc/$Y'`). A word written only as
+//    single-quoted stretches hands its text over as written, so the `$X` in `bash -c '$X'` /
+//    `bash <<< '$X'` is expanded by the child shell — whose environment holds exported names only.
+//    Measured: `X='head -1 /etc/passwd'; bash -c '$X'` printed nothing while the guard refused it
+//    (and likewise `sh -c`, `bash -lc`, `bash -c '$X' | cat`, `if true; then bash -c '$X'; fi`,
+//    `bash <<< '$X'`, `bash -c '$X' > out.txt`), and `export X='…'; export -n X; bash -c '$X'`,
+//    `export X='…'; export -n X='…'` / `declare +x X='…'` followed by `bash <<'EOF' … $X … EOF` were
+//    refused too since `export -n X=value` and `declare +x X=value` assign and drop the export
+//    attribute at once. Those single-quoted words now read the exported table (the same table a
+//    quoted heredoc body reads), and an unexporting assignment takes the name out of it; exported
+//    names and double-quoted / unquoted words (expanded by the shell parsing the line) stay denied.
+//    Named residual: a word mixing quoting styles (`'$X'` next to `"$Y"`), which reads the current
+//    shell's table as a whole.
 //  - Brace expansion is the shell's first step on a word: an unquoted `{a,b}` is several words before
 //    anything runs. Measured on a real machine, `cat {/etc/passwd,./x}`, `cat {/etc,}/passwd`,
 //    `ls {/etc,/tmp}`, `cat {..,/tmp}/x` and `{sh,bash} -c 'cat /etc/passwd'` were a bare allow (no
@@ -1265,6 +1277,23 @@ const quotedEnd = (text, from) => {
     i += 1
   }
   return text.length
+}
+// A word the shell parsing the line hands over as written: nothing but single-quoted stretches (the
+// shell expands nothing inside them and leaves the text to whoever reads it next). Measured on a
+// real machine (macOS bash 3.2.57): X='head -1 /etc/passwd'; bash -c '$X' printed nothing — the
+// child shell's environment has no X, since the assignment was never exported — while
+// bash -c "$X", export X='…'; bash -c '$X' and X='…' bash -c '$X' (a prefix assignment is in that
+// command's environment) each printed the first line of /etc/passwd.
+const singleQuotedWord = (raw) => {
+  if (!raw) return false
+  let i = 0
+  while (i < raw.length) {
+    if (raw.charCodeAt(i) !== 39) return false
+    const end = quotedEnd(raw, i)
+    if (raw.charCodeAt(end - 1) !== 39) return false
+    i = end
+  }
+  return i > 0
 }
 // The group that starts at 'from' (a brace outside quotes): its alternatives when it holds a comma
 // at its own depth — outside quotes, outside nested braces and outside a dollar-brace expansion —
@@ -3360,7 +3389,18 @@ const exportedLiteralAssignments = (text) => {
           continue
         }
         if (raw.charAt(0) === '-') continue
-        if (assign(raw, !unexport)) continue
+        if (assign(raw, !unexport)) {
+          // export -n X='…' 既赋值又撤掉导出属性（真机：export X='…'; export -n X='…'; bash <<'EOF'
+          // … $X … EOF 打印空行，修前守卫按旧值 deny）⇒ 上面那次赋值别把名字留在导出表里。
+          if (unexport) {
+            const named = /^([A-Za-z_][A-Za-z0-9_]*)=/.exec(raw)
+            if (named) {
+              exported.delete(named[1])
+              declaredExport.delete(named[1])
+            }
+          }
+          continue
+        }
         if (unexport) exported.delete(raw)
         else if (values.has(raw)) exported.set(raw, values.get(raw))
         else exported.delete(raw)
@@ -3378,7 +3418,18 @@ const exportedLiteralAssignments = (text) => {
           }
           continue
         }
-        if (assign(raw, marks && !clears)) continue
+        if (assign(raw, marks && !clears)) {
+          // declare +x X='…' / typeset +x X='…' 赋值同时撤掉导出属性（真机：export X='…';
+          // declare +x X='…'; bash <<'EOF' … $X … EOF 打印空行）⇒ 名字从导出表里删掉。
+          if (clears) {
+            const named = /^([A-Za-z_][A-Za-z0-9_]*)=/.exec(raw)
+            if (named) {
+              exported.delete(named[1])
+              declaredExport.delete(named[1])
+            }
+          }
+          continue
+        }
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(raw)) continue
         if (marks && !clears) {
           if (values.has(raw)) exported.set(raw, values.get(raw))
@@ -3561,7 +3612,11 @@ const hereStringParts = (command) => {
     const first = items[0]
     if (!first || first.separator || !first.raw) return null
     const decoded = decodeShellWord(first.raw)
-    const body = assignedLiteral(decoded.partial !== undefined ? decoded.partial : decoded.value, assignments)
+    const written = decoded.partial !== undefined ? decoded.partial : decoded.value
+    // 单引号词外层不展开：bash <<< '$X' 的 $X 原样进了子 shell 的脚本，由子 shell 按自己环境
+    // （export 过的名字）展开（真机：X='head -1 /etc/passwd'; bash <<< '$X' 什么都不打印，而
+    // bash <<< "$X" 打印首行）⇒ 不再拿同一条命令行的未导出表去代入。
+    const body = singleQuotedWord(first.raw) ? written : assignedLiteral(written, assignments)
     return { body, next: j + first.raw.length }
   }
   while (i < text.length) {
@@ -4816,6 +4871,11 @@ const commandTargets = (command, depth) => {
   }
   const words = expandSplitStrings(expanded)
   const assignments = literalAssignments(command)
+  // 只有单引号词里的 $X 原样交给下一个人：bash -c '$X' 的孩子 shell 只看自己环境里 export 过的
+  // 名字，同一条命令行上没 export 的赋值它看不到（真机 bash 3.2.57：X='head -1 /etc/passwd';
+  // bash -c '$X' 什么都不打印，bash -c "$X" 与 export X='…'; bash -c '$X' 都打印首行）。所以单引号
+  // 程序词用子树那张表（exportedLiteralAssignments），其余词仍用同一条命令行的未导出表。
+  let subShellVars = null
   const level = typeof depth === 'number' ? depth : 0
   for (let index = 0; index < words.length; index += 1) {
     const item = words[index]
@@ -4879,8 +4939,16 @@ const commandTargets = (command, depth) => {
         }
       }
       if (flagIndex < 0) continue
-      const program = decodedWord(words[flagIndex + 1])
-      if (program) for (const entry of commandTargets(assignedLiteral(program.value, assignments), level + 1)) out.push(entry)
+      const programWord = words[flagIndex + 1]
+      const program = decodedWord(programWord)
+      if (program) {
+        let table = assignments
+        if (singleQuotedWord(programWord && programWord.raw)) {
+          if (subShellVars === null) subShellVars = exportedLiteralAssignments(command)
+          table = subShellVars
+        }
+        for (const entry of commandTargets(assignedLiteral(program.value, table), level + 1)) out.push(entry)
+      }
       continue
     }
     const isAwk = AWK_NAMES.indexOf(name) >= 0

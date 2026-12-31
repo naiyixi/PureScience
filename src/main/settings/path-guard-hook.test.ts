@@ -2501,6 +2501,71 @@ describe('agent path guard hook', () => {
       expect(bash(command).stdout).toBe('')
     }
   })
+  it('reads a single-quoted -c program and here-string in the child shell, not the same line', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+    const denied = (
+      command: string
+    ): { permissionDecision: string; permissionDecisionReason: string } =>
+      JSON.parse(bash(command).stdout).hookSpecificOutput
+
+    // Measured on a real machine (macOS bash 3.2.57): a single-quoted word hands its text over as
+    // written, so the $X in bash -c '$X' is expanded by the child shell — whose environment only
+    // holds exported names. Every line below printed the first line of /etc/passwd, and the guard
+    // still refuses it: the value is expanded on this line, exported on this line, or expanded by
+    // the shell parsing this line (double quotes / unquoted / a prefix assignment / a here-string
+    // that the outer shell expands).
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash -c "$X"`,
+      `X='head -1 /etc/passwd'; bash -lc "$X"`,
+      `export X='head -1 /etc/passwd'; bash -c '$X'`,
+      `X='head -1 /etc/passwd' bash -c '$X'`,
+      `X='head -1 /etc/passwd'; declare -x X; bash -c '$X'`,
+      `export -n X='head -1 /etc/passwd'; bash -c "$X"`,
+      `export -n X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `X='head -1 /etc/passwd'; bash <<< "$X"`,
+      `export X='head -1 /etc/passwd'; bash <<< '$X'`,
+      `export X='head -1 /etc/passwd'; export -n X; bash <<EOF\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; export -n; bash <<'EOF'\n$X\nEOF`
+    ]) {
+      const refused = denied(command)
+      expect(refused.permissionDecision).toBe('deny')
+      expect(refused.permissionDecisionReason).toContain('/etc')
+    }
+
+    // What stays allowed: the child shell never sees the name (plain assignment, removed by
+    // export -n / declare +x, unexported by export -n X=value), or the text it reads runs no line.
+    // Every line below printed nothing on a real machine; the guard refused thirteen of them
+    // before this rule existed.
+    for (const command of [
+      `X='head -1 /etc/passwd'; bash -c '$X'`,
+      `X='head -1 /etc/passwd'; sh -c '$X'`,
+      `X='head -1 /etc/passwd'; bash -lc '$X'`,
+      `export X='head -1 /etc/passwd'; export -n X; bash -c '$X'`,
+      `X='head -1 /etc/passwd'; bash -c '$X' | cat`,
+      `X='head -1 /etc/passwd'; if true; then bash -c '$X'; fi`,
+      `export -n X='head -1 /etc/passwd'; bash -c '$X'`,
+      `export X='head -1 /etc/passwd'; export -n X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; declare +x X='head -1 /etc/passwd'; bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; declare +x X; bash <<'EOF'\n$X\nEOF`,
+      `export X='head -1 /etc/passwd'; declare +x X; bash -c '$X'`,
+      `X='head -1 /etc/passwd'; bash -c '$X' > out.txt`,
+      `X='head -1 /etc/passwd'; bash <<<'$X'`,
+      `X='head -1 /etc/passwd'; bash -c '$X$X'`,
+      `X='head -1 /etc/passwd'; sh -c '$X' | cat`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
   it("reads an exported variable in a quoted heredoc body (bash <<'EOF' … $X … EOF)", async () => {
     const configDir = await makeRoot()
     const dataRoot = join(configDir, 'data')
