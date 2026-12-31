@@ -144,3 +144,53 @@ describe('RoutineScheduler.scan', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('RoutineScheduler.runNow', () => {
+  it('fires a schedule before its nextDue and records the outcome (S5-B retry now)', async () => {
+    // nextDue far in the future AND disabled: a due-only scan would never fire it, so the dispatch
+    // assertion below fails by name if runNow ever falls back to the due filter.
+    const schedule = makeSchedule({ nextDue: 9_999_999_999, enabled: false })
+    const dispatch = vi.fn(async (): Promise<RoutineTickOutcome> => ({
+      kind: 'error',
+      message: '402 Insufficient Balance'
+    }))
+    const recordTick = vi.fn(async () => ({ ...schedule, idleStreak: 1 }))
+    const scheduler = new RoutineScheduler({
+      repository: {
+        listAllSchedules: async () => [schedule],
+        recordTick,
+        setEnabled: async () => null
+      },
+      dispatchTick: dispatch,
+      now: () => 2_000_000
+    })
+
+    const result = await scheduler.runNow('session-1', schedule.id)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(recordTick).toHaveBeenCalledWith('session-1', schedule.id, {
+      tickedAt: 2_000_000,
+      ok: false,
+      error: '402 Insufficient Balance'
+    })
+    expect(result?.idleStreak).toBe(1)
+  })
+
+  it('returns null and dispatches nothing when the schedule is gone', async () => {
+    const dispatch = vi.fn(async (): Promise<RoutineTickOutcome> => ({ kind: 'ok' }))
+    const recordTick = vi.fn(async () => null)
+    const scheduler = new RoutineScheduler({
+      repository: {
+        listAllSchedules: async () => [],
+        recordTick,
+        setEnabled: async () => null
+      },
+      dispatchTick: dispatch,
+      now: () => 2_000_000
+    })
+
+    expect(await scheduler.runNow('session-1', 'missing')).toBeNull()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(recordTick).not.toHaveBeenCalled()
+  })
+})

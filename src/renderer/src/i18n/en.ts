@@ -1255,6 +1255,18 @@ export const en: Record<ZhKey, string> = {
   'settings.routineResume': 'Resume',
   'settings.routineDelete': 'Delete',
   'settings.routineStuck': 'paused (repeated failures)',
+  'settings.routineRunNow': 'Run now',
+  'settings.routineViewLog': 'View log',
+  'settings.routineRetrying': 'Running…',
+  'settings.routineLastFailed': 'Last run failed',
+  'settings.routineFailSession': 'The owning session no longer exists',
+  'settings.routineFailBalance': 'Model balance or quota exhausted',
+  'settings.routineFailTimeout': 'Request timed out',
+  'settings.routineFailDirectory': 'Working directory not found',
+  'settings.routineFailRateLimit': 'Model provider rate limit',
+  'settings.routineFailAuth': 'Sign-in or API key rejected',
+  'settings.routineFailNetwork': 'Network unreachable',
+  'settings.routineFailUnknown': 'Unknown error',
   'settings.endpoints': 'Local models',
   'settings.endpointsDesc':
     'Local model servers the app starts and stops for you. Register a start script, a stop script and a readiness route once; the app launches the service and only sends requests after it is ready. The first scripts you register need your approval — until then the app will not start the service.' +

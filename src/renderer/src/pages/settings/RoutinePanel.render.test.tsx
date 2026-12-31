@@ -32,7 +32,19 @@ vi.mock('@/i18n', () => ({
       'settings.routinePause': 'Pause',
       'settings.routineResume': 'Resume',
       'settings.routineDelete': 'Delete',
-      'settings.routineStuck': 'paused (repeated failures)'
+      'settings.routineStuck': 'paused (repeated failures)',
+      'settings.routineRunNow': 'Run now',
+      'settings.routineViewLog': 'View log',
+      'settings.routineRetrying': 'Running…',
+      'settings.routineLastFailed': 'Last run failed',
+      'settings.routineFailSession': 'The owning session no longer exists',
+      'settings.routineFailBalance': 'Model balance or quota exhausted',
+      'settings.routineFailTimeout': 'Request timed out',
+      'settings.routineFailDirectory': 'Working directory not found',
+      'settings.routineFailRateLimit': 'Model provider rate limit',
+      'settings.routineFailAuth': 'Sign-in or API key rejected',
+      'settings.routineFailNetwork': 'Network unreachable',
+      'settings.routineFailUnknown': 'Unknown error'
     }
     return {
       t: (key: string, vars?: Record<string, string | number>): string =>
@@ -99,7 +111,13 @@ describe('RoutinePanel', () => {
         listAll: vi.fn(async () => []),
         upsert: vi.fn(async () => routineFixture[0]),
         remove: vi.fn(async () => true),
-        setEnabled: vi.fn(async () => null)
+        setEnabled: vi.fn(async () => null),
+        runNow: vi.fn(async () => null)
+      },
+      logs: {
+        getPath: vi.fn(async () => '/tmp/main.log'),
+        openFile: vi.fn(async () => ({ opened: true })),
+        revealInFolder: vi.fn(async () => ({ revealed: true }))
       }
     } as unknown as typeof window.api
   })
@@ -228,5 +246,67 @@ describe('RoutinePanel', () => {
       deleteButtons[0].click()
     })
     expect(remove).toHaveBeenCalledWith({ sessionId: 'session-1', routineId: 'routine-1' })
+  })
+
+  it('shows the last failure reason with retry-now and view-log entries (S5-B)', async () => {
+    const failed: RoutineSchedule = {
+      ...routineFixture[0],
+      pausedReason: 'stuck',
+      enabled: false,
+      nextDue: null,
+      lastResults: [
+        { tickedAt: Date.now() - 120_000, ok: true, runId: 'run-1' },
+        {
+          tickedAt: Date.now() - 60_000,
+          ok: false,
+          error: 'Error 402: Insufficient Balance'
+        }
+      ]
+    }
+    vi.spyOn(window.api.routine, 'listAll').mockResolvedValue([failed])
+    const runNow = vi.spyOn(window.api.routine, 'runNow').mockResolvedValue(null)
+    const openFile = vi.fn(async () => ({ opened: true }))
+    ;(window.api.logs as unknown as { openFile: typeof openFile }).openFile = openFile
+
+    await act(async () => {
+      root.render(<RoutinePanel />)
+    })
+
+    const failureBlock = container.querySelector('[data-testid="routine-failure"]')
+    expect(failureBlock).not.toBeNull()
+    // The short cause is the localized label, the verbatim sentence stays as the detail.
+    expect(failureBlock!.textContent).toContain('Last run failed')
+    expect(failureBlock!.textContent).toContain('Model balance or quota exhausted')
+    expect(failureBlock!.textContent).toContain('Insufficient Balance')
+
+    const buttons = [...failureBlock!.querySelectorAll('button')]
+    const retry = buttons.find((button) => button.textContent?.includes('Run now'))
+    const viewLog = buttons.find((button) => button.textContent?.includes('View log'))
+    expect(retry).toBeDefined()
+    expect(viewLog).toBeDefined()
+
+    await act(async () => {
+      retry!.click()
+    })
+    expect(runNow).toHaveBeenCalledWith({ sessionId: 'session-1', routineId: 'routine-1' })
+
+    await act(async () => {
+      viewLog!.click()
+    })
+    expect(openFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no failure block for a schedule whose last tick succeeded', async () => {
+    const healthy: RoutineSchedule = {
+      ...routineFixture[0],
+      lastResults: [{ tickedAt: Date.now() - 60_000, ok: true, runId: 'run-1' }]
+    }
+    vi.spyOn(window.api.routine, 'listAll').mockResolvedValue([healthy])
+
+    await act(async () => {
+      root.render(<RoutinePanel />)
+    })
+
+    expect(container.querySelector('[data-testid="routine-failure"]')).toBeNull()
   })
 })

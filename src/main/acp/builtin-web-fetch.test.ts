@@ -152,4 +152,46 @@ describe('createWebFetcher', () => {
 
     await expect(fetch('https://example.org/slow')).rejects.toThrow(/timed out after 20 ms/)
   })
+
+  it('retries a connection that drops mid-request and returns the next attempt (S5-A)', async () => {
+    // Without the retry the first rejection ends the call and the URL never resolves: the assertion
+    // on the returned text and on the call count both fail by name.
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('net::ERR_CONNECTION_RESET'))
+      .mockResolvedValueOnce(html('recovered', { contentType: 'text/plain' }))
+    const fetch = createWebFetcher({
+      fetchImpl: fetchImpl as unknown as typeof globalThis.fetch,
+      retryBackoffMs: 0
+    })
+
+    const result = await fetch('https://example.org/flaky')
+
+    expect(result.text).toBe('recovered')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops after the bounded attempts and keeps the network cause', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('read ECONNRESET')
+    })
+    const fetch = createWebFetcher({
+      fetchImpl: fetchImpl as unknown as typeof globalThis.fetch,
+      retryBackoffMs: 0
+    })
+
+    await expect(fetch('https://example.org/down')).rejects.toThrow(/ECONNRESET/)
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not retry a refusal: an HTTP 404 is a fact about the URL', async () => {
+    const fetchImpl = vi.fn(async () => html('', { status: 404, contentType: 'text/plain' }))
+    const fetch = createWebFetcher({
+      fetchImpl: fetchImpl as unknown as typeof globalThis.fetch,
+      retryBackoffMs: 0
+    })
+
+    await expect(fetch('https://example.org/missing')).rejects.toThrow(/HTTP 404/)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
 })

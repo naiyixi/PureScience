@@ -86,10 +86,19 @@ export class RoutineScheduler {
     }
   }
 
+  // Fires one schedule right now, whatever its nextDue says (the settings panel's "retry now"). The
+  // outcome is recorded exactly like a scheduled tick, so the card's last-result line reflects it.
+  async runNow(sessionId: string, routineId: string): Promise<RoutineSchedule | null> {
+    const schedules = await this.options.repository.listAllSchedules()
+    const schedule = schedules.find((item) => item.sessionId === sessionId && item.id === routineId)
+    if (!schedule) return null
+    return this.fire(schedule)
+  }
+
   // Fires one due schedule: dispatch the tick, then record the outcome.
-  private async fire(schedule: RoutineSchedule): Promise<void> {
+  private async fire(schedule: RoutineSchedule): Promise<RoutineSchedule | null> {
     const outcome = await this.options.dispatchTick(schedule)
-    await this.options.repository.recordTick(schedule.sessionId, schedule.id, {
+    return this.options.repository.recordTick(schedule.sessionId, schedule.id, {
       tickedAt: this.now(),
       ...(outcome.kind === 'ok'
         ? { ok: true, runId: outcome.runId }

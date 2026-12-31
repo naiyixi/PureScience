@@ -3144,7 +3144,7 @@ const createApplicationModules = async (
     taskNotifications,
     archiveCoordinator
   )
-  await modules.add(undefined, () => {
+  const routineScheduler = await modules.add(undefined, () => {
     const scheduler = new RoutineScheduler({
       repository: {
         listAllSchedules: () => routineRepository.listAllSchedules(),
@@ -4283,7 +4283,11 @@ const createApplicationModules = async (
     })
   )
   declareElectronAdapter('routine', () => {
-    registerRoutineIpcHandlers(createRoutineCommandOwner(routineRepository))
+    registerRoutineIpcHandlers(
+      createRoutineCommandOwner(routineRepository, (sessionId, routineId) =>
+        routineScheduler.runNow(sessionId, routineId)
+      )
+    )
     registerGoalIpcHandlers(createGoalCommandOwner(goalRepository))
   })
   declareElectronAdapter('endpoint', () => {
@@ -4465,7 +4469,9 @@ const createApplicationModules = async (
           taskNotifications.takePendingOpenSession(expectedToken)
       },
       reviewer: reviewerCommandOwner,
-      routine: createRoutineCommandOwner(routineRepository),
+      routine: createRoutineCommandOwner(routineRepository, (sessionId, routineId) =>
+        routineScheduler.runNow(sessionId, routineId)
+      ),
       goal: createGoalCommandOwner(goalRepository),
       endpoint: createEndpointCommandOwner(endpointRepository, endpointManager),
       annotation: createAnnotationCommandOwner(annotationRepository),

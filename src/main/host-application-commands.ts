@@ -341,7 +341,12 @@ const routineCommands = Object.freeze({
     'routine:set-enabled',
     readonly [request: { sessionId: string; routineId: string; enabled: boolean }],
     RoutineSchedule | null
-  >('routine:set-enabled')
+  >('routine:set-enabled'),
+  runNow: defineApplicationCommand<
+    'routine:run-now',
+    readonly [request: { sessionId: string; routineId: string }],
+    RoutineSchedule | null
+  >('routine:run-now')
 })
 
 const endpointCommands = Object.freeze({
@@ -614,6 +619,7 @@ type HostApplicationCommandDependencies = Readonly<{
       routineId: string,
       enabled: boolean
     ) => Promise<RoutineSchedule | null>
+    runNow: (sessionId: string, routineId: string) => Promise<RoutineSchedule | null>
   }>
   goal: GoalCommandOwner
   endpoint: EndpointCommandOwner
@@ -784,6 +790,10 @@ const registerHostApplicationCommands = (
       'routine:set-enabled': ({ args, callerContext }) =>
         localCommand(callerContext, 'routine:set-enabled', () =>
           dependencies.routine.setEnabled(args[0].sessionId, args[0].routineId, args[0].enabled)
+        ),
+      'routine:run-now': ({ args, callerContext }) =>
+        localCommand(callerContext, 'routine:run-now', () =>
+          dependencies.routine.runNow(args[0].sessionId, args[0].routineId)
         )
     })
     scope.registerGroup(hostApplicationCommandGroups[8], {

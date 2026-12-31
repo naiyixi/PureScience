@@ -90,6 +90,74 @@ describe('connector call deadline', () => {
     expect((failure as Error).message).not.toContain('timed out after')
   })
 
+  it('retries a GET body that drops mid-stream and returns the bytes of the next attempt', async () => {
+    // S5-A: a connection reset after the headers used to fail the whole connector call although the
+    // request was idempotent and the budget still had room. Without the retry this rejects on the
+    // first attempt and the assertion below on call count / value fails by name.
+    const bytes = new TextEncoder().encode('{"value":7}')
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        arrayBuffer: () => Promise.reject(new Error('read ECONNRESET'))
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => bytes.buffer
+      } as unknown as Response)
+    const engine = new ParserEngine({ fetchImpl, retryBackoffMs: 0, timeoutMs: 5_000 })
+
+    const out = await engine.call(
+      descriptor({ parse: (raw) => (raw as { value: number }).value }),
+      {},
+      {}
+    )
+
+    expect(out).toBe(7)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not re-send a POST whose body read failed mid-stream', async () => {
+    // The body was already accepted by the server; re-sending a POST is not ours to decide.
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      arrayBuffer: () => Promise.reject(new Error('read EPIPE'))
+    } as unknown as Response)
+    const engine = new ParserEngine({ fetchImpl, retryBackoffMs: 0, timeoutMs: 5_000 })
+    const post = descriptor({
+      run: async (ctx) => ctx.postJson('https://source.test/submit', { a: 1 }),
+      url: undefined,
+      parse: undefined
+    })
+
+    const failure = await engine.call(post, {}, {}).catch((err: Error) => err)
+
+    expect((failure as Error).message).toContain('EPIPE')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up after the retry budget with the original body cause still in front', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      arrayBuffer: () => Promise.reject(new Error('read ECONNRESET'))
+    } as unknown as Response)
+    const engine = new ParserEngine({
+      fetchImpl,
+      retries: 2,
+      retryBackoffMs: 0,
+      timeoutMs: 5_000
+    })
+
+    const failure = await engine.call(descriptor(), {}, {}).catch((err: Error) => err)
+
+    expect((failure as Error).message).toContain('ECONNRESET')
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
   it('still records a reading for a body that arrives — the armed deadline changes nothing', async () => {
     const body = '{"value":42}'
     const bytes = new TextEncoder().encode(body)

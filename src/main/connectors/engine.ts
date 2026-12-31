@@ -271,6 +271,15 @@ export class ParserEngine {
             if (deadlineFired) {
               throw annotateEgressFailure(new Error(deadlineMessage()), redactUrl(url).url)
             }
+            // A transport that dropped mid-body (ECONNRESET / EPIPE / "terminated" on the stream) is the
+            // same transient blip as a refused handshake and gets the same bounded retry budget. GET only:
+            // a POST whose body was already accepted may have been acted on, so re-sending it is not
+            // ours to decide. Measured 2026-12-31: 119 egress drops in one week's main.log, all after the
+            // tunnel was established, none retried by any layer because this catch had no retry at all.
+            if (attempt < this.retries && method === 'GET') {
+              await sleep(nextDelay(attempt, null))
+              continue
+            }
             throw annotateEgressFailure(err, redactUrl(url).url)
           }
           clearTimeout(timer)

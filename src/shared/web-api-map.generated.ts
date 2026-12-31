@@ -210,6 +210,7 @@ export const WEB_INVOKE_CHANNELS = {
   'reviewer.run': 'reviewer:run',
   'routine.listAll': 'routine:list-all',
   'routine.remove': 'routine:remove',
+  'routine.runNow': 'routine:run-now',
   'routine.setEnabled': 'routine:set-enabled',
   'routine.upsert': 'routine:upsert',
   'runtime.assessLock': 'runtime:assess-lock',

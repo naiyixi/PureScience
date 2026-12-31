@@ -166,7 +166,8 @@ const createDependencies = (): HostApplicationCommandDependencies => ({
       updatedAt: Date.now()
     })),
     remove: vi.fn(async () => true),
-    setEnabled: vi.fn(async () => null)
+    setEnabled: vi.fn(async () => null),
+    runNow: vi.fn(async () => null)
   },
   endpoint: {
     listAll: vi.fn(async () => []),
@@ -505,7 +506,8 @@ describe('Host application commands', () => {
     // 86 with the window's PDF translation entry (pdf:translation, LOCAL): one more host channel.
     // 87 with the goals panel's read-only channel (goal:list-all, LOCAL): one more host channel.
     // 88 with OCR (pdf:ocr, LOCAL): one more host channel.
-    expect(expected.flatMap(({ channels }) => channels)).toHaveLength(87)
+    // 89 with the routine "retry now" channel (routine:run-now, LOCAL): one more host channel.
+    expect(expected.flatMap(({ channels }) => channels)).toHaveLength(88)
     const actualGroups = hostApplicationCommandGroups
       .map(({ name, commands }) => ({
         capability: name,
@@ -523,7 +525,7 @@ describe('Host application commands', () => {
       {} as HostApplicationCommandDependencies
     )
 
-    expect(router.dispatcher.commandNames()).toHaveLength(87)
+    expect(router.dispatcher.commandNames()).toHaveLength(88)
     installation.uninstall()
     expect(router.dispatcher.commandNames()).toEqual([])
   })
@@ -653,6 +655,10 @@ describe('Host application commands', () => {
     await router.dispatcher.invoke(
       hostApplicationCommands.routine.setEnabled,
       invocation([{ sessionId: 'session-1', routineId: 'routine-1', enabled: false }])
+    )
+    await router.dispatcher.invoke(
+      hostApplicationCommands.routine.runNow,
+      invocation([{ sessionId: 'session-1', routineId: 'routine-1' }])
     )
     await router.dispatcher.invoke(hostApplicationCommands.endpoint.listAll, invocation([]))
     await router.dispatcher.invoke(
@@ -845,6 +851,7 @@ describe('Host application commands', () => {
     expect(dependencies.routine.upsert).toHaveBeenCalledWith('session-1', routineConfigure)
     expect(dependencies.routine.remove).toHaveBeenCalledWith('session-1', 'routine-1')
     expect(dependencies.routine.setEnabled).toHaveBeenCalledWith('session-1', 'routine-1', false)
+    expect(dependencies.routine.runNow).toHaveBeenCalledWith('session-1', 'routine-1')
     expect(dependencies.endpoint.listAll).toHaveBeenCalledWith()
     expect(dependencies.endpoint.register).toHaveBeenCalledWith(
       'session-1',
@@ -1024,7 +1031,8 @@ describe('Host application commands', () => {
     // browser never gets to point the sweep at a directory of its choosing.
     // 59 with the goals panel's read-only channel (goal:list-all, LOCAL): a reader with no session
     // context still only ever reads.
-    expect(localOnlyChannels).toHaveLength(60)
+    // 61 with the routine "retry now" channel (routine:run-now, LOCAL).
+    expect(localOnlyChannels).toHaveLength(61)
     for (const channel of localOnlyChannels) {
       await expect(
         router.dispatcher.invoke(

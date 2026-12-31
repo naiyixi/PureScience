@@ -1564,6 +1564,8 @@ export interface PureScienceAPI {
       routineId: string
       enabled: boolean
     }): Promise<RoutineSchedule | null>
+    // Fires one schedule now, off-cadence; resolves the schedule with the fresh tick recorded.
+    runNow(request: { sessionId: string; routineId: string }): Promise<RoutineSchedule | null>
   }
   endpoint: {
     // Lists every managed local model service (settings panel).

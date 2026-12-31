@@ -42,6 +42,21 @@ const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000
 const DEFAULT_MAX_TEXT_CHARS = 12_000
 const MAX_REDIRECTS = 5
 
+// S5-A: a request whose connection dropped (ECONNRESET / EPIPE / socket hang up) used to fail the whole
+// tool call on the first try. Measured 2026-12-31: 119 egress drops in one week's main.log, all after
+// the tunnel was established, and no layer retried them. A GET is idempotent, so a bounded retry costs
+// nothing and turns those blips into answers. Timeouts are NOT retried (PB-14: an identical retry is
+// answered from the turn's timeout record, and the message already says to try another source).
+const MAX_ATTEMPTS = 3
+const DEFAULT_RETRY_BACKOFF_MS = 250
+const TRANSIENT_NETWORK_ERROR =
+  /ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|terminated|net::ERR_(CONNECTION_RESET|CONNECTION_CLOSED|CONNECTION_REFUSED|EMPTY_RESPONSE|SOCKET_NOT_CONNECTED|NETWORK_CHANGED)/i
+
+const isTransientNetworkError = (error: unknown): boolean =>
+  error instanceof Error && TRANSIENT_NETWORK_ERROR.test(error.message)
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 export type WebFetcherOptions = {
@@ -52,6 +67,8 @@ export type WebFetcherOptions = {
   timeoutMs?: number
   maxResponseBytes?: number
   maxTextChars?: number
+  // Injected so the retry tests do not wait out the real backoff.
+  retryBackoffMs?: number
 }
 
 export type WebFetcher = (url: string) => Promise<FetchResult>
@@ -144,6 +161,7 @@ export const createWebFetcher = (options: WebFetcherOptions = {}): WebFetcher =>
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES
   const maxTextChars = options.maxTextChars ?? DEFAULT_MAX_TEXT_CHARS
+  const backoffMs = options.retryBackoffMs ?? DEFAULT_RETRY_BACKOFF_MS
 
   const assertPermitted = (url: URL): void => {
     const host = url.hostname.toLowerCase()
@@ -155,7 +173,9 @@ export const createWebFetcher = (options: WebFetcherOptions = {}): WebFetcher =>
     }
   }
 
-  return async (rawUrl: string): Promise<FetchResult> => {
+  // One attempt = redirect chain + body read, under one deadline. The retry loop below owns the budget
+  // between attempts; a refusal (policy, HTTP status, timeout) is a fact about the URL, never retried.
+  const attemptOnce = async (rawUrl: string): Promise<FetchResult> => {
     let current = parsedUrl(rawUrl)
     assertPermitted(current)
 
@@ -246,6 +266,19 @@ export const createWebFetcher = (options: WebFetcherOptions = {}): WebFetcher =>
       throw error
     } finally {
       clearTimeout(timer)
+    }
+  }
+
+  return async (rawUrl: string): Promise<FetchResult> => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await attemptOnce(rawUrl)
+      } catch (error) {
+        // Refusals (policy, HTTP status, timeout) are AgentRuntimeError and are never retried.
+        if (error instanceof AgentRuntimeError) throw error
+        if (!isTransientNetworkError(error) || attempt + 1 >= MAX_ATTEMPTS) throw error
+        await sleep(backoffMs * 2 ** attempt)
+      }
     }
   }
 }

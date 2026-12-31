@@ -1139,7 +1139,9 @@ const api: PureScienceAPI = {
     remove: (request: { sessionId: string; routineId: string }) =>
       electronRendererContracts.invoke('routine.remove', request),
     setEnabled: (request: { sessionId: string; routineId: string; enabled: boolean }) =>
-      electronRendererContracts.invoke('routine.setEnabled', request)
+      electronRendererContracts.invoke('routine.setEnabled', request),
+    runNow: (request: { sessionId: string; routineId: string }) =>
+      electronRendererContracts.invoke('routine.runNow', request)
   },
   endpoint: {
     listAll: () => electronRendererContracts.invoke('endpoint.listAll'),

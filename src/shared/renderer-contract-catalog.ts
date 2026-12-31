@@ -362,6 +362,7 @@ export const RENDERER_CONTRACT_GROUPS = Object.freeze([
   group('routine', 'routine', [
     ['listAll', 'routine:list-all', LOCAL], ['upsert', 'routine:upsert', LOCAL],
     ['remove', 'routine:remove', LOCAL], ['setEnabled', 'routine:set-enabled', LOCAL],
+    ['runNow', 'routine:run-now', LOCAL],
   ]),
   group('endpoint', 'endpoint', [
     ['listAll', 'endpoint:list-all', LOCAL], ['register', 'endpoint:register', LOCAL],
