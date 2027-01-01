@@ -445,3 +445,49 @@ describe('TokenUsagePanel daily activity metric', () => {
     expect(status?.textContent).not.toContain('Saved')
   })
 })
+
+describe('TokenUsagePanel clock', () => {
+  it('counts a turn whose usage lands after the panel opened', () => {
+    const start = 1_700_000_000_000
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(start)
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root.render(<TokenUsagePanel sessions={[]} projects={[]} />)
+    })
+    expect(container.querySelector('[data-slot="token-usage-model-table"]')).toBeNull()
+
+    const later = start + 5_000
+    nowSpy.mockReturnValue(later)
+    const late = {
+      id: 's-late',
+      title: 'L',
+      createdAt: start + 1_000,
+      updatedAt: later,
+      messages: [
+        { id: 'u1', role: 'human', content: 'go', createdAt: start + 1_000 },
+        {
+          id: 'a1',
+          role: 'agent',
+          content: 'done',
+          completedAt: later,
+          turnUsage: {
+            inputTokens: 12,
+            cacheTokens: 0,
+            outputTokens: 3,
+            provider: 'builtin',
+            model: 'probe-model'
+          },
+          createdAt: later
+        }
+      ]
+    } as unknown as PersistedChatSession
+    act(() => {
+      root.render(<TokenUsagePanel sessions={[late]} projects={[]} />)
+    })
+    const table = container.querySelector('[data-slot="token-usage-model-table"]')
+    expect(table?.textContent).toContain('probe-model')
+    nowSpy.mockRestore()
+  })
+})

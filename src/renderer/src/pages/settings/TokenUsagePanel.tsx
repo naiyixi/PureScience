@@ -92,7 +92,27 @@ function TokenUsagePanel({
 }: TokenUsagePanelProps): React.JSX.Element {
   const { t, lang } = useLanguage()
   const [currentTime, setCurrentTime] = useState(() => Date.now())
-  const now = providedNow ?? currentTime
+  // A turn's usage lands on its persisted message after the panel may already be open, and every period
+  // sum keeps only events with `timestamp <= now`. A `now` frozen at mount therefore hid a turn that
+  // finished a moment later until the next local day — measured on the macOS arm64 lane (v3.2.8):
+  // "Token totals are available for 0 of 1 runs", Total tokens 0, model table empty, while the same
+  // turn's tool calls were already listed. So `now` never trails the newest record in the data.
+  const latestRecordAt = useMemo(() => {
+    let latest = 0
+    for (const session of sessions) {
+      latest = Math.max(latest, session.updatedAt ?? 0, session.createdAt ?? 0)
+      for (const message of session.messages) {
+        latest = Math.max(
+          latest,
+          message.completedAt ?? 0,
+          message.updatedAt ?? 0,
+          message.createdAt ?? 0
+        )
+      }
+    }
+    return latest
+  }, [sessions])
+  const now = providedNow ?? Math.max(currentTime, latestRecordAt)
   const [period, setPeriod] = useState<TokenUsagePeriod>('30-days')
   const [heatmapMetric, setHeatmapMetric] = useState<TokenUsageHeatmapMetric>('totalTokens')
   const [toolExportNotice, setToolExportNotice] = useState<string | null>(null)

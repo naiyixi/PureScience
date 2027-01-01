@@ -141,11 +141,22 @@ test('writes an annotated copy and a notes list, and never touches the version i
   await page.locator('[data-slot="pdf-annotation-mode-area"]').click()
   const overlay = page.locator('[data-slot="pdf-region-overlay"]').first()
   await expect(overlay).toBeVisible()
+  await overlay.scrollIntoViewIfNeeded()
   const box = await overlay.boundingBox()
   if (!box) throw new Error('the PDF page offers no box to draw on')
-  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2)
+  // On the 1024×768 macOS lane the page is taller than the viewport it scrolls in, and a press at 60% of
+  // the whole box fell below the fold — the app correctly answered "That press was not on a page, nothing
+  // was started" (v3.2.8 arm64 run 53107902399). Draw inside the part of the page that is on screen.
+  const view = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const visibleTop = Math.max(box.y, 0)
+  const visibleBottom = Math.min(box.y + box.height, view.height)
+  if (visibleBottom - visibleTop < 20)
+    throw new Error('the PDF page has no visible part to draw on')
+  const drawX = (fraction: number): number => box.x + box.width * fraction
+  const drawY = (fraction: number): number => visibleTop + (visibleBottom - visibleTop) * fraction
+  await page.mouse.move(drawX(0.2), drawY(0.2))
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, { steps: 8 })
+  await page.mouse.move(drawX(0.7), drawY(0.6), { steps: 8 })
   await page.mouse.up()
   await expect(page.getByTestId('pdf-annotation-status')).toHaveText('Annotation saved', {
     timeout: 30_000
