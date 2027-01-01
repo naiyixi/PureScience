@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from '../fixtures/electron-app'
 
 // Real-window zh copy sweep for S4 (docs/plan-2026-12-31-v3.2.8-stability-ui-and-deepseek-harness.md §S4).
@@ -107,7 +108,12 @@ test('the Chinese settings UI shows no hardcoded English sentence in any panel',
   const perPanel: Record<string, number> = {}
   for (const finding of findings) perPanel[finding.panel] = (perPanel[finding.panel] ?? 0) + 1
   console.log(`[s4] panels=${panelsChecked} findings=${findings.length}`, JSON.stringify(perPanel))
-  await writeFile('/tmp/ps-gate/s4-zh-findings.json', JSON.stringify(findings, null, 1))
+  // Optional dump for a local sweep; kept behind an env dir so the spec writes no fixed /tmp path.
+  const dumpDir = process.env.PURESCIENCE_E2E_COPY_DUMP
+  if (dumpDir) {
+    await mkdir(dumpDir, { recursive: true })
+    await writeFile(join(dumpDir, 's4-zh-findings.json'), JSON.stringify(findings, null, 1))
+  }
   await mkdir('docs/evidence', { recursive: true }).catch(() => undefined)
   expect(panelsChecked, 'settings panels walked').toBeGreaterThanOrEqual(15)
   expect(findings, JSON.stringify(findings, null, 2)).toEqual([])

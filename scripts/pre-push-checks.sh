@@ -11,7 +11,8 @@
 #   5. README bilingual header anchors (badges / intro / banner / DOI) stay byte-identical.
 #   6. The shipped local-parsing-model manifest validates and still ships in the package.
 #   7. Every Node launcher under scripts/, cli/, packages/purescience/ and build/ parses under Node.
-#   8. The files this push adds lint with the same linter CI runs, cache off — a lint error in a pushed
+#   8. UI copy guard: no hardcoded English JSX sentences and no forbidden zh phrases in the renderer.
+#   9. The files this push adds lint with the same linter CI runs, cache off — a lint error in a pushed
 #      file fails CI's Verify step and skips every packaging/certification job downstream.
 #
 # Exit non-zero on any hard failure so the push is refused.

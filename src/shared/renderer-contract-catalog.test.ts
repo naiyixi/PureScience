@@ -78,7 +78,7 @@ describe('renderer contract catalog', () => {
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
     // 523 with the composer's Generate image entry (artifacts.generateImage, LOCAL).
     // 526 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL).
-    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(521)
+    expect(RENDERER_CONTRACT_CATALOG).toHaveLength(522)
     expect(projection.invoke).toEqual(WEB_INVOKE_CHANNELS)
     expect(projection.event).toEqual(WEB_EVENT_CHANNELS)
     // 344 with the PDF annotation export channels (pdfAnnotations.exportAnnotated / exportNotes):
@@ -100,7 +100,7 @@ describe('renderer contract catalog', () => {
     // 400 with the Tools page's chemistry switch (LOCAL): one more invoke-map entry.
     // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more.
     // 404 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): one more.
-    expect(Object.keys(projection.invoke)).toHaveLength(399)
+    expect(Object.keys(projection.invoke)).toHaveLength(400)
     expect(Object.keys(projection.event)).toHaveLength(34)
   })
 
@@ -133,7 +133,7 @@ describe('renderer contract catalog', () => {
       // local Web surface like the other local artifact writes, refused on the paired remote one.
       // 434 with the downloadable runtime's Remove (settings.uninstallPurebioRuntime, LOCAL): local-Web
       // only, refused on the paired remote surface like the install it mirrors.
-    ).toHaveLength(429)
+    ).toHaveLength(430)
     expect(
       paths(({ surfaceInstallation }) => surfaceInstallation.localWeb === 'browser-native')
     ).toEqual(['getRuntimeVersions', 'saveBlobFile', 'saveManagedFile', 'window.close'])
@@ -182,7 +182,7 @@ describe('renderer contract catalog', () => {
       paths(({ surfaceInstallation }) => surfaceInstallation.remoteWeb === 'rejecting-stub')
       // 153 with the composer's Generate image entry (LOCAL): it egresses and writes a local Version.
       // 156 with the downloadable runtime's Remove (LOCAL): it deletes this machine's runtime tree.
-    ).toHaveLength(151)
+    ).toHaveLength(152)
     expect(
       paths(({ eventDeliverability }) =>
         Object.values(eventDeliverability).includes('installed-undelivered')

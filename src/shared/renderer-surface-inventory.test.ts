@@ -190,7 +190,7 @@ const REMOTE_LOCAL_ONLY_CHANNELS: GroupedInventory = {
   // D1: the portable-session package. Export writes a file on this machine and import CREATES a session,
   // so a paired browser is refused before dispatch on both.
   sessions: ['export-package', 'import-package'],
-  routine: ['list-all', 'remove', 'set-enabled', 'upsert'],
+  routine: ['list-all', 'remove', 'run-now', 'set-enabled', 'upsert'],
   goal: ['list-all'],
   endpoint: ['approve', 'list-all', 'register', 'remove', 'start', 'stop'],
   bookmark: ['list', 'remove', 'set', 'update-note'],
@@ -387,7 +387,7 @@ describe('renderer surface inventory', () => {
     // 520 with the citation graph's expansion (references.expandCitationNode, LOCAL): one preload method,
     // so the inventory and the catalog stay equal.
     // 522 with the Tools page's chemistry switch (settings.setChemistryToolsEnabled).
-    expect(electronPaths).toHaveLength(521)
+    expect(electronPaths).toHaveLength(522)
     expectSameSet(
       electronPaths,
       RENDERER_CONTRACT_CATALOG.map(({ publicPath }) => publicPath)
@@ -414,7 +414,7 @@ describe('renderer surface inventory', () => {
     // 400 with the Tools page's chemistry switch (settings:set-chemistry-tools-enabled): one more invoke
     // entry in the generated map.
     // 401 with the composer's Generate image entry (artifacts.generateImage, LOCAL): one more invoke entry.
-    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(399)
+    expect(Object.keys(WEB_INVOKE_CHANNELS)).toHaveLength(400)
     expect(Object.keys(WEB_EVENT_CHANNELS)).toHaveLength(34)
     expectSameSet(
       electronPaths.filter((path) => !generatedPaths.has(path)),
@@ -478,7 +478,7 @@ describe('renderer surface inventory', () => {
     // from this machine and writes a Version on it, so a paired browser is refused before dispatch.
     // 156 with the downloadable runtime's Remove (settings:uninstall-purebio-runtime, LOCAL): it deletes
     // this machine's downloaded runtime tree, so a paired browser is refused before dispatch.
-    expect(expectedRemoteLocalOnly).toHaveLength(151)
+    expect(expectedRemoteLocalOnly).toHaveLength(152)
     expect(
       expectedRemoteLocalOnly.every((channel) => WEB_RPC_ALLOWED_CHANNELS.includes(channel))
     ).toBe(true)
