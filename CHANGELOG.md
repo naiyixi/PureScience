@@ -1,3 +1,29 @@
+## v3.2.8 — 2027-01-01
+
+> 这一版是稳定性与界面一轮（S1–S7）：autoReview 修正轮的会话竞态与落盘闭环、主进程卡顿治理、设置页统一布局外壳、英文残留与机翻文案清零加 CI 静态守卫、连接器断流重试、定时任务失败直出卡、僵尸会话回收、交付前有界自愈轮、视觉图表批评器，以及连接器字段名容错中间件。本轮没有真窗口读数的项：图表批评器（S6.2 实机日志未取到）、阶段模型路由（S7.1 未做）、基准升级（S8 未做）。
+
+### 这一版里真跑出来的
+
+- **autoReview 竞态**（S1，`3c7364bbc`、`bcad9ccae`）：修正轮等待会话空闲事件再发布，评审结论写入会话文件。
+- **主进程卡顿治理**（S2，`8719d4bef`、`9d6ed5688`、`689b97110`）：评审作用域缓存、按摘要复用 artifact 校验、流式预览同时核对文件句柄与路径；30 轮回合验收读数落档。
+- **设置页统一外壳**（S3，`67f0a69f6`）：23 个面板共用同一内边距卡片壳，对话框单层。
+- **英文残留与机翻文案清零**（S4，`ae9a985c7`）：硬编码英文 JSX 与禁用中文措辞归零并由 `pre-push-checks.sh` 静态守卫拦截；视觉基线同步（`1f38f41ec`）。
+- **断流重试与失败直出**（S5，`b96640740`）：连接器响应体断流后重试 GET、定时任务失败额外出具名原因卡（九语标签 + 原文摘要截 160 字符）、僵尸会话读路径归一为 error。
+- **交付前有界自愈**（S6.1，`e948e76d8`）：送达自检失败时给一轮有界自愈，默认关闭、生产传 1 轮。
+- **视觉图表批评器**（S6.2，`e7e7a9b3a`、`4706845c4`、`f736eff4b`）：主进程视觉请求收敛到 `resolveVisionChatTarget()`；回合末收集工具图（`saved at` 标记 + artifact 通道扫描，重试 10×400 ms）交视觉模型复核，每趟最多 2 张、只回灌一轮缺陷。
+- **连接器字段容错中间件**（S7.3，`35020be4c`、`70a2f02f8`）：`field-recovery.ts` 提供别名映射、按端点语法读被拒字段、剔除重试一次并回报 `dropped`；UniProt 迁移到该模块，5 条新单测 + 既有 12 条全绿。
+- **测试读数**：`vitest src/main/acp/builtin-turn-runner.delivery.test.ts` 9 passed；`vitest src/main/connectors/descriptors/{field-recovery,genes-proteins}.test.ts` 17 passed；`vitest src/main/acp src/main/vision src/main/settings` 111 files / 1,673 passed；`tsc -p tsconfig.node.json --composite false` 退出码 0；`bash scripts/pre-push-checks.sh` 全部通过。
+
+### 已知限制复核（v3.2.8 · 2027-01-01）
+
+- N8：未变 —— 本版 21 个提交为稳定性与界面工单（S1–S6：自愈合轮、断流重试、定时任务失败卡、僵尸会话、视觉自检）加 S7 审计；`git diff --name-only v3.2.7..HEAD` 对 `builtin-agent-plan` 0 命中，未改计划审批，Windows 真窗口读数仍缺。限制文本未变。
+- N16：未变 —— 本版未改复现分级存储；`grep -rn "reproduction-grade.json" src` 仍 8 处命中、`grep -rn no-third-party-attestation src` 仍 17 处，R3 仍不可达。限制文本未变。
+- N25：未变 —— 本版未改外部算力后端；`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `modal`、`nvidia_nim`、`ray`、`k8s` 四项，无 HF Jobs。限制文本未变。
+- N28：未变 —— 本版未动临床模板线（`git diff --name-only v3.2.7..HEAD` 对 `clinical` 0 命中）；协议整份 16 章首轮超过 540 s 轮询预算仍走单次重试。限制文本未变。
+- N30：未变 —— 本版未动整机断网安装与内网升级证明（`git diff --name-only v3.2.7..HEAD` 对 `offline` 与 `uninstall` 均 0 命中）。限制文本未变。
+- N32：未变 —— 本版 21 个提交集中在稳定性（S1–S6）与 S7 审计，未动全链路断网验收（`git diff --name-only v3.2.7..HEAD` 对 `offline` 与 `uninstall` 均 0 命中）。仍缺整机真断网与内网升级。限制文本未变。
+- N36：未变 —— 本版未扩工具记账范围（`git diff --name-only v3.2.7..HEAD` 对 `TokenUsage` 0 命中）；仍只覆盖活动已进会话图的回合。限制文本未变。
+
 ## v3.2.7 — 2026-12-30
 
 > 这一版把自研 PureBio-agent 做了一轮系统迭代（PB-1…PB-21）加一轮界面去 AI 味：内置回合接上科研工具发现桥、六条科研纪律与 Specialist 层、只读并发／退避重试／空转熔断、证据账本与语义压缩、autoReview 只拦实质问题、17 题科研回归集与容器镜像复现锚点，外加 21 项按真实会话定位的修复与读数。
