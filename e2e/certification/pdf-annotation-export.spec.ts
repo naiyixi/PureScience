@@ -142,21 +142,35 @@ test('writes an annotated copy and a notes list, and never touches the version i
   const overlay = page.locator('[data-slot="pdf-region-overlay"]').first()
   await expect(overlay).toBeVisible()
   await overlay.scrollIntoViewIfNeeded()
-  const box = await overlay.boundingBox()
-  if (!box) throw new Error('the PDF page offers no box to draw on')
-  // On the 1024×768 macOS lane the page is taller than the viewport it scrolls in, and a press at 60% of
-  // the whole box fell below the fold — the app correctly answered "That press was not on a page, nothing
-  // was started" (v3.2.8 arm64 run 53107902399). Draw inside the part of the page that is on screen.
-  const view = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
-  const visibleTop = Math.max(box.y, 0)
-  const visibleBottom = Math.min(box.y + box.height, view.height)
-  if (visibleBottom - visibleTop < 20)
-    throw new Error('the PDF page has no visible part to draw on')
-  const drawX = (fraction: number): number => box.x + box.width * fraction
-  const drawY = (fraction: number): number => visibleTop + (visibleBottom - visibleTop) * fraction
-  await page.mouse.move(drawX(0.2), drawY(0.2))
+  // Where the press actually lands is the app's question, not the page's geometry: a point inside the
+  // overlay's box can still be covered (the floating annotation panel) or sit below the fold on a
+  // 1024×768 window, and the app then truthfully answers "That press was not on a page, nothing was
+  // started" (v3.2.8 runs 53107902399 and 53134348726, both lanes). Ask the document for a point that
+  // really resolves to the overlay, then draw from there.
+  const spot = await overlay.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const left = Math.max(rect.left, 0)
+    const right = Math.min(rect.right, window.innerWidth)
+    const top = Math.max(rect.top, 0)
+    const bottom = Math.min(rect.bottom, window.innerHeight)
+    for (const fy of [0.3, 0.5, 0.7]) {
+      for (const fx of [0.3, 0.5, 0.7]) {
+        const x = left + (right - left) * fx
+        const y = top + (bottom - top) * fy
+        const hit = document.elementFromPoint(x, y)
+        if (hit && hit.closest('[data-slot="pdf-region-overlay"]') === element) {
+          return { x, y, maxX: right, maxY: bottom }
+        }
+      }
+    }
+    return undefined
+  })
+  if (!spot) throw new Error('no visible point of the PDF page overlay receives a press')
+  const endX = Math.min(spot.x + 60, spot.maxX - 4)
+  const endY = Math.min(spot.y + 40, spot.maxY - 4)
+  await page.mouse.move(spot.x, spot.y)
   await page.mouse.down()
-  await page.mouse.move(drawX(0.7), drawY(0.6), { steps: 8 })
+  await page.mouse.move(endX, endY, { steps: 8 })
   await page.mouse.up()
   await expect(page.getByTestId('pdf-annotation-status')).toHaveText('Annotation saved', {
     timeout: 30_000

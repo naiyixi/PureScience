@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 
-import { expect, type Locator } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 import { test } from '../fixtures/electron-app'
 import { createProject } from './helpers'
@@ -177,6 +177,32 @@ const readCsv = async (
 
 test.setTimeout(240_000)
 
+// The Token usage panel reads the session catalog once when it mounts (`sessions.loadAll()`), so it can
+// only count a turn whose message — with its `turnUsage` — has already been written to disk. On the CI
+// runners the panel was opened while the finished turn's final message was still being persisted, and
+// the snapshot it read held the human message but not the agent's usage: "Token totals are available
+// for 0 of 1 runs", Total tokens 0, model table empty (v3.2.8, windows-x64 and macos-arm64 alike).
+const usagePersisted = (page: Page): Promise<boolean> =>
+  page.evaluate(async () => {
+    const bridge = globalThis as unknown as {
+      api: {
+        sessions: {
+          loadAll: () => Promise<{
+            sessions: Array<{
+              messages?: Array<{ role: string; turnUsage?: { inputTokens?: number } }>
+            }>
+          }>
+        }
+      }
+    }
+    const { sessions } = await bridge.api.sessions.loadAll()
+    return sessions.some((session) =>
+      (session.messages ?? []).some(
+        (message) => message.role === 'agent' && (message.turnUsage?.inputTokens ?? 0) > 0
+      )
+    )
+  })
+
 test('token usage: trend follows the period and all three tables write real CSVs', async ({
   app
 }) => {
@@ -232,6 +258,9 @@ test('token usage: trend follows the period and all three tables write real CSVs
     const steps = probe.toolRequests()
     console.log(`[token-usage-export] model steps answered=${steps}`)
     expect(steps).toBeGreaterThanOrEqual(2)
+
+    // Wait for the finished turn's usage to be on disk before the panel takes its one snapshot.
+    await expect.poll(() => usagePersisted(page), { timeout: 60_000 }).toBe(true)
 
     await page.getByRole('button', { name: 'Settings' }).first().click()
     const settings = page.getByRole('dialog', { name: 'Settings' })
