@@ -46,18 +46,13 @@ export function aliasFieldNames(
 // Builds the "which names did this error reject" reader from the endpoint's own error grammar, e.g.
 // UniProt's `Invalid fields parameter value '<name>'` → capture group 1 is the name.
 export function fieldRejectorFromPattern(pattern: RegExp): (error: unknown) => string[] {
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
+  const global = new RegExp(pattern.source, flags)
   return (error: unknown): string[] => {
     const text = error instanceof Error ? error.message : String(error)
-    const matches = typeof pattern.global ? text.matchAll(pattern) : text.match(pattern)
-    if (!matches) return []
     const found: string[] = []
-    if (pattern.global) {
-      for (const match of matches as IterableIterator<RegExpMatchArray>) {
-        if (match[1] !== undefined) found.push(match[1])
-      }
-    } else {
-      const single = matches as RegExpMatchArray
-      if (single[1] !== undefined) found.push(single[1])
+    for (const match of text.matchAll(global)) {
+      if (match[1] !== undefined) found.push(match[1])
     }
     return found
   }
@@ -69,12 +64,12 @@ export function fieldRejectorFromPattern(pattern: RegExp): (error: unknown) => s
 export async function withFieldRecovery<T>(
   options: FieldRecoveryRequest<T>
 ): Promise<FieldRecoveryOutcome<T>> {
-  let fields = options.fields
   const dropped: string[] = []
-  for (;;) {
+  // Each retry removes at least one field, so the recursion is bounded by the fields given.
+  const attempt = async (fields: string[]): Promise<FieldRecoveryOutcome<T>> => {
     try {
       const result = await options.request(fields)
-      return { result, fields, dropped }
+      return { result, fields, dropped: [...dropped] }
     } catch (error) {
       const rejected = options.rejectedFields(error)
       const remaining = fields.filter((name) => !rejected.includes(name))
@@ -83,7 +78,8 @@ export async function withFieldRecovery<T>(
         throw error
       }
       for (const name of fields) if (rejected.includes(name)) dropped.push(name)
-      fields = remaining
+      return attempt(remaining)
     }
   }
+  return attempt(options.fields)
 }
