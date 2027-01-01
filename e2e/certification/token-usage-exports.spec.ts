@@ -373,7 +373,12 @@ test('token usage: trend follows the period and all three tables write real CSVs
     await periodButton('Today').click()
     const modelPath = join(exportDir, 'model-today.csv')
     await app.stubSaveDialog(modelPath)
-    await panel.locator('[data-slot="model-usage-export"]').click()
+    // The model table repaints after a period change; wait for its export control to be visible and
+    // scrolled into place before clicking (the click alone waited 30 s on the v3.2.8 release run).
+    const modelExport = panel.locator('[data-slot="model-usage-export"]')
+    await expect(modelExport).toBeVisible({ timeout: 30_000 })
+    await modelExport.scrollIntoViewIfNeeded()
+    await modelExport.click()
     const modelStatus = panel.locator('[data-slot="model-usage-export-status"]')
     await expect(modelStatus).toBeVisible({ timeout: 20_000 })
     const modelStatusText = (await modelStatus.innerText()).trim()

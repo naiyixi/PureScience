@@ -732,7 +732,7 @@ class ElectronAppHarness implements ElectronApp {
     options: { belowMinimum?: boolean } = {}
   ): Promise<void> {
     await this.runningApplication.evaluate(
-      ({ BrowserWindow }, next) => {
+      async ({ BrowserWindow }, next) => {
         const mainWindow = BrowserWindow.getAllWindows()[0]
         if (!mainWindow) throw new Error('PureScience main window was not found.')
 
@@ -744,9 +744,16 @@ class ElectronAppHarness implements ElectronApp {
         // Read the width back before anything measures the layout: a width below the window's own minimum
         // is clamped by the OS, and a spec that laid out a size it did not get would assert on nothing.
         // The height is the display's to clamp (a taller request is cut to the work area), and no pane
-        // width depends on it.
+        // width depends on it. The resize is applied by the window server, not synchronously: reading
+        // getSize() on the very next line returned the OLD width (1100) on the CI runner while the
+        // window did end up at 1024, so wait for the new width instead of failing on the first read.
         mainWindow.setSize(next.width, next.height)
-        const [width] = mainWindow.getSize()
+        let width = mainWindow.getSize()[0]
+        const deadline = Date.now() + 3000
+        while (width !== next.width && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          width = mainWindow.getSize()[0]
+        }
         if (width !== next.width) {
           throw new Error(
             `The main window is ${width}px wide instead of the requested ${next.width}px.`

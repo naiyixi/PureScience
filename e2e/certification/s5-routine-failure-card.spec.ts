@@ -16,13 +16,16 @@ const SESSION_ID = 's5-e2e-missing-owner'
 const SCHEDULE_ID = 's5-e2e-routine'
 const FAILED_AT = Date.now() - 60_000
 
-// The routines live under the DATA root (`<e2e storage>/PureScience-DEV` in an unpackaged run), not the
-// config root the harness hands out as `storageRoot` — first attempt seeded the config root and the
-// panel correctly showed its empty state.
+// The routines live under the DATA root, not the config root the harness hands out as `storageRoot` —
+// first attempt seeded the config root and the panel correctly showed its empty state. That data root
+// is `<storage>/PureScience-DEV` for the unpackaged build and `<storage>/PureScience` for the packaged
+// one (storage-root.ts: dataFolderName), and P0 certification runs the packaged app — measured on the
+// v3.2.8 release run, where the seed landed in the DEV folder and the card never appeared.
 const seedRoutine = async (storageRoot: string): Promise<void> => {
+  const dataFolder = process.env.PURESCIENCE_E2E_EXECUTABLE ? 'PureScience' : 'PureScience-DEV'
   const dir = join(
     storageRoot,
-    'PureScience-DEV',
+    dataFolder,
     'artifacts',
     encodeURIComponent(SESSION_ID),
     '.routines'
