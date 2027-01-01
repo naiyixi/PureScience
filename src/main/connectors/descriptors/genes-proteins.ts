@@ -1,4 +1,5 @@
 import type { ToolContext, ToolDescriptor } from '../types'
+import { aliasFieldNames, fieldRejectorFromPattern, withFieldRecovery } from './field-recovery'
 import {
   JobTranscript,
   RemoteFailure,
@@ -113,27 +114,13 @@ const UNIPROT_COMMON_FIELDS =
   'sequence_version, date_sequence_modified, date_modified, date_created, annotation_score, ' +
   'protein_existence, protein_families, cc_function, sequence'
 
-// Maps aliases and drops duplicates while keeping the caller's order.
+// Maps aliases and drops duplicates while keeping the caller's order (see field-recovery.ts).
 function normaliseUniprotFields(fields: string[]): string[] {
-  const out: string[] = []
-  for (const raw of fields) {
-    const name = raw.trim()
-    if (name === '') continue
-    const mapped = UNIPROT_FIELD_ALIASES[name.toLowerCase()] ?? name
-    if (!out.includes(mapped)) out.push(mapped)
-  }
-  return out
+  return aliasFieldNames(fields, UNIPROT_FIELD_ALIASES)
 }
 
 // Reads the field names out of a UniProt 400 body; empty when the failure is something else.
-function rejectedUniprotFields(error: unknown): string[] {
-  const text = error instanceof Error ? error.message : String(error)
-  const names: string[] = []
-  for (const match of text.matchAll(/Invalid fields parameter value '([^']+)'/g)) {
-    if (match[1] !== undefined) names.push(match[1])
-  }
-  return names
-}
+const rejectedUniprotFields = fieldRejectorFromPattern(/Invalid fields parameter value '([^']+)'/g)
 
 // One parsed multi-record entry: the accessions it answers for plus its verbatim text block.
 type ParsedEntry = { accessions: string[]; text: string }
@@ -509,36 +496,24 @@ export const GENES_PROTEINS_TOOLS: ToolDescriptor[] = [
 
       // Mode 1 — fields given: TSV tabular retrieval, records keyed by UniProt column headers.
       if (hasFields) {
-        let fields = normaliseUniprotFields(requested)
-        const dropped: string[] = []
-        let records: Record<string, string>[] = []
-        // One retry: a field UniProt names as invalid is removed and the request repeated.
-        for (;;) {
-          records = []
-          try {
+        const recovered = await withFieldRecovery({
+          fields: normaliseUniprotFields(requested),
+          rejectedFields: rejectedUniprotFields,
+          request: async (fields) => {
+            const rows: Record<string, string>[] = []
             for (const chunk of chunks) {
               const url =
                 `${UNIPROT}/search?query=${encodeURIComponent(orQuery(chunk))}` +
                 `&fields=${fields.join(',')}&format=tsv&size=500`
               const tsv = await ctx.fetchText(url)
-              for (const row of parseTsv(tsv)) records.push(row)
+              for (const row of parseTsv(tsv)) rows.push(row)
             }
-            break
-          } catch (error) {
-            const rejected = rejectedUniprotFields(error)
-            const remaining = fields.filter((name) => !rejected.includes(name))
-            // Only a 400 that names fields we actually sent, and leaves at least one, is worth a retry.
-            if (
-              rejected.length === 0 ||
-              remaining.length === fields.length ||
-              remaining.length === 0
-            ) {
-              throw error
-            }
-            for (const name of fields) if (rejected.includes(name)) dropped.push(name)
-            fields = remaining
+            return rows
           }
-        }
+        })
+        const fields = recovered.fields
+        const dropped = recovered.dropped
+        const records = recovered.result
         return {
           accessions,
           fields,
