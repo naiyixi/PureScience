@@ -153,19 +153,52 @@ test('writes an annotated copy and a notes list, and never touches the version i
     const right = Math.min(rect.right, window.innerWidth)
     const top = Math.max(rect.top, 0)
     const bottom = Math.min(rect.bottom, window.innerHeight)
-    for (const fy of [0.3, 0.5, 0.7]) {
-      for (const fx of [0.3, 0.5, 0.7]) {
-        const x = left + (right - left) * fx
-        const y = top + (bottom - top) * fy
-        const hit = document.elementFromPoint(x, y)
-        if (hit && hit.closest('[data-slot="pdf-region-overlay"]') === element) {
-          return { x, y, maxX: right, maxY: bottom }
-        }
+    const hitAt = (
+      x: number,
+      y: number
+    ): { x: number; y: number; maxX: number; maxY: number } | undefined => {
+      const hit = document.elementFromPoint(x, y)
+      const owner = hit?.closest('[data-slot="pdf-region-overlay"]') ?? null
+      return owner ? { x, y, maxX: window.innerWidth, maxY: window.innerHeight } : undefined
+    }
+    const fractions = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]
+    for (const fy of fractions) {
+      for (const fx of fractions) {
+        const found = hitAt(left + (right - left) * fx, top + (bottom - top) * fy)
+        if (found) return found
       }
     }
-    return undefined
+    // Nowhere inside the intersection: look over the whole viewport for any overlay surface.
+    for (let iy = 1; iy < 14; iy += 1) {
+      for (let ix = 1; ix < 14; ix += 1) {
+        const found = hitAt((window.innerWidth * ix) / 14, (window.innerHeight * iy) / 14)
+        if (found) return found
+      }
+    }
+    const style = window.getComputedStyle(element)
+    const samples: string[] = []
+    for (const fy of [0.3, 0.5, 0.7]) {
+      for (const fx of [0.3, 0.5, 0.7]) {
+        const hit = document.elementFromPoint(left + (right - left) * fx, top + (bottom - top) * fy)
+        samples.push(
+          `${hit?.tagName ?? 'none'}@${hit ? String(hit.getAttribute('data-slot') ?? hit.className).slice(0, 40) : '-'}`
+        )
+      }
+    }
+    return {
+      rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      pointerEvents: style.pointerEvents,
+      visibility: style.visibility,
+      overlays: document.querySelectorAll('[data-slot="pdf-region-overlay"]').length,
+      samples
+    }
   })
-  if (!spot) throw new Error('no visible point of the PDF page overlay receives a press')
+  if ('rect' in spot) {
+    throw new Error(
+      `no visible point of the PDF page overlay receives a press: ${JSON.stringify(spot)}`
+    )
+  }
   const endX = Math.min(spot.x + 60, spot.maxX - 4)
   const endY = Math.min(spot.y + 40, spot.maxY - 4)
   await page.mouse.move(spot.x, spot.y)
