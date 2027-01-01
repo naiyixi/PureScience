@@ -241,6 +241,12 @@ test('token usage: trend follows the period and all three tables write real CSVs
       .click()
     const panel = settings.locator('[data-slot="token-usage-panel"]')
     await expect(panel).toBeVisible({ timeout: 30_000 })
+    // A turn's usage rides on the persisted final message, and on the arm64 runner the panel was open
+    // before that write landed (nightly 53088271966: "0 of 1 runs", Total tokens 0, model table empty,
+    // then the model export never appeared). Wait for the reported run rather than assuming the race.
+    await expect(
+      panel.getByText('Token totals are available for 1 of 1 runs in this period.')
+    ).toBeVisible({ timeout: 60_000 })
 
     const periodButton = (name: string): Locator =>
       panel.getByRole('group', { name: 'Time range' }).getByRole('button', { name, exact: true })

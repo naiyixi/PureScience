@@ -69,6 +69,15 @@ const expectStableScreenshot = async (
   // retry, both over the 0.2% budget). So the header is waited for until it stops changing, and all four are
   // taken out of the layout before the shot. Everything else stays strictly compared — no tolerance loosened.
   await waitForStableHeader(page)
+  // A one-shot hide lost its race on the v3.2.8 nightly (run 53088271966): the runtime-attention pill
+  // mounted AFTER the hide had run, so home-empty.png compared a header that still carried "Claude Code
+  // runtime needs attention" and differed over 34k px. A stylesheet injected once keeps applying to
+  // elements that mount later, so the same four machine-describing slots stay out for good.
+  await page.addStyleTag({
+    content:
+      '[data-slot="app-version"]{visibility:hidden !important}' +
+      '[data-slot="environment-attention"],[data-slot="update-capsule"],[data-slot="network-status"]{display:none !important}'
+  })
   await page.evaluate(() => {
     const badge = document.querySelector('[data-slot="app-version"]')
     if (badge instanceof HTMLElement) badge.style.visibility = 'hidden'
@@ -257,15 +266,12 @@ test('keeps core desktop surfaces visually stable', async ({ app }, testInfo) =>
   // an unpackaged build report different values for it — so it is masked outright rather than compared. Hiding
   // only the buttons and the <p> elements left the line itself visible, which is exactly the pixel difference
   // that failed the release lane (6020 px, 1.0%, reproduced on retry, and absent when run against the build
-  // rather than the packaged app).
-  await appVersion.locator('*').evaluateAll((elements) => {
-    for (const element of elements) element.style.visibility = 'hidden'
-  })
-  await appVersion.getByRole('button').evaluateAll((elements) => {
-    for (const element of elements) element.style.visibility = 'hidden'
-  })
-  await appVersion.locator(':scope > p').evaluateAll((elements) => {
-    for (const element of elements) element.style.visibility = 'hidden'
+  // rather than the packaged app). Measured on the v3.2.8 nightly (run 53088271966, settings-general.png):
+  // with the region only made invisible, the whole section below it sat 5px lower than the baseline because
+  // the update line inside it differs between runs — so the region is taken OUT of the layout, leaving no
+  // height for a run's update state to change.
+  await appVersion.evaluate((element) => {
+    element.style.display = 'none'
   })
   // The text-dense settings surface has slightly different font antialiasing on macos-14 runners.
   await expectStableScreenshot(page, 'settings-general.png', testInfo, 0.004)

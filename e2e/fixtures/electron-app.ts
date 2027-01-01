@@ -739,14 +739,16 @@ class ElectronAppHarness implements ElectronApp {
         // A window narrower than the app's own minimum is a size no reader can reach; it is only ever
         // asked for to prove a spec reads the layout back instead of assuming one, so the minimum is
         // lowered for the lifetime of this window (disposed with the app) and nothing else changes.
-        if (next.belowMinimum) mainWindow.setMinimumSize(0, 0)
+        if (next.belowMinimum) mainWindow.setMinimumSize(400, 400)
 
         // Read the width back before anything measures the layout: a width below the window's own minimum
         // is clamped by the OS, and a spec that laid out a size it did not get would assert on nothing.
         // The height is the display's to clamp (a taller request is cut to the work area), and no pane
-        // width depends on it. The resize is applied by the window server, not synchronously: reading
-        // getSize() on the very next line returned the OLD width (1100) on the CI runner while the
-        // window did end up at 1024, so wait for the new width instead of failing on the first read.
+        // width depends on it. Measured on the macOS runner (v3.2.8 release run 53074345721 and nightly
+        // 53088271966): with the app's minimum at 1100px, setSize(1024) still reported 1100 after three
+        // seconds even though setMinimumSize(0, 0) had been called first, so Electron did not honour the
+        // lowering — windows.ts now admits 1024 itself and the read-back below stays as the guard, polled
+        // because the window server applies a resize asynchronously.
         mainWindow.setSize(next.width, next.height)
         let width = mainWindow.getSize()[0]
         const deadline = Date.now() + 3000

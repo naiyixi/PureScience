@@ -139,7 +139,10 @@ const createMainWindow = (opts?: MainWindowCloseOptions): BrowserWindow => {
     // visible at the default size. Electron still clamps this to the display work area on smaller
     // screens, where the onboarding surface provides its own vertical scroll fallback.
     height: 960,
-    minWidth: 1100,
+    // 1024×768 is a supported screen (plan S3): the earlier 1100 minimum made that width unreachable, and
+    // P0 certification measured on macOS that Electron refuses to shrink below the window's own minimum
+    // even after setMinimumSize(0, 0), so the minimum itself has to admit 1024.
+    minWidth: 1024,
     minHeight: 720,
     title: 'PureScience'
   })
