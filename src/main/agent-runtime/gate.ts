@@ -11,7 +11,9 @@ export type ToolCapability = 'read' | 'write' | 'execute' | 'network' | 'plan'
 
 // A tool with no mapping is not "assumed safe": it is refused by name, so a new tool cannot silently
 // inherit permission to run.
-export const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
+// Module-private on purpose: capabilityForTool is the only reader, so no gate can look up the static
+// table and silently miss the `connector_*` prefix rule (the exact bug that refused 81 connector calls).
+const TOOL_CAPABILITIES: Readonly<Record<string, ToolCapability>> = {
   read: 'read',
   list: 'read',
   search: 'read',

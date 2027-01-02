@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPureBioAgent, PUREBIO_AGENT_NAME } from './assemble'
 import { CancellationToken } from './cancellation'
 import { CheckpointStore } from './checkpoints'
-import { TOOL_CAPABILITIES } from './gate'
+import { capabilityForTool } from './gate'
 import type { TurnEvent } from './types'
 
 // What assembly owes the caller:
@@ -89,7 +89,7 @@ describe('createPureBioAgent', () => {
       generateImage: async () => ({ images: [] })
     })
     const names = agent.tools.map((tool) => tool.name).sort()
-    const unclassified = names.filter((name) => TOOL_CAPABILITIES[name] === undefined)
+    const unclassified = names.filter((name) => capabilityForTool(name) === undefined)
     expect(unclassified).toEqual([])
     // The seams being on is the point: with them off the image and fetch tools are simply not registered.
     expect(names).toContain('generate_image')

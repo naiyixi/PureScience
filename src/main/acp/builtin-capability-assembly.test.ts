@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createPureBioAgent } from '../agent-runtime/assemble'
+import { createScopedWorkspaceGate } from './builtin-runtime-routing'
 import { CancellationToken } from '../agent-runtime/cancellation'
 import type { ToolSpec } from '../agent-runtime/tool-registry'
 import {
@@ -113,6 +114,51 @@ describe('PureBio-agent capability bridge assembly', () => {
     )
     expect(call.ok).toBe(true)
     expect(JSON.parse(call.text)).toEqual({ ok: true, pmid: '12345678' })
+    expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
+  })
+
+  it('authorizes and runs a discovered connector tool through the production scoped gate', async () => {
+    // The gate production builds is createScopedWorkspaceGate, not an allow-all stub: a connector tool
+    // mounted by discovery has to pass it (81 hard failures + 52 downstream before the prefix rule was
+    // read through capabilityForTool, 2027-01-02).
+    const calls: string[] = []
+    const hub = createScientificConnectorHub({
+      call: async (connector, method) => {
+        calls.push(`${connector}.${method}`)
+        return { ok: true, pmid: '12345678' }
+      }
+    })
+    const agent = createPureBioAgent({
+      root,
+      provider: { baseUrl: 'https://vendor.example/v1', apiKey: 'test', model: 'test-model' },
+      gate: createScopedWorkspaceGate(root, { tier: 'full-access' }),
+      sandbox: { disabled: true },
+      extraTools: extraToolsFor(hub)
+    })
+    hub.bind(agent.registry)
+    const token = new CancellationToken()
+
+    const discovered = await agent.registry.dispatch(
+      {
+        id: 'd1',
+        name: DISCOVER_SCIENTIFIC_TOOLS_NAME,
+        arguments: { connector: 'pubmed' }
+      },
+      { token, turn: 1 }
+    )
+    expect(discovered.ok).toBe(true)
+
+    const call = await agent.registry.dispatch(
+      {
+        id: 'c1',
+        name: 'connector_pubmed_lookup_article_by_citation',
+        arguments: {
+          citations: [{ journal: 'Science', year: 1987, volume: '235', first_page: '182' }]
+        }
+      },
+      { token, turn: 1 }
+    )
+    expect(call.ok).toBe(true)
     expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
   })
 

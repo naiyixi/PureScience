@@ -1,7 +1,7 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
+  capabilityForTool,
   createWorkspaceGate,
-  TOOL_CAPABILITIES,
   type ApprovalOutcome,
   type ApprovalRequester,
   type PermissionTier
@@ -148,7 +148,11 @@ export const createScopedWorkspaceGate = (
     async authorize(call: ToolCall, spec: ToolSpec): Promise<GateDecision> {
       // Same refusal the tier gate gives: a tool nobody classified is not "assumed safe". Without this, a
       // tool registered with no capability would pass the moment it has no path argument to scope.
-      if (!TOOL_CAPABILITIES[call.name]) {
+      // capabilityForTool is the one and only reader of the capability table: it also maps the
+      // `connector_*` namespace mounted by discover_scientific_tools to `read`. Indexing
+      // TOOL_CAPABILITIES directly here refused every connector call in production (81 hard failures
+      // plus 52 downstream, measured 2026-12-31 → 2027-01-02 in 68 real sessions).
+      if (!capabilityForTool(call.name)) {
         return {
           decision: 'deny',
           reason: `tool "${call.name}" has no capability mapping, so it cannot be authorized`

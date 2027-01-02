@@ -63,8 +63,8 @@ export type {
 } from './types'
 
 export {
+  capabilityForTool,
   createWorkspaceGate,
-  TOOL_CAPABILITIES,
   type ApprovalOutcome,
   type ApprovalRequester,
   type GrantedRoot,

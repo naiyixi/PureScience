@@ -118,6 +118,21 @@ describe('createScopedWorkspaceGate', () => {
     })
   })
 
+  // The connector tools are mounted at runtime by discover_scientific_tools and cannot be listed in a
+  // static table; capabilityForTool maps their prefix to `read`. Indexing the static table here refused
+  // every connector call in production (81 hard failures + 52 downstream in 68 real sessions, 2027-01-02).
+  it('authorizes the connector tools mounted by discover_scientific_tools', async () => {
+    await expect(decide('connector_pubmed_search_articles', { query: 'EGFR' })).resolves.toEqual({
+      decision: 'allow'
+    })
+    await expect(
+      decide('connector_structures_pdb_get_structures', { pdbIds: ['4HJO'] })
+    ).resolves.toEqual({ decision: 'allow' })
+    await expect(
+      decide('connector_chembl_search_molecules', { query: 'erlotinib' })
+    ).resolves.toEqual({ decision: 'allow' })
+  })
+
   // `generate_image` names no path but writes an artifact version: it has to be classified as a write, and
   // the gate has to allow it (the artifact writer, not the folder, is where it lands).
   it('classifies the image tool as a write, not as an unclassified tool', async () => {
