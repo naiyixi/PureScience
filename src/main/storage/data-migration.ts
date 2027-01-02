@@ -1,19 +1,9 @@
 import { createReadStream, createWriteStream } from 'node:fs'
 import { createHash } from 'node:crypto'
-import {
-  chmod,
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  readlink,
-  rm,
-  rmdir,
-  stat,
-  symlink
-} from 'node:fs/promises'
+import { chmod, lstat, mkdir, readdir, readlink, rm, rmdir, stat, symlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
+import { isAppleDoubleSidecar } from './apple-double-sidecar'
 import type { StaleProvenanceEvidence } from './provenance-migration-validation'
 
 export type MigrationPhase = 'scan' | 'copy' | 'verify' | 'delete'
@@ -59,26 +49,6 @@ const exists = async (path: string): Promise<boolean> => {
     return true
   } catch {
     return false
-  }
-}
-
-// AppleDouble containers start with this magic; the resource-fork header then spells "Mac OS X".
-const APPLE_DOUBLE_MAGIC = Buffer.from([0x00, 0x05, 0x16, 0x07])
-
-// True for a macOS AppleDouble sidecar (`._name`) — the file that mirrors a sibling's xattrs and
-// resource fork on volumes that have no native place for them (exFAT, SMB, FAT). Sniffed, not
-// guessed from the name alone, so a real file that merely begins with `._` still migrates.
-const isAppleDoubleSidecar = async (path: string): Promise<boolean> => {
-  let handle
-  try {
-    handle = await open(path, 'r')
-    const head = Buffer.alloc(APPLE_DOUBLE_MAGIC.length)
-    const { bytesRead } = await handle.read(head, 0, head.length, 0)
-    return bytesRead === head.length && head.equals(APPLE_DOUBLE_MAGIC)
-  } catch {
-    return false
-  } finally {
-    await handle?.close().catch(() => undefined)
   }
 }
 

@@ -3,6 +3,8 @@ import { lstat, readFile, readdir, readlink, rm, stat, writeFile } from 'node:fs
 import { createHash, randomUUID } from 'node:crypto'
 import { join, relative } from 'node:path'
 
+import { isAppleDoubleSidecar } from './apple-double-sidecar'
+
 // Sentinel file dropped INTO a staging data root while a migration copy is in flight. Its presence
 // means "this PureScience folder is a half-baked/uncommitted staging copy, not the live data root",
 // which both computeDefaultDataRoot (ignore it when picking the default) and the commit/discard gates
@@ -140,6 +142,13 @@ export const scanInventory = async (
           inventoryHash.update(JSON.stringify(['nested-dir', relative(root, full)]))
           await walk(full)
         } else if (entry.isFile()) {
+          // The copy leaves macOS AppleDouble sidecars out (data-migration.ts `listEntries`), so a
+          // source tree that still carries them would otherwise never match its own staged copy at
+          // commit time — measured 2027-01-02 on /Volumes/Samsung_T5: 4 × 176 B `._*` files stayed in
+          // the source, the target had none, and `commitDataRootSwitch` refused with "The staged copy
+          // changed after verification" twice after a 41.5 GB copy. Sniffed exactly as the copy does,
+          // so a real file that merely begins with `._` is still counted.
+          if (entry.name.startsWith('._') && (await isAppleDoubleSidecar(full))) continue
           const info = await stat(full)
           const fileHash = createHash('sha256')
           for await (const chunk of createReadStream(full)) fileHash.update(chunk as Buffer)

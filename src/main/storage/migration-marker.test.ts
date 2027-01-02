@@ -119,6 +119,23 @@ describe('scanInventory', () => {
     expect(inventory.digest).toMatch(/^[a-f0-9]{64}$/)
   })
 
+  it('leaves macOS AppleDouble sidecars out of the tally while a real `._` file still counts', async () => {
+    // Same rule the copy plan uses (data-migration.ts): a source tree that keeps its AppleDouble
+    // sidecars must still tally equal to the staged copy the plan made from it.
+    await mkdir(join(root, 'artifacts'), { recursive: true })
+    await writeFile(join(root, 'artifacts', 'a.txt'), 'hello')
+    await writeFile(
+      join(root, 'artifacts', '._a.txt'),
+      Buffer.concat([Buffer.from([0x00, 0x05, 0x16, 0x07]), Buffer.alloc(24, 7)])
+    )
+    await writeFile(join(root, 'artifacts', '._notes.txt'), 'mine') // no AppleDouble magic
+
+    const inventory = await scanInventory(root, ['artifacts'])
+
+    expect(inventory.fileCount).toBe(2)
+    expect(inventory.totalBytes).toBe(9)
+  })
+
   it('reports an empty tally when no dirs exist', async () => {
     expect(await scanInventory(root, ['artifacts', 'uploads'])).toEqual({
       dirs: [],

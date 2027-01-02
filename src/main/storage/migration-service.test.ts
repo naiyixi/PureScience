@@ -1656,6 +1656,47 @@ describe('commitDataRootSwitch (commit phase)', () => {
     expect(deleteSources).not.toHaveBeenCalled()
   })
 
+  it('commits a verified copy whose source still carries AppleDouble sidecars (the copy plan leaves them behind)', async () => {
+    // Measured 2027-01-02 on /Volumes/Samsung_T5 (41.5 GB, 452,038 files): the copy plan skips macOS
+    // AppleDouble `._*` sidecars, so the source kept 4 × 176 B sidecars the staged copy never had and
+    // every commit attempt refused with "The staged copy changed after verification" — twice, 12 min of
+    // re-scan each. The commit-time inventory must leave them out exactly like the copy plan does.
+    await mkdir(join(currentDataRoot, 'artifacts'), { recursive: true })
+    await writeFile(join(currentDataRoot, 'artifacts', 'keep.txt'), 'hello')
+    await writeFile(
+      join(currentDataRoot, 'artifacts', '._keep.txt'),
+      Buffer.concat([Buffer.from([0x00, 0x05, 0x16, 0x07]), Buffer.alloc(24, 1)])
+    )
+    const target = dataRootFor(emptyParent)
+    await mkdir(join(target, 'artifacts'), { recursive: true })
+    await writeFile(join(target, 'artifacts', 'keep.txt'), 'hello')
+    await writeMigrationMarker(target, {
+      version: 1,
+      token: 'tok-test',
+      source: currentDataRoot,
+      target,
+      createdAt: Date.now(),
+      status: 'verified',
+      // The verify stage records the inventory of what actually landed in the target.
+      inventory: await scanInventory(target, [...MIGRATED_DIRS])
+    })
+    const setDataRoot = vi.fn(async () => {})
+
+    const result = await commitDataRootSwitch(
+      {
+        currentDataRoot,
+        setDataRoot,
+        deleteSources: async () => ({ deleted: [...MIGRATED_DIRS], failed: [] }),
+        validateProvenanceState: async () => undefined,
+        expectedToken: 'tok-test'
+      },
+      emptyParent
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(setDataRoot).toHaveBeenCalledWith(target)
+  })
+
   it('refuses commit when the source inventory has changed after verification', async () => {
     await mkdir(join(currentDataRoot, 'artifacts'), { recursive: true })
     await writeFile(join(currentDataRoot, 'artifacts', 'keep.txt'), 'hello')
