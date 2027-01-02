@@ -1,3 +1,70 @@
+## 五百二十七、本轮追加（执行器，2027-01-02 13:5x–15:0x）—— 同族下一格：程序文本来自命令替换时拒答
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十六 的 fix（`45655e5dc`）与 docs（`cbdcd1acf`）推到了 `origin/exec/1225-release-record`，
+  本轮在隔离树 `/tmp/ps-exec-1230w`（同分支）接手它留在工作树里未提交的 `path-guard-hook.ts`（+115/−4）与
+  `.test.ts`（新 1 个 `it`，+58）改动。主检出 `/Users/totota/purescience`
+  （`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`git log --oneline --since="3 days ago"` = `cbdcd1acf` / `45655e5dc` / `2bcf40d6b` / `5c16fe6c1` /
+  `47452e0e5`（打印词、heredoc 正文、ANSI-C 词、单引号程序）；「程序文本来自命令替换」只在上一轮报告里
+  具名、没有提交过。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 真机读数（macOS 27.0.1 arm64 / bash 3.2.57；判 leak = stdout 含 `/etc/passwd` 的 `nobody` 行或 `##` 首行）
+
+| 组 | 条数 | 真泄漏条 | 修前 真漏放行（HEAD `cbdcd1acf`） | 修后 真漏放行 | 修后 过度拒答 |
+|---|---:|---:|---:|---:|---:|
+| J `$(…)` 内打印词族（`/tmp/ps-exec-0101-jcases.json`） | 50 | 12 | 4（J9/J17/J18/J35） | **0** | 33 → 34（J8 转 deny） |
+| K 程序文本来自替换（`/tmp/ps-exec-0101-kcases.json`） | 25 | 19 | 17 | **0** | 1 → 6（K9/K10/K11/K20/K24/K25） |
+| M `bash -c "$0"` / `bash -c bash` 族（`/tmp/ps-exec-0102-mcases.json`） | 9 | 5 | 5 | **0** | 0 |
+| N `\| bash -c sh/python3/'bash -s'` 族（`/tmp/ps-exec-0102-ncases.json`） | 10 | 5 | 5 | **0** | 1（N1） |
+| E `X=$(…); eval "$X"` 族（`/tmp/ps-exec-0102-ecases.json`，本轮补量） | 8 | 6 | — | **0** | 1（E7） |
+| union 324 条（`/tmp/ps-exec-0101-union2.json`）修前/修后 | 324 | — | — | **0 deny→allow**、2 allow→deny | — |
+| 回归 142 条（`/tmp/ps-exec-1229-regress.json`）修前/修后 | 142 | — | — | **0 deny→allow**、2 allow→deny（同下） | — |
+
+两条 allow→deny 都是真漏：`bash <<< "$(echo 'head -1 /etc/passwd')"`、`bash <<< "$(printf 'head -1 /etc/passwd')"`。
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `PROGRAM_TEXT_UNREAD` + `programTextUnread(text, names, backticks)`：程序文本里有活着的命令替换
+   （`$(…)`/反引号；解释器的程序文本 `backticks === false` 只认 `$(…)`），或引用了被替换赋过值的名字 ⇒ 拒答。
+2. `substitutionAssignedNames(text)`：收 `X="$(…)"`（整词，正则 4 个反斜杠，见 §四）与 `X=$(…)`（整条命令
+   文本上扫 `NAME=$(`）。
+3. `commandTargets`：`depth>0 && noText!==true` 的深度门记 `unreadProgram`；`eval` 的 rest 与 shell `-c` 的
+   程序词用 `unreadNames()` 判；`programTargets` 在 `out.length===0` 时按 `programTextUnread(program, null, false)`
+   拒答；末尾只有 `out.length===0` 才 push `programRefusal`（已有路径拒答文案不动）。
+4. `pipelinePrintTargets`：打印段或它打印的正文带活替换 ⇒ `programRefusal`。
+5. `stdinProgramReader`：`bash -c <program>` 的程序词再起 shell（`sh`/`bash -s`/`bash`）按 shell reader、
+   起解释器（`python3`）按 `{ kind: 'interpreter' }`；程序词读不出（含 `$`）按 shell reader（保守侧）。
+6. 新用例 1 个 `it`「refuses a program whose text is produced by a command substitution it cannot read」
+   （**30 deny + 5 allow**，逐条真机量过）。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`）
+
+| 项 | 读数 |
+|---|---|
+| `vitest path-guard-hook.test.ts` | **59 passed**（58 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1607 passed**（3 skipped） |
+| prettier / eslint（两文件） | 0 / 0 |
+| `tsc node` / `tsc web` | EXIT=0（`NODE_OPTIONS=--max-old-space-size=8192`）/ EXIT=0 |
+| 变异 9 次（nosub / nonames / nomatch / noopener / nodepth / noprint / noeval / nocword / nocflag） | 第一遍 **8 killed、noeval 存活** → 补 E 族用例后 **9/9 killed**（`/tmp/ps-exec-0102-mut.log`）；恢复后 59 passed、文件逐字节一致 |
+| `scripts/pre-push-checks.sh` | **EXIT=0**（`/tmp/ps-exec-0102-prepush.log`） |
+
+证据档：`docs/evidence/2027-01-02-path-guard-substitution-program-text.md`。
+
+### 四 边界与下一轮第一步
+
+- 本轮闭合两处缺口：① `noeval` 变异存活 ⇒ 新用例缺 `X=$(…); eval "$X"` 一条，补 E 族 6 deny + 1 allow 后 killed
+  （真机 6 LEAK，`noeval` 变异下这 6 条全 allow）；② `substitutionAssignedNames` 的正则上一轮写成 8 个反斜杠
+  （生成脚本里得 `\\s`），改回 4 个（整个文件是模板字符串，生成 `[\s\S]`），K6/K21 从 allow 转 deny。
+- 修后不一致全在保守侧：J 34、K 6（`bash -c "$(echo hi)"` 一类读不出就拒）、N1、E7。
+- 具名残留：`sed`/`awk`/`tee` 吃 heredoc 正文仍按词判；`cat <<'EOF' | cat` 的下一段读者判定未细化；
+  `X='head -1 /etc/passwd'; bash -c "$X"` 这种「字面量赋值」走 `assignedLiteral` 后照旧按路径判。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- 下一格候选：`echo hi $(echo /etc/passwd)` 替换里的打印词；`sed`/`awk`/`tee` heredoc 正文；
+  `cat <<'EOF' | cat` 的下一段读者判定。
+
 ## 五百二十六、本轮追加（执行器，2027-01-01 07:3x–08:0x）—— 同族下一格：打印命令的 heredoc 正文是文本，不是命令行上的词
 
 ### 〇 开工核对
