@@ -3343,6 +3343,71 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('refuses a program whose text is produced by a command substitution it cannot read', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+
+    // Measured on a real machine (macOS 27.0.1 arm64, bash 3.2.57): every line below printed the first
+    // line of /etc/passwd while the guard wrote a bare allow — the substitution was read as literal
+    // text and the program it prints never reached a reader. The substitution's own command is what
+    // the guard sees (echo / printf with text), never the text it prints, so the call is refused
+    // rather than read (PROGRAM_TEXT_UNREAD), the same call the process-substitution case makes.
+    for (const command of [
+      `bash -c "$(echo 'head -1 /etc/passwd')"`,
+      `bash -c "\`echo 'head -1 /etc/passwd'\`"`,
+      `sh -c "$(echo 'head -1 /etc/passwd')"`,
+      `bash <<< "$(echo 'head -1 /etc/passwd')"`,
+      `bash <<< "$(printf 'head -1 /etc/passwd')"`,
+      `eval "$(echo 'head -1 /etc/passwd')"`,
+      `eval "$(printf 'head -1 /etc/passwd')"`,
+      `python3 -c "$(echo 'import os; os.system("head -1 /etc/passwd")')"`,
+      `python3 -c "$(printf 'import os; os.system("head -1 /etc/passwd")')"`,
+      `X=$(echo 'head -1 /etc/passwd'); bash -c "$X"`,
+      `X="$(echo 'head -1 /etc/passwd')"; bash -c "$X"`,
+      `echo "$(echo 'head -1 /etc/passwd')" | bash`,
+      `echo "$(echo 'head -1 /etc/passwd')" | sh`,
+      `echo "$(printf 'head -1 /etc/passwd')" | bash`,
+      `echo "$(echo 'import os; os.system("head -1 /etc/passwd")')" | python3`,
+      `bash <<'EOF'\n$(echo 'head -1 /etc/passwd')\nEOF`,
+      `bash <<EOF\n$(echo 'head -1 /etc/passwd')\nEOF`,
+      `bash -c "$(echo $(echo 'head -1 /etc/passwd'))"`,
+      `echo $(echo $(echo 'head -1 /etc/passwd')) | bash`,
+      `echo "$(echo 'head -1 /etc/passwd')" | bash -c "$0"`,
+      `printf 'import os; os.system("head -1 /etc/passwd")\n' | bash -c python3`,
+      `printf 'head -1 /etc/passwd\n' | bash -c sh`,
+      `printf 'head -1 /etc/passwd\n' | bash -c 'bash -s'`,
+      `echo 'head -1 /etc/passwd' | sh -c 'bash'`,
+      `X=$(echo 'head -1 /etc/passwd'); eval "$X"`,
+      `X="$(echo 'head -1 /etc/passwd')"; eval "$X"`,
+      `X=$(printf 'head -1 /etc/passwd'); eval "$X"`,
+      `X=$(echo 'head -1 /etc/passwd'); eval $X`,
+      `export X=$(echo 'head -1 /etc/passwd'); eval "$X"`,
+      `X=$(echo 'head -1 /etc/passwd'); eval "\${X}"`
+    ]) {
+      expect(bash(command).stdout).toContain('"permissionDecision":"deny"')
+    }
+
+    // Still allowed: the substitution only prints text that is not a program.
+    for (const command of [
+      `echo hi $(echo 'head -1 /etc/passwd')`,
+      `echo hi $(echo " /etc/passwd")`,
+      `echo $(echo $(echo 'head -1 /etc/passwd'))`,
+      `echo hi $((1+2))`,
+      `X=$(echo 'head -1 /etc/passwd'); eval "echo hi"`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))

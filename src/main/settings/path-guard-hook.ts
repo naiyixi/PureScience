@@ -3102,6 +3102,10 @@ const programTargets = (program, language, level, bodies) => {
     if (!body || level >= MAX_WRAPPER_DEPTH) continue
     for (const entry of commandTargets(body, level + 1)) out.push(entry)
   }
+  // 程序文本本身是命令替换的产物（echo "$(echo 'import os …')" | python3 真机打印首行，见
+  // PROGRAM_TEXT_UNREAD）：别的判据没找到目标时，保守拒答。反引号在解释器自己的语法里是别的东西
+  // （node 模板字面量、perl / ruby 的命令引号），所以这里只认 $(…) 这一种 shell 替换。
+  if (out.length === 0 && programTextUnread(program, null, false)) out.push(programRefusal(program))
   return out
 }
 // A shell heredoc hands the lines after its marker to a command's standard input: <<TAG, <<-TAG
@@ -4224,8 +4228,30 @@ const stdinProgramReader = (text) => {
     return { kind: 'shell', name, language: 'shell' }
   }
   if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
-    if (operand || rest.some((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)) return null
-    return { kind: 'shell', name, language: 'shell' }
+    const cIndex = rest.findIndex((value) => /^-[A-Za-z]+$/.test(value) && value.indexOf('c') > 0)
+    if (cIndex < 0) {
+      if (operand) return null
+      return { kind: 'shell', name, language: 'shell' }
+    }
+    // bash -c <program> 一般不从标准输入读程序；但程序词自己再起一个读标准输入的 shell / 解释器时
+    // （printf … | bash -c sh 真机打印首行；bash -c python3、bash -c bash -s、
+    // bash -c bash、sh -c bash 同形），或者程序词读不出是什么（bash -c $0 / bash -c $SHELL：
+    // 外层位置参数与环境变量不猜）时，标准输入仍然是程序的来源 ⇒ 照 reader 判（保守侧）。
+    const program = rest[cIndex + 1]
+    if (program === undefined) return { kind: 'shell', name, language: 'shell' }
+    if (program.indexOf('$') >= 0) return { kind: 'shell', name, language: 'shell' }
+    const inner = program.split(/\\s+/).filter(Boolean)
+    if (inner.length > 0) {
+      const innerName = lastSegmentOf(inner[0])
+      if (SHELL_WRAPPER_NAMES.indexOf(innerName) >= 0) return { kind: 'shell', name, language: 'shell' }
+      if (INTERPRETER_PROGRAM_FLAGS[innerName])
+        return {
+          kind: 'interpreter',
+          name: innerName,
+          language: INTERPRETER_LANGUAGE_ALIASES[innerName] || innerName
+        }
+    }
+    return null
   }
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
   if (operand) return null
@@ -4629,6 +4655,60 @@ const processSubstitutionLiteral = (inner, variables) => {
 }
 const PROCESS_SUBSTITUTION_UNREAD =
   'the program comes from the output of a process substitution this guard cannot read — write the program inline (python3 -c …, sh -c …) or keep it in a file inside the project roots'
+// A program whose text is the output of a command substitution cannot be read here: the guard sees
+// the substitution's own command (echo / printf with text) and never the text it will print.
+// Measured on a real machine (macOS 27.0.1, bash 3.2.57): bash -c "$(echo 'head -1 /etc/passwd')",
+// sh -c "$(echo 'head -1 /etc/passwd')", bash <<< "$(echo 'head -1 /etc/passwd')", eval "$(echo
+// 'head -1 /etc/passwd')", a here-document body holding $(…), echo "$(echo 'head -1 /etc/passwd')"
+// | bash, echo "$(printf 'head -1 /etc/passwd')" | bash, echo "$(echo 'head -1 /etc/passwd')" |
+// python3, and X=$(echo 'head -1 /etc/passwd'); bash -c "$X" all printed the first line of
+// /etc/passwd while the guard wrote a bare allow — the substitution was read as literal text and
+// the reader never saw it. Refused here rather than read, the same call the process-substitution
+// case above makes (PROCESS_SUBSTITUTION_UNREAD).
+const PROGRAM_TEXT_UNREAD =
+  'the program text is produced by a command substitution this guard cannot read — write the program inline (bash -c …, python3 -c …) or keep it in a file inside the project roots'
+const hasLiveSubstitution = (text) => commandSubstitutions(String(text)).length > 0
+// $(…) 这一种（不算反引号）：解释器自己的程序文本里反引号是它语法的东西（node 模板字面量、
+// perl / ruby 的命令引号），不是 shell 的替换。
+const hasDollarSubstitution = (text) => {
+  const source = String(text)
+  return commandSubstitutions(source).length > commandSubstitutions(source, true).length
+}
+// X=$(…): the value is a substitution, not a literal, so the name cannot stand in for the program
+// text (assignedLiteral resolves literal right-hand sides only, which leaves "$X" as the text $X
+// and lets bash -c "$X" through).
+const substitutionAssignedNames = (text) => {
+  const names = new Set()
+  const source = String(text)
+  for (const item of shellWords(source)) {
+    if (item.separator || item.unterminated || !item.raw) continue
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)=([\\s\\S]*)$/.exec(item.raw)
+    if (!match) continue
+    if (hasLiveSubstitution(match[2])) names.add(match[1])
+  }
+  // NAME=$(…): shellWords 在 ( 处断词（X=$ 与 ( 是两个 token），上面那条看不到 X —— 在整条命令
+  // 文本上再找一次（X=$(echo 'head -1 /etc/passwd'); bash -c "$X" 真机打印首行）。
+  const opener = /([A-Za-z_][A-Za-z0-9_]*)=\\$[(]/g
+  let found = opener.exec(source)
+  while (found !== null) {
+    names.add(found[1])
+    found = opener.exec(source)
+  }
+  return names
+}
+const programTextUnread = (text, names, backticks) => {
+  const source = String(text)
+  if (backticks === false ? hasDollarSubstitution(source) : hasLiveSubstitution(source)) return true
+  if (!names || names.size === 0) return false
+  for (const name of names) {
+    if (new RegExp('\\\\$(?:' + name + '|\\\\{' + name + '\\\\})').test(source)) return true
+  }
+  return false
+}
+const programRefusal = (text) => ({
+  target: String(text).trim().slice(0, 160),
+  refusal: PROGRAM_TEXT_UNREAD
+})
 // 进程替换的 < 一半：命令是解释器 / shell 包装、替换正是它的程序来源时，把替换里能读出的字面量
 // 按该语言的程序文本判（与 -c / heredoc 体同一份判据）；读不出就保守拒答（正则替换的输出可能
 // 是任何程序）。命令不是读者（diff <(echo a) <(echo b)、cat <(echo hi)）时一个字不判。
@@ -4805,15 +4885,23 @@ const pipelinePrintTargets = (command, level) => {
         stdinProgramReader(stages[index]) ?? (inner === null ? null : stdinProgramReader(inner))
       if (reader === null) continue
       let body = null
+      let printedStage = null
       for (let back = index - 1; back >= 0; back -= 1) {
         const printed = processSubstitutionLiteral(stages[back], variables)
         if (printed !== null) {
           body = printed
+          printedStage = stages[back]
           break
         }
         if (!stageForwardsText(stages[back], variables)) break
       }
       if (body === null) continue
+      // 打印这段文本的命令里有活着的命令替换：喂给后段的是替换运行时拼出来的文本，读不出它是什么
+      // （echo "$(echo 'head -1 /etc/passwd')" | bash 真机打印首行），保守拒答（见 PROGRAM_TEXT_UNREAD）。
+      if (hasLiveSubstitution(body) || (printedStage !== null && hasLiveSubstitution(printedStage))) {
+        out.push(programRefusal(printedStage === null ? body : printedStage))
+        continue
+      }
       if (reader.kind === 'shell') {
         if (level >= MAX_WRAPPER_DEPTH) continue
         for (const entry of commandTargets(body, level + 1)) out.push(entry)
@@ -5011,6 +5099,16 @@ const textWordIndices = (words, printedBodies) => {
 }
 const commandTargets = (command, depth, noText) => {
   const out = []
+  // Program text carrying a live substitution cannot be read (see PROGRAM_TEXT_UNREAD): every caller
+  // that passes depth > 0 without noText is handing this text to a reader as a program — the -c
+  // program word, eval's words, a here-document / here-string body, printed text on a pipe, the
+  // literal a process substitution printed. A substitution's own inner command (noText) is a command
+  // line, not a program, and is judged as before. Refused only when nothing else was found (a path
+  // denial below says more), so every existing message stays as it was.
+  let unreadProgram = null
+  if (typeof depth === 'number' && depth > 0 && noText !== true && programTextUnread(command, null)) {
+    unreadProgram = command
+  }
   // A brace group is several words to the shell, so it is several words here before anything is
   // judged: the wrapper name and the path each stand on their own (see braceVariants). An env -S
   // split string is several words to env too (see expandSplitStrings), so it is spread before the
@@ -5037,6 +5135,12 @@ const commandTargets = (command, depth, noText) => {
   // （exportedLiteralAssignments），其余词仍用同一条命令行的未导出表。混合词（"$X"$'\\n'、双引号
   // 与别的段拼成一个词）按外层 shell 展开：decodeShellWord 拿到同一张未导出表。
   let subShellVars = null
+  // 同一条命令行上被命令替换赋过值的名字（X=$(echo …)）：程序文本里写着 "$X" 时读不出会跑什么。
+  let subNames = null
+  const unreadNames = () => {
+    if (subNames === null) subNames = substitutionAssignedNames(command)
+    return subNames
+  }
   const level = typeof depth === 'number' ? depth : 0
   // 打印文本与 here-string 词（见 textWordIndices）不是路径、也不是命令：跳过下面那两段判据，
   // 词里的命令替换照旧再判（echo "$(cat /etc/passwd)" 仍拒答）。命令替换里面是**另一条命令行**，
@@ -5094,7 +5198,11 @@ const commandTargets = (command, depth, noText) => {
         const word = decodedWord(words[j])
         if (word) rest.push(expandExportedReferences(word.value, assignments))
       }
-      if (rest.length > 0) for (const entry of commandTargets(rest.join(' '), level + 1)) out.push(entry)
+      if (rest.length > 0) {
+        const program = rest.join(' ')
+        if (programTextUnread(program, unreadNames())) unreadProgram = program
+        else for (const entry of commandTargets(program, level + 1)) out.push(entry)
+      }
       continue
     }
     if (SHELL_WRAPPER_NAMES.indexOf(name) >= 0) {
@@ -5118,7 +5226,9 @@ const commandTargets = (command, depth, noText) => {
           if (subShellVars === null) subShellVars = exportedLiteralAssignments(command)
           table = subShellVars
         }
-        for (const entry of commandTargets(assignedLiteral(program.value, table), level + 1)) out.push(entry)
+        const programText = assignedLiteral(program.value, table)
+        if (programTextUnread(programText, unreadNames())) unreadProgram = programText
+        else for (const entry of commandTargets(programText, level + 1)) out.push(entry)
       }
       continue
     }
@@ -5158,6 +5268,7 @@ const commandTargets = (command, depth, noText) => {
   // (a printf line whose argument is 'head -1 /etc/passwd', piped into bash): the printed text is the
   // program, and it is not a word on the command line, so nothing above saw it.
   for (const entry of pipelinePrintTargets(command, level)) out.push(entry)
+  if (out.length === 0 && unreadProgram !== null) out.push(programRefusal(unreadProgram))
   return out
 }
 
