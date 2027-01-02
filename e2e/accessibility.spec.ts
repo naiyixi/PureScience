@@ -326,6 +326,13 @@ test('has no blocking accessibility violations in the dark theme', async ({ app 
   await page.getByRole('menuitem', { name: /Dark/ }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await expect(page.getByRole('button', { name: /^Theme: Dark/ })).toBeVisible()
+  // The theme switch flips the `dark` class at once, but the themed colours then cross-fade for 300 ms
+  // (`transition-colors duration-300` on the surface buttons). axe and the contrast walk read computed
+  // colours, so sampling mid-fade reads an interpolated pair: on the macOS arm64 runner the home search
+  // field was measured between its light and dark colours and reported `color-contrast` on
+  // "Search sessions and artifacts…" (Nightly 53207256604, a11y job 1.6 min: 1 failed / 8 passed),
+  // while the same build passed twice before. Wait for the finite transitions to settle first.
+  await waitForFiniteAnimations(page)
 
   await expectNoBlockingViolations(page, 'Home (dark)')
   await expectNoLowContrastText(page, 'Home (dark)')
