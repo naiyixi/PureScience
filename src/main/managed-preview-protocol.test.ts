@@ -1,4 +1,4 @@
-import { mkdtemp, open, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -187,6 +187,12 @@ describe('managed preview protocol', () => {
       const changed = new Uint8Array(192 * 1024)
       changed[0] = 1
       await writeFile(filePath, changed)
+      // Same-length rewrite inside one file-system timestamp tick leaves mtimeNs equal, and Windows (`Windows
+      // Full Test`, job 8/8, 2027-01-02) measured exactly that: the rewritten file still matched the admitted
+      // snapshot and this assertion read `expected true to be false`. The mutation this test is about is the
+      // path losing its admitted identity, so state a later mtime instead of hoping the clock moved.
+      const later = new Date(Date.now() + 2_000)
+      await utimes(filePath, later, later)
       expect(await previewResourceStillMatches(resource, staleHandle)).toBe(false)
 
       const vanished = { ...resource, filePath: join(directory, 'gone.xlsx') }
