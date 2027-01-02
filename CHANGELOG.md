@@ -1,3 +1,27 @@
+## v3.2.9 — 2027-01-02
+
+> 这一版是内置 PureBio-agent 运行时的止血批次（H1–H5）：连接器工具权限门改走能力函数、Notebook 桥与 RPC Token 活到整回合结束、请求带输出预算并给截断调用具名纠偏、Plan 步骤可带理由跳过、无检查命令不再注册 `verify` 并把出版商付费墙引流到文献连接器；外加数据位置迁移清单不再把 macOS `._` 附属文件算进摘要。**真机硬失败率读数还没取到**（要装机后跑真实会话），见 `docs/evidence/2027-01-02-v3.2.9-h1-h5.md` §7。
+
+### 这一版里真跑出来的
+
+- **连接器工具全部被拒**（H1，`e9fe4cf17`）：`createScopedWorkspaceGate` 改调 `capabilityForTool`，`TOOL_CAPABILITIES` 收为模块私有；`connector_pubmed_*` 等 81 次硬失败 + 下游 52 次的根因。撤掉修复后路由与装配两条回归测试同时红。
+- **自愈第二趟 `Invalid notebook RPC token`**（H2，`5b0875382`）：`closeNotebookBridge` 由首趟 `agent.run` 的 `finally` 改为 `BuiltinTurnAgent.close()`，runner 在全部自愈/视觉趟结束后关一次（49 次硬失败）。带 token 校验的模拟桥单测：自愈趟写出缺失文件、`deliveryCheck` 清零、`close` 恰好 1 次。
+- **`generate_plan` 长 JSON 被截断**（H3，`30ed6f937`）：请求显式带 `max_tokens`（默认 8192，可配；vendor 拒绝时降级重试一次）、截断调用回具名纠偏指令、`generate_plan` schema 收紧（摘要 ≤120 字、≤6 步、标题 ≤30 字）。33 次盲重发的根因。
+- **Plan 死锁与拒绝无出路**（H4，`83127608f`）：`in_progress`/`blocked` 带非空 `notes` 可降级 `skipped` 并解锁下游；换 prompt 后的授权拒绝文案点名 `generate_plan {"decision":"approved"}` 这条一步恢复。
+- **`verify` 必败调用与付费墙盲抓**（H5，`d70791178`）：无 `verifyCommand` 不注册 `verify`、提示词同步不提；出版商域名 401/403/断连直接引导走文献连接器。
+- **数据位置迁移的 `._` 清单**（`58912dfdd`）：`scanInventory` 与拷贝计划共用 AppleDouble 嗅探，跳过源目录里的 `._*` 附属文件，不再让提交复核永远不等（41.5 GB 迁移两次失败）。
+- **测试读数**：`npx vitest run src/main/agent-runtime src/main/acp src/main/reviewer src/main/connectors` → 259 files / 3,349 passed / 58 skipped；`npm run typecheck:node` 与 `typecheck:web` 均 0；`npx playwright test e2e/certification/builtin-agent-tool-turn.spec.ts --workers=1` → 1 passed (1.7m)；运行时包 `out/purebio-agent/purebio-agent.cjs` 125,262 B · 14 modules · sha256 `21f39d44ddca670b110c3062fc71a73666b30dccfdf72aba1ca4491068ad7d2f`。
+
+### 已知限制复核（v3.2.9 · 2027-01-02）
+
+- N8：未变 —— 本版 11 个提交是 v3.2.9 止血批次（H1–H5）与存储清单修复：H4 只改 `plan-service.ts` 的步骤状态转移（in_progress/blocked 带 notes 可降级 skipped）与拒绝文案，计划审批表面未动（`git diff --name-only v3.2.8..HEAD | grep -ci builtin-agent-plan` = 0），Windows 真窗口读数仍缺。限制文本未变。
+- N16：未变 —— 本版未改复现分级存储；`grep -rn "reproduction-grade.json" src` 仍 8 处命中、`grep -rn no-third-party-attestation src` 仍 17 处，R3 仍不可达。限制文本未变。
+- N25：未变 —— 本版未改外部算力后端；`src/shared/compute.ts` 的 `ExternalComputeKind` 仍为 `modal`、`nvidia_nim`、`ray`、`k8s` 四项，无 HF Jobs。限制文本未变。
+- N28：未变 —— 本版未动临床模板线（`git diff --name-only v3.2.8..HEAD | grep -ci clinical` = 0）；协议整份 16 章首轮超过 540 s 轮询预算仍走单次重试。限制文本未变。
+- N30：未变 —— 本版未动整机断网安装与内网升级证明（`git diff --name-only v3.2.8..HEAD` 对 `offline` 与 `uninstall` 均 0 命中）。限制文本未变。
+- N32：未变 —— 本版 11 个提交集中在内置 Agent 运行时止血（H1–H5）与存储清单修复，未动全链路断网验收（`offline` 与 `uninstall` 均 0 命中）。仍缺整机真断网与内网升级。限制文本未变。
+- N36：未变 —— 本版未扩工具记账范围（`git diff --name-only v3.2.8..HEAD | grep -ci TokenUsage` = 0）；仍只覆盖活动已进会话图的回合。限制文本未变。
+
 ## v3.2.8 — 2027-01-01
 
 > 这一版是稳定性与界面一轮（S1–S7）：autoReview 修正轮的会话竞态与落盘闭环、主进程卡顿治理、设置页统一布局外壳、英文残留与机翻文案清零加 CI 静态守卫、连接器断流重试、定时任务失败直出卡、僵尸会话回收、交付前有界自愈轮、视觉图表批评器，以及连接器字段名容错中间件。本轮没有真窗口读数的项：图表批评器（S6.2 实机日志未取到）、阶段模型路由（S7.1 未做）、基准升级（S8 未做）。
