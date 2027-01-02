@@ -31,6 +31,11 @@ export type OpenAiCompatibleProviderOptions = {
   // without it an OpenAI-compatible vendor sends no token counts at all, so every turn reads "unknown" in
   // the usage panel. A vendor that rejects the field is handled below instead of being a permanent loss.
   streamUsage?: boolean
+  // Output budget sent as `max_tokens` on every request. Some OpenAI-compatible endpoints default to a
+  // small cap; a long `generate_plan` JSON then arrives truncated (`{ __unparsed_arguments }`) and the
+  // model blindly re-sends it (33 such calls, 2027-01-02). A vendor that rejects the field gets one
+  // retry without it, the same way `stream_options` is handled.
+  maxTokens?: number
   // Bounded retry policy for retryable failures (408/429/5xx, truncated stream) that happen before any
   // delta reached the caller. Default: 3 retries, 1 s base (1 s / 2 s / 4 s + jitter, Retry-After honoured).
   maxRetries?: number
@@ -38,6 +43,7 @@ export type OpenAiCompatibleProviderOptions = {
 }
 
 const DEFAULT_TIMEOUT_MS = 300_000
+const DEFAULT_MAX_TOKENS = 8192
 const ERROR_BODY_LIMIT = 400
 
 // Retry policy (see stream()). 1 s / 2 s / 4 s + jitter, capped at 30 s; a vendor Retry-After wins when it
@@ -157,7 +163,8 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
               tool_choice: 'auto'
             })
       }
-      const send = (askForUsage: boolean): Promise<Response> =>
+      const maxTokens = this.options.maxTokens ?? DEFAULT_MAX_TOKENS
+      const send = (opts: { askForUsage: boolean; sendMaxTokens: boolean }): Promise<Response> =>
         fetchImpl(`${this.options.baseUrl.replace(/\/$/, '')}/chat/completions`, {
           method: 'POST',
           headers: {
@@ -165,12 +172,15 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
             authorization: `Bearer ${this.options.apiKey}`,
             ...this.options.extraHeaders
           },
-          // Only the OpenAI-compatible streaming extension reports token counts at all; a stream without it
-          // ends at `[DONE]` and the whole turn's usage is unknown. The fallback just below keeps a vendor
-          // that rejects the field from turning this request into a failed turn.
-          body: JSON.stringify(
-            askForUsage ? { ...payload, stream_options: { include_usage: true } } : payload
-          ),
+          // `max_tokens` states the output budget (see OpenAiCompatibleProviderOptions.maxTokens); only the
+          // OpenAI-compatible streaming extension reports token counts at all, so `stream_options` rides
+          // along when asked. The fallbacks just below keep a vendor that rejects either field from
+          // turning this request into a failed turn.
+          body: JSON.stringify({
+            ...payload,
+            ...(opts.sendMaxTokens ? { max_tokens: maxTokens } : {}),
+            ...(opts.askForUsage ? { stream_options: { include_usage: true } } : {})
+          }),
           signal: controller.signal
         })
 
@@ -181,22 +191,33 @@ export class OpenAiCompatibleProvider implements ProviderAdapter {
           retryAfterMs: parseRetryAfterMs(response.headers?.get?.('retry-after') ?? null)
         })
 
-      const askedForUsage = this.options.streamUsage !== false
-      let response = await send(askedForUsage)
-      if (!response.ok && askedForUsage && (response.status === 400 || response.status === 422)) {
+      let askForUsage = this.options.streamUsage !== false
+      let sendMaxTokens = true
+      let response = await send({ askForUsage, sendMaxTokens })
+      while (!response.ok && (response.status === 400 || response.status === 422)) {
         // Two vendors in this market parse the body strictly and answer 400 to a field they do not know.
-        // Asking for usage must not cost the turn: the body has to *name* the field before it is dropped,
-        // so a genuine 400 (bad model, bad key format) still surfaces the vendor's own words.
+        // Asking for usage, or naming an output budget, must not cost the turn: the body has to *name*
+        // the field before it is dropped, so a genuine 400 (bad model, bad key format) still surfaces the
+        // vendor's own words. Each field is dropped at most once, so this loop always terminates.
         const body = await readLimited(response)
-        if (!/stream[_-]?options|include_usage/i.test(body)) throw await rejected(response, body)
-        console.warn(
-          `${this.options.name} rejected stream_options (HTTP ${response.status}) — retrying without token usage`
-        )
-        response = await send(false)
-        if (!response.ok) throw await rejected(response, await readLimited(response))
-      } else if (!response.ok) {
-        throw await rejected(response, await readLimited(response))
+        const dropUsage = askForUsage && /stream[_-]?options|include_usage/i.test(body)
+        const dropMaxTokens = sendMaxTokens && /max[ _-]?tokens|max[ _-]?output/i.test(body)
+        if (!dropUsage && !dropMaxTokens) throw await rejected(response, body)
+        if (dropUsage) {
+          askForUsage = false
+          console.warn(
+            `${this.options.name} rejected stream_options (HTTP ${response.status}) — retrying without token usage`
+          )
+        }
+        if (dropMaxTokens) {
+          sendMaxTokens = false
+          console.warn(
+            `${this.options.name} rejected max_tokens (HTTP ${response.status}) — retrying without an output budget`
+          )
+        }
+        response = await send({ askForUsage, sendMaxTokens })
       }
+      if (!response.ok) throw await rejected(response, await readLimited(response))
 
       const stream = response.body
       if (!stream) {

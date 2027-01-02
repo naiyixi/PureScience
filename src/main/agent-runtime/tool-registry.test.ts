@@ -43,6 +43,36 @@ describe('ToolRegistry', () => {
     expect(result.text).toContain('no authorization source')
   })
 
+  // H3: a stream cut at max_tokens leaves the partial JSON under `__unparsed_arguments` (openai-sse.ts).
+  // The model used to read `missing task_summary; received {__unparsed_arguments}` and re-send the same
+  // oversized call (33 blind re-sends in 68 real sessions, 2027-01-02); the failure now says what happened
+  // and what to do instead.
+  it('names a truncated tool call and tells the model to shorten its text fields', async () => {
+    const run = vi.fn(async (): Promise<string> => 'ran')
+    const registry = new ToolRegistry(allowGate)
+    registry.register({
+      name: 'generate_plan',
+      description: 'plans',
+      requiredArguments: ['task_summary'],
+      run
+    })
+
+    const result = await registry.dispatch(
+      {
+        id: 'c1',
+        name: 'generate_plan',
+        arguments: { __unparsed_arguments: '{"task_summary":"long","phases":[{"name":"a"' }
+      },
+      context()
+    )
+
+    expect(run).not.toHaveBeenCalled()
+    expect(result.ok).toBe(false)
+    expect(result.text).toContain('truncated because your output hit max_tokens')
+    expect(result.text).toContain('shorten text fields')
+    expect(result.text).not.toContain('missing required arguments')
+  })
+
   it('reports missing required arguments without running the tool', async () => {
     const run = vi.fn(async (): Promise<string> => 'ran')
     const registry = new ToolRegistry(allowGate)

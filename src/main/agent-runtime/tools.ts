@@ -939,7 +939,10 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         'rationale}}) the call blocks until the user replies in the Plan card; the text they type arrives ' +
         'as feedback, never as an automatic decision. With only decision: "approved" or "rejected" it ' +
         'records an unambiguous verdict — approval also binds this turn to the plan. Do not combine a ' +
-        'decision with plan content. Nothing may run before the plan is approved.',
+        'decision with plan content. Nothing may run before the plan is approved. ' +
+        'Keep the plan small: task_summary <= 120 characters, at most 6 steps in total, each step title ' +
+        '<= 30 characters and each description one short sentence. Put formulas, tables and full paper ' +
+        'outlines in the workspace documents or Notebook during execution, never in this JSON.',
       // Either a decision or plan content is required, so neither is listed as required on its own.
       requiredArguments: [],
       // The plan content schema, spelled out: without it a model has to infer the nested shape from the
@@ -948,7 +951,10 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
         type: 'object',
         properties: {
           decision: { type: 'string', enum: ['approved', 'rejected'] },
-          task_summary: { type: 'string' },
+          task_summary: {
+            type: 'string',
+            description: 'One sentence, at most 120 characters.'
+          },
           phases: {
             type: 'array',
             items: {
@@ -967,7 +973,10 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
                           type: 'object',
                           properties: {
                             title: { type: 'string' },
-                            description: { type: 'string' }
+                            description: {
+                              type: 'string',
+                              description: 'One short sentence; no formulas or tables.'
+                            }
                           },
                           required: ['title']
                         }

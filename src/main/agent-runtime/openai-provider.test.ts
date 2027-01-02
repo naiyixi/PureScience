@@ -185,6 +185,66 @@ describe('OpenAiCompatibleProvider', () => {
     }
   })
 
+  // H3: a request without an output budget inherits a vendor-side default, and a long generate_plan JSON
+  // was cut mid-arguments there (`{ __unparsed_arguments }`, 33 blind re-sends in 68 sessions, 2027-01-02).
+  it('states an output budget on every request and honours a configured one', async () => {
+    const ok = vi.fn(
+      async () =>
+        new Response(streamOf([sse({ content: 'hi' }), sse({}, { finish_reason: 'stop' })]), {
+          status: 200
+        })
+    )
+    await collect(providerWith(ok as unknown as typeof fetch))
+    const body = JSON.parse(
+      String((ok as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1].body)
+    ) as { max_tokens?: number }
+    expect(body.max_tokens).toBe(8192)
+
+    const configured = vi.fn(
+      async () =>
+        new Response(streamOf([sse({ content: 'hi' }), sse({}, { finish_reason: 'stop' })]), {
+          status: 200
+        })
+    )
+    await collect(providerWith(configured as unknown as typeof fetch, { maxTokens: 4096 }))
+    const configuredBody = JSON.parse(
+      String(
+        (configured as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1]
+          .body
+      )
+    ) as { max_tokens?: number }
+    expect(configuredBody.max_tokens).toBe(4096)
+  })
+
+  it('drops max_tokens and retries when a vendor rejects the field by name', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const asked = /max_tokens/.test(String(init.body))
+      if (asked) {
+        return new Response(
+          '{"error":{"message":"Unsupported parameter: max_tokens is not supported with this model"}}',
+          { status: 400 }
+        )
+      }
+      return new Response(streamOf([sse({ content: 'hi' }), sse({}, { finish_reason: 'stop' })]), {
+        status: 200
+      })
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const deltas = await collect(providerWith(fetchImpl as unknown as typeof fetch))
+
+      expect(deltas[0]).toEqual({ kind: 'text', text: 'hi' })
+      const calls = (fetchImpl as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+        .calls
+      expect(calls).toHaveLength(2)
+      expect(String(calls[0]![1].body)).toContain('max_tokens')
+      expect(String(calls[1]![1].body)).not.toContain('max_tokens')
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('rejected max_tokens'))
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('still surfaces a 400 that does not name the field instead of retrying it', async () => {
     const fetchImpl = vi.fn(
       async () => new Response('{"error":{"message":"model not found"}}', { status: 400 })

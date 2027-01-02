@@ -140,6 +140,17 @@ export class ToolRegistry {
       })
     }
 
+    // A stream cut at max_tokens leaves the raw partial JSON in the arguments object under
+    // `__unparsed_arguments` (openai-sse.ts `parseArguments`). Without this the model only reads
+    // `missing task_summary; received {__unparsed_arguments}` and re-sends the same oversized call:
+    // 33 such calls in 68 real sessions (measured 2027-01-02).
+    if (typeof call.arguments.__unparsed_arguments === 'string') {
+      return this.failure(call, 'tool', `tool "${call.name}" arguments were cut off mid-JSON`, {
+        detail:
+          '[tool call arguments were truncated because your output hit max_tokens; shorten text fields to concise 1-sentence bullets (< 800 chars total) before calling this tool again]'
+      })
+    }
+
     const missing = (spec.requiredArguments ?? []).filter(
       (key) => call.arguments[key] === undefined || call.arguments[key] === null
     )
