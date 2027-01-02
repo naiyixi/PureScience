@@ -844,6 +844,56 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
+  // A publisher's paywall or bot wall answers 401/403 (or resets the connection) to a plain HTML fetch, and
+  // the model used to retry the same URL. When that happens on a known publisher host, the failure says
+  // what to do instead: take the DOI/PMID/title to the literature connectors. Measured 2027-01-02 in 68
+  // real sessions: repeated 403 fetches of publisher pages with the connectors one call away.
+  const ACADEMIC_PUBLISHER_SUFFIXES = [
+    'elsevier.com',
+    'sciencedirect.com',
+    'thelancet.com',
+    'wiley.com',
+    'springer.com',
+    'nature.com',
+    'aacrjournals.org',
+    'ascopubs.org',
+    'jstage.jst.go.jp',
+    'cell.com',
+    'nejm.org',
+    'jamanetwork.com',
+    'tandfonline.com',
+    'sagepub.com',
+    'karger.com',
+    'biomedcentral.com',
+    'frontiersin.org',
+    'mdpi.com',
+    'pubs.acs.org',
+    'rsc.org',
+    'iopscience.iop.org',
+    'journals.lww.com',
+    'academic.oup.com',
+    'cambridge.org',
+    'annualreviews.org',
+    'science.org',
+    'pnas.org',
+    'embopress.org',
+    'journals.plos.org'
+  ]
+  const PAYWALL_GUIDANCE =
+    'Publisher paywall/anti-bot blocked raw HTML fetch; extract the DOI/PMID or title and query ' +
+    'connector_pubmed / connector_literature (EuropePMC / OpenAlex) instead of retrying fetch.'
+  const isAcademicPublisherUrl = (url: string): boolean => {
+    let host: string
+    try {
+      host = new URL(url).hostname.toLowerCase()
+    } catch {
+      return false
+    }
+    return ACADEMIC_PUBLISHER_SUFFIXES.some(
+      (suffix) => host === suffix || host.endsWith(`.${suffix}`)
+    )
+  }
+
   // `fetch` reaches the network, which no folder grant covers. It is registered only when the composition
   // root wires a fetcher: the fetcher owns the proxy, the egress allowlist and the size cap, so this file
   // never opens a socket of its own.
@@ -866,10 +916,24 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
           detail: 'no web fetcher was wired; use `shell` with the platform’s own downloader instead'
         })
       }
-      const result = await options.fetchUrl(url, { cwd: rootAbsolute })
+      let result: Awaited<ReturnType<NonNullable<typeof options.fetchUrl>>>
+      try {
+        result = await options.fetchUrl(url, { cwd: rootAbsolute })
+      } catch (error) {
+        if (isAcademicPublisherUrl(url)) {
+          throw new AgentRuntimeError('tool', `fetch failed for a publisher page (${url})`, {
+            detail: `${error instanceof Error ? error.message : String(error)} — ${PAYWALL_GUIDANCE}`
+          })
+        }
+        throw error
+      }
+      const paywalled =
+        (result.status === 401 || result.status === 403) &&
+        isAcademicPublisherUrl(result.url || url)
       const header =
         `fetched ${result.url} — HTTP ${result.status}, ` +
-        `${result.contentType || 'unknown content type'}, ${result.bytes} bytes`
+        `${result.contentType || 'unknown content type'}, ${result.bytes} bytes` +
+        (paywalled ? `\n${PAYWALL_GUIDANCE}` : '')
       return {
         text: truncate(`${header}\n\n${result.text}`, limit),
         meta: {
@@ -882,7 +946,15 @@ export const createWorkspaceTools = (options: WorkspaceToolOptions): ToolSpec[] 
     }
   }
 
-  const tools: ToolSpec[] = [read, write, edit, undo, list, repoMap, search, shell, verify]
+  const tools: ToolSpec[] = [read, write, edit, undo, list, repoMap, search, shell]
+
+  // `verify` exists only when the workspace declared a check command — or when the declaration is broken
+  // and reporting that is the point. A workspace with neither got a tool whose only outcome was
+  // "verify is not configured": 16 recorded calls in 68 real sessions (measured 2027-01-02), all of them
+  // guaranteed to fail, plus a default prompt that told the model to use it.
+  if (options.verifyCommand !== undefined || options.verifyCommandProblem !== undefined) {
+    tools.push(verify)
+  }
 
   if (options.fetchUrl) tools.push(fetchTool)
 

@@ -75,11 +75,12 @@ describe('verify tool', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  const build = (options: {
+  const makeSpecs = (options: {
     verifyCommand?: string
+    verifyCommandProblem?: string
     result?: ShellRunResult
     noShell?: boolean
-  }): ToolSpec => {
+  }): ToolSpec[] => {
     const fs: FsLike = {
       readFile: async () => '',
       writeFile: async () => undefined,
@@ -88,13 +89,24 @@ describe('verify tool', () => {
       mkdir: async () => undefined,
       realpath: async (path) => path
     }
-    const specs = createWorkspaceTools({
+    return createWorkspaceTools({
       root,
       fs,
       ...(options.verifyCommand === undefined ? {} : { verifyCommand: options.verifyCommand }),
+      ...(options.verifyCommandProblem === undefined
+        ? {}
+        : { verifyCommandProblem: options.verifyCommandProblem }),
       ...(options.noShell ? {} : { runShell: async () => options.result! })
     })
-    const spec = specs.find((candidate) => candidate.name === 'verify')
+  }
+
+  const build = (options: {
+    verifyCommand?: string
+    verifyCommandProblem?: string
+    result?: ShellRunResult
+    noShell?: boolean
+  }): ToolSpec => {
+    const spec = makeSpecs(options).find((candidate) => candidate.name === 'verify')
     if (!spec) throw new Error('verify is not registered')
     return spec
   }
@@ -105,9 +117,24 @@ describe('verify tool', () => {
       meta?: Record<string, unknown>
     }>
 
-  it('refuses when no check command is configured', async () => {
+  // H5 (2027-01-02): a workspace with no declared check command gets no `verify` tool at all. It used to
+  // be registered and refuse every call — 16 recorded calls in 68 real sessions, all of them guaranteed
+  // to fail — while the default prompt told the model to use it.
+  it('registers no verify tool at all when no check command is configured', () => {
+    const names = makeSpecs({
+      result: { exitCode: 0, stdout: '', stderr: '', timedOut: false }
+    }).map((spec) => spec.name)
+    expect(names).not.toContain('verify')
+  })
+
+  it('still registers verify for a broken declaration, so the breakage can be reported', async () => {
     await expect(
-      run(build({ result: { exitCode: 0, stdout: '', stderr: '', timedOut: false } }))
+      run(
+        build({
+          verifyCommandProblem: '.purescience/verify.json is not valid JSON',
+          result: { exitCode: 0, stdout: '', stderr: '', timedOut: false }
+        })
+      )
     ).rejects.toThrow(/not configured/i)
   })
 

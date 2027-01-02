@@ -193,14 +193,10 @@ describe('workspace tools', () => {
     const configured = tools({ runShell: stubShell, verifyCommand: 'npm run check' })
     expect(configured.get('verify')!.description).toContain('npm run check')
 
-    // Not configured is a refusal that names the file the workspace has to add — "wired nothing" would
-    // leave the model (and the reader) guessing at a path.
+    // H5 (2027-01-02): a workspace that declared nothing gets no `verify` tool, instead of one whose
+    // every call answers "not configured" (16 such calls in 68 real sessions).
     const unconfigured = tools({ runShell: stubShell })
-    expect(unconfigured.get('verify')!.description).not.toContain('npm run check')
-    await expect(run('verify', {}, { runShell: stubShell })).rejects.toMatchObject({
-      message: 'verify is not configured for this workspace',
-      detail: expect.stringContaining('.purescience/verify.json')
-    })
+    expect(unconfigured.has('verify')).toBe(false)
   })
 
   it('reports a broken declaration as broken, not as missing', async () => {
@@ -360,6 +356,59 @@ describe('workspace tools', () => {
     )
 
     expect(result.text).toContain('[truncated: showing 1000 of')
+  })
+
+  // H5 (2027-01-02): a publisher page answers 401/403 (or resets the connection) to a plain HTML fetch.
+  // The failure now carries the next move: take the DOI/PMID/title to the literature connectors.
+  it('routes a paywalled publisher fetch to the literature connectors', async () => {
+    const result = await run(
+      'fetch',
+      { url: 'https://www.sciencedirect.com/science/article/pii/S0000000000' },
+      {
+        fetchUrl: async (url) => ({
+          url,
+          status: 403,
+          contentType: 'text/html',
+          bytes: 900,
+          text: 'Access Denied'
+        })
+      }
+    )
+    expect(result.text).toContain('Publisher paywall/anti-bot blocked raw HTML fetch')
+    expect(result.text).toContain('connector_pubmed / connector_literature')
+
+    // A 403 from a non-publisher host must not get the publisher advice.
+    const other = await run(
+      'fetch',
+      { url: 'https://example.org/private' },
+      {
+        fetchUrl: async (url) => ({
+          url,
+          status: 403,
+          contentType: 'text/html',
+          bytes: 10,
+          text: 'no'
+        })
+      }
+    )
+    expect(other.text).not.toContain('Publisher paywall')
+  })
+
+  it('gives the same connector advice when a publisher connection is reset', async () => {
+    const failure = await run(
+      'fetch',
+      { url: 'https://www.nature.com/articles/s41586-020-0000-0' },
+      {
+        fetchUrl: async () => {
+          throw new Error('ECONNRESET: socket hang up')
+        }
+      }
+    ).then(
+      () => undefined,
+      (error: unknown) => error as { message?: string; detail?: string }
+    )
+    expect(failure?.detail).toContain('ECONNRESET')
+    expect(failure?.detail).toContain('query connector_pubmed / connector_literature')
   })
 
   it('offers no plan tools when no Plan seam was wired', () => {

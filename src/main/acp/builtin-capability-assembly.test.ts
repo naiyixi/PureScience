@@ -67,10 +67,10 @@ describe('PureBio-agent capability bridge assembly', () => {
     expect(names).toContain('knowledge_list_sources')
     expect(names).toContain(DISCOVER_SCIENTIFIC_TOOLS_NAME)
     expect(names.some((name) => name.startsWith(SCIENTIFIC_CONNECTOR_TOOL_PREFIX))).toBe(false)
-    // 9 built-in file/shell tools + 7 notebook + 3 chemistry + 2 knowledge + 1 discovery = 22. Production
-    // adds fetch (1) and the two plan tools (2) → 25, the plan's ≤ 25 guideline (PB-7; was 28 before the
-    // runtime-selection trio left the notebook allowlist).
-    expect(names).toHaveLength(22)
+    // H5 (2027-01-02): 8 built-in file/shell tools (no `verify` — this workspace declared no check
+    // command) + 7 notebook + 3 chemistry + 2 knowledge + 1 discovery = 21. Production adds fetch (1) and
+    // the two plan tools (2) → 24 (and one more when `.purescience/verify.json` declares a check command).
+    expect(names).toHaveLength(21)
     expect(names).not.toContain('notebook_bind_runtime')
     expect(names).not.toContain('notebook_switch_runtime')
     expect(names).not.toContain('list_notebook_runtimes')
@@ -162,7 +162,7 @@ describe('PureBio-agent capability bridge assembly', () => {
     expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
   })
 
-  it('production-shaped assembly (fetch + plan) is exactly 25 tools on the first turn', () => {
+  it('production-shaped assembly (fetch + plan) is exactly 24 tools on the first turn', () => {
     const hub = createScientificConnectorHub({ call: async () => ({}) })
     const plan = {
       propose: async () => ({ text: 'ok', approval: 'approved' as const }),
@@ -195,7 +195,7 @@ describe('PureBio-agent capability bridge assembly', () => {
     })
     hub.bind(agent.registry)
     const names = agent.registry.list().map((tool) => tool.name)
-    expect(names).toHaveLength(25)
+    expect(names).toHaveLength(24)
     expect(names).toContain('fetch')
     expect(names).toContain('generate_plan')
     expect(names).toContain('update_step_status')

@@ -198,8 +198,8 @@ export const DEFAULT_PUREBIO_SYSTEM_PROMPT = [
   '',
   '文件与工具纪律：',
   '- 先 `repo_map` 建立地址感，再 `read`；不要凭记忆猜文件内容或行号。',
-  '- 改文件用 `edit`（容忍缩进漂移）；只有确实要整份替换时才用 `write`；改完用 `verify` 自检，修不动用 `undo` 退回——不要留一个改了一半的文件。',
-  '- `repo_map`、`read`、`search` 的结果可以再取；`shell` 与 `verify` 跑过就是跑过了，别假设能重放。',
+  '- 改文件用 `edit`（容忍缩进漂移）；只有确实要整份替换时才用 `write`；修不动用 `undo` 退回——不要留一个改了一半的文件。',
+  '- `repo_map`、`read`、`search` 的结果可以再取；`shell` 跑过就是跑过了，别假设能重放。',
   '- `shell` 有时间预算：单条命令超过约 120 秒会被杀掉并返回超时（不会自动重跑）。不要 `find /`、`grep -r /` 这类全盘扫描；先 `pwd`/`ls` 或 `repo_map` 定位，再限定到具体目录（必要时加 `-maxdepth`），多条排查能合成一条命令就合成一条。',
   '- 查网页用 `fetch`：它只回可读文本与状态。引用网页结论时把完整 URL 原样写出（以 `https://` 开头，如 `https://api.crossref.org/works?query=...`）——只写域名或路径（`api.github.com/...`）、只写站点名（「据 PubMed」）读者都点不开，等于没有出处。',
   '- 网页检索有预算：同一问题 `fetch` 不超过 12 次（第 12 次之后的 `fetch` 调用运行时会直接拒绝执行，再调也是拒绝，别重试）；同一入口连败 2 次就换路（不要逐家试搜索引擎），优先一手来源站点；抓回的页面只取与问题相关的片段，证据够回答就停并给出结论；超预算仍无结果就如实写「未检索到」并交付已有证据。',
@@ -369,11 +369,19 @@ export const createPureBioAgent = (options: PureBioAgentOptions): PureBioAgent =
   const hasConnectorTool =
     extraToolNames.has('discover_scientific_tools') ||
     [...extraToolNames].some((name) => name.startsWith('connector_'))
+  // The prompt names `verify` only when the tool is really registered (a declared check command, or a
+  // broken declaration worth reporting). Pointing the model at a tool that answers "not configured"
+  // spent 16 recorded calls (measured 2027-01-02).
+  const VERIFY_FIRST_LINE =
+    '- 工作区声明了检查命令时用 `verify` 自检（一行一个诊断）；`shell` 与 `verify` 跑过就是跑过了，别假设能重放。'
   const promptLines = [DEFAULT_PUREBIO_SYSTEM_PROMPT]
   if (hasNotebookTool) promptLines.push(NOTEBOOK_FIRST_LINE)
   if (hasChemistryTool) promptLines.push(CHEMISTRY_FIRST_LINE)
   if (hasKnowledgeTool) promptLines.push(KNOWLEDGE_FIRST_LINE)
   if (hasConnectorTool) promptLines.push(CONNECTOR_FIRST_LINE)
+  if (options.verifyCommand !== undefined || options.verifyCommandProblem !== undefined) {
+    promptLines.push(VERIFY_FIRST_LINE)
+  }
   if (options.plan !== undefined) promptLines.push(PLAN_FIRST_LINE)
   const specialistLayer = options.specialistInstructions?.trim()
     ? options.specialistInstructions.trim()

@@ -68,9 +68,7 @@ describe('createPureBioAgent', () => {
         .list()
         .map((tool) => tool.name)
         .sort()
-    ).toEqual(
-      ['edit', 'list', 'read', 'repo_map', 'search', 'shell', 'undo', 'verify', 'write'].sort()
-    )
+    ).toEqual(['edit', 'list', 'read', 'repo_map', 'search', 'shell', 'undo', 'write'].sort())
   })
 
   // Drift guard: adding a tool is a one-line change in tools.ts, and the capability table is what the gates
@@ -159,7 +157,41 @@ describe('createPureBioAgent', () => {
     expect(messages[0]!.content).toContain('PureBio-agent')
     // The wire format nests the name; asserting on the serialized payload keeps this test honest about what
     // actually left the process.
+    expect(JSON.stringify(sent.tools)).toContain('"shell"')
+    // H5 (2027-01-02): this workspace declared no check command, so no `verify` tool travels and the
+    // prompt does not point the model at one — 16 recorded calls in 68 real sessions hit
+    // "verify is not configured for this workspace" while the default prompt still told the model to use it.
+    expect(JSON.stringify(sent.tools)).not.toContain('"verify"')
+    expect(messages[0]!.content).not.toContain('`verify`')
+  })
+
+  it('registers verify and names it in the prompt when the workspace declares a check command', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(
+        streamOf([sse({ content: 'ok' }), sse({}, { finish_reason: 'stop' }), 'data: [DONE]\n\n']),
+        { status: 200 }
+      )
+    })
+    const agent = build({
+      verifyCommand: 'npm run -s check',
+      provider: {
+        baseUrl: 'https://vendor.example/v1',
+        apiKey: 'test',
+        model: 'test-model',
+        fetchImpl: fetchImpl as unknown as typeof fetch
+      }
+    })
+
+    for await (const _event of agent.run('打个招呼')) {
+      // drain
+    }
+
+    const sent = bodies[0]!
+    const messages = sent.messages as Array<{ role: string; content: string }>
     expect(JSON.stringify(sent.tools)).toContain('"verify"')
+    expect(messages[0]!.content).toContain('`verify`')
   })
 
   it('tells the model to plan first only when the Plan tools exist', async () => {
