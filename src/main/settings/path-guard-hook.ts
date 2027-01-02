@@ -2491,6 +2491,209 @@ const awkPrograms = (words, from) => {
   }
   return out
 }
+// sed's script is not a command line: an r / R command reads a file named in the script, a w / W
+// command writes one, and an s command's w flag writes one - none of those is a word the guard
+// would see. Measured on a real machine (macOS 27.0.1, sed): sed -e 'r /etc/passwd' <<< x printed
+// the whole file, sed -e '1r /etc/passwd' with a heredoc printed it too, and sed -e 'w <path>'
+// wrote the file outside the roots, while the guard wrote a bare allow (it read sed only as a
+// pipeline relay). The script is read here only for those file names: an address (number, $, /re/,
+// or a backslash-delimited regex), an optional !, then the command letter, with ; or a newline
+// between commands. Named
+// residuals: GNU sed's e command and the e flag of s (they run a shell command; no machine here has
+// that sed), a script read from a file (-f: the file path itself is a word and is judged as one),
+// and a script held in a shell variable.
+const SED_NAMES = ['sed']
+const sedScripts = (words, from) => {
+  const out = []
+  let sawScript = false
+  let sawFile = false
+  for (let j = from; j < words.length; j += 1) {
+    if (words[j].separator) break
+    const word = decodedWord(words[j])
+    if (!word || !word.value) continue
+    const value = word.value
+    if (value === '--') {
+      const next = decodedWord(words[j + 1])
+      if (next && !sawScript && !sawFile) out.push(next.value)
+      break
+    }
+    if (value.charAt(0) !== '-' || value.length < 2) {
+      if (!sawScript && !sawFile) out.push(value)
+      break
+    }
+    if (value.charAt(1) === '-') {
+      const body = value.slice(2)
+      const eq = body.indexOf('=')
+      const key = eq < 0 ? body : body.slice(0, eq)
+      if (key === 'expression') {
+        if (eq >= 0) out.push(body.slice(eq + 1))
+        else {
+          const next = decodedWord(words[j + 1])
+          if (next) {
+            out.push(next.value)
+            j += 1
+          }
+        }
+        sawScript = true
+        continue
+      }
+      if (key === 'file') {
+        sawFile = true
+        if (eq < 0) j += 1
+        continue
+      }
+      if (eq < 0 && key === 'line-length') j += 1
+      continue
+    }
+    let took = false
+    for (let k = 1; k < value.length; k += 1) {
+      const ch = value.charAt(k)
+      const rest = value.slice(k + 1)
+      if (ch === 'e') {
+        if (rest) out.push(rest)
+        else {
+          const next = decodedWord(words[j + 1])
+          if (next) {
+            out.push(next.value)
+            j += 1
+          }
+        }
+        sawScript = true
+        took = true
+        break
+      }
+      if (ch === 'f') {
+        sawFile = true
+        if (!rest) j += 1
+        took = true
+        break
+      }
+      if (ch === 'l') {
+        if (!rest) j += 1
+        break
+      }
+      if (ch === 'i') {
+        // BSD sed -i takes a suffix word, and the common spelling of "no suffix" is an empty one
+        // ('' / ""). A non-empty next word is read as the script, the way GNU sed takes it.
+        if (!rest) {
+          const next = decodedWord(words[j + 1])
+          if (next && !next.value) j += 1
+        }
+        break
+      }
+    }
+    if (took) continue
+  }
+  return out
+}
+const sedScriptFileTargets = (script) => {
+  const text = String(script)
+  const n = text.length
+  const out = []
+  const readUntilDelimiter = (from, delimiter) => {
+    let j = from
+    while (j < n) {
+      const ch = text.charAt(j)
+      if (ch === BACKSLASH) {
+        j += 2
+        continue
+      }
+      if (ch === delimiter) return j + 1
+      j += 1
+    }
+    return n
+  }
+  const restOfLine = (from) => {
+    let j = from
+    while (j < n && text.charAt(j) !== LINE_BREAK) j += 1
+    return j
+  }
+  let i = 0
+  while (i < n) {
+    const ch = text.charAt(i)
+    if (ch === ' ' || ch === '\\t' || ch === '\\r' || ch === ';' || ch === LINE_BREAK) {
+      i += 1
+      continue
+    }
+    if (ch === '#') {
+      i = restOfLine(i)
+      continue
+    }
+    if (ch === '/') {
+      i = readUntilDelimiter(i + 1, '/')
+      continue
+    }
+    if ((ch >= '0' && ch <= '9') || ch === '$' || ch === '+' || ch === '~' || ch === ',' || ch === '!') {
+      i += 1
+      continue
+    }
+    if (ch === BACKSLASH) {
+      const delimiter = text.charAt(i + 1)
+      if (delimiter && delimiter !== LINE_BREAK) {
+        i = readUntilDelimiter(i + 2, delimiter)
+        continue
+      }
+      i += 1
+      continue
+    }
+    if (ch === '{' || ch === '}') {
+      i += 1
+      continue
+    }
+    if (ch === 'r' || ch === 'R' || ch === 'w' || ch === 'W') {
+      const end = restOfLine(i + 1)
+      const argument = text.slice(i + 1, end).trim()
+      if (argument) out.push(argument)
+      i = end
+      continue
+    }
+    if (ch === 's') {
+      const delimiter = text.charAt(i + 1)
+      if (!delimiter || delimiter === LINE_BREAK || delimiter === BACKSLASH) {
+        i += 1
+        continue
+      }
+      let j = readUntilDelimiter(i + 2, delimiter)
+      if (j < n && text.charAt(j) === delimiter) j = readUntilDelimiter(j + 1, delimiter)
+      let k = j
+      while (k < n && text.charAt(k) !== LINE_BREAK && text.charAt(k) !== ';') {
+        if (text.charAt(k) === 'w') {
+          const end = restOfLine(k + 1)
+          const argument = text.slice(k + 1, end).trim()
+          if (argument) out.push(argument)
+          k = end
+          break
+        }
+        k += 1
+      }
+      i = k
+      continue
+    }
+    if (ch === 'y') {
+      const delimiter = text.charAt(i + 1)
+      if (!delimiter || delimiter === LINE_BREAK || delimiter === BACKSLASH) {
+        i += 1
+        continue
+      }
+      let j = readUntilDelimiter(i + 2, delimiter)
+      if (j < n && text.charAt(j) === delimiter) j = readUntilDelimiter(j + 1, delimiter)
+      i = j
+      continue
+    }
+    if (ch === 'a' || ch === 'i' || ch === 'c') {
+      i = restOfLine(i + 1)
+      continue
+    }
+    if (ch === 'b' || ch === 't' || ch === ':' || ch === 'q' || ch === 'Q' || ch === 'l' || ch === 'L') {
+      let j = i + 1
+      while (j < n && text.charAt(j) !== ';' && text.charAt(j) !== LINE_BREAK) j += 1
+      i = j
+      continue
+    }
+    i += 1
+  }
+  return out
+}
 // A string expression in awk is one or more strings written side by side: awk joins them with no
 // operator at all ("he" "ad -1 /etc/passwd" is the one string head -1 /etc/passwd). Measured on a
 // real machine (awk version 20200816) before this, only the first string of such an expression was
@@ -4990,8 +5193,12 @@ const heredocTargets = (command, heredoc, level) => {
 // an unquoted marker with $(head -1 /etc/passwd) on a body line is read as the expansion it is.
 // Quoted bodies are not expanded, so an unquoted $(...) there is over-refusal, not a leak (named
 // residual). A reader on the marker's own segment (bash <<'EOF', python3 <<'EOF') is not a
-// printer, so its body words stay judged as before.
-const PRINTING_STDIN_NAMES = ['cat', 'echo', 'printf']
+// printer, so its body words stay judged as before. sed / awk / tee are here for the same reason:
+// they read their standard input as data (measured 2027-01-02: sed -n '1p' <<'EOF' over a body line
+// /etc/passwd, awk '{print}' <<'EOF' over the same line and tee ./out <<'EOF' over it all printed
+// the text while the guard refused the body words as paths); their own scripts and file arguments
+// are judged above (sedScriptFileTargets, awkPrograms) and stay judged.
+const PRINTING_STDIN_NAMES = ['cat', 'echo', 'printf', 'sed', 'awk', 'tee']
 // The name has to be the command the shell actually runs: a function or alias defined on the same
 // command line replaces it (measured: cat() { bash; }; cat heredoc over head -1 /etc/passwd printed
 // the first line of /etc/passwd through the function while the plain name reads as a printer).
@@ -5240,6 +5447,15 @@ const commandTargets = (command, depth, noText) => {
         const program = assignedLiteral(written, assignments)
         const bodies = isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)
         for (const entry of programTargets(program, language, level, bodies)) out.push(entry)
+      }
+    }
+    if (SED_NAMES.indexOf(name) >= 0) {
+      for (const script of sedScripts(words, index + 1)) {
+        for (const written of sedScriptFileTargets(script)) {
+          if (looksLikePath(written) || written.startsWith('..') || hasParentSegment(written)) {
+            out.push({ target: written, refusal: null })
+          }
+        }
       }
     }
   }

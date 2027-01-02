@@ -3408,6 +3408,54 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads the file names a sed script spells, and a sed/awk/tee heredoc body as text', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+
+    // Measured on a real machine (macOS 27.0.1 arm64, sed): the r command printed the whole file
+    // while the guard wrote a bare allow — the file name lives inside the script text, not in a word
+    // the command-line walk reads. The w command wrote the file outside the roots (exit 0, the file
+    // was on disk afterwards) instead of refusing it.
+    for (const command of [
+      "sed -e 'r /etc/passwd' <<< x",
+      "sed -n '1r /etc/passwd' <<'EOF'\nx\nEOF",
+      "sed -n '1p;1r /etc/passwd' <<'EOF'\nx\nEOF",
+      "sed -n '/x/r/etc/passwd' <<'EOF'\nx\nEOF",
+      "sed -e '1r /etc/passwd' -e p <<< x",
+      "sed -e 'w /tmp/purescience-guard-write-probe' <<'EOF'\nhi\nEOF",
+      "sed 's/a/b/w /tmp/purescience-guard-write-probe' <<< a"
+    ]) {
+      expect(bash(command).stdout).toContain('"permissionDecision":"deny"')
+    }
+
+    // A heredoc body handed to sed / awk / tee is data, not command words (measured: every line
+    // below printed the literal text /etc/passwd), and a file a script names inside the roots stays
+    // allowed. A sed script read from a file (-f) is still judged by the path word itself.
+    for (const command of [
+      "sed -n '1p' <<'EOF'\n/etc/passwd\nEOF",
+      "sed 's/x/y/' <<'EOF'\n/etc/passwd\nEOF",
+      "sed -n '1p' <<'EOF'\nhead -1 /etc/passwd\nEOF",
+      "sed -n '1,2p' <<'EOF'\n/etc/passwd\nEOF",
+      "awk '{print}' <<'EOF'\n/etc/passwd\nEOF",
+      "awk '{print $1}' <<'EOF'\n/etc/passwd\nEOF",
+      "tee ./out.txt <<'EOF'\n/etc/passwd\nEOF",
+      "sed 's/x/y/' <<< '/etc/passwd'",
+      'sed -n 1p ./data.txt',
+      "sed -e 'w ./out.txt' <<< hi"
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
