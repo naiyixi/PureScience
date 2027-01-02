@@ -328,21 +328,71 @@ describe('builtin turn runner chart visual critic (S6.2)', () => {
 // ---- H2: the bridge outlives every pass of the turn ---------------------------------------------
 
 describe('builtin turn runner bridge lifecycle (H2)', () => {
-  it('keeps the agent open through the S6.1 heal pass and closes it exactly once at the end', async () => {
-    // Production used to close the notebook bridge in the finally of the FIRST agent.run, so the heal
-    // pass met `Invalid notebook RPC token` and could never produce the missing artifact (49 hard
-    // failures — 18 invalid tokens + 26 timeouts, 2027-01-02).
-    const gate = { open: true, closes: 0 }
-    const seen: Array<{ pass: number; open: boolean }> = []
+  it('keeps a token-checking notebook bridge alive for the S6.1 heal pass, writes the missing file there, and closes once', async () => {
+    // Production closed the notebook bridge in the finally of the FIRST agent.run, so the heal pass met
+    // `Invalid notebook RPC token` and could never produce the missing artifact (49 hard failures — 18
+    // invalid tokens + 26 timeouts, 2027-01-02). This models the bridge with one rule: it answers a
+    // notebook_execute call only while it has not been closed.
+    const bridge = { open: true, closes: 0 }
+    const notebookExecute = (): string => {
+      if (!bridge.open) throw new Error('Invalid notebook RPC token')
+      return 'notebook_execute ok: wrote results/hits.csv'
+    }
+    const passes: Array<{ pass: number; bridgeOpen: boolean }> = []
+    const written = new Set<string>()
     const agent: BuiltinTurnAgent = {
       async *run(): AsyncGenerator<TurnEvent> {
-        const pass = seen.length + 1
-        seen.push({ pass, open: gate.open })
+        const pass = passes.length + 1
+        passes.push({ pass, bridgeOpen: bridge.open })
+        // Pass 1 reports the result without writing the file (the missing artifact the check catches);
+        // only the heal pass goes back to the notebook bridge to produce it.
+        if (pass > 1) {
+          try {
+            const result = notebookExecute()
+            written.add('results/hits.csv')
+            yield {
+              kind: 'tool-started',
+              turn: 1,
+              call: {
+                id: `call-${pass}`,
+                name: 'notebook_execute',
+                arguments: { code: 'to_csv()' }
+              },
+              stepCalls: 1
+            }
+            yield {
+              kind: 'tool-finished',
+              turn: 1,
+              result: { callId: `call-${pass}`, name: 'notebook_execute', ok: true, text: result }
+            }
+          } catch (error) {
+            yield {
+              kind: 'tool-started',
+              turn: 1,
+              call: {
+                id: `call-${pass}`,
+                name: 'notebook_execute',
+                arguments: { code: 'to_csv()' }
+              },
+              stepCalls: 1
+            }
+            yield {
+              kind: 'tool-finished',
+              turn: 1,
+              result: {
+                callId: `call-${pass}`,
+                name: 'notebook_execute',
+                ok: false,
+                text: error instanceof Error ? error.message : String(error)
+              }
+            }
+          }
+        }
         yield { kind: 'text-delta', turn: 1, text: 'Results in `results/hits.csv`' }
       },
       close: async () => {
-        gate.open = false
-        gate.closes += 1
+        bridge.open = false
+        bridge.closes += 1
       }
     }
     const result = await runBuiltinTurn({
@@ -350,24 +400,25 @@ describe('builtin turn runner bridge lifecycle (H2)', () => {
       promptText: 'go',
       agent,
       publish: () => {},
-      // The file only exists once a pass that could still reach the bridge wrote it.
       deliveryCheck: async ({ reportText, toolText }) =>
         await runDeliverySelfCheck({
           reportText,
           toolText,
-          pathExists: (path) => seen.length > 1 && path === 'results/hits.csv'
+          pathExists: (path) => written.has(path)
         }),
       maxDeliveryHealRounds: 1
     })
 
-    expect(seen).toEqual([
-      { pass: 1, open: true },
-      { pass: 2, open: true }
+    // Pass 1 found the artifact missing; pass 2 started with the bridge still open, wrote it, and the
+    // check cleared. The close ran exactly once, after the heal pass.
+    expect(passes).toEqual([
+      { pass: 1, bridgeOpen: true },
+      { pass: 2, bridgeOpen: true }
     ])
-    expect(gate.closes).toBe(1)
-    expect(gate.open).toBe(false)
     expect(result.deliveryHealRounds).toBe(1)
     expect(result.deliveryFindings).toBeUndefined()
+    expect(bridge.closes).toBe(1)
+    expect(bridge.open).toBe(false)
   })
 
   it('still closes the agent once when a pass throws', async () => {

@@ -117,15 +117,16 @@ describe('PureBio-agent capability bridge assembly', () => {
     expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
   })
 
-  it('authorizes and runs a discovered connector tool through the production scoped gate', async () => {
+  it('authorizes and runs discovered connector tools through the production scoped gate', async () => {
     // The gate production builds is createScopedWorkspaceGate, not an allow-all stub: a connector tool
     // mounted by discovery has to pass it (81 hard failures + 52 downstream before the prefix rule was
-    // read through capabilityForTool, 2027-01-02).
+    // read through capabilityForTool, 2027-01-02). The two connectors named in the plan — pubmed search
+    // and PDB structures — both go through the real gate and the real hub.
     const calls: string[] = []
     const hub = createScientificConnectorHub({
       call: async (connector, method) => {
         calls.push(`${connector}.${method}`)
-        return { ok: true, pmid: '12345678' }
+        return { ok: true }
       }
     })
     const agent = createPureBioAgent({
@@ -138,28 +139,40 @@ describe('PureBio-agent capability bridge assembly', () => {
     hub.bind(agent.registry)
     const token = new CancellationToken()
 
-    const discovered = await agent.registry.dispatch(
-      {
-        id: 'd1',
-        name: DISCOVER_SCIENTIFIC_TOOLS_NAME,
-        arguments: { connector: 'pubmed' }
-      },
-      { token, turn: 1 }
-    )
-    expect(discovered.ok).toBe(true)
+    for (const connector of ['pubmed', 'structures']) {
+      const discovered = await agent.registry.dispatch(
+        {
+          id: `discover-${connector}`,
+          name: DISCOVER_SCIENTIFIC_TOOLS_NAME,
+          arguments: { connector }
+        },
+        { token, turn: 1 }
+      )
+      expect(discovered.ok).toBe(true)
+    }
+    expect(agent.registry.has('connector_pubmed_search_articles')).toBe(true)
+    expect(agent.registry.has('connector_structures_pdb_get_structures')).toBe(true)
 
-    const call = await agent.registry.dispatch(
+    const search = await agent.registry.dispatch(
       {
-        id: 'c1',
-        name: 'connector_pubmed_lookup_article_by_citation',
-        arguments: {
-          citations: [{ journal: 'Science', year: 1987, volume: '235', first_page: '182' }]
-        }
+        id: 'c-pubmed',
+        name: 'connector_pubmed_search_articles',
+        arguments: { query: 'EGFR inhibitor', max_results: 5 }
       },
       { token, turn: 1 }
     )
-    expect(call.ok).toBe(true)
-    expect(calls).toEqual(['pubmed.lookup_article_by_citation'])
+    expect(search.ok).toBe(true)
+
+    const pdb = await agent.registry.dispatch(
+      {
+        id: 'c-pdb',
+        name: 'connector_structures_pdb_get_structures',
+        arguments: { pdb_ids: ['4HJO'] }
+      },
+      { token, turn: 1 }
+    )
+    expect(pdb.ok).toBe(true)
+    expect(calls).toEqual(['pubmed.search_articles', 'structures.pdb_get_structures'])
   })
 
   it('production-shaped assembly (fetch + plan) is exactly 24 tools on the first turn', () => {
