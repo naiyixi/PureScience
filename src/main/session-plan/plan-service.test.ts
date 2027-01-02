@@ -971,6 +971,74 @@ describe('PlanService', () => {
     ).rejects.toThrow('is blocked; the plan needs an explicit continuation authorized by the user')
   })
 
+  // H4 (2027-01-02): a department of real runs deadlocked on step 1 because a data-source search returned
+  // nothing: `blocked` was terminal and `in_progress` could not drop to `skipped`. A step that says why
+  // in `notes` may be dropped, and the steps after it then start.
+  it('lets a dead-end step be skipped with notes and unlocks the next step', async () => {
+    const { service, identity, approved } = await approveExecutionPlan()
+    const running = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: approved.projection.revision,
+      title: 'Validate cohorts',
+      status: 'in_progress'
+    })
+
+    const skipped = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: running.projection.revision,
+      title: 'Validate cohorts',
+      status: 'skipped',
+      notes:
+        'No cohort metadata in the source data; substituted a proxy cohort and recorded the substitution.'
+    })
+    expect(skipped.changed).toBe(true)
+    expect(skipped.projection.stepStatuses['Validate cohorts']?.status).toBe('skipped')
+
+    const next = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: skipped.projection.revision,
+      title: 'Compare cohorts',
+      status: 'in_progress'
+    })
+    expect(next.changed).toBe(true)
+  })
+
+  it('still refuses to skip a blocked step without a reason, and accepts it with one', async () => {
+    const { service, identity, approved } = await approveExecutionPlan()
+    const running = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: approved.projection.revision,
+      title: 'Validate cohorts',
+      status: 'in_progress'
+    })
+    const blocked = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: running.projection.revision,
+      title: 'Validate cohorts',
+      status: 'blocked',
+      notes: 'Cohort boundaries are missing.'
+    })
+
+    await expect(
+      service.updateStepStatus({
+        ...identity,
+        expectedRevision: blocked.projection.revision,
+        title: 'Validate cohorts',
+        status: 'skipped'
+      })
+    ).rejects.toMatchObject({ code: 'invalid-transition' })
+
+    const skipped = await service.updateStepStatus({
+      ...identity,
+      expectedRevision: blocked.projection.revision,
+      title: 'Validate cohorts',
+      status: 'skipped',
+      notes: 'Boundaries cannot be recovered; skipped and carried the gap into the report.'
+    })
+    expect(skipped.changed).toBe(true)
+    expect(skipped.projection.stepStatuses['Validate cohorts']?.status).toBe('skipped')
+  })
+
   it('lets an already-started peer delegation settle after a block and then completes cleanly blocked', async () => {
     const { service, identity, approved } = await approveExecutionPlan()
     const cohortRunning = await service.updateStepStatus({

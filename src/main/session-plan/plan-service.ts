@@ -310,27 +310,39 @@ class PlanService {
     const startsStep =
       !previous &&
       (input.status === 'in_progress' || input.status === 'skipped' || input.status === 'completed')
+    // A research step can dead-end at the data source (no data, no structure). When the model says why in `notes`
+    // and asks for `skipped`, the step may be dropped from `in_progress` or `blocked`: the downstream
+    // steps then start, because requireStartDependencies already treats `skipped` as finished. Without
+    // this the Plan deadlocked on step 1 — 39 recorded refusals in 68 real sessions (measured 2027-01-02).
+    // `blocked` otherwise stays terminal: the shared contract classifies it as terminal and the plan
+    // lifecycle derives "blocked, needs an explicit continuation" from it, so this only widens the one
+    // transition that carries its own reason.
+    const skipWithReason =
+      input.status === 'skipped' &&
+      (previous === 'in_progress' || previous === 'blocked') &&
+      (input.notes ?? '').trim().length > 0
     const valid =
       startsStep ||
-      (previous === 'in_progress' && ['in_progress', 'completed', 'blocked'].includes(input.status))
+      (previous === 'in_progress' &&
+        ['in_progress', 'completed', 'blocked'].includes(input.status)) ||
+      skipWithReason
     if (!valid) {
       // The refusal names the current status and what may follow it: 37 recorded calls failed here while
       // the message named nothing, so the agent could only retry the same change blindly.
-      //
-      // 'blocked' stays terminal here on purpose — the shared contract classifies it as terminal and the
-      // plan lifecycle derives "blocked, needs an explicit continuation" from it. Letting a blocked step
-      // move again is a contract change with lifecycle/authorization ripples, so this unit says so
-      // instead of quietly widening the state machine.
       const allowed = allowedStepStatuses(previous)
+      const skipHint =
+        previous === 'in_progress' || previous === 'blocked'
+          ? ' Or set status "skipped" with notes saying what blocked it and what replaces it, so the rest of the plan can run.'
+          : ''
       throw new PlanCommandError(
         'invalid-transition',
         previous === 'blocked'
           ? `Invalid Plan step transition: "${input.title}" is blocked; the plan needs an explicit ` +
-              'continuation authorized by the user before this step can change.'
+              `continuation authorized by the user before this step can change.${skipHint}`
           : allowed.length === 0
             ? `Invalid Plan step transition: "${input.title}" is already ${previous} and cannot be changed.`
             : `Invalid Plan step transition: "${input.title}" is ${previous ?? 'not started'}; ` +
-              `from there the only statuses that may be set are ${allowed.join(', ')}.`
+              `from there the only statuses that may be set are ${allowed.join(', ')}.${skipHint}`
       )
     }
     if (startsStep) this.requireStartDependencies(document, plan, input.title)

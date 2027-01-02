@@ -283,9 +283,15 @@ const composeAcpRuntimePlanWorkflow = (
       interaction?.kind === 'prompt' &&
       interaction.promptMessageId === binding.promptMessageId
     if (!interaction || (binding.interactionSequence !== interaction.sequence && !samePrompt)) {
+      // Name the one-step recovery. Measured 2026-12-31 → 2027-01-02: after the user sent a follow-up
+      // prompt in a session whose Plan was already approved, the model re-sent `update_step_status`
+      // 3–6 times against this dead end before it happened to call `generate_plan {decision:"approved"}`,
+      // which is what actually re-binds the Plan to the current message.
       throw new PlanCommandError(
         'interaction-mismatch',
-        'This interaction is not authorized to execute the active Plan.'
+        'This interaction is not authorized to execute the active Plan: the Plan was approved under an ' +
+          'earlier message. Call generate_plan with {"decision":"approved"} to bind the active Plan to ' +
+          'this message, or ask the user to continue the Plan.'
       )
     }
     if (
