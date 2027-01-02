@@ -152,7 +152,10 @@ import { join } from 'node:path'
 //    on a real machine before this, only the separated `-c` / `-e` was judged: every other spelling was
 //    a bare allow while the interpreter really ran the program and read /etc/passwd. What stays out is
 //    `node -e"…"` glued — node itself refuses that spelling, so no program runs. `bun -e` is read the
-//    same way as node (see below); `osascript -e` program text is still not read (named residual).
+//    same way as node (see below). `osascript -e` program text is read too (AppleScript, or JXA with
+//    -l JavaScript): its string literals are judged as paths and the command it hands to
+//    `do shell script` / `doShellScript(…)` is judged as a command line — see the osascript block
+//    below. Named residual there: a script file operand (osascript x.scpt) is not read.
 //    `awk`'s program is the first operand, not a flag's argument: see below.
 //  - bun is the same runtime language as node, so its program text is read with node's rules: measured
 //    on a real machine (bun 1.3.14) before this, `bun -e 'console.log(require("fs").readFileSync(
@@ -740,15 +743,17 @@ const INTERPRETER_PROGRAM_FLAGS = {
   perl: 'eE',
   ruby: 'e',
   node: 'ep',
-  bun: 'ep'
+  bun: 'ep',
+  osascript: 'e'
 }
 // 程序文本可以贴在旗标后面写成同一个词（python3 -c"…"、perl -e'…'、ruby -e'…'），也可以夹在选项簇里
 // （python3 -uc"…"、perl -ne'…'）；node 连程序文本用长写法（--eval / --print，等号或下一个词）给。
 // 真机上量过：拆开写的 -c / -e 会被判，换这几种拼法就落到裸 allow，而解释器真的把那段程序跑了。
-const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby', 'bun']
+const INTERPRETER_GLUED_PROGRAM = ['python', 'python3', 'perl', 'ruby', 'bun', 'osascript']
 const INTERPRETER_LONG_PROGRAM_OPTIONS = { node: ['eval', 'print'], bun: ['eval', 'print'] }
 // bun 的程序文本按 node 那一套读（引号串、模板字面量、花括号插值里的代码）：同一个运行时语言。
-const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node', python3: 'python' }
+// osascript 缺省是 AppleScript；-l JavaScript 时由 osascriptLanguage 换成 jxa（见 osascript 那一段）。
+const INTERPRETER_LANGUAGE_ALIASES = { bun: 'node', python3: 'python', osascript: 'applescript' }
 const MAX_WRAPPER_DEPTH = 3
 // 一条命令前面还能再挂一个命令前缀，前缀不改变后面跑的是谁。真机上（python 3.9.6 / node 22.22.3，
 // macOS arm64）量过：time python3 - <<'EOF'、env python3 - <<'EOF'、nohup python3 -、command python3 -、
@@ -2821,8 +2826,275 @@ const awkCommandBodies = (program) => {
 // the literal they are. perl's regex operators (m// qr// s/// tr/// y//) are skipped as the patterns
 // they are — a regular expression is not a location — and the code a pattern runs is read back as
 // program text (see perlRegexLiteral). Kept out: perl's qx// (a command), ruby's %x (a command).
+// ── osascript: the program text of AppleScript / JXA. Measured on a real machine (macOS 27.0.1
+// arm64, 2027-01-02): every line below printed the first line of /etc/passwd while the guard wrote a
+// bare allow (osascript was in no interpreter list, so its program was an ordinary word):
+//   osascript -e 'do shell script "head -1 /etc/passwd"'
+//   osascript -e 'set x to "head -1 /etc/passwd"' -e 'do shell script x'
+//   osascript -e 'do shell script "head -1 " & quoted form of "/etc/passwd"'
+//   printf 'do shell script "head -1 /etc/passwd"\\n' | osascript
+//   osascript <<'EOF' … do shell script "head -1 /etc/passwd" … EOF
+//   osascript -e'do shell script "head -1 /etc/passwd"'            (glued -e)
+//   osascript -l JavaScript -e 'ObjC.import("Foundation"); $.NSString.stringWithContentsOfFileEncodingError("/etc/passwd", 4, null).js'
+// The program text is read the way the -c / -e programs of the other interpreters are: its string
+// literals are judged as paths (AppleScript: double-quoted only; JXA: JavaScript strings) and the
+// command it hands to "do shell script" / "doShellScript(…)" is judged as a command line
+// (commandTargets, the same as sh -c). A literal string assigned earlier on the same program
+// ("set x to "…"", several -e lines are one program) is substituted the way the other languages
+// resolve a literal variable. A "do shell script" whose text is neither a literal nor such a name
+// cannot be read and is refused (OSASCRIPT_TEXT_UNREAD); a script read from a file (osascript
+// script.scpt) is a program file, not program text on the command line, and stays out (named
+// residual, the same as bash script.sh inside the roots).
+const OSASCRIPT_TEXT_UNREAD =
+  'the command osascript runs is not a literal text this guard can read — write it as a literal string (do shell script "…", doShellScript("…")) or keep it in a file inside the project roots'
+// -l JavaScript (or the glued -lJavaScript) selects JXA; without it osascript reads AppleScript.
+const osascriptLanguage = (values) => {
+  for (let i = 0; i < values.length; i += 1) {
+    const value = values[i]
+    if (value === '-l') return /^java/i.test(values[i + 1] || '') ? 'jxa' : 'applescript'
+    if (value.length > 2 && value.slice(0, 2) === '-l') {
+      return /^java/i.test(value.slice(2)) ? 'jxa' : 'applescript'
+    }
+  }
+  return 'applescript'
+}
+const commandArgumentValues = (words, from, variables) => {
+  const out = []
+  for (let j = from; j < words.length; j += 1) {
+    if (words[j].separator) break
+    const word = decodedWord(words[j], variables)
+    if (word && word.value) out.push(word.value)
+  }
+  return out
+}
+// An AppleScript string literal at text[from] (double-quoted; backslash escapes n / t / r / quote /
+// backslash, any other escape is taken as the character it names). A literal may span lines —
+// AppleScript allows a return inside a string.
+const appleScriptLiteralAt = (text, from) => {
+  if (text.charAt(from) !== '"') return null
+  let out = ''
+  let j = from + 1
+  while (j < text.length) {
+    const ch = text.charAt(j)
+    if (ch === BACKSLASH) {
+      const next = text.charAt(j + 1)
+      if (next === '') return null
+      if (next === 'n') out += LINE_BREAK
+      else if (next === 't') out += String.fromCharCode(9)
+      else if (next === 'r') out += String.fromCharCode(13)
+      else out += next
+      j += 2
+      continue
+    }
+    if (ch === '"') return { value: out, next: j + 1 }
+    out += ch
+    j += 1
+  }
+  return null
+}
+// What "quoted form of "…"" hands to the shell: the text in single quotes (an inner quote becomes
+// the close-escape-open spelling the shell reads back as one quote).
+const appleScriptQuotedForm = (value) =>
+  "'" + value.split("'").join("'" + BACKSLASH + "''") + "'"
+// The string expression after "do shell script": a literal, literals joined by &, each optionally
+// as "quoted form of "…"". Anything else (a name, a call, a parenthesised expression) returns null.
+const appleScriptStringExpression = (text, from) => {
+  let j = from
+  let out = ''
+  for (;;) {
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+    let quotedForm = false
+    if (text.slice(j, j + 14).toLowerCase() === 'quoted form of') {
+      const after = text.charAt(j + 14)
+      if (after !== '' && !isWordCharacter(after)) {
+        quotedForm = true
+        j += 14
+        while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+      }
+    }
+    const literal = appleScriptLiteralAt(text, j)
+    if (literal === null) return null
+    out += quotedForm ? appleScriptQuotedForm(literal.value) : literal.value
+    j = literal.next
+    while (j < text.length && isSpaceCharacter(text.charAt(j))) j += 1
+    if (text.charAt(j) !== '&') break
+    j += 1
+  }
+  return { value: out, next: j }
+}
+const appleScriptIdentifierAt = (text, from) => {
+  if (!/[A-Za-z_]/.test(text.charAt(from))) return null
+  let j = from
+  while (j < text.length && /[A-Za-z0-9_]/.test(text.charAt(j))) j += 1
+  if (j === from) return null
+  return { name: text.slice(from, j).toLowerCase(), next: j }
+}
+// The string literals of an AppleScript program, skipping comments (-- line, # line, (* block *)).
+const appleScriptLiterals = (text) => {
+  const source = String(text)
+  const out = []
+  let i = 0
+  while (i < source.length) {
+    const ch = source.charAt(i)
+    if (ch === '"') {
+      const literal = appleScriptLiteralAt(source, i)
+      if (literal !== null) {
+        out.push(literal.value)
+        i = literal.next
+        continue
+      }
+      i += 1
+      continue
+    }
+    if ((ch === '-' && source.charAt(i + 1) === '-') || ch === '#') {
+      while (i < source.length && source.charCodeAt(i) !== 10) i += 1
+      continue
+    }
+    if (ch === '(' && source.charAt(i + 1) === '*') {
+      const end = source.indexOf('*)', i + 2)
+      i = end < 0 ? source.length : end + 2
+      continue
+    }
+    i += 1
+  }
+  return out
+}
+// The commands an AppleScript program hands to "do shell script", in order: a string for each one
+// whose text could be read (a literal expression, or a name assigned a literal earlier on the same
+// program), null for one whose text could not.
+const appleScriptShellReads = (text) => {
+  const source = String(text)
+  const variables = Object.create(null)
+  const reads = []
+  const skipSpace = (from) => {
+    let j = from
+    while (j < source.length && isSpaceCharacter(source.charAt(j))) j += 1
+    return j
+  }
+  let i = 0
+  while (i < source.length) {
+    const ch = source.charAt(i)
+    if (ch === '"') {
+      const literal = appleScriptLiteralAt(source, i)
+      i = literal === null ? i + 1 : literal.next
+      continue
+    }
+    if ((ch === '-' && source.charAt(i + 1) === '-') || ch === '#') {
+      while (i < source.length && source.charCodeAt(i) !== 10) i += 1
+      continue
+    }
+    if (ch === '(' && source.charAt(i + 1) === '*') {
+      const end = source.indexOf('*)', i + 2)
+      i = end < 0 ? source.length : end + 2
+      continue
+    }
+    if (/[A-Za-z_]/.test(ch) && (i === 0 || !isWordCharacter(source.charAt(i - 1)))) {
+      const rest = source.slice(i)
+      const assigned = /^set[ \\t\\r\\n]+([A-Za-z_][A-Za-z0-9_]*)[ \\t\\r\\n]+to\\b/i.exec(rest)
+      if (assigned) {
+        const name = assigned[1].toLowerCase()
+        const after = skipSpace(i + assigned[0].length)
+        const expr = appleScriptStringExpression(source, after)
+        if (expr !== null) {
+          variables[name] = expr.value
+          i = expr.next
+        } else {
+          delete variables[name]
+          i = after
+        }
+        continue
+      }
+      const verb = /^do[ \\t\\r\\n]+shell[ \\t\\r\\n]+script\\b/i.exec(rest)
+      if (verb) {
+        const after = skipSpace(i + verb[0].length)
+        const expr = appleScriptStringExpression(source, after)
+        if (expr !== null) {
+          reads.push(expr.value)
+          i = expr.next
+          continue
+        }
+        const named = appleScriptIdentifierAt(source, after)
+        if (named !== null && named.name in variables) {
+          reads.push(variables[named.name])
+          i = named.next
+          continue
+        }
+        reads.push(null)
+        i = after
+        continue
+      }
+    }
+    i += 1
+  }
+  return reads
+}
+const jxaLiteralAt = (text, from) => {
+  const quote = text.charAt(from)
+  if (quote !== '"' && quote !== "'" && quote !== TEMPLATE_QUOTE) return null
+  let out = ''
+  let j = from + 1
+  while (j < text.length) {
+    const ch = text.charAt(j)
+    if (ch === BACKSLASH) {
+      const next = text.charAt(j + 1)
+      if (next === '') return null
+      if (next === 'n') out += LINE_BREAK
+      else if (next === 't') out += String.fromCharCode(9)
+      else if (next === 'r') out += String.fromCharCode(13)
+      else out += next
+      j += 2
+      continue
+    }
+    if (ch === quote) return { value: out, next: j + 1 }
+    out += ch
+    j += 1
+  }
+  return null
+}
+// The commands a JXA program hands to doShellScript("…"), in order (null when the argument is not
+// a string literal).
+const jxaShellReads = (text) => {
+  const source = String(text)
+  const name = 'doShellScript'
+  const reads = []
+  let i = 0
+  while (i < source.length) {
+    const ch = source.charAt(i)
+    if (ch === '"' || ch === "'" || ch === TEMPLATE_QUOTE) {
+      const literal = jxaLiteralAt(source, i)
+      i = literal === null ? i + 1 : literal.next
+      continue
+    }
+    if (source.startsWith(name, i) && (i === 0 || !isWordCharacter(source.charAt(i - 1)))) {
+      let j = i + name.length
+      while (j < source.length && isSpaceCharacter(source.charAt(j))) j += 1
+      if (source.charAt(j) !== '(') {
+        i += name.length
+        continue
+      }
+      j += 1
+      while (j < source.length && isSpaceCharacter(source.charAt(j))) j += 1
+      const literal = jxaLiteralAt(source, j)
+      if (literal === null) {
+        reads.push(null)
+        i = j
+      } else {
+        reads.push(literal.value)
+        i = literal.next
+      }
+      continue
+    }
+    i += 1
+  }
+  return reads
+}
+const osascriptTextUnread = (program, language) => {
+  const reads = language === 'jxa' ? jxaShellReads(program) : appleScriptShellReads(program)
+  return reads.some((one) => one === null)
+}
 const sourceLiterals = (code, language) => {
   const text = String(code)
+  if (language === 'applescript') return appleScriptLiterals(text)
   const out = []
   let i = 0
   while (i < text.length) {
@@ -2846,7 +3118,7 @@ const sourceLiterals = (code, language) => {
       i = j + 1
       continue
     }
-    if (language === 'node' && c === 96) {
+    if ((language === 'node' || language === 'jxa') && c === 96) {
       const literal = readDelimitedLiteral(text, i + 1, TEMPLATE_QUOTE)
       out.push(literal.body)
       // An interpolation is code again, and a literal inside it is a literal: /etc/ with "passwd"
@@ -2941,6 +3213,8 @@ const rubyCommandLiteral = (text, i) => {
 }
 const sourceCommandBodies = (code, language) => {
   const text = String(code)
+  if (language === 'applescript') return appleScriptShellReads(code).filter((one) => one !== null)
+  if (language === 'jxa') return jxaShellReads(code).filter((one) => one !== null)
   const out = []
   let i = 0
   const pythonScope = language === 'python' ? pythonCommandScope(text) : null
@@ -3308,7 +3582,14 @@ const programTargets = (program, language, level, bodies) => {
   // 程序文本本身是命令替换的产物（echo "$(echo 'import os …')" | python3 真机打印首行，见
   // PROGRAM_TEXT_UNREAD）：别的判据没找到目标时，保守拒答。反引号在解释器自己的语法里是别的东西
   // （node 模板字面量、perl / ruby 的命令引号），所以这里只认 $(…) 这一种 shell 替换。
-  if (out.length === 0 && programTextUnread(program, null, false)) out.push(programRefusal(program))
+  if (out.length === 0) {
+    if ((language === 'applescript' || language === 'jxa') && osascriptTextUnread(program, language)) {
+      out.push({
+        target: String(program).trim().slice(0, 160),
+        refusal: OSASCRIPT_TEXT_UNREAD
+      })
+    } else if (programTextUnread(program, null, false)) out.push(programRefusal(program))
+  }
   return out
 }
 // A shell heredoc hands the lines after its marker to a command's standard input: <<TAG, <<-TAG
@@ -4022,7 +4303,7 @@ const stdinTargets = (segmentText, body, level, shellVars) => {
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
   if (operand) return out
   if (interpreterPrograms(name, words, wordAt[start] + 1).length > 0) return out
-  const language = INTERPRETER_LANGUAGE_ALIASES[name] || name
+  const language = name === 'osascript' ? osascriptLanguage(rest) : INTERPRETER_LANGUAGE_ALIASES[name] || name
   const bodies = sourceCommandBodies(body, language)
   for (const entry of programTargets(body, language, level, bodies)) out.push(entry)
   return out
@@ -4451,7 +4732,10 @@ const stdinProgramReader = (text) => {
         return {
           kind: 'interpreter',
           name: innerName,
-          language: INTERPRETER_LANGUAGE_ALIASES[innerName] || innerName
+          language:
+            innerName === 'osascript'
+              ? osascriptLanguage(inner.slice(1))
+              : INTERPRETER_LANGUAGE_ALIASES[innerName] || innerName
         }
     }
     return null
@@ -4459,7 +4743,11 @@ const stdinProgramReader = (text) => {
   if (!INTERPRETER_PROGRAM_FLAGS[name]) return null
   if (operand) return null
   if (interpreterPrograms(name, words, wordAt[start] + 1).length > 0) return null
-  return { kind: 'interpreter', name, language: INTERPRETER_LANGUAGE_ALIASES[name] || name }
+  return {
+    kind: 'interpreter',
+    name,
+    language: name === 'osascript' ? osascriptLanguage(rest) : INTERPRETER_LANGUAGE_ALIASES[name] || name
+  }
 }
 // printf 写出去的字面量：格式里只出现 %s / %b / %% 与换行、制表符、回车、反斜杠转义（反斜杠后跟
 // n / t / r / 反斜杠），每个参数都是已解析的字面量时，按格式把参数拼成输出文本（参数比格式多时按
@@ -5441,9 +5729,17 @@ const commandTargets = (command, depth, noText) => {
     }
     const isAwk = AWK_NAMES.indexOf(name) >= 0
     if (INTERPRETER_PROGRAM_FLAGS[name] || isAwk) {
-      const language = isAwk ? 'awk' : INTERPRETER_LANGUAGE_ALIASES[name] || name
+      const isOsascript = name === 'osascript'
+      const language = isOsascript
+        ? osascriptLanguage(commandArgumentValues(words, index + 1, assignments))
+        : isAwk
+          ? 'awk'
+          : INTERPRETER_LANGUAGE_ALIASES[name] || name
       const programs = isAwk ? awkPrograms(words, index + 1) : interpreterPrograms(name, words, index + 1)
-      for (const written of programs) {
+      // osascript 的几条 -e 是同一个程序的连续几行（set x to "…" 在前一条、do shell script x 在后一条），
+      // 合起来判一次。
+      const texts = isOsascript ? [programs.join(LINE_BREAK)] : programs
+      for (const written of texts) {
         const program = assignedLiteral(written, assignments)
         const bodies = isAwk ? awkCommandBodies(program) : sourceCommandBodies(program, language)
         for (const entry of programTargets(program, language, level, bodies)) out.push(entry)

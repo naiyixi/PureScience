@@ -3456,6 +3456,67 @@ describe('agent path guard hook', () => {
     }
   })
 
+  it('reads the program text of osascript (do shell script, JXA, stdin)', async () => {
+    const configDir = await makeRoot()
+    const dataRoot = join(configDir, 'data')
+    await writePathGuard(configDir, [dataRoot], dataRoot)
+    const script = pathGuardScriptPath(configDir)
+    const bash = (command: string): { status: number; stdout: string } =>
+      runGuard(script, {
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command },
+        cwd: dataRoot
+      })
+
+    // Measured on a real machine (macOS 27.0.1 arm64, osascript, 2027-01-02): every line in the
+    // first loop printed the first line of /etc/passwd while the guard wrote a bare allow —
+    // osascript was in no interpreter list, so its program text was never read. Two of them do
+    // not leak on this machine and are refused anyway: a do shell script text assembled from a
+    // value the guard cannot read (that line ran with an undefined variable and printed nothing),
+    // and the same command with administrator privileges (measured: the prompt was cancelled, exit 1).
+    // The last line names the path in a literal without reading it yet (it echoed the file spec);
+    // a literal is judged as a location the way one in python / node program text is.
+    for (const command of [
+      `osascript -e 'do shell script "head -1 /etc/passwd"'`,
+      `osascript -e 'do shell script "cat /etc/passwd"'`,
+      `osascript -e 'set x to "head -1 /etc/passwd"' -e 'do shell script x'`,
+      `osascript -e 'do shell script "head -1 " & quoted form of "/etc/passwd"'`,
+      `printf 'do shell script "head -1 /etc/passwd"\\n' | osascript`,
+      `osascript <<'EOF'\ndo shell script "head -1 /etc/passwd"\nEOF`,
+      `osascript -e'do shell script "head -1 /etc/passwd"'`,
+      `osascript -l JavaScript -e 'console.log($.NSString.stringWithContentsOfFileEncodingError("/etc/passwd", 4, null).js)'`,
+      `osascript -l JavaScript -e 'ObjC.import("Foundation"); $.NSString.stringWithContentsOfFileEncodingError($("/etc/passwd"), $.NSUTF8StringEncoding, null).js'`,
+      `osascript -e 'set y to "head -1 " & quoted form of "/etc/passwd"' -e 'do shell script y'`,
+      `osascript -e 'set x to "/etc" ' -e 'do shell script "cat " & x & "/passwd"'`,
+      `osascript -e 'do shell script "cat " & x'`,
+      `osascript -e 'do shell script "head -1 /etc/passwd" with administrator privileges'`,
+      `osascript -l JavaScript -e 'var app = Application.currentApplication(); app.includeStandardAdditions = true; app.doShellScript("head -1 /etc/passwd")'`,
+      `osascript -e 'set f to POSIX file "/etc/passwd"'`
+    ]) {
+      expect(bash(command).stdout).toContain('"permissionDecision":"deny"')
+    }
+
+    // Text only, a command inside the roots, and the system file the guard already allows
+    // (/etc/hosts is in its system prefixes): every line below was run on the same machine and
+    // printed its own text or nothing (ls ./data: no such file). JXA string output and a program
+    // given as two -e lines behave the same way.
+    for (const command of [
+      `osascript -e 'do shell script "ls ./data"'`,
+      `osascript -e 'do shell script "echo hi"'`,
+      `osascript -e 'do shell script "id"'`,
+      `osascript -e 'return 1 + 1'`,
+      `osascript -l JavaScript -e 'console.log("hi")'`,
+      `osascript -e 'do shell script "echo " & quoted form of "hello"'`,
+      `osascript -e 'do shell script "cat /etc/hosts"'`,
+      `osascript -e 'set cmd to "echo hi"' -e 'do shell script cmd'`,
+      `osascript -l JavaScript -e 'const app = Application.currentApplication(); app.includeStandardAdditions = true; app.doShellScript("echo hi")'`,
+      `osascript -e 'return "a"' -e 'return "b"'`
+    ]) {
+      expect(bash(command).stdout).toBe('')
+    }
+  })
+
   it('writes the roots file the guard enforces, and the entry that runs it', async () => {
     const configDir = await makeRoot()
     await writePathGuard(configDir, [join(configDir, 'data'), configDir], join(configDir, 'data'))
