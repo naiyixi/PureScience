@@ -1,3 +1,72 @@
+## 五百二十八、本轮追加（执行器，2027-01-02 16:3x–17:1x）—— 同族下一格：sed 脚本里的文件名按路径判，喂给 sed/awk/tee 的 heredoc 正文按文本判
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十七 的 fix（`d75e4a02c`）与 docs（`5571677ed`）推到 `origin/exec/1225-release-record`，
+  本轮在隔离树 `/tmp/ps-exec-1230w`（同分支，`node_modules` 软链自 1225 树）从 `5571677ed` 续做。主检出
+  `/Users/totota/purescience`（`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）
+  **一字节没碰**。
+- 防重做：`git log --oneline --since="3 days ago"` = `5571677ed` / `d75e4a02c` / `cbdcd1acf` / `45655e5dc` /
+  `2bcf40d6b`（路径守卫同族）；`sed` 脚本的 `r`/`w` 与 `sed`/`awk`/`tee` 的 heredoc 正文只在 §五百二十七 §四
+  的具名残留里挂着，没有提交过。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 先量再定（macOS 27.0.1 arm64 / bash 3.2.57；新探针 `/tmp/ps-exec-0102b-{p,q,r,s}cases.json`）
+
+| 组 | 条数 | 真泄漏条 | 修前 真漏放行 | 修后 真漏放行 | 修前 过度拒答 | 修后 过度拒答 |
+|---|---:|---:|---:|---:|---:|---:|
+| P `$(…)` 替换里的打印词 | 25 | 9 | 0 | 0 | 13 | 13（本轮不动） |
+| Q `sed`/`awk`/`tee` 的 heredoc 正文 | 14 | 3 | **1**（Q9） | **0** | 11 | **3**（Q4/Q8/Q10） |
+| R 打印段后接管道段（`cat <<'EOF' \| cat`） | 9 | 4 | 0 | 0 | 5 | 5（本轮不动） |
+| S `sed` 脚本的 `r`/`w` 命令 | 14 | 9（含 1 条 `/etc/hosts` 属 `SYSTEM_PREFIXES` 白名单） | **3**（S2/S3/S10；另有 S4/S5 把文件写出了根） | **0** | 1 | 3 |
+
+真漏三条逐条：`sed -e 'r /etc/passwd' <<< x`（打印全文）、`sed -n '1r /etc/passwd' <<'EOF' … EOF`、
+`sed -n '1p;1r /etc/passwd' <<'EOF' … EOF` —— 修前都是裸 allow；同族的 `sed -e 'w <根外路径>' <<< hi`
+与 `sed 's/a/b/w <根外路径>' <<< a` 修前 exit 0 且文件真的写出来了（`/tmp/ps-exec-0102b-w` 盘上有）。
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `sedScripts(words, from)`：收脚本 —— `-e <script>`（含贴写与 `--expression`）、`--` 后的第一个词、
+   没有 `-e`/`-f` 时的第一个非选项词；`-f`/`--file` 记「脚本来自文件」（文件路径本身照旧按词判）；
+   `-l N` 与 BSD 的 `-i ''` 空后缀。
+2. `sedScriptFileTargets(script)`：只读脚本里的文件名。地址（数字、`$`、`/re/`、反斜杠定界正则）之后
+   是命令字母，`;`/换行分隔命令；`r`/`R`/`w`/`W` 的参数字到行尾；`s<d>…<d>…<d>flags` 的 flags 里有
+   `w` 时其后到行尾是文件名；`y`、`a`/`i`/`c` 正文、`b`/`t`/`:` 标签、`q`/`Q`/`l`/`L` 参数跳过。
+3. `commandTargets`：名字是 `sed` 时把上面结果按同一把尺子（`looksLikePath || .. || hasParentSegment`）
+   推进目标表 —— 与其它路径同一条拒答路径与文案。
+4. `PRINTING_STDIN_NAMES` 加 `sed` / `awk` / `tee`：它们的标准输入（heredoc 正文）是数据（真机三例都只
+   打印那行文本）；判据不变（段首命令名 + 无同名函数/别名遮蔽 + 该逻辑行上没有后续管道段），脚本与
+   参数照旧判。
+5. 新用例 1 个 `it`「reads the file names a sed script spells, and a sed/awk/tee heredoc body as text」
+   （**7 deny + 10 allow**，逐条真机量过）。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`，修前 = HEAD `5571677ed`）
+
+| 项 | 读数 |
+|---|---|
+| `vitest path-guard-hook.test.ts` | **60 passed**（59 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1608 passed**（3 skipped） |
+| prettier / eslint（两文件） | 0 / 0 |
+| `tsc node` / `tsc web` | EXIT=0（`NODE_OPTIONS=--max-old-space-size=8192`）/ EXIT=0 |
+| 变异 6 次（nosed / noprint / nowrite / noeflag / nosflag / nopositional） | **6/6 killed**（`/tmp/ps-exec-0102b-mut.log` + `/tmp/ps-exec-0102b-mut2.py` 的 noeflag 复跑）；恢复后 60 passed、文件逐字节一致 |
+| union 324 条（`/tmp/ps-exec-0101-union2.json`）修前/修后 | **0 变化** |
+| 回归 142 条（`/tmp/ps-exec-1229-regress.json`）修前/修后 | **0 变化** |
+| `scripts/pre-push-checks.sh` | **EXIT=0**（`/tmp/ps-exec-0102b-prepush.log`） |
+
+证据档：`docs/evidence/2027-01-02-path-guard-sed-script-files-and-printed-filter-bodies.md`。
+
+### 四 边界与下一轮第一步
+
+- true 漏放行清零只在 **macOS BSD sed** 上量过：`R`/`W` 与 GNU sed 的 `e` 命令/`s///e` 旗标**未测量**
+  （本机没有 GNU sed）；`-f <文件>` 的脚本正文不读（只判文件路径）；`-i` 非空后缀两平台语义不同，按
+  GNU 读。
+- 未动的同族残留：P 组 13 条（`echo hi $(echo /etc/passwd)` 一类「替换里的打印词不豁免」）、
+  R 组 5 条（打印 heredoc 正文后接管道段）。两组的修前/修后读数逐条一致。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+- 下一格候选（都已有现成探针组，可先量再定）：P 组「替换里的打印词」（`/tmp/ps-exec-0102b-pcases.json`）、
+  R 组「打印 heredoc 正文后接管道段的下一段读者判定」（`/tmp/ps-exec-0102b-rcases.json`）、或
+  `sed` 的 `-f` 脚本文件正文读取。
+
 ## 五百二十七、本轮追加（执行器，2027-01-02 13:5x–15:0x）—— 同族下一格：程序文本来自命令替换时拒答
 
 ### 〇 开工核对
