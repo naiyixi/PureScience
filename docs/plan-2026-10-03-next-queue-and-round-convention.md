@@ -1,3 +1,74 @@
+## 五百二十九、本轮追加（执行器，2027-01-02 18:5x–2027-01-03 00:4x）—— 同族下一格：osascript 的程序文本按程序读（AppleScript / JXA）
+
+### 〇 开工核对
+
+- 起点：上一轮把 §五百二十八 的 fix（`af21d57f5`）与 docs（`561716e35`）推到 `origin/exec/1225-release-record`，
+  本轮在隔离树 `/tmp/ps-exec-1230w`（同分支）从 `561716e35` 续做。主检出 `/Users/totota/purescience`
+  （`probe/upgrade-instrument-and-sweep` 脏树）与 `/Users/totota/ps-p13`（main）**一字节没碰**。
+- 防重做：`git log --oneline --since="3 days ago"` = `561716e35` / `af21d57f5` / `5571677ed` / `d75e4a02c` /
+  `cbdcd1acf` / `45655e5dc` / `2bcf40d6b`（路径守卫同族）；`osascript` 只在模块头注与 §五百二十八 §四 的
+  具名残留里挂着，没有提交过。
+- 队列：B 段（A7 ✅ / S3 ✅ / M2 ⛔ 卡产品决定）仍耗尽、C 段外部阻塞、A 段无 ≥3 天无人动项 ⇒ 续同族队列。
+
+### 一 先量再定（macOS 27.0.1 arm64 / osascript；新探针 `/tmp/ps-exec-0102b-{v,w,x}cases.json`）
+
+| 组 | 条数 | 真泄漏条 | 修前 真漏放行 | 修后 真漏放行 | 修前 过度拒答 | 修后 过度拒答 |
+|---|---:|---:|---:|---:|---:|---:|
+| V 驱动/其它宿主（osascript / tclsh / git alias / vim / swift） | 15 | 10 | **9** | **1**（V14 `git -c alias.x='!…'`，另族） | 0 | 0 |
+| W 旁路（tclsh 远端、xargs、osascript 其它入口） | 14 | 8 | **7**（W1–W6 + W12） | **6**（W1–W6 未动） | 1（W13） | 6 |
+| X osascript 定型组 | 22 | 12（含 1 条 `/etc/hosts` 属 `SYSTEM_PREFIXES` 白名单） | **12**（22 条全 allow） | **1**（X19 白名单） | 0 | 3（X12 / X21 / X22，具名拒答） |
+
+X 组修后：X1–X11 全部转 deny（`do shell script` 字面量、`set x to` 字面量表、`quoted form of`、
+`printf … | osascript`、heredoc、贴写 `-e'…'`、JXA `$.NSString…` 两种拼法）；X13–X20 仍 allow；
+X12（`do shell script "cat " & x`，文本不可读）具名拒答；X21（administrator privileges，真机弹框取消）
+与 X22（末句 `return 1` 盖住读数）保守 deny。W 组：W7/W12/W8–W11/W13/W14 转 deny，W1–W6（tclsh 与
+`xargs -I`）未动。
+
+### 二 修法（`src/main/settings/path-guard-hook.ts` / `.test.ts`）
+
+1. `INTERPRETER_PROGRAM_FLAGS` 加 `osascript: 'e'`；`INTERPRETER_GLUED_PROGRAM` 与
+   `INTERPRETER_LANGUAGE_ALIASES`（`osascript: 'applescript'`）同步；`-l JavaScript` 经
+   `osascriptLanguage(commandArgumentValues(words, index + 1, assignments))` 判成 `jxa`。多条 `-e`
+   合成一个程序。
+2. AppleScript：`appleScriptLiteralAt` / `appleScriptQuotedForm` / `appleScriptStringExpression`
+   （`&` 拼接、`quoted form of`、`POSIX file`）/ `appleScriptLiterals`（跳 `(* … *)` 注释）/
+   `appleScriptShellReads`（`do shell script <expr>` 与 `set x to <expr>` 的字面量表，
+   `variables[name]` 记已赋字面量）。
+3. JXA：`jxaLiteralAt`（单/双引号、模板字面量）/ `jxaShellReads`（`doShellScript(<expr>)`，非字面量入参
+   记 `null`）。
+4. `osascriptTextUnread(program, language)` ⇒ `OSASCRIPT_TEXT_UNREAD` 具名拒答（`programTargets` 结尾，
+   仅 `out.length === 0` 时抛）。
+5. `sourceCommandBodies` 两支把读到的 shell 命令交 `commandTargets` 再判；`commandTargets` /
+   `stdinTargets` / `stdinProgramReader` 三处语言判定（含 `bash -c 'osascript …'` 嵌套）。
+6. 模块头注第 155 行改掉「osascript -e program text is still not read (named residual)」。
+7. 新用例 1 个 `it`「reads the program text of osascript (do shell script, JXA, stdin)」
+   （**15 deny + 10 allow**，逐条真机量过）。
+
+### 三 探针与门禁（本机现取，`/tmp/ps-exec-1230w`，修前 = HEAD `561716e35`）
+
+| 项 | 读数 |
+|---|---|
+| `vitest path-guard-hook.test.ts` | **61 passed**（60 + 新 1） |
+| `vitest src/main/settings` | 105 passed + 1 skipped files / **1609 passed**（3 skipped） |
+| prettier / eslint（两文件） | 0 / 0 |
+| `tsc node` / `tsc web` | EXIT=0（`NODE_OPTIONS=--max-old-space-size=8192`）/ EXIT=0 |
+| 变异 7 次（flags / applescript-bodies / jxa-bodies / jxa-language / unread-refusal / literal-table / literal-scan） | **7/7 killed**（`/tmp/ps-exec-0102c-mut.log` + `/tmp/ps-exec-0103-mut5.log` 的 M5 复跑；M5 首次因缩进串不匹配被跳过，改正后 killed）；恢复后 61 passed、文件逐字节一致 |
+| union 324 条（`/tmp/ps-exec-0101-union2.json`）修前/修后 | **0 变化**（`/tmp/ps-exec-0102-union-{pre,post}.log`） |
+| 回归 142 条（`/tmp/ps-exec-1229-regress.json`）修前/修后 | **0 变化**（`/tmp/ps-exec-0102-regress-{pre,post}.log`） |
+| `scripts/pre-push-checks.sh` | **EXIT=0**（`/tmp/ps-exec-0103-prepush.log`） |
+
+证据档：`docs/evidence/2027-01-02-path-guard-osascript-program-text.md`。
+
+### 四 边界与下一轮第一步
+
+- 只在 **macOS osascript** 上量过；`tell application "Terminal" to do script` 未建模（另一应用执行命令，
+  不在本格判据内）；`osascript x.scpt` 脚本文件正文不读（只判文件路径，按既有口径为具名残留）。
+- 留下的同族具名残留（下一格候选，已有现成探针）：W1/W2 `tclsh <<'EOF'` / `tclsh <<< '…'`、W3–W6
+  `printf … | xargs` / `xargs -I{} sh -c {}`、V14 `git -c alias.x='!…'`、V13 `vim -es -c 'r /etc/passwd'`
+  （真机写出了文件 `/tmp/ps-0102v-vim` 9350 字节，修前修后均 allow）、V15 `swift -e '…'`（真机编译报错
+  noleak，修前修后均 allow）。
+- 待拍板四项不变（`exec/1223-a11y-chain` 33 笔是否并 main、M2、空闲 python 内核回收策略、`$VAR` 展开）。
+
 ## 五百二十八、本轮追加（执行器，2027-01-02 16:3x–17:1x）—— 同族下一格：sed 脚本里的文件名按路径判，喂给 sed/awk/tee 的 heredoc 正文按文本判
 
 ### 〇 开工核对
