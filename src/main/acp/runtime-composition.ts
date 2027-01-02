@@ -694,24 +694,32 @@ const createAcpRuntime = ({
             ...(knowledgeBridge?.tools ?? []),
             ...connectorHub.tools
           ]
-          const closeNotebookBridge = async (): Promise<void> => {
-            try {
-              await notebookBridge?.close()
-            } catch {
-              // Closing is best-effort; the release below is what revokes the capability.
-            }
-            try {
-              await chemistryBridge?.close()
-            } catch {
-              // Same: the child may already be gone.
-            }
-            try {
-              await knowledgeBridge?.close()
-            } catch {
-              // Same: the child may already be gone.
-            }
-            releaseNotebookConnection?.()
-            releaseNotebookConnection = undefined
+          // Idempotent on purpose: the turn runner closes the bridge once after the LAST pass of a turn,
+          // and the S6.1 delivery-heal / S6.2 vision passes re-run the same agent in between. Closing the
+          // bridge when the first `agent.run` ended revoked the notebook RPC token those passes needed
+          // (49 hard failures — 18 `Invalid notebook RPC token` + 26 timeouts, 2027-01-02).
+          let closedBridge: Promise<void> | undefined
+          const closeNotebookBridge = (): Promise<void> => {
+            closedBridge ??= (async () => {
+              try {
+                await notebookBridge?.close()
+              } catch {
+                // Closing is best-effort; the release below is what revokes the capability.
+              }
+              try {
+                await chemistryBridge?.close()
+              } catch {
+                // Same: the child may already be gone.
+              }
+              try {
+                await knowledgeBridge?.close()
+              } catch {
+                // Same: the child may already be gone.
+              }
+              releaseNotebookConnection?.()
+              releaseNotebookConnection = undefined
+            })()
+            return closedBridge
           }
 
           let agent: ReturnType<typeof resolvedPureBio.runtime.createPureBioAgent>
@@ -832,17 +840,14 @@ const createAcpRuntime = ({
           }
           return {
             run: (input, options) =>
-              (async function* () {
-                try {
-                  yield* agent.run(input, {
-                    ...(options ?? {}),
-                    history: builtinConversation.history(),
-                    onMessages: (messages) => builtinConversation.replace(messages)
-                  })
-                } finally {
-                  await closeNotebookBridge()
-                }
-              })(),
+              agent.run(input, {
+                ...(options ?? {}),
+                history: builtinConversation.history(),
+                onMessages: (messages) => builtinConversation.replace(messages)
+              }),
+            // The bridge (notebook RPC token + stdio children) lives for the WHOLE turn — through every
+            // self-heal and vision pass — and the runner calls this exactly once when the turn is over.
+            close: () => closeNotebookBridge(),
             // Recorded with the turn's totals. `builtin` names the runtime, `target.model` the model the
             // user selected for it; the two together are what the usage panel groups by, so a session that
             // switched models does not credit the old spend to the model selected today.

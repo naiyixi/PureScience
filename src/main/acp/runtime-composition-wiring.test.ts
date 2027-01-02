@@ -27,3 +27,19 @@ describe('ACP composition forwards the function-model host', () => {
     expect(source).toContain('...(functionModels ? { functionModels } : {})')
   })
 })
+
+// H2: the notebook bridge (RPC token + stdio children) has to outlive every pass of the turn. It used to
+// be closed in the `finally` of the first `agent.run`, so the S6.1 heal and S6.2 vision passes met
+// `Invalid notebook RPC token` (49 hard failures, 2027-01-02). The agent now exposes `close` and the
+// runner calls it once after the last pass.
+describe('ACP composition keeps the notebook bridge until the turn runner closes it', () => {
+  const source = readFileSync(resolve(__dirname, 'runtime-composition.ts'), 'utf8')
+
+  it('hands the bridge teardown to the turn runner as the agent close hook', () => {
+    expect(source).toMatch(/close: \(\) => closeNotebookBridge\(\)/)
+  })
+
+  it('no longer closes the bridge when the first agent.run ends', () => {
+    expect(source).not.toMatch(/finally \{\s*\n\s*await closeNotebookBridge\(\)/)
+  })
+})

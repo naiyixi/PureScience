@@ -324,3 +324,71 @@ describe('builtin turn runner chart visual critic (S6.2)', () => {
     expect(result.visionCritique).toEqual({ reviewed: 1, defects: 1, rounds: 1 })
   })
 })
+
+// ---- H2: the bridge outlives every pass of the turn ---------------------------------------------
+
+describe('builtin turn runner bridge lifecycle (H2)', () => {
+  it('keeps the agent open through the S6.1 heal pass and closes it exactly once at the end', async () => {
+    // Production used to close the notebook bridge in the finally of the FIRST agent.run, so the heal
+    // pass met `Invalid notebook RPC token` and could never produce the missing artifact (49 hard
+    // failures — 18 invalid tokens + 26 timeouts, 2027-01-02).
+    const gate = { open: true, closes: 0 }
+    const seen: Array<{ pass: number; open: boolean }> = []
+    const agent: BuiltinTurnAgent = {
+      async *run(): AsyncGenerator<TurnEvent> {
+        const pass = seen.length + 1
+        seen.push({ pass, open: gate.open })
+        yield { kind: 'text-delta', turn: 1, text: 'Results in `results/hits.csv`' }
+      },
+      close: async () => {
+        gate.open = false
+        gate.closes += 1
+      }
+    }
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent,
+      publish: () => {},
+      // The file only exists once a pass that could still reach the bridge wrote it.
+      deliveryCheck: async ({ reportText, toolText }) =>
+        await runDeliverySelfCheck({
+          reportText,
+          toolText,
+          pathExists: (path) => seen.length > 1 && path === 'results/hits.csv'
+        }),
+      maxDeliveryHealRounds: 1
+    })
+
+    expect(seen).toEqual([
+      { pass: 1, open: true },
+      { pass: 2, open: true }
+    ])
+    expect(gate.closes).toBe(1)
+    expect(gate.open).toBe(false)
+    expect(result.deliveryHealRounds).toBe(1)
+    expect(result.deliveryFindings).toBeUndefined()
+  })
+
+  it('still closes the agent once when a pass throws', async () => {
+    const closes: number[] = []
+    const agent: BuiltinTurnAgent = {
+      // eslint-disable-next-line require-yield
+      async *run(): AsyncGenerator<TurnEvent> {
+        throw new Error('bridge exploded')
+      },
+      close: async () => {
+        closes.push(1)
+      }
+    }
+    const result = await runBuiltinTurn({
+      sessionId: 'session-1',
+      promptText: 'go',
+      agent,
+      publish: () => {}
+    })
+
+    expect(closes).toHaveLength(1)
+    expect(result.failure).toContain('bridge exploded')
+  })
+})

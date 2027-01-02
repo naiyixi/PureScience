@@ -27,6 +27,10 @@ export type BuiltinTurnAgent = {
   // ignores it still runs, but a cancel then only takes effect when the generator finishes on its own —
   // which is the pre-existing behaviour this seam exists to end.
   run(input: string, options?: { token?: CancellationToken }): AsyncGenerator<TurnEvent>
+  // Releases everything the agent holds open (bridges, RPC tokens, stdio children). Called once by the
+  // runner after the last pass of the turn — the S6.1 self-heal and S6.2 vision passes re-run `run` on
+  // the same agent and still need those bridges. Absent ⇒ nothing to release (tests, one-shot agents).
+  close?: () => Promise<void>
   // Who will answer this turn, as the composition resolved it when it built the agent. Recorded with
   // the turn's totals so a later reader can say which model spent them; without it the usage panel can
   // only show a session-wide total and has to guess the model from whatever the settings say today.
@@ -352,48 +356,114 @@ export const runBuiltinTurn = async ({
   let visionDefects = 0
   const reviewedImages = new Set<string>()
   let passPrompt = promptText
-  for (;;) {
-    const passStart = text.length
-    const toolStart = toolRecords.length
-    const passStartedAt = Date.now()
-    await runPass(passPrompt)
-    const passText = text.slice(passStart)
-    const passTools = toolRecords.slice(toolStart).join('\n')
-    // Read through a function: TypeScript narrows a `let` compared directly to its initial literal.
-    const wasCancelled = (): boolean => stopReason === 'cancelled'
-    if (
-      (deliveryCheck === undefined && chartCritique === undefined) ||
-      failure !== undefined ||
-      wasCancelled()
-    ) {
-      break
-    }
+  try {
+    for (;;) {
+      const passStart = text.length
+      const toolStart = toolRecords.length
+      const passStartedAt = Date.now()
+      await runPass(passPrompt)
+      const passText = text.slice(passStart)
+      const passTools = toolRecords.slice(toolStart).join('\n')
+      // Read through a function: TypeScript narrows a `let` compared directly to its initial literal.
+      const wasCancelled = (): boolean => stopReason === 'cancelled'
+      if (
+        (deliveryCheck === undefined && chartCritique === undefined) ||
+        failure !== undefined ||
+        wasCancelled()
+      ) {
+        break
+      }
 
-    if (deliveryCheck !== undefined) {
-      try {
-        deliveryFindings = await deliveryCheck({
-          reportText: passText,
-          toolText: toolRecords.join('\n')
-        })
-      } catch (error) {
-        log.warn('delivery self-check failed', {
+      if (deliveryCheck !== undefined) {
+        try {
+          deliveryFindings = await deliveryCheck({
+            reportText: passText,
+            toolText: toolRecords.join('\n')
+          })
+        } catch (error) {
+          log.warn('delivery self-check failed', {
+            sessionId,
+            detail: error instanceof Error ? error.message : String(error)
+          })
+          break
+        }
+      }
+      if (deliveryFindings.length > 0) {
+        log.warn('delivery self-check findings', {
           sessionId,
-          detail: error instanceof Error ? error.message : String(error)
+          round: healRounds,
+          findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
+        })
+        if (healRounds >= maxDeliveryHealRounds) break
+        healRounds += 1
+        passPrompt = healPrompt(deliveryFindings)
+        // Published as the user-role message it is: the transcript must show what the agent was told to fix,
+        // otherwise a reader sees it answer a request nobody made.
+        publish({
+          kind: 'message',
+          level: 'info',
+          sessionId,
+          role: 'user',
+          text: passPrompt
+        })
+        continue
+      }
+
+      if (chartCritique === undefined) break
+      const markedImages = Array.from(passTools.matchAll(SAVED_IMAGE), (m) => m[1]!)
+      let artifactImages: string[] = []
+      if (listTurnImages !== undefined) {
+        try {
+          artifactImages = await listTurnImages(passStartedAt)
+        } catch (error) {
+          log.warn('chart critic image listing failed', {
+            sessionId,
+            detail: error instanceof Error ? error.message : String(error)
+          })
+        }
+      }
+      const fresh = Array.from(new Set([...markedImages, ...artifactImages]))
+        .filter((imagePath) => !reviewedImages.has(imagePath))
+        .slice(0, 2)
+      if (fresh.length === 0) {
+        log.info('chart critic idle: no new chart images in this pass', {
+          sessionId,
+          marked: markedImages.length,
+          artifacts: artifactImages.length
         })
         break
       }
-    }
-    if (deliveryFindings.length > 0) {
-      log.warn('delivery self-check findings', {
-        sessionId,
-        round: healRounds,
-        findings: deliveryFindings.map((finding) => formatDeliverySelfCheckLine(finding))
-      })
-      if (healRounds >= maxDeliveryHealRounds) break
-      healRounds += 1
-      passPrompt = healPrompt(deliveryFindings)
-      // Published as the user-role message it is: the transcript must show what the agent was told to fix,
-      // otherwise a reader sees it answer a request nobody made.
+      const defects: Array<{ path: string; issues: string[] }> = []
+      for (const imagePath of fresh) {
+        reviewedImages.add(imagePath)
+        visionReviewed += 1
+        let critique: VisionCritique
+        try {
+          critique = await chartCritique(imagePath)
+        } catch (error) {
+          log.warn('chart critic failed', {
+            sessionId,
+            imagePath,
+            detail: error instanceof Error ? error.message : String(error)
+          })
+          continue
+        }
+        log.info('chart critic reviewed chart', {
+          sessionId,
+          imagePath,
+          status: critique.status,
+          issues: critique.issues.length
+        })
+        if (critique.status === 'defect') {
+          defects.push({ path: imagePath, issues: critique.issues })
+          visionDefects += 1
+        } else if (critique.status === 'unavailable') {
+          log.warn('chart critic unavailable', { sessionId, imagePath, detail: critique.detail })
+        }
+      }
+      if (defects.length === 0 || visionRounds >= maxVisionCriticRounds) break
+      visionRounds += 1
+      passPrompt = chartPrompt(defects)
       publish({
         kind: 'message',
         level: 'info',
@@ -401,71 +471,18 @@ export const runBuiltinTurn = async ({
         role: 'user',
         text: passPrompt
       })
-      continue
     }
-
-    if (chartCritique === undefined) break
-    const markedImages = Array.from(passTools.matchAll(SAVED_IMAGE), (m) => m[1]!)
-    let artifactImages: string[] = []
-    if (listTurnImages !== undefined) {
-      try {
-        artifactImages = await listTurnImages(passStartedAt)
-      } catch (error) {
-        log.warn('chart critic image listing failed', {
-          sessionId,
-          detail: error instanceof Error ? error.message : String(error)
-        })
-      }
-    }
-    const fresh = Array.from(new Set([...markedImages, ...artifactImages]))
-      .filter((imagePath) => !reviewedImages.has(imagePath))
-      .slice(0, 2)
-    if (fresh.length === 0) {
-      log.info('chart critic idle: no new chart images in this pass', {
+  } finally {
+    // One close for the whole turn: every self-heal / vision pass has finished (or the turn threw) by the
+    // time we get here, so nothing that still needs the notebook RPC token can find it revoked.
+    try {
+      await agent.close?.()
+    } catch (error) {
+      log.warn('builtin agent close failed', {
         sessionId,
-        marked: markedImages.length,
-        artifacts: artifactImages.length
+        detail: error instanceof Error ? error.message : String(error)
       })
-      break
     }
-    const defects: Array<{ path: string; issues: string[] }> = []
-    for (const imagePath of fresh) {
-      reviewedImages.add(imagePath)
-      visionReviewed += 1
-      let critique: VisionCritique
-      try {
-        critique = await chartCritique(imagePath)
-      } catch (error) {
-        log.warn('chart critic failed', {
-          sessionId,
-          imagePath,
-          detail: error instanceof Error ? error.message : String(error)
-        })
-        continue
-      }
-      log.info('chart critic reviewed chart', {
-        sessionId,
-        imagePath,
-        status: critique.status,
-        issues: critique.issues.length
-      })
-      if (critique.status === 'defect') {
-        defects.push({ path: imagePath, issues: critique.issues })
-        visionDefects += 1
-      } else if (critique.status === 'unavailable') {
-        log.warn('chart critic unavailable', { sessionId, imagePath, detail: critique.detail })
-      }
-    }
-    if (defects.length === 0 || visionRounds >= maxVisionCriticRounds) break
-    visionRounds += 1
-    passPrompt = chartPrompt(defects)
-    publish({
-      kind: 'message',
-      level: 'info',
-      sessionId,
-      role: 'user',
-      text: passPrompt
-    })
   }
 
   const totals = turnUsage()
